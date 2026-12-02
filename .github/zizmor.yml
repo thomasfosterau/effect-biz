@@ -7,8 +7,8 @@ rules:
     ignore:
       # The Changesets action pushes the version branch with the job-scoped token.
       - release.yml
+  # Every action is pinned to a full commit SHA, with its version in a comment.
   unpinned-uses:
     config:
-      # Exact tags, locked to commits by .github/workflows/actions.lock.
       policies:
-        "*": ref-pin
+        "*": hash-pin

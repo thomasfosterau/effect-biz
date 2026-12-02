@@ -7,7 +7,7 @@ Report vulnerabilities privately with GitHub's [Report a vulnerability](https://
 ## Supply chain
 
 - **No long-lived npm token**: releases use OIDC trusted publishing, with provenance.
-- **No install scripts in the release job**, and it runs only once `.github/workflows/actions.lock` verifies every action's commit.
+- **No install scripts in the release job**, and every action it runs is pinned to a full commit SHA.
 - **Least privilege**: workflows default to `permissions: {}`; CI holds read-only access and no secrets, so Dependabot PRs run it safely.
 - **Manual approval**: publishing runs in a protected `release` environment.
 - **Locked, delayed dependencies**: frozen-lockfile installs, and `minimumReleaseAge` holds new versions for 24 hours, as Dependabot does.

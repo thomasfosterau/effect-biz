@@ -10,7 +10,7 @@ Releases use [Changesets](https://github.com/changesets/changesets) and npm [tru
 
 `vp run release:dry-run` builds and lists what `vp pm publish` would publish, without publishing or tagging.
 
-The release job runs only after `actions.lock` verifies, installs with `--ignore-scripts`, uses no cache, and sets `pnpm_config_verify_deps_before_run: "false"` so pnpm does not re-install with scripts.
+The release job installs with `--ignore-scripts`, uses no cache, and sets `pnpm_config_verify_deps_before_run: "false"` so pnpm does not re-install with scripts.
 
 ## One-time setup
 
