@@ -17,11 +17,11 @@ The release job installs with `--ignore-scripts`, uses no cache, and sets `pnpm_
 1. **Settings → Actions → General → Workflow permissions**: allow GitHub Actions to create and approve pull requests.
 2. **Bootstrap each package on npm** by hand, since a trusted publisher can only be added to an existing package: from a clean `trunk` as `thomasfosterau`, `vp install --frozen-lockfile`, `vp run release:dry-run`, then `vp run release`, then `git push origin --tags`. Never publish from a package directory.
 3. **Configure the trusted publisher** for each package on npmjs.com: GitHub Actions, repository `thomasfosterau/effect-biz`, workflow `release.yml`, environment `release`.
-4. **Protect the `release` environment** (required reviewers, `trunk` only) and **`trunk`** (pull requests and passing CI).
+4. **Protect the `release` environment** (`trunk` only; no required reviewers) and **`trunk`** (pull requests and passing CI).
 
 ## A new package
 
-A new package lands with `"private": true`, so Changesets (`privatePackages.version: false`) neither versions nor publishes it, and it carries no changeset. To ship it, the owner removes `private` and adds its first `minor` changeset in one PR; once the "Version Packages" PR that bumps it has merged, they bootstrap it from that `trunk` commit and configure its trusted publisher (steps 2 and 3) before approving the release job, which then skips what is already on npm.
+A new package lands with `"private": true`, so Changesets (`privatePackages.version: false`) neither versions nor publishes it, and it carries no changeset. To ship it, the owner removes `private` and adds its first `minor` changeset in one PR; once the "Version Packages" PR that bumps it has merged, they bootstrap it from that `trunk` commit and configure its trusted publisher (steps 2 and 3) before the version PR merges; the release job then skips what is already on npm.
 
 ## Renaming the repository
 
