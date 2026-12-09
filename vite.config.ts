@@ -301,6 +301,12 @@ export default defineConfig({
           "vp check && vp run --concurrency-limit 2 check && vp run -r test:unit && vp run -r build && vp run docgen && pnpm audit --audit-level high",
         cache: false,
       },
+      // The `latest` CI leg: only what runs on Node, so the Node-independent
+      // gates run once (create's docs/testing.md).
+      "ci:node": {
+        command: "vp run -r test:unit && vp run -r build",
+        cache: false,
+      },
       // The CI typecheck gate, as one task: every package's `check`, plus the
       // dist-consumer check that type-checks a consumer fixture against the
       // EMITTED declarations, then the root configs (tsconfig.config.json), which

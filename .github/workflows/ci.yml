@@ -49,7 +49,8 @@ jobs:
           restore-keys: |
             vp-task-v1-${{ runner.os }}-node-${{ matrix.node }}-
       - name: Run CI
-        run: vp run ci
+        # Format, lint and type checks don't depend on Node: the latest leg runs only ci:node.
+        run: vp run ${{ matrix.node == 'lts' && 'ci' || 'ci:node' }}
 
   devcontainer:
     name: devcontainer
