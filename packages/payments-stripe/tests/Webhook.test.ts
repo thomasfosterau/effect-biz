@@ -285,14 +285,6 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
     );
   });
 
-  describe("DEFAULT_TOLERANCE", () => {
-    it.effect("should export default tolerance constant", () =>
-      Effect.sync(() => {
-        expect(Webhook.DEFAULT_TOLERANCE).toBe(300);
-      }),
-    );
-  });
-
   describe("error handling", () => {
     it.effect("should include error details in SignatureVerificationError", () =>
       Effect.gen(function* () {
