@@ -20,13 +20,12 @@ import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
 import * as Commands from "./internal/commands.js";
+import * as Lookups from "./internal/lookups.js";
 import type * as Party from "./Party.js";
 
 /**
@@ -59,27 +58,7 @@ export interface PartyQuery extends Query.Query<Party.Party> {
  * extension, so that a number written with its country code and one without
  * meet. Two different numbers can share it.
  */
-export const phoneKey = (phone: string): string =>
-  phone
-    .replace(/\s*(x|ext\.?)\s*\d+$/i, "")
-    .replaceAll(/\D/g, "")
-    .slice(-8);
-
-/** Every name a party goes by. */
-const namesOf = ({ displayName, details }: Party.Party): ReadonlyArray<string> => [
-  displayName,
-  ...Match.valueTags(details, {
-    Organisation: ({ legalName, tradingNames }) => [legalName, ...tradingNames],
-    Person: ({ givenName, familyName, preferredName }) => [
-      [givenName, ...Option.toArray(familyName)].join(" "),
-      ...Option.toArray(preferredName),
-    ],
-  }),
-];
-
-/** Whether every condition given holds of its value. */
-const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boolean =>
-  Option.match(condition, { onNone: () => true, onSome: test });
+export const phoneKey: (phone: string) => string = Lookups.phoneKey;
 
 /**
  * Whether a party meets the conditions a {@link PartyQuery} adds to core's
@@ -119,35 +98,21 @@ const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boo
  * console.log(PartyRepository.matches(party, { kind: "Person" })); // false
  * ```
  */
-export const matches = (party: Party.Party, query: PartyQuery): boolean =>
-  Eq.equals(party.mergedInto, Option.fromUndefinedOr(query.mergedInto)) &&
-  holds(Option.fromUndefinedOr(query.kind), (kind) => party.details._tag === kind) &&
-  holds(Option.fromUndefinedOr(query.role), (role) => party.roles.includes(role)) &&
-  holds(Option.fromUndefinedOr(query.tag), (tag) => party.tags.includes(tag)) &&
-  holds(Option.fromUndefinedOr(query.identifier), ({ scheme, value }) =>
-    Arr.some(party.identifiers, (each) => each.scheme === scheme && each.value === value),
-  ) &&
-  holds(Option.fromUndefinedOr(query.email?.trim().toLowerCase()), (email) =>
-    Arr.some(
-      party.contactMechanisms,
-      ({ kind, value }) => kind === "email" && value.toLowerCase() === email,
-    ),
-  ) &&
-  holds(Option.fromUndefinedOr(query.phone), (phone) =>
-    Arr.some(
-      party.contactMechanisms,
-      ({ kind, value }) => kind === "phone" && phoneKey(value) === phoneKey(phone),
-    ),
-  ) &&
-  holds(Option.fromUndefinedOr(query.relatedTo), (id) =>
-    Arr.some(party.relationships, ({ partyId }) => partyId === id),
-  ) &&
-  holds(Option.fromUndefinedOr(query.account), ({ type, id }) =>
-    Arr.some(party.accounts, (each) => each.type === type && each.id === id),
-  ) &&
-  holds(Option.fromUndefinedOr(query.search?.trim().toLowerCase()), (text) =>
-    Arr.some(namesOf(party), (name) => name.toLowerCase().includes(text)),
+export const matches = (party: Party.Party, query: PartyQuery): boolean => {
+  const held = Lookups.lookupsOf(party);
+  return (
+    (query.mergedInto !== undefined || Option.isNone(party.mergedInto)) &&
+    (query.kind === undefined || party.details._tag === query.kind) &&
+    Arr.every(Lookups.conditionsOf(query), (condition) =>
+      Arr.some(held, (each) => Lookups.isSame(each, condition)),
+    ) &&
+    Option.match(Lookups.searchOf(query), {
+      onNone: () => true,
+      onSome: (text) =>
+        Arr.some(held, ({ kind, value }) => kind === "name" && value.includes(text)),
+    })
   );
+};
 
 /** The writes of a party's repository, its own commands included. */
 type Writes =

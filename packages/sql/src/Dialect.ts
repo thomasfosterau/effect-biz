@@ -43,6 +43,8 @@ export interface Info {
   readonly decimalType: "numeric" | "text";
   /** The column type of an instant: `timestamptz` on Postgres, ISO-8601 `text` on SQLite and D1. */
   readonly timestampType: "timestamptz" | "text";
+  /** The column type of a boolean: `boolean` on Postgres, 0 or 1 in an `integer` on SQLite and D1. */
+  readonly booleanType: "boolean" | "integer";
   /** The column type of a JSON value: `jsonb` on Postgres, `text` on SQLite and D1. */
   readonly jsonType: "jsonb" | "text";
   /**
@@ -62,6 +64,7 @@ const infos = {
     idType: "uuid",
     decimalType: "numeric",
     timestampType: "timestamptz",
+    booleanType: "boolean",
     jsonType: "jsonb",
     interactiveTransactions: true,
     rowLocks: true,
@@ -71,6 +74,7 @@ const infos = {
     idType: "text",
     decimalType: "text",
     timestampType: "text",
+    booleanType: "integer",
     jsonType: "text",
     interactiveTransactions: true,
     rowLocks: false,
@@ -80,6 +84,7 @@ const infos = {
     idType: "text",
     decimalType: "text",
     timestampType: "text",
+    booleanType: "integer",
     jsonType: "text",
     interactiveTransactions: false,
     rowLocks: false,

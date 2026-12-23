@@ -38,6 +38,7 @@
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -108,6 +109,42 @@ export interface Options<
   readonly filterable?: { readonly [K in Query.FieldsOf<NoInfer<A>, Query.Value>]?: Kind };
   /** The text fields `search` matches, case-insensitively. */
   readonly searchable?: ReadonlyArray<Query.FieldsOf<NoInfer<A>, string>>;
+  /**
+   * More statements to commit in the same batch as each write of an entity's
+   * row, after it, given the entity as it will be stored: what keeps a table
+   * derived from the entity in step with it.
+   */
+  readonly alongside?: (entity: A, tenantId: Tenancy.TenantId) => ReadonlyArray<Alongside>;
+}
+
+/** A statement committed with an entity's row (`Options.alongside`). */
+export interface Alongside {
+  /** The statement. */
+  readonly statement: Statement.Statement<object>;
+  /**
+   * How many rows it must write and return, or the command is a
+   * `ConcurrencyConflict`: an `INSERT … ON CONFLICT DO NOTHING RETURNING`
+   * then holds a unique key. Any number when left out.
+   */
+  readonly rows?: number;
+}
+
+/** `find` with conditions of the caller's own, which {@link make} adds to a repository. */
+export interface Conditional<A extends Audit.Audited> {
+  /**
+   * `find`, over the rows that also meet every condition: fragments over the
+   * table's columns, for what a `Query` can't say. The tenant, the sort and
+   * the cursors are `find`'s own.
+   */
+  readonly findWhere: (
+    query: Query.Query<A>,
+    request: Page.Request,
+    conditions: ReadonlyArray<Statement.Fragment>,
+  ) => Effect.Effect<
+    Page.Page<A>,
+    BizError.ValidationError | BizError.Unavailable,
+    Tenancy.TenantContext
+  >;
 }
 
 /**
@@ -295,7 +332,7 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
 export const make = <A extends Audit.Audited, T extends Type.Any, Event extends Aggregate.Tagged>(
   options: Options<A, T, Event>,
 ): Effect.Effect<
-  Repository.Port<A, A["id"]> & Entity.Repository<A, A["id"], T, Event>,
+  Repository.Port<A, A["id"]> & Entity.Repository<A, A["id"], T, Event> & Conditional<A>,
   never,
   SqlClient.SqlClient | Dialect.Dialect | SqlUnitOfWork.Committer
 > =>
@@ -303,7 +340,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
     const sql = yield* SqlClient.SqlClient;
     const dialect = yield* Dialect.current;
     const committer = yield* SqlUnitOfWork.Committer;
-    const { entity, table } = options;
+    const { entity, table, alongside = () => [] } = options;
     const columns = Column.make(dialect.name);
     const { fields, columnOf, allowed } = columnsOf(options, dialect.name);
     const Domain = Schema.Struct(fields);
@@ -427,19 +464,36 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
     const writes = Entity.repository(entity, {
       load,
       stage: (tenantId, { key, expected, row }) =>
-        Effect.flatMap(encode(row, tenantId), (encoded) =>
-          Transaction.stage(
-            SqlUnitOfWork.journal,
-            SqlUnitOfWork.guarded(
-              expected === 0
-                ? sql`INSERT INTO ${sql(table)} ${sql.insert(encoded)} ON CONFLICT DO NOTHING RETURNING id`
-                : sql`UPDATE ${sql(table)} SET ${sql.update(encoded, unchanged)}, version = version + 1 WHERE tenant_id = ${tenantId} AND id = ${key} AND version = ${expected} RETURNING id`,
-              { conflict: conflict(tenantId, key, expected) },
-            ),
-          ),
-        ),
+        Effect.flatMap(encode(row, tenantId), (encoded) => {
+          const guard = conflict(tenantId, key, expected);
+          const write = SqlUnitOfWork.guarded(
+            expected === 0
+              ? sql`INSERT INTO ${sql(table)} ${sql.insert(encoded)} ON CONFLICT DO NOTHING RETURNING id`
+              : sql`UPDATE ${sql(table)} SET ${sql.update(encoded, unchanged)}, version = version + 1 WHERE tenant_id = ${tenantId} AND id = ${key} AND version = ${expected} RETURNING id`,
+            { conflict: guard },
+          );
+          const others = Arr.map(alongside(row, tenantId), ({ statement, rows }) =>
+            rows === undefined
+              ? SqlUnitOfWork.unguarded(statement)
+              : SqlUnitOfWork.guarded(statement, { rows, conflict: guard }),
+          );
+          return Effect.forEach(
+            [write, ...others],
+            (each) => Transaction.stage(SqlUnitOfWork.journal, each),
+            { concurrency: 1, discard: true },
+          );
+        }),
       transaction: UnitOfWork.once(SqlUnitOfWork.journal, committer.commit),
     });
+
+    const findWhere: Conditional<A>["findWhere"] = (query, request, conditions) =>
+      Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
+        Effect.flatMap(
+          Internal.select(spec, tenantId, query, request, conditions),
+          ({ statement, limit }) =>
+            Effect.map(rowsOf(statement), (rows) => Query.pageOf(query, limit, rows)),
+        ),
+      );
 
     return {
       ...writes,
@@ -466,11 +520,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
               )
             : Effect.succeed([]);
         }),
-      find: (query, request = {}) =>
-        Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
-          Effect.flatMap(Internal.select(spec, tenantId, query, request), (select) =>
-            Effect.map(rowsOf(select.statement), (rows) => Query.pageOf(query, select.limit, rows)),
-          ),
-        ),
+      find: (query, request = {}) => findWhere(query, request, []),
+      findWhere,
     };
   });

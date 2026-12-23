@@ -351,6 +351,9 @@ importers:
       '@thomasfosterau/effect-biz':
         specifier: workspace:^
         version: link:../core
+      '@thomasfosterau/effect-biz-sql':
+        specifier: workspace:^
+        version: link:../sql
       '@thomasfosterau/effect-domain':
         specifier: 'catalog:'
         version: 0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
@@ -358,6 +361,12 @@ importers:
       '@effect/language-service':
         specifier: 'catalog:'
         version: 0.87.5
+      '@effect/sql-pg':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
+      '@effect/sql-sqlite-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.1)

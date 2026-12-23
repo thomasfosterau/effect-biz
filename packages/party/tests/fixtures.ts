@@ -16,20 +16,18 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Parties from "../src/Parties.ts";
 import * as Party from "../src/Party.ts";
 import * as PartyEvent from "../src/PartyEvent.ts";
 import * as ProfileEvent from "../src/ProfileEvent.ts";
 import * as Profiles from "../src/Profiles.ts";
-import * as PartyRepository from "../src/PartyRepository.ts";
-import * as ProfileRepository from "../src/ProfileRepository.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -65,23 +63,13 @@ export const Birthday = Extension.make({
   schema: Schema.String.pipe(PersonalData.annotate("identity")),
 });
 
-/** The party service in memory over the authoriser given, with the outbox and repository exposed. */
+/** The party services over the authoriser given, for a store to be provided to. */
 export const layerWith = (authorizer: Layer.Layer<Auth.Authorizer.Authorizer>) =>
   Layer.merge(Parties.layer, Profiles.layer).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        PartyRepository.layerMemory,
-        ProfileRepository.layerMemory,
-        UnitOfWork.layerMemory,
-        EventRecorder.layer,
-      ),
-    ),
-    Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layerSequential, Company.layerMemory)),
+    Layer.provideMerge(EventRecorder.layer),
+    Layer.provideMerge(Id.layerSequential),
     Layer.provide([Localisation.layer([locale]), Extension.layer([Loyalty, Birthday]), authorizer]),
   );
-
-/** The same, allowing everything. */
-export const layerPermissive = layerWith(Authorization.layerPermissive);
 
 /** Runs an effect as a user of a tenant. */
 export const as =
@@ -145,7 +133,7 @@ export const address = (line: string, postcode = "2000") =>
   });
 
 /** An organisation with every other field empty, at version 1. */
-export const makeParty = Effect.fn("makeParty")(function* () {
+export const newParty = Effect.fn("newParty")(function* () {
   return new Party.Party({
     id: yield* Id.generate(Party.PartyId),
     displayName: "Example",
@@ -163,8 +151,14 @@ export const makeParty = Effect.fn("makeParty")(function* () {
   });
 });
 
+/** A party with these fields in place of its own. */
+export const withFields = (
+  party: Party.Party,
+  fields: Partial<Omit<ConstructorParameters<typeof Party.Party>[0], "id" | "audit">>,
+) => new Party.Party({ ...Struct.omit(party, []), ...fields });
+
 /** A company of the current tenant. */
-export const makeCompany = (legalName: string) =>
+export const newCompany = (legalName: string) =>
   Company.create({
     legalName,
     tradingName: Option.none(),

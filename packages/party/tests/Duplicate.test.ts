@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
 import * as Duplicate from "../src/Duplicate.ts";
 import * as Party from "../src/Party.ts";
-import { as, makeParty, organisation, person } from "./fixtures.ts";
+import { as, newParty, organisation, person } from "./fixtures.ts";
 
 const contact = (kind: Party.ContactKind, value: string) => ({ kind, value });
 
@@ -15,7 +15,7 @@ const abn = (value: string) => new Identifier.Identifier({ scheme: "AU.ABN", val
 
 /** A stored party holding what a draft does. */
 const stored = (draft: Duplicate.Draft) =>
-  makeParty().pipe(
+  newParty().pipe(
     Effect.map(
       (party) =>
         new Party.Party({

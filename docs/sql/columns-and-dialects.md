@@ -16,6 +16,7 @@ In Effect 4, `SqlClient`, `Statement`, `SqlSchema` and `Migrator` live in `effec
 | Branded id | `uuid` | `text` | `text` |
 | Exact decimal | `numeric` | `text` | `text` |
 | Instant | `timestamptz` | ISO-8601 `text` | ISO-8601 `text` |
+| Boolean | `boolean` | `integer`, 0 or 1 | `integer`, 0 or 1 |
 | JSON | `jsonb` | `text` | `text` |
 | `RETURNING` | yes | yes (3.35+) | yes |
 | Upsert | `INSERT … ON CONFLICT (…) DO UPDATE SET … = excluded.…` | the same | the same |
@@ -57,6 +58,7 @@ Each codec is a `Schema` whose Type is the domain value and whose Encoded form i
 | --- | --- | --- | --- |
 | `decimal` | `BigDecimal` | canonical decimal text, bound untyped into `numeric` | canonical decimal text |
 | `timestamp` | `DateTime.Utc` | a `Date` (the client reads and binds `timestamptz` as one) | `toISOString` text (millisecond precision, `Z`), which sorts as text in time order |
+| `boolean` | `boolean` | `boolean` | 0 or 1 |
 | `json(schema)` | the schema's Type | read: the parsed `jsonb`; written: JSON text, which Postgres parses into the column | JSON text |
 | `id(kind)` | the branded id | lower-case UUID text | lower-case UUID text |
 | `nullable(codec)` | `Option` of the codec's Type | `NULL` for `None` | `NULL` for `None` |

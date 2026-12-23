@@ -24,7 +24,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Config from "effect/Config";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
 import type * as Dialect from "../src/Dialect.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
@@ -37,6 +37,7 @@ import {
   tablesLayer,
   type Widget,
   widgetFields,
+  WidgetId,
   Widgets,
   widgetsLayer,
   workSubject,
@@ -362,6 +363,25 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
   });
 
   layer(services, options)(`getMany on ${name}`, (it) => {
+    it.effect("adds a caller's conditions to the query's, the tenant's and the cursor's", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const widgets = yield* Widgets;
+        const sql = yield* SqlClient.SqlClient;
+        yield* Effect.asVoid(seed()).pipe(asTenant(202));
+        yield* seed();
+        const either = sql`name = ${"apple"} OR name = ${"cherry"}`;
+        const query: Query.Query<Widget> = { sort: [{ field: "code" }] };
+        const ids = yield* pagesOf(
+          (request) => widgets.findWhere(query, request, [either, sql`weight < ${5}`]),
+          Option.none(),
+          [],
+        );
+        const found = yield* widgets.getMany(Arr.map(ids, (id) => WidgetId.make(id)));
+        expect(Arr.map(found, ({ code }) => code)).toEqual(["A_1", "C\\7"]);
+      }).pipe(asTenant(201)),
+    );
+
     it.effect("returns more entities than D1 binds parameters, in the order asked", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);

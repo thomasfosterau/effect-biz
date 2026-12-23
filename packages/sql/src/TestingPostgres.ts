@@ -16,10 +16,13 @@
 
 import * as PgClient from "@effect/sql-pg/PgClient";
 import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as Random from "effect/Random";
+import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
 import * as Dialect from "./Dialect.js";
+import * as Tables from "./Tables.js";
 
 /** The environment variable holding the Postgres test database's connection URL. */
 export const urlVariable = "EFFECT_BIZ_PG_URL";
@@ -64,3 +67,39 @@ export const layerPostgres: Layer.Layer<
 > = Dialect.layer.pipe(
   Layer.provideMerge(PgClient.layerConfig({ url: Config.Redacted(urlVariable) })),
 );
+
+/**
+ * Puts the tables in a new schema of the database, dropped with what it holds
+ * when the layer's scope closes: build it per test, and each case has tables
+ * of its own. On SQLite, where an in-memory database is new each time, it
+ * changes nothing.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Layer } from "effect";
+ * import * as Tables from "@thomasfosterau/effect-biz-sql/Tables";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+ * import * as TestingPostgres from "@thomasfosterau/effect-biz-sql/TestingPostgres";
+ *
+ * // `TestingPostgres.layerPostgres` in place of `layerSqlite` gives `test_….effect_biz_outbox`.
+ * const database = TestingPostgres.layerSchema.pipe(Layer.provideMerge(Testing.layerSqlite));
+ *
+ * Effect.runPromise(Tables.name("outbox").pipe(Effect.provide(database))).then(console.log);
+ * // "effect_biz_outbox"
+ * ```
+ */
+export const layerSchema: Layer.Layer<never, never, SqlClient.SqlClient | Dialect.Dialect> =
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const { name } = yield* Dialect.current;
+      if (name !== "postgres") {
+        return Layer.empty;
+      }
+      const schema = `test_${Math.abs(yield* Random.nextInt).toString(36)}`;
+      yield* Effect.acquireRelease(Effect.orDie(sql`CREATE SCHEMA ${sql(schema)}`), () =>
+        Effect.orDie(sql`DROP SCHEMA ${sql(schema)} CASCADE`),
+      );
+      return Tables.layer({ schema });
+    }),
+  );

@@ -211,6 +211,14 @@ Effect.runPromise(
 - **`archived`**: `archived_at IS NULL` (the default), `IS NOT NULL` (`"only"`) or nothing (`"include"`).
 - **The order** is the sort keys, each `ASC` / `DESC`, then `id ASC`: total and stable, as in memory.
 
+### Conditions a `Query` can't say
+
+`findWhere(query, request, conditions)` is `find` over the rows that also meet every condition: SQL fragments over the table's columns, each put in brackets. The tenant, the sort and the cursors stay `find`'s. A package's own `find` is built on it, such as one that looks in a second table: ``sql`id IN (SELECT note_id FROM ${sql(labels)} WHERE tenant_id = ${tenantId} AND label = ${label})` ``.
+
+### Tables derived from an entity
+
+`make`'s `alongside` returns more statements for each write of an entity's row, given the entity as it will be stored. They commit in the same batch, after the row. Use it to keep a table that `findWhere` reads in step, such as one row for each label. With `rows`, a statement that writes any other number is a `ConcurrencyConflict`, so an `INSERT … ON CONFLICT DO NOTHING RETURNING` holds a unique key that lies outside the entity's own row. The party package's lookups are both.
+
 ## Keyset paging
 
 A page continues strictly after the cursor's position, in the expanded `OR` form, which holds for mixed directions on every dialect:
@@ -265,4 +273,4 @@ Tenant scoping in the database will set the tenant inside the commit, as the bat
 
 ## Testing
 
-A domain package's SQL repository passes core's contracts the way the sample `widgets` table in this package's `tests/` does: `Testing.repositoryContract` and `Testing.unitOfWorkContract` over `SqlRepository.make`, on `Testing.layerSqlite` built per test (`excludeTestServices`, since the retry cases sleep), on D1's batch commit (`SqlUnitOfWork.layerBatch` with `Testing.layerBatch`), and on Postgres when `EFFECT_BIZ_PG_URL` is set. Core's `Company` runs the repository contract the same way, its nested values (`registrations`, `fiscalYearStart`, `rounding`) as JSON columns.
+A domain package's SQL repository passes core's contracts the way the sample `widgets` table in this package's `tests/` does: `Testing.repositoryContract` and `Testing.unitOfWorkContract` over `SqlRepository.make`, on `Testing.layerSqlite` built per test (`excludeTestServices`, since the retry cases sleep), on D1's batch commit (`SqlUnitOfWork.layerBatch` with `Testing.layerBatch`), and on Postgres when `EFFECT_BIZ_PG_URL` is set. `TestingPostgres.layerSchema` gives each test a Postgres schema of its own. Core's `Company` runs the repository contract the same way, its nested values (`registrations`, `fiscalYearStart`, `rounding`) as JSON columns.

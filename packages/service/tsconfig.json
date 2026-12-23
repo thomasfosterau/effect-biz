@@ -18,6 +18,8 @@
       "@thomasfosterau/effect-biz-service/*": ["./src/*.ts"],
       "@thomasfosterau/effect-biz-party": ["../party/src/index.ts"],
       "@thomasfosterau/effect-biz-party/*": ["../party/src/*.ts"],
+      "@thomasfosterau/effect-biz-sql": ["../sql/src/index.ts"],
+      "@thomasfosterau/effect-biz-sql/*": ["../sql/src/*.ts"],
       "@thomasfosterau/effect-biz": ["../core/src/index.ts"],
       "@thomasfosterau/effect-biz/*": ["../core/src/*.ts"]
     }

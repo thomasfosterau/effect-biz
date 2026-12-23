@@ -80,6 +80,10 @@
     "./Profiles": {
       "types": "./dist/Profiles.d.ts",
       "default": "./dist/Profiles.js"
+    },
+    "./Sql": {
+      "types": "./dist/Sql.d.ts",
+      "default": "./dist/Sql.js"
     }
   },
   "publishConfig": {
@@ -87,10 +91,13 @@
   },
   "dependencies": {
     "@thomasfosterau/effect-biz": "workspace:^",
+    "@thomasfosterau/effect-biz-sql": "workspace:^",
     "@thomasfosterau/effect-domain": "catalog:"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
     "@types/node": "catalog:",

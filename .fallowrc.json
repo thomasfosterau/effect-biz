@@ -39,8 +39,8 @@
     ],
     "rules": [
       { "from": "core", "allow": [] },
-      { "from": "party", "allow": ["core"] },
-      { "from": "service", "allow": ["core", "party"] },
+      { "from": "party", "allow": ["core", "sql"] },
+      { "from": "service", "allow": ["core", "party", "sql"] },
       { "from": "stripe", "allow": ["core"] },
       { "from": "sql", "allow": ["core"] }
     ]
