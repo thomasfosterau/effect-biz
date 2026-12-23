@@ -392,6 +392,25 @@ export const VersionPayload = Schema.Struct({ meta: Schema.Struct({ version: Aud
 /** The payload of an action that changes an entity. */
 export type VersionPayload = typeof VersionPayload.Type;
 
+/**
+ * A resource's update payload with the version the entity was read at, in
+ * the resource object's `meta`, where the read returned it: `{ "data": {
+ * "type": "customers", "id": "…", "attributes": { … }, "meta": { "version": 3
+ * } } }`. Give it as the endpoint's `payload`: `Endpoint.update(Customer, {
+ * payload: JsonApi.updatePayload(Customer) })`, whose handler reads
+ * `payload.data.meta.version`. An update without a version is refused.
+ */
+export const updatePayload = <Data extends Schema.Struct.Fields>(resource: {
+  readonly updatePayload: Schema.Struct<{ readonly data: Schema.Struct<Data> }>;
+}) =>
+  Schema.Struct({
+    data: Schema.Struct({
+      ...resource.updatePayload.fields.data.fields,
+      /** The version it was read at. */
+      meta: VersionPayload.fields.meta,
+    }),
+  });
+
 /** A list endpoint's `page`: `page[cursor]` and `page[size]`, which core caps at `Page.maxLimit`. */
 export const page = {
   /** The previous page's cursor. */

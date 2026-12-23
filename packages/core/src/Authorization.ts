@@ -36,6 +36,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Actor from "./Actor.js";
+import * as Api from "./Api.js";
 import * as BizError from "./BizError.js";
 
 /** An action id in `"resource:action"` form, such as `"company:create"`. */
@@ -427,6 +428,48 @@ export const withActor: {
   ): Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.Authorizer.CurrentPrincipal> =>
     Effect.flatMap(currentActor(options), (actor) => Actor.withActor(self, actor)),
 );
+
+/**
+ * Runs a request's handler as the principal its `Api.Caller` names: provides
+ * effect-auth's `CurrentPrincipal`. A module whose commands authorise
+ * themselves wraps its HTTP and RPC handlers in it. A host whose
+ * `Api.RequestContext` names no principal is a defect.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as Auth from "@thomasfosterau/effect-auth";
+ * import * as Api from "@thomasfosterau/effect-biz/Api";
+ * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+ * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+ *
+ * const handler = Effect.map(
+ *   Effect.service(Auth.Authorizer.CurrentPrincipal),
+ *   ({ type, id }) => `${type} ${id}`,
+ * ).pipe(Authorization.withCallerPrincipal);
+ *
+ * // What the host's `Api.RequestContext` resolves a request to.
+ * const principal = Auth.Entity.ref("User", "ana");
+ * const caller: Api.Caller = {
+ *   tenantId: Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab"),
+ *   companyId: Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac"),
+ *   actor: Authorization.toActor(principal),
+ *   principal,
+ * };
+ *
+ * console.log(Effect.runSync(handler.pipe(Api.withCaller(caller)))); // "User ana"
+ * ```
+ */
+export const withCallerPrincipal = <A, E, R>(
+  self: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E, Exclude<R, Auth.Authorizer.CurrentPrincipal> | Api.CurrentCaller> =>
+  Effect.flatMap(Effect.service(Api.CurrentCaller), ({ principal }) =>
+    principal === undefined
+      ? Effect.die("The host's Api.RequestContext names no principal, which this module needs")
+      : Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref(principal.type, principal.id))(
+          self,
+        ),
+  );
 
 /** `Actor.CurrentActor` derived from effect-auth's `CurrentPrincipal` ({@link toActor}), as a layer. */
 export const layerActor = (

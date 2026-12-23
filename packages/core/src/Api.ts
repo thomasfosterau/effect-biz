@@ -92,10 +92,37 @@ export interface Caller {
   readonly companyId: Tenancy.CompanyId;
   /** The principal its writes are recorded under. */
   readonly actor: Actor.Actor;
+  /**
+   * The effect-auth entity its commands are authorised as (`User::"ana"`),
+   * which a module that authorises its own commands needs. It is never worked
+   * out from the actor, whose kind is not an entity type.
+   */
+  readonly principal?: Principal;
 }
 
+/** An authenticated principal, as effect-auth's `EntityRef`. */
+export interface Principal {
+  /** Its entity type: `"User"`. */
+  readonly type: string;
+  /** Its id: the host's own. */
+  readonly id: string;
+}
+
+/**
+ * The {@link Caller} a handler runs for.
+ *
+ * @effect-leakable-service
+ */
+export class CurrentCaller extends Context.Service<CurrentCaller, Caller>()(
+  "@effect-biz/Api/CurrentCaller",
+) {}
+
 /** The services a {@link Caller} provides to a handler. */
-export type CallerServices = Tenancy.TenantContext | Tenancy.CompanyContext | Actor.CurrentActor;
+export type CallerServices =
+  | Tenancy.TenantContext
+  | Tenancy.CompanyContext
+  | Actor.CurrentActor
+  | CurrentCaller;
 
 /**
  * How the host tells who a request acts for, from its headers. The host
@@ -118,7 +145,7 @@ export class RequestContext extends Context.Service<
 export const layerCaller = (caller: Caller): Layer.Layer<RequestContext> =>
   Layer.succeed(RequestContext, { resolve: () => Effect.succeed(caller) });
 
-/** Runs an effect for a caller: provides its tenant, company and actor. */
+/** Runs an effect for a caller: provides its tenant, company and actor, and the caller itself. */
 export const withCaller =
   (caller: Caller) =>
   <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, E, Exclude<R, CallerServices>> =>
@@ -127,6 +154,7 @@ export const withCaller =
       Context.make(Tenancy.TenantContext, { tenantId: caller.tenantId }).pipe(
         Context.add(Tenancy.CompanyContext, { companyId: caller.companyId }),
         Context.add(Actor.CurrentActor, caller.actor),
+        Context.add(CurrentCaller, caller),
       ),
     );
 
