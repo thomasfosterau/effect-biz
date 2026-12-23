@@ -43,12 +43,12 @@ const [w1, w2, w3, w4] = [widget(1), widget(2), widget(3), widget(4)];
 // module (each in its company), companies from core. The widget resolver knows
 // nothing of companies; composition resolves the parent through `Company`'s.
 const resolvers = Authorization.layerResolvers({
-  User: Auth.memoryEntityResolver([Auth.Entity.entity(alice, { parents: [manager] })]),
-  Role: Auth.memoryEntityResolver([Auth.Entity.entity(manager)]),
-  Widget: Auth.memoryEntityResolver(
+  User: Auth.Authorizer.memoryEntityResolver([Auth.Entity.entity(alice, { parents: [manager] })]),
+  Role: Auth.Authorizer.memoryEntityResolver([Auth.Entity.entity(manager)]),
+  Widget: Auth.Authorizer.memoryEntityResolver(
     [w1, w2, w3, w4].map((row) => Auth.Entity.entity(widgetRef(row.id), { parents: [acme] })),
   ),
-  Company: Auth.memoryEntityResolver([Auth.Entity.entity(acme)]),
+  Company: Auth.Authorizer.memoryEntityResolver([Auth.Entity.entity(acme)]),
 });
 
 const policies = [
@@ -76,7 +76,7 @@ const model = Authorization.model({
   entities: { User: { memberOf: ["Role"] }, Role: {} },
 });
 
-const policyAuthorizer = Auth.Authorizer.layer({ policies, model }).pipe(
+const policyAuthorizer = Auth.Authorizer.Authorizer.layer({ policies, model }).pipe(
   Layer.provide(resolvers),
   Layer.orDie,
 );
@@ -87,7 +87,7 @@ const as =
   <A, E, R>(self: Effect.Effect<A, E, R>) =>
     self.pipe(
       Authorization.withActor(),
-      Auth.CurrentPrincipal.provide(principal),
+      Auth.Authorizer.CurrentPrincipal.provide(principal),
       Tenancy.withTenant(tenant),
     );
 
@@ -130,6 +130,20 @@ layer(Layer.mergeAll(widgetsLayer, policyAuthorizer))("a toy module's command", 
     }),
   );
 
+  it.effect("is Forbidden as an invalid request for a resource with an empty id", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        Authorization.authorize(
+          widgetActions.action("archive"),
+          Auth.Entity.ref("Widget", ""),
+        ).pipe(as(alice)),
+      );
+      expect(error instanceof BizError.Forbidden && error.trace).toEqual(
+        Option.some(new BizError.DecisionTrace({ reason: "invalid-request", determining: [] })),
+      );
+    }),
+  );
+
   it.effect("is Forbidden by a forbid policy, which the trace names", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(archiveWidget(w2.id, 1).pipe(as(alice)));
@@ -169,14 +183,18 @@ layer(Layer.mergeAll(widgetsLayer, policyAuthorizer))("a toy module's command", 
   );
 });
 
-const failingResolver = Layer.succeed(Auth.EntityResolver, {
-  resolve: () => Effect.fail(new Auth.AuthError({ message: 'resolver down for User::"alice"' })),
+const failingResolver = Layer.succeed(Auth.Authorizer.EntityResolver, {
+  resolve: () =>
+    Effect.fail(new Auth.Errors.AuthError({ message: 'resolver down for User::"alice"' })),
 });
 
 layer(
   Layer.mergeAll(
     widgetsLayer,
-    Auth.Authorizer.layer({ policies }).pipe(Layer.provide(failingResolver), Layer.orDie),
+    Auth.Authorizer.Authorizer.layer({ policies }).pipe(
+      Layer.provide(failingResolver),
+      Layer.orDie,
+    ),
   ),
 )("an Authorizer that fails", (it) => {
   it.effect("is Unavailable, naming only the Authorizer", () =>
@@ -193,7 +211,7 @@ layer(Layer.mergeAll(widgetsLayer, Authorization.layerPermissive))("layerPermiss
       yield* seed;
       yield* archiveWidget(w1.id, 1).pipe(as(bob));
       yield* archiveWidget(w2.id, 1).pipe(as(Auth.System.ref("anything")));
-      const authorizer = yield* Auth.Authorizer;
+      const authorizer = yield* Auth.Authorizer.Authorizer;
       const decision = yield* authorizer.decideRequest(
         Auth.Policy.request({ principal: bob, action: manager, resource: acme }),
       );
@@ -203,7 +221,7 @@ layer(Layer.mergeAll(widgetsLayer, Authorization.layerPermissive))("layerPermiss
       expect(
         yield* authorizer
           .check({ action: "widget:archive", resource: acme })
-          .pipe(Auth.CurrentPrincipal.provide(bob)),
+          .pipe(Auth.Authorizer.CurrentPrincipal.provide(bob)),
       ).toBe(true);
     }),
   );
@@ -214,12 +232,12 @@ describe("composeResolvers", () => {
   const order = Auth.Entity.ref("Order", "o");
   const composed = Authorization.composeResolvers({
     // A resolver may return ancestors of its own; each entity appears once.
-    Order: Auth.memoryEntityResolver([
+    Order: Auth.Authorizer.memoryEntityResolver([
       Auth.Entity.entity(order, { parents: [acme, group] }),
       Auth.Entity.entity(group, { parents: [acme] }),
     ]),
-    Group: Auth.memoryEntityResolver([Auth.Entity.entity(group, { parents: [acme] })]),
-    Company: Auth.memoryEntityResolver([Auth.Entity.entity(acme)]),
+    Group: Auth.Authorizer.memoryEntityResolver([Auth.Entity.entity(group, { parents: [acme] })]),
+    Company: Auth.Authorizer.memoryEntityResolver([Auth.Entity.entity(acme)]),
   });
 
   it.effect("returns each requested entity and its transitive ancestors, once", () =>
@@ -264,7 +282,7 @@ describe("catalogue and model", () => {
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
         Layer.build(
-          Auth.Authorizer.layer({
+          Auth.Authorizer.Authorizer.layer({
             model,
             policies: [
               Auth.Policy.permit({

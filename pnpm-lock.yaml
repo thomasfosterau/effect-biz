@@ -192,26 +192,26 @@ catalogs:
       specifier: ^0.87.5
       version: 0.87.5
     '@effect/platform-node':
-      specifier: 4.1.5
-      version: 4.1.5
+      specifier: 4.2.1
+      version: 4.2.1
     '@effect/sql-pg':
-      specifier: 4.1.5
-      version: 4.1.5
+      specifier: 4.2.1
+      version: 4.2.1
     '@effect/sql-sqlite-node':
-      specifier: 4.1.5
-      version: 4.1.5
+      specifier: 4.2.1
+      version: 4.2.1
     '@effect/tsgo':
       specifier: 0.73.4
       version: 0.73.4
     '@effect/vitest':
-      specifier: 4.1.5
-      version: 4.1.5
+      specifier: 4.2.1
+      version: 4.2.1
     '@enfect/oxlint':
       specifier: ^0.10.0
       version: 0.10.0
     '@thomasfosterau/effect-auth':
-      specifier: 0.8.0
-      version: 0.8.0
+      specifier: 0.20.0
+      version: 0.20.0
     '@types/node':
       specifier: ^26.6.11
       version: 26.6.11
@@ -238,7 +238,7 @@ catalogs:
       version: 1.8.0
 
 overrides:
-  effect: 4.1.5
+  effect: 4.2.1
   vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vitest@*: 5.1.1
 
@@ -282,8 +282,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.1(vitest@5.1.1)
       effect:
-        specifier: 4.1.5
-        version: 4.1.5
+        specifier: 4.2.1
+        version: 4.2.1
       fallow:
         specifier: 'catalog:'
         version: 3.48.0
@@ -307,13 +307,13 @@ importers:
         version: 0.87.5
       '@effect/platform-node':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)(redis@6.3.0)
+        version: 4.2.1(effect@4.2.1)(redis@6.3.0)
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)(vitest@5.1.1)
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.1)
       '@thomasfosterau/effect-auth':
         specifier: 'catalog:'
-        version: 0.8.0(effect@4.1.5)
+        version: 0.20.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -321,8 +321,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.1(vitest@5.1.1)
       effect:
-        specifier: 4.1.5
-        version: 4.1.5
+        specifier: 4.2.1
+        version: 4.2.1
       vitest:
         specifier: 5.1.1
         version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
@@ -331,10 +331,10 @@ importers:
     dependencies:
       '@distilled.cloud/core':
         specifier: 'catalog:'
-        version: 1.0.0-rc.20(effect@4.1.5)
+        version: 1.0.0-rc.20(effect@4.2.1)
       '@distilled.cloud/stripe':
         specifier: 'catalog:'
-        version: 1.0.0-rc.20(effect@4.1.5)
+        version: 1.0.0-rc.20(effect@4.2.1)
       '@thomasfosterau/effect-biz':
         specifier: workspace:^
         version: link:../core
@@ -344,10 +344,10 @@ importers:
         version: 0.87.5
       '@effect/platform-node':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)(redis@6.3.0)
+        version: 4.2.1(effect@4.2.1)(redis@6.3.0)
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)(vitest@5.1.1)
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -355,8 +355,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.1(vitest@5.1.1)
       effect:
-        specifier: 4.1.5
-        version: 4.1.5
+        specifier: 4.2.1
+        version: 4.2.1
       stripe:
         specifier: 'catalog:'
         version: 23.1.0(@types/node@26.6.11)
@@ -375,13 +375,13 @@ importers:
         version: 0.87.5
       '@effect/sql-pg':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)
+        version: 4.2.1(effect@4.2.1)
       '@effect/sql-sqlite-node':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)
+        version: 4.2.1(effect@4.2.1)
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.1.5(effect@4.1.5)(vitest@5.1.1)
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -389,8 +389,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.1(vitest@5.1.1)
       effect:
-        specifier: 4.1.5
-        version: 4.1.5
+        specifier: 4.2.1
+        version: 4.2.1
       vitest:
         specifier: 5.1.1
         version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
@@ -399,10 +399,10 @@ importers:
     dependencies:
       '@distilled.cloud/stripe':
         specifier: 'catalog:'
-        version: 1.0.0-rc.20(effect@4.1.5)
+        version: 1.0.0-rc.20(effect@4.2.1)
       effect:
-        specifier: 4.1.5
-        version: 4.1.5
+        specifier: 4.2.1
+        version: 4.2.1
       stripe:
         specifier: 'catalog:'
         version: 23.1.0(@types/node@26.6.11)
@@ -529,12 +529,12 @@ packages:
   '@distilled.cloud/core@1.0.0-rc.20':
     resolution: {integrity: sha512-uoZ8W5QhxcSyyM6/XZzRJCKc55FC4fZfXWX2ypx8AOIC4PTOtdyDZ3fswGpVp/SRiC4ua0HYGhAgFA8Ub7Ot5Q==}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
   '@distilled.cloud/stripe@1.0.0-rc.20':
     resolution: {integrity: sha512-O/IyjKfsz8d72TfstpFC2R8wpW/tdFwE3BxM5C8uSW2v+BB2Sfz7UaooPhUg6ugUSpoGgC0P1WIGcVz4CwxM2w==}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
   '@effect/docgen@4.1.5':
     resolution: {integrity: sha512-qDXsWPsrOliGFiAmNNScxcSJYwPJSWim3aor2z6+sSR9EQRcHsFd/OWpDaWBbjngmBJCYWZajtFgxfoqlYYQ9Q==}
@@ -556,28 +556,28 @@ packages:
     engines: {node: '>=0.10.0'}
     hasBin: true
 
-  '@effect/platform-node-shared@4.1.5':
-    resolution: {integrity: sha512-JzlrYe4uKaBFTWihBRXo2pDjkUVB39kQpKdGfXdbp7Co5sKT8hbcjOmdB5pg/WOYESdGTddd3fxD4lwlZELbZQ==}
+  '@effect/platform-node-shared@4.2.1':
+    resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
-  '@effect/platform-node@4.1.5':
-    resolution: {integrity: sha512-tFnRvxF9EKc3oU17sDHj1JeLP+TL/IkaOEl3IUk2EjgMS0x7AWs0ioUXjdNKLb3Z1LdjVfMf/DxsNh9PW5FFAg==}
+  '@effect/platform-node@4.2.1':
+    resolution: {integrity: sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
       redis: '>=5.1.0 <7.0.0'
 
-  '@effect/sql-pg@4.1.5':
-    resolution: {integrity: sha512-Fs/5EmXykN4vKzWES54aRSLts0jBiQn65Y2jnGq//IX8Qj2McB7+WGYwaGNwxXUq4mXvagGWZPNMO0GefwDpQw==}
+  '@effect/sql-pg@4.2.1':
+    resolution: {integrity: sha512-C4WzGmF60i0oss4KAxw4XRgquLIx/dciz3DVFAxNluho0to5DXzfHLYXbvO00YNz/pngc3K89bTO8kmAFweV2w==}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
-  '@effect/sql-sqlite-node@4.1.5':
-    resolution: {integrity: sha512-eo+1W3lX/2cT3ATzjqhya/WvnhEByjG7DWfmWSPcENG04jjywV5p0eZ+COr+4nsXTMSoA9H2TdaqYWTnXNM9Qw==}
+  '@effect/sql-sqlite-node@4.2.1':
+    resolution: {integrity: sha512-0GB2+aieNykbrC2IDNURRm1elicgk7TVxXRK0kIB1c50RCrE7XaVUKtzisXFsBt5+GY92gqwx7f32h8eNjb/0Q==}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
   '@effect/tsgo-darwin-arm64@0.73.4':
     resolution: {integrity: sha512-ssm9LJHOn+m/Q74iCwBPOYEwRirZ+47+kEjdfOOLy8RIBt03zYBtHcrcDzQZMZSCehhmvIeHRrWCIUiMkjsCzw==}
@@ -618,10 +618,10 @@ packages:
     resolution: {integrity: sha512-geduC9fV5lEU14M7xo1av2wZx7zNbSslyAAxob3UMGUh3wUGJLme5emsjXULSILBbByt3HpMPaI0HaRFVPJBhg==}
     hasBin: true
 
-  '@effect/vitest@4.1.5':
-    resolution: {integrity: sha512-18u1013wkJtSelk1ZYLc/5aUnluTQyDfi2hAemkJW1GQ9qXw4mtPSiSf0AXZPhesmGCvG1Dk2C4JYD2sz+R72w==}
+  '@effect/vitest@4.2.1':
+    resolution: {integrity: sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg==}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
       vitest: 5.1.1
 
   '@emnapi/core@2.0.0-beta.2':
@@ -1141,24 +1141,51 @@ packages:
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
 
-  '@thomasfosterau/effect-auth@0.8.0':
-    resolution: {integrity: sha512-wuz7ZsTevOJogj1DqvVvP0VSH+a01uQ3GnDNYaJOMMnAdYN+gPIw7qBizuTev+e8AsHgxPgTfRI6VetILA0VAQ==}
+  '@thomasfosterau/effect-auth@0.20.0':
+    resolution: {integrity: sha512-OA5/lvUy9K4ZDwO7POZpnaBIgdzBwUtEdfpbhMeFQ2T59AyTPAA75QJJBnMctigjSN1+wn/TRXd6IldgoZ47Kw==}
     engines: {node: '>=22'}
     peerDependencies:
       '@node-saml/node-saml': ^5.2.0
-      '@thomasfosterau/effect-jsonapi': ^0.22.2
-      effect: 4.1.5
+      '@thomasfosterau/effect-jsonapi': ^0.24.0 || ^0.25.0 || ^0.26.0 || ^0.27.0 || ^0.28.0 || ^0.29.0 || ^0.30.0 || ^0.31.0 || ^0.32.0
+      effect: 4.2.1
     peerDependenciesMeta:
       '@node-saml/node-saml':
         optional: true
       '@thomasfosterau/effect-jsonapi':
         optional: true
 
-  '@thomasfosterau/effect-connect@0.2.1':
-    resolution: {integrity: sha512-TNmuk+V+m9sHejoRyf3qKK2H9a0Qd3NHg2qXVK1Se58ReujQyl6+2MkBPiaeOTv8gN3OIu1sX7vzWZJm+V0hVQ==}
+  '@thomasfosterau/effect-connect@0.10.0':
+    resolution: {integrity: sha512-c0RKq8qoCcft7qp//odytByMk5XWR6iKk9RpqIsvozTl6xAWvKkUwTPuRJkb9veSXtQy5bIIQam5zpKvdVV6TQ==}
     engines: {node: '>=22'}
     peerDependencies:
-      effect: 4.1.5
+      '@thomasfosterau/effect-domain': 0.0.0 || ^0.1.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@thomasfosterau/effect-domain':
+        optional: true
+
+  '@thomasfosterau/effect-domain@0.2.0':
+    resolution: {integrity: sha512-dUWqBZNIz5pUlokPBYSn++HyUCYgoKLLhPWE3vlau5cgmdqB2TLoMKNZpy5j0uLgvl70ySgfVdZ+wpFczo9VOg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      effect: 4.2.1
+
+  '@thomasfosterau/effect-ext@0.13.0':
+    resolution: {integrity: sha512-Mn6L8MAlXTN5rD9iEhDPCT04OjvqGf20DYJKKTMogAWFxowhUg3LXeWuMCc3xt9Z8P7NdzRhv4ohXfUFnW+Y1w==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node': ^4.2.0
+      '@thomasfosterau/effect-parse': ^0.5.0 || ^0.6.2 || ^0.7.0
+      '@thomasfosterau/effect-xml': ^0.6.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effect/platform-node':
+        optional: true
+      '@thomasfosterau/effect-parse':
+        optional: true
+      '@thomasfosterau/effect-xml':
+        optional: true
 
   '@ts-morph/common@0.29.0':
     resolution: {integrity: sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg==}
@@ -1693,10 +1720,10 @@ packages:
   effect-oxlint@0.4.0:
     resolution: {integrity: sha512-IA3ihFKGK0JoZVSPPgPP58988jj4PZ5/asFOhaSYHwDyRRRbkBJn7FX8RiPi++MFpXQvb+3fQpKdPzOvUK9xPQ==}
     peerDependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
-  effect@4.1.5:
-    resolution: {integrity: sha512-xyR20KhQI0vg2gD8ILUSQRTTESEYJ0JKdP+QD8J37xbwPTqXRxFM/l0+vUVD9fuSvoYruoTqyt33C4FZv1s4TQ==}
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
@@ -2230,8 +2257,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  undici@8.12.4:
-    resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   util-deprecate@1.0.2:
@@ -2301,6 +2328,18 @@ packages:
 
   ws@8.23.0:
     resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -2487,23 +2526,23 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@distilled.cloud/core@1.0.0-rc.20(effect@4.1.5)':
+  '@distilled.cloud/core@1.0.0-rc.20(effect@4.2.1)':
     dependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
-  '@distilled.cloud/stripe@1.0.0-rc.20(effect@4.1.5)':
+  '@distilled.cloud/stripe@1.0.0-rc.20(effect@4.2.1)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.1.5)
-      effect: 4.1.5
+      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.2.1)
+      effect: 4.2.1
 
   '@effect/docgen@4.1.5(@typescript/typescript6@6.0.2)(redis@6.3.0)':
     dependencies:
       '@babel/code-frame': 8.0.6
       '@effect/markdown-toc': 0.1.0
-      '@effect/platform-node': 4.1.5(effect@4.1.5)(redis@6.3.0)
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0)
       chalk: 6.0.1
       doctrine: 3.0.0
-      effect: 4.1.5
+      effect: 4.2.1
       glob: 14.0.6
       prettier: 3.10.1
       ts-morph: 28.0.0
@@ -2531,32 +2570,32 @@ snapshots:
       repeat-string: 1.6.1
       strip-color: 0.1.0
 
-  '@effect/platform-node-shared@4.1.5(effect@4.1.5)':
+  '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.5
-      ws: 8.23.0
+      effect: 4.2.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.3.0)':
+  '@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0)':
     dependencies:
-      '@effect/platform-node-shared': 4.1.5(effect@4.1.5)
-      effect: 4.1.5
+      '@effect/platform-node-shared': 4.2.1(effect@4.2.1)
+      effect: 4.2.1
       redis: 6.3.0
-      undici: 8.12.4
+      undici: 8.14.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/sql-pg@4.1.5(effect@4.1.5)':
+  '@effect/sql-pg@4.2.1(effect@4.2.1)':
     dependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
-  '@effect/sql-sqlite-node@4.1.5(effect@4.1.5)':
+  '@effect/sql-sqlite-node@4.2.1(effect@4.2.1)':
     dependencies:
-      effect: 4.1.5
+      effect: 4.2.1
 
   '@effect/tsgo-darwin-arm64@0.73.4':
     optional: true
@@ -2589,9 +2628,9 @@ snapshots:
       '@effect/tsgo-win32-arm64': 0.73.4
       '@effect/tsgo-win32-x64': 0.73.4
 
-  '@effect/vitest@4.1.5(effect@4.1.5)(vitest@5.1.1)':
+  '@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.1)':
     dependencies:
-      effect: 4.1.5
+      effect: 4.2.1
       vitest: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
 
   '@emnapi/core@2.0.0-beta.2':
@@ -2613,8 +2652,8 @@ snapshots:
   '@enfect/oxlint@0.10.0':
     dependencies:
       '@oxlint/plugins': 1.89.0
-      effect: 4.1.5
-      effect-oxlint: 0.4.0(effect@4.1.5)
+      effect: 4.2.1
+      effect-oxlint: 0.4.0(effect@4.2.1)
 
   '@fallow-cli/darwin-arm64@3.48.0':
     optional: true
@@ -2900,14 +2939,36 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@thomasfosterau/effect-auth@0.8.0(effect@4.1.5)':
+  '@thomasfosterau/effect-auth@0.20.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
     dependencies:
-      '@thomasfosterau/effect-connect': 0.2.1(effect@4.1.5)
-      effect: 4.1.5
+      '@thomasfosterau/effect-connect': 0.10.0(@thomasfosterau/effect-domain@0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1))(effect@4.2.1)
+      '@thomasfosterau/effect-domain': 0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      effect: 4.2.1
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+      - '@thomasfosterau/effect-parse'
+      - '@thomasfosterau/effect-xml'
 
-  '@thomasfosterau/effect-connect@0.2.1(effect@4.1.5)':
+  '@thomasfosterau/effect-connect@0.10.0(@thomasfosterau/effect-domain@0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1))(effect@4.2.1)':
     dependencies:
-      effect: 4.1.5
+      effect: 4.2.1
+    optionalDependencies:
+      '@thomasfosterau/effect-domain': 0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+
+  '@thomasfosterau/effect-domain@0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+    dependencies:
+      '@thomasfosterau/effect-ext': 0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      effect: 4.2.1
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+      - '@thomasfosterau/effect-parse'
+      - '@thomasfosterau/effect-xml'
+
+  '@thomasfosterau/effect-ext@0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
+    optionalDependencies:
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0)
 
   '@ts-morph/common@0.29.0':
     dependencies:
@@ -3273,12 +3334,12 @@ snapshots:
 
   dom-accessibility-api@0.5.16: {}
 
-  effect-oxlint@0.4.0(effect@4.1.5):
+  effect-oxlint@0.4.0(effect@4.2.1):
     dependencies:
       '@oxlint/plugins': 1.89.0
-      effect: 4.1.5
+      effect: 4.2.1
 
-  effect@4.1.5: {}
+  effect@4.2.1: {}
 
   es-module-lexer@2.3.2: {}
 
@@ -3793,7 +3854,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@8.12.4: {}
+  undici@8.14.1: {}
 
   util-deprecate@1.0.2: {}
 
@@ -3886,6 +3947,8 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   ws@8.23.0: {}
+
+  ws@8.23.4: {}
 
   xtend@4.0.2: {}
 

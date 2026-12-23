@@ -12,7 +12,7 @@ See also [tenancy, companies and actors](tenancy.md) and [identifiers and errors
 
 An action is a string in `"resource:action"` form (`"company:archive"`, `"sales-order:confirm"`); effect-auth decides it as the entity `Action::"company:archive"`. A resource is an effect-auth `EntityRef` (`Auth.Entity.ref("Company", id)`, rendered `Company::"<id>"`). The principal is effect-auth's `CurrentPrincipal`, which the host provides per request, exactly as it provides the `Tenancy.TenantContext`. Tenancy is independent of effect-auth's Organizations.
 
-`Authorization.authorize(action, resource)` asks the `Authorizer` and succeeds when the decision allows. A denial is `BizError.Forbidden` with the action, the rendered resource and a `trace`: the decision's reason (`"forbid"` or `"default-deny"`) and the policies that determined it, by id. The trace never carries the principal, an attribute value or a policy's error text, so it is safe to store in an audit log. Any other failure of the `Authorizer` (a resolver or policy store that is down) is `BizError.Unavailable` with `service: "Authorizer"`.
+`Authorization.authorize(action, resource)` asks the `Authorizer` and succeeds when the decision allows. A denial is `BizError.Forbidden` with the action, the rendered resource and a `trace`: the decision's reason (`"forbid"`, `"default-deny"`, or `"invalid-request"` for a principal, action or resource with an empty id or type) and the policies that determined it, by id. The trace never carries the principal, an attribute value or a policy's error text, so it is safe to store in an audit log. Any other failure of the `Authorizer` (a resolver or policy store that is down) is `BizError.Unavailable` with `service: "Authorizer"`.
 
 ## Declaring a module's actions
 
@@ -44,7 +44,9 @@ const typo = Auth.Policy.permit({
 });
 
 const exit = Effect.runSync(
-  Effect.exit(Effect.scoped(Layer.build(Auth.Authorizer.layer({ policies: [typo], model })))),
+  Effect.exit(
+    Effect.scoped(Layer.build(Auth.Authorizer.Authorizer.layer({ policies: [typo], model }))),
+  ),
 );
 console.log(Exit.isFailure(exit)); // true
 ```
@@ -80,7 +82,7 @@ const policies = [
 ];
 
 const resolvers = Authorization.layerResolvers({
-  User: Auth.memoryEntityResolver([
+  User: Auth.Authorizer.memoryEntityResolver([
     Auth.Entity.entity(Auth.Entity.ref("User", "alice"), {
       parents: [Auth.Entity.ref("Role", "admin")],
     }),
@@ -90,13 +92,13 @@ const resolvers = Authorization.layerResolvers({
 const layer = Layer.mergeAll(
   Company.layerMemory,
   Id.layerSequential,
-  Layer.orDie(Auth.Authorizer.layer({ policies }).pipe(Layer.provide(resolvers))),
+  Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies }).pipe(Layer.provide(resolvers))),
 );
 
 const as =
   (principal: Auth.Entity.EntityRef) =>
   <A, E, R>(self: Effect.Effect<A, E, R>) =>
-    self.pipe(Authorization.withActor(), Auth.CurrentPrincipal.provide(principal));
+    self.pipe(Authorization.withActor(), Auth.Authorizer.CurrentPrincipal.provide(principal));
 
 const program = Effect.gen(function* () {
   // Not authorised here: only the onboarding job's actor comes from its principal.
@@ -135,7 +137,7 @@ The `Actor.CurrentActor` a command records in its audit fields is derived from t
 
 ## Testing
 
-`Authorization.layerPermissive` is an `Authorizer` that allows every request, system principals included, with the policy id `"effect-biz:permissive"` in its trace. Use it in a module's tests where authorisation is not the subject; test the policies themselves with effect-auth's in-memory pieces (`Auth.Authorizer.layer({ policies })` over `memoryEntityResolver`s), as above.
+`Authorization.layerPermissive` is an `Authorizer` that allows every request, system principals included, with the policy id `"effect-biz:permissive"` in its trace, and gives every principal the read scope that admits every row. Use it in a module's tests where authorisation is not the subject; test the policies themselves with effect-auth's in-memory pieces (`Auth.Authorizer.Authorizer.layer({ policies })` over `memoryEntityResolver`s), as above.
 
 ```ts
 import { Effect } from "effect";

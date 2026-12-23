@@ -10,7 +10,7 @@ The foundation of the effect-biz package family: the identifiers, error channel,
 pnpm add effect @thomasfosterau/effect-biz
 ```
 
-`effect` is a peer (`^4.0.0`): your application owns the single copy. [`@thomasfosterau/effect-auth`](https://www.npmjs.com/package/@thomasfosterau/effect-auth) (`^0.2.0`) is an optional peer, needed only for `./Authorization`.
+`effect` is a peer (`^4.0.0`): your application owns the single copy. [`@thomasfosterau/effect-auth`](https://www.npmjs.com/package/@thomasfosterau/effect-auth) (`>=0.13.0 <0.21.0`) is an optional peer, needed only for `./Authorization`.
 
 ## Example
 
