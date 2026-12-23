@@ -20,6 +20,7 @@ const effectTsgo: typeof recommended = {
 /** Every published package, in dependency order. A new package adds itself here. */
 const packages = [
   "@thomasfosterau/effect-biz",
+  "@thomasfosterau/effect-biz-party",
   "@thomasfosterau/effect-biz-payments-stripe",
   "@thomasfosterau/effect-biz-sql",
 ];
@@ -94,8 +95,12 @@ export default defineConfig({
       "eslint/prefer-const": "error",
       // `@effect/tsgo` reads its own JSDoc tags: `@effect-leakable-service`
       // marks a request-scoped context (the tenant, the actor) that every
-      // repository method is meant to require.
-      "jsdoc/check-tag-names": ["error", { definedTags: ["effect-leakable-service"] }],
+      // repository method is meant to require; `@effect-expect-leaking` allows
+      // one service a context another package declares (effect-auth's principal).
+      "jsdoc/check-tag-names": [
+        "error",
+        { definedTags: ["effect-leakable-service", "effect-expect-leaking"] },
+      ],
 
       // Chained `Effect.provide(a), Effect.provide(b)` becomes one provide of a
       // composed layer (`Layer.provideMerge`, `Layer.mergeAll`).

@@ -31,11 +31,13 @@
   "boundaries": {
     "zones": [
       { "name": "core", "patterns": ["packages/core/src/**"] },
+      { "name": "party", "patterns": ["packages/party/src/**"] },
       { "name": "stripe", "patterns": ["packages/payments-stripe/src/**"] },
       { "name": "sql", "patterns": ["packages/sql/src/**"] }
     ],
     "rules": [
       { "from": "core", "allow": [] },
+      { "from": "party", "allow": ["core"] },
       { "from": "stripe", "allow": ["core"] },
       { "from": "sql", "allow": ["core"] }
     ]

@@ -234,10 +234,6 @@ export type MessageOf<D> =
 /** The decoded event a definition yields, distributed over a union of definitions. */
 export type EventOf<D> = D extends DomainEvent<infer T, infer A, infer _I> ? Event<T, A> : never;
 
-/** A `ValidationError` for one path of a stored envelope. */
-const invalid = (path: ReadonlyArray<string>, message: string): BizError.ValidationError =>
-  new BizError.ValidationError({ issues: [new BizError.Issue({ path, message })] });
-
 /** A definition from its payload decoder: the rest is the same for every version. */
 const define = <T extends string, A, I>(
   type: T,
@@ -275,7 +271,7 @@ const define = <T extends string, A, I>(
             causationId: envelope.causationId,
             payload: decoded,
           }))
-        : Effect.fail(invalid(["type"], `Expected ${type}, got ${envelope.type}`)),
+        : Effect.fail(BizError.invalid(["type"], `Expected ${type}, got ${envelope.type}`)),
   };
 };
 
@@ -288,7 +284,9 @@ const decodeAt =
           Schema.decodeEffect(Schema.toCodecJson(payload))(value),
           BizError.fromSchemaError,
         )
-      : Effect.fail(invalid(["version"], `${type} v${stored} is not readable as v${version}`));
+      : Effect.fail(
+          BizError.invalid(["version"], `${type} v${stored} is not readable as v${version}`),
+        );
 
 /**
  * Defines version 1 of an event type: its name (`"<module>.<aggregate>.<what

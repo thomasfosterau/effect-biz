@@ -341,3 +341,19 @@ export const fromSchemaError = (error: Schema.SchemaError): ValidationError =>
  */
 export const decodeUnknown = <S extends Schema.Decoder<unknown>>(schema: S) =>
   flow(Schema.decodeUnknownEffect(schema), Effect.mapError(fromSchemaError));
+
+/** The {@link ValidationError} for one problem, at a path from the input's root. */
+export const invalid = (path: ReadonlyArray<string | number>, message: string): ValidationError =>
+  new ValidationError({ issues: [new Issue({ path, message })] });
+
+/**
+ * A {@link ValidationError} about part of an input, as one about the whole:
+ * each issue's path is prefixed with the part's.
+ */
+export const at = (error: ValidationError, path: ReadonlyArray<string | number>): ValidationError =>
+  new ValidationError({
+    issues: Arr.map(
+      error.issues,
+      (issue) => new Issue({ path: [...path, ...issue.path], message: issue.message }),
+    ),
+  });

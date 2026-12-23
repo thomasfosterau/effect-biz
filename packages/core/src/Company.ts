@@ -23,6 +23,7 @@ import * as Schema from "effect/Schema";
 import type * as Actor from "./Actor.js";
 import * as Audit from "./Audit.js";
 import type * as BizError from "./BizError.js";
+import * as Country from "./Country.js";
 import * as Currency from "./Currency.js";
 import * as Entity from "./Entity.js";
 import * as Id from "./Id.js";
@@ -33,13 +34,8 @@ import type * as Repository from "./Repository.js";
 import * as Rounding from "./Rounding.js";
 import * as Tenancy from "./Tenancy.js";
 
-/** An ISO 3166-1 alpha-2 country code: two upper-case letters, such as `"AU"`. */
-export const CountryCode = Schema.String.check(Schema.isPattern(/^[A-Z]{2}$/)).pipe(
-  Schema.brand("CountryCode"),
-);
-
-/** An ISO 3166-1 alpha-2 country code. */
-export type CountryCode = typeof CountryCode.Type;
+/** An ISO 3166-1 alpha-2 country code, from `./Country`. */
+export { CountryCode } from "./Country.js";
 
 /**
  * A registration identifier of a company under a named scheme (`"AU.ABN"`,
@@ -101,7 +97,7 @@ export class Company extends Schema.Class<Company, { readonly brand: unique symb
   /** The currency its books are kept in. */
   baseCurrency: Currency.CurrencyCode,
   /** The country it is registered in. */
-  country: CountryCode,
+  country: Country.CountryCode,
   /** Its BCP 47 locale, for documents and formatting: `"en-AU"`. */
   locale: Schema.NonEmptyString,
   /** Its IANA time zone, for document dates: `"Australia/Sydney"`. */

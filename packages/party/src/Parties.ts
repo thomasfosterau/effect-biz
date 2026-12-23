@@ -1,0 +1,590 @@
+/**
+ * The party service: every command that changes a party, and the reads.
+ *
+ * Each command validates its input, asks effect-auth's `Authorizer` whether
+ * the `CurrentPrincipal` may (one of {@link actions}, on the party), then
+ * loads, decides and commits in one unit of work, recording its event
+ * (`./PartyEvent`) in the same batch. Identifiers and addresses are checked
+ * through core's localisation ports, and the host's own fields through its
+ * `ExtensionRegistry`.
+ *
+ * A command takes the version the caller loaded as its last argument; when
+ * the party has moved on since, it is `ConcurrencyConflict`. Without one it
+ * applies to the party as it is.
+ *
+ * See {@link layer} for an example.
+ *
+ * @module
+ */
+
+import type * as Actor from "@thomasfosterau/effect-biz/Actor";
+import * as Address from "@thomasfosterau/effect-biz/Address";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+import type * as Page from "@thomasfosterau/effect-biz/Page";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Commands from "./internal/commands.js";
+import * as Party from "./Party.js";
+import * as PartyEvent from "./PartyEvent.js";
+import * as PartyRepository from "./PartyRepository.js";
+
+/** The verbs of {@link actions}. */
+type Verb = "create" | "read" | "list" | "update" | "archive" | "restore";
+
+/**
+ * The actions this service authorises, for the host's `AuthorizationModel`.
+ * All but two are on the party (`Party::"<id>"`). `party:create` is on the
+ * new party's id, and `party:list`, which {@link Parties}' `find` asks for,
+ * on `Party::"*"`: it grants every party of the tenant.
+ */
+export const actions: Authorization.Catalogue<"party", Verb> = Authorization.catalogue({
+  resource: "party",
+  entityType: Party.ENTITY,
+  verbs: ["create", "read", "list", "update", "archive", "restore"],
+});
+
+/** What every call runs under: the tenant, the actor its audit fields name, and the principal it is authorised as. */
+export type CallContext =
+  | Tenancy.TenantContext
+  | Actor.CurrentActor
+  | Auth.Authorizer.CurrentPrincipal;
+
+/** What any command on a stored party fails with. */
+export type CommandError =
+  | BizError.Forbidden
+  | BizError.Unavailable
+  | BizError.ValidationError
+  | BizError.NotFound
+  | BizError.ConcurrencyConflict
+  | BizError.InvalidTransition;
+
+/** The party service's shape. */
+export interface Service {
+  /**
+   * Creates a party. One of its identifiers that another party has, archived
+   * or not, is `AlreadyExists` naming the scheme.
+   */
+  readonly create: (
+    input: Party.CreateInput,
+  ) => Effect.Effect<
+    Party.Party,
+    | BizError.Forbidden
+    | BizError.Unavailable
+    | BizError.ValidationError
+    | BizError.AlreadyExists
+    | BizError.ConcurrencyConflict,
+    CallContext
+  >;
+  /** The party with this id, archived or not. */
+  readonly get: (
+    id: Party.PartyId,
+  ) => Effect.Effect<
+    Party.Party,
+    BizError.Forbidden | BizError.Unavailable | BizError.NotFound,
+    CallContext
+  >;
+  /** One page of the parties that match. An identifier to match is normalised first. */
+  readonly find: (
+    query: PartyRepository.PartyQuery,
+    request?: Page.Request,
+  ) => Effect.Effect<
+    Page.Page<Party.Party>,
+    BizError.Forbidden | BizError.Unavailable | BizError.ValidationError,
+    CallContext
+  >;
+  /**
+   * Changes the fields given. An organisation never becomes a person, nor the
+   * reverse (`party.kind-fixed`).
+   */
+  readonly update: (
+    id: Party.PartyId,
+    input: Party.UpdateInput,
+    version?: number,
+  ) => Effect.Effect<
+    Party.Party,
+    CommandError | BizError.AlreadyExists | BizError.BusinessRuleViolation,
+    CallContext
+  >;
+  /** Gives the party a role; one it already plays changes nothing. */
+  readonly addRole: (
+    id: Party.PartyId,
+    role: string,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Takes a role from the party; one it does not play changes nothing. */
+  readonly removeRole: (
+    id: Party.PartyId,
+    role: string,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Adds an address. */
+  readonly addAddress: (
+    id: Party.PartyId,
+    input: Party.AddressInput,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Replaces an address, keeping its id. */
+  readonly updateAddress: (
+    id: Party.PartyId,
+    addressId: Party.PartyAddressId,
+    input: Party.AddressInput,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Removes an address; when it was a default, the first left of its type becomes it. */
+  readonly removeAddress: (
+    id: Party.PartyId,
+    addressId: Party.PartyAddressId,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Adds a way of reaching the party. */
+  readonly addContactMechanism: (
+    id: Party.PartyId,
+    input: Party.ContactMechanismInput,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Replaces a way of reaching the party, keeping its id. */
+  readonly updateContactMechanism: (
+    id: Party.PartyId,
+    contactMechanismId: Party.ContactMechanismId,
+    input: Party.ContactMechanismInput,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Removes a way of reaching the party; when it was preferred, the first left of its kind becomes so. */
+  readonly removeContactMechanism: (
+    id: Party.PartyId,
+    contactMechanismId: Party.ContactMechanismId,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /**
+   * Relates the party to another of the tenant's, replacing a relationship
+   * of the same kind to it. A party is never related to itself
+   * (`party.related-to-itself`).
+   */
+  readonly relate: (
+    id: Party.PartyId,
+    input: Party.RelationshipInput,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError | BizError.BusinessRuleViolation, CallContext>;
+  /** Removes a relationship; one it does not hold changes nothing. */
+  readonly unrelate: (
+    id: Party.PartyId,
+    kind: Party.RelationshipKind,
+    partyId: Party.PartyId,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Archives the party: `find` hides it, and it changes no more until it is restored. */
+  readonly archive: (
+    id: Party.PartyId,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /** Restores an archived party. */
+  readonly restore: (
+    id: Party.PartyId,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+}
+
+/**
+ * The party service.
+ *
+ * @effect-expect-leaking CurrentPrincipal
+ */
+export class Parties extends Context.Service<Parties, Service>()(
+  "@effect-biz-party/Parties/Parties",
+) {}
+
+/** Checks a command's input against its schema, for a caller the types did not hold. */
+const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>
+  BizError.decodeUnknown(Schema.toType(schema))(input);
+
+/** A validation result as an effect, its paths prefixed. */
+const checked = <A>(
+  result: Parameters<typeof Effect.fromResult<A, BizError.ValidationError>>[0],
+  path: ReadonlyArray<string | number>,
+): Effect.Effect<A, BizError.ValidationError> =>
+  Effect.mapError(Effect.fromResult(result), (error) => BizError.at(error, path));
+
+const ref = (id: string): Auth.Entity.EntityRef => Auth.Entity.ref(Party.ENTITY, id);
+
+/** Any of a party's own commands. */
+type CommandOf =
+  | Commands.Update
+  | Commands.AddRole
+  | Commands.RemoveRole
+  | Commands.AddAddress
+  | Commands.UpdateAddress
+  | Commands.RemoveAddress
+  | Commands.AddContactMechanism
+  | Commands.UpdateContactMechanism
+  | Commands.RemoveContactMechanism
+  | Commands.Relate
+  | Commands.Unrelate;
+
+/** The services the party service is built from. */
+interface Dependencies {
+  readonly repository: PartyRepository.PartyRepository["Service"];
+  readonly unitOfWork: UnitOfWork.UnitOfWork["Service"];
+  readonly recorder: EventRecorder.EventRecorder["Service"];
+  readonly ids: Id.IdGenerator["Service"];
+  readonly schemes: Identifier.IdentifierSchemes["Service"];
+  readonly formats: Address.AddressFormats["Service"];
+  readonly registry: Extension.ExtensionRegistry["Service"];
+  readonly authorizer: Auth.Authorizer.Authorizer["Service"];
+}
+
+const serviceOf = ({
+  repository,
+  unitOfWork,
+  recorder,
+  ids,
+  schemes,
+  formats,
+  registry,
+  authorizer,
+}: Dependencies): Service => {
+  const authorize = (verb: Verb, id: string) =>
+    Effect.provideService(
+      Authorization.authorize(actions.action(verb), ref(id)),
+      Auth.Authorizer.Authorizer,
+      authorizer,
+    );
+  const generate = <K extends string>(schema: Id.IdSchema<K>) =>
+    Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
+
+  const checkIdentifiers = (identifiers: ReadonlyArray<Identifier.Identifier>) =>
+    Effect.forEach(
+      identifiers,
+      (identifier, index) => checked(schemes.parse(identifier), ["identifiers", index]),
+      { concurrency: 1 },
+    );
+  const checkAddress = (address: Address.Address, path: ReadonlyArray<string | number>) =>
+    checked(formats.validate(address), [...path, "address"]);
+
+  /** Refuses an identifier another party has. The error names its scheme only: the value may be personal. */
+  const ensureUnique = (id: Party.PartyId, identifiers: ReadonlyArray<Identifier.Identifier>) =>
+    Effect.forEach(
+      identifiers,
+      (identifier) =>
+        Effect.flatMap(repository.find({ identifier, archived: "include" }), ({ items }) =>
+          Arr.every(items, (party) => party.id === id)
+            ? Effect.void
+            : Effect.fail(
+                new BizError.AlreadyExists({ entity: "PartyIdentifier", key: identifier.scheme }),
+              ),
+        ),
+      { concurrency: 1, discard: true },
+    );
+
+  /** Runs one of a party's own commands; the caller has authorised it and opens the transaction. */
+  const execute = (id: Party.PartyId, command: CommandOf, version?: number) =>
+    repository
+      .execute(Commands.aggregate, id, command, version)
+      .pipe(Effect.provideService(EventRecorder.EventRecorder, recorder));
+
+  /** A party's own command as one authorised transaction, for those no business rule refuses. */
+  const change = (id: Party.PartyId, command: CommandOf, version?: number) =>
+    authorize("update", id).pipe(
+      Effect.andThen(UnitOfWork.within(unitOfWork, execute(id, command, version))),
+      Effect.catchTags({ AlreadyExists: Effect.die, BusinessRuleViolation: Effect.die }),
+    );
+
+  /** Archives or restores: the repository's own command, and its event at the version it made. */
+  const setArchived = (verb: "archive" | "restore", id: Party.PartyId, version?: number) => {
+    const event = verb === "archive" ? PartyEvent.Archived : PartyEvent.Restored;
+    return Effect.andThen(
+      authorize(verb, id),
+      UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          const current = version ?? (yield* repository.get(id)).audit.version;
+          const party = yield* repository[verb](id, current);
+          yield* recorder.record(
+            event.of({
+              aggregate: { kind: Party.ENTITY, id, version: party.audit.version },
+              payload: { partyId: id },
+            }),
+          );
+          return party;
+        }),
+      ),
+    );
+  };
+
+  return {
+    create: Effect.fn("Parties.create")(function* (raw) {
+      const input = yield* validated(Party.CreateInput, raw);
+      const id = yield* generate(Party.PartyId);
+      yield* authorize("create", id);
+      const identifiers = Arr.dedupe(yield* checkIdentifiers(input.identifiers ?? []));
+      const extensions = yield* registry.validate(Party.ENTITY, input.extensions ?? {});
+      const addresses = yield* Effect.forEach(
+        input.addresses ?? [],
+        (each, index) =>
+          Effect.andThen(
+            checkAddress(each.address, ["addresses", index]),
+            Effect.map(generate(Party.PartyAddressId), (addressId) =>
+              Commands.toAddress(addressId, each, each.makeDefault),
+            ),
+          ),
+        { concurrency: 1 },
+      );
+      const contactMechanisms = yield* Effect.forEach(
+        input.contactMechanisms ?? [],
+        (each) =>
+          Effect.map(generate(Party.ContactMechanismId), (mechanismId) =>
+            Commands.toContactMechanism(mechanismId, each, each.makePreferred),
+          ),
+        { concurrency: 1 },
+      );
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          yield* ensureUnique(id, identifiers);
+          const party = new Party.Party({
+            id,
+            displayName: input.displayName ?? Party.displayNameOf(input.details),
+            details: input.details,
+            roles: Arr.dedupe(input.roles ?? []),
+            identifiers,
+            addresses: Commands.settleAddresses(addresses),
+            contactMechanisms: Commands.settleContactMechanisms(contactMechanisms),
+            relationships: [],
+            tags: Arr.dedupe(input.tags ?? []),
+            extensions,
+            audit: yield* Audit.created,
+          });
+          yield* repository.insert(party);
+          yield* recorder.record(
+            PartyEvent.Created.of({
+              aggregate: { kind: Party.ENTITY, id, version: party.audit.version },
+              payload: {
+                partyId: id,
+                kind: party.details._tag,
+                roles: party.roles,
+                extensions: registry.publishable(Party.ENTITY, extensions),
+              },
+            }),
+          );
+          return party;
+        }),
+      );
+    }),
+    get: Effect.fn("Parties.get")(function* (id) {
+      yield* authorize("read", id);
+      return yield* repository.get(id);
+    }),
+    find: Effect.fn("Parties.find")(function* (query, request) {
+      yield* authorize("list", "*");
+      const { identifier } = query;
+      if (identifier === undefined) {
+        return yield* repository.find(query, request);
+      }
+      const parsed = yield* BizError.decodeUnknown(Identifier.Identifier)(identifier).pipe(
+        Effect.flatMap((each) => Effect.fromResult(schemes.parse(each))),
+        Effect.mapError((error) => BizError.at(error, ["identifier"])),
+      );
+      return yield* repository.find({ ...query, identifier: parsed }, request);
+    }),
+    update: Effect.fn("Parties.update")(function* (id, raw, version) {
+      const input = yield* validated(Party.UpdateInput, raw);
+      yield* authorize("update", id);
+      const identifiers = yield* checkIdentifiers(input.identifiers ?? []);
+      const extensions = yield* registry.validate(Party.ENTITY, input.extensions ?? {});
+      const command = new Commands.Update({
+        input:
+          input.identifiers === undefined
+            ? { ...input, extensions }
+            : { ...input, extensions, identifiers },
+        publishable: registry.publishable(Party.ENTITY, extensions),
+      });
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.andThen(ensureUnique(id, identifiers), execute(id, command, version)),
+      );
+    }),
+    addRole: Effect.fn("Parties.addRole")(function* (id, raw, version) {
+      const role = yield* validated(Party.Role, raw);
+      return yield* change(id, new Commands.AddRole({ role }), version);
+    }),
+    removeRole: Effect.fn("Parties.removeRole")(function* (id, raw, version) {
+      const role = yield* validated(Party.Role, raw);
+      return yield* change(id, new Commands.RemoveRole({ role }), version);
+    }),
+    addAddress: Effect.fn("Parties.addAddress")(function* (id, raw, version) {
+      const input = yield* validated(Party.AddressInput, raw);
+      yield* checkAddress(input.address, []);
+      const addressId = yield* generate(Party.PartyAddressId);
+      return yield* change(id, new Commands.AddAddress({ id: addressId, input }), version);
+    }),
+    updateAddress: Effect.fn("Parties.updateAddress")(function* (id, addressId, raw, version) {
+      const input = yield* validated(Party.AddressInput, raw);
+      yield* checkAddress(input.address, []);
+      return yield* change(id, new Commands.UpdateAddress({ id: addressId, input }), version);
+    }),
+    removeAddress: Effect.fn("Parties.removeAddress")(function* (id, addressId, version) {
+      return yield* change(id, new Commands.RemoveAddress({ id: addressId }), version);
+    }),
+    addContactMechanism: Effect.fn("Parties.addContactMechanism")(function* (id, raw, version) {
+      const input = yield* validated(Party.ContactMechanismInput, raw);
+      const mechanismId = yield* generate(Party.ContactMechanismId);
+      return yield* change(
+        id,
+        new Commands.AddContactMechanism({ id: mechanismId, input }),
+        version,
+      );
+    }),
+    updateContactMechanism: Effect.fn("Parties.updateContactMechanism")(
+      function* (id, mechanismId, raw, version) {
+        const input = yield* validated(Party.ContactMechanismInput, raw);
+        return yield* change(
+          id,
+          new Commands.UpdateContactMechanism({ id: mechanismId, input }),
+          version,
+        );
+      },
+    ),
+    removeContactMechanism: Effect.fn("Parties.removeContactMechanism")(
+      function* (id, mechanismId, version) {
+        return yield* change(id, new Commands.RemoveContactMechanism({ id: mechanismId }), version);
+      },
+    ),
+    relate: Effect.fn("Parties.relate")(function* (id, raw, version) {
+      const { kind, partyId, role, title } = yield* validated(Party.RelationshipInput, raw);
+      yield* authorize("update", id);
+      const relationship = new Party.Relationship({
+        kind,
+        partyId,
+        role: Option.fromUndefinedOr(role),
+        title: Option.fromUndefinedOr(title),
+      });
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.andThen(
+          // The other party is one of this tenant's.
+          repository.get(partyId),
+          execute(id, new Commands.Relate({ relationship }), version),
+        ),
+      ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+    }),
+    unrelate: Effect.fn("Parties.unrelate")(function* (id, kind, partyId, version) {
+      return yield* change(id, new Commands.Unrelate({ kind, partyId }), version);
+    }),
+    archive: Effect.fn("Parties.archive")(function* (id, version) {
+      return yield* setArchived("archive", id, version);
+    }),
+    restore: Effect.fn("Parties.restore")(function* (id, version) {
+      return yield* setArchived("restore", id, version);
+    }),
+  };
+};
+
+/** What {@link layer} requires. */
+type Requirements =
+  | PartyRepository.PartyRepository
+  | UnitOfWork.UnitOfWork
+  | EventRecorder.EventRecorder
+  | Id.IdGenerator
+  | Identifier.IdentifierSchemes
+  | Address.AddressFormats
+  | Extension.ExtensionRegistry
+  | Auth.Authorizer.Authorizer;
+
+/**
+ * The {@link Parties} service.
+ *
+ * It needs the repository, the unit of work and event recorder that commit
+ * with it, the localisation ports (`Localisation.layerDefault` without a
+ * locale package), the host's extensions (`Extension.layerEmpty` for none)
+ * and effect-auth's `Authorizer`.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Layer, Option } from "effect";
+ * import * as Auth from "@thomasfosterau/effect-auth";
+ * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+ * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+ * import * as Extension from "@thomasfosterau/effect-biz/Extension";
+ * import * as Id from "@thomasfosterau/effect-biz/Id";
+ * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+ * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+ * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+ * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+ * import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
+ * import * as Party from "@thomasfosterau/effect-biz-party/Party";
+ * import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+ *
+ * const program = Effect.gen(function* () {
+ *   const parties = yield* Parties.Parties;
+ *   const acme = yield* parties.create({
+ *     details: new Party.Organisation({ legalName: "Acme Pty Ltd", tradingNames: ["Acme"] }),
+ *     roles: ["customer"],
+ *   });
+ *   const sam = yield* parties.create({
+ *     details: new Party.Person({
+ *       givenName: "Sam",
+ *       familyName: Option.none(),
+ *       preferredName: Option.none(),
+ *     }),
+ *     contactMechanisms: [{ kind: "email", value: "sam@example.com" }],
+ *   });
+ *   yield* parties.relate(sam.id, { kind: "contact-of", partyId: acme.id, role: "manager" });
+ *   const contacts = yield* parties.find({ relatedTo: acme.id });
+ *   return contacts.items.map((party) => party.displayName);
+ * });
+ *
+ * const layer = Parties.layer.pipe(
+ *   Layer.provide([
+ *     PartyRepository.layerMemory,
+ *     UnitOfWork.layerMemory,
+ *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
+ *     Localisation.layerDefault,
+ *     Extension.layerEmpty,
+ *     Authorization.layerPermissive, // an example only: a host gives its own policies
+ *   ]),
+ *   Layer.provide(Id.layerSequential),
+ * );
+ *
+ * const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab");
+ * const names = Effect.runSync(
+ *   program.pipe(
+ *     Effect.provide(layer),
+ *     Tenancy.withTenant(tenant),
+ *     Authorization.withActor(),
+ *     Auth.System.provide("example"),
+ *   ),
+ * );
+ * console.log(names); // ["Sam"]
+ * ```
+ */
+export const layer: Layer.Layer<Parties, never, Requirements> = Layer.effect(
+  Parties,
+  Effect.map(
+    Effect.all(
+      {
+        repository: Effect.service(PartyRepository.PartyRepository),
+        unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
+        recorder: Effect.service(EventRecorder.EventRecorder),
+        ids: Effect.service(Id.IdGenerator),
+        schemes: Effect.service(Identifier.IdentifierSchemes),
+        formats: Effect.service(Address.AddressFormats),
+        registry: Effect.service(Extension.ExtensionRegistry),
+        authorizer: Effect.service(Auth.Authorizer.Authorizer),
+      },
+      { concurrency: 1 },
+    ),
+    serviceOf,
+  ),
+);

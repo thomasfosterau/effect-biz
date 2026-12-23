@@ -1,0 +1,23 @@
+/**
+ * Parties: the organisations and people a business deals with, shared by
+ * every effect-biz module. See {@link name} for an example.
+ *
+ * @module
+ */
+
+/**
+ * The published name of this package, for diagnostics and logging.
+ *
+ * @example
+ * ```ts
+ * import { name } from "@thomasfosterau/effect-biz-party";
+ *
+ * console.log(name); // "@thomasfosterau/effect-biz-party"
+ * ```
+ */
+export const name = "@thomasfosterau/effect-biz-party";
+
+export * as Parties from "./Parties.js";
+export * as Party from "./Party.js";
+export * as PartyEvent from "./PartyEvent.js";
+export * as PartyRepository from "./PartyRepository.js";
