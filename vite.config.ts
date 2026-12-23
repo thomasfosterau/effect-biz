@@ -22,6 +22,7 @@ const packages = [
   "@thomasfosterau/effect-biz",
   "@thomasfosterau/effect-biz-party",
   "@thomasfosterau/effect-biz-payments-stripe",
+  "@thomasfosterau/effect-biz-service",
   "@thomasfosterau/effect-biz-sql",
 ];
 

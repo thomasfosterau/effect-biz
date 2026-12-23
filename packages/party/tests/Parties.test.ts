@@ -221,6 +221,30 @@ layer(layerPermissive, { buildPerTest: true })("Parties", (it) => {
     }).pipe(as("ana")),
   );
 
+  it.effect("links an account to one person of a tenant, and only to a person", () =>
+    Effect.gen(function* () {
+      const parties = yield* Parties.Parties;
+      const account = { type: "User", id: "u1" };
+      const sam = yield* parties.create({ details: person("Sam", "Lee") });
+      const kim = yield* parties.create({ details: person("Kim", "Fox") });
+      const company = yield* parties.create(acme);
+      yield* parties.linkAccount(sam.id, account);
+      const again = yield* parties.linkAccount(sam.id, account);
+      expect([again.accounts, again.audit.version]).toEqual([[account], 2]);
+      expect((yield* parties.find({ account })).items).toEqual([again]);
+      yield* parties.archive(sam.id);
+      expect(yield* Effect.flip(parties.linkAccount(kim.id, account))).toEqual(
+        new BizError.AlreadyExists({ entity: "PartyAccount", key: "User" }),
+      );
+      expect(
+        yield* Effect.flip(parties.linkAccount(company.id, { type: "User", id: "u2" })),
+      ).toMatchObject({ code: "party.account-needs-person" });
+      yield* parties.restore(sam.id);
+      yield* parties.unlinkAccount(sam.id, account);
+      expect((yield* parties.linkAccount(kim.id, account)).accounts).toEqual([account]);
+    }).pipe(as("ana")),
+  );
+
   it.effect("finds parties by name, role, tag, identifier and email", () =>
     Effect.gen(function* () {
       const parties = yield* Parties.Parties;
@@ -393,6 +417,8 @@ layer(layerWith(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }
           removeContactMechanism: Effect.asVoid(parties.removeContactMechanism(id, mechanismId)),
           relate: Effect.asVoid(parties.relate(id, { kind: "parent-of", partyId: id })),
           unrelate: Effect.asVoid(parties.unrelate(id, "parent-of", id)),
+          linkAccount: Effect.asVoid(parties.linkAccount(id, { type: "User", id: "u1" })),
+          unlinkAccount: Effect.asVoid(parties.unlinkAccount(id, { type: "User", id: "u1" })),
           archive: Effect.asVoid(parties.archive(id)),
           restore: Effect.asVoid(parties.restore(id)),
         };

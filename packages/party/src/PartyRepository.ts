@@ -45,6 +45,8 @@ export interface PartyQuery extends Query.Query<Party.Party> {
   readonly email?: string;
   /** Parties that hold a relationship to this one: an organisation's contacts. */
   readonly relatedTo?: Party.PartyId;
+  /** The party this account is linked to. */
+  readonly account?: Party.Account;
 }
 
 /** Every name a party goes by. */
@@ -84,6 +86,7 @@ const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boo
  *   addresses: [],
  *   contactMechanisms: [],
  *   relationships: [],
+ *   accounts: [],
  *   tags: [],
  *   extensions: {},
  *   audit: new Audit.AuditFields({
@@ -114,6 +117,9 @@ export const matches = (party: Party.Party, query: PartyQuery): boolean =>
   ) &&
   holds(Option.fromUndefinedOr(query.relatedTo), (id) =>
     Arr.some(party.relationships, ({ partyId }) => partyId === id),
+  ) &&
+  holds(Option.fromUndefinedOr(query.account), ({ type, id }) =>
+    Arr.some(party.accounts, (each) => each.type === type && each.id === id),
   ) &&
   holds(Option.fromUndefinedOr(query.search?.trim().toLowerCase()), (text) =>
     Arr.some(namesOf(party), (name) => name.toLowerCase().includes(text)),

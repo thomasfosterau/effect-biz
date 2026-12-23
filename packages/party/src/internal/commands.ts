@@ -28,6 +28,8 @@ export const entity = Entity.make(Party.ENTITY, Party.Party, {
     PartyEvent.ContactMechanismRemoved,
     PartyEvent.Related,
     PartyEvent.Unrelated,
+    PartyEvent.AccountLinked,
+    PartyEvent.AccountUnlinked,
   ],
 });
 
@@ -185,6 +187,16 @@ export class Unrelate extends Schema.TaggedClass<Unrelate, { readonly brand: uni
   "Unrelate",
   { kind: Party.RelationshipKind, partyId: Party.PartyId },
 ) {}
+
+export class LinkAccount extends Schema.TaggedClass<
+  LinkAccount,
+  { readonly brand: unique symbol }
+>()("LinkAccount", { account: Party.Account }) {}
+
+export class UnlinkAccount extends Schema.TaggedClass<
+  UnlinkAccount,
+  { readonly brand: unique symbol }
+>()("UnlinkAccount", { account: Party.Account }) {}
 
 /** The member with this id, or `NotFound` naming its kind. */
 const member = <A extends { readonly id: string }>(
@@ -410,4 +422,33 @@ export const aggregate = entity.aggregate
             PartyEvent.Unrelated.happened({ partyId: id, relatedId: partyId, kind }),
           ]),
     );
-  });
+  })
+  .handles(LinkAccount, (party, { account }, { id }) => {
+    if (party.fields.details._tag !== "Person") {
+      return Effect.fail(
+        new BizError.BusinessRuleViolation({
+          code: "party.account-needs-person",
+          reason: "Only a person has an account",
+        }),
+      );
+    }
+    return Effect.succeed(
+      Arr.some(party.fields.accounts, Eq.equals(account))
+        ? Decision.unchanged
+        : Decision.accept(Type.patch(party, { accounts: [...party.fields.accounts, account] }), [
+            PartyEvent.AccountLinked.happened({ partyId: id, account }),
+          ]),
+    );
+  })
+  .handles(UnlinkAccount, (party, { account }, { id }) =>
+    Effect.succeed(
+      Arr.some(party.fields.accounts, Eq.equals(account))
+        ? Decision.accept(
+            Type.patch(party, {
+              accounts: Arr.filter(party.fields.accounts, (each) => !Eq.equals(each, account)),
+            }),
+            [PartyEvent.AccountUnlinked.happened({ partyId: id, account })],
+          )
+        : Decision.unchanged,
+    ),
+  );

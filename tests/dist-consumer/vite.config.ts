@@ -17,6 +17,8 @@ export default defineConfig({
         dependsOn: [
           "@thomasfosterau/effect-biz#build",
           "@thomasfosterau/effect-biz-payments-stripe#build",
+          "@thomasfosterau/effect-biz-party#build",
+          "@thomasfosterau/effect-biz-service#build",
           "@thomasfosterau/effect-biz-sql#build",
         ],
         cache: {

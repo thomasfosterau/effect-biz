@@ -17,6 +17,10 @@
       "@thomasfosterau/effect-biz-payments-stripe/*": [
         "../../packages/payments-stripe/dist/*.d.ts"
       ],
+      "@thomasfosterau/effect-biz-party": ["../../packages/party/dist/index.d.ts"],
+      "@thomasfosterau/effect-biz-party/*": ["../../packages/party/dist/*.d.ts"],
+      "@thomasfosterau/effect-biz-service": ["../../packages/service/dist/index.d.ts"],
+      "@thomasfosterau/effect-biz-service/*": ["../../packages/service/dist/*.d.ts"],
       "@thomasfosterau/effect-biz-sql": ["../../packages/sql/dist/index.d.ts"],
       "@thomasfosterau/effect-biz-sql/*": ["../../packages/sql/dist/*.d.ts"]
     }

@@ -10,6 +10,7 @@ A party is an organisation or a person a business deals with. Each is stored onc
 - **Identifiers**: a scheme and a value (`AU.ABN`), normalised and checked by the host's locale packages. No two parties of a tenant share one, archived or not.
 - **Addresses**, each `billing`, `shipping`, `registered` or `postal`, and **contact mechanisms**, each an `email`, `phone` or `website`. The first of each type is the default (or preferred) until another asks to be; removing it passes the default to the first left.
 - **Relationships** to other parties of the tenant: `contact-of`, `subsidiary-of` or `parent-of`, with an optional role and title. The party that is the contact holds it; `find({ relatedTo })` reads it from the other side.
+- **Accounts**: the sign-in accounts that are this person, as effect-auth names them. A person only.
 - **Tags** and **extensions**, the host's own.
 
 ## The service (`./Parties`)
@@ -85,16 +86,23 @@ Effect.runPromise(
 | `party:read` | `Party::"<id>"` | `get` |
 | `party:list` | `Party::"*"` | `find` |
 | `party:update` | `Party::"<id>"` | `update`, and every command on roles, addresses, contact mechanisms and relationships |
+| `party:link-account` | `Party::"<id>"` | `linkAccount`, `unlinkAccount` |
 | `party:archive`, `party:restore` | `Party::"<id>"` | `archive`, `restore` |
 
 `party:list` grants every party of the tenant: `find` does not filter its results by `party:read`. Give it only to principals who may see them all.
 
 `get` returns an archived party; `find` hides it unless asked (`archived: "include"`). An archived party refuses every change until it is restored.
 
+## Accounts (`./PartyAccess`)
+
+`linkAccount(partyId, { type: "User", id })` records that a sign-in account is a person, and `unlinkAccount` ends it. An account is linked to one party of a tenant at most: `AlreadyExists` if another has it. A link gives access to whatever policies grant that person, so it has its own action, and a host links an account only once it knows whose it is. A matching email address is not enough.
+
+`PartyAccess.resolver` gives effect-auth's policies what they need to use it: for a linked account, its `party`, the organisations it is a `contactOf`, and those it is `managerOf` (a `contact-of` relationship whose role is `manager`). Compose it into the host's `EntityResolver` under the account's type, and declare `PartyAccess.declaration` in the model. It is read for every decision, so unlinking an account, ending the relationship or archiving the person ends the access at once. [Support tickets](../service/tickets.md) use it to decide which tickets a customer sees.
+
 ## Finding parties
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` matches any of a party's names, plus `kind`, `role`, `tag`, `identifier`, `email` (in any case) and `relatedTo`. All must hold, and results come a page at a time.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` matches any of a party's names, plus `kind`, `role`, `tag`, `identifier`, `email` (in any case), `account` and `relatedTo`. All must hold, and results come a page at a time.
 
 ## Events (`./PartyEvent`)
 
-`party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.archived` and `party.restored`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.
+`party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.account-linked`, `party.account-unlinked`, `party.archived` and `party.restored`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.

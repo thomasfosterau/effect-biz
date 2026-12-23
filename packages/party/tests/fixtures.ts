@@ -138,6 +138,7 @@ export const makeParty = Effect.fn("makeParty")(function* () {
     addresses: [],
     contactMechanisms: [],
     relationships: [],
+    accounts: [],
     tags: [],
     extensions: {},
     audit: yield* Audit.created,

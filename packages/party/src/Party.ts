@@ -183,6 +183,21 @@ export class Relationship extends Schema.Class<Relationship, { readonly brand: u
 }) {}
 
 /**
+ * One of the host's accounts, as effect-auth names a principal:
+ * `{ type: "User", id: "u1" }`. effect-biz authenticates nobody: the host
+ * says which account a request is from.
+ */
+export const Account = Schema.Struct({
+  /** The principal's entity type: `"User"`. */
+  type: Schema.NonEmptyString,
+  /** The host's id for it. */
+  id: Schema.NonEmptyString,
+});
+
+/** One of the host's accounts. */
+export type Account = typeof Account.Type;
+
+/**
  * An organisation or a person the business deals with.
  *
  * @example
@@ -217,6 +232,8 @@ export class Party extends Schema.Class<Party, { readonly brand: unique symbol }
   contactMechanisms: Schema.Array(ContactMechanism),
   /** Its relationships to other parties. */
   relationships: Schema.Array(Relationship),
+  /** The accounts this person signs in with. An account is linked to one party of a tenant. */
+  accounts: Schema.Array(Account),
   /** The host's labels for it, each once. */
   tags: Schema.Array(Text),
   /** The host's own fields (`Extension`). */
