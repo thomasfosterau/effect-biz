@@ -32,6 +32,7 @@ import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Actor from "./Actor.js";
@@ -43,10 +44,18 @@ export type ActionId = `${string}:${string}`;
 /** The entity type the Authorizer's failures are reported under, as `Unavailable`. */
 const AUTHORIZER = "Authorizer";
 
+/** A denial's reason; a denied decision never says `"permit"`, which reads as the default. */
+const denialReason = Match.type<Auth.Policy.Decision["reason"]>().pipe(
+  Match.withReturnType<BizError.DecisionTrace["reason"]>(),
+  Match.whenOr("forbid", "default-deny", "invalid-request", (reason) => reason),
+  Match.when("permit", () => "default-deny"),
+  Match.exhaustive,
+);
+
 /** The {@link BizError.DecisionTrace} of a denial: its reason and determining policies, no error text. */
-const traceOf = (decision: Auth.Decision): BizError.DecisionTrace =>
+const traceOf = (decision: Auth.Policy.Decision): BizError.DecisionTrace =>
   new BizError.DecisionTrace({
-    reason: decision.reason === "forbid" ? "forbid" : "default-deny",
+    reason: denialReason(decision.reason),
     determining: Arr.map(
       decision.determining,
       (outcome) =>
@@ -92,8 +101,8 @@ const traceOf = (decision: Auth.Decision): BizError.DecisionTrace =>
  *     archive.pipe(
  *       Effect.as("allowed"),
  *       Effect.catchTag("Forbidden", (error) => Effect.succeed(error.message)),
- *       Auth.CurrentPrincipal.provide(Auth.Entity.ref("User", user)),
- *       Effect.provide(Layer.orDie(Auth.Authorizer.layer({ policies }))),
+ *       Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", user)),
+ *       Effect.provide(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies }))),
  *     ),
  *   );
  *
@@ -107,9 +116,9 @@ export const authorize = (
 ): Effect.Effect<
   void,
   BizError.Forbidden | BizError.Unavailable,
-  Auth.Authorizer | Auth.CurrentPrincipal
+  Auth.Authorizer.Authorizer | Auth.Authorizer.CurrentPrincipal
 > =>
-  Auth.Authorizer.use((authorizer) => authorizer.authorize({ action, resource })).pipe(
+  Auth.Authorizer.Authorizer.use((authorizer) => authorizer.authorize({ action, resource })).pipe(
     Effect.asVoid,
     Effect.catchTags({
       AuthorizationDeniedError: (denied) =>
@@ -234,7 +243,7 @@ export interface ModelOptions {
 /**
  * The host's effect-auth `AuthorizationModel` from every module's catalogue:
  * the principal types, each catalogue's {@link fragment}, merged. Pass it as
- * `Auth.Authorizer.layer({ policies, model })`'s `model`, so a policy naming
+ * `Auth.Authorizer.Authorizer.layer({ policies, model })`'s `model`, so a policy naming
  * an undeclared action fails the layer instead of never matching.
  */
 export const model = (options: ModelOptions): Auth.AuthorizationModel.Model => {
@@ -265,7 +274,7 @@ export const model = (options: ModelOptions): Auth.AuthorizationModel.Model => {
 };
 
 /** One module's entity resolver: effect-auth's `EntityResolver` service shape. */
-export type Resolver = typeof Auth.EntityResolver.Service;
+export type Resolver = typeof Auth.Authorizer.EntityResolver.Service;
 
 /** Resolvers keyed by the entity type each resolves: `{ Company: …, SalesOrder: … }`. */
 export type Resolvers = Readonly<Record<string, Resolver>>;
@@ -288,7 +297,7 @@ const unseen = (
 const resolveByType = (
   resolvers: Resolvers,
   refs: ReadonlyArray<Auth.Entity.EntityRef>,
-): Effect.Effect<ReadonlyArray<Auth.Entity.Entity>, Auth.AuthError> =>
+): Effect.Effect<ReadonlyArray<Auth.Entity.Entity>, Auth.Errors.AuthError> =>
   Effect.map(
     Effect.forEach(
       R.toEntries(Arr.groupBy(refs, (ref) => ref.type)),
@@ -312,7 +321,7 @@ const closure = (
   pending: ReadonlyArray<Auth.Entity.EntityRef>,
   asked: HashSet.HashSet<string>,
   found: ReadonlyArray<Auth.Entity.Entity>,
-): Effect.Effect<ReadonlyArray<Auth.Entity.Entity>, Auth.AuthError> =>
+): Effect.Effect<ReadonlyArray<Auth.Entity.Entity>, Auth.Errors.AuthError> =>
   Arr.isReadonlyArrayNonEmpty(pending)
     ? Effect.flatMap(resolveByType(resolvers, pending), (resolved) => {
         const foundKeys = keysOf(Arr.map(found, (entity) => entity.ref));
@@ -349,8 +358,8 @@ export const composeResolvers = (resolvers: Resolvers): Resolver => ({
 });
 
 /** The effect-auth `EntityResolver` of {@link composeResolvers}, as a layer. */
-export const layerResolvers = (resolvers: Resolvers): Layer.Layer<Auth.EntityResolver> =>
-  Layer.succeed(Auth.EntityResolver, composeResolvers(resolvers));
+export const layerResolvers = (resolvers: Resolvers): Layer.Layer<Auth.Authorizer.EntityResolver> =>
+  Layer.succeed(Auth.Authorizer.EntityResolver, composeResolvers(resolvers));
 
 /** How {@link toActor} reads a principal. */
 export interface ActorOptions {
@@ -390,8 +399,10 @@ export const toActor = (principal: Auth.Entity.EntityRef, options?: ActorOptions
 /** The actor the current principal acts as ({@link toActor}). */
 export const currentActor = (
   options?: ActorOptions,
-): Effect.Effect<Actor.Actor, never, Auth.CurrentPrincipal> =>
-  Effect.map(Effect.service(Auth.CurrentPrincipal), (principal) => toActor(principal, options));
+): Effect.Effect<Actor.Actor, never, Auth.Authorizer.CurrentPrincipal> =>
+  Effect.map(Effect.service(Auth.Authorizer.CurrentPrincipal), (principal) =>
+    toActor(principal, options),
+  );
 
 /**
  * Runs an effect as the actor of the current principal: provides
@@ -403,35 +414,35 @@ export const withActor: {
     options?: ActorOptions,
   ): <A, E, R>(
     self: Effect.Effect<A, E, R>,
-  ) => Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.CurrentPrincipal>;
+  ) => Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.Authorizer.CurrentPrincipal>;
   <A, E, R>(
     self: Effect.Effect<A, E, R>,
     options?: ActorOptions,
-  ): Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.CurrentPrincipal>;
+  ): Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.Authorizer.CurrentPrincipal>;
 } = dual(
   (args) => Effect.isEffect(args[0]),
   <A, E, R>(
     self: Effect.Effect<A, E, R>,
     options?: ActorOptions,
-  ): Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.CurrentPrincipal> =>
+  ): Effect.Effect<A, E, Exclude<R, Actor.CurrentActor> | Auth.Authorizer.CurrentPrincipal> =>
     Effect.flatMap(currentActor(options), (actor) => Actor.withActor(self, actor)),
 );
 
 /** `Actor.CurrentActor` derived from effect-auth's `CurrentPrincipal` ({@link toActor}), as a layer. */
 export const layerActor = (
   options?: ActorOptions,
-): Layer.Layer<Actor.CurrentActor, never, Auth.CurrentPrincipal> =>
+): Layer.Layer<Actor.CurrentActor, never, Auth.Authorizer.CurrentPrincipal> =>
   Layer.effect(Actor.CurrentActor, currentActor(options));
 
 /** The one policy outcome of {@link layerPermissive}'s decisions. */
-const permissiveOutcome: Auth.PolicyOutcome = {
+const permissiveOutcome: Auth.Policy.PolicyOutcome = {
   policyId: "effect-biz:permissive",
   effect: "permit",
   result: "matched",
 };
 
 /** The decision {@link layerPermissive} makes for every request. */
-const permissiveDecision: Auth.Decision = {
+const permissiveDecision: Auth.Policy.Decision = {
   allowed: true,
   reason: "permit",
   determining: [permissiveOutcome],
@@ -440,11 +451,16 @@ const permissiveDecision: Auth.Decision = {
 
 /**
  * An effect-auth `Authorizer` that allows every request, system principals
- * included, with the policy id `"effect-biz:permissive"` in its trace. For
- * tests and examples only: it bypasses every policy.
+ * included, with the policy id `"effect-biz:permissive"` in its trace, and
+ * whose read scope admits every row. For tests and examples only: it bypasses
+ * every policy.
  */
-export const layerPermissive: Layer.Layer<Auth.Authorizer> = Layer.succeed(Auth.Authorizer, {
-  decideRequest: () => Effect.succeed(permissiveDecision),
-  authorize: () => Effect.succeed(permissiveDecision),
-  check: () => Effect.succeed(true),
-});
+export const layerPermissive: Layer.Layer<Auth.Authorizer.Authorizer> = Layer.succeed(
+  Auth.Authorizer.Authorizer,
+  {
+    decideRequest: () => Effect.succeed(permissiveDecision),
+    authorize: () => Effect.succeed(permissiveDecision),
+    check: () => Effect.succeed(true),
+    readScope: () => Effect.succeed({ _tag: "Exact", scope: Auth.ReadScope.allowAll }),
+  },
+);

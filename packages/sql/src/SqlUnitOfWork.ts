@@ -154,12 +154,16 @@ export class BatchRequired extends Schema.TaggedError<
   }
 }
 
-/** A guard found unmet inside the transaction, which fails it so it rolls back. */
+/**
+ * A guard found unmet inside the transaction, which fails it so it rolls back.
+ * It names the write by index, not by its guard: Effect hashes a failure's
+ * fields when it combines causes, and a guard reaches the whole SQL client.
+ */
 class Unmet {
   readonly _tag = "Unmet";
-  readonly guard: Guard;
-  constructor(guard: Guard) {
-    this.guard = guard;
+  readonly index: number;
+  constructor(index: number) {
+    this.index = index;
   }
 }
 
@@ -167,11 +171,19 @@ class Unmet {
 const conflictOf = (guard: Guard): Effect.Effect<never, BizError.ConcurrencyConflict> =>
   Effect.flatMap(guard.conflict, Effect.fail);
 
+/** The guard of the write at `index`, if it has one. */
+const guardAt = (writes: ReadonlyArray<Write>, index: number): Option.Option<Guard> =>
+  Option.flatMap(Arr.get(writes, index), (write) => write.guard);
+
 /** Checks a guarded statement's returned rows against its guard. */
-const check = (write: Write, rows: ReadonlyArray<object>): Effect.Effect<void, Unmet> =>
+const check = (
+  write: Write,
+  index: number,
+  rows: ReadonlyArray<object>,
+): Effect.Effect<void, Unmet> =>
   Option.match(write.guard, {
     onNone: () => Effect.void,
-    onSome: (guard) => (rows.length === guard.rows ? Effect.void : Effect.fail(new Unmet(guard))),
+    onSome: (guard) => (rows.length === guard.rows ? Effect.void : Effect.fail(new Unmet(index))),
   });
 
 /**
@@ -188,14 +200,19 @@ const transactional =
           .withTransaction(
             Effect.forEach(
               writes,
-              (write) => Effect.flatMap(write.statement, (rows) => check(write, rows)),
+              (write, index) =>
+                Effect.flatMap(write.statement, (rows) => check(write, index, rows)),
               { concurrency: 1, discard: true },
             ),
           )
           .pipe(
             Effect.catchTags({
               SqlError: (error) => Effect.die(error),
-              Unmet: (unmet) => conflictOf(unmet.guard),
+              Unmet: (unmet) =>
+                Option.match(guardAt(writes, unmet.index), {
+                  onNone: () => Effect.die(unmet),
+                  onSome: conflictOf,
+                }),
             }),
           );
 
@@ -266,9 +283,7 @@ const batched =
             Effect.asVoid,
             Effect.catchTag("SqlError", (error) =>
               Option.match(
-                Option.flatMap(failedGuard(error), (index) =>
-                  Option.flatMap(Arr.get(writes, index), (write) => write.guard),
-                ),
+                Option.flatMap(failedGuard(error), (index) => guardAt(writes, index)),
                 {
                   onNone: () => Effect.die(error),
                   onSome: conflictOf,

@@ -183,16 +183,17 @@ export class DeterminingPolicy extends Schema.Class<
 
 /**
  * Why a {@link Forbidden} decision denied, for audit: `"forbid"` when a forbid
- * policy matched (or errored), `"default-deny"` when no permit matched, and
- * the policies that determined it. It names policies only, never the
- * principal or an attribute value.
+ * policy matched (or errored), `"default-deny"` when no permit matched,
+ * `"invalid-request"` when the principal, action or resource has an empty id
+ * or type (no policy ran), and the policies that determined it. It names
+ * policies only, never the principal or an attribute value.
  */
 export class DecisionTrace extends Schema.Class<DecisionTrace, { readonly brand: unique symbol }>(
   "@effect-biz/BizError/DecisionTrace",
 )({
   /** Why the request was denied. */
-  reason: Schema.Literals(["forbid", "default-deny"]),
-  /** The policies that determined the denial (empty for a default deny). */
+  reason: Schema.Literals(["forbid", "default-deny", "invalid-request"]),
+  /** The policies that determined the denial (empty when none did). */
   determining: Schema.Array(DeterminingPolicy),
 }) {}
 
