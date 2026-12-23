@@ -12,6 +12,8 @@
  *   its id and type. Stripe retries a failed delivery for a limited period
  *   (see https://docs.stripe.com/webhooks); a fix that ships after that needs
  *   the event resent from the Dashboard
+ * - Act on each event id once: a valid delivery can arrive again, from Stripe's
+ *   retries or a replay inside the tolerance window
  * - Sign a test delivery with `Webhook.signatureHeader` to exercise the handler
  *
  * It needs no Stripe account, API key or network: the demo at the bottom signs
@@ -30,11 +32,15 @@ import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as HashSet from "effect/HashSet";
+import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
+import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
 
 /** The variable the endpoint's signing secret (`whsec_…`) is read from. */
@@ -77,6 +83,40 @@ const handleEvent = Match.type<Webhook.HandledEvent>().pipe(
   }),
 );
 
+/**
+ * The events this system has already acted on. A real one keeps the ids in the
+ * database the handler writes to, so that recording the id and the handler's
+ * own writes commit together.
+ */
+export class ProcessedEvents extends Context.Service<
+  ProcessedEvents,
+  {
+    /**
+     * Run `effect` and record `id`, both or neither; do nothing when `id` is
+     * already recorded. A failed `effect` leaves `id` unrecorded, so Stripe's
+     * retry runs it again.
+     */
+    readonly once: <E, R>(
+      id: string,
+      effect: Effect.Effect<void, E, R>,
+    ) => Effect.Effect<void, E, R>;
+  }
+>()("examples/webhooks/ProcessedEvents") {}
+
+/** {@link ProcessedEvents} in memory, one event at a time: for the demo only. */
+const processedEventsInMemory = Layer.effect(
+  ProcessedEvents,
+  Effect.gen(function* () {
+    const processed = yield* SynchronizedRef.make(HashSet.empty<string>());
+    return ProcessedEvents.of({
+      once: (id, effect) =>
+        SynchronizedRef.updateEffect(processed, (ids) =>
+          HashSet.has(ids, id) ? Effect.succeed(ids) : Effect.as(effect, HashSet.add(ids, id)),
+        ),
+    });
+  }),
+);
+
 /** A response with no body: Stripe reads only the status. */
 const status = (code: number) => Effect.succeed(new Response(null, { status: code }));
 
@@ -106,6 +146,7 @@ class UndecodableEventError extends Schema.TaggedError<
  */
 export const makeWebhookHandler = Effect.fn("makeWebhookHandler")(function* () {
   const secret = yield* Config.Redacted(SECRET_VAR);
+  const processed = yield* ProcessedEvents;
 
   return Effect.fn("handleStripeWebhook")(
     function* (request: Request) {
@@ -128,7 +169,8 @@ export const makeWebhookHandler = Effect.fn("makeWebhookHandler")(function* () {
         Effect.mapError(() => new UndecodableEventError({ id: event.id, type: event.type })),
       );
       if (Option.isSome(handled)) {
-        yield* handleEvent(handled.value);
+        // Every copy of a delivery verifies, so act on each event id once.
+        yield* processed.once(event.id, handleEvent(handled.value));
       } else {
         // Acknowledge an event type the system does not act on: refusing it
         // makes Stripe retry it.
@@ -230,6 +272,10 @@ const demo = Effect.fn("demo")(function* () {
     delivery(checkoutCompleted, yield* sign(checkoutCompleted)),
   );
   yield* run(
+    "The same event again (acknowledged, not acted on)",
+    delivery(checkoutCompleted, yield* sign(checkoutCompleted)),
+  );
+  yield* run(
     "Signed charge.succeeded (unhandled type)",
     delivery(chargeSucceeded, yield* sign(chargeSucceeded)),
   );
@@ -256,7 +302,7 @@ const demo = Effect.fn("demo")(function* () {
     ),
   );
 
-  // Outside the ±300 s default tolerance: a replayed delivery is refused.
+  // A delivery signed outside the ±300 s default tolerance is refused.
   const tenMinutesAgo = Math.floor((yield* Clock.currentTimeMillis) / 1000) - 600;
   yield* run(
     "Signed ten minutes ago",
@@ -270,7 +316,9 @@ const testSecret = ConfigProvider.layer(
   ConfigProvider.fromUnknown({ [SECRET_VAR]: "whsec_test_secret" }),
 );
 
-export const program = demo().pipe(Effect.provide(testSecret));
+export const program = demo().pipe(
+  Effect.provide(Layer.merge(testSecret, processedEventsInMemory)),
+);
 
 // Run only when executed directly, never on import.
 if (import.meta.main) {

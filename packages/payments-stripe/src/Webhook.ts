@@ -26,11 +26,13 @@ import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
+import * as Hex from "effect/encoding/Hex";
 import type Stripe from "stripe";
 import { SignatureVerificationError } from "@thomasfosterau/effect-biz/Payments";
 import { omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
 import {
   anyMatches,
+  type ParsedSignature,
   parseSignatureHeader,
   signatureDigest,
   toBytes,
@@ -64,9 +66,8 @@ export interface VerifyOptions {
   /**
    * How far the signing time may be from now, either side, in seconds
    * (default {@link DEFAULT_TOLERANCE}). A future-dated timestamp is refused
-   * just like a stale one. `0` means "the same second" — unlike the SDK's
-   * {@link constructEvent}, where `0` disables the check. There is no way to
-   * disable it here.
+   * just like a stale one. `0` means "the same second". There is no way to
+   * disable the check here.
    */
   readonly tolerance?: number;
 }
@@ -82,12 +83,43 @@ export const OUTSIDE_TOLERANCE_MESSAGE = "Webhook timestamp is outside the toler
 export const SIGNATURE_MISMATCH_MESSAGE = "No signature matches the payload";
 /**
  * `message` of a refusal because the signature could not be computed: an
- * empty secret, or a runtime whose WebCrypto rejects the HMAC.
+ * empty secret, or a runtime whose crypto rejects the HMAC.
  */
 export const SIGNATURE_UNAVAILABLE_MESSAGE = "Could not compute the webhook signature";
 /** `message` of a refusal because the configured tolerance is not a usable number. */
 export const INVALID_TOLERANCE_MESSAGE =
   "Webhook tolerance must be a finite, non-negative number of seconds";
+
+/**
+ * `message` of a refusal by the SDK-based verifier for any reason but a
+ * signature mismatch: a signed body that is not JSON or is a thin event
+ * notification, or {@link constructEvent} on a runtime whose crypto is
+ * asynchronous only (use {@link constructEventAsync} there).
+ */
+export const SDK_REFUSED_MESSAGE = "The Stripe SDK could not construct the event";
+
+/**
+ * Parse `header` and check its signing time against the tolerance window: the
+ * half of verification that {@link verifySignature} and the SDK-based verifier
+ * share. `"unchecked"` skips the window and nothing else.
+ */
+const checkHeader = Effect.fnUntraced(function* (
+  tolerance: number | "unchecked",
+  header?: string,
+): Effect.fn.Return<ParsedSignature, SignatureVerificationError> {
+  // Fail closed: a NaN tolerance would otherwise make every timestamp pass.
+  if (tolerance !== "unchecked" && (!Number.isFinite(tolerance) || tolerance < 0)) {
+    return yield* refuse(INVALID_TOLERANCE_MESSAGE, header);
+  }
+  const parsed = header === undefined ? Option.none() : parseSignatureHeader(header);
+  if (Option.isNone(parsed)) return yield* refuse(MALFORMED_HEADER_MESSAGE, header);
+  if (tolerance === "unchecked") return parsed.value;
+
+  const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+  return Math.abs(now - parsed.value.timestamp) > tolerance
+    ? yield* refuse(OUTSIDE_TOLERANCE_MESSAGE, header)
+    : parsed.value;
+});
 
 /**
  * Verify a delivery's `Stripe-Signature` with WebCrypto, without decoding it.
@@ -97,28 +129,21 @@ export const INVALID_TOLERANCE_MESSAGE =
  * `tolerance` seconds of `Clock`'s now; otherwise fails with
  * {@link SignatureVerificationError}. Use {@link verify} to verify and decode
  * in one step.
+ *
+ * The same delivery verifies every time it arrives within the window: see
+ * {@link verify} on deduplicating by event id.
  */
 export const verifySignature = (
   options: VerifyOptions,
 ): Effect.Effect<void, SignatureVerificationError> =>
   Effect.gen(function* () {
     const { header } = options;
-    const tolerance = options.tolerance ?? DEFAULT_TOLERANCE;
-    // Fail closed: a NaN tolerance would otherwise make every timestamp pass.
-    if (!Number.isFinite(tolerance) || tolerance < 0) {
-      return yield* refuse(INVALID_TOLERANCE_MESSAGE, header);
-    }
-    const parsed = header === undefined ? Option.none() : parseSignatureHeader(header);
-    if (Option.isNone(parsed)) return yield* refuse(MALFORMED_HEADER_MESSAGE, header);
-
-    const { timestamp, candidates } = parsed.value;
-    const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-    if (Math.abs(now - timestamp) > tolerance) {
-      return yield* refuse(OUTSIDE_TOLERANCE_MESSAGE, header);
-    }
-
+    const { timestamp, candidates } = yield* checkHeader(
+      options.tolerance ?? DEFAULT_TOLERANCE,
+      header,
+    );
     const expected = yield* signatureDigest(
-      Redacted.value(options.secret),
+      options.secret,
       timestamp,
       toBytes(options.payload),
       () => refuse(SIGNATURE_UNAVAILABLE_MESSAGE, header),
@@ -159,6 +184,13 @@ export const verifySignature = (
  * computed). The signing secret is taken as a `Redacted` and never reaches an
  * error; the payload is not copied into the error either. Telling a caller
  * which check failed helps forge the next attempt.
+ *
+ * **Act on each event id once.** A valid delivery can arrive more than once:
+ * Stripe re-sends an event it got no 2xx for (and may send one twice anyway),
+ * and anyone who captured a delivery can replay it until its signing time
+ * leaves the tolerance window. Every copy verifies, so record `event.id` in the
+ * same transaction as the handler's writes and acknowledge an id already
+ * recorded without acting on it.
  *
  * Stripe treats every non-2xx answer as a failed delivery and retries it for
  * a limited period (see https://docs.stripe.com/webhooks), so the status
@@ -204,6 +236,7 @@ export const verifySignature = (
  *     return yield* Webhook.decodeHandledEvent(event).pipe(
  *       Effect.flatMap((handled) => {
  *         if (Option.isSome(handled)) {
+ *           // Skip an `event.id` already recorded: the same delivery can arrive twice.
  *           switch (handled.value.type) {
  *             case "checkout.session.completed":
  *               // handled.value.data.object is a CheckoutSessionObject
@@ -254,13 +287,10 @@ export const signatureHeader = (options: {
 }): Effect.Effect<string, SignatureVerificationError> =>
   Effect.gen(function* () {
     const timestamp = options.timestamp ?? Math.floor((yield* Clock.currentTimeMillis) / 1000);
-    const digest = yield* signatureDigest(
-      Redacted.value(options.secret),
-      timestamp,
-      toBytes(options.payload),
-      () => refuse(SIGNATURE_UNAVAILABLE_MESSAGE, undefined),
+    const digest = yield* signatureDigest(options.secret, timestamp, toBytes(options.payload), () =>
+      refuse(SIGNATURE_UNAVAILABLE_MESSAGE),
     );
-    return `t=${timestamp},v1=${digest}`;
+    return `t=${timestamp},v1=${Hex.encode(digest)}`;
   });
 
 // ---------------------------------------------------------------------------
@@ -481,49 +511,48 @@ export class StripeService extends Context.Service<StripeService, Stripe>()(
   "@effect-biz/payments-stripe/StripeService",
 ) {}
 
-/**
- * Configuration for webhook verification
- */
-export interface WebhookConfig {
-  /**
-   * The webhook endpoint secret (starts with `whsec_`)
-   */
-  readonly secret: string;
-
-  /**
-   * Tolerance in seconds for timestamp verification (default: 300)
-   */
-  readonly tolerance?: number;
-}
-
-/**
- * The tolerance `constructEvent` / `constructEventAsync` hand the SDK: `0`
- * means {@link DEFAULT_TOLERANCE}; a negative value (which skips the
- * timestamp check) and `undefined` (the SDK's own default) go as given.
- */
-const sdkTolerance = (tolerance?: number) => (tolerance === 0 ? DEFAULT_TOLERANCE : tolerance);
-
 /** A payload the SDK takes as text: a `Buffer` is read as UTF-8. */
 const payloadText = (payload: string | Buffer): string =>
   P.isString(payload) ? payload : payload.toString("utf8");
 
 /**
- * The `SignatureVerificationError` an SDK-based wrapper fails with when the
- * SDK throws: the thrown value's message, the header it was given (if any)
- * and the payload as a string.
+ * The refusal for whatever the SDK threw. Neither its message nor its payload
+ * is kept: a JSON parse failure quotes the body.
  */
-const sdkFailure = (
-  cause: unknown,
-  payload: string | Buffer,
-  header?: string,
-): SignatureVerificationError =>
-  new SignatureVerificationError({
-    // The thrown error's message; the value as a string when it carries none.
-    message:
-      P.hasProperty(cause, "message") && P.isString(cause.message) ? cause.message : String(cause),
-    header: Option.fromNullishOr(header),
-    payload: Option.some(payloadText(payload)),
-  });
+const sdkRefusal = (cause: unknown, header: string): SignatureVerificationError =>
+  refuse(
+    P.hasProperty(cause, "type") && cause.type === "StripeSignatureVerificationError"
+      ? SIGNATURE_MISMATCH_MESSAGE
+      : SDK_REFUSED_MESSAGE,
+    header,
+  );
+
+/**
+ * The header as the SDK should read it. Rebuilt from what {@link checkHeader}
+ * parsed, so that the timestamp the SDK authenticates is the one checked
+ * against the window: the SDK's own parser reads a repeated or malformed `t=`
+ * differently.
+ */
+const sdkHeader = ({ timestamp, candidates }: ParsedSignature): string =>
+  Arr.join([`t=${timestamp}`, ...Arr.map(candidates, (candidate) => `v1=${candidate}`)], ",");
+
+/**
+ * Check everything the SDK is not asked to, and answer the header to hand it.
+ * A blank secret is refused here because the SDK reports it as a mismatch.
+ */
+const prepareForSdk = Effect.fnUntraced(function* (
+  signature: string,
+  secret: Redacted.Redacted,
+  tolerance: number | "unchecked",
+) {
+  const parsed = yield* checkHeader(tolerance, signature);
+  return Redacted.value(secret).trim() === ""
+    ? yield* refuse(SIGNATURE_UNAVAILABLE_MESSAGE, signature)
+    : sdkHeader(parsed);
+});
+
+/** The SDK reads `0` as "no timestamp check"; {@link checkHeader} has made it. */
+const SDK_UNCHECKED = 0;
 
 /**
  * Construct an Event from a webhook payload and signature with the SDK's
@@ -536,14 +565,15 @@ const sdkFailure = (
  * @param payload - The raw request body as a string or Buffer
  * @param signature - The Stripe-Signature header value
  * @param secret - The webhook endpoint secret (starts with `whsec_`)
- * @param tolerance - Tolerance in seconds for timestamp verification (default: 300).
- *   `0` means the default 300 s; a negative tolerance skips the timestamp
- *   check. (For {@link verify}, `0` means the current second only.)
+ * @param tolerance - How far the signing time may be from now, either side, in
+ *   seconds (default: 300), read as {@link verify} reads it. `"unchecked"`
+ *   skips the timestamp check, which accepts a captured delivery forever: use
+ *   it only to process stored deliveries offline.
  * @returns Effect that resolves to the verified Event object
  *
  * @example
  * ```typescript
- * import { Effect, Layer } from "effect";
+ * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
  * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
  *
@@ -552,7 +582,7 @@ const sdkFailure = (
  *     const event = yield* Webhook.constructEvent(
  *       requestBody,
  *       stripeSignatureHeader,
- *       "whsec_your_secret"
+ *       Redacted.make("whsec_your_secret")
  *     );
  *     console.log("Event type:", event.type);
  *     return event;
@@ -567,16 +597,17 @@ const sdkFailure = (
 export const constructEvent = (
   payload: string | Buffer,
   signature: string,
-  secret: string,
-  tolerance?: number,
+  secret: Redacted.Redacted,
+  tolerance: number | "unchecked" = DEFAULT_TOLERANCE,
 ): Effect.Effect<Stripe.Event, SignatureVerificationError, StripeService> =>
   Effect.gen(function* () {
     const stripe = yield* StripeService;
+    const header = yield* prepareForSdk(signature, secret, tolerance);
 
     return yield* Effect.try({
       try: () =>
-        stripe.webhooks.constructEvent(payload, signature, secret, sdkTolerance(tolerance)),
-      catch: (error) => sdkFailure(error, payload, signature),
+        stripe.webhooks.constructEvent(payload, header, Redacted.value(secret), SDK_UNCHECKED),
+      catch: (error) => sdkRefusal(error, signature),
     });
   });
 
@@ -590,15 +621,16 @@ export const constructEvent = (
  * @param payload - The raw request body as a string or Buffer
  * @param signature - The Stripe-Signature header value
  * @param secret - The webhook endpoint secret (starts with `whsec_`)
- * @param tolerance - Tolerance in seconds for timestamp verification (default: 300).
- *   `0` means the default 300 s; a negative tolerance skips the timestamp
- *   check. (For {@link verify}, `0` means the current second only.)
+ * @param tolerance - How far the signing time may be from now, either side, in
+ *   seconds (default: 300), read as {@link verify} reads it. `"unchecked"`
+ *   skips the timestamp check, which accepts a captured delivery forever: use
+ *   it only to process stored deliveries offline.
  * @param cryptoProvider - Optional custom crypto provider
  * @returns Effect that resolves to the verified Event object
  *
  * @example
  * ```typescript
- * import { Effect, Layer } from "effect";
+ * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
  * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
  *
@@ -607,7 +639,7 @@ export const constructEvent = (
  *     const event = yield* Webhook.constructEventAsync(
  *       requestBody,
  *       stripeSignatureHeader,
- *       "whsec_your_secret"
+ *       Redacted.make("whsec_your_secret")
  *     );
  *     console.log("Event type:", event.type);
  *     return event;
@@ -622,23 +654,24 @@ export const constructEvent = (
 export const constructEventAsync = (
   payload: string | Buffer,
   signature: string,
-  secret: string,
-  tolerance?: number,
+  secret: Redacted.Redacted,
+  tolerance: number | "unchecked" = DEFAULT_TOLERANCE,
   cryptoProvider?: Stripe.CryptoProvider,
 ): Effect.Effect<Stripe.Event, SignatureVerificationError, StripeService> =>
   Effect.gen(function* () {
     const stripe = yield* StripeService;
+    const header = yield* prepareForSdk(signature, secret, tolerance);
 
     return yield* Effect.tryPromise({
       try: () =>
         stripe.webhooks.constructEventAsync(
           payload,
-          signature,
-          secret,
-          sdkTolerance(tolerance),
+          header,
+          Redacted.value(secret),
+          SDK_UNCHECKED,
           cryptoProvider,
         ),
-      catch: (error) => sdkFailure(error, payload, signature),
+      catch: (error) => sdkRefusal(error, signature),
     });
   });
 
@@ -655,13 +688,13 @@ export const constructEventAsync = (
  *
  * @example
  * ```typescript
- * import { Effect, Layer } from "effect";
+ * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
  * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
  *
  * const program = Effect.gen(function* () {
  *   const payload = JSON.stringify({ type: "payment_intent.succeeded" });
- *   const secret = "whsec_test_secret";
+ *   const secret = Redacted.make("whsec_test_secret");
  *   const signature = yield* Webhook.generateTestHeaderString(payload, secret);
  *
  *   // Use the signature to test your webhook handler
@@ -675,7 +708,7 @@ export const constructEventAsync = (
  */
 export const generateTestHeaderString = (
   payload: string | Buffer,
-  secret: string,
+  secret: Redacted.Redacted,
   timestamp?: number,
 ): Effect.Effect<string, SignatureVerificationError, StripeService> =>
   Effect.gen(function* () {
@@ -685,11 +718,11 @@ export const generateTestHeaderString = (
         stripe.webhooks.generateTestHeaderString(
           omitUndefined({
             payload: payloadText(payload),
-            secret,
+            secret: Redacted.value(secret),
             timestamp,
           }),
         ),
-      catch: (error) => sdkFailure(error, payload, undefined),
+      catch: () => refuse(SIGNATURE_UNAVAILABLE_MESSAGE),
     });
   });
 
@@ -707,13 +740,13 @@ export const generateTestHeaderString = (
  *
  * @example
  * ```typescript
- * import { Effect, Layer } from "effect";
+ * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
  * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
  *
  * const program = Effect.gen(function* () {
  *   const payload = JSON.stringify({ type: "payment_intent.succeeded" });
- *   const secret = "whsec_test_secret";
+ *   const secret = Redacted.make("whsec_test_secret");
  *   const signature = yield* Webhook.generateTestHeaderStringAsync(
  *     payload,
  *     secret
@@ -734,7 +767,7 @@ export const generateTestHeaderString = (
  */
 export const generateTestHeaderStringAsync = (
   payload: string | Buffer,
-  secret: string,
+  secret: Redacted.Redacted,
   timestamp?: number,
   cryptoProvider?: Stripe.CryptoProvider,
 ): Effect.Effect<string, SignatureVerificationError, StripeService> =>
@@ -745,21 +778,18 @@ export const generateTestHeaderStringAsync = (
         stripe.webhooks.generateTestHeaderStringAsync(
           omitUndefined({
             payload: payloadText(payload),
-            secret,
+            secret: Redacted.value(secret),
             timestamp,
             cryptoProvider,
           }),
         ),
-      catch: (error) => sdkFailure(error, payload, undefined),
+      catch: () => refuse(SIGNATURE_UNAVAILABLE_MESSAGE),
     });
   });
 
 /**
  * The default tolerance, in seconds, between a signature's timestamp and now
- * (either side) — Stripe's own default — for {@link verify} and the SDK-based
- * verifier alike. The two differ on a tolerance of `0`: {@link verify} reads
- * it as "the same second", {@link constructEvent} / {@link constructEventAsync}
- * as this default; for the latter, a negative tolerance skips the timestamp
- * check.
+ * (either side): Stripe's own default, for {@link verify} and the SDK-based
+ * verifier alike.
  */
 export const DEFAULT_TOLERANCE: number = 300;

@@ -275,6 +275,15 @@ export default defineConfig({
           "effecttsgo/strict-effect-provide": "off",
         },
       },
+      // The webhook verifier's MAC runs on WebCrypto alone, with nothing to
+      // configure or release, so it provides its own layer rather than make
+      // every webhook handler require `Mac`.
+      {
+        files: ["packages/payments-stripe/src/internal/signature.ts"],
+        rules: {
+          "effecttsgo/strict-effect-provide": "off",
+        },
+      },
       // Effect tests run through `@effect/vitest`'s `it.effect`, so no test
       // body runs an effect itself. A bare `new Error(…)` there is a fixture
       // standing for what `fetch` or the Stripe SDK throws, which the code

@@ -5,12 +5,14 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Webhook from "../src/Webhook.ts";
 import { StripeService } from "../src/Webhook.ts";
 import { SignatureVerificationError } from "@thomasfosterau/effect-biz/Payments";
 import { Stripe } from "stripe";
 import { DISTILLED_API_VERSION } from "../src/StripePayments.ts";
+import { reachableFrom } from "./support.ts";
 
 /** A test event's body: the event serialised as `JSON.stringify` does. */
 const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
@@ -32,7 +34,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           type: "payment_intent.succeeded",
           data: { object: { id: "pi_test" } },
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
 
         const program = Effect.fn("program")(function* () {
           // Generate test signature
@@ -58,7 +60,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           type: "payment_intent.succeeded",
           data: { object: { id: "pi_test" } },
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
         const invalidSignature = "t=1234567890,v1=invalid_signature";
 
         const program = Webhook.constructEvent(payload, invalidSignature, secret);
@@ -77,8 +79,8 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           type: "payment_intent.succeeded",
           data: { object: { id: "pi_test" } },
         });
-        const secret = "whsec_test_secret";
-        const wrongSecret = "whsec_wrong_secret";
+        const secret = Redacted.make("whsec_test_secret");
+        const wrongSecret = Redacted.make("whsec_wrong_secret");
 
         const program = Effect.fn("program")(function* () {
           const signature = yield* Webhook.generateTestHeaderString(payload, secret);
@@ -99,7 +101,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           data: { object: { id: "pi_test" } },
         });
         const payload = Buffer.from(payloadString, "utf8");
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
 
         const program = Effect.fn("program")(function* () {
           const signature = yield* Webhook.generateTestHeaderString(payload, secret);
@@ -121,7 +123,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           type: "payment_intent.succeeded",
           data: { object: { id: "pi_test" } },
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
 
         const program = Effect.fn("program")(function* () {
           const veryOldTimestamp = Math.floor((yield* Clock.currentTimeMillis) / 1000) - 3600; // 1 hour ago
@@ -162,7 +164,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           type: "payment_intent.succeeded",
           data: { object: { id: "pi_test" } },
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
 
         const program = Effect.fn("program")(function* () {
           const signature = yield* Webhook.generateTestHeaderStringAsync(payload, secret);
@@ -184,7 +186,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           type: "payment_intent.succeeded",
           data: { object: { id: "pi_test" } },
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
         const invalidSignature = "t=1234567890,v1=invalid_signature";
 
         const program = Webhook.constructEventAsync(payload, invalidSignature, secret);
@@ -196,37 +198,70 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
     );
   });
 
-  // `0` means DEFAULT_TOLERANCE (300 s) on both SDK-based paths, though the
-  // SDK itself reads `0` as "no timestamp check"; a negative tolerance goes to
-  // the SDK as given and skips the check.
+  // Both SDK-based paths read a tolerance as `verify` does; the SDK itself
+  // would skip the timestamp check for every one of the refused values.
   describe.each([
     { name: "constructEvent", construct: Webhook.constructEvent },
     { name: "constructEventAsync", construct: Webhook.constructEventAsync },
-  ])("$name tolerance", ({ construct }) => {
+  ])("$name timestamp check", ({ construct }) => {
     const payload = toJson({ id: "evt_test", type: "payment_intent.succeeded" });
-    const secret = "whsec_test_secret";
-    const hourOld = (tolerance: number) =>
+    const secret = Redacted.make("whsec_test_secret");
+    const nowSeconds = Effect.map(Clock.currentTimeMillis, (millis) => Math.floor(millis / 1000));
+    const signedAt = (offset: number) =>
       Effect.gen(function* () {
-        const signature = yield* Webhook.generateTestHeaderString(
-          payload,
-          secret,
-          Math.floor((yield* Clock.currentTimeMillis) / 1000) - 3600,
+        const timestamp = (yield* nowSeconds) + offset;
+        return yield* Webhook.generateTestHeaderString(payload, secret, timestamp);
+      });
+    const refusal = (offset: number, tolerance?: number | "unchecked") =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(
+          construct(payload, yield* signedAt(offset), secret, tolerance),
         );
-        return yield* construct(payload, signature, secret, tolerance);
+        return error.message;
       });
 
-    it.effect("reads a tolerance of 0 as the default 300 s, refusing an hour-old signature", () =>
+    it.effect.each([Number.NaN, Infinity, -Infinity, -1])(
+      "refuses an unusable tolerance (%s), even for a fresh signature",
+      (tolerance) =>
+        Effect.gen(function* () {
+          expect(yield* refusal(0, tolerance)).toBe(Webhook.INVALID_TOLERANCE_MESSAGE);
+        }),
+    );
+
+    it.effect("refuses a stale or future-dated signature", () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(hourOld(0));
-        expect(error).toBeInstanceOf(SignatureVerificationError);
-        expect(error.message).toContain("Timestamp outside the tolerance zone");
+        expect(yield* refusal(-3600)).toBe(Webhook.OUTSIDE_TOLERANCE_MESSAGE);
+        expect(yield* refusal(3600)).toBe(Webhook.OUTSIDE_TOLERANCE_MESSAGE);
+        expect(yield* refusal(-3600, 0)).toBe(Webhook.OUTSIDE_TOLERANCE_MESSAGE);
       }),
     );
 
-    it.effect("skips the timestamp check on a negative tolerance", () =>
+    it.effect("skips only the timestamp check when unchecked", () =>
       Effect.gen(function* () {
-        const event = yield* hourOld(-1);
+        const header = yield* signedAt(-3600);
+        const event = yield* construct(payload, header, secret, "unchecked");
         expect(event.type).toBe("payment_intent.succeeded");
+        const error = yield* Effect.flip(construct(`${payload} `, header, secret, "unchecked"));
+        expect(error.message).toBe(Webhook.SIGNATURE_MISMATCH_MESSAGE);
+      }),
+    );
+
+    it.effect("refuses a blank secret", () =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(
+          construct(payload, yield* signedAt(0), Redacted.make(" \n")),
+        );
+        expect(error.message).toBe(Webhook.SIGNATURE_UNAVAILABLE_MESSAGE);
+      }),
+    );
+
+    it.effect("refuses a stale delivery whose header hides its timestamp behind a fresh one", () =>
+      Effect.gen(function* () {
+        // The SDK's parser takes the last `t=` and reads `123x` as 123.
+        const stale = yield* signedAt(-3600);
+        const header = `t=${yield* nowSeconds},${stale.replace(",", "x,")}`;
+        const error = yield* Effect.flip(construct(payload, header, secret));
+        expect(error.message).toBe(Webhook.SIGNATURE_MISMATCH_MESSAGE);
       }),
     );
   });
@@ -238,7 +273,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           id: "evt_test",
           type: "payment_intent.succeeded",
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
 
         const program = Webhook.generateTestHeaderString(payload, secret);
 
@@ -253,7 +288,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
     it.effect("should use custom timestamp", () =>
       Effect.gen(function* () {
         const payload = "test payload";
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
         const timestamp = 1234567890;
 
         const program = Webhook.generateTestHeaderString(payload, secret, timestamp);
@@ -272,7 +307,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           id: "evt_test",
           type: "payment_intent.succeeded",
         });
-        const secret = "whsec_test_secret";
+        const secret = Redacted.make("whsec_test_secret");
 
         const program = Webhook.generateTestHeaderStringAsync(payload, secret);
 
@@ -285,96 +320,86 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
     );
   });
 
-  describe("error handling", () => {
-    it.effect("should include error details in SignatureVerificationError", () =>
-      Effect.gen(function* () {
-        const payload = "invalid payload";
-        const signature = "invalid signature";
-        const secret = "whsec_test_secret";
-
-        const program = Webhook.constructEvent(payload, signature, secret);
-
-        const result = yield* program.pipe(Effect.flip);
-
-        expect(result).toBeInstanceOf(SignatureVerificationError);
-        expect(result.message).toBeDefined();
-        expect(result.header).toEqual(Option.some(signature));
-        expect(result.payload).toEqual(Option.some(payload));
-      }),
-    );
-  });
+  it.effect("never carries the body or the secret in a refusal, at any depth", () =>
+    Effect.gen(function* () {
+      const marker = "jane.marker@example.com";
+      const secret = Redacted.make("whsec_test_secret");
+      const event = toJson({ id: "evt_1", type: "x", data: { object: { email: marker } } });
+      // Signed, but not JSON: the parse failure the SDK throws quotes the body.
+      const notJson = marker;
+      const signed = yield* Webhook.generateTestHeaderString(notJson, secret);
+      const errors = yield* Effect.all(
+        Arr.flatMap([Webhook.constructEvent, Webhook.constructEventAsync], (construct) => [
+          Effect.flip(construct(event, signed, secret)),
+          Effect.flip(construct(event, "junk", secret)),
+          Effect.flip(construct(notJson, signed, secret)),
+        ]),
+        { concurrency: 1 },
+      );
+      expect(errors.map((error) => error.message)).toEqual(
+        Arr.flatten(
+          Arr.replicate(
+            [
+              Webhook.SIGNATURE_MISMATCH_MESSAGE,
+              Webhook.MALFORMED_HEADER_MESSAGE,
+              Webhook.SDK_REFUSED_MESSAGE,
+            ],
+            2,
+          ),
+        ),
+      );
+      Arr.forEach(errors, (error) => {
+        const held = [...reachableFrom(error).strings, toJson(error), String(error)];
+        expect(
+          held.filter((value) => value.includes(marker) || value.includes("whsec_test_secret")),
+        ).toEqual([]);
+      });
+    }),
+  );
 });
 
-describe("error handling", () => {
-  // Each SDK wrapper maps whatever the SDK throws the same way: the thrown
-  // message (or the thrown value as a string), the header it was given, and
-  // the payload decoded as UTF-8.
-  const throwing = (thrown: Error | string) => {
-    const fail = () => {
-      throw thrown;
-    };
-    const failAsync = () => Promise.reject(thrown);
-    // SAFETY: the fixture implements only the four `webhooks` methods the
-    // SDK wrappers call; nothing else on the client is reached.
-    return Layer.succeed(StripeService, {
-      webhooks: {
-        constructEvent: fail,
-        constructEventAsync: failAsync,
-        generateTestHeaderString: fail,
-        generateTestHeaderStringAsync: failAsync,
-      },
-    } as never);
+describe("a failing SDK client", () => {
+  const fail = () => {
+    throw new Error("sdk refused");
   };
-  const payload = Buffer.from('{"id":"evt_1"}', "utf8");
-  const wrappers: ReadonlyArray<
-    readonly [
-      string,
-      Effect.Effect<unknown, SignatureVerificationError, StripeService>,
-      Option.Option<string>,
-    ]
-  > = [
-    [
-      "constructEvent",
-      Webhook.constructEvent(payload, "t=1,v1=x", "whsec_s"),
-      Option.some("t=1,v1=x"),
-    ],
-    [
-      "constructEventAsync",
-      Webhook.constructEventAsync(payload, "t=1,v1=x", "whsec_s"),
-      Option.some("t=1,v1=x"),
-    ],
-    [
-      "generateTestHeaderString",
-      Webhook.generateTestHeaderString(payload, "whsec_s"),
-      Option.none(),
-    ],
-    [
-      "generateTestHeaderStringAsync",
-      Webhook.generateTestHeaderStringAsync(payload, "whsec_s"),
-      Option.none(),
-    ],
-  ];
+  const failAsync = () => Promise.reject(new Error("sdk refused"));
+  // SAFETY: the fixture implements only the four `webhooks` methods the
+  // SDK wrappers call; nothing else on the client is reached.
+  const failing = Layer.succeed(StripeService, {
+    webhooks: {
+      constructEvent: fail,
+      constructEventAsync: failAsync,
+      generateTestHeaderString: fail,
+      generateTestHeaderStringAsync: failAsync,
+    },
+  } as never);
+  const secret = Redacted.make("whsec_s");
+  const header = "t=1,v1=x";
 
-  Arr.forEach(wrappers, ([name, program, header]) => {
-    layer(throwing(new Error("sdk refused")))((it) => {
-      it.effect(`${name} maps a thrown Error onto SignatureVerificationError`, () =>
-        Effect.gen(function* () {
-          const error = yield* Effect.flip(Effect.asVoid(program));
-          expect(error).toBeInstanceOf(SignatureVerificationError);
-          expect(error.message).toBe("sdk refused");
-          expect(error.header).toEqual(header);
-          expect(error.payload).toEqual(Option.some('{"id":"evt_1"}'));
-        }),
-      );
-    });
-
-    layer(throwing("plain"))((it) => {
-      it.effect(`${name} maps a thrown non-Error by its string form`, () =>
-        Effect.gen(function* () {
-          const error = yield* Effect.flip(Effect.asVoid(program));
-          expect(error.message).toBe("plain");
-        }),
-      );
-    });
+  layer(failing)((it) => {
+    it.effect("maps whatever it throws onto a fixed message", () =>
+      Effect.gen(function* () {
+        const constructed = yield* Effect.all(
+          [
+            Effect.flip(Webhook.constructEvent("{}", header, secret, "unchecked")),
+            Effect.flip(Webhook.constructEventAsync("{}", header, secret, "unchecked")),
+          ],
+          { concurrency: 1 },
+        );
+        const signed = yield* Effect.all(
+          [
+            Effect.flip(Webhook.generateTestHeaderString("{}", secret)),
+            Effect.flip(Webhook.generateTestHeaderStringAsync("{}", secret)),
+          ],
+          { concurrency: 1 },
+        );
+        expect(constructed.map((error) => [error.message, error.header])).toEqual(
+          Arr.replicate([Webhook.SDK_REFUSED_MESSAGE, Option.some(header)], 2),
+        );
+        expect(signed.map((error) => [error.message, error.header])).toEqual(
+          Arr.replicate([Webhook.SIGNATURE_UNAVAILABLE_MESSAGE, Option.none()], 2),
+        );
+      }),
+    );
   });
 });
