@@ -92,6 +92,9 @@ const seed = Effect.fn("seed")(function* () {
   return all.items;
 });
 
+/** More values than D1 binds in one statement (100). */
+const manyCodes = Arr.makeBy(150, (n) => `code "${n}"`);
+
 /** The queries `find` must answer as `Query.run` does, by what each exercises. */
 const queries: ReadonlyArray<readonly [string, Query.Query<Widget>]> = [
   ["no filter, by id", {}],
@@ -110,6 +113,10 @@ const queries: ReadonlyArray<readonly [string, Query.Query<Widget>]> = [
   ["archived only", { archived: "only" }],
   ["eq", { eq: { name: "apple" } }],
   ["in, archived included", { in: { code: ["A_1", "Z-3", "nope"] }, archived: "include" }],
+  ["in, on a number", { in: { weight: [0.75, 2.5, 99] } }],
+  ["in, on a decimal", { in: { price: [Decimal.make("3.50"), Decimal.make("12.5")] } }],
+  ["in, on a timestamp", { in: { madeAt: [DateTime.makeUnsafe("2026-01-12T00:00:00Z")] } }],
+  ["in, longer than D1's parameter limit", { in: { code: [...manyCodes, "A-5", "A-6"] } }],
   ["an empty in", { in: { code: [] } }],
   ["a decimal range", { range: { price: { gte: Decimal.make("3.5"), lt: Decimal.make("12.5") } } }],
   [
@@ -132,10 +139,12 @@ const idsOf = (widgets: ReadonlyArray<Widget>) => Arr.map(widgets, (widget) => w
 
 /** Every id `find` returns, page by page. */
 const pagesOf = <R>(
-  find: (request: Page.Request) => Effect.Effect<Page.Page<Widget>, BizError.ValidationError, R>,
+  find: (
+    request: Page.Request,
+  ) => Effect.Effect<Page.Page<Widget>, BizError.ValidationError | BizError.Unavailable, R>,
   cursor: Option.Option<Page.Cursor>,
   seen: ReadonlyArray<string>,
-): Effect.Effect<ReadonlyArray<string>, BizError.ValidationError, R> =>
+): Effect.Effect<ReadonlyArray<string>, BizError.ValidationError | BizError.Unavailable, R> =>
   Effect.flatMap(
     find(
       Option.match(cursor, {
@@ -154,6 +163,12 @@ const memoryPage = (
   query: Query.Query<Widget>,
   request: Page.Request,
 ) => Effect.fromResult(Query.run(rows, query, request, { searchable: ["name", "code"] }));
+
+/** The `ValidationError` a query is refused with. */
+const invalid = <A, R>(
+  self: Effect.Effect<A, BizError.ValidationError | BizError.Unavailable, R>,
+): Effect.Effect<BizError.ValidationError, A, R> =>
+  Effect.flip(Effect.catchTag(self, "Unavailable", Effect.die));
 
 /** A unit of work over the suite's committer that retries nothing, so a commit's own conflict comes back. */
 const unretried = Effect.map(SqlUnitOfWork.Committer, (committer) =>
@@ -241,29 +256,45 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
           const widgets = yield* Widgets;
           const narrow = yield* NarrowWidgets;
           yield* seed();
-          const unlisted = yield* Effect.flip(narrow.find({ eq: { code: "A_1" } }));
+          const unlisted = yield* invalid(narrow.find({ eq: { code: "A_1" } }));
           expect(unlisted.issues[0]?.path).toEqual(["eq", "code"]);
-          const sortOff = yield* Effect.flip(narrow.find({ sort: [{ field: "price" }] }));
+          const sortOff = yield* invalid(narrow.find({ sort: [{ field: "price" }] }));
           expect(sortOff.issues[0]?.path).toEqual(["sort", 0, "field"]);
-          const rangeOff = yield* Effect.flip(narrow.find({ range: { weight: { gt: 1 } } }));
+          const rangeOff = yield* invalid(narrow.find({ range: { weight: { gt: 1 } } }));
           expect(rangeOff.issues[0]?.path).toEqual(["range", "weight"]);
           expect((yield* narrow.find({ eq: { name: "apple" } })).items.length).toBe(2);
           const page = yield* widgets.find({ sort: [{ field: "name" }] }, { limit: 1 });
           const cursor = yield* Effect.fromOption(page.nextCursor);
-          const other = yield* Effect.flip(widgets.find({ sort: [{ field: "code" }] }, { cursor }));
+          const other = yield* invalid(widgets.find({ sort: [{ field: "code" }] }, { cursor }));
           expect(other.issues[0]?.path).toEqual(["cursor"]);
           const forged = Page.encodeCursor({
             sort: "price:asc",
             keys: [Option.some("not a decimal")],
             id: "00000000-0000-7000-8000-000000000001",
           });
-          const wrongKind = yield* Effect.flip(
+          const wrongKind = yield* invalid(
             widgets.find({ sort: [{ field: "price" }] }, { cursor: forged }),
           );
           expect(wrongKind.issues[0]?.path).toEqual(["cursor"]);
-          const limit = yield* Effect.flip(widgets.find({}, { limit: 1.5 }));
+          const limit = yield* invalid(widgets.find({}, { limit: 1.5 }));
           expect(limit.issues[0]?.path).toEqual(["limit"]);
         }).pipe(asTenant(201)),
+    );
+  });
+
+  layer(services, options)(`getMany on ${name}`, (it) => {
+    it.effect("returns more entities than D1 binds parameters, in the order asked", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const widgets = yield* Widgets;
+        const inserted = yield* Effect.forEach(
+          Arr.range(1, 120),
+          (n) => Effect.tap(newWidget({ ...widgetFields(1), name: `${n}` }), widgets.insert),
+          { concurrency: 1 },
+        );
+        const ids = Arr.reverse(idsOf(inserted));
+        expect(idsOf(yield* widgets.getMany(ids))).toEqual(ids);
+      }).pipe(asTenant(400)),
     );
   });
 

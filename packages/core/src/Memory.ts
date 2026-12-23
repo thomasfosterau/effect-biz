@@ -68,7 +68,7 @@ export const rows = <I extends string, A>(
   );
 
 /** Stages an in-memory write into the open transaction, or commits it at once outside one. */
-const stage = (write: UnitOfWork.MemoryWrite): Effect.Effect<void, BizError.ConcurrencyConflict> =>
+const stage = (write: UnitOfWork.MemoryWrite): Effect.Effect<void, UnitOfWork.CommitFailure> =>
   UnitOfWork.stage(UnitOfWork.memoryJournal, write, UnitOfWork.commitMemory);
 
 /** A version-guarded write of one row, as {@link put} takes it. */
@@ -88,13 +88,15 @@ export interface Put<I extends string, A> {
  * `UnitOfWork`: inside a transaction it joins the transaction's batch,
  * outside one it commits at once. At commit, the stored row must still be at
  * `expected` (no row for 0), or the batch aborts with `ConcurrencyConflict`
- * and nothing in it is applied. Decide (and refuse) before staging, against
+ * and nothing in it is applied. An insert conflicts too when another tenant
+ * holds a row with its id: an id is unique across tenants, as a SQL table's
+ * primary key is. Decide (and refuse) before staging, against
  * the rows {@link rows} reads: the guard only re-checks the version.
  */
 export const put = <I extends string, A extends Audit.Audited>(
   store: Store<I, A>,
   write: Put<I, A>,
-): Effect.Effect<void, BizError.ConcurrencyConflict, Tenancy.TenantContext> =>
+): Effect.Effect<void, UnitOfWork.CommitFailure, Tenancy.TenantContext> =>
   Effect.flatMap(Tenancy.currentTenant, (tenantId) => stage(guardedPut(store, tenantId, write)));
 
 /**
@@ -132,7 +134,7 @@ export const entries = <A>(
 export const append = <A>(
   log: Log<A>,
   item: A,
-): Effect.Effect<void, BizError.ConcurrencyConflict, Tenancy.TenantContext> =>
+): Effect.Effect<void, UnitOfWork.CommitFailure, Tenancy.TenantContext> =>
   Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
     stage(
       TxRef.update(log.entries, (all) =>
@@ -151,6 +153,20 @@ export const append = <A>(
 /** What {@link repository} takes besides the store and the entity: the searchable fields. */
 export type Options<A> = Query.Options<A>;
 
+/** Whether another tenant stores an entity with the write's id. */
+const heldElsewhere = <I extends string, A extends Audit.Audited>(
+  partitions: Partitions<I, A>,
+  tenantId: Tenancy.TenantId,
+  { id, row }: Put<I, A>,
+): boolean =>
+  HashMap.some(
+    partitions,
+    (others, owner) =>
+      owner !== tenantId &&
+      // Two tenants may store different entities under one natural key.
+      Option.exists(HashMap.get(others, id), (stored) => stored.id === row.id),
+  );
+
 /** The version-guarded write of one row, for a transaction's batch: see {@link put}. */
 const guardedPut = <I extends string, A extends Audit.Audited>(
   store: Store<I, A>,
@@ -166,7 +182,8 @@ const guardedPut = <I extends string, A extends Audit.Audited>(
           onNone: () => 0,
           onSome: (stored) => stored.audit.version,
         });
-        return actual === write.expected
+        return actual === write.expected &&
+          !(actual === 0 && heldElsewhere(partitions, tenantId, write))
           ? [
               Result.succeed(undefined),
               HashMap.set(partitions, tenantId, HashMap.set(current, write.id, write.row)),

@@ -16,6 +16,7 @@ A service wraps each of its commands in `UnitOfWork.transaction(...)`; the calle
 | The command succeeds | Its batch commits, across every store it wrote (aggregates and the outbox alike). |
 | The command fails, or is interrupted, before the commit | Nothing applies: the staged writes are dropped. |
 | A guard fails at commit (another command committed first) | Nothing applies, and the whole command runs again from its load step, after a jittered exponential backoff (5 attempts from 10 ms by default); after the last one it fails with `ConcurrencyConflict`. |
+| The store cannot be reached at commit | `Unavailable`, not retried: whether the batch applied may be unknown, so read again before repeating the command. |
 | The command itself fails with `ConcurrencyConflict` (a stale version it was given) | Returned as it is, never retried: running it again would fail the same way. |
 | `transaction` is called inside another | It joins the outer one, which alone commits and retries. If the nested one fails and the outer command recovers, only the nested one's staged writes are dropped. |
 | A write runs outside any transaction | It commits at once, as its own batch of one. |
@@ -109,7 +110,7 @@ console.log(result); // [false, 0, 0]
 ## Layers
 
 - **`UnitOfWork.layerMemory`** commits what `./Memory` stages. Every `Memory` store (`makeStore`) and log (`makeLog`) is a `TxRef`, and `Memory.put` / `Memory.append` stage an effect over it, so one batch writes several stores in a single `Effect.tx`: all or none. `UnitOfWork.makeMemory({ attempts, backoff })` tunes the retry.
-- **A SQL layer** declares its own journal and commit: `UnitOfWork.makeJournal<W>(key)` gives the per-transaction buffer of its write type `W` (a `Context.Reference`, empty outside a transaction, so repository methods need nothing new in `R`); its repositories stage with `UnitOfWork.stage(journal, write, commit)`; and `UnitOfWork.make(journal, commit, options)` is its `UnitOfWork`. `commit` runs the batch atomically (one D1 `batch`, or one Postgres transaction of version-guarded statements) and fails with `ConcurrencyConflict` when a guarded statement matches no row.
+- **A SQL layer** declares its own journal and commit: `UnitOfWork.makeJournal<W>(key)` gives the per-transaction buffer of its write type `W` (a `Context.Reference`, empty outside a transaction, so repository methods need nothing new in `R`); its repositories stage with `UnitOfWork.stage(journal, write, commit)`; and `UnitOfWork.make(journal, commit, options)` is its `UnitOfWork`. `commit` runs the batch atomically (one D1 `batch`, or one Postgres transaction of version-guarded statements) and fails with `ConcurrencyConflict` when a guarded statement matches no row, or `Unavailable` when the database cannot be reached.
 
 ```ts skip-type-checking
 const journal = UnitOfWork.makeJournal<Statement>("example/SqlJournal");

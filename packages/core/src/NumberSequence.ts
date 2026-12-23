@@ -403,17 +403,25 @@ export class SequenceDefinitions extends Context.Service<
     readonly get: (
       companyId: Tenancy.CompanyId,
       documentType: DocumentType,
-    ) => Effect.Effect<SequenceDefinition, BizError.NotFound, Tenancy.TenantContext>;
+    ) => Effect.Effect<
+      SequenceDefinition,
+      BizError.NotFound | BizError.Unavailable,
+      Tenancy.TenantContext
+    >;
     /** Every definition of the company, by document type. */
     readonly list: (
       companyId: Tenancy.CompanyId,
-    ) => Effect.Effect<ReadonlyArray<SequenceDefinition>, never, Tenancy.TenantContext>;
+    ) => Effect.Effect<
+      ReadonlyArray<SequenceDefinition>,
+      BizError.Unavailable,
+      Tenancy.TenantContext
+    >;
     /** Stores a new definition (at version 1); `AlreadyExists` when the type has one. */
     readonly insert: (
       definition: SequenceDefinition,
     ) => Effect.Effect<
       void,
-      BizError.AlreadyExists | BizError.ConcurrencyConflict,
+      BizError.AlreadyExists | BizError.ConcurrencyConflict | BizError.Unavailable,
       Tenancy.TenantContext
     >;
     /** Replaces a stored definition, guarded by its version; returns it at the next version. */
@@ -421,7 +429,7 @@ export class SequenceDefinitions extends Context.Service<
       definition: SequenceDefinition,
     ) => Effect.Effect<
       SequenceDefinition,
-      BizError.NotFound | BizError.ConcurrencyConflict,
+      BizError.NotFound | BizError.ConcurrencyConflict | BizError.Unavailable,
       Repository.WriteContext
     >;
   }
@@ -442,7 +450,10 @@ export class NumberSequences extends Context.Service<
       documentType: DocumentType,
     ) => Effect.Effect<
       DocumentNumber,
-      BizError.NotFound | BizError.BusinessRuleViolation | BizError.ConcurrencyConflict,
+      | BizError.NotFound
+      | BizError.BusinessRuleViolation
+      | BizError.ConcurrencyConflict
+      | BizError.Unavailable,
       Tenancy.TenantContext
     >;
   }
@@ -519,7 +530,10 @@ export const next = (
   documentType: DocumentType,
 ): Effect.Effect<
   DocumentNumber,
-  BizError.NotFound | BizError.BusinessRuleViolation | BizError.ConcurrencyConflict,
+  | BizError.NotFound
+  | BizError.BusinessRuleViolation
+  | BizError.ConcurrencyConflict
+  | BizError.Unavailable,
   NumberSequences | Tenancy.TenantContext
 > => NumberSequences.use((sequences) => sequences.next(companyId, documentType));
 
@@ -529,7 +543,7 @@ export const get = (
   documentType: DocumentType,
 ): Effect.Effect<
   SequenceDefinition,
-  BizError.NotFound,
+  BizError.NotFound | BizError.Unavailable,
   SequenceDefinitions | Tenancy.TenantContext
 > => SequenceDefinitions.use((definitions) => definitions.get(companyId, documentType));
 
@@ -538,7 +552,7 @@ export const list = (
   companyId: Tenancy.CompanyId,
 ): Effect.Effect<
   ReadonlyArray<SequenceDefinition>,
-  never,
+  BizError.Unavailable,
   SequenceDefinitions | Tenancy.TenantContext
 > => SequenceDefinitions.use((definitions) => definitions.list(companyId));
 
@@ -598,7 +612,8 @@ export const define: (
   | BizError.NotFound
   | BizError.AlreadyExists
   | BizError.ConcurrencyConflict
-  | BizError.ValidationError,
+  | BizError.ValidationError
+  | BizError.Unavailable,
   | SequenceDefinitions
   | Company.CompanyRepository
   | UnitOfWork.UnitOfWork
@@ -610,7 +625,10 @@ export const define: (
     Effect.gen(function* () {
       const definitions = yield* SequenceDefinitions;
       yield* Company.get(input.companyId);
-      const existing = yield* Effect.option(definitions.get(input.companyId, input.documentType));
+      const existing = yield* definitions.get(input.companyId, input.documentType).pipe(
+        Effect.asSome,
+        Effect.catchTag("NotFound", () => Effect.succeedNone),
+      );
       const fields = fieldsOf(input);
       if (Option.isSome(existing)) {
         const { id, audit } = existing.value;
@@ -756,7 +774,7 @@ const makeNumbers = Effect.fnUntraced(function* () {
     key: string,
     mode: NumberingMode,
     period: Period,
-  ): Effect.Effect<Counter, BizError.ConcurrencyConflict> =>
+  ): Effect.Effect<Counter, UnitOfWork.CommitFailure> =>
     mode === "gaps-allowed"
       ? incrementNow(store, tenantId, key, period)
       : Effect.flatMap(TxRef.get(store.partitions), (partitions) => {

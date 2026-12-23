@@ -26,6 +26,8 @@
  *   `InvalidTransition`.
  *   A hard delete ({@link Deletable}) is added only where the domain allows
  *   it.
+ * - **Fallible storage.** Every method fails with `Unavailable` when the
+ *   store cannot be reached; a write that fails so may still have applied.
  * - **Paged.** `find` takes a `./Query` and returns a `./Page` (keyset
  *   paging in a stable order, ties broken by id).
  *
@@ -76,25 +78,31 @@ export type WriteContext = Tenancy.TenantContext | Actor.CurrentActor;
  */
 export interface Port<A extends Entity, I extends string> {
   /** The tenant's entity with this id, archived or not. */
-  readonly get: (id: I) => Effect.Effect<A, BizError.NotFound, Tenancy.TenantContext>;
+  readonly get: (
+    id: I,
+  ) => Effect.Effect<A, BizError.NotFound | BizError.Unavailable, Tenancy.TenantContext>;
   /**
    * The tenant's entities with these ids, in the order asked, each once;
    * an id the tenant has no entity for is left out.
    */
   readonly getMany: (
     ids: Iterable<I>,
-  ) => Effect.Effect<ReadonlyArray<A>, never, Tenancy.TenantContext>;
+  ) => Effect.Effect<ReadonlyArray<A>, BizError.Unavailable, Tenancy.TenantContext>;
   /** One page of the tenant's entities that match the query. */
   readonly find: (
     query: Query.Query<A>,
     request?: Page.Request,
-  ) => Effect.Effect<Page.Page<A>, BizError.ValidationError, Tenancy.TenantContext>;
-  /** Stores a new entity for the tenant; its version must be 1 and its id unused. */
+  ) => Effect.Effect<
+    Page.Page<A>,
+    BizError.ValidationError | BizError.Unavailable,
+    Tenancy.TenantContext
+  >;
+  /** Stores a new entity for the tenant; its version must be 1 and its id unused (by any tenant). */
   readonly insert: (
     entity: A,
   ) => Effect.Effect<
     void,
-    BizError.AlreadyExists | BizError.ConcurrencyConflict,
+    BizError.AlreadyExists | BizError.ConcurrencyConflict | BizError.Unavailable,
     Tenancy.TenantContext
   >;
   /**
@@ -107,7 +115,10 @@ export interface Port<A extends Entity, I extends string> {
     entity: A,
   ) => Effect.Effect<
     A,
-    BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
+    | BizError.NotFound
+    | BizError.ConcurrencyConflict
+    | BizError.InvalidTransition
+    | BizError.Unavailable,
     WriteContext
   >;
   /** Archives the entity stored at `version`; returns it at the next version. */
@@ -116,7 +127,10 @@ export interface Port<A extends Entity, I extends string> {
     version: number,
   ) => Effect.Effect<
     A,
-    BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
+    | BizError.NotFound
+    | BizError.ConcurrencyConflict
+    | BizError.InvalidTransition
+    | BizError.Unavailable,
     WriteContext
   >;
   /** Restores the archived entity stored at `version`; returns it at the next version. */
@@ -125,7 +139,10 @@ export interface Port<A extends Entity, I extends string> {
     version: number,
   ) => Effect.Effect<
     A,
-    BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
+    | BizError.NotFound
+    | BizError.ConcurrencyConflict
+    | BizError.InvalidTransition
+    | BizError.Unavailable,
     WriteContext
   >;
 }
@@ -136,5 +153,9 @@ export interface Deletable<I extends string> {
   readonly delete: (
     id: I,
     version: number,
-  ) => Effect.Effect<void, BizError.NotFound | BizError.ConcurrencyConflict, Tenancy.TenantContext>;
+  ) => Effect.Effect<
+    void,
+    BizError.NotFound | BizError.ConcurrencyConflict | BizError.Unavailable,
+    Tenancy.TenantContext
+  >;
 }

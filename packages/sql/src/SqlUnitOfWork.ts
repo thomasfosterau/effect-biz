@@ -22,9 +22,9 @@
  *
  * Retries (from the load step, with backoff), joining of nested transactions
  * and interruption are core's `UnitOfWork.make`; a nested transaction joins
- * the outer one, with no savepoint. A database failure (a `SqlError`) is a
- * defect: the repository port and `UnitOfWork.make`'s commit have no error
- * channel for one.
+ * the outer one, with no savepoint. A database that cannot be reached (or is
+ * refusing work for now) fails the commit with `Unavailable`, which is not
+ * retried; any other `SqlError` is a defect.
  *
  * Row-level security will set the tenant inside the commit; this
  * module has no hook for it yet.
@@ -43,9 +43,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
-import type * as SqlError from "effect/sql/SqlError";
+import * as SqlError from "effect/sql/SqlError";
 import type * as Statement from "effect/sql/Statement";
 import * as Dialect from "./Dialect.js";
+import * as SqlFailure from "./internal/sqlFailure.js";
 
 /**
  * What a guarded write must achieve at commit: the number of rows its
@@ -60,7 +61,7 @@ export interface Guard {
    * run after the batch has rolled back, so it can read the version the
    * store holds now.
    */
-  readonly conflict: Effect.Effect<BizError.ConcurrencyConflict>;
+  readonly conflict: Effect.Effect<BizError.ConcurrencyConflict, BizError.Unavailable>;
 }
 
 /**
@@ -81,7 +82,7 @@ export const guarded = (
   statement: Statement.Statement<object>,
   guard: {
     readonly rows?: number;
-    readonly conflict: Effect.Effect<BizError.ConcurrencyConflict>;
+    readonly conflict: Effect.Effect<BizError.ConcurrencyConflict, BizError.Unavailable>;
   },
 ): Write => ({
   statement,
@@ -107,10 +108,14 @@ export const journal: UnitOfWork.Journal<Write> = UnitOfWork.makeJournal<Write>(
 export class Committer extends Context.Service<
   Committer,
   {
-    /** Commits `writes` as one atomic batch, or fails with `ConcurrencyConflict` and applies none. */
+    /**
+     * Commits `writes` as one atomic batch, or fails with
+     * `ConcurrencyConflict` and applies none. After `Unavailable` the batch
+     * may have applied: the connection can drop once it was sent.
+     */
     readonly commit: (
       writes: ReadonlyArray<Write>,
-    ) => Effect.Effect<void, BizError.ConcurrencyConflict>;
+    ) => Effect.Effect<void, UnitOfWork.CommitFailure>;
   }
 >()("@effect-biz/sql/SqlUnitOfWork/Committer") {}
 
@@ -121,7 +126,7 @@ export class Committer extends Context.Service<
 export const stage = (
   committer: Committer["Service"],
   write: Write,
-): Effect.Effect<void, BizError.ConcurrencyConflict> =>
+): Effect.Effect<void, UnitOfWork.CommitFailure> =>
   UnitOfWork.stage(journal, write, committer.commit);
 
 /**
@@ -168,7 +173,7 @@ class Unmet {
 }
 
 /** Fails with the guard's conflict, read after the rollback. */
-const conflictOf = (guard: Guard): Effect.Effect<never, BizError.ConcurrencyConflict> =>
+const conflictOf = (guard: Guard): Effect.Effect<never, UnitOfWork.CommitFailure> =>
   Effect.flatMap(guard.conflict, Effect.fail);
 
 /** The guard of the write at `index`, if it has one. */
@@ -206,8 +211,12 @@ const transactional =
             ),
           )
           .pipe(
+            // A dropped connection fails its `ROLLBACK` too, which the client makes a defect.
+            Effect.catchDefect((defect) =>
+              SqlError.isSqlError(defect) ? Effect.fail(defect) : Effect.die(defect),
+            ),
             Effect.catchTags({
-              SqlError: (error) => Effect.die(error),
+              SqlError: SqlFailure.raise,
               Unmet: (unmet) =>
                 Option.match(guardAt(writes, unmet.index), {
                   onNone: () => Effect.die(unmet),
@@ -221,27 +230,9 @@ const markerOf = (index: number): string => `$effect-biz-guard:${index}`;
 
 const markerPattern = /\$effect-biz-guard:(\d+)/;
 
-/** What a driver's error may carry: a message, and a cause with one. */
-const Described = Schema.Struct({
-  message: Schema.optional(Schema.String),
-  cause: Schema.optional(Schema.Struct({ message: Schema.optional(Schema.String) })),
-});
-
-/** The message texts of a failed batch: the error's, its reason's, and its cause's, two levels deep. */
-const messagesOf = (error: SqlError.SqlError): ReadonlyArray<string> =>
-  Option.match(Schema.decodeUnknownOption(Described)(error.reason.cause), {
-    onNone: () => [error.message],
-    onSome: (cause) =>
-      Arr.getSomes([
-        Option.some(error.message),
-        Option.fromNullishOr(cause.message),
-        Option.fromNullishOr(cause.cause?.message),
-      ]),
-  });
-
 /** The index of the write whose guard raised, when the batch failed on one. */
 const failedGuard = (error: SqlError.SqlError): Option.Option<number> =>
-  Arr.findFirst(messagesOf(error), (message) => markerPattern.test(message)).pipe(
+  Arr.findFirst(SqlFailure.messagesOf(error), (message) => markerPattern.test(message)).pipe(
     Option.flatMap((message) => Option.fromNullishOr(markerPattern.exec(message)?.[1])),
     Option.map(Number),
   );
@@ -285,7 +276,7 @@ const batched =
               Option.match(
                 Option.flatMap(failedGuard(error), (index) => guardAt(writes, index)),
                 {
-                  onNone: () => Effect.die(error),
+                  onNone: () => SqlFailure.raise(error),
                   onSome: conflictOf,
                 },
               ),

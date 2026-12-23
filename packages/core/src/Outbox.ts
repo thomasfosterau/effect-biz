@@ -161,7 +161,7 @@ export class Outbox extends Context.Service<
      */
     readonly append: (
       envelope: DomainEvent.Envelope,
-    ) => Effect.Effect<void, BizError.ConcurrencyConflict, Tenancy.TenantContext>;
+    ) => Effect.Effect<void, UnitOfWork.CommitFailure, Tenancy.TenantContext>;
     /**
      * Leases due deliveries to `owner`, atomically: at most one per
      * subscriber and aggregate, oldest first, each counting an attempt.

@@ -283,6 +283,23 @@ const cases = <I extends string, A extends Audit.Audited & { readonly id: I }, R
     }),
   ],
   [
+    "an id is unique across tenants: another tenant's insert under it is a ConcurrencyConflict",
+    Effect.fnUntraced(function* (context) {
+      const entity = yield* inserted(context);
+      yield* failsWith(
+        Tenancy.withTenant(context.port.insert(entity), context.other),
+        "ConcurrencyConflict",
+        "an insert under another tenant's id",
+      );
+      yield* failsWith(
+        Tenancy.withTenant(context.port.get(entity.id), context.other),
+        "NotFound",
+        "get after the refused insert",
+      );
+      yield* context.port.get(entity.id);
+    }),
+  ],
+  [
     "find pages in a stable order: an insert between pages neither repeats nor skips a row",
     Effect.fnUntraced(function* (context) {
       const before = yield* Effect.forEach(Arr.range(1, 5), () => inserted(context), {
@@ -459,9 +476,9 @@ export interface UnitOfWorkSubject<
   RMake = R,
 > extends Subject<I, A, R, RMake> {
   /** Records one event for the current tenant, staged into the open transaction's batch. */
-  readonly record: Effect.Effect<void, BizError.ConcurrencyConflict, R>;
+  readonly record: Effect.Effect<void, UnitOfWork.CommitFailure, R>;
   /** How many events the current tenant has recorded (committed). */
-  readonly recorded: Effect.Effect<number, never, R>;
+  readonly recorded: Effect.Effect<number, BizError.Unavailable, R>;
 }
 
 /** The deliberate failure a case's command ends with. */

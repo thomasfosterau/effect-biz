@@ -19,6 +19,7 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as P from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlConnection from "effect/sql/SqlConnection";
@@ -104,11 +105,11 @@ const encode = (
   );
 
 /** Whether the dialect compares the column's decimal text as a number (SQLite and D1). */
-const castsDecimal = (spec: Spec, filterable: Filterable): boolean =>
+const castsDecimal = (spec: Pick<Spec, "dialect">, filterable: Filterable): boolean =>
   filterable.kind === "decimal" && spec.dialect !== "postgres";
 
 /** The column as it orders: by code point on Postgres, a decimal as `REAL` on SQLite and D1. */
-const ordered = (spec: Spec, filterable: Filterable): Fragment => {
+export const ordered = (spec: Pick<Spec, "sql" | "dialect">, filterable: Filterable): Fragment => {
   const { sql } = spec;
   if (filterable.kind === "text" && spec.dialect === "postgres") {
     return sql`${sql(filterable.column)} COLLATE "C"`;
@@ -132,21 +133,40 @@ const operators: Readonly<Record<ExtQuery.CompareOp, string>> = {
   gte: ">=",
 };
 
+const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+/** A list as the JSON array `json_each` reads: a number keeps an exponent, so it is read as `REAL`, exactly. */
+const jsonArray = (values: ReadonlyArray<Bound>): string =>
+  `[${Arr.map(values, (value) => (P.isNumber(value) ? value.toExponential() : toJson(value))).join()}]`;
+
+/**
+ * Whether a column is one of `values`. SQLite and D1 bind the list as one
+ * JSON parameter, since D1 allows a statement 100 parameters.
+ */
+export const anyOf = (
+  { sql, dialect }: Pick<Spec, "sql" | "dialect">,
+  column: Fragment,
+  values: Arr.NonEmptyReadonlyArray<Bound>,
+): Fragment =>
+  dialect === "postgres"
+    ? sql`${column} IN ${sql.in(values)}`
+    : sql`${column} IN (SELECT value FROM json_each(${jsonArray(values)}))`;
+
 /** `LIKE`'s wildcards and its escape character, escaped, so the search is a plain substring. */
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (match) => `\\${match}`);
 
 /**
  * A `Text` test of {@link Query.lower}: its lower-case value as a
  * case-insensitive substring of a searchable column, `ILIKE` on Postgres,
- * `lower(…) LIKE` on SQLite and D1.
+ * `instr(lower(…), …)` on SQLite and D1, whose `LIKE` patterns D1 limits to 50
+ * bytes.
  */
 const textClause = (spec: Spec, { field, value }: ExtQuery.Text): Fragment => {
   const { sql } = spec;
   const column = sql(Option.getOrElse(HashMap.get(spec.searchable, field), () => field));
-  const pattern = `%${escapeLike(value)}%`;
   return spec.dialect === "postgres"
-    ? sql`${column} ILIKE ${pattern} ESCAPE '\\'`
-    : sql`lower(${column}) LIKE ${pattern} ESCAPE '\\'`;
+    ? sql`${column} ILIKE ${`%${escapeLike(value)}%`} ESCAPE '\\'`
+    : sql`instr(lower(${column}), ${value}) > 0`;
 };
 
 /** A checked field: {@link checkReferences} has refused any other before an expression is compiled. */
@@ -185,7 +205,7 @@ const inClause = (spec: Spec, { field, values }: ExtQuery.In) =>
       },
     );
     return Arr.isReadonlyArrayNonEmpty(encoded)
-      ? spec.sql`${spec.sql(filterable.column)} IN ${spec.sql.in(encoded)}`
+      ? anyOf(spec, spec.sql`${spec.sql(filterable.column)}`, encoded)
       : spec.sql.literal("1 = 0");
   });
 

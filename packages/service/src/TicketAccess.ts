@@ -144,9 +144,13 @@ export const resolver: Effect.Effect<
     const tenant = yield* currentTenant;
     // `Ticket::"*"`, which a list is authorised on, is no ticket.
     const ids = Arr.getSomes(Arr.map(refs, ({ id }) => Option.liftPredicate(id, isTicketId)));
-    const found = yield* tickets
-      .getMany(ids)
-      .pipe(Effect.provideService(Tenancy.TenantContext, tenant));
+    const found = yield* tickets.getMany(ids).pipe(
+      Effect.provideService(Tenancy.TenantContext, tenant),
+      Effect.mapError(
+        () =>
+          new Auth.Errors.AuthError({ message: "The tickets could not be read to resolve one" }),
+      ),
+    );
     return Arr.map(found, Scope.entityOf);
   }),
 }));

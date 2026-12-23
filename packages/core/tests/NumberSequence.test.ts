@@ -250,6 +250,27 @@ layer(memory)("NumberSequence over Memory", (it) => {
     }).pipe(Tenancy.withTenant(tenant), Actor.withActor(actor)),
   );
 
+  it.effect("fails to define while the stored definition cannot be read", () =>
+    Effect.gen(function* () {
+      const company = yield* companyIn("Australia/Sydney");
+      const definitions = yield* NumberSequence.SequenceDefinitions;
+      const unavailable = new BizError.Unavailable({ service: "Database" });
+      const failure = yield* NumberSequence.define({
+        companyId: company.id,
+        documentType: order,
+        pattern: pattern("SO-{#}"),
+      }).pipe(
+        Effect.provideService(NumberSequence.SequenceDefinitions, {
+          ...definitions,
+          get: () => Effect.fail(unavailable),
+        }),
+        Effect.flip,
+      );
+      expect(failure).toEqual(unavailable);
+      expect(yield* NumberSequence.list(company.id)).toEqual([]);
+    }).pipe(Tenancy.withTenant(tenant), Actor.withActor(actor)),
+  );
+
   it.effect("defines only for a company of the tenant", () =>
     Effect.gen(function* () {
       const missing = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000ff");

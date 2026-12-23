@@ -26,8 +26,8 @@
  * The table carries `id` (the primary key), `tenant_id`, one column per
  * field (snake_case by default), `version` and the audit columns
  * `created_at`, `created_by`, `updated_at`, `updated_by` and `archived_at`.
- * A database failure, or a stored row that does not decode, is a defect:
- * the port has no error channel for either.
+ * A database that cannot be reached is `Unavailable`; any other `SqlError`,
+ * or a stored row that does not decode, is a defect.
  *
  * See {@link make} for an example.
  *
@@ -54,10 +54,12 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 import type * as SqlError from "effect/sql/SqlError";
+import type * as Statement from "effect/sql/Statement";
 import * as Str from "effect/String";
 import * as Column from "./Column.js";
 import * as Dialect from "./Dialect.js";
 import * as Internal from "./internal/query.js";
+import * as SqlFailure from "./internal/sqlFailure.js";
 import * as SqlUnitOfWork from "./SqlUnitOfWork.js";
 
 /**
@@ -106,6 +108,105 @@ export interface Options<
   /** The text fields `search` matches, case-insensitively. */
   readonly searchable?: ReadonlyArray<Query.FieldsOf<NoInfer<A>, string>>;
 }
+
+/**
+ * What {@link make} and {@link indexes} both know of a repository's columns:
+ * the name of each field's, and the allow-listed ones.
+ */
+const columnsOf = <A extends Audit.Audited, T extends Type.Any, Event extends Aggregate.Tagged>(
+  options: Options<A, T, Event>,
+  dialect: Dialect.Name,
+) => {
+  const fields: Readonly<Record<string, Codec>> = options.fields(Column.make(dialect));
+  const overrides: Readonly<Partial<Record<string, string>>> = options.columns ?? {};
+  const kinds: Readonly<Partial<Record<string, Kind>>> = options.filterable ?? {};
+  const columnOf = (field: string): string =>
+    Option.getOrElse(Option.flatMap(R.get(overrides, field), Option.fromNullishOr), () =>
+      Str.camelToSnake(field),
+    );
+  const allowed = Arr.filterMap(R.toEntries(kinds), ([field, given]) =>
+    Result.fromOption(
+      Option.flatMap(Option.fromNullishOr(given), (kind) =>
+        Option.map(R.get(fields, field), (codec): readonly [string, Internal.Filterable] => [
+          field,
+          { column: columnOf(field), kind, codec },
+        ]),
+      ),
+      () => undefined,
+    ),
+  );
+  return { fields, columnOf, allowed };
+};
+
+/**
+ * The `CREATE INDEX` statements `find` is served by, for a migration to run:
+ * `(tenant_id, id)`, and `(tenant_id, <field>, id)` for each `filterable`
+ * field, or only those in `fields`. Each field is indexed as `find` orders by
+ * it (`CAST(… AS REAL)` for a decimal on SQLite and D1, `COLLATE "C"` for
+ * text on Postgres): a database uses an index only for the expression it was
+ * built on, so an index on the plain column would leave `find` sorting every
+ * row of the tenant.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Schema } from "effect";
+ * import * as Audit from "@thomasfosterau/effect-biz/Audit";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as Entity from "@thomasfosterau/effect-biz/Entity";
+ * import * as Id from "@thomasfosterau/effect-biz/Id";
+ * import * as SqlRepository from "@thomasfosterau/effect-biz-sql/SqlRepository";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+ *
+ * const Item = Schema.Struct({
+ *   id: Id.make("ItemId"),
+ *   price: Decimal.Decimal,
+ *   audit: Audit.AuditFields,
+ * });
+ *
+ * const program = Effect.gen(function* () {
+ *   const statements = yield* SqlRepository.indexes({
+ *     table: "items",
+ *     entity: Entity.make("Item", Item),
+ *     fields: (columns) => ({ price: columns.decimal }),
+ *     filterable: { price: "decimal" },
+ *   });
+ *   return statements.map((statement) => statement.compile()[0]);
+ * });
+ *
+ * Effect.runPromise(program.pipe(Effect.provide(Testing.layerSqlite))).then(console.log);
+ * // [
+ * //   'CREATE INDEX IF NOT EXISTS "items_tenant_idx" ON "items" (tenant_id, id)',
+ * //   'CREATE INDEX IF NOT EXISTS "items_price_idx" ON "items" (tenant_id, CAST("price" AS REAL), id)',
+ * // ]
+ * ```
+ */
+export const indexes = <
+  A extends Audit.Audited,
+  T extends Type.Any,
+  Event extends Aggregate.Tagged,
+>(
+  options: Options<A, T, Event>,
+  fields?: ReadonlyArray<Query.FieldsOf<NoInfer<A>, Query.Value>>,
+): Effect.Effect<
+  ReadonlyArray<Statement.Statement<object>>,
+  never,
+  SqlClient.SqlClient | Dialect.Dialect
+> =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const dialect = yield* Dialect.current;
+    const { table } = options;
+    const { allowed } = columnsOf(options, dialect.name);
+    const wanted: ReadonlyArray<string> = fields ?? Arr.map(allowed, ([field]) => field);
+    return [
+      sql`CREATE INDEX IF NOT EXISTS ${sql(`${table}_tenant_idx`)} ON ${sql(table)} (tenant_id, id)`,
+      ...Arr.map(
+        Arr.filter(allowed, ([field]) => Arr.contains(wanted, field)),
+        ([, filterable]) =>
+          sql`CREATE INDEX IF NOT EXISTS ${sql(`${table}_${filterable.column}_idx`)} ON ${sql(table)} (tenant_id, ${Internal.ordered({ sql, dialect: dialect.name }, filterable)}, id)`,
+      ),
+    ];
+  });
 
 /** The audit columns of a row, on a dialect. */
 const auditRow = (columns: Column.Columns) =>
@@ -199,29 +300,12 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
     const committer = yield* SqlUnitOfWork.Committer;
     const { entity, table } = options;
     const columns = Column.make(dialect.name);
-    const fields: Readonly<Record<string, Codec>> = options.fields(columns);
+    const { fields, columnOf, allowed } = columnsOf(options, dialect.name);
     const Domain = Schema.Struct(fields);
     const Key = Schema.Struct({ id: entity.key });
     const AuditRow = auditRow(columns);
-    const overrides: Readonly<Partial<Record<string, string>>> = options.columns ?? {};
-    const columnOf = (field: string): string =>
-      Option.getOrElse(Option.flatMap(R.get(overrides, field), Option.fromNullishOr), () =>
-        Str.camelToSnake(field),
-      );
     const fieldOf: Readonly<Record<string, string>> = R.fromEntries(
       Arr.map(R.keys(fields), (field) => [columnOf(field), field] as const),
-    );
-    const kinds: Readonly<Partial<Record<string, Kind>>> = options.filterable ?? {};
-    const allowed = Arr.filterMap(R.toEntries(kinds), ([field, given]) =>
-      Result.fromOption(
-        Option.flatMap(Option.fromNullishOr(given), (kind) =>
-          Option.map(R.get(fields, field), (codec): readonly [string, Internal.Filterable] => [
-            field,
-            { column: columnOf(field), kind, codec },
-          ]),
-        ),
-        () => undefined,
-      ),
     );
     const isKey = Schema.is(entity.key);
     const spec: Internal.Spec = {
@@ -292,13 +376,16 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
 
     const rowsOf = (
       statement: Effect.Effect<ReadonlyArray<SqlConnection.Row>, SqlError.SqlError>,
-    ): Effect.Effect<ReadonlyArray<A>> =>
-      Effect.flatMap(Effect.orDie(statement), (rows) =>
+    ): Effect.Effect<ReadonlyArray<A>, BizError.Unavailable> =>
+      Effect.flatMap(Effect.catchTag(statement, "SqlError", SqlFailure.raise), (rows) =>
         Effect.forEach(rows, decode, { concurrency: 1 }),
       );
 
     /** The tenant's stored entity with this id, if any. */
-    const load = (tenantId: Tenancy.TenantId, id: A["id"]): Effect.Effect<Option.Option<A>> =>
+    const load = (
+      tenantId: Tenancy.TenantId,
+      id: A["id"],
+    ): Effect.Effect<Option.Option<A>, BizError.Unavailable> =>
       isKey(id)
         ? Effect.map(
             rowsOf(sql`SELECT * FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND id = ${id}`),
@@ -313,7 +400,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       tenantId: Tenancy.TenantId,
       id: A["id"],
       expected: number,
-    ): Effect.Effect<BizError.ConcurrencyConflict> =>
+    ): Effect.Effect<BizError.ConcurrencyConflict, BizError.Unavailable> =>
       sql`SELECT version FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND id = ${id}`.pipe(
         Effect.flatMap(Schema.decodeUnknownEffect(Versions)),
         Effect.map(
@@ -328,7 +415,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
               }),
             }),
         ),
-        Effect.orDie,
+        Effect.catchTags({ SqlError: SqlFailure.raise, SchemaError: Effect.die }),
       );
 
     const writes = Entity.repository(entity, {
@@ -362,12 +449,14 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
           return Arr.isReadonlyArrayNonEmpty(wanted)
             ? Effect.map(
                 rowsOf(
-                  sql`SELECT * FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND id IN ${sql.in(wanted)}`,
+                  sql`SELECT * FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND ${Internal.anyOf(spec, sql`id`, wanted)}`,
                 ),
-                (found) =>
-                  Arr.getSomes(
-                    Arr.map(wanted, (id) => Arr.findFirst(found, (stored) => stored.id === id)),
-                  ),
+                (found) => {
+                  const byId = HashMap.fromIterable(
+                    Arr.map(found, (stored) => [stored.id, stored] as const),
+                  );
+                  return Arr.getSomes(Arr.map(wanted, (id) => HashMap.get(byId, id)));
+                },
               )
             : Effect.succeed([]);
         }),
