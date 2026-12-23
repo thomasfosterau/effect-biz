@@ -1,0 +1,26 @@
+# @thomasfosterau/effect-biz-service
+
+Support tickets: a request for help, the conversation about it, and who may see it. Guide: [`docs/service/`](../../docs/service/).
+
+## Boundary
+
+Imports only core, the party package, effect-domain and effect-auth (a required peer: the services authorise their own commands). An article is a reference (`ArticleRef`) to a page some CMS holds: no CMS is imported. Sending email, proving that a guest has an address, and showing an article are the host's.
+
+## Invariants
+
+- **Private until the owner publishes it** (`"private": true`, no changesets). Never remove `private` in a feature PR ([PUBLISHING.md → A new package](../../docs/PUBLISHING.md#a-new-package)).
+- **Two services.** `Tickets` is for staff and the host and shows everything; `CustomerTickets` is what a customer's request may reach, and returns its own narrower views. A new field of `Ticket` reaches a customer only by being added to those views.
+- **An internal note never leaves through `CustomerTickets`**, in a message, a link or an event's text.
+- **A ticket a customer may not see is `NotFound`**, exactly as one that does not exist. `find` applies the same policies inside the query, never to a page already read.
+- **`openAsGuest` never looks at the parties**, so its answer, its event and its work are the same for any address. A matching address is only ever a suggestion to staff (`suggestRequesters`); only `linkRequester` or `linkVerifiedGuest` gives access.
+- **An event carries ids**, never a subject, a message, a name or an address.
+- **A message never changes**: `MessageRepository` has no update.
+- **A ticket's own commands are in `src/internal/commands.ts`**; what both services do to one is in `src/internal/desk.ts`.
+- **`TicketRepository.matches` defines `find`**, `visibleTo` included: another store must agree with it.
+
+## Terms
+
+- **Requester** — who asked: a party, or a guest known only by the address they gave.
+- **Organisation** — the party the request was made for, when it is not only the requester's own.
+- **Internal note** — a message only staff see.
+- **Receipt** — what a guest's form gets back: the ticket's id and number.

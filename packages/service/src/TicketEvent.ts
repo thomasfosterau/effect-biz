@@ -1,0 +1,96 @@
+/**
+ * The events a ticket's commands record, each at version 1.
+ *
+ * A payload carries ids, never what was written, a name or an email address:
+ * the subscriber that sends an email loads the ticket.
+ *
+ * See {@link Opened} for an example.
+ *
+ * @module
+ */
+
+import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Party from "@thomasfosterau/effect-biz-party/Party";
+import * as Schema from "effect/Schema";
+import * as Ticket from "./Ticket.js";
+
+const ticketId = Ticket.TicketId;
+
+/**
+ * A ticket was opened. `requesterId` is null for a guest. Its extensions are
+ * those whose schema holds no personal data.
+ *
+ * @example
+ * ```ts
+ * import * as TicketEvent from "@thomasfosterau/effect-biz-service/TicketEvent";
+ *
+ * console.log(TicketEvent.Opened.type, TicketEvent.Opened.version); // "service.ticket.opened" 1
+ * ```
+ */
+export const Opened = DomainEvent.make(
+  "service.ticket.opened",
+  Schema.Struct({
+    ticketId,
+    messageId: Ticket.TicketMessageId,
+    number: NumberSequence.DocumentNumber,
+    requesterId: Schema.OptionFromNullOr(Party.PartyId),
+    organisationId: Schema.OptionFromNullOr(Party.PartyId),
+    channel: Ticket.Channel,
+    priority: Ticket.Priority,
+    viewedArticles: Schema.Array(Ticket.ArticleRef),
+    extensions: Extension.Extensions,
+  }),
+);
+
+/** The customer or staff wrote to the other. `status` is what the ticket became. */
+export const Replied = DomainEvent.make(
+  "service.ticket.replied",
+  Schema.Struct({
+    ticketId,
+    messageId: Ticket.TicketMessageId,
+    by: Ticket.Side,
+    status: Ticket.Status,
+    articles: Schema.Array(Ticket.ArticleRef),
+  }),
+);
+
+/** An internal note was added. Its aggregate is the note: the ticket itself did not change. */
+export const NoteAdded = DomainEvent.make(
+  "service.ticket.note-added",
+  Schema.Struct({ ticketId, messageId: Ticket.TicketMessageId }),
+);
+
+/** A ticket was given to a staff account, or (null) to nobody. */
+export const Assigned = DomainEvent.make(
+  "service.ticket.assigned",
+  Schema.Struct({ ticketId, assignee: Schema.OptionFromNullOr(Party.Account) }),
+);
+
+/** Staff moved a ticket between open and waiting on the customer, without a reply. */
+export const StatusChanged = DomainEvent.make(
+  "service.ticket.status-changed",
+  Schema.Struct({ ticketId, from: Ticket.Status, to: Ticket.Status }),
+);
+
+/** A ticket was resolved. */
+export const Resolved = DomainEvent.make("service.ticket.resolved", Schema.Struct({ ticketId }));
+
+/** A resolved ticket was closed. */
+export const Closed = DomainEvent.make("service.ticket.closed", Schema.Struct({ ticketId }));
+
+/** A resolved or closed ticket was opened again, by staff or by the customer's reply. */
+export const Reopened = DomainEvent.make("service.ticket.reopened", Schema.Struct({ ticketId }));
+
+/** An article was put on a ticket on its own, not with a message. */
+export const ArticleLinked = DomainEvent.make(
+  "service.ticket.article-linked",
+  Schema.Struct({ ticketId, link: Ticket.ArticleLink }),
+);
+
+/** A guest's ticket was linked to a party. */
+export const RequesterLinked = DomainEvent.make(
+  "service.ticket.requester-linked",
+  Schema.Struct({ ticketId, partyId: Party.PartyId }),
+);

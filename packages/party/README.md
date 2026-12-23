@@ -77,8 +77,9 @@ The guide is [`docs/party/parties.md`](https://github.com/thomasfosterau/effect-
 
 | Subpath | Purpose |
 | --- | --- |
-| `./Parties` | The `Parties` service: `create`, `get`, `find`, `update`, `addRole`, `addAddress`, `addContactMechanism`, `relate`, `archive`, `restore` and the rest, each authorised, validated and recorded; its `actions` catalogue; `layer`. |
+| `./Parties` | The `Parties` service: `create`, `get`, `find`, `update`, `addRole`, `addAddress`, `addContactMechanism`, `relate`, `linkAccount`, `archive`, `restore` and the rest, each authorised, validated and recorded; its `actions` catalogue; `layer`. |
 | `./Party` | The `Party` entity, what it holds, and the commands' inputs. |
+| `./PartyAccess` | The effect-auth resolver that tells a policy which person an account is linked to, and the organisations they are a contact or a manager of. |
 | `./PartyEvent` | The domain events the commands record. |
 | `./PartyRepository` | The persistence port, its `PartyQuery`, and `layerMemory`. The SQL layer is to come. |
 

@@ -117,6 +117,14 @@ export const Related = DomainEvent.make("party.related", RelationshipPayload);
 /** A party's relationship to another was removed. */
 export const Unrelated = DomainEvent.make("party.unrelated", RelationshipPayload);
 
+const AccountPayload = Schema.Struct({ partyId: Party.PartyId, account: Party.Account });
+
+/** An account was linked to a person: it now acts as them. */
+export const AccountLinked = DomainEvent.make("party.account-linked", AccountPayload);
+
+/** An account was unlinked from a person. */
+export const AccountUnlinked = DomainEvent.make("party.account-unlinked", AccountPayload);
+
 /** A party was archived. */
 export const Archived = DomainEvent.make(
   "party.archived",

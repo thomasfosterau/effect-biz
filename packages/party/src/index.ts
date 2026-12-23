@@ -19,5 +19,6 @@ export const name = "@thomasfosterau/effect-biz-party";
 
 export * as Parties from "./Parties.js";
 export * as Party from "./Party.js";
+export * as PartyAccess from "./PartyAccess.js";
 export * as PartyEvent from "./PartyEvent.js";
 export * as PartyRepository from "./PartyRepository.js";

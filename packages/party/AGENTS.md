@@ -14,6 +14,7 @@ Imports only core, effect-domain and effect-auth (a required peer: the service a
 - **A party's own commands are in `src/internal/commands.ts`**, handled by its effect-domain aggregate and run through the repository's `execute`.
 - **Exactly one default address per type, and one preferred contact mechanism per kind**, for any the party holds: every command settles them.
 - **An identifier belongs to one party of a tenant**, archived or not. The service checks it; a SQL store must also hold it with a unique index, since two concurrent commands can both pass the check.
+- **An account is linked to one person of a tenant**, and only to a person. The service checks it; a SQL store must also hold it with a unique index. An archived person's account resolves to nobody.
 - **Personal data stays in the party.** Its fields carry `PersonalData.annotate`; an event payload carries ids, kinds and field names, plus extensions whose schema holds none; no error carries a value.
 - **`PartyRepository.matches` defines `find`**: another store must agree with it.
 

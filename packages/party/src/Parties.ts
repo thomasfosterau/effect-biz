@@ -42,7 +42,7 @@ import * as PartyEvent from "./PartyEvent.js";
 import * as PartyRepository from "./PartyRepository.js";
 
 /** The verbs of {@link actions}. */
-type Verb = "create" | "read" | "list" | "update" | "archive" | "restore";
+type Verb = "create" | "read" | "list" | "update" | "link-account" | "archive" | "restore";
 
 /**
  * The actions this service authorises, for the host's `AuthorizationModel`.
@@ -53,7 +53,7 @@ type Verb = "create" | "read" | "list" | "update" | "archive" | "restore";
 export const actions: Authorization.Catalogue<"party", Verb> = Authorization.catalogue({
   resource: "party",
   entityType: Party.ENTITY,
-  verbs: ["create", "read", "list", "update", "archive", "restore"],
+  verbs: ["create", "read", "list", "update", "link-account", "archive", "restore"],
 });
 
 /** What every call runs under: the tenant, the actor its audit fields name, and the principal it is authorised as. */
@@ -185,6 +185,28 @@ export interface Service {
     partyId: Party.PartyId,
     version?: number,
   ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /**
+   * Links one of the host's accounts to a person, so that it acts as them:
+   * whatever a rule grants the person, the account gets. Another party's
+   * account, that party archived or not, is `AlreadyExists` naming its type;
+   * an organisation has none (`party.account-needs-person`). Its action is
+   * `party:link-account`, not `party:update`.
+   */
+  readonly linkAccount: (
+    id: Party.PartyId,
+    account: Party.Account,
+    version?: number,
+  ) => Effect.Effect<
+    Party.Party,
+    CommandError | BizError.AlreadyExists | BizError.BusinessRuleViolation,
+    CallContext
+  >;
+  /** Unlinks an account, ending at once what it could do as the person; one not linked changes nothing. */
+  readonly unlinkAccount: (
+    id: Party.PartyId,
+    account: Party.Account,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError, CallContext>;
   /** Archives the party: `find` hides it, and it changes no more until it is restored. */
   readonly archive: (
     id: Party.PartyId,
@@ -231,7 +253,9 @@ type CommandOf =
   | Commands.UpdateContactMechanism
   | Commands.RemoveContactMechanism
   | Commands.Relate
-  | Commands.Unrelate;
+  | Commands.Unrelate
+  | Commands.LinkAccount
+  | Commands.UnlinkAccount;
 
 /** The services the party service is built from. */
 interface Dependencies {
@@ -295,8 +319,8 @@ const serviceOf = ({
       .pipe(Effect.provideService(EventRecorder.EventRecorder, recorder));
 
   /** A party's own command as one authorised transaction, for those no business rule refuses. */
-  const change = (id: Party.PartyId, command: CommandOf, version?: number) =>
-    authorize("update", id).pipe(
+  const change = (id: Party.PartyId, command: CommandOf, version?: number, verb: Verb = "update") =>
+    authorize(verb, id).pipe(
       Effect.andThen(UnitOfWork.within(unitOfWork, execute(id, command, version))),
       Effect.catchTags({ AlreadyExists: Effect.die, BusinessRuleViolation: Effect.die }),
     );
@@ -362,6 +386,7 @@ const serviceOf = ({
             addresses: Commands.settleAddresses(addresses),
             contactMechanisms: Commands.settleContactMechanisms(contactMechanisms),
             relationships: [],
+            accounts: [],
             tags: Arr.dedupe(input.tags ?? []),
             extensions,
             audit: yield* Audit.created,
@@ -481,6 +506,24 @@ const serviceOf = ({
     }),
     unrelate: Effect.fn("Parties.unrelate")(function* (id, kind, partyId, version) {
       return yield* change(id, new Commands.Unrelate({ kind, partyId }), version);
+    }),
+    linkAccount: Effect.fn("Parties.linkAccount")(function* (id, raw, version) {
+      const account = yield* validated(Party.Account, raw);
+      yield* authorize("link-account", id);
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          const { items } = yield* repository.find({ account, archived: "include" });
+          if (Arr.some(items, (party) => party.id !== id)) {
+            return yield* new BizError.AlreadyExists({ entity: "PartyAccount", key: account.type });
+          }
+          return yield* execute(id, new Commands.LinkAccount({ account }), version);
+        }),
+      );
+    }),
+    unlinkAccount: Effect.fn("Parties.unlinkAccount")(function* (id, raw, version) {
+      const account = yield* validated(Party.Account, raw);
+      return yield* change(id, new Commands.UnlinkAccount({ account }), version, "link-account");
     }),
     archive: Effect.fn("Parties.archive")(function* (id, version) {
       return yield* setArchived("archive", id, version);

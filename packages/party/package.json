@@ -45,6 +45,10 @@
       "types": "./dist/Party.d.ts",
       "default": "./dist/Party.js"
     },
+    "./PartyAccess": {
+      "types": "./dist/PartyAccess.d.ts",
+      "default": "./dist/PartyAccess.js"
+    },
     "./PartyEvent": {
       "types": "./dist/PartyEvent.d.ts",
       "default": "./dist/PartyEvent.js"
