@@ -18,6 +18,7 @@
 export const name = "@thomasfosterau/effect-biz-service";
 
 export * as CustomerTickets from "./CustomerTickets.js";
+export * as Sql from "./Sql.js";
 export * as Ticket from "./Ticket.js";
 export * as TicketAccess from "./TicketAccess.js";
 export * as TicketEvent from "./TicketEvent.js";

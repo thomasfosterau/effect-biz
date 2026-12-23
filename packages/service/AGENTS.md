@@ -4,7 +4,7 @@ Support tickets: a request for help, the conversation about it, and who may see 
 
 ## Boundary
 
-Imports only core, the party package, effect-domain and effect-auth (a required peer: the services authorise their own commands). An article is a reference (`ArticleRef`) to a page some CMS holds: no CMS is imported. Sending email, proving that a guest has an address, and showing an article are the host's.
+Imports only core, the party package, the SQL package (from `./Sql` alone), effect-domain and effect-auth (a required peer: the services authorise their own commands). An article is a reference (`ArticleRef`) to a page some CMS holds: no CMS is imported. Sending email, proving that a guest has an address, and showing an article are the host's.
 
 ## Invariants
 
@@ -17,7 +17,8 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **A ticket names no merged party**: a command that stores a party id stores its survivor's (`internal/survivor.ts`), and `TicketSubscriber.repointMerged` moves those stored before the merge. A new party field on `Ticket` joins `Repoint`.
 - **A message never changes**: `MessageRepository` has no update.
 - **A ticket's own commands are in `src/internal/commands.ts`**; what both services do to one is in `src/internal/desk.ts`.
-- **`TicketRepository.matches` defines `find`**, `visibleTo` included: another store must agree with it.
+- **`TicketRepository.matches` defines `find`**, `visibleTo` included: another store must agree with it, `./Sql` included: a condition added to `TicketQuery` is added to both, and to the cases of `tests/repositorySuite.ts`.
+- **The tables change only by a new migration** in `./Sql`'s `module`, never by an edit to one that has been released.
 
 ## Terms
 

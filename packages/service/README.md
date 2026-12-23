@@ -107,7 +107,8 @@ The [guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service
 | `./TicketAccess` | The `ticket:*` action catalogue, the ready-made customer policies, and the resolver they read tickets through. |
 | `./TicketEvent` | The domain events the commands record. |
 | `./TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it. |
-| `./TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. The SQL layer is to come. |
+| `./TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. |
+| `./Sql` | The repositories over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
 
 ## Links
 

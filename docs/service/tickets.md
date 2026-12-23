@@ -206,6 +206,42 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 `find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
 
+## Storing tickets in a database (`./Sql`)
+
+`Sql.layer` provides the repositories over Postgres, SQLite or Cloudflare D1, in place of `TicketRepository.layerMemory`. Create the tables with the SQL package's [migrator](../sql/migrations.md), whose module for core goes first:
+
+```ts
+import { Effect, Layer } from "effect";
+import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as ServiceSql from "@thomasfosterau/effect-biz-service/Sql";
+
+// Everything a ticket needs of the database: give it to `Tickets.layer` and `CustomerTickets.layer()`.
+const stores = Layer.mergeAll(ServiceSql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+  Layer.provideMerge(SqlCompanies.layer),
+  Layer.provideMerge(SqlUnitOfWork.layer()),
+  Layer.provideMerge(Testing.layerSqlite), // your own database instead
+);
+
+const migrate = Migrator.run([Foundation.module, ServiceSql.module]);
+
+Effect.runPromise(migrate.pipe(Effect.provide(stores))).then((applied) =>
+  console.log(applied.length),
+); // 5
+```
+
+| Table (with the prefix `effect_biz_`) | Holds |
+| --- | --- |
+| `tickets` | One row for each ticket. Its articles and what a guest gave of themselves are JSON columns, because they are only read and written with the ticket. |
+| `ticket_messages` | One row for each message and internal note. |
+
+A ticket's requester, guest's address and assignee are columns the database computes from that JSON, so lists by requester, organisation, assignee, status and address each use an index. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt` and `lastMessageAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
+
 ## Events (`./TicketEvent`)
 
 `service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.

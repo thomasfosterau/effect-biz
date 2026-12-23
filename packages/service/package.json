@@ -41,6 +41,10 @@
       "types": "./dist/CustomerTickets.d.ts",
       "default": "./dist/CustomerTickets.js"
     },
+    "./Sql": {
+      "types": "./dist/Sql.d.ts",
+      "default": "./dist/Sql.js"
+    },
     "./Ticket": {
       "types": "./dist/Ticket.d.ts",
       "default": "./dist/Ticket.js"
@@ -72,10 +76,13 @@
   "dependencies": {
     "@thomasfosterau/effect-biz": "workspace:^",
     "@thomasfosterau/effect-biz-party": "workspace:^",
+    "@thomasfosterau/effect-biz-sql": "workspace:^",
     "@thomasfosterau/effect-domain": "catalog:"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
     "@types/node": "catalog:",
