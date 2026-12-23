@@ -457,6 +457,18 @@ importers:
         specifier: 'catalog:'
         version: 23.1.0(@types/node@26.6.11)
     devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(redis@6.3.0)
+      '@thomasfosterau/effect-biz':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@thomasfosterau/effect-biz-payments-stripe':
+        specifier: workspace:*
+        version: link:../../packages/payments-stripe
+      '@thomasfosterau/effect-biz-sql':
+        specifier: workspace:*
+        version: link:../../packages/sql
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11

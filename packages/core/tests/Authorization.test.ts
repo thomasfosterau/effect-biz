@@ -97,9 +97,14 @@ const seed = Effect.forEach(
   { concurrency: 1 },
 ).pipe(Tenancy.withTenant(tenant));
 
-layer(Layer.mergeAll(widgetsLayer, policyAuthorizer))("a toy module's command", (it) => {
-  it.effect("seeds the store", () => seed);
-
+/** Built per test, so every case starts from the four seeded widgets, whatever ran before it. */
+layer(
+  Layer.mergeAll(
+    Layer.effectDiscard(seed).pipe(Layer.provideMerge(widgetsLayer)),
+    policyAuthorizer,
+  ),
+  { buildPerTest: true },
+)("a toy module's command", (it) => {
   it.effect("is allowed under a policy, and records the principal as its actor", () =>
     Effect.gen(function* () {
       const archived = yield* archiveWidget(w1.id, 1).pipe(as(alice));

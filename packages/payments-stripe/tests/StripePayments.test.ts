@@ -179,7 +179,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
       const page = yield* result;
       expect(page.hasMore).toBe(true);
       expect(page.data).toHaveLength(1);
-      expect(page.data[0].id).toBe("cus_2");
+      expect(page.data[0]?.id).toBe("cus_2");
       expect(calls[0]).toMatchObject({
         method: "GET",
         path: "/v1/customers",
@@ -292,8 +292,8 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
       const subscription = yield* result;
       expect(subscription.status).toBe("active");
       expect(subscription.items).toHaveLength(1);
-      expect(subscription.items[0].priceId).toBe("price_1");
-      expect(subscription.items[0].quantity).toEqual(Option.some(2));
+      expect(subscription.items[0]?.priceId).toBe("price_1");
+      expect(subscription.items[0]?.quantity).toEqual(Option.some(2));
       expect(subscription.currentPeriodStart).toBe(100);
       expect(subscription.currentPeriodEnd).toBe(200);
       expect(calls[0]?.params).toMatchObject(
@@ -328,7 +328,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
       expect(subscription.currentPeriodStart).toBe(1_750_000_000);
       expect(subscription.currentPeriodEnd).toBe(1_760_000_000);
       expect(subscription.cancelAtPeriodEnd).toBe(true);
-      expect(subscription.items[0].quantity).toEqual(Option.none());
+      expect(subscription.items[0]?.quantity).toEqual(Option.none());
     }),
   );
 
@@ -367,7 +367,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
           Product.list({ limit: 5, active: true, startingAfter: "prod_0" }),
           answers,
         );
-        expect((yield* products.result).data[0].id).toBe("prod_1");
+        expect((yield* products.result).data[0]?.id).toBe("prod_1");
         expect(products.calls[0]?.params).toEqual(
           formOf({
             limit: 5,
@@ -382,7 +382,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
         );
         expect(
           Option.map(
-            (yield* prices.result).data[0].recurring,
+            (yield* prices.result).data[0]?.recurring ?? Option.none(),
             (recurring) => recurring.intervalCount,
           ),
         ).toEqual(Option.some(3));
@@ -402,7 +402,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
           PaymentIntent.list({ limit: 1, customer: "cus_1", startingAfter: "pi_0" }),
           answers,
         );
-        expect((yield* intents.result).data[0].id).toBe("pi_1");
+        expect((yield* intents.result).data[0]?.id).toBe("pi_1");
         expect(intents.calls[0]?.params).toEqual(
           formOf({
             limit: 1,
@@ -422,7 +422,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
         );
         const page = yield* subscriptions.result;
         expect(page.hasMore).toBe(true);
-        expect(page.data[0].id).toBe("sub_1");
+        expect(page.data[0]?.id).toBe("sub_1");
         expect(subscriptions.calls[0]?.params).toEqual(
           formOf({
             limit: 3,
@@ -439,7 +439,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
           Refund.list({ limit: 4, paymentIntent: "pi_1", charge: "ch_1", startingAfter: "re_0" }),
           answers,
         );
-        expect((yield* refunds.result).data[0].id).toBe("re_1");
+        expect((yield* refunds.result).data[0]?.id).toBe("re_1");
         expect(refunds.calls[0]?.params).toEqual(
           formOf({
             limit: 4,

@@ -11,16 +11,15 @@
  * built from any entry therefore never contains the SDK.
  *
  * Run by this package's `check` task after the type check, against the fresh
- * `dist/` its build edges produce. Plain Node: nothing here is Effect code.
+ * `dist/` its build edges produce.
  */
 
-// oxlint-disable-next-line effect/use-filesystem-service -- a build-output check run by bare Node, outside any Effect runtime
-import { readFileSync } from "node:fs";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
+import { distOf, report, runCheck } from "./dist.ts";
 
-const DIST = new URL("../../../packages/payments-stripe/dist/", import.meta.url);
 const SDK = "stripe";
 
 /** Every module specifier a bundled file loads at runtime. */
@@ -34,10 +33,6 @@ const specifiersOf = (source: string): ReadonlyArray<string> => {
   ].map((match) => match[1] ?? "");
 };
 
-const read = (file: string): string =>
-  // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-  readFileSync(new URL(file, DIST), "utf8");
-
 const isSdk = (specifier: string): boolean => specifier === SDK || specifier.startsWith(`${SDK}/`);
 
 /** Where a depth-first walk stands: the path it found, if any, and the files it has read. */
@@ -48,6 +43,7 @@ interface Walk {
 
 /** The path from `entry` through local chunks to a module `isTarget` names, if there is one. */
 const pathTo = (
+  read: (file: string) => string,
   entry: string,
   isTarget: (specifier: string) => boolean,
 ): ReadonlyArray<string> | undefined => {
@@ -71,13 +67,6 @@ const pathTo = (
   return walk(entry, [entry], []).found;
 };
 
-/** The path from `entry` to the SDK, if there is one. */
-const pathToSdk = (entry: string) => pathTo(entry, isSdk);
-
-/** The path from `entry` to Distilled's Stripe operations, if there is one. */
-const pathToDistilled = (entry: string) =>
-  pathTo(entry, (specifier) => specifier === "@distilled.cloud/stripe/stripe");
-
 /**
  * What the check reads from the package manifest: its `exports` map
  * (vite.package.ts derives the pack entries from it), each entry naming its
@@ -87,27 +76,27 @@ const Manifest = Schema.Struct({
   exports: Schema.Record(Schema.String, Schema.Struct({ default: Schema.String })),
 });
 
-const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest))(
-  // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-  readFileSync(new URL("../package.json", DIST), "utf8"),
-);
-
-const entries = Arr.map(R.values(manifest.exports), (target) =>
-  target.default.replace("./dist/", ""),
-);
-const leaks = entries.map((entry) => pathToSdk(entry)).filter((trail) => trail !== undefined);
-// Sanity: the walk follows chunks, so it must reach Distilled's operations
-// from a resource module; a walker that found nothing would pass vacuously.
-const walks = pathToDistilled("Customer.js") !== undefined;
-
-if (Arr.isReadonlyArrayNonEmpty(leaks) || !walks || entries.length < 2) {
-  process.stderr.write(
-    [
-      ...leaks.map((trail) => `stripe reachable at runtime: ${trail.join(" -> ")}\n`),
-      ...(walks ? [] : ["sanity check failed: Customer.js reaches no Distilled module\n"]),
-    ].join(""),
+const check = Effect.gen(function* () {
+  const { read, manifest } = yield* distOf("payments-stripe", ".js", Manifest);
+  const entries = Arr.map(R.values(manifest.exports), (target) =>
+    target.default.replace("./dist/", ""),
   );
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`stripe SDK optional: none of ${entries.length} entries loads it\n`);
-}
+  const leaks = entries
+    .map((entry) => pathTo(read, entry, isSdk))
+    .filter((trail) => trail !== undefined);
+  // Sanity: the walk follows chunks, so it must reach Distilled's operations
+  // from a resource module; a walker that found nothing would pass vacuously.
+  const walks =
+    pathTo(read, "Customer.js", (specifier) => specifier === "@distilled.cloud/stripe/stripe") !==
+    undefined;
+  yield* report(
+    [
+      ...leaks.map((trail) => `stripe reachable at runtime: ${trail.join(" -> ")}`),
+      ...(walks ? [] : ["sanity check failed: Customer.js reaches no Distilled module"]),
+      ...(entries.length < 2 ? [`sanity check failed: only ${entries.length} entries`] : []),
+    ],
+    `stripe SDK optional: none of ${entries.length} entries loads it`,
+  );
+});
+
+runCheck(check);

@@ -7,12 +7,9 @@
  * @module
  */
 
-// oxlint-disable-next-line effect/use-filesystem-service -- a code generator and its test reading an installed package's files, outside any Effect runtime
-import { readFileSync } from "node:fs";
-// oxlint-disable-next-line effect/avoid-node-imports -- see the import above
-import { createRequire } from "node:module";
-// oxlint-disable-next-line effect/avoid-node-imports -- see the import above
-import { pathToFileURL } from "node:url";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import type * as SchemaAST from "effect/SchemaAST";
 import * as Distilled from "@distilled.cloud/stripe/stripe";
@@ -49,15 +46,26 @@ export interface Installed {
   readonly version: string;
 }
 
-/** Read the installed package, beside its entry point (`lib/index.js`). */
-export const installed = (): Installed => {
-  const entry = pathToFileURL(createRequire(import.meta.url).resolve("@distilled.cloud/stripe"));
-  const read = (relative: string) =>
-    // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-    readFileSync(new URL(relative, entry), "utf8");
-  return {
+/** Reads a file of the installed package, by its path from the entry point (`lib/index.js`). */
+const read = Effect.fnUntraced(function* (relative: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entry = import.meta.resolve("@distilled.cloud/stripe");
+  return yield* fs.readFileString(yield* path.fromFileUrl(new URL(relative, entry)));
+});
+
+/** The installed package's version. It exports no `./package.json`, so the manifest is read beside its entry point. */
+export const installedVersion = read("../package.json").pipe(
+  Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(Manifest))),
+  Effect.map(({ version }) => version),
+);
+
+/** Read the installed package. */
+export const installed = Effect.fn("installed")(function* () {
+  const result: Installed = {
     module: Distilled,
-    declarations: read("./services/stripe.d.ts"),
-    version: Schema.decodeSync(Schema.fromJsonString(Manifest))(read("../package.json")).version,
+    declarations: yield* read("./services/stripe.d.ts"),
+    version: yield* installedVersion,
   };
-};
+  return result;
+});

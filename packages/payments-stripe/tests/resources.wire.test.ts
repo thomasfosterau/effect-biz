@@ -1,5 +1,6 @@
 import { assert, describe, expect } from "vite-plus/test";
 import { layer as testLayer } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -37,8 +38,12 @@ import * as V2CoreEvent from "../src/V2.Core.Event.ts";
  * error and a malformed 2xx onto the neutral channel.
  */
 
-const distilled = installed();
-const { modules } = plan(readOperations(distilled.declarations, distilled.module));
+// Run while the file is collected: the plan names the cases.
+const { modules } = await installed().pipe(
+  Effect.map(({ declarations, module }) => plan(readOperations(declarations, module))),
+  Effect.provide(NodeServices.layer),
+  Effect.runPromise,
+);
 
 /** A module's operation as its export: ids, then params, then options. */
 type Exported = (

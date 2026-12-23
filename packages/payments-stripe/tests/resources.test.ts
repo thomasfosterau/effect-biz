@@ -1,11 +1,14 @@
 import { assert, describe, expect } from "vite-plus/test";
-import { it } from "@effect/vitest";
-// oxlint-disable-next-line effect/use-filesystem-service -- a test comparing generated sources with the files on disk, outside any Effect runtime
-import { readdirSync, readFileSync } from "node:fs";
+import { it, layer } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
+import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
+import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import { installed } from "../scripts/distilled.ts";
@@ -28,10 +31,28 @@ import {
  * the modules are regenerated (`generate:resources`).
  */
 
-const distilled = installed();
-const operations = readOperations(distilled.declarations, distilled.module);
-const planned = plan(operations);
+const makeGenerator = Effect.map(installed(), (distilled) => {
+  const operations = readOperations(distilled.declarations, distilled.module);
+  return { distilled, operations, planned: plan(operations) };
+});
+
+/** What the generator reads and plans from the installed Distilled release. */
+class Generator extends Context.Service<Generator, Effect.Success<typeof makeGenerator>>()(
+  "test/Generator",
+) {}
+
+const testLayer = Layer.effect(Generator, makeGenerator).pipe(
+  Layer.provideMerge(NodeServices.layer),
+);
+
 const PACKAGE = new URL("../", import.meta.url);
+
+/** Reads a file of this package, by its path from the package directory. */
+const readSource = Effect.fnUntraced(function* (file: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.readFileString(yield* path.fromFileUrl(new URL(file, PACKAGE)));
+});
 
 /** The part of the package manifest the subpath check reads. */
 const Manifest = Schema.fromJsonString(
@@ -102,119 +123,7 @@ const KEPT = {
   WebhookEndpoint: ["create", "retrieve", "update", "del", "list"],
 } satisfies Kept;
 
-describe("the resource plan", () => {
-  it("reads every operation Distilled exports", () => {
-    expect(sorted(operations.map((operation) => operation.name))).toEqual(
-      runtimeOperations(distilled.module),
-    );
-    expect(operations.length).toBeGreaterThan(500);
-  });
-
-  it("places every operation in one module or lists it as unexposed, with no problem", () => {
-    expect(planned.problems).toEqual([]);
-    const exposed = R.values(planned.modules)
-      .flat()
-      .map((operation) => operation.name);
-    expect(Arr.dedupe(exposed).length).toBe(exposed.length);
-    expect(sorted([...exposed, ...planned.unexposed])).toEqual(runtimeOperations(distilled.module));
-  });
-
-  it("reports an operation under no listed path", () => {
-    const [first] = operations;
-    assert.isDefined(first, "Distilled has no operation");
-    const stray = {
-      ...first,
-      name: "CreateWidget",
-      path: "/v1/widgets",
-      method: "POST" as const,
-    };
-    expect(plan([...operations, stray]).problems).toEqual([
-      "CreateWidget (POST /v1/widgets) is in no resource module and not listed as unexposed",
-    ]);
-  });
-
-  it("reports two operations that would share a name", () => {
-    const customer = operations.find((operation) => operation.name === "GetCustomer");
-    assert.isDefined(customer, "Distilled has no GetCustomer");
-    const twin = {
-      ...customer,
-      name: "GetCustomerAgain",
-    };
-    expect(plan([...operations, twin]).problems).toContain(
-      "GetCustomerAgain and GetCustomer would both be Customer.retrieve",
-    );
-  });
-
-  it("reads each operation's params apart from its path ids", () => {
-    const update = operations.find((operation) => operation.name === "UpdateCustomer");
-    assert.isDefined(update, "Distilled has no UpdateCustomer");
-    expect(update.ids).toEqual(["customer"]);
-    expect(update.members).not.toContain("customer");
-    expect(update.members).toContain("email");
-  });
-
-  it("reports a PARAM_TYPES entry whose operation is gone", () => {
-    const without = operations.filter((operation) => operation.name !== "CreateFile");
-    expect(plan(without).problems).toContain(
-      "PARAM_TYPES names CreateFile, which Distilled no longer has",
-    );
-  });
-
-  it("reports a PARAM_TYPES member its operation no longer takes", () => {
-    const stale = operations.map((operation) =>
-      operation.name === "CreateFile"
-        ? { ...operation, members: operation.members.filter((member) => member !== "file") }
-        : operation,
-    );
-    expect(plan(stale).problems).toEqual([
-      "PARAM_TYPES retypes CreateFile's file, which is not a param of CreateFileRequest",
-    ]);
-  });
-
-  it("has a module for every resource subpath the package publishes, and nothing else", () => {
-    const manifest = Schema.decodeSync(Manifest)(
-      // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-      readFileSync(new URL("package.json", PACKAGE), "utf8"),
-    );
-    const published = R.keys(manifest.exports).map((key) => key.replace(/^\.\/?/, ""));
-    const resources = RESOURCES.map((resource) => resource.subpath);
-    expect(sorted(published.filter((key) => !resources.includes(key)))).toEqual([
-      "",
-      "StripeHttp",
-      "StripePayments",
-      "Treasury",
-      "Webhook",
-    ]);
-    expect(resources.every((subpath) => published.includes(subpath))).toBe(true);
-  });
-
-  it("keeps every name a module exported before", () => {
-    R.toEntries(KEPT).forEach(([subpath, names]) => {
-      const exported = (planned.modules[subpath] ?? []).map((operation) => operation.exported);
-      expect(exported, subpath).toEqual(expect.arrayContaining([...names]));
-    });
-    const subpaths = HashSet.fromIterable(RESOURCES.map((resource) => resource.subpath));
-    expect(R.keys(KEPT).filter((subpath) => !HashSet.has(subpaths, subpath))).toEqual([]);
-  });
-
-  it("exposes the Invoice and Subscription actions", () => {
-    const names = (subpath: string) =>
-      (planned.modules[subpath] ?? []).map((operation) => operation.exported);
-    expect(names("Invoice")).toEqual(
-      expect.arrayContaining([
-        "finalize",
-        "pay",
-        "voidInvoice",
-        "send",
-        "markUncollectible",
-        "listLines",
-        "createPreview",
-        "search",
-      ]),
-    );
-    expect(names("Subscription")).toEqual(expect.arrayContaining(["resume", "migrate", "search"]));
-  });
-
+describe("the resource tables", () => {
   it("names each API path and each subpath in RESOURCES once", () => {
     const paths = RESOURCES.flatMap((resource) => resource.paths);
     expect(paths.filter((path, index) => paths.indexOf(path) !== index)).toEqual([]);
@@ -232,102 +141,275 @@ describe("the resource plan", () => {
     expect(UNEXPOSED.filter(({ reason }) => reason.trim() === "")).toEqual([]);
     expect(R.size(OVERRIDES)).toBeGreaterThan(0);
   });
-
-  it("leaves unexposed only the operations StripeHttp cannot run", () => {
-    expect(sorted(planned.unexposed)).toEqual(["CreateBillingMeterEventStream", "GetQuotePdf"]);
-  });
-
-  it("lets a longer unexposed path win over a resource's", () => {
-    const quote = (planned.modules["Quote"] ?? []).map((operation) => operation.name);
-    expect(quote).toContain("GetQuoteLineItems");
-    expect(quote).not.toContain("GetQuotePdf");
-  });
-
-  it("follows stripe-node's names where the rule cannot, and lists a list", () => {
-    const names = (subpath: string) =>
-      (planned.modules[subpath] ?? []).map((operation) => operation.exported);
-    expect(names("Billing.CreditGrant")).toContain("voidGrant");
-    expect(names("Apps.Secret")).toContain("delWhere");
-    expect(names("Apps.Secret")).not.toContain("del");
-    expect(names("CreditNote")).toContain("listPreviewLines");
-  });
-
-  it("reports a /v2 DELETE that takes params, which would go out as a JSON body", () => {
-    const withParams = Arr.map(operations, (operation) =>
-      operation.name === "DeleteCoreEventDestination"
-        ? { ...operation, members: ["reason"], params: "optional" as const }
-        : operation,
-    );
-    expect(plan(withParams).problems).toEqual([
-      "DeleteCoreEventDestination (DELETE /v2/core/event_destinations/{id}) takes params, which Distilled would send as a JSON body",
-    ]);
-  });
-
-  it("says a module includes test helpers only when it has some", () => {
-    const helpers = (subpath: string) =>
-      (planned.modules[subpath] ?? []).some((operation) => operation.testHelper);
-    expect(helpers("Customer")).toBe(true);
-    expect(helpers("CreditNote")).toBe(false);
-    expect(helpers("TestHelpers.TestClock")).toBe(false);
-  });
-
-  it("reads a /v2 page as a list", () => {
-    const names = (subpath: string) =>
-      (planned.modules[subpath] ?? []).map((operation) => operation.exported);
-    expect(names("V2.Core.Account")).toEqual(
-      expect.arrayContaining(["create", "retrieve", "update", "list", "close"]),
-    );
-    expect(names("V2.Core.Event")).toEqual(["list", "retrieve"]);
-  });
-
-  it("re-exports every resource module from the root, flattened, or from the Treasury barrel", () => {
-    // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-    const read = (file: string) => readFileSync(new URL(`src/${file}`, PACKAGE), "utf8");
-    const reexported = (source: string) =>
-      [...source.matchAll(/^export \* as (?<name>\w+) from "\.\/(?<module>[\w.]+)\.js";$/gm)].map(
-        (match) => ({
-          name: match.groups?.["name"] ?? "",
-          module: match.groups?.["module"] ?? "",
-        }),
-      );
-    const root = reexported(read("index.ts"));
-    const reached = HashSet.fromIterable(
-      [...root, ...reexported(read("Treasury.ts"))].map(({ module }) => module),
-    );
-    expect(
-      RESOURCES.map((resource) => resource.subpath).filter(
-        (subpath) => !HashSet.has(reached, subpath),
-      ),
-    ).toEqual([]);
-    expect(root.filter(({ name, module }) => name !== module.replaceAll(".", ""))).toEqual([]);
-  });
 });
 
-describe("the generated resource modules", () => {
-  it.effect("are what the generator writes from the installed Distilled release", () =>
+layer(testLayer)("the resource plan", (it) => {
+  it.effect("reads every operation Distilled exports", () =>
     Effect.gen(function* () {
-      const files = yield* render(planned, distilled.version);
-      expect(R.size(files)).toBe(RESOURCES.length);
-      R.toEntries(files).forEach(([file, code]) => {
-        // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-        const onDisk = readFileSync(new URL(file, PACKAGE), "utf8");
-        expect(onDisk, `${file} is stale: run generate:resources`).toBe(code);
-      });
+      const { distilled, operations } = yield* Generator;
+      expect(sorted(operations.map((operation) => operation.name))).toEqual(
+        runtimeOperations(distilled.module),
+      );
+      expect(operations.length).toBeGreaterThan(500);
     }),
   );
 
-  it("leave no stale module behind", () => {
-    // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-    const generated = readdirSync(new URL("src/", PACKAGE)).filter(
-      (name) =>
-        name.endsWith(".ts") &&
-        // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-        readFileSync(new URL(`src/${name}`, PACKAGE), "utf8").includes(
-          "Generated by `scripts/generate-resources.ts`",
-        ),
-    );
-    expect(sorted(generated)).toEqual(
-      sorted(RESOURCES.map((resource) => `${resource.subpath}.ts`)),
-    );
-  });
+  it.effect("places every operation in one module or lists it as unexposed, with no problem", () =>
+    Effect.gen(function* () {
+      const { distilled, planned } = yield* Generator;
+      expect(planned.problems).toEqual([]);
+      const exposed = R.values(planned.modules)
+        .flat()
+        .map((operation) => operation.name);
+      expect(Arr.dedupe(exposed).length).toBe(exposed.length);
+      expect(sorted([...exposed, ...planned.unexposed])).toEqual(
+        runtimeOperations(distilled.module),
+      );
+    }),
+  );
+
+  it.effect("reports an operation under no listed path", () =>
+    Effect.gen(function* () {
+      const { operations } = yield* Generator;
+      const [first] = operations;
+      assert.isDefined(first, "Distilled has no operation");
+      const stray = {
+        ...first,
+        name: "CreateWidget",
+        path: "/v1/widgets",
+        method: "POST" as const,
+      };
+      expect(plan([...operations, stray]).problems).toEqual([
+        "CreateWidget (POST /v1/widgets) is in no resource module and not listed as unexposed",
+      ]);
+    }),
+  );
+
+  it.effect("reports two operations that would share a name", () =>
+    Effect.gen(function* () {
+      const { operations } = yield* Generator;
+      const customer = operations.find((operation) => operation.name === "GetCustomer");
+      assert.isDefined(customer, "Distilled has no GetCustomer");
+      const twin = {
+        ...customer,
+        name: "GetCustomerAgain",
+      };
+      expect(plan([...operations, twin]).problems).toContain(
+        "GetCustomerAgain and GetCustomer would both be Customer.retrieve",
+      );
+    }),
+  );
+
+  it.effect("reads each operation's params apart from its path ids", () =>
+    Effect.gen(function* () {
+      const { operations } = yield* Generator;
+      const update = operations.find((operation) => operation.name === "UpdateCustomer");
+      assert.isDefined(update, "Distilled has no UpdateCustomer");
+      expect(update.ids).toEqual(["customer"]);
+      expect(update.members).not.toContain("customer");
+      expect(update.members).toContain("email");
+    }),
+  );
+
+  it.effect("reports a PARAM_TYPES entry whose operation is gone", () =>
+    Effect.gen(function* () {
+      const { operations } = yield* Generator;
+      const without = operations.filter((operation) => operation.name !== "CreateFile");
+      expect(plan(without).problems).toContain(
+        "PARAM_TYPES names CreateFile, which Distilled no longer has",
+      );
+    }),
+  );
+
+  it.effect("reports a PARAM_TYPES member its operation no longer takes", () =>
+    Effect.gen(function* () {
+      const { operations } = yield* Generator;
+      const stale = Arr.map(operations, (operation) =>
+        operation.name === "CreateFile"
+          ? { ...operation, members: operation.members.filter((member) => member !== "file") }
+          : operation,
+      );
+      expect(plan(stale).problems).toEqual([
+        "PARAM_TYPES retypes CreateFile's file, which is not a param of CreateFileRequest",
+      ]);
+    }),
+  );
+
+  it.effect("has a module for every resource subpath the package publishes, and nothing else", () =>
+    Effect.gen(function* () {
+      const manifest = yield* Schema.decodeEffect(Manifest)(yield* readSource("package.json"));
+      const published = R.keys(manifest.exports).map((key) => key.replace(/^\.\/?/, ""));
+      const resources = RESOURCES.map((resource) => resource.subpath);
+      expect(sorted(published.filter((key) => !resources.includes(key)))).toEqual([
+        "",
+        "StripeHttp",
+        "StripePayments",
+        "Treasury",
+        "Webhook",
+      ]);
+      expect(resources.every((subpath) => published.includes(subpath))).toBe(true);
+    }),
+  );
+
+  it.effect("keeps every name a module exported before", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      R.toEntries(KEPT).forEach(([subpath, names]) => {
+        const exported = (planned.modules[subpath] ?? []).map((operation) => operation.exported);
+        expect(exported, subpath).toEqual(expect.arrayContaining([...names]));
+      });
+      const subpaths = HashSet.fromIterable(RESOURCES.map((resource) => resource.subpath));
+      expect(R.keys(KEPT).filter((subpath) => !HashSet.has(subpaths, subpath))).toEqual([]);
+    }),
+  );
+
+  it.effect("exposes the Invoice and Subscription actions", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      const names = (subpath: string) =>
+        (planned.modules[subpath] ?? []).map((operation) => operation.exported);
+      expect(names("Invoice")).toEqual(
+        expect.arrayContaining([
+          "finalize",
+          "pay",
+          "voidInvoice",
+          "send",
+          "markUncollectible",
+          "listLines",
+          "createPreview",
+          "search",
+        ]),
+      );
+      expect(names("Subscription")).toEqual(
+        expect.arrayContaining(["resume", "migrate", "search"]),
+      );
+    }),
+  );
+
+  it.effect("leaves unexposed only the operations StripeHttp cannot run", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      expect(sorted(planned.unexposed)).toEqual(["CreateBillingMeterEventStream", "GetQuotePdf"]);
+    }),
+  );
+
+  it.effect("lets a longer unexposed path win over a resource's", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      const quote = (planned.modules["Quote"] ?? []).map((operation) => operation.name);
+      expect(quote).toContain("GetQuoteLineItems");
+      expect(quote).not.toContain("GetQuotePdf");
+    }),
+  );
+
+  it.effect("follows stripe-node's names where the rule cannot, and lists a list", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      const names = (subpath: string) =>
+        (planned.modules[subpath] ?? []).map((operation) => operation.exported);
+      expect(names("Billing.CreditGrant")).toContain("voidGrant");
+      expect(names("Apps.Secret")).toContain("delWhere");
+      expect(names("Apps.Secret")).not.toContain("del");
+      expect(names("CreditNote")).toContain("listPreviewLines");
+    }),
+  );
+
+  it.effect("reports a /v2 DELETE that takes params, which would go out as a JSON body", () =>
+    Effect.gen(function* () {
+      const { operations } = yield* Generator;
+      const withParams = Arr.map(operations, (operation) =>
+        operation.name === "DeleteCoreEventDestination"
+          ? { ...operation, members: ["reason"], params: "optional" as const }
+          : operation,
+      );
+      expect(plan(withParams).problems).toEqual([
+        "DeleteCoreEventDestination (DELETE /v2/core/event_destinations/{id}) takes params, which Distilled would send as a JSON body",
+      ]);
+    }),
+  );
+
+  it.effect("says a module includes test helpers only when it has some", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      const helpers = (subpath: string) =>
+        (planned.modules[subpath] ?? []).some((operation) => operation.testHelper);
+      expect(helpers("Customer")).toBe(true);
+      expect(helpers("CreditNote")).toBe(false);
+      expect(helpers("TestHelpers.TestClock")).toBe(false);
+    }),
+  );
+
+  it.effect("reads a /v2 page as a list", () =>
+    Effect.gen(function* () {
+      const { planned } = yield* Generator;
+      const names = (subpath: string) =>
+        (planned.modules[subpath] ?? []).map((operation) => operation.exported);
+      expect(names("V2.Core.Account")).toEqual(
+        expect.arrayContaining(["create", "retrieve", "update", "list", "close"]),
+      );
+      expect(names("V2.Core.Event")).toEqual(["list", "retrieve"]);
+    }),
+  );
+
+  it.effect(
+    "re-exports every resource module from the root, flattened, or from the Treasury barrel",
+    () =>
+      Effect.gen(function* () {
+        const reexported = (source: string) =>
+          [
+            ...source.matchAll(/^export \* as (?<name>\w+) from "\.\/(?<module>[\w.]+)\.js";$/gm),
+          ].map((match) => ({
+            name: match.groups?.["name"] ?? "",
+            module: match.groups?.["module"] ?? "",
+          }));
+        const root = reexported(yield* readSource("src/index.ts"));
+        const reached = HashSet.fromIterable(
+          [...root, ...reexported(yield* readSource("src/Treasury.ts"))].map(
+            ({ module }) => module,
+          ),
+        );
+        expect(
+          RESOURCES.map((resource) => resource.subpath).filter(
+            (subpath) => !HashSet.has(reached, subpath),
+          ),
+        ).toEqual([]);
+        expect(root.filter(({ name, module }) => name !== module.replaceAll(".", ""))).toEqual([]);
+      }),
+  );
+});
+
+layer(testLayer)("the generated resource modules", (it) => {
+  it.effect("are what the generator writes from the installed Distilled release", () =>
+    Effect.gen(function* () {
+      const { distilled, planned } = yield* Generator;
+      const files = yield* render(planned, distilled.version);
+      expect(R.size(files)).toBe(RESOURCES.length);
+      yield* Effect.forEach(
+        R.toEntries(files),
+        ([file, code]) =>
+          Effect.map(readSource(file), (onDisk) => {
+            expect(onDisk, `${file} is stale: run generate:resources`).toBe(code);
+          }),
+        { concurrency: 8 },
+      );
+    }),
+  );
+
+  it.effect("leave no stale module behind", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const names = yield* fs.readDirectory(yield* path.fromFileUrl(new URL("src/", PACKAGE)));
+      const generated = yield* Effect.filter(
+        Arr.filter(names, (name) => name.endsWith(".ts")),
+        (name) =>
+          Effect.map(readSource(`src/${name}`), (source) =>
+            source.includes("Generated by `scripts/generate-resources.ts`"),
+          ),
+      );
+      expect(sorted(generated)).toEqual(
+        sorted(RESOURCES.map((resource) => `${resource.subpath}.ts`)),
+      );
+    }),
+  );
 });

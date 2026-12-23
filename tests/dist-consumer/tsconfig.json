@@ -2,17 +2,23 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    // Else a missing declaration falls back to the `.js` beside it.
+    "allowJs": false,
     // Resolve the package names to the EMITTED declarations rather than
-    // through the workspace — which is also why this package declares no
-    // dependency on any of them: the mapping below is the whole resolution.
+    // through the workspace. tsconfig.nodenext.json drops the mapping and
+    // resolves them through their `exports`.
     // Relative to this file; TypeScript 7 removed `baseUrl`.
     "paths": {
-      "@thomasfosterau/effect-biz/Payments": ["../../packages/core/dist/Payments.d.ts"],
+      "@thomasfosterau/effect-biz": ["../../packages/core/dist/index.d.ts"],
       "@thomasfosterau/effect-biz/*": ["../../packages/core/dist/*.d.ts"],
       "@thomasfosterau/effect-biz-payments-stripe": [
         "../../packages/payments-stripe/dist/index.d.ts"
       ],
-      "@thomasfosterau/effect-biz-payments-stripe/*": ["../../packages/payments-stripe/dist/*.d.ts"]
+      "@thomasfosterau/effect-biz-payments-stripe/*": [
+        "../../packages/payments-stripe/dist/*.d.ts"
+      ],
+      "@thomasfosterau/effect-biz-sql": ["../../packages/sql/dist/index.d.ts"],
+      "@thomasfosterau/effect-biz-sql/*": ["../../packages/sql/dist/*.d.ts"]
     }
   },
   "include": ["src"]

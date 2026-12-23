@@ -19,8 +19,10 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | --- | --- |
 | `vp install` | Dependencies, git hooks, and the Effect-patched `tsc` / `oxlint` (`prepare`) |
 | `vp check` | Format and lint, type-aware |
-| `vp run check` | The type gate: every package, plus the dist-consumer check against the emitted declarations |
+| `vp run check` | The type gate: every package, plus the dist-consumer check of every `exports` entry's emitted declarations, under `bundler` and `nodenext` resolution |
 | `vp run -r test:unit` | Unit tests (SQLite in-process; Postgres suites are opt-in) |
+| `vp run --filter './packages/*' test:coverage` | The same with coverage, failing below the floors in each package's `vite.config.ts` |
+| `vp run -r test:pg` | The Postgres suites (`tests/*.postgres.test.ts`), on the scratch database `EFFECT_BIZ_PG_URL` names |
 | `vp run -r build` | `vp pack` → each package's `dist/` |
 | `vp run docgen` | Type-checks and runs every JSDoc example, README block and guide block in `docs/<package>/` against `dist/` |
 | `vp run ci` | Everything CI runs, in order |
@@ -47,20 +49,20 @@ Run `vp run ci`, or the gates one at a time:
 
 1. `vp check`
 2. `vp run check`
-3. `vp run -r test:unit`
+3. `vp run --filter './packages/*' test:coverage`
 4. `vp run -r build`
 5. `vp run docgen`
 6. `pnpm audit --audit-level high` (network)
 
-Say in the PR body which gates couldn't run. CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `vp run ci:node` (tests and builds) on `latest`, with no secrets. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
+Say in the PR body which gates couldn't run. CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `vp run ci:node` (tests and builds) on `latest`, with no secrets. Its `postgres` job runs `vp run -r test:pg` against a throwaway Postgres 18; run it locally when you change SQL, with `EFFECT_BIZ_PG_URL` set to a scratch database (the suites drop and recreate their tables). [devcontainer.yml](../.github/workflows/devcontainer.yml) builds the dev container when its inputs change. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
 
 ## Changesets
 
-Every change to a published package's behaviour carries a changeset (`vp exec changeset`); docs-, CI- and tooling-only changes need none. A doc-comment change that reaches the emitted `.d.ts` is a `patch`. All packages version together (one `fixed` group). Never version or publish by hand: the Release workflow opens the "Version Packages" PR, the owner merges it, and the workflow publishes with `vp run release` (`vp pm publish -r`, then `changeset git-tag`; there is no publish script). `vp run release:dry-run` shows what it would publish ([PUBLISHING.md](PUBLISHING.md)).
+Every change to a published package's behaviour carries a changeset (`vp exec changeset`); docs-, CI- and tooling-only changes need none. A doc-comment change that reaches the emitted `.d.ts` is a `patch`. All packages version together (one `fixed` group). Never version or publish by hand: the Release workflow opens the "Version Packages" PR, the owner merges it, and the workflow builds, publishes and tags in separate jobs. `vp run release:dry-run` shows what it would publish ([PUBLISHING.md](PUBLISHING.md)).
 
 ## Dependencies
 
-Dependabot ([dependabot.yml](../.github/dependabot.yml)) opens `@thomasfosterau/*` updates daily and every other update weekly, on Wednesday morning Melbourne time: the named runtime sets (`effect` and the like) each in one PR, and every other development dependency in the single `toolchain` group. Security updates skip the schedule and open as soon as an advisory lands, one PR each. Vite+ selects Node.js from `.node-version` and pnpm from `packageManager`; pnpm's own switching is off (`runtimeOnFail` / `pmOnFail`), so one version of each is installed and used. `packageManager` also pins pnpm with the SHA-512 of its `pnpm` npm tarball, and Vite+ fails on a mismatch. From pnpm 12 the executable is in the `@pnpm/exe.*` platform package, which the pin does not cover: Vite+ checks that against the registry's `dist.integrity`. After changing the version, print the new pin with `vp pm view pnpm@<v> dist.integrity | cut -d- -f2 | base64 -d | od -An -v -tx1 | tr -d ' \n'` and write it as `pnpm@<v>+sha512.<hex>`.
+Dependabot ([dependabot.yml](../.github/dependabot.yml)) opens `@thomasfosterau/*` updates daily and every other update weekly, on Wednesday morning Melbourne time: the named runtime sets (`effect` and the like) each in one PR, and every other development dependency in the single `toolchain` group. Security updates skip the schedule and open as soon as an advisory lands, one PR each. Vite+ selects Node.js from `.node-version` (`lts/*`: Dependabot fails on a plain `lts`, and Vite+ ignores it) and pnpm from `packageManager`; pnpm's own switching is off (`runtimeOnFail` / `pmOnFail`), so one version of each is installed and used. `packageManager` also pins pnpm with the SHA-512 of its `pnpm` npm tarball, and Vite+ fails on a mismatch. From pnpm 12 the executable is in the `@pnpm/exe.*` platform package, which the pin does not cover: Vite+ checks that against the registry's `dist.integrity`. After changing the version, print the new pin with `vp pm view pnpm@<v> dist.integrity | cut -d- -f2 | base64 -d | od -An -v -tx1 | tr -d ' \n'` and write it as `pnpm@<v>+sha512.<hex>`.
 
 Every external version is in the `pnpm-workspace.yaml` catalog. After editing it, run `vp install` and commit `pnpm-lock.yaml`. Dependabot groups the sets that must move together, but can't make these moves: make them in a PR from a new branch started from its PR's head (never push to a `dependabot/*` branch, which stops it rebasing), and Dependabot closes its own PR once yours merges.
 
@@ -69,4 +71,4 @@ Every external version is in the `pnpm-workspace.yaml` catalog. After editing it
 
 ## Adding a package
 
-Add a row to the root README's package table, an `AGENTS.md` (and a `CLAUDE.md` holding `@AGENTS.md`), a `docgen.json`, its name in the `packages` list of the root `vite.config.ts`, its reference in the root `tsconfig.json`, and a boundary zone and rule in `.fallowrc.json`.
+Add a row to the root README's package table, an `AGENTS.md` (and a `CLAUDE.md` holding `@AGENTS.md`), a `docgen.json`, its name in the `packages` list of the root `vite.config.ts`, its reference in the root `tsconfig.json`, its `paths`, `#build` edge, dev dependency and `PACKAGES` entry (`src/subpaths.ts`) in `tests/dist-consumer`, and a boundary zone and rule in `.fallowrc.json`.

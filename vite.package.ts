@@ -6,7 +6,7 @@
  * Pack entries are derived from each package's `exports` (one flat module
  * per subpath), so the manifest is the single list of entry points.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import * as Arr from "effect/Array";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -22,6 +22,16 @@ export interface PackageConfigOptions {
    * resolve every import those blocks make.
    */
   readonly rootReadme?: boolean;
+  /**
+   * The lowest coverage `test:coverage` accepts, in percent: a few points
+   * below what the suite reaches, so coverage falls only on purpose.
+   */
+  readonly coverage: {
+    readonly statements: number;
+    readonly branches: number;
+    readonly functions: number;
+    readonly lines: number;
+  };
 }
 
 /**
@@ -94,7 +104,11 @@ const decodeManifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest))
 const checkProjectOf = (url: string): string =>
   existsSync(new URL("./tsconfig.check.json", url)) ? "tsconfig.check.json" : "tsconfig.json";
 
-export const packageConfig = ({ url, rootReadme = false }: PackageConfigOptions) => {
+/** Whether the package at `url` has Postgres suites (`tests/*.postgres.test.ts`). */
+const hasPostgresSuites = (url: string): boolean =>
+  Arr.some(readdirSync(new URL("./tests/", url)), (name) => name.endsWith(".postgres.test.ts"));
+
+export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConfigOptions) => {
   const manifest = decodeManifest(readFileSync(new URL("./package.json", url), "utf8"));
   const srcDir = new URL("./src/", url).pathname;
   // The README, the root README where asked, and the package's guides
@@ -102,6 +116,18 @@ export const packageConfig = ({ url, rootReadme = false }: PackageConfigOptions)
   const guides = `docs/${packageDirName(url)}`;
   const readmes = `README.md ${rootReadme ? "../../README.md " : ""}../../${guides}`;
   const checkProject = checkProjectOf(url);
+  // The Postgres suites, on the scratch database EFFECT_BIZ_PG_URL names. They
+  // skip themselves without it, so the task fails when it is unset rather than
+  // pass on nothing. Uncached: the database's state is no input.
+  const postgresTasks = hasPostgresSuites(url)
+    ? {
+        "test:pg": {
+          command: `sh -c ': "\${EFFECT_BIZ_PG_URL:?set it to a scratch Postgres database}"' && vp test run .postgres.test.ts`,
+          dependsOn: [siblingBuild],
+          cache: false as const,
+        },
+      }
+    : {};
   return defineConfig({
     run: {
       tasks: {
@@ -135,6 +161,7 @@ export const packageConfig = ({ url, rootReadme = false }: PackageConfigOptions)
             output: [],
           },
         },
+        ...postgresTasks,
         "test:coverage": {
           command: "vp test run tests --coverage",
           dependsOn: [siblingBuild],
@@ -210,6 +237,7 @@ export const packageConfig = ({ url, rootReadme = false }: PackageConfigOptions)
         // `json` writes coverage-final.json, the per-file Istanbul map.
         reporter: ["text-summary", "json-summary", "json"],
         reportsDirectory: "./coverage",
+        thresholds: coverage,
         // `examples/`: the runnable examples a package's suite executes
         // count too.
         include: ["src/**/*.ts", "examples/**/*.ts"],

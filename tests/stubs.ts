@@ -125,7 +125,6 @@ export const awaitTestPromise = <A>(
 ): Effect.Effect<A, TestPromiseRejected> =>
   Effect.tryPromise({ try: evaluate, catch: (cause) => new TestPromiseRejected({ cause }) });
 
-/** Let pending promises (the stubbed `fetch`) settle. */
 /** A `fetch` handler that rejects synchronously with `error`, as a dropped connection does. */
 export const throwing = (error: Error): never => {
   throw error;

@@ -1,16 +1,21 @@
 # Publishing
 
-Releases use [Changesets](https://github.com/changesets/changesets) and npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC) through `vp pm publish` (pnpm): there is no `NPM_TOKEN`, no npm CLI and no publish script.
+Releases use [Changesets](https://github.com/changesets/changesets) and npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC) through `vp pm publish` (pnpm): there is no `NPM_TOKEN` and no npm CLI.
 
 ## The release flow
 
 1. Add a changeset with your change (`vp exec changeset`).
 2. On every push to `trunk`, the [Release](../.github/workflows/release.yml) workflow opens or updates the "Version Packages" PR while changesets are pending. Its version step is `changeset version && vp fmt && pnpm install --lockfile-only`; `"format": false` in `.changeset/config.json` stops Changesets running Vite+'s IDE-only `oxfmt` shim, which exits 1.
-3. Merging that PR runs `vp run release` (a `vite.config.ts` task): every package's build, then `vp pm publish -r --access public --no-git-checks -- --ignore-scripts`, which publishes each public package whose version isn't on npm yet in dependency order (pnpm rewrites `workspace:` and `catalog:` specifiers, and attaches provenance under trusted publishing since the repository is public), then `changeset git-tag`, which tags each untagged version and reports the tags to the Changesets action, which pushes them and creates the GitHub releases. A failed publish stops before tagging; a re-run publishes only what is missing.
+3. Merging that PR runs three jobs, so that no job both runs a build and can publish or push:
+   - **Build** (read-only) builds every package and packs the ones whose version isn't on npm yet, with a publish plan holding each tarball's SHA-256. It fails unless the commit is the merge of the "Version Packages" PR.
+   - **Publish** (the `release` environment, `id-token: write`) installs nothing and runs no build. It checks every tarball against the plan (`scripts/verify-release-artifact.ts`), then publishes each in dependency order with `vp pm publish --ignore-scripts`, skipping a version already on npm.
+   - **Tag** (`contents: write`) runs `vp run release:tag` (`changeset git-tag`) once publishing succeeds; the Changesets action pushes the tags and creates the GitHub releases.
+
+   A failed publish stops before tagging; a re-run publishes only what is missing.
 
 `vp run release:dry-run` builds and lists what `vp pm publish` would publish, without publishing or tagging.
 
-The release job installs with `--ignore-scripts`, uses no cache, and sets `pnpm_config_verify_deps_before_run: "false"` so pnpm does not re-install with scripts.
+Every job that installs does so with `--ignore-scripts`, uses no cache, and the workflow sets `pnpm_config_verify_deps_before_run: "false"` so pnpm does not re-install with scripts.
 
 ## One-time setup
 
@@ -21,7 +26,7 @@ The release job installs with `--ignore-scripts`, uses no cache, and sets `pnpm_
 
 ## A new package
 
-A new package lands with `"private": true`, so Changesets (`privatePackages.version: false`) neither versions nor publishes it, and it carries no changeset. To ship it, the owner removes `private` and adds its first `minor` changeset in one PR; once the "Version Packages" PR that bumps it has merged, they bootstrap it from that `trunk` commit and configure its trusted publisher (steps 2 and 3) before the version PR merges; the release job then skips what is already on npm.
+A new package lands with `"private": true`, so Changesets (`privatePackages.version: false`) neither versions nor publishes it, and it carries no changeset. To ship it, the owner removes `private` and adds its first `minor` changeset in one PR; once the "Version Packages" PR that bumps it has merged, they bootstrap it from that `trunk` commit and configure its trusted publisher (steps 2 and 3) before the version PR merges; the publish job then skips what is already on npm.
 
 ## Renaming the repository
 

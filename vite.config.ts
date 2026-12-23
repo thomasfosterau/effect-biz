@@ -157,6 +157,22 @@ export default defineConfig({
           "effect/use-path-service": "off",
         },
       },
+      // Run by bare Node in the publish job, which installs nothing (it holds
+      // `id-token: write`), so it cannot import Effect.
+      {
+        files: ["scripts/verify-release-artifact.ts"],
+        rules: {
+          "effect/avoid-direct-json": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/avoid-untagged-errors": "off",
+          "effect/imperative-loops": "off",
+          "effect/no-length-comparison": "off",
+          "effect/no-runtime-typeof": "off",
+          "effect/no-unsafe-dictionary-type": "off",
+          "effect/prefer-arr-match": "off",
+          "effect/prefer-effect-is": "off",
+        },
+      },
       // The assertions no typing removes (10 sites, each with a `// SAFETY:`
       // comment). Src: a generic return (`F`, `OmitUndefined<T>`) and an
       // operation input that Distilled's `Operation<never, …>` types as
@@ -209,6 +225,14 @@ export default defineConfig({
         files: ["**/tests/**/*.types.ts"],
         rules: {
           "eslint/no-unused-vars": "off",
+        },
+      },
+      // The generated plan names this file's cases, so it is read while Vitest
+      // collects the file, before any test exists to run it in.
+      {
+        files: ["packages/payments-stripe/tests/resources.wire.test.ts"],
+        rules: {
+          "effect/effect-run-in-body": "off",
         },
       },
       // `operation<F>` returns the generated resource module's annotated
@@ -303,7 +327,7 @@ export default defineConfig({
       // Every CI gate in order, fail-fast; ci.yml runs exactly this.
       ci: {
         command:
-          "vp check && vp run --concurrency-limit 2 check && vp run -r test:unit && vp run -r build && vp run docgen && pnpm audit --audit-level high",
+          "vp check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run -r build && vp run docgen && pnpm audit --audit-level high",
         cache: false,
       },
       // The `latest` CI leg: only what runs on Node, so the Node-independent
@@ -339,20 +363,25 @@ export default defineConfig({
         dependsOn: packages.map((name) => `${name}#build`),
         cache: false,
       },
-      // The release job's publish script (.github/workflows/release.yml): pnpm
-      // publishes each public package whose version isn't on npm yet, in
-      // dependency order, under OIDC trusted publishing; then `changeset
-      // git-tag` tags each untagged version and reports the tags to
-      // `changesets/action` through `CHANGESETS_OUTPUT`, which pushes them and
-      // creates the GitHub releases. A failed publish stops before tagging; a
-      // re-run publishes only what is missing. Uncached, so it sees the job's
-      // full environment.
+      // The owner's by-hand first publish of a package (docs/PUBLISHING.md);
+      // release.yml publishes every later version itself. pnpm publishes each
+      // public package whose version isn't on npm yet, in dependency order,
+      // then `changeset git-tag` tags each untagged version. A failed publish
+      // stops before tagging; a re-run publishes only what is missing.
       release: {
         command: [
           "vp pm publish -r --access public --no-git-checks -- --ignore-scripts",
           "changeset git-tag",
         ],
         dependsOn: packages.map((name) => `${name}#build`),
+        cache: false,
+      },
+      // The tag job's script (.github/workflows/release.yml), after its publish
+      // job: tags each untagged version and reports the tags to
+      // `changesets/action` through `CHANGESETS_OUTPUT`, which pushes them and
+      // creates the GitHub releases. Uncached, so it sees the job's environment.
+      "release:tag": {
+        command: "changeset git-tag",
         cache: false,
       },
       // What `release` would publish, without publishing or tagging.

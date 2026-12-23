@@ -1,0 +1,10 @@
+{
+  // The second type check: the same fixture as a Node consumer compiles it, each
+  // package resolved through its own `exports` rather than `paths`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "paths": {}
+  }
+}

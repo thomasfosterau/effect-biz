@@ -1,0 +1,52 @@
+name: Dev container
+
+# Builds the dev container and checks `vp` inside it, only when its inputs change.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - .devcontainer/**
+      - package.json
+      - pnpm-workspace.yaml
+      - .github/workflows/devcontainer.yml
+  push:
+    branches: [trunk]
+    paths:
+      - .devcontainer/**
+      - package.json
+      - pnpm-workspace.yaml
+      - .github/workflows/devcontainer.yml
+  workflow_dispatch:
+
+concurrency:
+  group: devcontainer-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  devcontainer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # `vp dlx` honours `minimumReleaseAge`: keep this at a release ≥24 hours old.
+      DEVCONTAINER_CLI: "@devcontainers/cli@0.90.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only to run the devcontainers CLI; the container installs its own toolchain.
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          node-version: lts
+          version-file: pnpm-workspace.yaml
+          cache: false
+          run-install: false
+      - name: Build and start the container
+        run: vp dlx "$DEVCONTAINER_CLI" up --workspace-folder .
+      - name: Check vp inside the container
+        run: vp dlx "$DEVCONTAINER_CLI" exec --workspace-folder . vp --version

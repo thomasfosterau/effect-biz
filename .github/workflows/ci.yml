@@ -1,10 +1,12 @@
 name: CI
 
-# One job running `vp run ci`; the task graph lives in vite.config.ts, so a
-# local `vp run ci` is the same pipeline.
+# The `ci` job runs `vp run ci`; the task graph lives in vite.config.ts, so a
+# local `vp run ci` is the same pipeline. The `postgres` job runs the suites
+# that need a server.
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   push:
     branches: [trunk]
   workflow_dispatch:
@@ -52,27 +54,38 @@ jobs:
         # Format, lint and type checks don't depend on Node: the latest leg runs only ci:node.
         run: vp run ${{ matrix.node == 'lts' && 'ci' || 'ci:node' }}
 
-  devcontainer:
-    name: devcontainer
+  postgres:
+    name: postgres
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      # `vp dlx` honours `minimumReleaseAge`: keep this at a release ≥24 hours old.
-      DEVCONTAINER_CLI: "@devcontainers/cli@0.89.0"
+      NODE_OPTIONS: --max-old-space-size=2048
+      # A throwaway database on the runner: not a secret.
+      EFFECT_BIZ_PG_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Only to run the CLI on the runner; the container brings its own.
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           version-file: pnpm-workspace.yaml
           node-version: lts
-          run-install: false
-      - name: Build and start the container
-        run: vp dlx "$DEVCONTAINER_CLI" up --workspace-folder .
-      - name: Check Vite+ inside the container
-        run: vp dlx "$DEVCONTAINER_CLI" exec --workspace-folder . vp --version
+          cache: true
+          run-install: true
+      - name: Run the Postgres suites
+        run: vp run -r test:pg

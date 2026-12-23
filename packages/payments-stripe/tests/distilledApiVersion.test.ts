@@ -1,16 +1,12 @@
 import { describe, expect, expectTypeOf } from "vite-plus/test";
-import { it } from "@effect/vitest";
-// oxlint-disable-next-line effect/use-filesystem-service -- a test reading an installed package's manifest, outside any Effect runtime
-import { readFileSync } from "node:fs";
-// oxlint-disable-next-line effect/avoid-node-imports -- see the import above
-import { createRequire } from "node:module";
-// oxlint-disable-next-line effect/avoid-node-imports -- see the import above
-import { pathToFileURL } from "node:url";
+import { it, layer } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import type { CreateWebhookEndpointRequestApiVersion } from "@distilled.cloud/stripe/stripe";
 import { Stripe } from "stripe";
+import { installedVersion } from "../scripts/distilled.ts";
 import { DISTILLED_API_VERSION } from "../src/StripePayments.ts";
 
 /**
@@ -29,37 +25,24 @@ const FOLLOWED = HashMap.make(
   ["1.0.0-rc.20", "2026-10-28.endive"],
 );
 
-const Manifest = Schema.Struct({
-  name: Schema.Literal("@distilled.cloud/stripe"),
-  version: Schema.String,
+layer(NodeServices.layer)("DISTILLED_API_VERSION", (it) => {
+  it.effect("is the API version the installed Distilled release is generated from", () =>
+    Effect.gen(function* () {
+      const installed = yield* installedVersion;
+      const followed = Option.getOrUndefined(HashMap.get(FOLLOWED, installed));
+      expect(
+        DISTILLED_API_VERSION,
+        `@distilled.cloud/stripe ${installed} is installed, but the API version it is generated ` +
+          `from is not recorded. Look it up (the com.stripe.api#Stripe service's version in ` +
+          `packages/stripe/.generated-specs/stripe.json at its release commit), then update ` +
+          `DISTILLED_API_VERSION in src/internal/apiVersion.ts and the FOLLOWED table in this ` +
+          `file together, and check that the fields src/internal/mapping.ts reads still exist.`,
+      ).toBe(followed);
+    }),
+  );
 });
 
-/**
- * The installed `@distilled.cloud/stripe` version, from the manifest beside
- * its entry point (`lib/index.js`): the package exports no `./package.json`.
- */
-const installedVersion = (): string => {
-  const entry = createRequire(import.meta.url).resolve("@distilled.cloud/stripe");
-  // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-  const text = readFileSync(new URL("../package.json", pathToFileURL(entry)), "utf8");
-  return Schema.decodeSync(Schema.fromJsonString(Manifest))(text).version;
-};
-
-describe("DISTILLED_API_VERSION", () => {
-  const installed = installedVersion();
-
-  it("is the API version the installed Distilled release is generated from", () => {
-    const followed = Option.getOrUndefined(HashMap.get(FOLLOWED, installed));
-    expect(
-      DISTILLED_API_VERSION,
-      `@distilled.cloud/stripe ${installed} is installed, but the API version it is generated ` +
-        `from is not recorded. Look it up (the com.stripe.api#Stripe service's version in ` +
-        `packages/stripe/.generated-specs/stripe.json at its release commit), then update ` +
-        `DISTILLED_API_VERSION in src/internal/apiVersion.ts and the FOLLOWED table in this ` +
-        `file together, and check that the fields src/internal/mapping.ts reads still exist.`,
-    ).toBe(followed);
-  });
-
+describe("the API versions of the types", () => {
   it("is a version Distilled's own types know", () => {
     expectTypeOf<typeof DISTILLED_API_VERSION>().toExtend<CreateWebhookEndpointRequestApiVersion>();
   });
