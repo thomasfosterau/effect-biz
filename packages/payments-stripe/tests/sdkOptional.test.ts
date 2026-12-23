@@ -1,10 +1,13 @@
-import { describe, expect } from "vite-plus/test";
-import { it } from "@effect/vitest";
-// oxlint-disable-next-line effect/use-filesystem-service -- a test inspecting the package's own source files, outside any Effect runtime
-import { readdirSync, readFileSync } from "node:fs";
+import { expect } from "vite-plus/test";
+import { layer } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import type * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
 
 /**
@@ -52,48 +55,73 @@ interface Walk {
   readonly seen: HashSet.HashSet<string>;
 }
 
-const reaches = (entry: string, target: string): Option.Option<ReadonlyArray<string>> => {
+/** Reads a source file, by its path from `src/`. */
+const readSource = Effect.fnUntraced(function* (file: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.readFileString(yield* path.fromFileUrl(new URL(file, SRC)));
+});
+
+type Walking = Effect.Effect<
+  Walk,
+  PlatformError.PlatformError | PlatformError.BadArgument,
+  FileSystem.FileSystem | Path.Path
+>;
+
+const reaches = (entry: string, target: string) => {
   const walk = (
     file: string,
     trail: ReadonlyArray<string>,
     seen: HashSet.HashSet<string>,
-  ): Walk => {
-    if (file === target) return { path: Option.some(trail), seen };
-    if (HashSet.has(seen, file) || !file.endsWith(".ts")) return { path: Option.none(), seen };
-    // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-    const source = readFileSync(new URL(file, SRC), "utf8");
-    const start: Walk = { path: Option.none(), seen: HashSet.add(seen, file) };
-    return Arr.reduce(runtimeImportsOf(source), start, (state, specifier) => {
-      if (Option.isSome(state.path)) return state;
-      const next = resolve(file, specifier);
-      return walk(next, [...trail, next], state.seen);
+  ): Walking => {
+    if (file === target) return Effect.succeed({ path: Option.some(trail), seen });
+    if (HashSet.has(seen, file) || !file.endsWith(".ts")) {
+      return Effect.succeed({ path: Option.none(), seen });
+    }
+    return Effect.flatMap(readSource(file), (source) => {
+      const start: Walk = { path: Option.none(), seen: HashSet.add(seen, file) };
+      return Effect.reduce(
+        runtimeImportsOf(source),
+        () => start,
+        (state, specifier) => {
+          if (Option.isSome(state.path)) return Effect.succeed(state);
+          const next = resolve(file, specifier);
+          return walk(next, [...trail, next], state.seen);
+        },
+      );
     });
   };
-  return walk(entry, [entry], HashSet.empty()).path;
+  return Effect.map(walk(entry, [entry], HashSet.empty()), ({ path }) => path);
 };
 
-// oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-const entries = readdirSync(SRC).filter((name) => name.endsWith(".ts"));
+/** Every module in `src/`, each an entry point. */
+const entryPoints = Effect.fn("entryPoints")(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* fs.readDirectory(yield* path.fromFileUrl(SRC));
+  return Arr.filter(names, (name) => name.endsWith(".ts"));
+});
 
-describe("the stripe SDK is optional", () => {
-  it("finds the entry points", () => {
-    expect(entries).toContain("index.ts");
-    expect(entries).toContain("StripeHttp.ts");
-    expect(entries).toContain("Webhook.ts");
-    expect(entries).not.toContain("Stripe.ts");
-  });
+layer(NodeServices.layer)("the stripe SDK is optional", (it) => {
+  it.effect("follows runtime imports, and skips type-only ones", () =>
+    Effect.gen(function* () {
+      // The walk reaches a package a module loads (Distilled's operations)…
+      const distilled = yield* reaches("Customer.ts", "@distilled.cloud/stripe/stripe");
+      expect(Option.isSome(distilled)).toBe(true);
+      // …and not one it imports for types alone: the webhook verifier's `stripe`.
+      expect(yield* readSource("Webhook.ts")).toContain('import type Stripe from "stripe";');
+    }),
+  );
 
-  it("follows runtime imports, and skips type-only ones", () => {
-    // The walk reaches a package a module loads (Distilled's operations)…
-    expect(Option.isSome(reaches("Customer.ts", "@distilled.cloud/stripe/stripe"))).toBe(true);
-    // …and not one it imports for types alone: the webhook verifier's `stripe`.
-    // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-    expect(readFileSync(new URL("Webhook.ts", SRC), "utf8")).toContain(
-      'import type Stripe from "stripe";',
-    );
-  });
-
-  it.each(entries)("is never loaded at runtime from %s", (entry) => {
-    expect(reaches(entry, "stripe")).toEqual(Option.none());
-  });
+  it.effect("is never loaded at runtime from any entry point", () =>
+    Effect.gen(function* () {
+      const entries = yield* entryPoints();
+      expect(entries).toEqual(expect.arrayContaining(["index.ts", "StripeHttp.ts", "Webhook.ts"]));
+      expect(entries).not.toContain("Stripe.ts");
+      const leaks = yield* Effect.forEach(entries, (entry) => reaches(entry, "stripe"), {
+        concurrency: 8,
+      });
+      expect(Arr.getSomes(leaks)).toEqual([]);
+    }),
+  );
 });

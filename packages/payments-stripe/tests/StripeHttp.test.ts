@@ -189,7 +189,7 @@ layer(stripeHttp())("resource modules over StripeHttp", (it) => {
     ["an empty", ""],
     // SAFETY: untyped code passing no id where the signature requires one.
     ["a missing", undefined as never],
-  ])("fails %s id instead of addressing another endpoint", ([_label, id]) =>
+  ] as const)("fails %s id instead of addressing another endpoint", ([_label, id]) =>
     Effect.gen(function* () {
       const { error, calls } = failure(Customer.retrieve(id));
       const failed = yield* error;

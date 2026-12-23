@@ -40,7 +40,7 @@ const generate = Effect.fn("generateResources")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = path.dirname(path.dirname(path.resolve(import.meta.filename)));
-  const distilled = installed();
+  const distilled = yield* installed();
   const operations = readOperations(distilled.declarations, distilled.module);
   const read = HashSet.fromIterable(operations.map((operation) => operation.name));
   const unread = runtimeOperations(distilled.module).filter((name) => !HashSet.has(read, name));

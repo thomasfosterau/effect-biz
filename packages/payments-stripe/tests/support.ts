@@ -22,6 +22,7 @@ export {
   awaitTestPromise,
   type CapturedRequest,
   jsonResponse,
+  macrotask,
   reachableFrom,
   stubFetch,
   throwing,
