@@ -4,7 +4,7 @@ The SQL foundation for domain packages' `effect/sql` repository layers: the `Dia
 
 ## Boundary
 
-Imports only core; core never imports this package. No ERP domain vocabulary. Only `./testing` (SQLite) and `./testing.postgres` import a client package (optional peers); everything else works with whichever `SqlClient` the host provides.
+Imports only core and what core is built on (effect-domain, effect-ext); core never imports this package. No ERP domain vocabulary. Only `./testing` (SQLite) and `./testing.postgres` import a client package (optional peers); everything else works with whichever `SqlClient` the host provides.
 
 ## Invariants
 
@@ -15,7 +15,7 @@ Imports only core; core never imports this package. No ERP domain vocabulary. On
 - **Columns**: snake_case (mapped with `Schema.encodeKeys` or `SqlRepository.make`'s column map, never the client's name transforms); `tenant_id` on every business table, `company_id` on company-owned ones; `version` and the audit columns; the UUIDv7 id as primary key. Decimals are `numeric` / text, never a float type.
 - **Rows cross the boundary through `Schema`** built from `./Column`; a JavaScript `number` never reaches a monetary column.
 - **A commit is one atomic batch of guarded statements.** Postgres and SQLite run it in one `withTransaction`, counting each guarded statement's returned rows; D1 runs it as one `Batch` with a guard statement after each guarded write that raises when `changes()` is wrong. A nested transaction joins the outer one. A `SqlError` or an undecodable stored row is a defect.
-- **A repository is `SqlRepository.make`, or follows it**: every read filters by the tenant; every write decides against a fresh read for its precise error, then stages one guarded `INSERT … ON CONFLICT DO NOTHING RETURNING id` or `UPDATE … WHERE … AND version = ? RETURNING id`.
+- **A repository is `SqlRepository.make`, or follows it**: every read filters by the tenant; every write is core's `Entity.repository`, decided by effect-domain against a fresh read, then stages one guarded `INSERT … ON CONFLICT DO NOTHING RETURNING id` or `UPDATE … WHERE … AND version = ? RETURNING id`.
 - **`find` agrees with core's `Query.run`** and shares its cursors; only `filterable` fields may be filtered or sorted. The suites check every case against `Query.run`.
 - **Tests are hermetic**: SQLite in memory (`node:sqlite`); the Postgres suites skip unless `EFFECT_BIZ_PG_URL` is set; D1's batch commit is exercised on SQLite (`Testing.layerBatch`).
 

@@ -75,6 +75,7 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Memory from "@thomasfosterau/effect-biz/Memory";
@@ -84,23 +85,21 @@ import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 
-interface Order {
-  readonly id: string;
-  readonly status: "draft" | "confirmed";
-  readonly audit: Audit.AuditFields;
-}
+const Order = Schema.Struct({
+  id: Schema.String,
+  status: Schema.Literals(["draft", "confirmed"]),
+  audit: Audit.AuditFields,
+});
+type Order = typeof Order.Type;
+
+// Its effect-domain type and aggregate.
+const OrderEntity = Entity.make("Order", Order);
 
 class Orders extends Context.Service<Orders, Repository.Port<Order, string>>()("example/Orders") {}
 
 const ordersMemory = Layer.effect(
   Orders,
-  Effect.map(Memory.makeStore<string, Order>(), (store) =>
-    Memory.repository(store, {
-      entity: "Order",
-      withAudit: (order, audit) => ({ ...Struct.omit(order, ["audit"]), audit }),
-      searchable: [],
-    }),
-  ),
+  Effect.map(Memory.makeStore<string, Order>(), (store) => Memory.repository(store, OrderEntity)),
 );
 
 // Version 1 carried a line count; version 2 lists the line ids.

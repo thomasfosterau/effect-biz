@@ -7,6 +7,7 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
@@ -46,9 +47,8 @@ export class Widgets extends Context.Service<Widgets, Repository.Port<Widget, Wi
   "test/Widgets",
 ) {}
 
-/** The widget with other audit fields. */
-export const withAudit = (widget: Widget, audit: Audit.AuditFields): Widget =>
-  new Widget({ ...Struct.omit(widget, ["audit"]), audit });
+/** The widget as an effect-domain aggregate. */
+const WidgetEntity = Entity.make("Widget", Widget);
 
 /** A repository over the widgets' table, with these allow-lists. */
 const widgetRepository = (
@@ -57,8 +57,7 @@ const widgetRepository = (
 ) =>
   SqlRepository.make({
     table: "widgets",
-    entity: "Widget",
-    id: WidgetId,
+    entity: WidgetEntity,
     fields: (columns) => ({
       name: Schema.String,
       code: Schema.String,
@@ -67,8 +66,6 @@ const widgetRepository = (
       weight: Schema.Finite,
     }),
     columns: { code: "widget_code" },
-    make: (row) => new Widget(row),
-    withAudit,
     filterable,
     searchable,
   });

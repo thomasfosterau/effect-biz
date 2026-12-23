@@ -3,7 +3,7 @@
  * package's SQL repository layer is built with, on Postgres, SQLite and
  * Cloudflare D1.
  *
- * {@link make} takes the table, the entity's column codecs (built from
+ * {@link make} takes the table, the entity (core's `Entity.make`), its column codecs (built from
  * `./Column` for the current dialect) and its allow-lists, and returns the
  * port:
  *
@@ -13,11 +13,12 @@
  *   `ORDER BY` over the `filterable` allow-list (a field off it is a
  *   `ValidationError`) and pages it by keyset with core's own cursors, so a
  *   cursor from the in-memory store continues here and the reverse.
- * - **Writes** (`insert`, `update`, `archive`, `restore`) decide eagerly
- *   against a fresh read, for a precise error (`AlreadyExists`, `NotFound`,
- *   `ConcurrencyConflict`, `InvalidTransition`), stamp the audit fields
- *   (`Audit.next`, as `Memory.repository` does), and stage one
- *   version-guarded statement into the open `UnitOfWork.transaction`
+ * - **Writes** (`insert`, `update`, `archive`, `restore`, and `execute` for
+ *   the entity's own commands) are core's `Entity.repository`: effect-domain
+ *   decides each against a fresh read, for a precise error (`AlreadyExists`,
+ *   `NotFound`, `ConcurrencyConflict`, `InvalidTransition`), stamps the audit
+ *   fields, and stages one version-guarded statement into the open
+ *   `UnitOfWork.transaction`
  *   (`./SqlUnitOfWork`), or commit it at once outside one: an insert
  *   `ON CONFLICT (id) DO NOTHING`, an update `WHERE tenant_id = ? AND id = ?
  *   AND version = ?`, each `RETURNING id` and guarded on one row.
@@ -35,11 +36,15 @@
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
-import type * as Query from "@thomasfosterau/effect-biz/Query";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
+import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
+import type * as Type from "@thomasfosterau/effect-domain/Type";
 import * as Arr from "effect/Array";
-import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -68,40 +73,30 @@ export type Kind = Internal.Kind;
 /** A column codec with no services: the type of each of a repository's {@link Fields}. */
 export type Codec = Internal.Codec;
 
+/** The names of an entity's domain fields: not its id or audit fields, nor a class's nominal brand (a symbol). */
+export type FieldNames<A> = {
+  readonly [K in Exclude<keyof A, "id" | "audit">]-?: A[K] extends symbol ? never : K;
+}[Exclude<keyof A, "id" | "audit">];
+
 /** An entity's domain fields (every field but `id` and `audit`), each with its column codec. */
-export interface Fields {
-  readonly [field: PropertyKey]: Codec;
-}
-
-/** What a repository stores: an entity with its id and audit fields. */
-export type Entity<I extends string> = Audit.Audited & { readonly id: I };
-
-/** A decoded row: the entity's domain fields, its id and its audit fields, for {@link Options.make}. */
-export type Row<I extends string, F extends Fields> = Schema.Struct.Type<F> & {
-  readonly id: I;
-  readonly audit: Audit.AuditFields;
+export type Fields<A> = {
+  readonly [K in FieldNames<A>]: Codec & Schema.Schema<A[K]>;
 };
 
 /** How {@link make} maps an entity kind onto its table. */
-export interface Options<A extends Entity<I>, I extends string, F extends Fields> {
+export interface Options<
+  A extends Audit.Audited,
+  T extends Type.Any,
+  Event extends Aggregate.Tagged,
+> {
   /** The table, e.g. `"widgets"`. */
   readonly table: string;
-  /** The entity kind its errors name, e.g. `"Widget"`. */
-  readonly entity: string;
-  /** The id's codec (core's `Id.make(kind)`). */
-  readonly id: Schema.Codec<I, string>;
+  /** The entity (core's `Entity.make`), stored under its id. */
+  readonly entity: Entity.Entity<A, A["id"], T, Event>;
   /** The domain fields' column codecs, for the current dialect's `./Column` codecs. */
-  readonly fields: (columns: Column.Columns) => F;
+  readonly fields: (columns: Column.Columns) => Fields<NoInfer<A>>;
   /** Column names that are not the field's name in snake_case. */
-  readonly columns?: { readonly [K in keyof NoInfer<F>]?: string };
-  /** The entity of a decoded row. */
-  readonly make: (row: Row<I, NoInfer<F>>) => A;
-  /**
-   * The entity with other audit fields, every other field unchanged (as
-   * `Memory.Options.withAudit`). The entity type is inferred from it, so give
-   * its parameters and result their types.
-   */
-  readonly withAudit: (entity: A, audit: Audit.AuditFields) => A;
+  readonly columns?: { readonly [K in keyof Fields<NoInfer<A>>]?: string };
   /**
    * The fields `find` may filter (`eq`, `in`, `range`) and sort by, with how
    * each compares; any other is a `ValidationError`. The id is always
@@ -123,25 +118,7 @@ const auditRow = (columns: Column.Columns) =>
     archived_at: columns.nullable(columns.timestamp),
   });
 
-/** An archive-state command: the state it leads to, the state it refuses, and the stamp of `archivedAt`. */
-interface Transition {
-  readonly command: "archive" | "restore";
-  readonly archived: boolean;
-  readonly from: "archived" | "active";
-  readonly archivedAt: (stamp: Audit.Stamp) => Option.Option<DateTime.Utc>;
-}
-
-const transitions = {
-  archive: {
-    command: "archive",
-    archived: true,
-    from: "archived",
-    archivedAt: (stamp) => Option.some(stamp.at),
-  },
-  restore: { command: "restore", archived: false, from: "active", archivedAt: () => Option.none() },
-} satisfies { readonly archive: Transition; readonly restore: Transition };
-
-/** The audit columns a write replaces: every one but the creation's. */
+/** The columns an update leaves as they are, or sets itself. */
 const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "created_by"> = [
   "id",
   "tenant_id",
@@ -158,10 +135,11 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  *
  * @example
  * ```ts
- * import { Effect, Layer, Schema, Struct } from "effect";
+ * import { Effect, Layer, Schema } from "effect";
  * import { SqlClient } from "effect/sql";
  * import * as Actor from "@thomasfosterau/effect-biz/Actor";
  * import * as Audit from "@thomasfosterau/effect-biz/Audit";
+ * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as SqlRepository from "@thomasfosterau/effect-biz-sql/SqlRepository";
@@ -169,13 +147,10 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  * import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
  *
  * const NoteId = Id.make("NoteId");
- * type NoteId = typeof NoteId.Type;
  *
- * interface Note {
- *   readonly id: NoteId;
- *   readonly text: string;
- *   readonly audit: Audit.AuditFields;
- * }
+ * const Note = Schema.Struct({ id: NoteId, text: Schema.String, audit: Audit.AuditFields });
+ *
+ * const NoteEntity = Entity.make("Note", Note);
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;
@@ -186,14 +161,8 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  *   )`;
  *   const notes = yield* SqlRepository.make({
  *     table: "notes",
- *     entity: "Note",
- *     id: NoteId,
+ *     entity: NoteEntity,
  *     fields: () => ({ text: Schema.String }),
- *     make: (row) => row,
- *     withAudit: (note: Note, audit: Audit.AuditFields): Note => ({
- *       ...Struct.omit(note, ["audit"]),
- *       audit,
- *     }),
  *     filterable: { text: "text" },
  *     searchable: ["text"],
  *   });
@@ -217,10 +186,10 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  * ).then(console.log); // ["Call back"]
  * ```
  */
-export const make = <A extends Entity<I>, I extends string, F extends Fields>(
-  options: Options<A, I, F>,
+export const make = <A extends Audit.Audited, T extends Type.Any, Event extends Aggregate.Tagged>(
+  options: Options<A, T, Event>,
 ): Effect.Effect<
-  Repository.Port<A, I>,
+  Repository.Port<A, A["id"]> & Entity.Repository<A, A["id"], T, Event>,
   never,
   SqlClient.SqlClient | Dialect.Dialect | SqlUnitOfWork.Committer
 > =>
@@ -230,9 +199,9 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
     const committer = yield* SqlUnitOfWork.Committer;
     const { entity, table } = options;
     const columns = Column.make(dialect.name);
-    const fields = options.fields(columns);
+    const fields: Readonly<Record<string, Codec>> = options.fields(columns);
     const Domain = Schema.Struct(fields);
-    const Key = Schema.Struct({ id: options.id });
+    const Key = Schema.Struct({ id: entity.key });
     const AuditRow = auditRow(columns);
     const overrides: Readonly<Partial<Record<string, string>>> = options.columns ?? {};
     const columnOf = (field: string): string =>
@@ -254,14 +223,17 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
         () => undefined,
       ),
     );
+    const isKey = Schema.is(entity.key);
     const spec: Internal.Spec = {
       sql,
       dialect: dialect.name,
       table,
       filterable: HashMap.fromIterable(
-        Arr.append(allowed, ["id", { column: "id", kind: "id", codec: options.id }] as const),
+        Arr.append(allowed, ["id", { column: "id", kind: "id", codec: entity.key }] as const),
       ),
-      searchable: Arr.map(options.searchable ?? [], columnOf),
+      searchable: HashMap.fromIterable(
+        Arr.map(options.searchable ?? [], (field) => [field, columnOf(field)] as const),
+      ),
     };
 
     /** A stored row as the entity: every column decoded through its codec. */
@@ -269,7 +241,7 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
       Effect.map(
         Effect.all(
           [
-            Schema.decodeUnknownEffect(Domain)(
+            Schema.decodeEffect(Domain)(
               R.mapKeys(raw, (column) => Option.getOrElse(R.get(fieldOf, column), () => column)),
             ),
             Schema.decodeUnknownEffect(Key)(raw),
@@ -278,7 +250,7 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
           { concurrency: 1 },
         ),
         ([domain, key, stored]) =>
-          options.make({
+          entity.make({
             ...domain,
             id: key.id,
             audit: new Audit.AuditFields({
@@ -326,8 +298,8 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
       );
 
     /** The tenant's stored entity with this id, if any. */
-    const load = (tenantId: Tenancy.TenantId, id: I): Effect.Effect<Option.Option<A>> =>
-      Schema.is(options.id)(id)
+    const load = (tenantId: Tenancy.TenantId, id: A["id"]): Effect.Effect<Option.Option<A>> =>
+      isKey(id)
         ? Effect.map(
             rowsOf(sql`SELECT * FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND id = ${id}`),
             Arr.head,
@@ -339,7 +311,7 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
     /** The conflict of a write from `expected`, with the version the store holds now (0 for none). */
     const conflict = (
       tenantId: Tenancy.TenantId,
-      id: I,
+      id: A["id"],
       expected: number,
     ): Effect.Effect<BizError.ConcurrencyConflict> =>
       sql`SELECT version FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND id = ${id}`.pipe(
@@ -347,7 +319,7 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
         Effect.map(
           (rows) =>
             new BizError.ConcurrencyConflict({
-              entity,
+              entity: entity.name,
               id,
               expected,
               actual: Option.match(Arr.head(rows), {
@@ -359,80 +331,34 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
         Effect.orDie,
       );
 
-    /**
-     * Decides a version-guarded write to the entity `id` stored at
-     * `version` against a fresh read (`NotFound`, `ConcurrencyConflict`, or
-     * `change`'s outcome), then stages the update of its row.
-     */
-    const write = <E>(
-      id: I,
-      version: number,
-      change: (current: A, stamp: Audit.Stamp) => Result.Result<A, E>,
-    ): Effect.Effect<
-      A,
-      BizError.NotFound | BizError.ConcurrencyConflict | E,
-      Repository.WriteContext
-    > =>
-      Effect.gen(function* () {
-        const tenantId = yield* Tenancy.currentTenant;
-        const stamp = yield* Audit.stamp;
-        const stored = yield* load(tenantId, id);
-        if (Option.isNone(stored)) {
-          return yield* new BizError.NotFound({ entity, id });
-        }
-        if (stored.value.audit.version !== version) {
-          return yield* new BizError.ConcurrencyConflict({
-            entity,
-            id,
-            expected: version,
-            actual: stored.value.audit.version,
-          });
-        }
-        const next = yield* Effect.fromResult(change(stored.value, stamp));
-        const row = yield* encode(next, tenantId);
-        yield* SqlUnitOfWork.stage(
-          committer,
-          SqlUnitOfWork.guarded(
-            sql`UPDATE ${sql(table)} SET ${sql.update(row, unchanged)}, version = version + 1 WHERE tenant_id = ${tenantId} AND id = ${id} AND version = ${version} RETURNING id`,
-            { conflict: conflict(tenantId, id, version) },
+    const writes = Entity.repository(entity, {
+      load,
+      stage: (tenantId, { key, expected, row }) =>
+        Effect.flatMap(encode(row, tenantId), (encoded) =>
+          Transaction.stage(
+            SqlUnitOfWork.journal,
+            SqlUnitOfWork.guarded(
+              expected === 0
+                ? sql`INSERT INTO ${sql(table)} ${sql.insert(encoded)} ON CONFLICT (id) DO NOTHING RETURNING id`
+                : sql`UPDATE ${sql(table)} SET ${sql.update(encoded, unchanged)}, version = version + 1 WHERE tenant_id = ${tenantId} AND id = ${key} AND version = ${expected} RETURNING id`,
+              { conflict: conflict(tenantId, key, expected) },
+            ),
           ),
-        );
-        return next;
-      });
-
-    /**
-     * The archive or restore change: the entity in the target state, stamped,
-     * or `InvalidTransition` when it is in that state already.
-     */
-    const archiving =
-      (transition: Transition) =>
-      (current: A, stamp: Audit.Stamp): Result.Result<A, BizError.InvalidTransition> =>
-        Audit.isArchived(current) === transition.archived
-          ? Result.fail(
-              new BizError.InvalidTransition({
-                entity,
-                id: current.id,
-                from: transition.from,
-                command: transition.command,
-              }),
-            )
-          : Result.succeed(
-              options.withAudit(
-                current,
-                Audit.next(current.audit, stamp, transition.archivedAt(stamp)),
-              ),
-            );
+        ),
+      transaction: UnitOfWork.once(SqlUnitOfWork.journal, committer.commit),
+    });
 
     return {
+      ...writes,
       get: (id) =>
         Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
           Effect.flatMap(load(tenantId, id), (stored) =>
-            Effect.fromOption(stored, () => new BizError.NotFound({ entity, id })),
+            Effect.fromOption(stored, () => new BizError.NotFound({ entity: entity.name, id })),
           ),
         ),
       getMany: (ids) =>
         Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
-          const wanted = Arr.filter(Arr.dedupe(Arr.fromIterable(ids)), Schema.is(options.id));
+          const wanted = Arr.filter(Arr.dedupe(Arr.fromIterable(ids)), isKey);
           return Arr.isReadonlyArrayNonEmpty(wanted)
             ? Effect.map(
                 rowsOf(
@@ -448,47 +374,8 @@ export const make = <A extends Entity<I>, I extends string, F extends Fields>(
       find: (query, request = {}) =>
         Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
           Effect.flatMap(Internal.select(spec, tenantId, query, request), (select) =>
-            Effect.map(rowsOf(select.statement), (rows) =>
-              Internal.pageOf(query, select.limit, rows),
-            ),
+            Effect.map(rowsOf(select.statement), (rows) => Query.pageOf(query, select.limit, rows)),
           ),
         ),
-      insert: (value) =>
-        Effect.flatMap(
-          Tenancy.currentTenant,
-          (tenantId): Effect.Effect<void, BizError.AlreadyExists | BizError.ConcurrencyConflict> =>
-            value.audit.version === 1
-              ? Effect.flatMap(
-                  load(tenantId, value.id),
-                  (
-                    stored,
-                  ): Effect.Effect<void, BizError.AlreadyExists | BizError.ConcurrencyConflict> =>
-                    Option.isSome(stored)
-                      ? Effect.fail(new BizError.AlreadyExists({ entity, key: value.id }))
-                      : Effect.flatMap(encode(value, tenantId), (row) =>
-                          SqlUnitOfWork.stage(
-                            committer,
-                            SqlUnitOfWork.guarded(
-                              sql`INSERT INTO ${sql(table)} ${sql.insert(row)} ON CONFLICT (id) DO NOTHING RETURNING id`,
-                              { conflict: conflict(tenantId, value.id, 0) },
-                            ),
-                          ),
-                        ),
-                )
-              : Effect.fail(
-                  new BizError.ConcurrencyConflict({
-                    entity,
-                    id: value.id,
-                    expected: 1,
-                    actual: value.audit.version,
-                  }),
-                ),
-        ),
-      update: (value) =>
-        write(value.id, value.audit.version, (current, stamp) =>
-          Result.succeed(options.withAudit(value, Audit.next(current.audit, stamp))),
-        ),
-      archive: (id, version) => write(id, version, archiving(transitions.archive)),
-      restore: (id, version) => write(id, version, archiving(transitions.restore)),
     };
   });

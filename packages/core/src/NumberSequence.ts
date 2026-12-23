@@ -43,12 +43,12 @@ import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 import * as TxRef from "effect/TxRef";
 import type * as Actor from "./Actor.js";
 import * as Audit from "./Audit.js";
 import * as BizError from "./BizError.js";
 import * as Company from "./Company.js";
+import * as Entity from "./Entity.js";
 import * as Id from "./Id.js";
 import * as Memory from "./Memory.js";
 import type * as Repository from "./Repository.js";
@@ -624,23 +624,21 @@ const keyOf = (companyId: Tenancy.CompanyId, documentType: DocumentType): string
 
 const ENTITY = "SequenceDefinition";
 
-/** The definition with other audit fields, every other field unchanged. */
-const withAudit = (definition: SequenceDefinition, audit: Audit.AuditFields): SequenceDefinition =>
-  new SequenceDefinition({ ...Struct.omit(definition, ["audit"]), audit });
+/** A definition as an effect-domain aggregate, stored under its company and document type. */
+const definitionEntity = Entity.make(ENTITY, SequenceDefinition, {
+  key: {
+    schema: Schema.String,
+    of: ({ companyId, documentType }) => keyOf(companyId, documentType),
+  },
+});
 
 /** Sequence definitions over `./Memory`, keyed by company and document type. */
 const makeDefinitions = Effect.map(
   Memory.makeStore<string, SequenceDefinition>(),
   (store): SequenceDefinitions["Service"] => {
-    const lookup = (key: string) =>
-      Effect.flatMap(Memory.rows(store), (rows) =>
-        Effect.fromOption(
-          HashMap.get(rows, key),
-          () => new BizError.NotFound({ entity: ENTITY, id: key }),
-        ),
-      );
+    const repository = Memory.repository(store, definitionEntity);
     return SequenceDefinitions.of({
-      get: (companyId, documentType) => lookup(keyOf(companyId, documentType)),
+      get: (companyId, documentType) => repository.get(keyOf(companyId, documentType)),
       list: (companyId) =>
         Effect.map(Memory.rows(store), (rows) =>
           Arr.sortWith(
@@ -652,43 +650,15 @@ const makeDefinitions = Effect.map(
             Order.String,
           ),
         ),
-      insert: (definition) => {
-        const key = keyOf(definition.companyId, definition.documentType);
-        return Effect.flatMap(
-          Memory.rows(store),
-          (
-            rows,
-          ): Effect.Effect<
-            void,
-            BizError.AlreadyExists | BizError.ConcurrencyConflict,
-            Tenancy.TenantContext
-          > =>
-            HashMap.has(rows, key)
-              ? Effect.fail(new BizError.AlreadyExists({ entity: ENTITY, key }))
-              : Memory.put(store, { entity: ENTITY, id: key, expected: 0, row: definition }),
-        );
-      },
-      update: (definition) => {
-        const key = keyOf(definition.companyId, definition.documentType);
-        const version = definition.audit.version;
-        return Effect.gen(function* () {
-          const stored = yield* lookup(key);
-          if (stored.id !== definition.id) {
-            return yield* new BizError.NotFound({ entity: ENTITY, id: definition.id });
-          }
-          if (stored.audit.version !== version) {
-            return yield* new BizError.ConcurrencyConflict({
-              entity: ENTITY,
-              id: key,
-              expected: version,
-              actual: stored.audit.version,
-            });
-          }
-          const row = withAudit(definition, Audit.next(stored.audit, yield* Audit.stamp));
-          yield* Memory.put(store, { entity: ENTITY, id: key, expected: version, row });
-          return row;
-        });
-      },
+      insert: repository.insert,
+      update: (definition) =>
+        Effect.gen(function* () {
+          const stored = yield* repository.get(definitionEntity.keyOf(definition));
+          return stored.id === definition.id
+            ? // Nothing archives a definition, so it is never refused as archived.
+              yield* Effect.catchTag(repository.update(definition), "InvalidTransition", Effect.die)
+            : yield* new BizError.NotFound({ entity: ENTITY, id: definition.id });
+        }),
     });
   },
 );
@@ -795,7 +765,8 @@ const makeNumbers = Effect.fnUntraced(function* () {
         });
   return NumberSequences.of({
     next: (companyId, documentType) =>
-      unitOfWork.transaction(
+      UnitOfWork.within(
+        unitOfWork,
         Effect.gen(function* () {
           const tenantId = yield* Tenancy.currentTenant;
           const definition = yield* definitions.get(companyId, documentType);

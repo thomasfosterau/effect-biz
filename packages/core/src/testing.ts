@@ -694,8 +694,9 @@ const workCases = <
  *
  * @example
  * ```ts
- * import { Context, Effect, Layer, Struct } from "effect";
+ * import { Context, Effect, Layer, Schema } from "effect";
  * import * as Audit from "@thomasfosterau/effect-biz/Audit";
+ * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Memory from "@thomasfosterau/effect-biz/Memory";
  * import type * as Repository from "@thomasfosterau/effect-biz/Repository";
@@ -705,11 +706,15 @@ const workCases = <
  * const NoteId = Id.make("NoteId");
  * type NoteId = typeof NoteId.Type;
  *
- * interface Note {
- *   readonly id: NoteId;
- *   readonly text: string;
- *   readonly audit: Audit.AuditFields;
- * }
+ * const Note = Schema.Struct({
+ *   id: NoteId,
+ *   text: Schema.String,
+ *   audit: Audit.AuditFields,
+ * });
+ * type Note = typeof Note.Type;
+ *
+ * // Its effect-domain type and aggregate.
+ * const NoteEntity = Entity.make("Note", Note);
  *
  * class Notes extends Context.Service<
  *   Notes,
@@ -720,11 +725,7 @@ const workCases = <
  *   Notes,
  *   Effect.gen(function* () {
  *     const store = yield* Memory.makeStore<NoteId, Note>();
- *     const port = Memory.repository(store, {
- *       entity: "Note",
- *       withAudit: (note, audit) => ({ ...Struct.omit(note, ["audit"]), audit }),
- *       searchable: ["text"],
- *     });
+ *     const port = Memory.repository(store, NoteEntity, { searchable: ["text"] });
  *     return { port, log: yield* Memory.makeLog<string>() };
  *   }),
  * );

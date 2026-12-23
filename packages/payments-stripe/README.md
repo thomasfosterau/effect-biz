@@ -10,7 +10,7 @@ A Stripe implementation of effect-biz's vendor-neutral payments core. It provide
 pnpm add @thomasfosterau/effect-biz @thomasfosterau/effect-biz-payments-stripe effect
 ```
 
-`effect` is a peer (`^4.0.5`). See [Install](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/payments-stripe/install.md) for the peer and dependency ranges, including the optional `stripe` peer.
+`effect` is a peer (`^4.2.0`). See [Install](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/payments-stripe/install.md) for the peer and dependency ranges, including the optional `stripe` peer.
 
 ## Example
 

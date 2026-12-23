@@ -22,7 +22,8 @@
  * - **Archived, not deleted.** `archive` sets `audit.archivedAt`, `restore`
  *   clears it; `get` still finds an archived entity, `find` hides it unless
  *   the query asks (`archived: "include"` or `"only"`). Archiving an
- *   archived entity, or restoring an active one, is `InvalidTransition`.
+ *   archived entity, updating one, or restoring an active one, is
+ *   `InvalidTransition`.
  *   A hard delete ({@link Deletable}) is added only where the domain allows
  *   it.
  * - **Paged.** `find` takes a `./Query` and returns a `./Page` (keyset
@@ -97,13 +98,18 @@ export interface Port<A extends Entity, I extends string> {
     Tenancy.TenantContext
   >;
   /**
-   * Replaces a stored entity, guarded by its version: `entity.audit.version`
+   * Replaces an active stored entity, guarded by its version: `entity.audit.version`
    * must be the stored one. Returns it as stored, at the next version, with
-   * its creation and archive fields kept from the stored row.
+   * its creation fields kept from the stored row. An archived entity is
+   * `InvalidTransition`: it changes only once restored.
    */
   readonly update: (
     entity: A,
-  ) => Effect.Effect<A, BizError.NotFound | BizError.ConcurrencyConflict, WriteContext>;
+  ) => Effect.Effect<
+    A,
+    BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
+    WriteContext
+  >;
   /** Archives the entity stored at `version`; returns it at the next version. */
   readonly archive: (
     id: I,

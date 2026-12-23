@@ -6,11 +6,11 @@
  * any scalar field (a string, number, boolean, `DateTime.Utc` or
  * `BigDecimal`), `range` (`gt` / `gte` / `lt` / `lte`) on an ordered one, a
  * text `search` hint, the `archived` flag (`"exclude"` by default,
- * `"include"` or `"only"`) and a `sort`. Every repository layer interprets
- * the same spec: the in-memory one with {@link run}, a SQL one as a `WHERE` /
- * `ORDER BY` (where `search` may use full-text search instead of
- * {@link run}'s case-insensitive substring match over the repository's
- * searchable fields).
+ * `"include"` or `"only"`) and a `sort`. {@link lower} turns it into an
+ * effect-ext `Query`, which every repository layer interprets: the in-memory
+ * one with {@link run}, a SQL one as a `WHERE` / `ORDER BY` (where `search`
+ * may use full-text search instead of {@link run}'s case-insensitive
+ * substring match over the repository's searchable fields).
  *
  * Results are ordered by the sort keys, then by id, so the order is total
  * and stable, and {@link run} pages it with `./Page`'s cursors.
@@ -20,19 +20,17 @@
  * @module
  */
 
+import * as ExtQuery from "@thomasfosterau/effect-ext/Query";
 import * as Arr from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
-import * as Bool from "effect/Boolean";
-import * as DateTime from "effect/DateTime";
-import * as Eq from "effect/Equal";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Str from "effect/String";
 import * as Audit from "./Audit.js";
 import type * as BizError from "./BizError.js";
+import * as SortKey from "./Query.internal.js";
 import * as Page from "./Page.js";
 
 /** A value a query compares by: one of `./Page`'s keys. */
@@ -95,158 +93,299 @@ export interface Options<A> {
   readonly searchable?: ReadonlyArray<FieldsOf<A, string>>;
 }
 
-/** A field's value, when it is a {@link Value}. */
-const fieldValue = (entity: Audit.Audited, field: string): Option.Option<Value> => {
-  if (!P.hasProperty(entity, field)) {
-    return Option.none();
-  }
-  const value = entity[field];
-  return Page.isKey(value) ? Option.some(value) : Option.none();
-};
+/** The path the archive time is filtered by, on an entity and in {@link lower}'s expression. */
+export const archivedAtField = "audit.archivedAt";
 
-/** The kinds of value, in the order values of different kinds sort in. */
-const kinds: ReadonlyArray<(value: Value) => boolean> = [
-  P.isString,
-  P.isNumber,
-  P.isBoolean,
-  DateTime.isDateTime,
-  BigDecimal.isBigDecimal,
-];
+/** Matches nothing. */
+const nothing: ExtQuery.Expr = ExtQuery.or();
 
-/** The rank of a value's kind, so values of different kinds still order totally. */
-const kindOf = (value: Value): number =>
-  Option.getOrElse(
-    Arr.findFirstIndex(kinds, (is) => is(value)),
-    () => kinds.length,
+/** Every present `[field, condition]` of a per-field condition (an `undefined` one imposes nothing). */
+const conditions = <C>(
+  record: Readonly<Partial<Record<string, C>>>,
+): ReadonlyArray<readonly [string, C]> =>
+  Arr.filterMap(R.toEntries(record), ([field, condition]) =>
+    // A key may be present and undefined for a caller outside this workspace's
+    // `exactOptionalPropertyTypes`.
+    P.isUndefined(condition)
+      ? Result.failVoid
+      : Result.succeed<readonly [string, C]>([field, condition]),
   );
 
-/** The total order of values: by kind, then within the kind. */
-const compareValues: Order.Order<Value> = (left, right) => {
-  if (P.isString(left) && P.isString(right)) {
-    return Order.String(left, right);
-  }
-  if (P.isNumber(left) && P.isNumber(right)) {
-    return Order.Number(left, right);
-  }
-  if (P.isBoolean(left) && P.isBoolean(right)) {
-    return Bool.Order(left, right);
-  }
-  if (DateTime.isDateTime(left) && DateTime.isDateTime(right)) {
-    return DateTime.Order(left, right);
-  }
-  if (BigDecimal.isBigDecimal(left) && BigDecimal.isBigDecimal(right)) {
-    return BigDecimal.Order(left, right);
-  }
-  return Order.Number(kindOf(left), kindOf(right));
+const comparison = (
+  field: string,
+  op: ExtQuery.CompareOp,
+  value: Value | string,
+): ExtQuery.Expr => ({ _tag: "Compare", field, op, value });
+
+const present = (field: string): ExtQuery.Expr => ({ _tag: "Present", field });
+
+/** The bounds of a range, by name. */
+const bounds = ["gt", "gte", "lt", "lte"] as const;
+
+/** The bounds a range gives, with the values they compare to. */
+const boundsOf = (range: Range<Value>) =>
+  Arr.filterMap(bounds, (op) =>
+    Result.fromOption(
+      Option.map(Option.fromNullishOr(range[op]), (value) => ({ op, value })),
+      () => undefined,
+    ),
+  );
+
+const archivedFilter: R.ReadonlyRecord<Archived, ExtQuery.Expr> = {
+  exclude: ExtQuery.not(present(archivedAtField)),
+  include: ExtQuery.all,
+  only: present(archivedAtField),
 };
 
-/** Missing values first, then by value. */
-const compareKeys = Option.makeOrder(compareValues);
+const searchFilter = (search: string, fields: ReadonlyArray<string>): ExtQuery.Expr => {
+  const value = search.trim().toLowerCase();
+  return Str.isEmpty(value)
+    ? ExtQuery.all
+    : ExtQuery.or(
+        ...Arr.map(fields, (field): ExtQuery.Expr => ({
+          _tag: "Text",
+          field,
+          op: "contains",
+          value,
+        })),
+      );
+};
 
-const matchesEq = (entity: Audit.Audited, field: string, expected: Value): boolean =>
-  Option.exists(fieldValue(entity, field), (value) => Eq.equals(value, expected));
-
-const matchesIn = (entity: Audit.Audited, field: string, allowed: ReadonlyArray<Value>): boolean =>
-  Arr.some(allowed, (expected) => matchesEq(entity, field, expected));
-
-/** Whether a value satisfies a bound, when the bound is given. */
-const bound = (limit: Option.Option<Value>, value: Value, holds: (order: number) => boolean) =>
-  Option.match(limit, {
-    onNone: () => true,
-    onSome: (given) => holds(compareValues(value, given)),
+/** One sort key of a position: the rows after its value in the key's direction, and those equal to it. */
+const keyset = (field: string, direction: Direction, key: Option.Option<Value>) =>
+  Option.match(key, {
+    // A missing value sorts first.
+    onNone: () => ({
+      after: direction === "asc" ? present(field) : nothing,
+      equal: ExtQuery.not(present(field)),
+    }),
+    onSome: (value) => ({
+      after:
+        direction === "asc"
+          ? comparison(field, "gt", value)
+          : ExtQuery.or(comparison(field, "lt", value), ExtQuery.not(present(field))),
+      // Ties of the order, not equality: a store may order by less than it compares.
+      equal: ExtQuery.and(comparison(field, "gte", value), comparison(field, "lte", value)),
+    }),
   });
 
-const matchesRange = (entity: Audit.Audited, field: string, range: Range<Value>): boolean =>
-  Option.exists(
-    fieldValue(entity, field),
-    (value) =>
-      bound(Option.fromNullishOr(range.gt), value, (order) => order > 0) &&
-      bound(Option.fromNullishOr(range.gte), value, (order) => order >= 0) &&
-      bound(Option.fromNullishOr(range.lt), value, (order) => order < 0) &&
-      bound(Option.fromNullishOr(range.lte), value, (order) => order <= 0),
+/** The rows strictly after a position: `k1 > ? OR (k1 = ? AND k2 > ?) OR … OR (… AND id > ?)`. */
+const afterFilter = <A>(query: Query<A>, position: Page.Position): ExtQuery.Expr => {
+  const keys = Arr.map(query.sort ?? [], ({ field, direction }, index) =>
+    keyset(field, direction ?? "asc", Option.flatten(Arr.get(position.keys, index))),
   );
-
-/** Whether an entity with the given archive state passes each `archived` flag. */
-const archivedFilter: R.ReadonlyRecord<Archived, (archived: boolean) => boolean> = {
-  exclude: (archived) => !archived,
-  include: () => true,
-  only: (archived) => archived,
-};
-
-const matchesSearch = (
-  entity: Audit.Audited,
-  search: string,
-  fields: ReadonlyArray<string>,
-): boolean => {
-  const needle = search.trim().toLowerCase();
-  return (
-    Str.isEmpty(needle) ||
-    Arr.some(fields, (field) =>
-      Option.exists(
-        fieldValue(entity, field),
-        (value) => P.isString(value) && value.toLowerCase().includes(needle),
-      ),
-    )
+  const terms = Arr.append(
+    Arr.map(keys, ({ after }) => after),
+    comparison("id", "gt", position.id),
+  );
+  return ExtQuery.or(
+    ...Arr.map(terms, (term, index) =>
+      ExtQuery.and(...Arr.map(Arr.take(keys, index), ({ equal }) => equal), term),
+    ),
   );
 };
 
-/** Whether every `[field, condition]` entry of a per-field condition holds. */
-const every = <C>(
-  record: Readonly<Partial<Record<string, C>>>,
-  holds: (field: string, condition: C) => boolean,
-): boolean =>
-  Arr.every(R.toEntries(record), ([field, condition]) =>
-    // A key may be present and undefined for a caller outside this workspace's
-    // `exactOptionalPropertyTypes`; such a condition imposes nothing.
-    P.isUndefined(condition) ? true : holds(field, condition),
-  );
+/**
+ * A query as an effect-ext `Query`: one filter expression over the entity's
+ * field names (the archive state under {@link archivedAtField}, the rows
+ * after `position` as a predicate) and the sort keys with the id last. Every
+ * implementation evaluates this: {@link run} in memory, a SQL layer compiled
+ * to a `WHERE` and an `ORDER BY`. A `Text` test's value is lower-case, to
+ * match case-insensitively.
+ *
+ * @example
+ * ```ts
+ * import * as Query from "@thomasfosterau/effect-biz/Query";
+ *
+ * const lowered = Query.lower<{ readonly name: string }>({ eq: { name: "Ava" }, archived: "include" });
+ * console.log(lowered.filter); // { _tag: "Compare", field: "name", op: "eq", value: "Ava" }
+ * ```
+ */
+export const lower = <A>(
+  query: Query<A>,
+  options: { readonly searchable?: ReadonlyArray<string> } = {},
+  position: Option.Option<Page.Position> = Option.none(),
+): ExtQuery.Query<unknown> => ({
+  filter: ExtQuery.and(
+    archivedFilter[query.archived ?? "exclude"],
+    ...Arr.map(conditions<Value>(query.eq ?? {}), ([field, value]) =>
+      comparison(field, "eq", value),
+    ),
+    ...Arr.map(
+      conditions<ReadonlyArray<Value>>(query.in ?? {}),
+      ([field, values]): ExtQuery.Expr => ({ _tag: "In", field, values }),
+    ),
+    ...Arr.flatMap(conditions<Range<Value>>(query.range ?? {}), ([field, range]) =>
+      Arr.map(boundsOf(range), ({ op, value }) => comparison(field, op, value)),
+    ),
+    searchFilter(query.search ?? "", options.searchable ?? []),
+    ...Option.toArray(Option.map(position, (at) => afterFilter(query, at))),
+  ),
+  sort: Arr.append(
+    Arr.map(query.sort ?? [], ({ field, direction }) => ({
+      field,
+      direction: direction ?? "asc",
+    })),
+    { field: "id", direction: "asc" as const },
+  ),
+  offset: 0,
+  limit: Option.none(),
+});
 
-/** Whether an entity satisfies every condition of a query. */
-export const matches =
-  <A extends Audit.Audited>(query: Query<A>, options: Options<A> = {}) =>
-  (entity: A): boolean =>
-    archivedFilter[query.archived ?? "exclude"](Audit.isArchived(entity)) &&
-    every<Value>(query.eq ?? {}, (field, value) => matchesEq(entity, field, value)) &&
-    every<ReadonlyArray<Value>>(query.in ?? {}, (field, values) =>
-      matchesIn(entity, field, values),
-    ) &&
-    every<Range<Value>>(query.range ?? {}, (field, range) => matchesRange(entity, field, range)) &&
-    matchesSearch(entity, query.search ?? "", options.searchable ?? []);
+/** A field a query names, where it names it, and the values it compares the field to. */
+export interface Reference {
+  /** The field. */
+  readonly field: string;
+  /** Its path in the query, for a `ValidationError`. */
+  readonly path: ReadonlyArray<string | number>;
+  /** The values the query compares it to there. */
+  readonly values: ReadonlyArray<Value>;
+}
+
+/**
+ * Every field a query filters or sorts by, so an implementation with an
+ * allow-list can check each, and its values, before running {@link lower}.
+ */
+export const references = <A>(query: Query<A>): ReadonlyArray<Reference> => [
+  ...Arr.map(query.sort ?? [], ({ field }, index) => ({
+    field,
+    path: ["sort", index, "field"],
+    values: [],
+  })),
+  ...Arr.map(conditions<Value>(query.eq ?? {}), ([field, value]) => ({
+    field,
+    path: ["eq", field],
+    values: [value],
+  })),
+  ...Arr.map(conditions<ReadonlyArray<Value>>(query.in ?? {}), ([field, values]) => ({
+    field,
+    path: ["in", field],
+    values,
+  })),
+  ...Arr.flatMap(conditions<Range<Value>>(query.range ?? {}), ([field, range]) => [
+    { field, path: ["range", field], values: [] },
+    ...Arr.map(boundsOf(range), ({ op, value }) => ({
+      field,
+      path: ["range", field, op],
+      values: [value],
+    })),
+  ]),
+];
 
 /** The fingerprint of a query's sort, which its cursors carry: `"name:asc,createdOn:desc"`. */
 export const sortKey = <A>(query: Query<A>): string =>
   Arr.map(query.sort ?? [], (sort) => `${sort.field}:${sort.direction ?? "asc"}`).join(",");
 
-/** An entity's position in a query's order: its sort-key values and id. */
-const positionOf = <A extends Audit.Audited>(query: Query<A>, entity: A): Page.Position => ({
-  sort: sortKey(query),
-  keys: Arr.map(query.sort ?? [], (sort) => fieldValue(entity, sort.field)),
-  id: entity.id,
+/** The position a request continues after, decoded against the query's sort. */
+export const positionOf = <A>(
+  query: Query<A>,
+  request: Page.Request,
+): Result.Result<Option.Option<Page.Position>, BizError.ValidationError> =>
+  request.cursor === undefined
+    ? Result.succeed(Option.none())
+    : Result.map(Page.decodeCursor(request.cursor, sortKey(query)), Option.some);
+
+/** A field's value, when it is a {@link Value}. */
+const fieldValue = (entity: Audit.Audited, field: string): Option.Option<Value> =>
+  P.hasProperty(entity, field) ? Option.liftPredicate(entity[field], Page.isKey) : Option.none();
+
+/**
+ * One page of rows already filtered and in the query's order, given one row
+ * more than `limit` when another page follows: at most `limit` items, and
+ * the cursor after the last. Every implementation pages through this, so
+ * their cursors are interchangeable.
+ */
+export const pageOf = <A extends Audit.Audited>(
+  query: Query<A>,
+  limit: number,
+  rows: ReadonlyArray<A>,
+): Page.Page<A> => {
+  const items = Arr.take(rows, limit);
+  const nextCursor =
+    rows.length > limit
+      ? Option.map(Arr.last(items), (last) =>
+          Page.encodeCursor({
+            sort: sortKey(query),
+            keys: Arr.map(query.sort ?? [], (sort) => fieldValue(last, sort.field)),
+            id: last.id,
+          }),
+        )
+      : Option.none();
+  return { items, nextCursor };
+};
+
+/** An entity as effect-ext evaluates {@link comparable}'s expressions on it. */
+interface Row<A> {
+  readonly entity: A;
+  /** Each field's sort key. */
+  readonly key: Readonly<Record<string, string>>;
+  /** Each text field, in lower case. */
+  readonly text: Readonly<Record<string, string>>;
+  /** Whether it is archived, as a value that is present or not. */
+  readonly archived: Option.Option<true>;
+}
+
+const rowOf = <A extends Audit.Audited>(entity: A): Row<A> => ({
+  entity,
+  key: R.filterMap({ ...entity }, (value) =>
+    Page.isKey(value) ? Result.succeed(SortKey.of(value)) : Result.failVoid,
+  ),
+  text: R.filterMap({ ...entity }, (value) =>
+    P.isString(value) ? Result.succeed(value.toLowerCase()) : Result.failVoid,
+  ),
+  archived: Audit.isArchived(entity) ? Option.some(true) : Option.none(),
 });
 
-/** Compares two positions in a query's order: each sort key in its direction, then the id. */
-const comparePositions = <A>(query: Query<A>): Order.Order<Page.Position> =>
-  Order.combineAll([
-    ...Arr.map(query.sort ?? [], (sort, index) => {
-      const byKey = Order.mapInput(compareKeys, (position: Page.Position) =>
-        Option.flatten(Arr.get(position.keys, index)),
-      );
-      return sort.direction === "desc" ? Order.flip(byKey) : byKey;
-    }),
-    Order.mapInput(Order.String, (position: Page.Position) => position.id),
-  ]);
+const keyField = (field: string): string =>
+  field === archivedAtField ? "archived" : `key.${field}`;
 
-/** The order a query sorts entities in: its sort keys, then the id. */
-export const order = <A extends Audit.Audited>(query: Query<A>): Order.Order<A> =>
-  Order.mapInput(comparePositions(query), (entity: A) => positionOf(query, entity));
+/**
+ * An expression of {@link lower} over {@link Row}s. effect-ext orders no
+ * decimals and no values of different kinds, so each value is compared by
+ * its sort key, a string that orders as the value does.
+ */
+const comparable = (expr: ExtQuery.Expr): ExtQuery.Expr =>
+  Match.valueTags(expr, {
+    All: (node): ExtQuery.Expr => node,
+    Exists: (node) => node,
+    Compare: (node) => ({
+      ...node,
+      field: keyField(node.field),
+      value: SortKey.ofUnknown(node.value),
+    }),
+    In: (node) => ({
+      ...node,
+      field: keyField(node.field),
+      values: Arr.map(node.values, SortKey.ofUnknown),
+    }),
+    Text: (node) => ({ ...node, field: `text.${node.field}` }),
+    Present: (node) => ({ ...node, field: keyField(node.field) }),
+    And: (node) => ({ ...node, filters: Arr.map(node.filters, comparable) }),
+    Or: (node) => ({ ...node, filters: Arr.map(node.filters, comparable) }),
+    Not: (node) => ({ ...node, filter: comparable(node.filter) }),
+  });
+
+/** The entities an effect-ext query of {@link lower} selects, run by effect-ext. */
+const evaluate = <A extends Audit.Audited>(
+  rows: Iterable<A>,
+  query: ExtQuery.Query<unknown>,
+): ReadonlyArray<A> =>
+  Arr.map(
+    ExtQuery.run(Arr.map(Arr.fromIterable(rows), rowOf))({
+      filter: comparable(query.filter),
+      sort: Arr.map(query.sort, ({ field, direction }) => ({ field: keyField(field), direction })),
+      offset: query.offset,
+      limit: query.limit,
+    }),
+    ({ entity }) => entity,
+  );
 
 /** Every entity of `rows` that matches the query, in its order, unpaged. */
 export const select = <A extends Audit.Audited>(
   rows: Iterable<A>,
   query: Query<A>,
   options: Options<A> = {},
-): ReadonlyArray<A> =>
-  Arr.sort(Arr.filter(Arr.fromIterable(rows), matches(query, options)), order(query));
+): ReadonlyArray<A> => evaluate(rows, lower(query, options));
 
 /**
  * Runs a query over a tenant's rows: filters, sorts and returns the page the
@@ -287,28 +426,7 @@ export const run = <A extends Audit.Audited>(
   options: Options<A> = {},
 ): Result.Result<Page.Page<A>, BizError.ValidationError> =>
   Result.flatMap(Page.limitOf(request), (limit) =>
-    Result.map(afterOf(query, request), (after) => {
-      const sorted = select(rows, query, options);
-      const compare = comparePositions(query);
-      const remaining = Option.match(after, {
-        onNone: () => sorted,
-        onSome: (position) =>
-          Arr.filter(sorted, (entity) => compare(positionOf(query, entity), position) > 0),
-      });
-      const items = Arr.take(remaining, limit);
-      const nextCursor =
-        remaining.length > limit
-          ? Option.map(Arr.last(items), (last) => Page.encodeCursor(positionOf(query, last)))
-          : Option.none();
-      return { items, nextCursor };
-    }),
+    Result.map(positionOf(query, request), (after) =>
+      pageOf(query, limit, evaluate(rows, ExtQuery.take(lower(query, options, after), limit + 1))),
+    ),
   );
-
-/** The position a request continues after, decoded against the query's sort. */
-const afterOf = <A>(
-  query: Query<A>,
-  request: Page.Request,
-): Result.Result<Option.Option<Page.Position>, BizError.ValidationError> =>
-  request.cursor === undefined
-    ? Result.succeed(Option.none())
-    : Result.map(Page.decodeCursor(request.cursor, sortKey(query)), Option.some);

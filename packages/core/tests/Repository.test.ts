@@ -113,21 +113,32 @@ const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
 layer(Layer.mergeAll(widgetsLayer, actorLayer), { buildPerTest: true })(
   "Memory.repository",
   (it) => {
-    it.effect("keeps an entity archived across an update, and its creation fields", () =>
-      Effect.gen(function* () {
-        const widgets = yield* Widgets;
-        const original = widget(1);
-        yield* widgets.insert(original);
-        const archived = yield* widgets.archive(original.id, 1);
-        const updated = yield* widgets.update(
-          new Widget({ ...Struct.omit(archived, ["name"]), name: "Renamed" }),
-        );
-        expect(updated.name).toBe("Renamed");
-        expect(updated.audit.version).toBe(3);
-        expect(updated.audit.archivedAt).toEqual(archived.audit.archivedAt);
-        expect(updated.audit.createdBy).toBe("fixture");
-        expect(updated.audit.updatedBy).toBe("test");
-      }).pipe(Tenancy.withTenant(tenant)),
+    it.effect(
+      "refuses an update of an archived entity until it is restored, and keeps its creation fields",
+      () =>
+        Effect.gen(function* () {
+          const widgets = yield* Widgets;
+          const original = widget(1);
+          yield* widgets.insert(original);
+          const archived = yield* widgets.archive(original.id, 1);
+          const rename = (from: Widget) =>
+            widgets.update(new Widget({ ...Struct.omit(from, ["name"]), name: "Renamed" }));
+          expect(yield* Effect.flip(rename(archived))).toEqual(
+            new BizError.InvalidTransition({
+              entity: "Widget",
+              id: original.id,
+              from: "archived",
+              command: "update",
+            }),
+          );
+          expect(yield* widgets.get(original.id)).toEqual(archived);
+          const updated = yield* rename(yield* widgets.restore(original.id, 2));
+          expect(updated.name).toBe("Renamed");
+          expect(updated.audit.version).toBe(4);
+          expect(updated.audit.archivedAt).toEqual(Option.none());
+          expect(updated.audit.createdBy).toBe("fixture");
+          expect(updated.audit.updatedBy).toBe("test");
+        }).pipe(Tenancy.withTenant(tenant)),
     );
 
     it.effect("refuses an insert at a version other than 1, and a write to an unknown id", () =>

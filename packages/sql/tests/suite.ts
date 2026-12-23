@@ -279,7 +279,8 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
           const second = yield* Effect.tap(newWidget(widgetFields(2)), widgets.insert);
           const fresh = yield* newWidget(widgetFields(3));
           const conflict = yield* Effect.flip(
-            once.transaction(
+            UnitOfWork.within(
+              once,
               Effect.gen(function* () {
                 yield* widgets.update(subject.change(first));
                 yield* widgets.insert(fresh);
@@ -312,7 +313,10 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
         const once = yield* unretried;
         const widget = yield* newWidget(widgetFields(4));
         const conflict = yield* Effect.flip(
-          once.transaction(Effect.andThen(widgets.insert(widget), outside(widgets.insert(widget)))),
+          UnitOfWork.within(
+            once,
+            Effect.andThen(widgets.insert(widget), outside(widgets.insert(widget))),
+          ),
         );
         expect(conflict).toEqual(
           new BizError.ConcurrencyConflict({
