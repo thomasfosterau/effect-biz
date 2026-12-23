@@ -10,6 +10,7 @@ import { FetchHttpClient } from "effect/http";
 import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
 import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
 import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
+import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
 import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
 import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
 import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
@@ -83,9 +84,17 @@ const operations = (
     ["Product.create", Product.create({ name: "P", ...keyed })],
     [
       "Price.create",
-      Price.create({ product: "prod_1", currency: "usd", unitAmount: 100, ...keyed }),
+      Price.create({
+        product: "prod_1",
+        currency: Currency.make("usd"),
+        unitAmount: 100,
+        ...keyed,
+      }),
     ],
-    ["PaymentIntent.create", PaymentIntent.create({ amount: 100, currency: "usd", ...keyed })],
+    [
+      "PaymentIntent.create",
+      PaymentIntent.create({ amount: 100, currency: Currency.make("usd"), ...keyed }),
+    ],
     ["PaymentIntent.confirm", PaymentIntent.confirm("pi_1", keyed)],
     [
       "Subscription.create",

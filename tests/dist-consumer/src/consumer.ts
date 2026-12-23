@@ -15,6 +15,7 @@ import type { Credentials } from "@distilled.cloud/stripe/Credentials";
 import type * as Distilled from "@distilled.cloud/stripe/stripe";
 import type Stripe from "stripe";
 import {
+  Currency,
   money,
   type Money,
   type Page,
@@ -52,7 +53,7 @@ type Equals<A, B> =
 
 export const created = Customer.create({ email: "reader@example.com" });
 export const listed = Customer.list({ limit: 10 });
-export const price: Money = money(2000, "usd");
+export const price: Money = money(2000, Currency.make("usd"));
 export const checkout = CheckoutSession.create({
   mode: "subscription",
   customer: "cus_123",

@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
 import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
 import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
+import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
 import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
 import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
 import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
@@ -213,7 +214,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
       const { result, calls } = run(
         Price.create({
           product: "prod_1",
-          currency: "usd",
+          currency: Currency.make("usd"),
           unitAmount: 1999,
           recurring: { interval: "month", intervalCount: 3 },
         }),
@@ -240,7 +241,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
   it.effect("sends no schedule for a price created without `recurring`", () =>
     Effect.gen(function* () {
       const { result, calls } = run(
-        Price.create({ product: "prod_1", currency: "usd", unitAmount: 1999 }),
+        Price.create({ product: "prod_1", currency: Currency.make("usd"), unitAmount: 1999 }),
       );
       yield* result;
       expect(calls[0]?.params).toEqual(
@@ -251,7 +252,9 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
 
   it.effect("maps a payment intent and resolves expanded references to ids", () =>
     Effect.gen(function* () {
-      const intent = yield* run(PaymentIntent.create({ amount: 2000, currency: "usd" })).result;
+      const intent = yield* run(
+        PaymentIntent.create({ amount: 2000, currency: Currency.make("usd") }),
+      ).result;
       expect(intent.status).toBe("requires_confirmation");
       expect(intent.customerId).toEqual(Option.some("cus_1"));
       expect(intent.paymentMethodId).toEqual(Option.some("pm_1"));

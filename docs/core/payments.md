@@ -78,6 +78,34 @@ const portal = (customer: string) =>
 
 ## Domain types
 
-Entities are provider-agnostic `effect/Schema` classes: `Customer`, `Product`, `Price`, `PaymentIntent`, `Subscription`, `Refund`, `CheckoutSession`, `BillingPortalSession` and `Money`. They contain only fields that are meaningful across providers, in a normalized shape (`camelCase`, neutral status enums). **Amounts are always in the smallest currency unit** (`2000` = $20.00), and currencies are lower-cased ISO 4217 codes (`"usd"`).
+Entities are provider-agnostic `effect/Schema` classes: `Customer`, `Product`, `Price`, `PaymentIntent`, `Subscription`, `Refund`, `CheckoutSession`, `BillingPortalSession` and `Money`. They contain only fields that are meaningful across providers, in a normalized shape (`camelCase`, neutral status enums). **Amounts are always in the smallest currency unit** (`2000` = $20.00), and currencies are lower-case ISO 4217 codes (`"usd"`). A currency you pass is the branded `Currency` of `./Payments.Money`: `Currency.make("usd")` for a literal, or decode input with the schema. A currency a provider returns is a plain string.
 
 Status and type enums are lenient: each is the known literals plus `Other` (`{ _tag: "Other", raw }`), carrying a provider value the library does not model, so an unexpected value never fails a whole list page. Match exhaustively with a case for `Other` (`Enumeration.isOther`). Each module exports the enum twice: `Known<Name>` (the literals, the type a request filter takes) and `<Name>` (the lenient union, the type of the entity field): `PaymentIntent.PaymentStatus`, `Subscription.SubscriptionStatus`, `Refund.RefundStatus`, `Price.PriceType` and `Price.RecurringInterval`. `CheckoutSession.CheckoutMode` is a request input and stays closed.
+
+### Charging an exact amount
+
+An invoice total is core's exact [`Money`](exact-numbers.md), not the payments one. `fromMoney` and `toMoney` (`./Payments.Money`) convert between them, and neither rounds: an amount with too many digits fails with `core.money-scale`, and one outside the safe-integer range with `core.money-range`.
+
+Both take the provider's own minor-unit digits, because providers depart from ISO 4217: Stripe takes 5 ISK as `500`, where ISO gives the króna no minor unit. Pass `StripePayments.minorUnits` with Stripe. `Currency.minorUnits`, the ISO table, is right only for a provider that follows ISO throughout.
+
+```typescript
+import { Result } from "effect";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
+import * as PaymentsMoney from "@thomasfosterau/effect-biz/Payments.Money";
+import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+
+const total = Money.make(Decimal.make("5"), Currency.make("ISK"));
+
+const charge = PaymentsMoney.fromMoney(total, StripePayments.minorUnits);
+console.log(Result.map(charge, ({ amount, currency }) => [amount, currency])); // success([500, "isk"])
+
+// Effect<PaymentIntent, PaymentsError, PaymentIntents>, once the conversion succeeds.
+const intent = Result.map(charge, ({ amount, currency }) =>
+  PaymentIntent.create({ amount, currency }),
+);
+```
+
+`toMoney` takes a payments `Money` or any entity with an `amount` and a `currency`, such as a `PaymentIntent` or a `Refund`, and fails with `core.invalid-currency` when the provider's currency is not a three-letter code.

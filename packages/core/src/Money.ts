@@ -2,15 +2,15 @@
  * Exact money: a decimal amount in a currency.
  *
  * An amount is a `BigDecimal`, never a JavaScript `number`, and carries as
- * many fraction digits as the calculation needs; nothing rounds unless asked
- * to ({@link round}, with the currency's minor units and half-even by
- * default). Combining two currencies is a mistake, so {@link add},
+ * many fraction digits as the calculation needs; {@link round} and
+ * {@link allocate}, the only functions that round, take a `RoundingPolicy`
+ * ({@link halfEven} is the banker's one). Combining two currencies is a mistake, so {@link add},
  * {@link subtract} and {@link sum} refuse it with a `BusinessRuleViolation`
  * (code `"core.currency-mismatch"`) in a `Result` rather than throwing.
  *
  * This is distinct from the payments `Money` (`./Payments.Money`: integer
- * minor units in a `number`, the providers' wire format). Convert at the
- * gateway edge with {@link toMinorUnits} and {@link fromMinorUnits}.
+ * minor units in a `number`, the providers' wire format). Convert between them
+ * with that module's `fromMoney` and `toMoney`.
  *
  * See {@link Money} for an example.
  *
@@ -25,6 +25,7 @@ import * as O from "effect/Order";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import { BusinessRuleViolation } from "./BizError.js";
 import { CurrencyCode, minorUnits } from "./Currency.js";
 import { Decimal } from "./Decimal.js";
@@ -46,14 +47,14 @@ import { round as roundDecimal, RoundingPolicy } from "./Rounding.js";
  *
  * // 19.99 x 3.3 = 65.967, rounded to cents only at the end.
  * const gross = Money.multiply(price, Decimal.make("3.3"));
- * console.log(BigDecimal.format(Money.round(gross).amount)); // "65.97"
+ * console.log(BigDecimal.format(Money.round(gross, Money.halfEven(aud)).amount)); // "65.97"
  *
  * // 100.00 split three ways: the parts sum exactly to the total.
- * const parts = Money.allocate(Money.make(Decimal.make("100"), aud), [
- *   Decimal.make("1"),
- *   Decimal.make("1"),
- *   Decimal.make("1"),
- * ]);
+ * const parts = Money.allocate(
+ *   Money.make(Decimal.make("100"), aud),
+ *   [Decimal.make("1"), Decimal.make("1"), Decimal.make("1")],
+ *   Money.halfEven(aud),
+ * );
  * console.log(Result.isSuccess(parts) && parts.success.map((part) => BigDecimal.format(part.amount))); // ["33.34", "33.33", "33.33"]
  *
  * const usd = Money.make(Decimal.make("1"), Currency.make("USD"));
@@ -123,16 +124,24 @@ export const sum = (
 export const multiply = (money: Money, factor: BigDecimal.BigDecimal): Money =>
   make(BigDecimal.multiply(money.amount, factor), money.currency);
 
-/** The policy {@link round} applies when given none: the currency's minor units, half-even. */
-const defaultPolicy = (currency: CurrencyCode): RoundingPolicy =>
-  new RoundingPolicy({ mode: "half-even", scale: minorUnits(currency) });
+/** The half-even policy of each minor-unit scale. */
+const HALF_EVEN = {
+  0: /* @__PURE__ */ new RoundingPolicy({ mode: "half-even", scale: 0 }),
+  2: /* @__PURE__ */ new RoundingPolicy({ mode: "half-even", scale: 2 }),
+  3: /* @__PURE__ */ new RoundingPolicy({ mode: "half-even", scale: 3 }),
+  4: /* @__PURE__ */ new RoundingPolicy({ mode: "half-even", scale: 4 }),
+};
 
 /**
- * An amount rounded with a policy; without one, to the currency's minor units
- * with half-even (banker's) rounding.
+ * The policy that rounds to a currency's minor units, half-even (banker's).
+ * For another mode, build a `RoundingPolicy` whose scale is
+ * `Currency.minorUnits(currency)`.
  */
-export const round = (money: Money, policy?: RoundingPolicy): Money =>
-  make(roundDecimal(money.amount, policy ?? defaultPolicy(money.currency)), money.currency);
+export const halfEven = (currency: CurrencyCode): RoundingPolicy => HALF_EVEN[minorUnits(currency)];
+
+/** An amount rounded with a policy ({@link halfEven}, or the company's own). */
+export const round = (money: Money, policy: RoundingPolicy): Money =>
+  make(roundDecimal(money.amount, policy), money.currency);
 
 /** The violation for an amount that does not sit on the currency's minor units. */
 const moneyScale = (money: Money): BusinessRuleViolation =>
@@ -203,27 +212,28 @@ const split = (
 
 /**
  * Splits an amount in proportion to ratios, by the largest-remainder method:
- * the amount is rounded to the currency's minor units first (half-even), each
- * part is a whole number of minor units, and the parts sum exactly to the
+ * the amount is rounded with the policy first ({@link halfEven}, or the
+ * company's own), each part is a whole number of minor units, and the parts sum exactly to the
  * rounded total. Leftover minor units go to the largest remainders, the
  * earlier ratio first on a tie. Fails with `core.invalid-allocation` when a
- * ratio is negative or the ratios sum to zero.
+ * ratio is negative or the ratios sum to zero, and with `core.money-scale` when
+ * the policy leaves digits finer than the currency's minor units.
  */
 export const allocate = (
   money: Money,
   ratios: Arr.NonEmptyReadonlyArray<BigDecimal.BigDecimal>,
+  policy: RoundingPolicy,
 ): Result.Result<Arr.NonEmptyReadonlyArray<Money>, BusinessRuleViolation> => {
   const weight = weights(ratios);
   if (weight.some((w) => w < 0n)) return Result.fail(invalidRatios("A ratio must not be negative"));
   if (Arr.reduce(weight, 0n, (a, b) => a + b) === 0n) {
     return Result.fail(invalidRatios("The ratios must not sum to zero"));
   }
-  const total = BigDecimal.scale(round(money).amount, minorUnits(money.currency)).value;
-  const negative = total < 0n;
-  const parts = split(negative ? -total : total, weight);
-  return Result.succeed(
-    Arr.map(parts, (part) => fromMinorUnits(negative ? -part : part, money.currency)),
-  );
+  return Result.map(toMinorUnits(round(money, policy)), (total) => {
+    const negative = total < 0n;
+    const parts = split(negative ? -total : total, weight);
+    return Arr.map(parts, (part) => fromMinorUnits(negative ? -part : part, money.currency));
+  });
 };
 
 /** Whether an amount is exactly zero. */
@@ -233,10 +243,14 @@ export const isZero = (money: Money): boolean => BigDecimal.isZero(money.amount)
 export const isNegative = (money: Money): boolean => BigDecimal.isNegative(money.amount);
 
 /**
- * Orders amounts by value. Only meaningful within one currency: it compares
- * amounts and ignores the currency, so check currencies match first.
+ * Orders amounts by currency code, then by value, so a mixed list sorts into
+ * one run per currency. Across currencies it says nothing about worth: `1 USD`
+ * sorts after `2 AUD`.
  */
-export const Order: O.Order<Money> = O.mapInput(BigDecimal.Order, (money: Money) => money.amount);
+export const Order: O.Order<Money> = O.combine(
+  O.mapInput(Str.Order, (money: Money) => money.currency),
+  O.mapInput(BigDecimal.Order, (money: Money) => money.amount),
+);
 
 /** Amounts are equal when their currencies match and their values are equal (`1.5` equals `1.50`). */
 export const Equivalence: Eq.Equivalence<Money> = Eq.make(

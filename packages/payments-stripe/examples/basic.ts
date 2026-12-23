@@ -6,6 +6,7 @@ import * as Redacted from "effect/Redacted";
 import { FetchHttpClient } from "effect/http";
 import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
 import * as Enumeration from "@thomasfosterau/effect-biz/Payments.Enumeration";
+import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
 import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
 import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
 
@@ -36,7 +37,7 @@ export const program = Effect.gen(function* () {
 
   const paymentIntent = yield* PaymentIntent.create({
     amount: 2000, // $20.00 in minor units
-    currency: "usd",
+    currency: Currency.make("usd"),
     customer: customer.id,
     metadata: { orderId: "order_456" },
   });

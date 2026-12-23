@@ -24,6 +24,7 @@ describe("Currency.minorUnits", () => {
         "CLP",
         "ISK",
         "UGX",
+        "UYI",
         "XAF",
         "XOF",
         "XPF",
