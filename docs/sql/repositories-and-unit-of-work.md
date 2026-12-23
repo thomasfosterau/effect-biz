@@ -8,7 +8,7 @@ D1 has neither interactive transactions nor row locks, so no command relies on t
 
 1. It loads with plain reads, outside any SQL transaction (a read never sees the writes staged so far).
 2. It decides, and each repository write decides eagerly against a fresh read, so a stale version, a used id or a wrong state fails at once with its own error (`ConcurrencyConflict`, `AlreadyExists`, `NotFound`, `InvalidTransition`).
-3. Each write is _staged_: a statement and its **guard**, the number of rows it must write. An update is `UPDATE … SET …, version = version + 1 WHERE tenant_id = ? AND id = ? AND version = ? RETURNING id`; an insert is `INSERT … ON CONFLICT (id) DO NOTHING RETURNING id`; each must write one row.
+3. Each write is _staged_: a statement and its **guard**, the number of rows it must write. An update is `UPDATE … SET …, version = version + 1 WHERE tenant_id = ? AND id = ? AND version = ? RETURNING id`; an insert is `INSERT … ON CONFLICT DO NOTHING RETURNING id`, which also covers any other unique key of the table; each must write one row.
 4. When the command succeeds, core's `UnitOfWork.make` hands the batch to the commit. A guard that is unmet means another command committed first: the whole batch rolls back and the command is retried from its load step (jittered backoff, 5 attempts from 10 ms by default), ending in `ConcurrencyConflict`. Its `actual` is read after the rollback.
 
 Retrying, nesting and interruption are core's: a nested `UnitOfWork.transaction` joins the outer one (with no savepoint in the database: a nested one that fails only drops its own staged writes), a command that fails or is interrupted before its commit applies nothing, and outside any transaction a write commits at once as a batch of one.

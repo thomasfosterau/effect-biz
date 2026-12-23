@@ -4,6 +4,8 @@ How a package ships its tables, and how a host creates and updates them with `./
 
 ## In the host
 
+Give `run` a module for each package you use, and `Foundation.module` for [core's own tables](core-tables.md), which they depend on.
+
 `Migrator.run(modules)` applies every migration the database does not have, each module after those it depends on, and returns those it applied. Run it as the application starts, before any repository layer is used. `Migrator.plan(modules)` returns what `run` would apply, with its SQL, and writes nothing.
 
 ```ts
@@ -66,6 +68,7 @@ Every table is named by `Tables.name`: `effect_biz_` and its own name, so it can
 
 ## In a package
 
+- **Depend on `"core"`** (`Foundation.module`), and on each package whose tables yours need.
 - **Never edit a migration a release has shipped**: add another after it. The checksum is of the SQL and its parameters on that dialect, with runs of white space counted as one, so an edit is a `MigrationChanged` in every database that has it.
 - **`statements` builds SQL and runs none.** A list of statements is all D1 can commit atomically, and it is what the checksum and `plan` are of. Move data with `INSERT … SELECT` and `UPDATE`.
 - **Only additive changes within a minor version**: an older instance may still be running.

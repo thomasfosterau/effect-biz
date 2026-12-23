@@ -20,6 +20,7 @@ Imports only core and what core is built on (effect-domain, effect-ext); core ne
 - **A repository is `SqlRepository.make`, or follows it**: every read filters by the tenant; every write is core's `Entity.repository`, decided by effect-domain against a fresh read, then stages one guarded `INSERT … ON CONFLICT DO NOTHING RETURNING id` or `UPDATE … WHERE … AND version = ? RETURNING id`.
 - **`find` agrees with core's `Query.run`** and shares its cursors; `SqlRepository.indexes` indexes exactly the expressions it orders by (`internal/query`'s `ordered`); only `filterable` fields may be filtered or sorted. The suites check every case against `Query.run`.
 - **Never edit a migration that a release has shipped**; add another. `Migrator` refuses a changed checksum. A migration is a list of statements, committed in one batch with its record; only additive changes within a minor version.
+- **Core's own tables are `Foundation.module`** (`"core"`); a domain package's module depends on it. An outbox claim is one statement whose upsert checks again that the delivery is due; `purge` never deletes an event with a dead or unfinished delivery.
 - **Every table is named by `Tables.name`**, in migrations and in repositories.
 - **Tests are hermetic**: SQLite in memory (`node:sqlite`); the Postgres suites skip unless `EFFECT_BIZ_PG_URL` is set; D1's batch commit is exercised on SQLite (`Testing.layerBatch`).
 

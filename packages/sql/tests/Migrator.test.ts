@@ -7,14 +7,12 @@ import * as Migrator from "../src/Migrator.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
 import * as Testing from "../src/Testing.ts";
 import { migratorSuite } from "./migratorSuite.ts";
-import * as Postgres from "./postgres.ts";
 
 const sqlite = SqlUnitOfWork.layer().pipe(Layer.provideMerge(Testing.layerSqlite));
 
 migratorSuite({
   name: "SQLite",
   database: sqlite,
-  buildPerTest: true,
   guard: () => Effect.void,
 });
 
@@ -24,15 +22,7 @@ migratorSuite({
     Layer.provideMerge(Testing.layerBatch),
     Layer.provideMerge(Testing.layerSqlite),
   ),
-  buildPerTest: true,
   guard: () => Effect.void,
-});
-
-migratorSuite({
-  name: "Postgres",
-  database: Postgres.services,
-  buildPerTest: false,
-  guard: Postgres.guard,
 });
 
 const module = (name: string, ...dependsOn: ReadonlyArray<string>): Migrator.Module => ({

@@ -2,10 +2,12 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as Random from "effect/Random";
+import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
 import * as Dialect from "../src/Dialect.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
+import * as Tables from "../src/Tables.ts";
 import * as Testing from "../src/Testing.ts";
 import * as TestingPostgres from "../src/TestingPostgres.ts";
 import type { Suite } from "./suite.ts";
@@ -41,3 +43,22 @@ export const guard: Suite["guard"] = (ctx) =>
       ? Effect.void
       : Effect.sync(() => ctx.skip(`${TestingPostgres.urlVariable} is not set`)),
   );
+
+/**
+ * The database with tables in a new schema, dropped when the layer's scope
+ * closes: build it per test, and each case has tables of its own.
+ */
+export const freshServices = Layer.unwrap(
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const { name } = yield* Dialect.current;
+    if (name !== "postgres") {
+      return Layer.empty;
+    }
+    const schema = `test_${Math.abs(yield* Random.nextInt).toString(36)}`;
+    yield* Effect.acquireRelease(sql`CREATE SCHEMA ${sql(schema)}`, () =>
+      Effect.orDie(sql`DROP SCHEMA ${sql(schema)} CASCADE`),
+    );
+    return Tables.layer({ schema });
+  }),
+).pipe(Layer.provideMerge(services));

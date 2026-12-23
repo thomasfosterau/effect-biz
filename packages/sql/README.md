@@ -50,7 +50,7 @@ Effect.runPromise(program.pipe(Effect.provide(Testing.layerSqlite))).then(consol
 
 ## Entry points
 
-The column conventions and the dialect notes are in the guide [`docs/sql/columns-and-dialects.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/columns-and-dialects.md); the repository helper, the batch commit and its guards per dialect in [`docs/sql/repositories-and-unit-of-work.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/repositories-and-unit-of-work.md); creating and updating the tables in [`docs/sql/migrations.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/migrations.md).
+The column conventions and the dialect notes are in the guide [`docs/sql/columns-and-dialects.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/columns-and-dialects.md); the repository helper, the batch commit and its guards per dialect in [`docs/sql/repositories-and-unit-of-work.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/repositories-and-unit-of-work.md); core's own entities in [`docs/sql/core-tables.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/core-tables.md); creating and updating the tables in [`docs/sql/migrations.md`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/migrations.md).
 
 | Subpath | Purpose |
 | --- | --- |
@@ -59,6 +59,10 @@ The column conventions and the dialect notes are in the guide [`docs/sql/columns
 | `./SqlUnitOfWork` | Core's `UnitOfWork` over SQL: `layer` (one `withTransaction` per batch on Postgres and SQLite; on D1 one atomic `Batch`, each guard a statement that raises when unmet), `layerBatch`; the staged `Write` (`guarded`, `unguarded`, `stage`, `journal`), the `Committer`, the `Batch` port a D1 host provides, `BatchRequired`. |
 | `./SqlRepository` | `make`: a whole `Repository.Port` over one table of a core `Entity`, tenant-scoped, decoded through `Schema`, with version-guarded writes staged into the unit of work, core's `Query` translated to `WHERE` / `ORDER BY` over an allow-list (`Kind`) and keyset paging with core's cursors. |
 | `./Migrator` | `run`: applies every migration of the installed modules the database lacks, in dependency order, each in one batch; `plan`, its dry run; the `Module` and `Migration` a package exports. |
+| `./Foundation` | `module`: the migrations of core's own tables, which every domain package's depend on. |
+| `./SqlCompanies` | Core's `CompanyRepository`. |
+| `./SqlNumberSequences` | Core's `NumberSequences` and `SequenceDefinitions`. |
+| `./SqlOutbox` | Core's `Outbox` and `Inbox`; `purge`, which deletes the events every subscriber has handled. |
 | `./Tables` | What the tables are called: `name`, and `layer` to change the `effect_biz_` prefix or set a Postgres schema. |
 | `./Testing` | `layerSqlite`: a fresh in-memory SQLite database with its `Dialect`, for unit suites; `layerBatch`: a `SqlUnitOfWork.Batch` with D1's semantics over it, to run D1's commit in-process. Needs the optional peer `@effect/sql-sqlite-node`. |
 | `./TestingPostgres` | `layerPostgres`: the scratch Postgres database at `EFFECT_BIZ_PG_URL`, for opt-in suites. Needs the optional peer `@effect/sql-pg`. |

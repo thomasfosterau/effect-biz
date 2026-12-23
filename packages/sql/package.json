@@ -45,9 +45,25 @@
       "types": "./dist/Dialect.d.ts",
       "default": "./dist/Dialect.js"
     },
+    "./Foundation": {
+      "types": "./dist/Foundation.d.ts",
+      "default": "./dist/Foundation.js"
+    },
     "./Migrator": {
       "types": "./dist/Migrator.d.ts",
       "default": "./dist/Migrator.js"
+    },
+    "./SqlCompanies": {
+      "types": "./dist/SqlCompanies.d.ts",
+      "default": "./dist/SqlCompanies.js"
+    },
+    "./SqlNumberSequences": {
+      "types": "./dist/SqlNumberSequences.d.ts",
+      "default": "./dist/SqlNumberSequences.js"
+    },
+    "./SqlOutbox": {
+      "types": "./dist/SqlOutbox.d.ts",
+      "default": "./dist/SqlOutbox.js"
     },
     "./SqlRepository": {
       "types": "./dist/SqlRepository.d.ts",

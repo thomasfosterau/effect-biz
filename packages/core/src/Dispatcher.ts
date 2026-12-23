@@ -43,8 +43,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Pull from "effect/Pull";
+import * as Queue from "effect/Queue";
 import * as Random from "effect/Random";
 import * as Schedule from "effect/Schedule";
+import * as Stream from "effect/Stream";
 import type * as BizError from "./BizError.js";
 import * as Outbox from "./Outbox.js";
 import type * as Subscriber from "./Subscriber.js";
@@ -69,6 +71,13 @@ export interface Options {
   readonly backoff?: Schedule.Schedule<unknown>;
   /** How long {@link layer}'s relay waits after a drain that found nothing more. Default 1 second. */
   readonly pollInterval?: Duration.Input;
+  /**
+   * What ends {@link layer}'s wait early: the relay drains again at each
+   * element, such as a database's notification of a new event. The polling
+   * goes on, since a retry becomes due with no notification, and a stream
+   * that ends or fails is run again after `pollInterval`.
+   */
+  readonly wake?: Stream.Stream<unknown, { readonly _tag: string }>;
 }
 
 /** What a round (or a drain) did: how many deliveries it claimed, and how each ended. */
@@ -279,7 +288,7 @@ export const layerOnDemand = <R>(
 /**
  * The {@link Dispatcher} for the subscribers `subscribers` builds (one
  * `Effect.all` of their `Subscriber.make`s), with its relay running: a fiber, forked into the layer's scope, that drains every
- * `pollInterval` (1 second by default) until the scope closes. A failed
+ * `pollInterval` (1 second by default), and whenever `wake` says, until the scope closes. A failed
  * round (the outbox unavailable) is logged by its tag and the relay goes on.
  */
 export const layer = <R>(
@@ -288,20 +297,35 @@ export const layer = <R>(
 ): Layer.Layer<Dispatcher, never, Outbox.Outbox | R> =>
   Layer.effect(
     Dispatcher,
-    Effect.tap(
-      Effect.flatMap(subscribers, (built) => make(built, options)),
-      (dispatcher) =>
-        dispatcher.drain.pipe(
-          Effect.catchTag("Unavailable", (error) =>
-            Effect.logWarning("Dispatcher round failed").pipe(
-              Effect.annotateLogs({ error: error._tag, service: error.service }),
-            ),
+    Effect.gen(function* () {
+      const dispatcher = yield* make(yield* subscribers, options);
+      const pollInterval = options.pollInterval ?? "1 second";
+      // Holds at most one wake-up, so one that arrives during a drain is not lost.
+      const woken = yield* Queue.dropping<void>(1);
+      yield* Stream.runForEach(options.wake ?? Stream.never, () =>
+        Queue.offer(woken, undefined),
+      ).pipe(
+        Effect.catch((error) =>
+          Effect.logWarning("Dispatcher wake-up failed").pipe(
+            Effect.annotateLogs({ error: error._tag }),
           ),
-          Effect.andThen(Effect.sleep(options.pollInterval ?? "1 second")),
-          Effect.forever,
-          Effect.forkScoped,
         ),
-    ),
+        Effect.andThen(Effect.sleep(pollInterval)),
+        Effect.forever,
+        Effect.forkScoped,
+      );
+      yield* dispatcher.drain.pipe(
+        Effect.catchTag("Unavailable", (error) =>
+          Effect.logWarning("Dispatcher round failed").pipe(
+            Effect.annotateLogs({ error: error._tag, service: error.service }),
+          ),
+        ),
+        Effect.andThen(Effect.race(Effect.sleep(pollInterval), Queue.take(woken))),
+        Effect.forever,
+        Effect.forkScoped,
+      );
+      return dispatcher;
+    }),
   );
 
 /** Runs one round of the current {@link Dispatcher}. */

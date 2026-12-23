@@ -9,9 +9,11 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
 import * as Actor from "../src/Actor.ts";
 import * as BizError from "../src/BizError.ts";
@@ -274,6 +276,34 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
       expect(yield* Ref.get(handled)).toBe(2);
       yield* Fiber.interrupt(fiber);
     }),
+  );
+
+  it.effect("drains as soon as `wake` says, and still polls once it has failed", () =>
+    Effect.gen(function* () {
+      const handled = yield* Ref.make(0);
+      const wakes = yield* Queue.unbounded<void, BizError.Unavailable>();
+      const counting = Subscriber.make("test.woken", [OrderConfirmed], () =>
+        Ref.update(handled, (n) => n + 1),
+      );
+      yield* Layer.build(
+        Dispatcher.layer(Effect.all([counting], { concurrency: 1 }), {
+          pollInterval: "1 minute",
+          wake: Stream.fromQueue(wakes),
+        }),
+      );
+      yield* TestClock.adjust("1 millis");
+      yield* asTenant(confirm("o-1"));
+      yield* TestClock.adjust("1 millis");
+      expect(yield* Ref.get(handled)).toBe(0);
+      yield* Queue.offer(wakes, undefined);
+      // Well within the poll interval; each step lets the relay's fibers go on.
+      yield* Effect.repeat(TestClock.adjust("1 millis"), { times: 10 });
+      expect(yield* Ref.get(handled)).toBe(1);
+      yield* Queue.fail(wakes, new BizError.Unavailable({ service: "wake" }));
+      yield* asTenant(confirm("o-2"));
+      yield* TestClock.adjust("1 minute");
+      expect(yield* Ref.get(handled)).toBe(2);
+    }).pipe(Effect.scoped),
   );
 });
 
