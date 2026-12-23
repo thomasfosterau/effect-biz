@@ -25,6 +25,7 @@ import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
@@ -81,7 +82,7 @@ const layer = Tickets.layer.pipe(
   ]),
   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
   Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
-  Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layer)),
+  Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layer, Localisation.layerDefault)),
 );
 
 Effect.runPromise(

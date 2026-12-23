@@ -330,6 +330,7 @@ const serviceOf = (
  * import * as Party from "@thomasfosterau/effect-biz-party/Party";
  * import * as PartyAccess from "@thomasfosterau/effect-biz-party/PartyAccess";
  * import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+ * import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
  * import * as CustomerTickets from "@thomasfosterau/effect-biz-service/CustomerTickets";
  * import * as Ticket from "@thomasfosterau/effect-biz-service/Ticket";
  * import * as TicketAccess from "@thomasfosterau/effect-biz-service/TicketAccess";
@@ -364,12 +365,12 @@ const serviceOf = (
  *   Layer.provide([
  *     TicketRepository.layerMemory,
  *     PartyRepository.layerMemory,
- *     Localisation.layerDefault,
+ *     ProfileRepository.layerMemory,
  *     Extension.layerEmpty,
  *   ]),
  *   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
  *   Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
- *   Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layer)),
+ *   Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layer, Localisation.layerDefault)),
  * );
  *
  * // A company, and how it numbers its tickets.

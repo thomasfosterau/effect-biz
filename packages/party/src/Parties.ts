@@ -26,34 +26,52 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
-import type * as Page from "@thomasfosterau/effect-biz/Page";
+import * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+import * as Duplicate from "./Duplicate.js";
 import * as Commands from "./internal/commands.js";
+import * as ProfileMerge from "./internal/mergeProfiles.js";
 import * as Party from "./Party.js";
 import * as PartyEvent from "./PartyEvent.js";
 import * as PartyRepository from "./PartyRepository.js";
+import * as PartySnapshot from "./PartySnapshot.js";
+import * as Profile from "./Profile.js";
+import * as ProfileRepository from "./ProfileRepository.js";
 
 /** The verbs of {@link actions}. */
-type Verb = "create" | "read" | "list" | "update" | "link-account" | "archive" | "restore";
+type Verb =
+  | "create"
+  | "read"
+  | "list"
+  | "update"
+  | "link-account"
+  | "archive"
+  | "restore"
+  | "merge";
 
 /**
  * The actions this service authorises, for the host's `AuthorizationModel`.
  * All but two are on the party (`Party::"<id>"`). `party:create` is on the
- * new party's id, and `party:list`, which {@link Parties}' `find` asks for,
- * on `Party::"*"`: it grants every party of the tenant.
+ * new party's id, and `party:list`, which {@link Parties}' `find` and
+ * `findDuplicates` ask for, on `Party::"*"`: it grants every party of the
+ * tenant. `party:merge` is asked of every party in a merge.
  */
 export const actions: Authorization.Catalogue<"party", Verb> = Authorization.catalogue({
   resource: "party",
   entityType: Party.ENTITY,
-  verbs: ["create", "read", "list", "update", "link-account", "archive", "restore"],
+  verbs: ["create", "read", "list", "update", "link-account", "archive", "restore", "merge"],
 });
 
 /** What every call runs under: the tenant, the actor its audit fields name, and the principal it is authorised as. */
@@ -88,7 +106,10 @@ export interface Service {
     | BizError.ConcurrencyConflict,
     CallContext
   >;
-  /** The party with this id, archived or not. */
+  /**
+   * The party with this id, archived or not. For one merged into another it
+   * is the survivor, whose id then differs from the one asked for.
+   */
   readonly get: (
     id: Party.PartyId,
   ) => Effect.Effect<
@@ -217,6 +238,41 @@ export interface Service {
     id: Party.PartyId,
     version?: number,
   ) => Effect.Effect<Party.Party, CommandError, CallContext>;
+  /**
+   * The parties, archived or not, that may be the one given, the likeliest
+   * first: before creating a party, or for one already stored. See
+   * `./Duplicate` for the scoring. An identifier its scheme refuses counts
+   * for nothing.
+   */
+  readonly findDuplicates: (
+    draft: Duplicate.Draft,
+  ) => Effect.Effect<
+    ReadonlyArray<Duplicate.Candidate>,
+    BizError.Forbidden | BizError.Unavailable | BizError.ValidationError,
+    CallContext
+  >;
+  /**
+   * Merges other active parties of the same kind into this one
+   * (`party.merge-kinds-differ`), which takes all they hold, their profiles
+   * and other parties' relationships to them included. Taking an account
+   * also asks for `party:link-account` of this party. There is no undoing it. A merged party keeps its names, but refuses every command, and no
+   * `find` returns it; `get` returns the survivor in its place.
+   */
+  readonly merge: (
+    id: Party.PartyId,
+    mergedIds: ReadonlyArray<Party.PartyId>,
+    choices?: Party.MergeChoices,
+    version?: number,
+  ) => Effect.Effect<Party.Party, CommandError | BizError.BusinessRuleViolation, CallContext>;
+  /** Who the party is now, for a document to keep. */
+  readonly snapshot: (
+    id: Party.PartyId,
+    options: PartySnapshot.Options,
+  ) => Effect.Effect<
+    PartySnapshot.PartySnapshot,
+    BizError.Forbidden | BizError.Unavailable | BizError.NotFound,
+    CallContext
+  >;
 }
 
 /**
@@ -239,6 +295,64 @@ const checked = <A>(
 ): Effect.Effect<A, BizError.ValidationError> =>
   Effect.mapError(Effect.fromResult(result), (error) => BizError.at(error, path));
 
+/** Every item of a paged read, however many pages it takes. */
+const everyPage = <A, E, R>(
+  read: (request: Page.Request) => Effect.Effect<Page.Page<A>, E, R>,
+  request: Page.Request = { limit: Page.maxLimit },
+): Effect.Effect<ReadonlyArray<A>, E, R> =>
+  Effect.flatMap(read(request), ({ items, nextCursor }) =>
+    Option.match(nextCursor, {
+      onNone: () => Effect.succeed(items),
+      onSome: (cursor) =>
+        Effect.map(everyPage(read, { limit: Page.maxLimit, cursor }), (rest) => [
+          ...items,
+          ...rest,
+        ]),
+    }),
+  );
+
+const MergedIds = Schema.NonEmptyArray(Party.PartyId);
+
+/** Refuses a merge of a party into itself, and a choice of a party that is not in the merge. */
+const checkMerge = (
+  id: Party.PartyId,
+  mergedIds: ReadonlyArray<Party.PartyId>,
+  choices: Party.MergeChoices,
+): Effect.Effect<void, BizError.ValidationError> => {
+  const issues = [
+    ...(mergedIds.includes(id)
+      ? [new BizError.Issue({ path: ["mergedIds"], message: "Must not name the survivor" })]
+      : []),
+    ...Arr.map(
+      Arr.filter(["details", "displayName", "extensions"] as const, (field) => {
+        const chosen = choices[field];
+        return chosen !== undefined && chosen !== id && !mergedIds.includes(chosen);
+      }),
+      (field) =>
+        new BizError.Issue({ path: ["choices", field], message: "Not a party in the merge" }),
+    ),
+  ];
+  return Arr.isReadonlyArrayNonEmpty(issues)
+    ? Effect.fail(new BizError.ValidationError({ issues }))
+    : Effect.void;
+};
+
+/** The address a company's profile of a party names for a purpose, if any. */
+const profileAddress = (
+  { customers, suppliers }: ProfileRepository.ProfileRepository["Service"],
+  id: Profile.ProfileId,
+  purpose: PartySnapshot.Purpose,
+): Effect.Effect<Option.Option<Party.PartyAddressId>, never, Tenancy.TenantContext> =>
+  purpose === "remittance"
+    ? Effect.map(suppliers.getMany([id]), (found) =>
+        Option.flatMap(Arr.head(found), ({ remittanceAddressId }) => remittanceAddressId),
+      )
+    : Effect.map(customers.getMany([id]), (found) =>
+        Option.flatMap(Arr.head(found), ({ billingAddressId, shippingAddressId }) =>
+          purpose === "billing" ? billingAddressId : shippingAddressId,
+        ),
+      );
+
 const ref = (id: string): Auth.Entity.EntityRef => Auth.Entity.ref(Party.ENTITY, id);
 
 /** Any of a party's own commands. */
@@ -255,11 +369,15 @@ type CommandOf =
   | Commands.Relate
   | Commands.Unrelate
   | Commands.LinkAccount
-  | Commands.UnlinkAccount;
+  | Commands.UnlinkAccount
+  | Commands.Absorb
+  | Commands.MergeInto
+  | Commands.Repoint;
 
 /** The services the party service is built from. */
 interface Dependencies {
   readonly repository: PartyRepository.PartyRepository["Service"];
+  readonly profiles: ProfileRepository.ProfileRepository["Service"];
   readonly unitOfWork: UnitOfWork.UnitOfWork["Service"];
   readonly recorder: EventRecorder.EventRecorder["Service"];
   readonly ids: Id.IdGenerator["Service"];
@@ -271,6 +389,7 @@ interface Dependencies {
 
 const serviceOf = ({
   repository,
+  profiles,
   unitOfWork,
   recorder,
   ids,
@@ -289,10 +408,10 @@ const serviceOf = ({
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
 
   const checkIdentifiers = (identifiers: ReadonlyArray<Identifier.Identifier>) =>
-    Effect.forEach(
-      identifiers,
-      (identifier, index) => checked(schemes.parse(identifier), ["identifiers", index]),
-      { concurrency: 1 },
+    Effect.provideService(
+      Identifier.parseAll(identifiers, ["identifiers"]),
+      Identifier.IdentifierSchemes,
+      schemes,
     );
   const checkAddress = (address: Address.Address, path: ReadonlyArray<string | number>) =>
     checked(formats.validate(address), [...path, "address"]);
@@ -313,10 +432,16 @@ const serviceOf = ({
     );
 
   /** Runs one of a party's own commands; the caller has authorised it and opens the transaction. */
-  const execute = (id: Party.PartyId, command: CommandOf, version?: number) =>
+  const executeAny = (id: Party.PartyId, command: CommandOf, version?: number) =>
     repository
       .execute(Commands.aggregate, id, command, version)
       .pipe(Effect.provideService(EventRecorder.EventRecorder, recorder));
+
+  /** The same, refusing a merged party: failing here drops the write it staged. */
+  const execute = (id: Party.PartyId, command: CommandOf, version?: number) =>
+    Effect.flatMap(executeAny(id, command, version), (party) =>
+      Commands.ensureNotMerged(party, Str.uncapitalize(command._tag)),
+    );
 
   /** A party's own command as one authorised transaction, for those no business rule refuses. */
   const change = (id: Party.PartyId, command: CommandOf, version?: number, verb: Verb = "update") =>
@@ -334,7 +459,9 @@ const serviceOf = ({
         unitOfWork,
         Effect.gen(function* () {
           const current = version ?? (yield* repository.get(id)).audit.version;
-          const party = yield* repository[verb](id, current);
+          const party = yield* Effect.flatMap(repository[verb](id, current), (changed) =>
+            Commands.ensureNotMerged(changed, verb),
+          );
           yield* recorder.record(
             event.of({
               aggregate: { kind: Party.ENTITY, id, version: party.audit.version },
@@ -346,6 +473,59 @@ const serviceOf = ({
       ),
     );
   };
+
+  /** The party with this id, or the one it was merged into, each authorised. */
+  const read = (
+    id: Party.PartyId,
+  ): Effect.Effect<
+    Party.Party,
+    BizError.Forbidden | BizError.Unavailable | BizError.NotFound,
+    CallContext
+  > =>
+    Effect.andThen(
+      authorize("read", id),
+      Effect.flatMap(repository.get(id), (party) =>
+        Option.match(party.mergedInto, { onNone: () => Effect.succeed(party), onSome: read }),
+      ),
+    );
+
+  /** Every party that matches, however many pages they take. */
+  const findAll = (query: PartyRepository.PartyQuery) =>
+    everyPage((request) => repository.find(query, request));
+
+  /** Moves the merged parties' profiles to the survivor. */
+  const mergeProfiles = Effect.fnUntraced(function* (
+    survivor: Party.Party,
+    merged: ReadonlyArray<Party.Party>,
+  ) {
+    const all = [survivor, ...merged];
+    const keptFor = (id: Party.PartyAddressId) => Commands.mergedAddressId(all, id);
+    const ofAll = <A>(
+      find: (
+        partyId: Party.PartyId,
+      ) => Effect.Effect<ReadonlyArray<A>, BizError.ValidationError, Tenancy.TenantContext>,
+    ) =>
+      Effect.map(
+        Effect.forEach(all, ({ id }) => find(id), { concurrency: 1 }),
+        Arr.flatten,
+      );
+    const customers = yield* ofAll((partyId) =>
+      everyPage((request) => profiles.customers.find({ eq: { partyId } }, request)),
+    );
+    const suppliers = yield* ofAll((partyId) =>
+      everyPage((request) => profiles.suppliers.find({ eq: { partyId } }, request)),
+    );
+    yield* Effect.forEach(
+      R.values(Arr.groupBy(customers, ({ companyId }) => companyId)),
+      ProfileMerge.customers(profiles.customers, recorder, survivor.id, keptFor),
+      { concurrency: 1, discard: true },
+    );
+    yield* Effect.forEach(
+      R.values(Arr.groupBy(suppliers, ({ companyId }) => companyId)),
+      ProfileMerge.suppliers(profiles.suppliers, recorder, survivor.id, keptFor),
+      { concurrency: 1, discard: true },
+    );
+  });
 
   return {
     create: Effect.fn("Parties.create")(function* (raw) {
@@ -389,6 +569,7 @@ const serviceOf = ({
             accounts: [],
             tags: Arr.dedupe(input.tags ?? []),
             extensions,
+            mergedInto: Option.none(),
             audit: yield* Audit.created,
           });
           yield* repository.insert(party);
@@ -408,8 +589,7 @@ const serviceOf = ({
       );
     }),
     get: Effect.fn("Parties.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* repository.get(id);
+      return yield* read(id);
     }),
     find: Effect.fn("Parties.find")(function* (query, request) {
       yield* authorize("list", "*");
@@ -531,12 +711,117 @@ const serviceOf = ({
     restore: Effect.fn("Parties.restore")(function* (id, version) {
       return yield* setArchived("restore", id, version);
     }),
+    findDuplicates: Effect.fn("Parties.findDuplicates")(function* (draft) {
+      yield* authorize("list", "*");
+      const normalised = {
+        ...draft,
+        identifiers: Arr.getSomes(
+          Arr.map(draft.identifiers ?? [], (each) => Result.getSuccess(schemes.parse(each))),
+        ),
+      };
+      const found = yield* Effect.forEach(
+        Duplicate.queriesFor(normalised),
+        (query) =>
+          Effect.map(repository.find(query, { limit: Page.maxLimit }), ({ items }) => items),
+        { concurrency: 1 },
+      );
+      return Duplicate.rank(
+        normalised,
+        Arr.dedupeWith(Arr.flatten(found), (left, right) => left.id === right.id),
+      );
+    }),
+    merge: Effect.fn("Parties.merge")(function* (id, rawIds, rawChoices, version) {
+      const mergedIds = Arr.dedupe(yield* validated(MergedIds, rawIds));
+      const choices = yield* validated(Party.MergeChoices, rawChoices ?? {});
+      yield* checkMerge(id, mergedIds, choices);
+      yield* Effect.forEach([id, ...mergedIds], (each) => authorize("merge", each), {
+        concurrency: 1,
+        discard: true,
+      });
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          const survivor = yield* repository.get(id);
+          const merged = yield* Effect.forEach(mergedIds, (each) => repository.get(each), {
+            concurrency: 1,
+          });
+          if (Arr.some(merged, ({ details }) => details._tag !== survivor.details._tag)) {
+            return yield* new BizError.BusinessRuleViolation({
+              code: "party.merge-kinds-differ",
+              reason: "An organisation and a person cannot be merged",
+            });
+          }
+          // An account that moves acts as the survivor from then on.
+          if (Arr.some(merged, ({ accounts }) => Arr.isReadonlyArrayNonEmpty(accounts))) {
+            yield* authorize("link-account", id);
+          }
+          const holders = yield* Effect.forEach(mergedIds, (relatedTo) => findAll({ relatedTo }), {
+            concurrency: 1,
+          });
+          yield* mergeProfiles(survivor, merged);
+          // First, so that a store that holds an identifier to one party sees it given up before it is taken.
+          yield* Effect.forEach(
+            merged,
+            (each) =>
+              Effect.andThen(
+                Commands.ensureNotMerged(each, "merge"),
+                executeAny(each.id, new Commands.MergeInto({ survivorId: id }), each.audit.version),
+              ),
+            { concurrency: 1, discard: true },
+          );
+          yield* Effect.forEach(
+            Arr.filter(
+              Arr.dedupeWith(Arr.flatten(holders), (left, right) => left.id === right.id),
+              (holder) => holder.id !== id && !mergedIds.includes(holder.id),
+            ),
+            (holder) => execute(holder.id, new Commands.Repoint({ mergedIds, survivorId: id })),
+            { concurrency: 1, discard: true },
+          );
+          const extensions = Arr.reduce(merged, survivor.extensions, (taken, each) => ({
+            ...taken,
+            ...each.extensions,
+          }));
+          return yield* execute(
+            id,
+            new Commands.Absorb({
+              merged,
+              choices,
+              publishable: R.keys(registry.publishable(Party.ENTITY, extensions)),
+            }),
+            version ?? survivor.audit.version,
+          );
+        }),
+      ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+    }),
+    snapshot: Effect.fn("Parties.snapshot")(function* (id, { purpose, companyId, from }) {
+      const party = yield* read(id);
+      const named =
+        companyId === undefined
+          ? Option.none()
+          : yield* profileAddress(profiles, Profile.profileIdOf(companyId, party.id), purpose);
+      const address = PartySnapshot.addressFor(party, purpose, named);
+      return new PartySnapshot.PartySnapshot({
+        partyId: party.id,
+        displayName: party.displayName,
+        legalName: Party.legalNameOf(party.details),
+        address,
+        addressLines: Option.match(address, {
+          onNone: () => [],
+          onSome: (each) => formats.print(each, from === undefined ? {} : { from }),
+        }),
+        identifiers: party.identifiers,
+        email: PartySnapshot.contactFor(party, purpose, "email"),
+        phone: PartySnapshot.contactFor(party, purpose, "phone"),
+        capturedAt: yield* DateTime.now,
+      });
+    }),
   };
 };
 
 /** What {@link layer} requires. */
 type Requirements =
   | PartyRepository.PartyRepository
+  | ProfileRepository.ProfileRepository
   | UnitOfWork.UnitOfWork
   | EventRecorder.EventRecorder
   | Id.IdGenerator
@@ -548,7 +833,7 @@ type Requirements =
 /**
  * The {@link Parties} service.
  *
- * It needs the repository, the unit of work and event recorder that commit
+ * It needs the two repositories, the unit of work and event recorder that commit
  * with it, the localisation ports (`Localisation.layerDefault` without a
  * locale package), the host's extensions (`Extension.layerEmpty` for none)
  * and effect-auth's `Authorizer`.
@@ -568,6 +853,7 @@ type Requirements =
  * import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
  * import * as Party from "@thomasfosterau/effect-biz-party/Party";
  * import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+ * import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
  *
  * const program = Effect.gen(function* () {
  *   const parties = yield* Parties.Parties;
@@ -591,6 +877,7 @@ type Requirements =
  * const layer = Parties.layer.pipe(
  *   Layer.provide([
  *     PartyRepository.layerMemory,
+ *     ProfileRepository.layerMemory,
  *     UnitOfWork.layerMemory,
  *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
  *     Localisation.layerDefault,
@@ -618,6 +905,7 @@ export const layer: Layer.Layer<Parties, never, Requirements> = Layer.effect(
     Effect.all(
       {
         repository: Effect.service(PartyRepository.PartyRepository),
+        profiles: Effect.service(ProfileRepository.ProfileRepository),
         unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
         recorder: Effect.service(EventRecorder.EventRecorder),
         ids: Effect.service(Id.IdGenerator),

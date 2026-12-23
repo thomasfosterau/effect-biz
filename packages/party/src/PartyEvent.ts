@@ -136,3 +136,16 @@ export const Restored = DomainEvent.make(
   "party.restored",
   Schema.Struct({ partyId: Party.PartyId }),
 );
+
+/**
+ * Other parties were merged into a party: whatever refers to one of
+ * `mergedIds` should refer to `partyId` from now on.
+ */
+export const Merged = DomainEvent.make(
+  "party.merged",
+  Schema.Struct({
+    partyId: Party.PartyId,
+    mergedIds: Schema.Array(Party.PartyId),
+    extensions: Extension.Extensions,
+  }),
+);

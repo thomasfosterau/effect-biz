@@ -381,6 +381,12 @@ const policies = [
     action: Auth.Policy.eq(Auth.Entity.ref("Action", "party:read")),
     resource: Auth.Policy.isType("Party"),
   }),
+  Auth.Policy.permit({
+    id: "mergers-merge",
+    principal: Auth.Policy.eq(Auth.Entity.ref("User", "merger")),
+    action: Auth.Policy.eq(Auth.Entity.ref("Action", "party:merge")),
+    resource: Auth.Policy.isType("Party"),
+  }),
 ];
 
 const model = Authorization.model({ principals: ["User"], catalogues: [Parties.actions] });
@@ -388,6 +394,19 @@ const model = Authorization.model({ principals: ["User"], catalogues: [Parties.a
 layer(layerWith(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))), {
   buildPerTest: true,
 })("Parties under a policy", (it) => {
+  it.effect("asks for `party:link-account` too when a merge would move an account", () =>
+    Effect.gen(function* () {
+      const parties = yield* Parties.Parties;
+      const create = parties.create({ details: person("Sam", "Lee") }).pipe(as("ana"));
+      const [kept, linked, plain] = [yield* create, yield* create, yield* create];
+      yield* parties.linkAccount(linked.id, { type: "User", id: "u1" }).pipe(as("ana"));
+      const merge = (id: Party.PartyId) => parties.merge(kept.id, [id]).pipe(as("merger"));
+      expect(yield* Effect.flip(merge(linked.id))).toMatchObject({ action: "party:link-account" });
+      expect((yield* parties.get(linked.id).pipe(as("ana"))).accounts).toHaveLength(1);
+      expect((yield* merge(plain.id)).accounts).toEqual([]);
+    }),
+  );
+
   it.effect(
     "asks for its action before every command and read, and changes nothing if denied",
     () =>
@@ -421,11 +440,13 @@ layer(layerWith(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }
           unlinkAccount: Effect.asVoid(parties.unlinkAccount(id, { type: "User", id: "u1" })),
           archive: Effect.asVoid(parties.archive(id)),
           restore: Effect.asVoid(parties.restore(id)),
+          findDuplicates: Effect.asVoid(parties.findDuplicates(acme)),
+          merge: Effect.asVoid(parties.merge(id, [Party.PartyId.make(mechanismId)])),
         };
-        // Every method of the service but `get`, so a new one cannot be missed.
+        // Every method of the service but the two that ask for `party:read`, so a new one cannot be missed.
         expect(R.keys(denied).toSorted()).toEqual(
           R.keys({ ...parties })
-            .filter((name) => name !== "get")
+            .filter((name) => name !== "get" && name !== "snapshot")
             .toSorted(),
         );
         const errors = yield* Effect.forEach(
@@ -435,10 +456,11 @@ layer(layerWith(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }
         ).pipe(as("reader"));
         expect(errors).toEqual(R.keys(denied).map((name) => [name, "Forbidden"]));
         expect(yield* parties.get(id).pipe(as("reader"))).toEqual(party);
-        expect(yield* Effect.flip(parties.get(id)).pipe(as("nobody"))).toMatchObject({
-          _tag: "Forbidden",
-          action: "party:read",
-        });
+        const unread = yield* Effect.all(
+          [Effect.flip(parties.get(id)), Effect.flip(parties.snapshot(id, { purpose: "billing" }))],
+          { concurrency: 1 },
+        ).pipe(as("nobody"));
+        expect(unread).toMatchObject([{ action: "party:read" }, { action: "party:read" }]);
         expect((yield* takeEvents().pipe(as("ana"))).map(({ type }) => type)).toEqual([
           "party.created",
         ]);

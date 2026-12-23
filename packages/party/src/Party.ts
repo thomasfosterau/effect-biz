@@ -238,6 +238,11 @@ export class Party extends Schema.Class<Party, { readonly brand: unique symbol }
   tags: Schema.Array(Text),
   /** The host's own fields (`Extension`). */
   extensions: Extension.Extensions,
+  /**
+   * The party this one was merged into (`Parties.merge`). It then holds only
+   * its names, roles, tags and extensions, and changes no more.
+   */
+  mergedInto: Schema.OptionFromNullOr(PartyId),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -248,6 +253,13 @@ export const displayNameOf = (details: Details): string =>
     Organisation: ({ legalName, tradingNames }) => tradingNames[0] ?? legalName,
     Person: ({ givenName, familyName, preferredName }) =>
       [Option.getOrElse(preferredName, () => givenName), ...Option.toArray(familyName)].join(" "),
+  });
+
+/** The name a party is known by formally: an organisation's legal name, or a person's given and family names. */
+export const legalNameOf = (details: Details): string =>
+  Match.valueTags(details, {
+    Organisation: ({ legalName }) => legalName,
+    Person: ({ givenName, familyName }) => [givenName, ...Option.toArray(familyName)].join(" "),
   });
 
 /** An address to add to a party, or to replace one with. */
@@ -336,6 +348,22 @@ export const UpdateInput = Schema.Struct({
 
 /** The fields to change on a party. */
 export type UpdateInput = typeof UpdateInput.Type;
+
+/**
+ * Which party each of these comes from when parties are merged: the survivor
+ * or one of the merged. The survivor, unless told otherwise.
+ */
+export const MergeChoices = Schema.Struct({
+  /** Whose names to keep. */
+  details: Schema.optionalKey(PartyId),
+  /** Whose display name to keep; the one that goes with `details` when only that is given. */
+  displayName: Schema.optionalKey(PartyId),
+  /** Whose extension wins where several parties have one under the same namespace. */
+  extensions: Schema.optionalKey(PartyId),
+});
+
+/** Which party each of these comes from when parties are merged. */
+export type MergeChoices = typeof MergeChoices.Type;
 
 /** Whether a party is an organisation. */
 export const isOrganisation = (party: Party): party is Party & { readonly details: Organisation } =>
