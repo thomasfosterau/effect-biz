@@ -9,6 +9,7 @@ import { layer } from "@effect/vitest";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
@@ -21,6 +22,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import type * as Config from "effect/Config";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
@@ -75,13 +77,40 @@ const seeds = [
   { name: "cherry", code: "C\\7", n: 3 },
 ] as const;
 
+/** An extension of the widgets, whose `mark` may hold values that a store could confuse. */
+const Marking = Extension.make({
+  entity: "Widget",
+  namespace: "acme.márking",
+  schema: Schema.Struct({
+    tier: Schema.optionalKey(Schema.String),
+    points: Schema.optionalKey(Schema.Finite),
+    mark: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Array(Schema.String)]),
+    ),
+  }),
+});
+
+/** Each seed's extensions, in order. */
+const extensionSeeds: ReadonlyArray<Extension.Extensions> = [
+  { "acme.márking": { tier: "gold", points: 0.1, mark: true } },
+  { "acme.márking": { tier: "silver", points: 1e21, mark: 1 } },
+  { "acme.márking": { tier: "gold", mark: "1" } },
+  { "acme.márking": { mark: "true" } },
+  { "acme.márking": { tier: 'it\'s "Ω" \\', mark: ["gold"] } },
+  { "acme.other": { tier: "gold" } },
+  {},
+];
+
 /** Inserts the seeds and archives the third; returns every widget as stored. */
 const seed = Effect.fn("seed")(function* () {
   const widgets = yield* Widgets;
   const inserted = yield* Effect.forEach(
     seeds,
-    ({ name, code, n }) =>
-      Effect.tap(newWidget({ ...widgetFields(n), name, code }), (widget) => widgets.insert(widget)),
+    ({ name, code, n }, index) =>
+      Effect.tap(
+        newWidget({ ...widgetFields(n), name, code, extensions: extensionSeeds[index] ?? {} }),
+        (widget) => widgets.insert(widget),
+      ),
     { concurrency: 1 },
   );
   const third = inserted[2];
@@ -133,6 +162,18 @@ const queries: ReadonlyArray<readonly [string, Query.Query<Widget>]> = [
   ["search for a backslash", { search: "\\" }],
   ["a blank search", { search: "  " }],
   ["search, sorted", { search: "b%2", sort: [{ field: "code" }] }],
+];
+
+/** Conditions on an extension field, and how many of the active seeds meet each. */
+const extensionCases: ReadonlyArray<
+  readonly [string, Parameters<typeof Marking.where>[0], number]
+> = [
+  ["text", { tier: "gold" }, 1],
+  ["one of several", { tier: ["gold", "silver", "nope"] }, 2],
+  ["text that needs escaping", { tier: 'it\'s "Ω" \\' }, 1],
+  ["an exact number", { points: [0.1, 1e21] }, 2],
+  ["two fields", { tier: "gold", points: 1e21 }, 0],
+  ["an empty list", { tier: [] }, 0],
 ];
 
 const idsOf = (widgets: ReadonlyArray<Widget>) => Arr.map(widgets, (widget) => widget.id);
@@ -223,6 +264,44 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
           expect(sql).toEqual(memory);
         }).pipe(asTenant(100 + index)),
       ),
+    );
+
+    Arr.forEach(extensionCases, ([label, where, count], index) =>
+      it.effect(`agrees with Query.run on extension fields: ${label}`, (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          const widgets = yield* Widgets;
+          const rows = yield* seed();
+          const query = { extensions: [yield* Marking.where(where)] };
+          const sql = yield* widgets.find(query);
+          expect(idsOf(sql.items)).toEqual(idsOf((yield* memoryPage(rows, query, {})).items));
+          expect(sql.items.length).toBe(count);
+        }).pipe(asTenant(150 + index)),
+      ),
+    );
+
+    it.effect("tells a stored boolean, number, text and list apart", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const widgets = yield* Widgets;
+        const rows = yield* seed();
+        const condition = yield* Marking.where({ tier: "gold" });
+        const found = yield* Effect.forEach(
+          [[true], [1], ["1"], ["true"], ["gold"], [true, 2], [false, 1]],
+          (values) =>
+            Effect.gen(function* () {
+              const query: Query.Query<Widget> = {
+                archived: "include",
+                extensions: [{ ...condition, fields: [{ name: "mark", values }] }],
+              };
+              const sql = yield* widgets.find(query);
+              expect(idsOf(sql.items)).toEqual(idsOf((yield* memoryPage(rows, query, {})).items));
+              return sql.items.map(({ code }) => code);
+            }),
+          { concurrency: 1 },
+        );
+        expect(found).toEqual([["A_1"], ["B%2"], ["Z-3"], ["U-4"], [], ["A_1"], ["B%2"]]);
+      }).pipe(asTenant(170)),
     );
 
     it.effect(

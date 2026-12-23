@@ -11,8 +11,9 @@
  *   tenant (`tenant_id` from `Tenancy.TenantContext`, always), each decoded
  *   through `Schema`. `find` translates core's `Query` into `WHERE` /
  *   `ORDER BY` over the `filterable` allow-list (a field off it is a
- *   `ValidationError`) and pages it by keyset with core's own cursors, so a
- *   cursor from the in-memory store continues here and the reverse.
+ *   `ValidationError`) and an extensible entity's `extensions`
+ *   JSON column, and pages it by keyset with core's own cursors, so a cursor
+ *   from the in-memory store continues here and the reverse.
  * - **Writes** (`insert`, `update`, `archive`, `restore`, and `execute` for
  *   the entity's own commands) are core's `Entity.repository`: effect-domain
  *   decides each against a fresh read, for a precise error (`AlreadyExists`,
@@ -318,6 +319,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       searchable: HashMap.fromIterable(
         Arr.map(options.searchable ?? [], (field) => [field, columnOf(field)] as const),
       ),
+      extensions: Option.map(R.get(fields, "extensions"), () => columnOf("extensions")),
     };
 
     /** A stored row as the entity: every column decoded through its codec. */

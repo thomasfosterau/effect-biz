@@ -3,6 +3,7 @@ import { it, layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
 import * as Arr from "effect/Array";
@@ -349,6 +350,32 @@ layer(layerPermissive, { buildPerTest: true })("Parties", (it) => {
       const one = yield* parties.update(id, { removeExtensions: ["acme.birthday"] });
       expect(yield* Loyalty.get(one)).toEqual(Option.some({ tier: "silver" }));
       expect(R.keys(one.extensions)).toEqual(["acme.loyalty"]);
+    }).pipe(as("ana")),
+  );
+
+  it.effect("finds parties by a registered extension's fields, and by no other's", () =>
+    Effect.gen(function* () {
+      const parties = yield* Parties.Parties;
+      const create = (tier: "silver" | "gold") =>
+        Effect.flatMap(Loyalty.of({ tier }), (extensions) =>
+          parties.create({ ...acme, roles: ["customer"], extensions }),
+        );
+      const gold = yield* create("gold");
+      yield* create("silver");
+      const found = yield* parties.find({
+        role: "customer",
+        extensions: [yield* Loyalty.where({ tier: "gold" })],
+      });
+      expect(found.items.map(({ id }) => id)).toEqual([gold.id]);
+      const Other = Extension.make({
+        entity: Party.ENTITY,
+        namespace: "acme.other",
+        schema: Schema.Struct({ tier: Schema.String }),
+      });
+      const refused = yield* Effect.flip(
+        parties.find({ extensions: [yield* Other.where({ tier: "gold" })] }),
+      );
+      expect(refused).toMatchObject({ issues: [{ path: ["extensions", 0] }] });
     }).pipe(as("ana")),
   );
 

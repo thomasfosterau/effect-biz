@@ -601,6 +601,7 @@ const serviceOf = ({
     }),
     find: Effect.fn("Parties.find")(function* (query, request) {
       yield* authorize("list", "*");
+      yield* registry.checkConditions(Party.ENTITY, query.extensions);
       const { identifier } = query;
       if (identifier === undefined) {
         return yield* repository.find(query, request);

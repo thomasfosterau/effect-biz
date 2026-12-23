@@ -7,6 +7,7 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
@@ -40,6 +41,7 @@ export class Widget extends Schema.Class<Widget, { readonly brand: unique symbol
   price: Decimal.Decimal,
   madeAt: Schema.DateTimeUtcFromString,
   weight: Schema.Finite,
+  extensions: Extension.Extensions,
   audit: Audit.AuditFields,
 }) {}
 
@@ -64,6 +66,7 @@ const widgetOptions = (
     price: columns.decimal,
     madeAt: columns.timestamp,
     weight: Schema.Finite,
+    extensions: columns.json(Extension.Extensions),
   }),
   columns: { code: "widget_code" },
   filterable,
@@ -108,6 +111,7 @@ const ddl = (dialect: Dialect.Info): ReadonlyArray<string> => [
     price ${dialect.decimalType} NOT NULL,
     made_at ${dialect.timestampType} NOT NULL,
     weight ${dialect.name === "postgres" ? "double precision" : "real"} NOT NULL,
+    extensions ${dialect.jsonType} NOT NULL,
     version integer NOT NULL,
     created_at ${dialect.timestampType} NOT NULL,
     created_by text NOT NULL,
@@ -145,11 +149,12 @@ export const widgetFields = (n: number) => ({
   price: Decimal.make(`${n}.50`),
   madeAt: DateTime.makeUnsafe(`2026-01-${n.toString().padStart(2, "0")}T00:00:00Z`),
   weight: n / 4,
+  extensions: {},
 });
 
 /** A new widget with these fields, its id from the `IdGenerator`, created by the current actor. */
 export const newWidget = Effect.fn("newWidget")(function* (
-  fields: ReturnType<typeof widgetFields>,
+  fields: Omit<ReturnType<typeof widgetFields>, "extensions"> & Pick<Widget, "extensions">,
 ) {
   const id = yield* Id.generate(WidgetId);
   return new Widget({ ...fields, id, audit: yield* Audit.created });

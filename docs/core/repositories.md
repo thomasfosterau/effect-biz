@@ -36,6 +36,7 @@ A `Query<A>` is typed over the entity's fields:
 
 - `eq` / `in` on any scalar field (string, number, boolean, `DateTime.Utc`, `BigDecimal`);
 - `range` (`gt`, `gte`, `lt`, `lte`) on an ordered one (any of those but a boolean);
+- `extensions`, conditions on a host's own [extension fields](extensions.md), for an entity that has them;
 - `search`, a text hint: a case-insensitive substring of the repository's searchable fields in memory, full-text search where a SQL layer has it;
 - `archived`: `"exclude"` (the default), `"include"` or `"only"`;
 - `sort`: fields and directions, always followed by the id, so the order is total and stable.

@@ -196,7 +196,7 @@ The form is open to anybody, so limiting its rate and refusing robots are the ho
 
 ## Finding tickets
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee` and `guestEmail` (in any case). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
 
 ## Events (`./TicketEvent`)
 

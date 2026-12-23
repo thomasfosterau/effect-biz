@@ -33,6 +33,16 @@ const Hazard = Extension.make({
 
 const since = DateTime.makeUnsafe("2026-01-01T00:00:00Z");
 
+const Survey = Extension.make({
+  entity: "Party",
+  namespace: "acme.survey",
+  schema: Schema.Struct({
+    source: Schema.OptionFromNullOr(Schema.String),
+    score: Schema.optionalKey(Schema.Int),
+    'a "quoted" name': Schema.optionalKey(Schema.String),
+  }),
+});
+
 layer(Extension.layer([Loyalty, Birthday, Hazard]))("Extension", (it) => {
   it.effect("stores a valid value as JSON and reads it back decoded", () =>
     Effect.gen(function* () {
@@ -62,6 +72,60 @@ layer(Extension.layer([Loyalty, Birthday, Hazard]))("Extension", (it) => {
         "extensions/acme.unknown",
       ]);
       expect(refused.message).not.toContain("secret");
+    }),
+  );
+
+  it.effect("makes a condition of values as they are stored, one or several a field", () =>
+    Effect.gen(function* () {
+      const condition = yield* Loyalty.where({ points: [3, 4], since });
+      expect(condition.fields).toEqual([
+        { name: "points", values: [3, 4] },
+        { name: "since", values: ["2026-01-01T00:00:00.000Z"] },
+      ]);
+      const survey = yield* Survey.where({ source: Option.some("web"), score: 0 });
+      expect(survey.fields).toEqual([
+        { name: "source", values: ["web"] },
+        { name: "score", values: [0] },
+      ]);
+    }),
+  );
+
+  it.effect("refuses a value to compare to that the schema refuses or stores as nothing", () =>
+    Effect.gen(function* () {
+      const refused = yield* Effect.all(
+        [
+          Effect.flip(Loyalty.where({ points: 1.5 })),
+          Effect.flip(Survey.where({ source: Option.none() })),
+          Effect.flip(Survey.where({ 'a "quoted" name': "x" })),
+        ],
+        { concurrency: 1 },
+      );
+      expect(refused.map(({ issues }) => issues[0]?.path)).toEqual([
+        ["extensions", "acme.loyalty", "points"],
+        ["extensions", "acme.survey", "source"],
+        ["extensions", "acme.survey", 'a "quoted" name'],
+      ]);
+    }),
+  );
+
+  it.effect("refuses a condition on an extension not registered for the entity", () =>
+    Effect.gen(function* () {
+      const registry = yield* Extension.ExtensionRegistry;
+      const loyalty = yield* Loyalty.where({ points: 3 });
+      yield* registry.checkConditions("Party", [loyalty]);
+      const refused = yield* Effect.all(
+        [
+          Effect.flip(registry.checkConditions("Product", [loyalty])),
+          Effect.flip(
+            registry.checkConditions("Party", [loyalty, yield* Survey.where({ score: 1 })]),
+          ),
+        ],
+        { concurrency: 1 },
+      );
+      expect(refused.map(({ issues }) => issues[0]?.path)).toEqual([
+        ["extensions", 0],
+        ["extensions", 1],
+      ]);
     }),
   );
 

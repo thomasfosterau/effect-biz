@@ -8,7 +8,8 @@
  * the entity's kind, a namespace and a schema, and lists them in
  * {@link layer}. A service validates every write through the
  * {@link ExtensionRegistry}, which refuses a namespace nobody registered; the
- * host reads a value back, decoded and typed, with the definition's `get`.
+ * host reads a value back, decoded and typed, with the definition's `get`, and
+ * finds entities by its fields with `where`.
  *
  * A definition whose schema holds personal data (`./PersonalData`) is left
  * out of domain events ({@link ExtensionRegistry}'s `publishable`).
@@ -28,6 +29,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as BizError from "./BizError.js";
+import type * as Page from "./Page.js";
 import * as PersonalData from "./PersonalData.js";
 
 /** An extensible entity's extension values, encoded as JSON, by namespace. */
@@ -56,11 +58,124 @@ export interface Extension<A> extends Any {
   }) => Effect.Effect<Option.Option<A>, BizError.ValidationError>;
 }
 
+/** A value of JSON that a query compares by. */
+export type Scalar = string | number | boolean;
+
+/**
+ * A condition on the fields of one extension, for a query's `extensions`:
+ * every field must hold one of its values. Only an extension's `where` makes
+ * one, so it names no field the extension lacks.
+ */
+export interface Condition {
+  /** The extension. */
+  readonly extension: Any;
+  /** Each field with the values allowed, encoded as they are stored. */
+  readonly fields: ReadonlyArray<{ readonly name: string; readonly values: ReadonlyArray<Scalar> }>;
+}
+
+/** A field's value as a caller compares it: `Page.Key`, or an `Option` of one. */
+export type Comparable = Page.Key | Option.Option<Page.Key>;
+
+/** The fields of `A` a query can compare, each with the value it must equal or a list of those it may. */
+export type Where<A> = {
+  readonly [K in keyof A as Exclude<A[K], undefined> extends Comparable ? K : never]?:
+    | Extract<A[K], Comparable>
+    | ReadonlyArray<Extract<A[K], Comparable>>;
+};
+
+/** An {@link Extension} whose value is a struct, so that a query can filter by its fields. */
+export interface StructExtension<A> extends Extension<A> {
+  /**
+   * The condition that every field given equals its value, or one of its
+   * values when it is a list; an entity without the field does not match. A
+   * value its schema refuses, or one stored as `null` or left out (`None`),
+   * is a `ValidationError`.
+   */
+  readonly where: (fields: Where<A>) => Effect.Effect<Condition, BizError.ValidationError>;
+}
+
+/** The fields of a struct schema that needs no services. */
+interface Fields {
+  readonly [name: string]: Schema.Top & {
+    readonly DecodingServices: never;
+    readonly EncodingServices: never;
+  };
+}
+
+const isScalar = P.or(P.or(P.isString, P.isBoolean), P.isNumber);
+
+/** A name SQLite cannot quote in a JSON path. */
+const unquotable = /["\\\p{Cc}]/u;
+
+/** One value of a field, encoded as the whole struct would encode it. */
+const encodeField = (namespace: string, name: string, schema: Fields[string], value: Comparable) =>
+  Schema.encodeUnknownEffect(Schema.toCodecJson(Schema.Struct({ [name]: schema })))({
+    [name]: value,
+  }).pipe(
+    failedAt(namespace),
+    Effect.flatMap((encoded) =>
+      Effect.fromOption(
+        P.hasProperty(encoded, name)
+          ? Option.liftPredicate(isScalar)(encoded[name])
+          : Option.none(),
+        () => BizError.invalid(["extensions", namespace, name], "Not a value to compare to"),
+      ),
+    ),
+  );
+
+const conditionOf = Effect.fnUntraced(function* (
+  extension: Any,
+  schemas: Fields,
+  where: Readonly<Partial<Record<string, Comparable | ReadonlyArray<Comparable>>>>,
+) {
+  const { namespace } = extension;
+  const fields = yield* Effect.forEach(
+    R.toEntries(R.filter(where, P.isNotUndefined)),
+    ([name, given]) =>
+      Effect.gen(function* () {
+        const schema = yield* Effect.fromOption(
+          Option.filter(R.get({ ...schemas }, name), () => !unquotable.test(namespace + name)),
+          () => BizError.invalid(["extensions", namespace, name], "Not a field to filter by"),
+        );
+        const values = yield* Effect.forEach(
+          Arr.ensure(given),
+          (value) => encodeField(namespace, name, schema, value),
+          { concurrency: 1 },
+        );
+        return { name, values };
+      }),
+    { concurrency: 1 },
+  );
+  return { extension, fields };
+});
+
+/** Whether an entity's extensions meet every condition. What every implementation's `find` must agree with. */
+export const matches = (extensions: Extensions, conditions: ReadonlyArray<Condition>): boolean =>
+  Arr.every(conditions, ({ extension, fields }) => {
+    const stored = Option.filter(R.get(extensions, extension.namespace), P.isObject);
+    return Arr.every(fields, ({ name, values }) =>
+      Option.exists(
+        Option.flatMap(stored, (value) => R.get({ ...value }, name)),
+        (value) => Arr.some(values, (each) => each === value),
+      ),
+    );
+  });
+
 /** A failure to code a value, its paths from the entity's root. */
 const failedAt = (namespace: string) =>
   Effect.mapError((error: Schema.SchemaError) =>
     BizError.at(BizError.fromSchemaError(error), ["extensions", namespace]),
   );
+
+/** What {@link make} defines an extension from. */
+export interface Options<S> {
+  /** The kind of entity it extends: `"Party"`. */
+  readonly entity: string;
+  /** Its namespace, the host's own: `"acme.loyalty"`. */
+  readonly namespace: string;
+  /** The value's schema; a struct's fields can be filtered by. */
+  readonly schema: S;
+}
 
 /**
  * Defines an extension of a kind of entity.
@@ -76,6 +191,10 @@ const failedAt = (namespace: string) =>
  *   schema: Schema.Struct({ tier: Schema.Literals(["silver", "gold"]), since: Schema.DateTimeUtcFromString }),
  * });
  *
+ * // For a query: `parties.find({ extensions: [yield* Loyalty.where({ tier: "gold" })] })`.
+ * const { fields } = Effect.runSync(Loyalty.where({ tier: "gold" }));
+ * console.log(fields); // [{ name: "tier", values: ["gold"] }]
+ *
  * const program = Effect.gen(function* () {
  *   const registry = yield* Extension.ExtensionRegistry;
  *   const extensions = yield* registry.validate("Party", {
@@ -90,21 +209,21 @@ const failedAt = (namespace: string) =>
  * // [Some("gold"), "ValidationError"]
  * ```
  */
-export const make = <A, I>(options: {
-  /** The kind of entity it extends: `"Party"`. */
-  readonly entity: string;
-  /** Its namespace, the host's own: `"acme.loyalty"`. */
-  readonly namespace: string;
-  /** The value's schema. */
-  readonly schema: Schema.Codec<A, I>;
-}): Extension<A> => {
+export function make<S extends Fields[string] & { readonly fields: Fields }>(
+  options: Options<S>,
+): StructExtension<S["Type"]>;
+export function make<A, I>(options: Options<Schema.Codec<A, I>>): Extension<A>;
+export function make<A, I>(
+  options: Options<Schema.Codec<A, I> & { readonly fields?: Fields }>,
+): Extension<A> {
   const codec = Schema.toCodecJson(options.schema);
   const encode = Schema.encodeEffect(codec);
   const decode = Schema.decodeEffect(codec);
-  return {
-    entity: options.entity,
-    namespace: options.namespace,
-    codec,
+  const definition: Any = { entity: options.entity, namespace: options.namespace, codec };
+  const { fields = {} } = options.schema;
+  const extension: StructExtension<A> = {
+    ...definition,
+    where: (where) => conditionOf(definition, fields, where),
     of: (value) =>
       encode(value).pipe(
         Effect.map((json) => ({ [options.namespace]: json })),
@@ -116,7 +235,8 @@ export const make = <A, I>(options: {
         onSome: (json) => decode(json).pipe(Effect.asSome, failedAt(options.namespace)),
       }),
   };
-};
+  return extension;
+}
 
 /** The extensions the host registered, which a service checks its writes against. */
 export class ExtensionRegistry extends Context.Service<
@@ -133,6 +253,14 @@ export class ExtensionRegistry extends Context.Service<
     ) => Effect.Effect<Extensions, BizError.ValidationError>;
     /** The extensions a domain event may carry: registered, and holding no personal data. */
     readonly publishable: (entity: string, extensions: Extensions) => Extensions;
+    /**
+     * Refuses a query's condition on an extension that is not registered for
+     * the kind of entity, with a `ValidationError` at `extensions.<index>`.
+     */
+    readonly checkConditions: (
+      entity: string,
+      conditions?: ReadonlyArray<Condition>,
+    ) => Effect.Effect<void, BizError.ValidationError>;
   }
 >()("@effect-biz/Extension/ExtensionRegistry") {}
 
@@ -170,6 +298,24 @@ const registryOf = (definitions: ReadonlyArray<Any>): ExtensionRegistry["Service
       );
       return R.filter(extensions, (_, namespace) => HashSet.has(names, namespace));
     },
+    checkConditions: (entity, conditions = []) =>
+      Effect.forEach(
+        conditions,
+        ({ extension }, index) =>
+          Arr.some(
+            of(entity),
+            ({ namespace, codec }) =>
+              namespace === extension.namespace && codec === extension.codec,
+          )
+            ? Effect.void
+            : Effect.fail(
+                BizError.invalid(
+                  ["extensions", index],
+                  "Not an extension registered for this entity",
+                ),
+              ),
+        { concurrency: 1, discard: true },
+      ),
   });
 };
 
