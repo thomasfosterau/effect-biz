@@ -78,9 +78,9 @@ console.log(Result.isSuccess(back) && BigDecimal.format(back.success.value)); //
 
 ## Currency and money (`./Currency`, `./Money`)
 
-`CurrencyCode` is three upper-case letters, branded. `Currency.minorUnits(code)` is the one ISO 4217 minor-unit table (2 by default; 0 for `JPY`, `KRW`, …; 3 for `KWD`, `BHD`, …; 4 for `CLF`, `UYW`).
+`CurrencyCode` is three upper-case letters, branded. `Currency.minorUnits(code)` is the one ISO 4217 minor-unit table (2 by default; 0 for `JPY`, `KRW`, `UYI`, …; 3 for `KWD`, `BHD`, …; 4 for `CLF`, `UYW`).
 
-`Money` is an exact `{ amount, currency }`, encoded as `{ "amount": "12.5", "currency": "AUD" }`. It is not the payments `Money` (`./Payments.Money`: integer minor units in a `number`, the providers' wire format); convert at the gateway edge with `toMinorUnits` and `fromMinorUnits`. `add`, `subtract` and `sum` fail with `core.currency-mismatch`; `multiply` by an exact factor never rounds; `round` defaults to the currency's minor units, half-even; `toMinorUnits` fails with `core.money-scale` rather than drop digits; `allocate` splits by the largest-remainder method so the parts sum exactly to the rounded total. `isZero`, `isNegative`, `Order` (within one currency) and `Equivalence` are there too.
+`Money` is an exact `{ amount, currency }`, encoded as `{ "amount": "12.5", "currency": "AUD" }`. It is not the payments `Money` (`./Payments.Money`: integer minor units in a `number`, the providers' wire format); convert between them with [`fromMoney` and `toMoney`](payments.md#charging-an-exact-amount). `add`, `subtract` and `sum` fail with `core.currency-mismatch`; `multiply` by an exact factor never rounds; `round(money, policy)` always takes a policy: `halfEven(currency)` is the currency's minor units with banker's rounding, and any other mode is a `RoundingPolicy` whose scale is `Currency.minorUnits(currency)`; `toMinorUnits` fails with `core.money-scale` rather than drop digits; `allocate(money, ratios, policy)` rounds the total with the policy, then splits it by the largest-remainder method so the parts sum exactly to the rounded total (a policy finer than the minor unit fails with `core.money-scale`). `isZero`, `isNegative`, `Order` (by currency code, then value) and `Equivalence` are there too.
 
 ```ts
 import { BigDecimal, Result } from "effect";
@@ -91,12 +91,18 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 const aud = Currency.make("AUD");
 const total = Money.make(Decimal.make("100"), aud);
 
-const parts = Money.allocate(total, [Decimal.make("1"), Decimal.make("1"), Decimal.make("1")]);
+const parts = Money.allocate(
+  total,
+  [Decimal.make("1"), Decimal.make("1"), Decimal.make("1")],
+  Money.halfEven(aud),
+);
 console.log(Result.isSuccess(parts) && parts.success.map((part) => BigDecimal.format(part.amount))); // ["33.34", "33.33", "33.33"]
 
 const yen = Money.make(Decimal.make("1234.5"), Currency.make("JPY"));
 console.log(Result.isFailure(Money.toMinorUnits(yen))); // true: round first
-console.log(Result.getOrUndefined(Money.toMinorUnits(Money.round(yen)))); // 1234n
+console.log(
+  Result.getOrUndefined(Money.toMinorUnits(Money.round(yen, Money.halfEven(yen.currency)))),
+); // 1234n
 
 const mixed = Money.add(total, Money.zero(Currency.make("USD")));
 console.log(Result.isFailure(mixed) && mixed.failure.code); // "core.currency-mismatch"

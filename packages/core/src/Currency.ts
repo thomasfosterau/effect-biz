@@ -11,8 +11,6 @@
  * @module
  */
 
-import * as HashSet from "effect/HashSet";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 /** The shape of an ISO 4217 alphabetic code: three upper-case letters. */
@@ -30,31 +28,40 @@ export type CurrencyCode = typeof CurrencyCode.Type;
  */
 export const make = (text: string): CurrencyCode => Schema.decodeSync(CurrencyCode)(text);
 
-/** Currencies with no minor unit. */
-const ZERO = HashSet.make(
-  "JPY",
-  "KRW",
-  "VND",
-  "CLP",
-  "ISK",
-  "UGX",
-  "XAF",
-  "XOF",
-  "XPF",
-  "KMF",
-  "GNF",
-  "PYG",
-  "RWF",
-  "VUV",
-  "BIF",
-  "DJF",
-);
+/** Minor-unit digits by currency code. */
+interface Exponents {
+  readonly [code: string]: 0 | 3 | 4;
+}
 
-/** Currencies whose minor unit is a thousandth. */
-const THREE = HashSet.make("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND");
-
-/** Currencies whose minor unit is a ten-thousandth. */
-const FOUR = HashSet.make("CLF", "UYW");
+/** The currencies whose ISO 4217 exponent is not 2. */
+const EXPONENTS: Exponents = {
+  BIF: 0,
+  CLP: 0,
+  DJF: 0,
+  GNF: 0,
+  ISK: 0,
+  JPY: 0,
+  KMF: 0,
+  KRW: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  UYI: 0,
+  VND: 0,
+  VUV: 0,
+  XAF: 0,
+  XOF: 0,
+  XPF: 0,
+  BHD: 3,
+  IQD: 3,
+  JOD: 3,
+  KWD: 3,
+  LYD: 3,
+  OMR: 3,
+  TND: 3,
+  CLF: 4,
+  UYW: 4,
+};
 
 /**
  * The number of minor-unit digits of a currency (its ISO 4217 exponent): 0 for
@@ -69,12 +76,4 @@ const FOUR = HashSet.make("CLF", "UYW");
  * console.log(Currency.minorUnits(Currency.make("KWD"))); // 3
  * ```
  */
-export const minorUnits = (code: CurrencyCode): 0 | 2 | 3 | 4 =>
-  Option.match(
-    Option.firstSomeOf([
-      Option.liftPredicate(0 as const, () => HashSet.has(ZERO, code)),
-      Option.liftPredicate(3 as const, () => HashSet.has(THREE, code)),
-      Option.liftPredicate(4 as const, () => HashSet.has(FOUR, code)),
-    ]),
-    { onNone: () => 2 as const, onSome: (digits) => digits },
-  );
+export const minorUnits = (code: CurrencyCode): 0 | 2 | 3 | 4 => EXPONENTS[code] ?? 2;

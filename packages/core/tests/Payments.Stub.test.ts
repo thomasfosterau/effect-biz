@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer";
 import * as BillingPortal from "../src/Payments.BillingPortal.ts";
 import * as CheckoutSession from "../src/Payments.CheckoutSession.ts";
 import * as Customer from "../src/Payments.Customer.ts";
+import { Currency } from "../src/Payments.Money.ts";
 import * as PaymentIntent from "../src/Payments.PaymentIntent.ts";
 import {
   PaymentInvalidRequestError,
@@ -35,11 +36,14 @@ const everyCall: ReadonlyArray<
   ["Product.update", Product.update("prod_1", { name: "Q" })],
   ["Product.del", Product.del("prod_1")],
   ["Product.list", Product.list()],
-  ["Price.create", Price.create({ product: "prod_1", currency: "usd", unitAmount: 100 })],
+  [
+    "Price.create",
+    Price.create({ product: "prod_1", currency: Currency.make("usd"), unitAmount: 100 }),
+  ],
   ["Price.retrieve", Price.retrieve("price_1")],
   ["Price.update", Price.update("price_1", { active: false })],
   ["Price.list", Price.list()],
-  ["PaymentIntent.create", PaymentIntent.create({ amount: 100, currency: "usd" })],
+  ["PaymentIntent.create", PaymentIntent.create({ amount: 100, currency: Currency.make("usd") })],
   ["PaymentIntent.retrieve", PaymentIntent.retrieve("pi_1")],
   ["PaymentIntent.update", PaymentIntent.update("pi_1", { amount: 200 })],
   ["PaymentIntent.confirm", PaymentIntent.confirm("pi_1")],

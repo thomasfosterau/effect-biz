@@ -8,7 +8,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Enumeration from "./Payments.Enumeration.js";
-import { Metadata } from "./Payments.Money.js";
+import { type Currency, Metadata } from "./Payments.Money.js";
 import type { Page } from "./Payments.Page.js";
 import type { IdempotencyKey } from "./Payments.IdempotencyKey.js";
 import type { PaymentsError } from "./Payments.PaymentsError.js";
@@ -67,8 +67,8 @@ export class Price extends Schema.Class<Price, { readonly brand: unique symbol }
 /** Parameters for creating a price. */
 export interface CreateParams {
   readonly product: string;
-  /** Lower-cased ISO 4217 currency code, e.g. `"usd"`. */
-  readonly currency: string;
+  /** Lower-case ISO 4217 currency code: `Currency.make("usd")`. */
+  readonly currency: Currency;
   /** Unit amount in the smallest currency unit (e.g. `2000` = $20.00). */
   readonly unitAmount: number;
   /**

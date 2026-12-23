@@ -24,7 +24,7 @@ Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domai
 
 ### Payments
 
-- **Amounts are integer minor units** in the core; providers convert.
+- **Amounts are integer minor units** in the core; providers convert. `Payments.Money.fromMoney` / `toMoney` are the only path to and from the exact `Money`; they never round and always take the provider's minor-unit digits. A currency a caller passes is the branded `Currency`; one a provider returns is a string.
 - **Enumerations are lenient** (`Known | Other`): a provider decoder never fails on an unknown value.
 - **Hosted sessions never take an amount**, and return a required `url`.
 - **`idempotencyKey` only where every provider can honour it**; a provider validates it first and never silently drops it.

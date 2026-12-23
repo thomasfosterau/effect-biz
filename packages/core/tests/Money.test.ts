@@ -84,29 +84,34 @@ describe("Money arithmetic", () => {
     expect(Money.isNegative(money("0"))).toBe(false);
   });
 
-  it("orders within a currency and compares value and currency for equivalence", () => {
+  it("orders by currency then value, and compares value and currency for equivalence", () => {
     expect(Order.isLessThan(Money.Order)(money("1.5"), money("1.51"))).toBe(true);
     expect(Arr.sort([money("3"), money("-1"), money("2")], Money.Order).map(text)).toEqual([
       "-1",
       "2",
       "3",
     ]);
+    expect(
+      Arr.sort([money("1", usd), money("3"), money("0.5", usd), money("2")], Money.Order).map(
+        (value) => `${value.currency} ${text(value)}`,
+      ),
+    ).toEqual(["AUD 2", "AUD 3", "USD 0.5", "USD 1"]);
     expect(Money.Equivalence(money("1.5"), money("1.50"))).toBe(true);
     expect(Money.Equivalence(money("1.5"), money("1.5", usd))).toBe(false);
   });
 });
 
 describe("Money.round", () => {
-  it("defaults to the currency's minor units, half-even", () => {
-    expect(text(Money.round(money("2.345")))).toBe("2.34");
-    expect(text(Money.round(money("2.355")))).toBe("2.36");
-    expect(text(Money.round(money("2.5", jpy)))).toBe("2");
-    expect(text(Money.round(money("3.5", jpy)))).toBe("4");
-    expect(text(Money.round(money("0.0005", kwd)))).toBe("0");
-    expect(text(Money.round(money("0.0015", kwd)))).toBe("0.002");
+  it("rounds ties to even at the currency's minor units with halfEven", () => {
+    expect(text(Money.round(money("2.345"), Money.halfEven(aud)))).toBe("2.34");
+    expect(text(Money.round(money("2.355"), Money.halfEven(aud)))).toBe("2.36");
+    expect(text(Money.round(money("2.5", jpy), Money.halfEven(jpy)))).toBe("2");
+    expect(text(Money.round(money("3.5", jpy), Money.halfEven(jpy)))).toBe("4");
+    expect(text(Money.round(money("0.0005", kwd), Money.halfEven(kwd)))).toBe("0");
+    expect(text(Money.round(money("0.0015", kwd), Money.halfEven(kwd)))).toBe("0.002");
   });
 
-  it("takes an explicit policy", () => {
+  it("takes any policy", () => {
     const up = new Rounding.RoundingPolicy({ mode: "half-from-zero", scale: 2 });
     expect(text(Money.round(money("2.345"), up))).toBe("2.35");
     const four = new Rounding.RoundingPolicy({ mode: "to-zero", scale: 4 });
@@ -148,7 +153,11 @@ describe("minor units", () => {
 
 describe("Money.allocate", () => {
   const split = (amount: string, ratios: Arr.NonEmptyReadonlyArray<string>, currency = aud) =>
-    Money.allocate(money(amount, currency), Arr.map(ratios, Decimal.make));
+    Money.allocate(
+      money(amount, currency),
+      Arr.map(ratios, Decimal.make),
+      Money.halfEven(currency),
+    );
   const parts = (...args: Parameters<typeof split>) => succeeded(split(...args)).map(text);
 
   it("splits by largest remainder and the parts sum to the total", () => {
@@ -170,6 +179,15 @@ describe("Money.allocate", () => {
     expect(parts("-100", ["1", "1", "1"])).toEqual(["-33.34", "-33.33", "-33.33"]);
   });
 
+  it("rounds the total with the policy given, which must reach whole minor units", () => {
+    const half = (scale: number) => new Rounding.RoundingPolicy({ mode: "half-from-zero", scale });
+    const ratios = Arr.make(Decimal.make("1"), Decimal.make("0"));
+    const allocate = (scale: number) => Money.allocate(money("10.005"), ratios, half(scale));
+    expect(succeeded(allocate(2)).map(text)).toEqual(["10.01", "0"]);
+    expect(succeeded(allocate(0)).map(text)).toEqual(["10", "0"]);
+    expect(failed(allocate(3)).code).toBe("core.money-scale");
+  });
+
   it.each([
     ["a negative ratio", ["1", "-1"]],
     ["ratios summing to zero", ["0", "0"]],
@@ -184,7 +202,7 @@ describe("Money.allocate", () => {
           const code = Currency.make(currency);
           const total = Money.fromMinorUnits(BigInt(minor), code);
           const ratios = Arr.map(Arr.make(first, ...rest), (n) => BigDecimal.fromBigInt(BigInt(n)));
-          const allocated = Money.allocate(total, ratios);
+          const allocated = Money.allocate(total, ratios, Money.halfEven(code));
           const summed = Result.flatMap(allocated, (all) => Money.sum(code, all));
           return (
             Result.getOrUndefined(Result.map(allocated, (all) => all.length)) === ratios.length &&

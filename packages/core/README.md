@@ -23,7 +23,11 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 const total = Money.make(Decimal.make("100"), Currency.make("AUD"));
 
 // Split exactly: the parts sum to the total.
-const parts = Money.allocate(total, [Decimal.make("1"), Decimal.make("1"), Decimal.make("1")]);
+const parts = Money.allocate(
+  total,
+  [Decimal.make("1"), Decimal.make("1"), Decimal.make("1")],
+  Money.halfEven(total.currency),
+);
 console.log(Result.isSuccess(parts) && parts.success.map((part) => BigDecimal.format(part.amount))); // ["33.34", "33.33", "33.33"]
 ```
 

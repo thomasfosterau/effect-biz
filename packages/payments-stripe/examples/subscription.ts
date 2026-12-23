@@ -4,6 +4,7 @@ import * as Layer from "effect/Layer";
 import { FetchHttpClient } from "effect/http";
 import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
 import * as Enumeration from "@thomasfosterau/effect-biz/Payments.Enumeration";
+import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
 import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
 import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
 import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
@@ -41,7 +42,7 @@ const createSubscription = Effect.fn("createSubscription")(function* () {
   const price = yield* Price.create({
     product: product.id,
     unitAmount: 1999, // $19.99 in minor units
-    currency: "usd",
+    currency: Currency.make("usd"),
     recurring: { interval: "month" },
   });
   yield* Console.log(`Price created: ${price.id}`);

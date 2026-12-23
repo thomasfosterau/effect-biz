@@ -112,6 +112,7 @@ import {
  * version. The resource modules and `StripeHttp` pin the same one.
  */
 export { DISTILLED_API_VERSION } from "./internal/apiVersion.js";
+export { minorUnits } from "./internal/currency.js";
 
 /**
  * The requirements of a capability layer: Distilled's `Credentials` (the key

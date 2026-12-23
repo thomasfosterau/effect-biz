@@ -29,7 +29,15 @@
 // A named export first: docgen also reads the module doc above as the first
 // statement's doc, and an `export * from` there yields an unusable example
 // file name (see AGENTS.md, `vp run docgen`).
-export { Money, Metadata, make as money } from "./Payments.Money.js";
+export {
+  Currency,
+  Money,
+  Metadata,
+  type MinorUnits,
+  make as money,
+  fromMoney,
+  toMoney,
+} from "./Payments.Money.js";
 export * from "./Payments.PaymentsError.js";
 export * from "./Payments.Page.js";
 

@@ -11,6 +11,7 @@ import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSe
 import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
 import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
 import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
+import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
 import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
 import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
 import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
@@ -58,11 +59,15 @@ const everyCall = {
   "Product.update": Product.update("prod_1", { active: false }),
   "Product.del": Product.del("prod_1"),
   "Product.list": Product.list({ limit: 1 }),
-  "Price.create": Price.create({ product: "prod_1", currency: "aud", unitAmount: 500 }),
+  "Price.create": Price.create({
+    product: "prod_1",
+    currency: Currency.make("aud"),
+    unitAmount: 500,
+  }),
   "Price.retrieve": Price.retrieve("price_1"),
   "Price.update": Price.update("price_1", { metadata: {} }),
   "Price.list": Price.list({ limit: 1 }),
-  "PaymentIntent.create": PaymentIntent.create({ amount: 500, currency: "aud" }),
+  "PaymentIntent.create": PaymentIntent.create({ amount: 500, currency: Currency.make("aud") }),
   "PaymentIntent.retrieve": PaymentIntent.retrieve("pi_1"),
   "PaymentIntent.update": PaymentIntent.update("pi_1", { description: "d" }),
   "PaymentIntent.confirm": PaymentIntent.confirm("pi_1", { paymentMethod: "pm_1" }),
