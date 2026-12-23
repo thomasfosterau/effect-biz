@@ -106,6 +106,7 @@ const currentTenant = Effect.flatMap(Effect.serviceOption(Tenancy.TenantContext)
  *       accounts: [{ type: "User", id: "u1" }],
  *       tags: [],
  *       extensions: {},
+ *       mergedInto: Option.none(),
  *       audit: yield* Audit.created,
  *     }),
  *   );

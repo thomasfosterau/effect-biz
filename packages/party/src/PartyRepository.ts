@@ -20,6 +20,7 @@ import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Eq from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -47,7 +48,22 @@ export interface PartyQuery extends Query.Query<Party.Party> {
   readonly relatedTo?: Party.PartyId;
   /** The party this account is linked to. */
   readonly account?: Party.Account;
+  /** Parties with this phone number, compared by {@link phoneKey}. */
+  readonly phone?: string;
+  /** The parties merged into this one, which no other query returns. */
+  readonly mergedInto?: Party.PartyId;
 }
+
+/**
+ * What two phone numbers are compared by: the last eight digits before any
+ * extension, so that a number written with its country code and one without
+ * meet. Two different numbers can share it.
+ */
+export const phoneKey = (phone: string): string =>
+  phone
+    .replace(/\s*(x|ext\.?)\s*\d+$/i, "")
+    .replaceAll(/\D/g, "")
+    .slice(-8);
 
 /** Every name a party goes by. */
 const namesOf = ({ displayName, details }: Party.Party): ReadonlyArray<string> => [
@@ -89,6 +105,7 @@ const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boo
  *   accounts: [],
  *   tags: [],
  *   extensions: {},
+ *   mergedInto: Option.none(),
  *   audit: new Audit.AuditFields({
  *     createdAt: DateTime.makeUnsafe(0),
  *     createdBy: "importer",
@@ -103,6 +120,7 @@ const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boo
  * ```
  */
 export const matches = (party: Party.Party, query: PartyQuery): boolean =>
+  Eq.equals(party.mergedInto, Option.fromUndefinedOr(query.mergedInto)) &&
   holds(Option.fromUndefinedOr(query.kind), (kind) => party.details._tag === kind) &&
   holds(Option.fromUndefinedOr(query.role), (role) => party.roles.includes(role)) &&
   holds(Option.fromUndefinedOr(query.tag), (tag) => party.tags.includes(tag)) &&
@@ -113,6 +131,12 @@ export const matches = (party: Party.Party, query: PartyQuery): boolean =>
     Arr.some(
       party.contactMechanisms,
       ({ kind, value }) => kind === "email" && value.toLowerCase() === email,
+    ),
+  ) &&
+  holds(Option.fromUndefinedOr(query.phone), (phone) =>
+    Arr.some(
+      party.contactMechanisms,
+      ({ kind, value }) => kind === "phone" && phoneKey(value) === phoneKey(phone),
     ),
   ) &&
   holds(Option.fromUndefinedOr(query.relatedTo), (id) =>

@@ -37,6 +37,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./Duplicate": {
+      "types": "./dist/Duplicate.d.ts",
+      "default": "./dist/Duplicate.js"
+    },
     "./Parties": {
       "types": "./dist/Parties.d.ts",
       "default": "./dist/Parties.js"
@@ -56,6 +60,26 @@
     "./PartyRepository": {
       "types": "./dist/PartyRepository.d.ts",
       "default": "./dist/PartyRepository.js"
+    },
+    "./PartySnapshot": {
+      "types": "./dist/PartySnapshot.d.ts",
+      "default": "./dist/PartySnapshot.js"
+    },
+    "./Profile": {
+      "types": "./dist/Profile.d.ts",
+      "default": "./dist/Profile.js"
+    },
+    "./ProfileEvent": {
+      "types": "./dist/ProfileEvent.d.ts",
+      "default": "./dist/ProfileEvent.js"
+    },
+    "./ProfileRepository": {
+      "types": "./dist/ProfileRepository.d.ts",
+      "default": "./dist/ProfileRepository.js"
+    },
+    "./Profiles": {
+      "types": "./dist/Profiles.d.ts",
+      "default": "./dist/Profiles.js"
     }
   },
   "publishConfig": {

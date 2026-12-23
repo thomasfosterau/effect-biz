@@ -30,6 +30,7 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
 
 const program = Effect.gen(function* () {
   const parties = yield* Parties.Parties;
@@ -52,6 +53,7 @@ const program = Effect.gen(function* () {
 const layer = Parties.layer.pipe(
   Layer.provide([
     PartyRepository.layerMemory,
+    ProfileRepository.layerMemory,
     UnitOfWork.layerMemory,
     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
     Localisation.layerDefault,
@@ -77,11 +79,15 @@ The guide is [`docs/party/parties.md`](https://github.com/thomasfosterau/effect-
 
 | Subpath | Purpose |
 | --- | --- |
-| `./Parties` | The `Parties` service: `create`, `get`, `find`, `update`, `addRole`, `addAddress`, `addContactMechanism`, `relate`, `linkAccount`, `archive`, `restore` and the rest, each authorised, validated and recorded; its `actions` catalogue; `layer`. |
+| `./Parties` | The `Parties` service: `create`, `get`, `find`, `update`, `addRole`, `addAddress`, `addContactMechanism`, `relate`, `linkAccount`, `archive`, `restore`, `findDuplicates`, `merge`, `snapshot` and the rest, each authorised, validated and recorded; its `actions` catalogue; `layer`. |
 | `./Party` | The `Party` entity, what it holds, and the commands' inputs. |
 | `./PartyAccess` | The effect-auth resolver that tells a policy which person an account is linked to, and the organisations they are a contact or a manager of. |
 | `./PartyEvent` | The domain events the commands record. |
 | `./PartyRepository` | The persistence port, its `PartyQuery`, and `layerMemory`. The SQL layer is to come. |
+| `./PartySnapshot` | Who a document was for, as they were when it was raised. |
+| `./Duplicate` | How likely two parties are to be one: the scoring behind `findDuplicates`. |
+| `./Profiles` | The `Profiles` service: the terms each company sells to or buys from a party on, and its credit hold. |
+| `./Profile`, `./ProfileEvent`, `./ProfileRepository` | The `CustomerProfile` and `SupplierProfile` entities, their events, and their persistence port with its `layerMemory`. |
 
 ## Links
 

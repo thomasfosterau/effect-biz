@@ -31,6 +31,7 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
 
 // The sales team may do anything with a party but archive it.
 const policies = [
@@ -49,6 +50,7 @@ const model = Authorization.model({ principals: ["User"], catalogues: [Parties.a
 const layer = Parties.layer.pipe(
   Layer.provide([
     PartyRepository.layerMemory,
+    ProfileRepository.layerMemory,
     UnitOfWork.layerMemory,
     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
     Localisation.layerDefault,
@@ -83,11 +85,12 @@ Effect.runPromise(
 | Action | Resource | Asked by |
 | --- | --- | --- |
 | `party:create` | `Party::"<new id>"` | `create` |
-| `party:read` | `Party::"<id>"` | `get` |
-| `party:list` | `Party::"*"` | `find` |
+| `party:read` | `Party::"<id>"` | `get`, `snapshot` |
+| `party:list` | `Party::"*"` | `find`, `findDuplicates` |
 | `party:update` | `Party::"<id>"` | `update`, and every command on roles, addresses, contact mechanisms and relationships |
-| `party:link-account` | `Party::"<id>"` | `linkAccount`, `unlinkAccount` |
+| `party:link-account` | `Party::"<id>"` | `linkAccount`, `unlinkAccount`, and `merge`, of the survivor, when a merged party has an account |
 | `party:archive`, `party:restore` | `Party::"<id>"` | `archive`, `restore` |
+| `party:merge` | `Party::"<id>"` | `merge`, of each party in it |
 
 `party:list` grants every party of the tenant: `find` does not filter its results by `party:read`. Give it only to principals who may see them all.
 
@@ -101,8 +104,40 @@ Effect.runPromise(
 
 ## Finding parties
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` matches any of a party's names, plus `kind`, `role`, `tag`, `identifier`, `email` (in any case), `account` and `relatedTo`. All must hold, and results come a page at a time.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` matches any of a party's names, plus `kind`, `role`, `tag`, `identifier`, `email` (in any case), `phone` (by its last eight digits) `account` and `relatedTo`. All must hold, and results come a page at a time.
 
-## Events (`./PartyEvent`)
+## Duplicates and merging
 
-`party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.account-linked`, `party.account-unlinked`, `party.archived` and `party.restored`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.
+`findDuplicates` takes a party about to be created, or a stored one, and returns the parties that may be the same, each with a score from 0 to 1 and its reasons. An identifier in common settles it, at 1. A like name, an email address, a phone number and an email domain each add to the score, and a candidate needs 0.5 (`./Duplicate` has the weights). It compares only parties that share an identifier, an email address, a phone number or one of the name's three longest words, and at most 500 for each.
+
+`merge(survivor, others, choices)` moves everything the others hold to the survivor, in one unit of work:
+
+- **Joined**: roles, tags, identifiers, addresses, contact mechanisms, relationships and accounts, each once. The survivor's defaults stay the defaults.
+- **Chosen**: the details, the display name and, where two share a namespace, the extension. They are the survivor's unless `choices` names another party.
+- **Moved**: other parties' relationships to a merged party, and its profiles. Where the survivor has a profile with the same company, its own terms stay, and it is on credit hold if either was. An archived party's relationships are left as they are.
+
+A merge can't be undone: to separate the two again, create a new party. A merged party keeps its names but refuses every command. `find` returns it only for `mergedInto`, and `get` returns the survivor, whose id then differs from the one asked for. A module that holds party ids subscribes to `party.merged` and replaces each of `mergedIds` with `partyId`.
+
+## Trading terms (`./Profiles`)
+
+A `CustomerProfile` holds the terms one of your companies sells to a party on: currency, credit limit, billing and shipping addresses, sales rep and group. A `SupplierProfile` holds those it buys on: currency, lead time, minimum order, remittance address and category. A party has at most one of each with each company, whatever its roles.
+
+`setCustomerProfile` and `setSupplierProfile` create a profile or replace all of its terms: a term left out is unset. `placeOnCreditHold` and `releaseCreditHold` change only the hold, so a policy can give them to other people (`customer-profile:place-hold`, `customer-profile:release-hold`). The service doesn't know what a customer owes; the module that sells on credit compares that with the limit.
+
+`Profiles.layer` takes the same repositories, unit of work and recorder as `Parties.layer`, and core's `CompanyRepository`.
+
+## Snapshots for documents (`./PartySnapshot`)
+
+`snapshot(id, { purpose, companyId })` returns who a document is for, as they are now: names, identifiers, an address (also as printed lines), an email address and a phone number. The document stores it, so a later change to the party doesn't redirect a shipment.
+
+| Purpose | Address, first that the party has |
+| --- | --- |
+| `billing` | the customer profile's billing address, then the default `billing`, `postal` or `registered` one |
+| `shipping` | the customer profile's shipping address, then the default `shipping` one; otherwise none |
+| `remittance` | the supplier profile's remittance address, then as for `billing` |
+
+A contact mechanism whose own `purpose` is the document's (`"billing"`) is used before the preferred one.
+
+## Events (`./PartyEvent`, `./ProfileEvent`)
+
+`party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.account-linked`, `party.account-unlinked`, `party.archived`, `party.restored` and `party.merged`; and, of a profile, `party.customer-profile-set`, `party.supplier-profile-set`, `party.credit-hold-placed` and `party.credit-hold-released`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.

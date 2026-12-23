@@ -18,6 +18,7 @@ import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz-party/PartyAccess";
 import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -99,13 +100,16 @@ export const layerServices = Layer.mergeAll(
     Layer.mergeAll(
       TicketRepository.layerMemory,
       PartyRepository.layerMemory,
+      ProfileRepository.layerMemory,
       NumberSequence.layerMemory,
       EventRecorder.layer,
     ),
   ),
   Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
-  Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layerSequential)),
-  Layer.provide([Localisation.layerDefault, Extension.layer([Plan])]),
+  Layer.provideMerge(
+    Layer.mergeAll(Outbox.layerMemory, Id.layerSequential, Localisation.layerDefault),
+  ),
+  Layer.provide(Extension.layer([Plan])),
 );
 
 /** Runs an effect as a principal of a tenant. */

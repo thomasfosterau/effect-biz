@@ -3,14 +3,18 @@ import * as Address from "@thomasfosterau/effect-biz/Address";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Country from "@thomasfosterau/effect-biz/Country";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
@@ -22,7 +26,10 @@ import * as Schema from "effect/Schema";
 import * as Parties from "../src/Parties.ts";
 import * as Party from "../src/Party.ts";
 import * as PartyEvent from "../src/PartyEvent.ts";
+import * as ProfileEvent from "../src/ProfileEvent.ts";
+import * as Profiles from "../src/Profiles.ts";
 import * as PartyRepository from "../src/PartyRepository.ts";
+import * as ProfileRepository from "../src/ProfileRepository.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -60,11 +67,16 @@ export const Birthday = Extension.make({
 
 /** The party service in memory over the authoriser given, with the outbox and repository exposed. */
 export const layerWith = (authorizer: Layer.Layer<Auth.Authorizer.Authorizer>) =>
-  Parties.layer.pipe(
+  Layer.merge(Parties.layer, Profiles.layer).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(PartyRepository.layerMemory, UnitOfWork.layerMemory, EventRecorder.layer),
+      Layer.mergeAll(
+        PartyRepository.layerMemory,
+        ProfileRepository.layerMemory,
+        UnitOfWork.layerMemory,
+        EventRecorder.layer,
+      ),
     ),
-    Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layerSequential)),
+    Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layerSequential, Company.layerMemory)),
     Layer.provide([Localisation.layer([locale]), Extension.layer([Loyalty, Birthday]), authorizer]),
   );
 
@@ -93,7 +105,12 @@ export const takeEvents = Effect.fn("takeEvents")(function* (): Effect.fn.Return
   const outbox = yield* Outbox.Outbox;
   const claims = yield* outbox.claimBatch({
     owner: "test",
-    subscriptions: [{ name: "test", types: R.values(PartyEvent).map(({ type }) => type) }],
+    subscriptions: [
+      {
+        name: "test",
+        types: [...R.values(PartyEvent), ...R.values(ProfileEvent)].map(({ type }) => type),
+      },
+    ],
     limit: 500,
     leaseFor: "1 minute",
   });
@@ -141,6 +158,21 @@ export const makeParty = Effect.fn("makeParty")(function* () {
     accounts: [],
     tags: [],
     extensions: {},
+    mergedInto: Option.none(),
     audit: yield* Audit.created,
   });
 });
+
+/** A company of the current tenant. */
+export const makeCompany = (legalName: string) =>
+  Company.create({
+    legalName,
+    tradingName: Option.none(),
+    registrations: [],
+    baseCurrency: Currency.make("AUD"),
+    country: AU,
+    locale: "en-AU",
+    timeZone: "Australia/Sydney",
+    fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
+    rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 2 }),
+  }).pipe(Effect.provideService(Identifier.IdentifierSchemes, Identifier.makeSchemes([])));
