@@ -57,6 +57,7 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -95,7 +96,12 @@ const program = Effect.gen(function* () {
 
 const layer = NumberSequence.layerMemory.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory, Id.layerSequential),
+    Layer.mergeAll(
+      Company.layerMemory,
+      UnitOfWork.layerMemory,
+      Id.layerSequential,
+      Localisation.layerDefault,
+    ),
   ),
 );
 const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab");
@@ -118,6 +124,7 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -158,6 +165,7 @@ const layer = NumberSequence.layerMemory.pipe(
       Company.layerMemory,
       UnitOfWork.layerMemory,
       Id.layerSequential,
+      Localisation.layerDefault,
       TestClock.layer(),
     ),
   ),

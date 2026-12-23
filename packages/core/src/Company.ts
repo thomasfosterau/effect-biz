@@ -8,7 +8,9 @@
  * a `Repository.Port` (the conventions of `./Repository`), and every method
  * requires the {@link Tenancy.TenantContext}: a repository only ever sees
  * the current tenant's companies. {@link layerMemory} is the in-memory
- * implementation for tests, built on `./Memory`.
+ * implementation for tests, built on `./Memory`. {@link create} and
+ * {@link update} check a company's registrations through the
+ * `Identifier.IdentifierSchemes` port; the repository's own writes do not.
  *
  * See {@link create} for an example.
  *
@@ -20,6 +22,7 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import type * as Actor from "./Actor.js";
 import * as Audit from "./Audit.js";
 import type * as BizError from "./BizError.js";
@@ -27,6 +30,7 @@ import * as Country from "./Country.js";
 import * as Currency from "./Currency.js";
 import * as Entity from "./Entity.js";
 import * as Id from "./Id.js";
+import * as Identifier from "./Identifier.js";
 import * as Memory from "./Memory.js";
 import type * as Page from "./Page.js";
 import * as Query from "./Query.js";
@@ -36,20 +40,6 @@ import * as Tenancy from "./Tenancy.js";
 
 /** An ISO 3166-1 alpha-2 country code, from `./Country`. */
 export { CountryCode } from "./Country.js";
-
-/**
- * A registration identifier of a company under a named scheme (`"AU.ABN"`,
- * `"AU.ACN"`, `"GB.CRN"`). A locale package validates the value for the
- * schemes it knows; the core only requires both to be non-empty.
- */
-export class Registration extends Schema.Class<Registration, { readonly brand: unique symbol }>(
-  "@effect-biz/Company/Registration",
-)({
-  /** The scheme, namespaced by country: `"AU.ABN"`. */
-  scheme: Schema.NonEmptyString,
-  /** The identifier under that scheme. */
-  value: Schema.NonEmptyString,
-}) {}
 
 /** The last day of each month in a non-leap year, so a fiscal year starts on the same day every year. */
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
@@ -92,8 +82,8 @@ export class Company extends Schema.Class<Company, { readonly brand: unique symb
   legalName: Schema.NonEmptyString,
   /** The name it trades under, when that differs from the legal name. */
   tradingName: Schema.OptionFromNullOr(Schema.NonEmptyString),
-  /** Its registration identifiers (business number, company number, …). */
-  registrations: Schema.Array(Registration),
+  /** Its registrations (business number, company number, …), in the form its host's locale packages store. */
+  registrations: Schema.Array(Identifier.Identifier),
   /** The currency its books are kept in. */
   baseCurrency: Currency.CurrencyCode,
   /** The country it is registered in. */
@@ -148,15 +138,25 @@ export const list: Effect.Effect<
 
 /**
  * Replaces an active stored company, guarded by its version; returns it at
- * the next version. An archived one is `InvalidTransition`: restore it first.
+ * the next version, its registrations normalised. An archived one is
+ * `InvalidTransition`: restore it first. A registration its scheme refuses
+ * is a `ValidationError` at `registrations.<index>.value`.
  */
-export const update = (
+export const update: (
   company: Company,
-): Effect.Effect<
+) => Effect.Effect<
   Company,
-  BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
-  CompanyRepository | Repository.WriteContext
-> => CompanyRepository.use((repository) => repository.update(company));
+  | BizError.ValidationError
+  | BizError.NotFound
+  | BizError.ConcurrencyConflict
+  | BizError.InvalidTransition,
+  CompanyRepository | Identifier.IdentifierSchemes | Repository.WriteContext
+> = Effect.fn("Company.update")(function* (company: Company) {
+  const registrations = yield* Identifier.parseAll(company.registrations, ["registrations"]);
+  return yield* CompanyRepository.use((repository) =>
+    repository.update(new Company({ ...Struct.omit(company, ["registrations"]), registrations })),
+  );
+});
 
 /** One page of the tenant's companies that match the query. */
 export const find = (
@@ -190,7 +190,10 @@ export const restore = (
 
 /**
  * Creates a company for the current tenant: a fresh id, and audit fields
- * stamped with the current actor and time, at version 1.
+ * stamped with the current actor and time, at version 1. Its registrations
+ * are normalised by the host's locale packages (`Localisation.layerDefault`
+ * for none), and one its scheme refuses is a `ValidationError` at
+ * `registrations.<index>.value`.
  *
  * @example
  * ```ts
@@ -199,13 +202,15 @@ export const restore = (
  * import * as Company from "@thomasfosterau/effect-biz/Company";
  * import * as Currency from "@thomasfosterau/effect-biz/Currency";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
+ * import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+ * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
  * import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  *
  * const program = Company.create({
  *   legalName: "Example Pty Ltd",
  *   tradingName: Option.some("Example"),
- *   registrations: [new Company.Registration({ scheme: "AU.ABN", value: "51824753556" })],
+ *   registrations: [new Identifier.Identifier({ scheme: "AU.ABN", value: "51824753556" })],
  *   baseCurrency: Currency.make("AUD"),
  *   country: Company.CountryCode.make("AU"),
  *   locale: "en-AU",
@@ -219,7 +224,9 @@ export const restore = (
  *   program.pipe(
  *     Tenancy.withTenant(tenant),
  *     Actor.withActor(Actor.system("onboarding")),
- *     Effect.provide(Layer.merge(Company.layerMemory, Id.layerSequential)),
+ *     Effect.provide(
+ *       Layer.mergeAll(Company.layerMemory, Id.layerSequential, Localisation.layerDefault),
+ *     ),
  *   ),
  * );
  * console.log(company.audit.version, company.audit.createdBy); // 1 "onboarding"
@@ -229,12 +236,17 @@ export const create: (
   input: CreateInput,
 ) => Effect.Effect<
   Company,
-  BizError.AlreadyExists | BizError.ConcurrencyConflict,
-  Id.IdGenerator | CompanyRepository | Tenancy.TenantContext | Actor.CurrentActor
+  BizError.ValidationError | BizError.AlreadyExists | BizError.ConcurrencyConflict,
+  | Id.IdGenerator
+  | CompanyRepository
+  | Identifier.IdentifierSchemes
+  | Tenancy.TenantContext
+  | Actor.CurrentActor
 > = Effect.fn("Company.create")(function* (input: CreateInput) {
+  const registrations = yield* Identifier.parseAll(input.registrations, ["registrations"]);
   const id = yield* Id.generate(Tenancy.CompanyId);
   const audit = yield* Audit.created;
-  const company = new Company({ ...input, id, audit });
+  const company = new Company({ ...input, registrations, id, audit });
   yield* CompanyRepository.use((repository) => repository.insert(company));
   return company;
 });

@@ -15,6 +15,7 @@ import * as BizError from "../src/BizError.ts";
 import * as Company from "../src/Company.ts";
 import * as Currency from "../src/Currency.ts";
 import * as Id from "../src/Id.ts";
+import * as Localisation from "../src/Localisation.ts";
 import * as Memory from "../src/Memory.ts";
 import * as Rounding from "../src/Rounding.ts";
 import * as Tenancy from "../src/Tenancy.ts";
@@ -125,9 +126,18 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, actorLayer), { buildPerTest: tru
   },
 );
 
-layer(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory, Id.layerSequential, actorLayer), {
-  buildPerTest: true,
-})("UnitOfWork.transaction over Company.layerMemory", (it) => {
+layer(
+  Layer.mergeAll(
+    Company.layerMemory,
+    UnitOfWork.layerMemory,
+    Id.layerSequential,
+    Localisation.layerDefault,
+    actorLayer,
+  ),
+  {
+    buildPerTest: true,
+  },
+)("UnitOfWork.transaction over Company.layerMemory", (it) => {
   it.effect("stages a command's writes and commits them only when it succeeds", () =>
     Effect.gen(function* () {
       const input: Company.CreateInput = {

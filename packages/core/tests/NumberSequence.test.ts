@@ -14,6 +14,7 @@ import * as BizError from "../src/BizError.ts";
 import * as Company from "../src/Company.ts";
 import * as Currency from "../src/Currency.ts";
 import * as Id from "../src/Id.ts";
+import * as Localisation from "../src/Localisation.ts";
 import * as NumberSequence from "../src/NumberSequence.ts";
 import * as Rounding from "../src/Rounding.ts";
 import * as Tenancy from "../src/Tenancy.ts";
@@ -22,7 +23,12 @@ import * as UnitOfWork from "../src/UnitOfWork.ts";
 
 const memory = NumberSequence.layerMemory.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory, Id.layerSequential),
+    Layer.mergeAll(
+      Company.layerMemory,
+      UnitOfWork.layerMemory,
+      Id.layerSequential,
+      Localisation.layerDefault,
+    ),
   ),
 );
 

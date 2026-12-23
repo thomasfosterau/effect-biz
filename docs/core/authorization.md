@@ -64,6 +64,7 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 
@@ -91,6 +92,7 @@ const resolvers = Authorization.layerResolvers({
 
 const layer = Layer.mergeAll(
   Company.layerMemory,
+  Localisation.layerDefault,
   Id.layerSequential,
   Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies }).pipe(Layer.provide(resolvers))),
 );

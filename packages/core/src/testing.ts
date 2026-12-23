@@ -43,6 +43,7 @@ import * as Dispatcher from "./Dispatcher.js";
 import * as DomainEvent from "./DomainEvent.js";
 import * as EventRecorder from "./EventRecorder.js";
 import type * as Id from "./Id.js";
+import * as Identifier from "./Identifier.js";
 import * as NumberSequence from "./NumberSequence.js";
 import * as Outbox from "./Outbox.js";
 import * as Page from "./Page.js";
@@ -1113,7 +1114,7 @@ const companyIn = (timeZone: string) =>
     timeZone,
     fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
     rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 2 }),
-  });
+  }).pipe(Effect.provideService(Identifier.IdentifierSchemes, Identifier.makeSchemes([])));
 
 /** Defines `documentType` for `company`, its pattern from `pattern`. */
 const defineFor = (

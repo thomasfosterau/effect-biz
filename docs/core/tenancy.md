@@ -22,7 +22,7 @@ Tenancy is independent of effect-auth's Organizations. Whether all tenants share
 
 ## Companies (`./Company`)
 
-A `Company` holds what the operational and finance modules share: its legal and trading names, registration identifiers (`AU.ABN`, …, validated by a locale package), base currency, country, locale, time zone, fiscal-year start and rounding policy. `CompanyRepository` is its persistence port, a conventional repository port ([repositories](repositories.md)); every method requires the `TenantContext`, so another tenant's company is simply `NotFound`. A company carries its audit fields (`company.audit`: created and updated by whom and when, its `version` and archive state), so `Company.create` also requires the `CurrentActor`. Writes are guarded by `audit.version`: of two updates from the same version, exactly one succeeds and the other fails with `ConcurrencyConflict`. `Company.archive` / `restore` take a company out of `list` and `find` and back.
+A `Company` holds what the operational and finance modules share: its legal and trading names, registrations (`AU.ABN`, …), base currency, country, locale, time zone, fiscal-year start and rounding policy. `CompanyRepository` is its persistence port, a conventional repository port ([repositories](repositories.md)); every method requires the `TenantContext`, so another tenant's company is simply `NotFound`. A company carries its audit fields (`company.audit`: created and updated by whom and when, its `version` and archive state), so `Company.create` also requires the `CurrentActor`. `Company.create` and `update` check and normalise its registrations through the `IdentifierSchemes` port ([localisation](localisation.md)): give them the host's locale packages, or `Localisation.layerDefault`. Writes are guarded by `audit.version`: of two updates from the same version, exactly one succeeds and the other fails with `ConcurrencyConflict`. `Company.archive` / `restore` take a company out of `list` and `find` and back.
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -30,6 +30,7 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 
@@ -53,7 +54,9 @@ const company = Effect.runSync(
   program.pipe(
     Tenancy.withTenant(tenant),
     Actor.withActor(Actor.system("onboarding")),
-    Effect.provide(Layer.merge(Company.layerMemory, Id.layerSequential)),
+    Effect.provide(
+      Layer.mergeAll(Company.layerMemory, Id.layerSequential, Localisation.layerDefault),
+    ),
   ),
 );
 console.log(company.legalName, company.audit.version); // "Example Pty Ltd" 1

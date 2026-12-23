@@ -15,6 +15,7 @@
 
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -105,3 +106,23 @@ export const makeSchemes = (schemes: ReadonlyArray<Scheme>): IdentifierSchemes["
     },
   });
 };
+
+/**
+ * Every identifier normalised by its scheme. The first its scheme refuses is
+ * a `ValidationError` at `path`, its index and `value`.
+ */
+export const parseAll: (
+  identifiers: ReadonlyArray<Identifier>,
+  path: ReadonlyArray<string | number>,
+) => Effect.Effect<ReadonlyArray<Identifier>, BizError.ValidationError, IdentifierSchemes> =
+  Effect.fnUntraced(function* (identifiers, path) {
+    const { parse } = yield* IdentifierSchemes;
+    return yield* Effect.forEach(
+      identifiers,
+      (identifier, index) =>
+        Effect.mapError(Effect.fromResult(parse(identifier)), (error) =>
+          BizError.at(error, [...path, index]),
+        ),
+      { concurrency: 1 },
+    );
+  });

@@ -289,10 +289,10 @@ const serviceOf = ({
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
 
   const checkIdentifiers = (identifiers: ReadonlyArray<Identifier.Identifier>) =>
-    Effect.forEach(
-      identifiers,
-      (identifier, index) => checked(schemes.parse(identifier), ["identifiers", index]),
-      { concurrency: 1 },
+    Effect.provideService(
+      Identifier.parseAll(identifiers, ["identifiers"]),
+      Identifier.IdentifierSchemes,
+      schemes,
     );
   const checkAddress = (address: Address.Address, path: ReadonlyArray<string | number>) =>
     checked(formats.validate(address), [...path, "address"]);

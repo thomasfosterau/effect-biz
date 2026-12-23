@@ -10,6 +10,8 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -36,7 +38,7 @@ const companiesLayer = Layer.effect(
       fields: (columns) => ({
         legalName: Schema.NonEmptyString,
         tradingName: columns.nullable(Schema.NonEmptyString),
-        registrations: columns.json(Schema.Array(Company.Registration)),
+        registrations: columns.json(Schema.Array(Identifier.Identifier)),
         baseCurrency: Currency.CurrencyCode,
         country: Company.CountryCode,
         locale: Schema.NonEmptyString,
@@ -86,12 +88,13 @@ const services = Layer.mergeAll(
   companiesLayer,
   Layer.effectDiscard(createTable),
   Id.layerSequential,
+  Localisation.layerDefault,
 ).pipe(Layer.provideMerge(SqlUnitOfWork.layer()), Layer.provideMerge(TestingSql.layerSqlite));
 
 const input: Company.CreateInput = {
   legalName: "Example Pty Ltd",
   tradingName: Option.some("Example"),
-  registrations: [new Company.Registration({ scheme: "AU.ABN", value: "51824753556" })],
+  registrations: [new Identifier.Identifier({ scheme: "AU.ABN", value: "51824753556" })],
   baseCurrency: Currency.make("AUD"),
   country: Company.CountryCode.make("AU"),
   locale: "en-AU",
