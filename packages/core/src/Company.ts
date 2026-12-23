@@ -119,20 +119,27 @@ export class CompanyRepository extends Context.Service<
   CompanyRepository,
   Repository.Port<Company, Tenancy.CompanyId> & {
     /** Every active (not archived) company of the tenant, by id. */
-    readonly list: Effect.Effect<ReadonlyArray<Company>, never, Tenancy.TenantContext>;
+    readonly list: Effect.Effect<
+      ReadonlyArray<Company>,
+      BizError.Unavailable,
+      Tenancy.TenantContext
+    >;
   }
 >()("@effect-biz/Company/CompanyRepository") {}
 
 /** The tenant's company with this id. */
 export const get = (
   id: Tenancy.CompanyId,
-): Effect.Effect<Company, BizError.NotFound, CompanyRepository | Tenancy.TenantContext> =>
-  CompanyRepository.use((repository) => repository.get(id));
+): Effect.Effect<
+  Company,
+  BizError.NotFound | BizError.Unavailable,
+  CompanyRepository | Tenancy.TenantContext
+> => CompanyRepository.use((repository) => repository.get(id));
 
 /** Every active (not archived) company of the tenant, by id. */
 export const list: Effect.Effect<
   ReadonlyArray<Company>,
-  never,
+  BizError.Unavailable,
   CompanyRepository | Tenancy.TenantContext
 > = CompanyRepository.use((repository) => repository.list);
 
@@ -149,7 +156,8 @@ export const update: (
   | BizError.ValidationError
   | BizError.NotFound
   | BizError.ConcurrencyConflict
-  | BizError.InvalidTransition,
+  | BizError.InvalidTransition
+  | BizError.Unavailable,
   CompanyRepository | Identifier.IdentifierSchemes | Repository.WriteContext
 > = Effect.fn("Company.update")(function* (company: Company) {
   const registrations = yield* Identifier.parseAll(company.registrations, ["registrations"]);
@@ -164,7 +172,7 @@ export const find = (
   request?: Page.Request,
 ): Effect.Effect<
   Page.Page<Company>,
-  BizError.ValidationError,
+  BizError.ValidationError | BizError.Unavailable,
   CompanyRepository | Tenancy.TenantContext
 > => CompanyRepository.use((repository) => repository.find(query, request));
 
@@ -174,7 +182,10 @@ export const archive = (
   version: number,
 ): Effect.Effect<
   Company,
-  BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
+  | BizError.NotFound
+  | BizError.ConcurrencyConflict
+  | BizError.InvalidTransition
+  | BizError.Unavailable,
   CompanyRepository | Repository.WriteContext
 > => CompanyRepository.use((repository) => repository.archive(id, version));
 
@@ -184,7 +195,10 @@ export const restore = (
   version: number,
 ): Effect.Effect<
   Company,
-  BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
+  | BizError.NotFound
+  | BizError.ConcurrencyConflict
+  | BizError.InvalidTransition
+  | BizError.Unavailable,
   CompanyRepository | Repository.WriteContext
 > => CompanyRepository.use((repository) => repository.restore(id, version));
 
@@ -236,7 +250,10 @@ export const create: (
   input: CreateInput,
 ) => Effect.Effect<
   Company,
-  BizError.ValidationError | BizError.AlreadyExists | BizError.ConcurrencyConflict,
+  | BizError.ValidationError
+  | BizError.AlreadyExists
+  | BizError.ConcurrencyConflict
+  | BizError.Unavailable,
   | Id.IdGenerator
   | CompanyRepository
   | Identifier.IdentifierSchemes

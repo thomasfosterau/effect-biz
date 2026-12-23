@@ -68,6 +68,29 @@ describe("Memory.put", () => {
   );
 });
 
+describe("Memory.put across tenants", () => {
+  it.effect("refuses an id another tenant's row has, not a natural key it uses", () =>
+    Effect.gen(function* () {
+      const store = yield* Memory.makeStore<string, Widget>();
+      const put = (key: string, row: Widget) =>
+        Memory.put(store, { entity: "Widget", id: key, expected: 0, row });
+      yield* put("W-1", widget(1));
+      yield* put("W-1", widget(2)).pipe(Tenancy.withTenant(other));
+      const byId = yield* Memory.makeStore<string, Widget>();
+      const insert = Memory.put(byId, {
+        entity: "Widget",
+        id: widget(1).id,
+        expected: 0,
+        row: widget(1),
+      });
+      yield* insert;
+      expect((yield* Effect.flip(Tenancy.withTenant(insert, other)))._tag).toBe(
+        "ConcurrencyConflict",
+      );
+    }).pipe(Tenancy.withTenant(tenant)),
+  );
+});
+
 describe("Memory.append", () => {
   it.effect("appends to the current tenant's log, in order", () =>
     Effect.gen(function* () {

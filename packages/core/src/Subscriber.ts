@@ -62,7 +62,7 @@ export class Inbox extends Context.Service<
     readonly has: (
       subscriber: string,
       eventId: DomainEvent.EventId,
-    ) => Effect.Effect<boolean, never, Tenancy.TenantContext>;
+    ) => Effect.Effect<boolean, BizError.Unavailable, Tenancy.TenantContext>;
     /**
      * Stages the record that the subscriber has handled the event; at commit
      * it fails the batch with `ConcurrencyConflict` when the record exists.
@@ -70,7 +70,7 @@ export class Inbox extends Context.Service<
     readonly mark: (
       subscriber: string,
       eventId: DomainEvent.EventId,
-    ) => Effect.Effect<void, BizError.ConcurrencyConflict, Tenancy.TenantContext>;
+    ) => Effect.Effect<void, UnitOfWork.CommitFailure, Tenancy.TenantContext>;
   }
 >()("@effect-biz/Subscriber/Inbox") {}
 

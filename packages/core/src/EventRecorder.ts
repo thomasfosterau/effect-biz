@@ -47,7 +47,7 @@ export class EventRecorder extends Context.Service<
       event: DomainEvent.Pending,
     ) => Effect.Effect<
       DomainEvent.Envelope,
-      BizError.ValidationError | BizError.ConcurrencyConflict,
+      BizError.ValidationError | BizError.ConcurrencyConflict | BizError.Unavailable,
       Tenancy.TenantContext | Actor.CurrentActor
     >;
   }
@@ -155,7 +155,7 @@ export const record = (
   event: DomainEvent.Pending,
 ): Effect.Effect<
   DomainEvent.Envelope,
-  BizError.ValidationError | BizError.ConcurrencyConflict,
+  BizError.ValidationError | BizError.ConcurrencyConflict | BizError.Unavailable,
   EventRecorder | Tenancy.TenantContext | Actor.CurrentActor
 > => Effect.flatMap(Effect.service(EventRecorder), (service) => service.record(event));
 

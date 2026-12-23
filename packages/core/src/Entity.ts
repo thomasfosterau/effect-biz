@@ -329,7 +329,10 @@ export interface Write<A, K extends string> {
 /** What a store provides for {@link repository} to be built on it. */
 export interface Storage<A, K extends string> {
   /** The tenant's committed row under this key. */
-  readonly load: (tenantId: Tenancy.TenantId, key: K) => Effect.Effect<Option.Option<A>>;
+  readonly load: (
+    tenantId: Tenancy.TenantId,
+    key: K,
+  ) => Effect.Effect<Option.Option<A>, BizError.Unavailable>;
   /** Stages a version-guarded write into the open transaction. */
   readonly stage: (
     tenantId: Tenancy.TenantId,
@@ -344,7 +347,8 @@ export type Failure =
   | BizError.NotFound
   | BizError.AlreadyExists
   | BizError.ConcurrencyConflict
-  | BizError.InvalidTransition;
+  | BizError.InvalidTransition
+  | BizError.Unavailable;
 
 /** The writes of a repository port over an entity, and the entity's own commands. */
 export interface Repository<
@@ -387,7 +391,8 @@ const isKernelFailure = Schema.is(KernelFailure);
 
 /**
  * A kernel failure as this family's error. Another tenant's entity is
- * `NotFound`, never named as such; the storage failures are defects.
+ * `NotFound`, never named as such; a store that cannot be reached is `Unavailable`, and
+ * any other storage failure a defect.
  */
 const translate = (failure: KernelFailure): Effect.Effect<never, Failure> =>
   Match.valueTags(failure, {
@@ -418,7 +423,7 @@ const translate = (failure: KernelFailure): Effect.Effect<never, Failure> =>
     ConstraintViolated: Effect.die,
     VersionConflict: Effect.die,
     StoredStateInvalid: Effect.die,
-    TransientFailure: Effect.die,
+    TransientFailure: (transient) => Effect.fail(UnitOfWork.failureOf(transient)),
   });
 
 /** effect-domain's outbox for the entity's own four commands, which record nothing. */
@@ -445,13 +450,13 @@ export const repository = <
     tenantId: Tenancy.TenantId,
   ): DomainRepository.Repository<K, Type.Instance<T>> => ({
     load: (key) =>
-      Effect.map(
-        storage.load(tenantId, key),
-        Option.map((row) => ({
+      Effect.mapBoth(storage.load(tenantId, key), {
+        onFailure: UnitOfWork.toTransient,
+        onSuccess: Option.map((row) => ({
           state: entity.toInstance(row, tenantId),
           version: toKernelVersion(row.audit.version),
         })),
-      ),
+      }),
     save: ({ id, expected, state }) => {
       const replaced = Option.match(expected, { onNone: () => 0, onSome: fromKernelVersion });
       const version = toKernelVersion(replaced + 1);

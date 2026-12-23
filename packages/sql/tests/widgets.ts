@@ -5,7 +5,6 @@
  */
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Id from "@thomasfosterau/effect-biz/Id";
@@ -13,6 +12,7 @@ import type * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Testing from "@thomasfosterau/effect-biz/Testing";
+import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -21,6 +21,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Struct from "effect/Struct";
+import type * as Column from "../src/Column.ts";
 import * as Dialect from "../src/Dialect.ts";
 import * as SqlRepository from "../src/SqlRepository.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
@@ -50,38 +51,37 @@ export class Widgets extends Context.Service<Widgets, Repository.Port<Widget, Wi
 /** The widget as an effect-domain aggregate. */
 const WidgetEntity = Entity.make("Widget", Widget);
 
-/** A repository over the widgets' table, with these allow-lists. */
-const widgetRepository = (
+/** How the widgets are stored, with these allow-lists. */
+const widgetOptions = (
   filterable: { readonly [K in Query.FieldsOf<Widget, Query.Value>]?: SqlRepository.Kind },
   searchable: ReadonlyArray<Query.FieldsOf<Widget, string>>,
-) =>
-  SqlRepository.make({
-    table: "widgets",
-    entity: WidgetEntity,
-    fields: (columns) => ({
-      name: Schema.String,
-      code: Schema.String,
-      price: columns.decimal,
-      madeAt: columns.timestamp,
-      weight: Schema.Finite,
-    }),
-    columns: { code: "widget_code" },
-    filterable,
-    searchable,
-  });
+) => ({
+  table: "widgets",
+  entity: WidgetEntity,
+  fields: (columns: Column.Columns) => ({
+    name: Schema.String,
+    code: Schema.String,
+    price: columns.decimal,
+    madeAt: columns.timestamp,
+    weight: Schema.Finite,
+  }),
+  columns: { code: "widget_code" },
+  filterable,
+  searchable,
+});
+
+/** The widgets' options, every comparable field allow-listed. */
+export const allWidgets = widgetOptions(
+  { name: "text", code: "text", price: "decimal", madeAt: "timestamp", weight: "number" },
+  ["name", "code"],
+);
 
 /** The widgets' SQL repository. */
 export const widgetsLayer: Layer.Layer<
   Widgets,
   never,
   SqlClient.SqlClient | Dialect.Dialect | SqlUnitOfWork.Committer
-> = Layer.effect(
-  Widgets,
-  widgetRepository(
-    { name: "text", code: "text", price: "decimal", madeAt: "timestamp", weight: "number" },
-    ["name", "code"],
-  ),
-);
+> = Layer.effect(Widgets, SqlRepository.make(allWidgets));
 
 /** The same table with only `name` allow-listed, and no search. */
 export class NarrowWidgets extends Context.Service<
@@ -94,7 +94,7 @@ export const narrowWidgetsLayer: Layer.Layer<
   NarrowWidgets,
   never,
   SqlClient.SqlClient | Dialect.Dialect | SqlUnitOfWork.Committer
-> = Layer.effect(NarrowWidgets, widgetRepository({ name: "text" }, []));
+> = Layer.effect(NarrowWidgets, SqlRepository.make(widgetOptions({ name: "text" }, [])));
 
 /** The widgets' and the events' DDL, from the dialect's column types. */
 const ddl = (dialect: Dialect.Info): ReadonlyArray<string> => [
@@ -170,7 +170,7 @@ export const subject: Testing.Subject<
 /** Records one event for the current tenant, staged into the open transaction's batch. */
 export const record: Effect.Effect<
   void,
-  BizError.ConcurrencyConflict,
+  UnitOfWork.CommitFailure,
   SqlClient.SqlClient | SqlUnitOfWork.Committer | Tenancy.TenantContext
 > = Effect.flatMap(
   Effect.all([SqlClient.SqlClient, SqlUnitOfWork.Committer, Tenancy.currentTenant], {

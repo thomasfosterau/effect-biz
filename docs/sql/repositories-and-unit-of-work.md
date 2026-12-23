@@ -34,7 +34,7 @@ SELECT CASE WHEN changes() = 1 THEN 1 ELSE json_extract('{}', '$effect-biz-guard
 
 - `changes()` is the number of rows the most recent `INSERT`, `UPDATE` or `DELETE` on the connection wrote: the guarded write just before it (a `SELECT` does not reset it). `1` is the guard's `rows`, and `3` the write's index in the batch.
 - `json_extract` with a path that does not start `$.` raises (`bad JSON path: '$effect-biz-guard:3'`). `CASE` evaluates the branch only when the guard is unmet, so a met guard raises nothing.
-- The raise aborts and rolls back the batch, and its message names the write: the commit reads the index back from the `SqlError` (its message, or its cause's) and fails with that write's conflict. A batch error without the marker is a defect, like every other database failure.
+- The raise aborts and rolls back the batch, and its message names the write: the commit reads the index back from the `SqlError` (its message, or its cause's) and fails with that write's conflict. A batch error without the marker is handled like any other [database failure](#database-failures).
 
 This package imports no D1 client. A D1 host provides `SqlUnitOfWork.Batch` from `@effect/sql-d1`'s client, whose `batch` has the shape `Batch.run` takes:
 
@@ -111,7 +111,7 @@ Effect.runPromise(program.pipe(Effect.provide(layer))).then(console.log); // ["C
 - **The table**: `id` (the primary key), `tenant_id`, one column per field (the field in snake_case, or `columns`' name for it), `version` and the audit columns. Until a migrator exists, a suite creates its tables itself.
 - **Reads** (`get`, `getMany`, `find`) read committed rows, always filtered by the `TenantContext`'s `tenant_id`, each decoded through `Schema`: the fields' codecs, the id's codec and the audit columns' (`Column.timestamp`, `nullable`). An id that is not one (`Schema.is(id)` fails) is `NotFound` without a query.
 - **Writes** are core's `Entity.repository`: effect-domain decides each against a fresh read and stamps the audit fields (`update` keeps the stored creation fields, and refuses an archived entity), then its guarded statement is staged. `execute` runs the entity's own commands the same way.
-- **Failures.** A `SqlError`, or a stored row that does not decode, is a defect: the port has no error channel for either.
+- **Failures.** A database that cannot be reached is `Unavailable`; see [database failures](#database-failures). A stored row that does not decode is a defect.
 
 ```ts
 import { Effect, Layer, Schema, Struct } from "effect";
@@ -206,8 +206,8 @@ Effect.runPromise(
   A SQLite decimal is text, so a range or a sort on one compares it as `REAL`, exact to 15 significant digits; Postgres's `numeric` is exact.
 
 - **Values** are bound through the field's own codec (`Column.decimal` writes canonical text, `Column.timestamp` a `Date` or ISO text), so a filter compares what the column stores.
-- **`in`** with no values matches nothing (`1 = 0`), as in `Query.run`.
-- **`search`** is a case-insensitive substring of any `searchable` column: `col ILIKE ? ESCAPE '\'` on Postgres, `lower(col) LIKE ? ESCAPE '\'` on SQLite and D1, with `%`, `_` and `\` in the needle escaped. A blank search matches everything; a non-blank one over no searchable column matches nothing. SQLite's `lower` folds ASCII only, so a non-ASCII search there is case-sensitive.
+- **`in`** with no values matches nothing (`1 = 0`), as in `Query.run`. On SQLite and D1 its values, like `getMany`'s ids, are bound as one JSON array (`IN (SELECT value FROM json_each(?))`), because D1 allows a statement [100 parameters](https://developers.cloudflare.com/d1/platform/limits/).
+- **`search`** is a case-insensitive substring of any `searchable` column: `col ILIKE ? ESCAPE '\'` on Postgres, with `%`, `_` and `\` in the needle escaped, and `instr(lower(col), ?) > 0` on SQLite and D1 (D1 limits a `LIKE` pattern to 50 bytes). A blank search matches everything; a non-blank one over no searchable column matches nothing. SQLite's `lower` folds ASCII only, so a non-ASCII search there is case-sensitive.
 - **`archived`**: `archived_at IS NULL` (the default), `IS NOT NULL` (`"only"`) or nothing (`"include"`).
 - **The order** is the sort keys, each `ASC` / `DESC`, then `id ASC`: total and stable, as in memory.
 
@@ -231,6 +231,33 @@ The equalities are compiled as `>= AND <=`, so rows the column orders as equal t
 A cursor's key that is `None` (a field the item lacked, which sorts first) is before every value: every row is after it ascending, none descending, and none equals it.
 
 **Cursors are core's.** A position is decoded with `Page.decodeCursor` against `Query.sortKey(query)`, and the next cursor encoded with `Page.encodeCursor` from the last item's sort-key values and id, exactly as `Query.run` does. So a cursor from the in-memory store continues a SQL `find` and the reverse (the suites check both), a cursor for another sort is a `ValidationError` on `["cursor"]`, and so is one whose keys the sort's codecs cannot encode.
+
+## Indexes
+
+`find` filters by `tenant_id` and orders by an expression of the column (the table under [Queries in SQL](#queries-in-sql)). A database uses an index only for the expression it was built on: with no index, or one on the plain `unit_price` of a SQLite decimal, `find` reads and sorts every row the tenant has to return one page.
+
+`SqlRepository.indexes(options, fields?)` takes the options `make` does and returns the `CREATE INDEX IF NOT EXISTS` statements to run in a migration, built from the expressions `find` orders by: `(tenant_id, id)` for the default order, and one index for each `filterable` field, or only for `fields`. Each index slows every write a little, so name the fields a list is really sorted or ranged by.
+
+| Field | Postgres | SQLite, D1 |
+| --- | --- | --- |
+| none (the default order) | `(tenant_id, id)` | `(tenant_id, id)` |
+| `text` | `(tenant_id, col COLLATE "C", id)` | `(tenant_id, col, id)` |
+| `decimal` | `(tenant_id, col, id)` | `(tenant_id, CAST(col AS REAL), id)` |
+| any other | `(tenant_id, col, id)` | `(tenant_id, col, id)` |
+
+- `eq` and `in` compare the plain column, so for a Postgres `text` or a SQLite `decimal` field filtered that way and rarely sorted, write a plain `(tenant_id, col)` index yourself.
+- A descending or multi-field sort may still sort the rows that tie on its first field, by the later fields and the id.
+- A later page still skips the index entries before its cursor: the keyset's `OR` form is not a seek.
+- `get`, `getMany` and the guarded `UPDATE` use the primary key.
+
+## Database failures
+
+A caller can act on an outage but not on a bug, so a `SqlError` is one of two things:
+
+- **`BizError.Unavailable`** (`service: "Database"`, HTTP 503): the database cannot be reached or cannot do the work for now. That is a connection, authentication, lock, timeout, deadlock or serialisation failure; on Postgres also too many connections, a shutdown or a system error (SQLSTATE `53`, `57P`, `58`); and on D1 the [transient errors Cloudflare documents](https://developers.cloudflare.com/d1/observability/debug-d1/), known by their message only. A warning is logged with the kind of failure, never the driver's message.
+- **A defect**: anything else, such as bad SQL, a missing table or a broken constraint.
+
+The unit of work does not retry `Unavailable`. A connection can drop after the commit was sent, so a write that failed with it **may have applied**: read again before you repeat it.
 
 ## Row-level security
 

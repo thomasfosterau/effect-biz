@@ -83,7 +83,7 @@ describe("Company schema", () => {
     expectTypeOf(Company.get).returns.toExtend<
       Effect.Effect<
         Company.Company,
-        BizError.NotFound,
+        BizError.NotFound | BizError.Unavailable,
         Company.CompanyRepository | Tenancy.TenantContext
       >
     >();

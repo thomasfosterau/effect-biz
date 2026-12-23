@@ -13,7 +13,9 @@
  * nothing applied, and the command is retried from its load step with
  * bounded exponential backoff, ending in `ConcurrencyConflict` after the
  * last attempt. A command that fails, or is interrupted, before its commit
- * leaves every store untouched: its staged writes are dropped.
+ * leaves every store untouched: its staged writes are dropped. A store that
+ * cannot be reached at commit fails the command with `Unavailable`, which is
+ * not retried: whether that batch applied may be unknown.
  *
  * - **The service wraps its command**, never the caller; a repository never
  *   opens a transaction itself.
@@ -40,7 +42,6 @@ import { TransientFailure } from "@thomasfosterau/effect-domain/Errors";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as BizError from "./BizError.js";
@@ -71,32 +72,45 @@ const isCommandFailed = <E>(
   failure: CommandFailed<E> | TransientFailure,
 ): failure is CommandFailed<E> => failure instanceof CommandFailed;
 
+/**
+ * What a commit fails with: a guard that did not hold, or a store that cannot
+ * be reached.
+ */
+export type CommitFailure = BizError.ConcurrencyConflict | BizError.Unavailable;
+
 const isConflict = Schema.is(BizError.ConcurrencyConflict);
 
-/** The conflict a failed commit carries as its cause. */
-const conflictOf = (failure: TransientFailure): Option.Option<BizError.ConcurrencyConflict> =>
-  Option.liftPredicate(failure.cause, isConflict);
+const isUnavailable = Schema.is(BizError.Unavailable);
+
+/**
+ * effect-domain's `TransientFailure` as this family's error: the
+ * {@link CommitFailure} it carries as its cause, or, for one another adapter
+ * raised, `Unavailable`.
+ */
+export const failureOf = ({ cause }: TransientFailure): CommitFailure =>
+  isConflict(cause) || isUnavailable(cause)
+    ? cause
+    : new BizError.Unavailable({ service: "Database" });
+
+/** A failure of this family as effect-domain's, carried as its cause: {@link failureOf} reads it back. */
+export const toTransient = (failure: CommitFailure): TransientFailure =>
+  new TransientFailure({ message: failure.message, cause: failure });
 
 /**
  * Runs a command as one transaction of the unit of work given. A commit that
- * kept conflicting fails with its `ConcurrencyConflict`; any other failure of
- * the commit (the database is unreachable) is a defect. {@link transaction}
+ * kept conflicting fails with its `ConcurrencyConflict`, and one whose store
+ * cannot be reached with `Unavailable`. {@link transaction}
  * does the same with the current unit of work.
  */
 export const within = <A, E, R>(
   unitOfWork: UnitOfWork["Service"],
   effect: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ConcurrencyConflict, Exclude<R, InTransaction>> =>
-  unitOfWork.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))).pipe(
-    Effect.catch((failure): Effect.Effect<never, E | BizError.ConcurrencyConflict> =>
-      isCommandFailed(failure)
-        ? Effect.fail(failure.error)
-        : Option.match(conflictOf(failure), {
-            onNone: () => Effect.die(failure),
-            onSome: Effect.fail,
-          }),
-    ),
-  );
+): Effect.Effect<A, E | CommitFailure, Exclude<R, InTransaction>> =>
+  unitOfWork
+    .atomically(Effect.mapError(effect, (error) => new CommandFailed(error)))
+    .pipe(
+      Effect.mapError((failure) => (isCommandFailed(failure) ? failure.error : failureOf(failure))),
+    );
 
 /**
  * Runs a command as one transaction of the current {@link UnitOfWork}:
@@ -169,7 +183,7 @@ export const within = <A, E, R>(
  */
 export const transaction = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ConcurrencyConflict, Exclude<R, InTransaction> | UnitOfWork> =>
+): Effect.Effect<A, E | CommitFailure, Exclude<R, InTransaction> | UnitOfWork> =>
   UnitOfWork.use((unitOfWork) => within(unitOfWork, effect));
 
 /**
@@ -190,8 +204,8 @@ export const makeJournal: <W>(key: string) => Journal<W> = Transaction.makeJourn
 export const stage = <W>(
   journal: Journal<W>,
   write: W,
-  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, BizError.ConcurrencyConflict>,
-): Effect.Effect<void, BizError.ConcurrencyConflict> =>
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure>,
+): Effect.Effect<void, CommitFailure> =>
   within(once(journal, commit), Transaction.stage(journal, write));
 
 /**
@@ -200,16 +214,12 @@ export const stage = <W>(
  */
 export const once = <W>(
   journal: Journal<W>,
-  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, BizError.ConcurrencyConflict>,
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure>,
 ): UnitOfWork["Service"] =>
   Transaction.staged({
     backend: "effect-biz",
     journal,
-    commit: (writes) =>
-      Effect.mapError(
-        commit(writes),
-        (conflict) => new TransientFailure({ message: conflict.message, cause: conflict }),
-      ),
+    commit: (writes) => Effect.mapError(commit(writes), toTransient),
     attempts: 1,
   });
 
@@ -225,7 +235,8 @@ export interface Options {
  * A unit of work over `journal`: its `atomically` opens a fresh
  * buffer, runs the command with it, and hands the staged writes to `commit`,
  * which must apply all of them or none and fail with `ConcurrencyConflict`
- * when a guard does not hold. The commit is uninterruptible. Only a
+ * when a guard does not hold, or `Unavailable` when the store cannot be
+ * reached. The commit is uninterruptible. Only a
  * conflicting commit is retried, never a failure of the command itself (a
  * `ConcurrencyConflict` the command raises, such as a stale version it was
  * given, is returned as it is). After the last attempt it fails with
@@ -234,7 +245,7 @@ export interface Options {
  */
 export const make = <W>(
   journal: Journal<W>,
-  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, BizError.ConcurrencyConflict>,
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure>,
   options: Options = {},
 ): UnitOfWork["Service"] => {
   const schedule = Schedule.exponential(options.backoff ?? "10 millis").pipe(
@@ -247,7 +258,7 @@ export const make = <W>(
       single.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))).pipe(
         Effect.retry({
           schedule,
-          while: (failure) => !isCommandFailed(failure) && Option.isSome(conflictOf(failure)),
+          while: (failure) => !isCommandFailed(failure) && isConflict(failure.cause),
         }),
         Effect.mapError((failure) => (isCommandFailed(failure) ? failure.error : failure)),
       ),

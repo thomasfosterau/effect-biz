@@ -342,7 +342,11 @@ const profileAddress = (
   { customers, suppliers }: ProfileRepository.ProfileRepository["Service"],
   id: Profile.ProfileId,
   purpose: PartySnapshot.Purpose,
-): Effect.Effect<Option.Option<Party.PartyAddressId>, never, Tenancy.TenantContext> =>
+): Effect.Effect<
+  Option.Option<Party.PartyAddressId>,
+  BizError.Unavailable,
+  Tenancy.TenantContext
+> =>
   purpose === "remittance"
     ? Effect.map(suppliers.getMany([id]), (found) =>
         Option.flatMap(Arr.head(found), ({ remittanceAddressId }) => remittanceAddressId),
@@ -503,7 +507,11 @@ const serviceOf = ({
     const ofAll = <A>(
       find: (
         partyId: Party.PartyId,
-      ) => Effect.Effect<ReadonlyArray<A>, BizError.ValidationError, Tenancy.TenantContext>,
+      ) => Effect.Effect<
+        ReadonlyArray<A>,
+        BizError.ValidationError | BizError.Unavailable,
+        Tenancy.TenantContext
+      >,
     ) =>
       Effect.map(
         Effect.forEach(all, ({ id }) => find(id), { concurrency: 1 }),
