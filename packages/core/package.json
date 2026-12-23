@@ -38,6 +38,10 @@
       "types": "./dist/Actor.d.ts",
       "default": "./dist/Actor.js"
     },
+    "./Address": {
+      "types": "./dist/Address.d.ts",
+      "default": "./dist/Address.js"
+    },
     "./Audit": {
       "types": "./dist/Audit.d.ts",
       "default": "./dist/Audit.js"
@@ -50,9 +54,17 @@
       "types": "./dist/BizError.d.ts",
       "default": "./dist/BizError.js"
     },
+    "./CalendarDate": {
+      "types": "./dist/CalendarDate.d.ts",
+      "default": "./dist/CalendarDate.js"
+    },
     "./Company": {
       "types": "./dist/Company.d.ts",
       "default": "./dist/Company.js"
+    },
+    "./Country": {
+      "types": "./dist/Country.d.ts",
+      "default": "./dist/Country.js"
     },
     "./Currency": {
       "types": "./dist/Currency.d.ts",
@@ -78,9 +90,25 @@
       "types": "./dist/EventRecorder.d.ts",
       "default": "./dist/EventRecorder.js"
     },
+    "./Extension": {
+      "types": "./dist/Extension.d.ts",
+      "default": "./dist/Extension.js"
+    },
+    "./HolidayCalendar": {
+      "types": "./dist/HolidayCalendar.d.ts",
+      "default": "./dist/HolidayCalendar.js"
+    },
     "./Id": {
       "types": "./dist/Id.d.ts",
       "default": "./dist/Id.js"
+    },
+    "./Identifier": {
+      "types": "./dist/Identifier.d.ts",
+      "default": "./dist/Identifier.js"
+    },
+    "./Localisation": {
+      "types": "./dist/Localisation.d.ts",
+      "default": "./dist/Localisation.js"
     },
     "./Memory": {
       "types": "./dist/Memory.d.ts",
@@ -105,6 +133,10 @@
     "./Percentage": {
       "types": "./dist/Percentage.d.ts",
       "default": "./dist/Percentage.js"
+    },
+    "./PersonalData": {
+      "types": "./dist/PersonalData.d.ts",
+      "default": "./dist/PersonalData.js"
     },
     "./Quantity": {
       "types": "./dist/Quantity.d.ts",

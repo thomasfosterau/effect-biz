@@ -18,6 +18,9 @@ Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domai
 - **An entity is `Entity.make`**: its writes are commands of its effect-domain aggregate, run through `Entity.repository`, never a hand-written version check or audit stamp. Kernel failures become `BizError`s there. effect-domain versions start at 0, `audit.version` at 1.
 - **Repositories** follow `Repository.Port` and pass `./testing`'s contract suites. Audit fields live in one `audit` member; archive, never delete; an archived entity refuses every command but `restore`. Paging is keyset in a total order (sort keys, then id).
 - **No `number` for an amount, quantity, price or rate**: `effect/BigDecimal` through `./Decimal`, encoded as canonical decimal strings. Nothing rounds without a `RoundingPolicy`. Pure failures are a `Result`, never a throw.
+- **No jurisdiction in core or a domain package.** What a country decides is asked of the localisation ports (`./Identifier`, `./Address`, `./HolidayCalendar`); `Localisation.layerDefault` accepts whatever is well formed. A port's failure names a scheme or a part, never the value.
+- **Extensions** are stored encoded, checked by the service through `ExtensionRegistry.validate` on every write, and an unregistered namespace is refused.
+- **Personal data is annotated** (`PersonalData.annotate`), and never enters a domain event.
 
 ### Payments
 
