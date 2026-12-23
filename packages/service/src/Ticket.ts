@@ -307,6 +307,23 @@ export const CustomerInput = Schema.Struct({
 /** What a signed-in customer's form gives. */
 export type CustomerInput = typeof CustomerInput.Type;
 
+/** The fields to change on a ticket; one left out stays as it is. */
+export const UpdateInput = Schema.Struct({
+  /** What it is about. */
+  subject: Schema.optionalKey(Written),
+  /** The host's own grouping; `None` removes it. */
+  category: Schema.optionalKey(Schema.OptionFromNullOr(Text)),
+  /** How soon it needs an answer. */
+  priority: Schema.optionalKey(Priority),
+  /** The extensions to set; the other namespaces stay. */
+  extensions: Schema.optionalKey(Extension.Extensions),
+  /** The extension namespaces to remove. */
+  removeExtensions: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+
+/** The fields to change on a ticket. */
+export type UpdateInput = typeof UpdateInput.Type;
+
 /** What a staff reply takes. */
 export const ReplyInput = Schema.Struct({
   /** What it says. */

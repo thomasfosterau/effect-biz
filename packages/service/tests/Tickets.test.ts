@@ -14,18 +14,19 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as CustomerTickets from "../src/CustomerTickets.ts";
 import * as Ticket from "../src/Ticket.ts";
-import * as TicketEvent from "../src/TicketEvent.ts";
 import * as Tickets from "../src/Tickets.ts";
 import {
   as,
   asForm,
   asPrincipal,
+  handleMerges,
   layerServices,
   makeOrganisation,
   makePerson,
   otherTenant,
   request,
   takeEvents,
+  TICKET_EVENTS,
   withCompany,
 } from "./fixtures.ts";
 
@@ -81,9 +82,7 @@ layer(layerServices, { buildPerTest: true })("Tickets", (it) => {
           ["staff", "Fixed for everyone."],
           ["customer", "It is back."],
         ]);
-        expect(
-          (yield* takeEvents()).map(({ type }) => type.replace("service.ticket.", "")),
-        ).toEqual([
+        expect((yield* takeEvents).map(({ type }) => type.replace("service.ticket.", ""))).toEqual([
           "opened",
           "replied",
           "replied",
@@ -151,6 +150,43 @@ layer(layerServices, { buildPerTest: true })("Tickets", (it) => {
       }).pipe(withCompany, as("ana")),
   );
 
+  it.effect("updates its own fields, naming what changed and never what it says", () =>
+    Effect.gen(function* () {
+      const tickets = yield* Tickets.Tickets;
+      const requesterId = yield* makePerson("Sam");
+      const { id } = yield* tickets.open({
+        ...request,
+        requesterId,
+        channel: "web",
+        category: "login",
+        extensions: { "acme.plan": "gold" },
+      });
+      const updated = yield* tickets.update(id, {
+        subject: "Password reset fails",
+        priority: "urgent",
+        category: Option.none(),
+      });
+      expect([updated.subject, updated.priority, updated.category]).toEqual([
+        "Password reset fails",
+        "urgent",
+        Option.none(),
+      ]);
+      expect(updated.extensions).toEqual({ "acme.plan": "gold" });
+      expect((yield* tickets.update(id, { priority: "urgent" })).audit.version).toBe(2);
+      expect((yield* tickets.update(id, { removeExtensions: ["acme.plan"] })).extensions).toEqual(
+        {},
+      );
+      expect(
+        (yield* Effect.flip(tickets.update(id, { extensions: { "other.app": 1 } }))).message,
+      ).toMatch(/^extensions/);
+      const [, ...events] = yield* takeEvents;
+      expect(events.map(({ payload }) => payload)).toEqual([
+        { ticketId: id, changed: ["subject", "category", "priority"], extensions: {} },
+        { ticketId: id, changed: ["extensions"], extensions: {} },
+      ]);
+    }).pipe(withCompany, as("ana")),
+  );
+
   it.effect("finds tickets by number, status, requester, organisation and subject", () =>
     Effect.gen(function* () {
       const tickets = yield* Tickets.Tickets;
@@ -191,7 +227,7 @@ layer(layerServices, { buildPerTest: true })("Tickets", (it) => {
         // None of them took a number.
         const { number } = yield* tickets.open({ ...request, requesterId: sam, channel: "web" });
         expect(number).toBe("T-0001");
-        expect(yield* takeEvents()).toHaveLength(1);
+        expect(yield* takeEvents).toHaveLength(1);
       }).pipe(withCompany, as("ana")),
   );
 });
@@ -214,7 +250,7 @@ layer(layerServices, { buildPerTest: true })("a guest's request", (it) => {
         const stored = yield* tickets.get(known.ticketId);
         expect(stored.requester._tag).toBe("GuestRequester");
         expect(stored.audit.createdBy).toBe("contact-form");
-        const [first, second] = yield* takeEvents();
+        const [first, second] = yield* takeEvents;
         expect([first?.actor.kind, first?.actor.id]).toEqual(["system", "contact-form"]);
         // Nothing recorded tells them apart either.
         expect(R.keys({ ...Object(first?.payload) })).toEqual(
@@ -273,10 +309,73 @@ layer(layerServices, { buildPerTest: true })("a guest's request", (it) => {
   );
 });
 
+layer(layerServices, { buildPerTest: true })("a merged party's tickets", (it) => {
+  it.effect("move to the survivor, page after page, and are its customer's", () =>
+    Effect.gen(function* () {
+      const tickets = yield* Tickets.Tickets;
+      const customers = yield* CustomerTickets.CustomerTickets;
+      const parties = yield* Parties.Parties;
+      const sam = yield* makePerson("Sam", "sam");
+      const duplicate = yield* makePerson("Samuel", "samuel");
+      const acme = yield* makeOrganisation("Acme Pty Ltd");
+      const acmeAgain = yield* makeOrganisation("ACME");
+      const open = { ...request, channel: "web" };
+      yield* tickets.open({ ...open, requesterId: sam });
+      yield* Effect.forEach(
+        Arr.range(1, 51),
+        () => tickets.open({ ...open, requesterId: duplicate, organisationId: acmeAgain }),
+        { concurrency: 1, discard: true },
+      );
+      const { ticketId } = yield* tickets.openAsGuest(guest).pipe(asForm);
+      yield* tickets.linkRequester(ticketId, duplicate);
+
+      yield* parties.merge(sam, [duplicate]);
+      yield* parties.merge(acme, [acmeAgain]);
+      yield* handleMerges();
+      const total = (query: Parameters<typeof tickets.find>[0]) =>
+        Effect.map(tickets.find(query, { limit: 100 }), ({ items }) => items.length);
+      expect(yield* total({ requester: sam })).toBe(53);
+      expect(yield* total({ requester: duplicate })).toBe(0);
+      expect(yield* total({ organisation: acme })).toBe(51);
+      // Both of the person's accounts see them all.
+      const seen = yield* customers.find({}, { limit: 100 }).pipe(as("samuel"));
+      expect(seen.items).toHaveLength(53);
+      // The guest's address stays, so a wrong link can still be put right.
+      expect((yield* tickets.get(ticketId)).requester).toMatchObject({
+        guest: Option.some({ email: guest.email }),
+      });
+    }).pipe(withCompany, as("ana")),
+  );
+
+  it.effect("reach the last survivor when a later merge is handled first", () =>
+    Effect.gen(function* () {
+      const tickets = yield* Tickets.Tickets;
+      const parties = yield* Parties.Parties;
+      const first = yield* makePerson("Sam");
+      const second = yield* makePerson("Samuel");
+      const last = yield* makePerson("Samantha");
+      const open = (requesterId: typeof first) =>
+        tickets.open({ ...request, requesterId, channel: "web" });
+      const { id } = yield* open(first);
+      yield* parties.merge(second, [first]);
+      yield* parties.merge(last, [second]);
+      yield* handleMerges(Arr.reverse);
+      expect((yield* tickets.get(id)).requester).toMatchObject({ partyId: last });
+      // One opened for, or linked to, a merged party names the survivor from the start.
+      expect((yield* open(first)).requester).toMatchObject({ partyId: last });
+      const { ticketId } = yield* tickets.openAsGuest(guest).pipe(asForm);
+      expect((yield* tickets.linkRequester(ticketId, first)).requester).toMatchObject({
+        partyId: last,
+      });
+    }).pipe(withCompany, as("ana")),
+  );
+});
+
 layer(layerServices, { buildPerTest: true })("what leaves a ticket", (it) => {
   it.effect("records no text, name or address in an event", () =>
     Effect.gen(function* () {
       const tickets = yield* Tickets.Tickets;
+      const parties = yield* Parties.Parties;
       const sam = yield* makePerson("Sam");
       const { ticketId: id } = yield* tickets.openAsGuest(guest).pipe(asForm);
       yield* tickets.reply(id, { body: "Secret answer", articles: [article] });
@@ -285,15 +384,16 @@ layer(layerServices, { buildPerTest: true })("what leaves a ticket", (it) => {
       yield* tickets.setStatus(id, "open");
       yield* tickets.linkArticle(id, { article, relation: "viewed-before" });
       yield* tickets.linkRequester(id, sam);
+      yield* tickets.update(id, { subject: "Secret subject" });
+      yield* parties.merge(yield* makePerson("Samantha"), [sam]);
+      yield* handleMerges();
       yield* tickets.setStatus(id, "resolved");
       yield* tickets.setStatus(id, "closed");
       yield* tickets.setStatus(id, "open");
-      const events = yield* takeEvents();
+      const events = yield* takeEvents;
       // Every event the package has, so a new one cannot be missed.
       expect(Arr.dedupe(events.map(({ type }) => type)).toSorted()).toEqual(
-        R.values(TicketEvent)
-          .map(({ type }) => type)
-          .toSorted(),
+        TICKET_EVENTS.map(({ type }) => type).toSorted(),
       );
       const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(events);
       expect(text).toContain("reset-password");
@@ -312,6 +412,7 @@ layer(layerServices, { buildPerTest: true })("what leaves a ticket", (it) => {
         const denied = {
           open: Effect.asVoid(tickets.open({ ...request, requesterId: sam, channel: "web" })),
           openAsGuest: Effect.asVoid(tickets.openAsGuest(guest)),
+          update: Effect.asVoid(tickets.update(id, { priority: "high" })),
           get: Effect.asVoid(tickets.get(id)),
           find: Effect.asVoid(tickets.find({})),
           messages: Effect.asVoid(tickets.messages(id)),
@@ -337,7 +438,7 @@ layer(layerServices, { buildPerTest: true })("what leaves a ticket", (it) => {
         ).pipe(as("sam"));
         expect(errors).toEqual(R.keys(denied).map((name) => [name, "Forbidden"]));
         expect((yield* tickets.get(id)).audit.version).toBe(1);
-        expect(yield* takeEvents()).toHaveLength(1);
+        expect(yield* takeEvents).toHaveLength(1);
       }).pipe(withCompany, as("ana")),
   );
 });

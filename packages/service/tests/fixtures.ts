@@ -12,6 +12,7 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
@@ -21,6 +22,7 @@ import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyReposito
 import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
@@ -31,12 +33,16 @@ import * as TicketAccess from "../src/TicketAccess.ts";
 import * as TicketEvent from "../src/TicketEvent.ts";
 import * as TicketRepository from "../src/TicketRepository.ts";
 import * as Tickets from "../src/Tickets.ts";
+import * as TicketSubscriber from "../src/TicketSubscriber.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
 
 /** Another tenant. */
 export const otherTenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000b2");
+
+/** Every event the package records. */
+export const TICKET_EVENTS = R.values(TicketEvent);
 
 /** An extension of the host's. */
 export const Plan = Extension.make({
@@ -105,7 +111,9 @@ export const layerServices = Layer.mergeAll(
       EventRecorder.layer,
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
+  Layer.provideMerge(
+    Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory, Subscriber.layerInboxMemory),
+  ),
   Layer.provideMerge(
     Layer.mergeAll(Outbox.layerMemory, Id.layerSequential, Localisation.layerDefault),
   ),
@@ -176,18 +184,17 @@ export const makeOrganisation = Effect.fn("makeOrganisation")(function* (legalNa
 export const request = { subject: "Cannot sign in", message: "It says my password is wrong." };
 
 /**
- * Takes every ticket event recorded for the tenant, a round at a time: an
- * aggregate's next event is claimable only once the last is dispatched.
+ * Takes every event of these types recorded for the tenant, a round at a
+ * time: an aggregate's next event is claimable only once the last is dispatched.
  */
-export const takeEvents = Effect.fn("takeEvents")(function* (): Effect.fn.Return<
-  ReadonlyArray<DomainEvent.Envelope>,
-  BizError.Unavailable,
-  Outbox.Outbox
-> {
+const take = Effect.fn("take")(function* (
+  name: string,
+  types: ReadonlyArray<string>,
+): Effect.fn.Return<ReadonlyArray<DomainEvent.Envelope>, BizError.Unavailable, Outbox.Outbox> {
   const outbox = yield* Outbox.Outbox;
   const claims = yield* outbox.claimBatch({
     owner: "test",
-    subscriptions: [{ name: "test", types: R.values(TicketEvent).map(({ type }) => type) }],
+    subscriptions: [{ name, types }],
     limit: 500,
     leaseFor: "1 minute",
   });
@@ -195,8 +202,25 @@ export const takeEvents = Effect.fn("takeEvents")(function* (): Effect.fn.Return
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
   return Arr.appendAll(
     Arr.map(claims, ({ envelope }) => envelope),
-    yield* takeEvents(),
+    yield* take(name, types),
   );
+});
+
+/** Every ticket event recorded for the tenant since the last call. */
+export const takeEvents = take(
+  "test",
+  Arr.map(TICKET_EVENTS, ({ type }) => type),
+);
+
+/** Handles every merge of parties since the last call, in the order given. */
+export const handleMerges = Effect.fn("handleMerges")(function* (
+  order: (
+    events: ReadonlyArray<DomainEvent.Envelope>,
+  ) => ReadonlyArray<DomainEvent.Envelope> = identity,
+) {
+  const subscriber = yield* TicketSubscriber.repointMerged;
+  const events = yield* take(subscriber.name, subscriber.types);
+  yield* Effect.forEach(order(events), subscriber.handle, { concurrency: 1, discard: true });
 });
 
 /** A guest's ticket, at version 1. */

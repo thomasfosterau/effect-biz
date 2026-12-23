@@ -57,6 +57,10 @@
       "types": "./dist/TicketRepository.d.ts",
       "default": "./dist/TicketRepository.js"
     },
+    "./TicketSubscriber": {
+      "types": "./dist/TicketSubscriber.d.ts",
+      "default": "./dist/TicketSubscriber.js"
+    },
     "./Tickets": {
       "types": "./dist/Tickets.d.ts",
       "default": "./dist/Tickets.js"

@@ -278,6 +278,22 @@ const registryOf = (definitions: ReadonlyArray<Any>): ExtensionRegistry["Service
     );
   return ExtensionRegistry.of({
     validate: (entity, extensions) => {
+      // A struct of no fields takes any value whole, so it refuses no namespace itself.
+      const unknown = Arr.isReadonlyArrayNonEmpty(of(entity)) ? [] : R.keys(extensions);
+      if (Arr.isReadonlyArrayNonEmpty(unknown)) {
+        return Effect.fail(
+          new BizError.ValidationError({
+            issues: Arr.map(
+              unknown,
+              (namespace) =>
+                new BizError.Issue({
+                  path: ["extensions", namespace],
+                  message: "No extension is registered under this namespace",
+                }),
+            ),
+          }),
+        );
+      }
       const schema = schemaOf(entity);
       return Schema.decodeEffect(schema)(extensions, {
         errors: "all",

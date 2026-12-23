@@ -44,6 +44,22 @@ export const Opened = DomainEvent.make(
   }),
 );
 
+/** The fields {@link Updated} names. */
+const UpdatedField = Schema.Literals(["subject", "category", "priority", "extensions"]);
+
+/**
+ * A ticket's own fields changed; `changed` names them. Its extensions are
+ * those set whose schema holds no personal data.
+ */
+export const Updated = DomainEvent.make(
+  "service.ticket.updated",
+  Schema.Struct({
+    ticketId,
+    changed: Schema.Array(UpdatedField),
+    extensions: Extension.Extensions,
+  }),
+);
+
 /** The customer or staff wrote to the other. `status` is what the ticket became. */
 export const Replied = DomainEvent.make(
   "service.ticket.replied",
@@ -93,4 +109,17 @@ export const ArticleLinked = DomainEvent.make(
 export const RequesterLinked = DomainEvent.make(
   "service.ticket.requester-linked",
   Schema.Struct({ ticketId, partyId: Party.PartyId }),
+);
+
+/**
+ * A ticket's requester or organisation was merged into another party, which
+ * the ticket now names: these are its parties from now on.
+ */
+export const Repointed = DomainEvent.make(
+  "service.ticket.repointed",
+  Schema.Struct({
+    ticketId,
+    requesterId: Schema.OptionFromNullOr(Party.PartyId),
+    organisationId: Schema.OptionFromNullOr(Party.PartyId),
+  }),
 );

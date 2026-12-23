@@ -1,5 +1,6 @@
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
@@ -9,12 +10,14 @@ import * as Eq from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Ticket from "../Ticket.js";
 import * as TicketEvent from "../TicketEvent.js";
 
 /** A ticket as an effect-domain type and aggregate, with the events its commands record. */
 export const entity = Entity.make(Ticket.ENTITY, Ticket.Ticket, {
   events: [
+    TicketEvent.Updated,
     TicketEvent.Replied,
     TicketEvent.Assigned,
     TicketEvent.StatusChanged,
@@ -23,11 +26,21 @@ export const entity = Entity.make(Ticket.ENTITY, Ticket.Ticket, {
     TicketEvent.Reopened,
     TicketEvent.ArticleLinked,
     TicketEvent.RequesterLinked,
+    TicketEvent.Repointed,
   ],
 });
 
 /** A message as an effect-domain type and aggregate. It is only ever created. */
 export const messageEntity = Entity.make(Ticket.MESSAGE_ENTITY, Ticket.TicketMessage);
+
+export class Update extends Schema.TaggedClass<Update, { readonly brand: unique symbol }>()(
+  "UpdateTicket",
+  {
+    input: Schema.toType(Ticket.UpdateInput),
+    /** The extensions of the input its event may carry. */
+    publishable: Extension.Extensions,
+  },
+) {}
 
 export class Reply extends Schema.TaggedClass<Reply, { readonly brand: unique symbol }>()("Reply", {
   messageId: Ticket.TicketMessageId,
@@ -56,8 +69,14 @@ export class LinkRequester extends Schema.TaggedClass<
   { readonly brand: unique symbol }
 >()("LinkRequester", { partyId: Party.PartyId }) {}
 
+/** Names the survivor wherever the ticket names one of the parties merged into it. */
+export class Repoint extends Schema.TaggedClass<Repoint, { readonly brand: unique symbol }>()(
+  "RepointTicket",
+  { mergedIds: Schema.Array(Party.PartyId), survivorId: Party.PartyId },
+) {}
+
 /** Any of a ticket's own commands. */
-export type Command = Reply | Assign | SetStatus | LinkArticle | LinkRequester;
+export type Command = Update | Repoint | Reply | Assign | SetStatus | LinkArticle | LinkRequester;
 
 /** The articles with these added, each link once. */
 export const addArticles = (
@@ -102,6 +121,52 @@ const statusEvent = (ticketId: Ticket.TicketId, from: Ticket.Status, to: Ticket.
 
 /** A ticket's aggregate, deciding every command of this package. */
 export const aggregate = entity.aggregate
+  .handles(Update, (ticket, { input, publishable }, { id }) => {
+    const current = ticket.fields;
+    const next = {
+      subject: input.subject ?? current.subject,
+      category: input.category ?? current.category,
+      priority: input.priority ?? current.priority,
+      extensions: {
+        ...Struct.omit(current.extensions, input.removeExtensions ?? []),
+        ...input.extensions,
+      },
+    };
+    const changed = Arr.filter(
+      Struct.keys(next),
+      (field) => !Eq.equals(next[field], current[field]),
+    );
+    return Effect.succeed(
+      Arr.isReadonlyArrayNonEmpty(changed)
+        ? Decision.accept(Type.patch(ticket, next), [
+            TicketEvent.Updated.happened({ ticketId: id, changed, extensions: publishable }),
+          ])
+        : Decision.unchanged,
+    );
+  })
+  .handles(Repoint, (ticket, { mergedIds, survivorId }, { id }) => {
+    const { requester, organisationId } = ticket.fields;
+    const settle = (partyId: Party.PartyId) => (mergedIds.includes(partyId) ? survivorId : partyId);
+    const next = {
+      requester: Match.valueTags(requester, {
+        GuestRequester: (each): Ticket.Requester => each,
+        PartyRequester: ({ partyId, guest }): Ticket.Requester =>
+          new Ticket.PartyRequester({ partyId: settle(partyId), guest }),
+      }),
+      organisationId: Option.map(organisationId, settle),
+    };
+    return Effect.succeed(
+      Eq.equals(next, { requester, organisationId })
+        ? Decision.unchanged
+        : Decision.accept(Type.patch(ticket, next), [
+            TicketEvent.Repointed.happened({
+              ticketId: id,
+              requesterId: Ticket.requesterPartyId(next.requester),
+              organisationId: next.organisationId,
+            }),
+          ]),
+    );
+  })
   .handles(Reply, (ticket, { messageId, by, at, articles }, { id }) => {
     const { status } = ticket.fields;
     if (status === "closed") {

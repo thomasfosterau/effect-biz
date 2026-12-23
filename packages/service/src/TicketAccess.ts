@@ -27,6 +27,7 @@ import * as TicketRepository from "./TicketRepository.js";
 export type Verb =
   | "open"
   | "open-as-guest"
+  | "update"
   | "read"
   | "list"
   | "reply"
@@ -54,6 +55,7 @@ export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.ca
   verbs: [
     "open",
     "open-as-guest",
+    "update",
     "read",
     "list",
     "reply",

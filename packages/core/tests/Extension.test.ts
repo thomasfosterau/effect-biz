@@ -129,6 +129,18 @@ layer(Extension.layer([Loyalty, Birthday, Hazard]))("Extension", (it) => {
     }),
   );
 
+  it.effect("refuses every namespace for an entity with no extension of its own", () =>
+    Effect.gen(function* () {
+      const registry = yield* Extension.ExtensionRegistry;
+      const refused = yield* Effect.flip(
+        registry.validate("Shipment", { "acme.hazard": "secret" }),
+      );
+      expect(refused.issues.map(({ path }) => path)).toEqual([["extensions", "acme.hazard"]]);
+      expect(refused.message).not.toContain("secret");
+      expect(yield* registry.validate("Shipment", {})).toEqual({});
+    }),
+  );
+
   it.effect("publishes no extension that holds personal data, however deep", () =>
     Effect.gen(function* () {
       const registry = yield* Extension.ExtensionRegistry;

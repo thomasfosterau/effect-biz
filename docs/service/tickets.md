@@ -165,6 +165,7 @@ To change the rules, write effect-auth policies over the `customer-` actions. Th
 | Action | Asked by |
 | --- | --- |
 | `ticket:open`, `ticket:open-as-guest` | `open`, `openAsGuest` |
+| `ticket:update` | `update` |
 | `ticket:read` | `get`, `messages`, `suggestRequesters` |
 | `ticket:list` | `find` |
 | `ticket:reply`, `ticket:reply-as-requester`, `ticket:note` | `reply`, `replyAsRequester`, `addInternalNote` |
@@ -191,8 +192,15 @@ The form is open to anybody, so limiting its rate and refusing robots are the ho
 
 - A staff reply sets an open ticket to `waiting-on-customer`; a customer's reply opens it again, even once resolved.
 - `setStatus` resolves a ticket, closes a resolved one and reopens either. A step a ticket may not take is `InvalidTransition`.
+- `update` corrects the subject, sets the category, the priority and the extensions, at any status.
 - A closed ticket takes no reply from either side until it is reopened, but still takes an internal note.
 - Each command except `addInternalNote` takes the version the caller loaded as an optional last argument, and fails with `ConcurrencyConflict` if the ticket has changed. One that would change nothing writes and records nothing.
+
+## When parties are merged
+
+`TicketSubscriber.repointMerged` moves a merged party's tickets to the party that replaced it, as requester and as organisation. Give it to the host's [dispatcher](../core/events.md): `Dispatcher.layer(Effect.all([TicketSubscriber.repointMerged]))`. Until it has run, the survivor's list lacks the merged party's tickets.
+
+A message never changes, so it keeps the id of the party that wrote it, and `Parties.get` answers that id with the survivor. A ticket opened for a merged party, or linked to one, names the survivor from the start.
 
 ## Finding tickets
 
@@ -200,4 +208,4 @@ The form is open to anybody, so limiting its rate and refusing robots are the ho
 
 ## Events (`./TicketEvent`)
 
-`service.ticket.opened`, `.replied`, `.note-added`, `.assigned`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked` and `.requester-linked`. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
+`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.

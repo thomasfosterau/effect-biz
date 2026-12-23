@@ -14,6 +14,7 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **A ticket a customer may not see is `NotFound`**, exactly as one that does not exist. `find` applies the same policies inside the query, never to a page already read.
 - **`openAsGuest` never looks at the parties**, so its answer, its event and its work are the same for any address. A matching address is only ever a suggestion to staff (`suggestRequesters`); only `linkRequester` or `linkVerifiedGuest` gives access.
 - **An event carries ids**, never a subject, a message, a name or an address.
+- **A ticket names no merged party**: a command that stores a party id stores its survivor's (`internal/survivor.ts`), and `TicketSubscriber.repointMerged` moves those stored before the merge. A new party field on `Ticket` joins `Repoint`.
 - **A message never changes**: `MessageRepository` has no update.
 - **A ticket's own commands are in `src/internal/commands.ts`**; what both services do to one is in `src/internal/desk.ts`.
 - **`TicketRepository.matches` defines `find`**, `visibleTo` included: another store must agree with it.

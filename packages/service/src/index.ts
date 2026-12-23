@@ -22,4 +22,5 @@ export * as Ticket from "./Ticket.js";
 export * as TicketAccess from "./TicketAccess.js";
 export * as TicketEvent from "./TicketEvent.js";
 export * as TicketRepository from "./TicketRepository.js";
+export * as TicketSubscriber from "./TicketSubscriber.js";
 export * as Tickets from "./Tickets.js";
