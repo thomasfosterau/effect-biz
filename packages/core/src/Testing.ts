@@ -1310,6 +1310,12 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
         (yield* issue(utc, "contract.yearly")) === "2026-0002",
         "UTC's counter carries on in 2026",
       );
+      // A server whose clock is behind takes the next number of the year that is over.
+      yield* TestClock.setTime(epochMillis("2026-12-31T12:30:00Z"));
+      yield* ensure(
+        (yield* issue(sydney, "contract.yearly")) === "2026-0002",
+        "Sydney's 2026 never starts again",
+      );
     }, onTestClock),
   ],
   [
@@ -1330,7 +1336,7 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
  * number, in gap-less mode (where they also leave no gap) and in
  * gaps-allowed mode (where a rolled-back command keeps its number); a
  * rolled-back command consumes no gap-less number; a yearly reset follows
- * the company's time zone (on a `TestClock` the case provides itself); and
+ * the company's time zone, and never repeats an earlier year's numbers (on a `TestClock` the case provides itself); and
  * an undefined document type is `NotFound`. Each case runs under a tenant
  * of its own and the actor `system:repository-contract`, over the
  * implementation's `NumberSequences`, `SequenceDefinitions`,

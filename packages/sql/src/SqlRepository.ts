@@ -21,7 +21,7 @@
  *   fields, and stages one version-guarded statement into the open
  *   `UnitOfWork.transaction`
  *   (`./SqlUnitOfWork`), or commit it at once outside one: an insert
- *   `ON CONFLICT (id) DO NOTHING`, an update `WHERE tenant_id = ? AND id = ?
+ *   `ON CONFLICT DO NOTHING`, an update `WHERE tenant_id = ? AND id = ?
  *   AND version = ?`, each `RETURNING id` and guarded on one row.
  *
  * The table carries `id` (the primary key), `tenant_id`, one column per
@@ -197,14 +197,16 @@ export const indexes = <
     const sql = yield* SqlClient.SqlClient;
     const dialect = yield* Dialect.current;
     const { table } = options;
+    // Postgres puts an index in its table's schema, and refuses one named there.
+    const base = dialect.name === "postgres" ? table.slice(table.lastIndexOf(".") + 1) : table;
     const { allowed } = columnsOf(options, dialect.name);
     const wanted: ReadonlyArray<string> = fields ?? Arr.map(allowed, ([field]) => field);
     return [
-      sql`CREATE INDEX IF NOT EXISTS ${sql(`${table}_tenant_idx`)} ON ${sql(table)} (tenant_id, id)`,
+      sql`CREATE INDEX IF NOT EXISTS ${sql(`${base}_tenant_idx`)} ON ${sql(table)} (tenant_id, id)`,
       ...Arr.map(
         Arr.filter(allowed, ([field]) => Arr.contains(wanted, field)),
         ([, filterable]) =>
-          sql`CREATE INDEX IF NOT EXISTS ${sql(`${table}_${filterable.column}_idx`)} ON ${sql(table)} (tenant_id, ${Internal.ordered({ sql, dialect: dialect.name }, filterable)}, id)`,
+          sql`CREATE INDEX IF NOT EXISTS ${sql(`${base}_${filterable.column}_idx`)} ON ${sql(table)} (tenant_id, ${Internal.ordered({ sql, dialect: dialect.name }, filterable)}, id)`,
       ),
     ];
   });
@@ -233,7 +235,9 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  * A `Repository.Port` over one table of the current dialect, writing
  * through the {@link SqlUnitOfWork.Committer} of `./SqlUnitOfWork`'s layer
  * (inside a `UnitOfWork.transaction` its writes join the batch; outside one,
- * each commits at once).
+ * each commits at once). An insert that breaks a unique key of the table is a
+ * `ConcurrencyConflict`, so the command runs again: read the key first, and
+ * fail with `AlreadyExists` when it is taken.
  *
  * @example
  * ```ts
@@ -428,7 +432,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
             SqlUnitOfWork.journal,
             SqlUnitOfWork.guarded(
               expected === 0
-                ? sql`INSERT INTO ${sql(table)} ${sql.insert(encoded)} ON CONFLICT (id) DO NOTHING RETURNING id`
+                ? sql`INSERT INTO ${sql(table)} ${sql.insert(encoded)} ON CONFLICT DO NOTHING RETURNING id`
                 : sql`UPDATE ${sql(table)} SET ${sql.update(encoded, unchanged)}, version = version + 1 WHERE tenant_id = ${tenantId} AND id = ${key} AND version = ${expected} RETURNING id`,
               { conflict: conflict(tenantId, key, expected) },
             ),

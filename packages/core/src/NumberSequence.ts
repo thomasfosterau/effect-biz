@@ -763,54 +763,98 @@ const incrementNow = (
     }),
   );
 
-/** Numbers over `./Memory` counters, the definitions and companies given, in `unitOfWork`. */
-const makeNumbers = Effect.fnUntraced(function* () {
-  const definitions = yield* SequenceDefinitions;
-  const companies = yield* Company.CompanyRepository;
-  const unitOfWork = yield* UnitOfWork.UnitOfWork;
-  const store = yield* Memory.makeStore<string, Counter>();
-  const take = (
-    tenantId: Tenancy.TenantId,
-    key: string,
-    mode: NumberingMode,
-    period: Period,
-  ): Effect.Effect<Counter, UnitOfWork.CommitFailure> =>
-    mode === "gaps-allowed"
-      ? incrementNow(store, tenantId, key, period)
-      : Effect.flatMap(TxRef.get(store.partitions), (partitions) => {
-          const read = HashMap.get(counterRowsOf(partitions, tenantId), key);
-          const counter = advance(read, period);
-          return Effect.as(
-            UnitOfWork.stage(
-              UnitOfWork.memoryJournal,
-              guardedCounter(store, tenantId, key, read, counter),
-              UnitOfWork.commitMemory,
-            ),
-            counter,
-          );
-        });
-  return NumberSequences.of({
-    next: (companyId, documentType) =>
-      UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const tenantId = yield* Tenancy.currentTenant;
-          const definition = yield* definitions.get(companyId, documentType);
-          const company = yield* companies.get(companyId);
-          const period = yield* Effect.fromResult(
-            periodOf(definition.reset, company, yield* DateTime.now),
-          );
-          const counter = yield* take(
-            tenantId,
-            keyOf(companyId, documentType),
-            definition.mode,
-            period,
-          );
-          return format(definition, period, counter.last);
-        }),
-      ),
+/** The counter a number is taken from: one company's, for a document type and a period. */
+export interface CounterKey {
+  /** The tenant the company belongs to. */
+  readonly tenantId: Tenancy.TenantId;
+  /** The company that numbers. */
+  readonly companyId: Tenancy.CompanyId;
+  /** The document type it numbers. */
+  readonly documentType: DocumentType;
+  /** The period, which says what the counter's key is and when it starts again. */
+  readonly period: Period;
+}
+
+/**
+ * Where {@link make} keeps its counters: one for each {@link CounterKey},
+ * kept once its period is over, so a server whose clock is behind carries on
+ * the old period's numbers and never repeats them.
+ */
+export interface Counters {
+  /**
+   * The number after the committed one, staged into the open transaction's
+   * batch, which fails with `ConcurrencyConflict` when the counter is no
+   * longer the one read.
+   */
+  readonly take: (key: CounterKey) => Effect.Effect<number, UnitOfWork.CommitFailure>;
+  /** The number after the committed one, committed at once in one atomic step. */
+  readonly increment: (key: CounterKey) => Effect.Effect<number, BizError.Unavailable>;
+}
+
+/**
+ * The {@link NumberSequences} over `counters`, for a store of its own: it
+ * reads the definition and the company, works out the period, and takes the
+ * number as the definition's mode says.
+ */
+export const make = (
+  counters: Counters,
+): Effect.Effect<
+  NumberSequences["Service"],
+  never,
+  SequenceDefinitions | Company.CompanyRepository | UnitOfWork.UnitOfWork
+> =>
+  Effect.gen(function* () {
+    const definitions = yield* SequenceDefinitions;
+    const companies = yield* Company.CompanyRepository;
+    const unitOfWork = yield* UnitOfWork.UnitOfWork;
+    return NumberSequences.of({
+      next: (companyId, documentType) =>
+        UnitOfWork.within(
+          unitOfWork,
+          Effect.gen(function* () {
+            const tenantId = yield* Tenancy.currentTenant;
+            const definition = yield* definitions.get(companyId, documentType);
+            const company = yield* companies.get(companyId);
+            const period = yield* Effect.fromResult(
+              periodOf(definition.reset, company, yield* DateTime.now),
+            );
+            const key = { tenantId, companyId, documentType, period };
+            const value = yield* definition.mode === "gaps-allowed"
+              ? counters.increment(key)
+              : counters.take(key);
+            return format(definition, period, value);
+          }),
+        ),
+    });
   });
-});
+
+/** A counter's key within its tenant. */
+const counterKeyOf = ({ companyId, documentType, period }: CounterKey): string =>
+  `${keyOf(companyId, documentType)}/${period.key}`;
+
+/** Counters over `./Memory`. */
+const makeCounters = Effect.map(Memory.makeStore<string, Counter>(), (store): Counters => ({
+  take: (counterKey) =>
+    Effect.flatMap(TxRef.get(store.partitions), (partitions) => {
+      const { tenantId, period } = counterKey;
+      const key = counterKeyOf(counterKey);
+      const read = HashMap.get(counterRowsOf(partitions, tenantId), key);
+      const counter = advance(read, period);
+      return Effect.as(
+        UnitOfWork.stage(
+          UnitOfWork.memoryJournal,
+          guardedCounter(store, tenantId, key, read, counter),
+          UnitOfWork.commitMemory,
+        ),
+        counter.last,
+      );
+    }),
+  increment: (counterKey) =>
+    Effect.map(
+      incrementNow(store, counterKey.tenantId, counterKeyOf(counterKey), counterKey.period),
+      (counter) => counter.last,
+    ),
+}));
 
 /**
  * The in-memory {@link NumberSequences} and {@link SequenceDefinitions},
@@ -822,6 +866,6 @@ export const layerMemory: Layer.Layer<
   NumberSequences | SequenceDefinitions,
   never,
   Company.CompanyRepository | UnitOfWork.UnitOfWork
-> = Layer.effect(NumberSequences, makeNumbers()).pipe(
+> = Layer.effect(NumberSequences, Effect.flatMap(makeCounters, make)).pipe(
   Layer.provideMerge(Layer.effect(SequenceDefinitions, makeDefinitions)),
 );

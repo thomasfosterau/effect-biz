@@ -68,7 +68,7 @@ export interface Guard {
  * One staged write: a statement and, for a version-guarded one, its
  * {@link Guard}. A guarded statement returns one row per row it writes
  * (`RETURNING id`), and is shaped so that it writes nothing when the guard
- * does not hold (`WHERE … AND version = ?`, `ON CONFLICT (id) DO NOTHING`).
+ * does not hold (`WHERE … AND version = ?`, `ON CONFLICT DO NOTHING`).
  */
 export interface Write {
   /** The statement to run at commit. */
