@@ -1,17 +1,23 @@
 /**
  * The WebCrypto half of the webhook verifier (`Webhook.verifySignature`):
  * parsing the `Stripe-Signature` header, computing Stripe's `v1` MAC, and
- * comparing digests in constant time. Nothing here needs Node or the SDK —
- * `crypto.subtle` and `TextEncoder` are globals in every Worker and in Node.
+ * comparing digests in constant time. Nothing here needs Node or the SDK: the
+ * MAC is `effect/crypto`'s, over the `WebCrypto` reference (by default
+ * `globalThis.crypto`, which every Worker and Node has).
  *
  * @module
  */
 
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
+import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
+import * as Mac from "effect/crypto/Mac";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Hex from "effect/encoding/Hex";
 
 /** The parsed `Stripe-Signature` header: `t=<unix>,v1=<hex>[,v1=<hex>…]`. */
 export interface ParsedSignature {
@@ -53,79 +59,62 @@ export const parseSignatureHeader = (header: string): Option.Option<ParsedSignat
   );
 };
 
-/**
- * Constant-time string comparison.
- *
- * A length difference short-circuits — it is not secret, the header shows it
- * — and the content comparison then XOR-accumulates over every character with
- * no early exit, so the time taken depends on the length alone and not on
- * where the first difference is.
- */
-export const timingSafeEqual = (left: string, right: string): boolean => {
-  if (left.length !== right.length) return false;
-  const difference = Arr.reduce(
-    left.split(""),
-    0,
-    (accumulated, char, index) => accumulated | (char.charCodeAt(0) ^ right.charCodeAt(index)),
-  );
-  return difference === 0;
-};
+/** A `v1` digest as Stripe writes it: 32 bytes in lowercase hex. */
+const V1_DIGEST = /^[0-9a-f]{64}$/;
 
 /**
- * Whether any candidate equals `expected`. Every candidate is compared, with
- * no early exit, so two digests during a rotation cost the same whichever
+ * Whether any candidate is the hex of `expected`. A candidate that is not a
+ * `v1` digest is a mismatch; every other one is compared in constant time,
+ * with no early exit, so two digests during a rotation cost the same whichever
  * matched.
  */
-export const anyMatches = (expected: string, candidates: ReadonlyArray<string>): boolean =>
+export const anyMatches = (expected: Uint8Array, candidates: ReadonlyArray<string>): boolean =>
   Arr.reduce(
     candidates,
     false,
-    (matched, candidate) => timingSafeEqual(expected, candidate) || matched,
+    (matched, candidate) =>
+      (V1_DIGEST.test(candidate) &&
+        Result.match(Hex.decode(candidate), {
+          onFailure: () => false,
+          onSuccess: (bytes) => Mac.timingSafeEqual(expected, bytes),
+        })) ||
+      matched,
   );
 
 /** The payload as bytes: a string is UTF-8 encoded, bytes are signed as received. */
 export const toBytes = (payload: string | Uint8Array): Uint8Array =>
   P.isString(payload) ? new TextEncoder().encode(payload) : payload;
 
-/** Bytes → lowercase hex, which is how Stripe encodes the `v1` digest. */
-const toHex = (buffer: ArrayBuffer): string =>
-  Arr.map(Arr.fromIterable(new Uint8Array(buffer)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+const macLayer = /* @__PURE__ */ Layer.provide(Mac.layerWebCrypto, SecureRandom.layerWebCrypto);
 
 /**
  * Stripe's `v1` digest: HMAC-SHA256 with `secret` over `${timestamp}.` followed
- * by the raw payload bytes, hex-encoded.
+ * by the raw payload bytes.
  *
- * An empty secret is refused before WebCrypto sees it (runtimes differ on
- * whether a zero-length HMAC key imports, and a MAC under an empty key is one
- * anybody can compute). Any WebCrypto rejection — a runtime without
- * `crypto.subtle` — fails with `onFailure()`: the verifier fails closed. The
- * cause is dropped, since it could describe the key material.
+ * `Mac.key` refuses an empty secret before WebCrypto sees it (a MAC under an
+ * empty key is one anybody can compute). Any crypto failure fails with
+ * `onFailure()`: the verifier fails closed. That includes the defects
+ * `effect/crypto` dies with, for a runtime without `crypto.subtle` or a
+ * WebCrypto rejection it doesn't recognise. The cause is dropped, since it
+ * could describe the key material.
  */
 export const signatureDigest = <E>(
-  secret: string,
+  secret: Redacted.Redacted,
   timestamp: number,
   payload: Uint8Array,
   onFailure: () => E,
-): Effect.Effect<string, E> =>
-  secret === ""
-    ? Effect.fail(onFailure())
-    : Effect.tryPromise({
-        try: async () => {
-          const encoder = new TextEncoder();
-          const prefix = encoder.encode(`${timestamp}.`);
-          const signed = new Uint8Array(prefix.length + payload.length);
-          signed.set(prefix, 0);
-          signed.set(payload, prefix.length);
-          const key = await crypto.subtle.importKey(
-            "raw",
-            encoder.encode(secret),
-            { name: "HMAC", hash: "SHA-256" },
-            false,
-            ["sign"],
-          );
-          return toHex(await crypto.subtle.sign("HMAC", key, signed));
-        },
-        catch: onFailure,
-      });
+): Effect.Effect<Uint8Array, E> =>
+  Effect.gen(function* () {
+    const encoder = new TextEncoder();
+    const mac = yield* Mac.Mac;
+    const key = yield* Mac.key(Mac.hmacSha256, encoder.encode(Redacted.value(secret)));
+    const prefix = encoder.encode(`${timestamp}.`);
+    const signed = new Uint8Array(prefix.length + payload.length);
+    signed.set(prefix, 0);
+    signed.set(payload, prefix.length);
+    return yield* mac.sign(key, signed);
+  }).pipe(
+    Effect.provide(macLayer),
+    Effect.mapError(onFailure),
+    Effect.catchDefect(() => Effect.fail(onFailure())),
+  );

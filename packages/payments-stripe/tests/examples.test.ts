@@ -338,6 +338,7 @@ const suites = {
           expect(Exit.isSuccess(exit)).toBe(true);
           expect(lines.filter((line) => /: \d{3}$/.test(line))).toEqual([
             "Signed checkout.session.completed: 200",
+            "The same event again (acknowledged, not acted on): 200",
             "Signed charge.succeeded (unhandled type): 200",
             "Signed customer.subscription.updated that fails to decode: 500",
             "Tampered body: 400",
@@ -345,9 +346,9 @@ const suites = {
             "Signed with another secret: 400",
             "Signed ten minutes ago: 400",
           ]);
-          expect(lines).toContain(
+          expect(lines.filter((line) => line.startsWith("Checkout session"))).toEqual([
             "Checkout session cs_test_123 completed (customer cus_test_123, subscription sub_test_123)",
-          );
+          ]);
           expect(lines).toContain("Acknowledged unhandled event type charge.succeeded");
           // The undecodable delivery's error log goes through the captured console.
           expect(lines.some((line) => line.includes("Handled Stripe event failed to decode"))).toBe(
@@ -364,6 +365,7 @@ const suites = {
             webhooks
               .makeWebhookHandler()
               .pipe(
+                Effect.provideService(webhooks.ProcessedEvents, { once: () => Effect.void }),
                 Effect.provideService(
                   ConfigProvider.ConfigProvider,
                   ConfigProvider.fromUnknown({}),

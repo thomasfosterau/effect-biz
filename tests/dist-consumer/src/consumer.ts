@@ -103,7 +103,7 @@ export const stripeVerificationSession = StripeVerificationSession.retrieve("vs_
 export const stripeBillingMeter = BillingMeter.retrieve("mtr_123");
 /** A `/v2` resource module, whose params go out as a JSON body. */
 export const stripeV2Account = V2CoreAccount.retrieve("acct_123", { include: ["identity"] });
-export const event = Webhook.constructEvent("{}", "t=1,v1=sig", "whsec_123");
+export const event = Webhook.constructEvent("{}", "t=1,v1=sig", Redacted.make("whsec_123"));
 
 /**
  * Every compile-time assertion, exported so `noUnusedLocals` keeps them and a

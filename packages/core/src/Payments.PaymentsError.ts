@@ -122,7 +122,8 @@ export class PaymentConfigError extends Schema.TaggedError<
 }) {}
 
 /**
- * Raised when verifying the signature of an incoming webhook fails.
+ * Raised when verifying the signature of an incoming webhook fails. It never
+ * carries the request body, which is unverified and may hold personal data.
  */
 export class SignatureVerificationError extends Schema.TaggedError<
   SignatureVerificationError,
@@ -130,7 +131,6 @@ export class SignatureVerificationError extends Schema.TaggedError<
 >()("SignatureVerificationError", {
   message: Schema.String,
   header: Maybe(Schema.String),
-  payload: Maybe(Schema.String),
 }) {}
 
 /**

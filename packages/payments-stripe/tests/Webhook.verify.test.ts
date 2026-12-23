@@ -21,7 +21,7 @@ import * as Schema from "effect/Schema";
 import { TestClock } from "effect/testing";
 import { SignatureVerificationError } from "@thomasfosterau/effect-biz/Payments";
 import { omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
-import { awaitTestPromise, type TestPromiseRejected } from "../../../tests/stubs.ts";
+import { awaitTestPromise, reachableFrom, type TestPromiseRejected } from "../../../tests/stubs.ts";
 import * as Webhook from "../src/Webhook.ts";
 
 const SECRET = "whsec_test_do_not_use_anywhere_real";
@@ -294,6 +294,36 @@ describe("Webhook.verifySignature", () => {
     }),
   );
 
+  it.effect("fails closed, without the cause, when WebCrypto rejects", () =>
+    Effect.gen(function* () {
+      const header = yield* sign(BODY, NOW);
+      const importKey = vi
+        .spyOn(crypto.subtle, "importKey")
+        .mockRejectedValue(new Error(`cannot import ${SECRET}`));
+      onTestFinished(() => {
+        importKey.mockRestore();
+      });
+      const error = yield* at(
+        NOW,
+        Effect.flip(
+          Webhook.verifySignature({ payload: BODY, header, secret: Redacted.make(SECRET) }),
+        ),
+      );
+      expect(error.message).toBe(Webhook.SIGNATURE_UNAVAILABLE_MESSAGE);
+      expect(reachableFrom(error).strings.filter((held) => held.includes(SECRET))).toEqual([]);
+    }),
+  );
+
+  it.effect("treats a v1 that is not a digest as a mismatch, beside a genuine one too", () =>
+    Effect.gen(function* () {
+      const genuine = yield* digest(BODY, NOW);
+      expect(yield* refusal(BODY, `t=${NOW},v1=zz,v1=${genuine.slice(2)}`)).toEqual(
+        Option.some(Webhook.SIGNATURE_MISMATCH_MESSAGE),
+      );
+      expect(yield* refusal(BODY, `t=${NOW},v1=${genuine},v1=zz`)).toEqual(Option.none());
+    }),
+  );
+
   it.effect("never puts the secret or the payload in the error", () =>
     Effect.gen(function* () {
       const header = yield* sign(BODY, NOW, "whsec_other");
@@ -303,7 +333,9 @@ describe("Webhook.verifySignature", () => {
       expect(serialised).not.toContain(SECRET);
       assert(Result.isFailure(result));
       expect(result.failure.header).toEqual(Option.some(header));
-      expect(result.failure.payload).toEqual(Option.none());
+      expect(
+        reachableFrom(result.failure).strings.filter((held) => held.includes("sub_1")),
+      ).toEqual([]);
     }),
   );
 });
