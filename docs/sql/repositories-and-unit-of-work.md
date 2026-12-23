@@ -108,7 +108,7 @@ Effect.runPromise(program.pipe(Effect.provide(layer))).then(console.log); // ["C
 
 `make` builds the whole `Repository.Port<A, I>` over one table: `table`, `entity` (core's `Entity.make`, stored under its id) and `fields` (the domain fields' codecs from `./Column`, for the current dialect), plus the allow-lists. It requires `SqlClient`, `Dialect` and the `SqlUnitOfWork.Committer`, which `SqlUnitOfWork.layer` provides beside the `UnitOfWork`.
 
-- **The table**: `id` (the primary key), `tenant_id`, one column per field (the field in snake_case, or `columns`' name for it), `version` and the audit columns. Until a migrator exists, a suite creates its tables itself.
+- **The table**: `id` (the primary key), `tenant_id`, one column per field (the field in snake_case, or `columns`' name for it), `version` and the audit columns. A package creates it in a [migration](migrations.md).
 - **Reads** (`get`, `getMany`, `find`) read committed rows, always filtered by the `TenantContext`'s `tenant_id`, each decoded through `Schema`: the fields' codecs, the id's codec and the audit columns' (`Column.timestamp`, `nullable`). An id that is not one (`Schema.is(id)` fails) is `NotFound` without a query.
 - **Writes** are core's `Entity.repository`: effect-domain decides each against a fresh read and stamps the audit fields (`update` keeps the stored creation fields, and refuses an archived entity), then its guarded statement is staged. `execute` runs the entity's own commands the same way.
 - **Failures.** A database that cannot be reached is `Unavailable`; see [database failures](#database-failures). A stored row that does not decode is a defect.

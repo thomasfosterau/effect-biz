@@ -196,14 +196,16 @@ export const indexes = <
     const sql = yield* SqlClient.SqlClient;
     const dialect = yield* Dialect.current;
     const { table } = options;
+    // Postgres puts an index in its table's schema, and refuses one named there.
+    const base = dialect.name === "postgres" ? table.slice(table.lastIndexOf(".") + 1) : table;
     const { allowed } = columnsOf(options, dialect.name);
     const wanted: ReadonlyArray<string> = fields ?? Arr.map(allowed, ([field]) => field);
     return [
-      sql`CREATE INDEX IF NOT EXISTS ${sql(`${table}_tenant_idx`)} ON ${sql(table)} (tenant_id, id)`,
+      sql`CREATE INDEX IF NOT EXISTS ${sql(`${base}_tenant_idx`)} ON ${sql(table)} (tenant_id, id)`,
       ...Arr.map(
         Arr.filter(allowed, ([field]) => Arr.contains(wanted, field)),
         ([, filterable]) =>
-          sql`CREATE INDEX IF NOT EXISTS ${sql(`${table}_${filterable.column}_idx`)} ON ${sql(table)} (tenant_id, ${Internal.ordered({ sql, dialect: dialect.name }, filterable)}, id)`,
+          sql`CREATE INDEX IF NOT EXISTS ${sql(`${base}_${filterable.column}_idx`)} ON ${sql(table)} (tenant_id, ${Internal.ordered({ sql, dialect: dialect.name }, filterable)}, id)`,
       ),
     ];
   });

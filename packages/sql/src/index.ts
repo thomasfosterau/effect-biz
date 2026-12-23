@@ -26,5 +26,7 @@ export const name = "@thomasfosterau/effect-biz-sql";
 
 export * as Column from "./Column.js";
 export * as Dialect from "./Dialect.js";
+export * as Migrator from "./Migrator.js";
 export * as SqlRepository from "./SqlRepository.js";
 export * as SqlUnitOfWork from "./SqlUnitOfWork.js";
+export * as Tables from "./Tables.js";

@@ -45,6 +45,10 @@
       "types": "./dist/Dialect.d.ts",
       "default": "./dist/Dialect.js"
     },
+    "./Migrator": {
+      "types": "./dist/Migrator.d.ts",
+      "default": "./dist/Migrator.js"
+    },
     "./SqlRepository": {
       "types": "./dist/SqlRepository.d.ts",
       "default": "./dist/SqlRepository.js"
@@ -52,6 +56,10 @@
     "./SqlUnitOfWork": {
       "types": "./dist/SqlUnitOfWork.d.ts",
       "default": "./dist/SqlUnitOfWork.js"
+    },
+    "./Tables": {
+      "types": "./dist/Tables.d.ts",
+      "default": "./dist/Tables.js"
     },
     "./Testing": {
       "types": "./dist/Testing.d.ts",

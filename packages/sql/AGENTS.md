@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-sql
 
-The SQL foundation for domain packages' `effect/sql` repository layers: the `Dialect` service, the column codecs, the SQL unit of work (`./SqlUnitOfWork`) and the repository helper (`./SqlRepository`), on Postgres, SQLite and Cloudflare D1. Guides: [`docs/sql/`](../../docs/sql/).
+The SQL foundation for domain packages' `effect/sql` repository layers: the `Dialect` service, the column codecs, the SQL unit of work (`./SqlUnitOfWork`), the repository helper (`./SqlRepository`) and the migrator (`./Migrator`), on Postgres, SQLite and Cloudflare D1. Guides: [`docs/sql/`](../../docs/sql/).
 
 ## Boundary
 
@@ -19,6 +19,8 @@ Imports only core and what core is built on (effect-domain, effect-ext); core ne
 - **A list is one parameter on SQLite and D1** (`IN (SELECT value FROM json_each(?))`): D1 allows a statement 100 parameters. D1 also limits a `LIKE` pattern to 50 bytes, so `search` uses `instr`.
 - **A repository is `SqlRepository.make`, or follows it**: every read filters by the tenant; every write is core's `Entity.repository`, decided by effect-domain against a fresh read, then stages one guarded `INSERT … ON CONFLICT DO NOTHING RETURNING id` or `UPDATE … WHERE … AND version = ? RETURNING id`.
 - **`find` agrees with core's `Query.run`** and shares its cursors; `SqlRepository.indexes` indexes exactly the expressions it orders by (`internal/query`'s `ordered`); only `filterable` fields may be filtered or sorted. The suites check every case against `Query.run`.
+- **Never edit a migration that a release has shipped**; add another. `Migrator` refuses a changed checksum. A migration is a list of statements, committed in one batch with its record; only additive changes within a minor version.
+- **Every table is named by `Tables.name`**, in migrations and in repositories.
 - **Tests are hermetic**: SQLite in memory (`node:sqlite`); the Postgres suites skip unless `EFFECT_BIZ_PG_URL` is set; D1's batch commit is exercised on SQLite (`Testing.layerBatch`).
 
 ## Terms
