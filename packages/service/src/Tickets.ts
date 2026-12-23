@@ -189,7 +189,7 @@ export class Tickets extends Context.Service<Tickets, Service>()(
 ) {}
 
 const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Service => {
-  const { tickets, messages, parties } = dependencies;
+  const { tickets, messages, parties, registry } = dependencies;
   const desk = Desk.deskOf(dependencies);
 
   /** One command that no business rule refuses, authorised and in its own transaction. */
@@ -279,6 +279,7 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
     }),
     find: Effect.fn("Tickets.find")(function* (query, request) {
       yield* desk.authorize("list", "*");
+      yield* registry.checkConditions(Ticket.ENTITY, query.extensions);
       return yield* tickets.find(query, request);
     }),
     messages: Effect.fn("Tickets.messages")(function* (id, request) {

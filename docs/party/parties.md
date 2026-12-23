@@ -104,7 +104,7 @@ Effect.runPromise(
 
 ## Finding parties
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` matches any of a party's names, plus `kind`, `role`, `tag`, `identifier`, `email` (in any case), `phone` (by its last eight digits) `account` and `relatedTo`. All must hold, and results come a page at a time.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` matches any of a party's names, plus `kind`, `role`, `tag`, `identifier`, `email` (in any case), `phone` (by its last eight digits), `account` and `relatedTo`. `extensions` takes conditions on the host's own [extension fields](../core/extensions.md). All must hold, and results come a page at a time.
 
 ## Duplicates and merging
 

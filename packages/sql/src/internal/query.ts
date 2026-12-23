@@ -10,6 +10,7 @@
  */
 
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -20,6 +21,7 @@ import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlConnection from "effect/sql/SqlConnection";
@@ -57,6 +59,8 @@ export interface Spec {
   readonly filterable: HashMap.HashMap<string, Filterable>;
   /** The columns `search` matches, by field name. */
   readonly searchable: HashMap.HashMap<string, string>;
+  /** The JSON column of an extensible entity's extensions. */
+  readonly extensions: Option.Option<string>;
 }
 
 /** The statement of one page, and the page size it fetches one row beyond. */
@@ -238,6 +242,61 @@ const clause = (spec: Spec, expr: ExtQuery.Expr): Effect.Effect<Fragment> =>
     Not: ({ filter }) => Effect.map(clause(spec, filter), (inner) => spec.sql`NOT (${inner})`),
   });
 
+/** Whether an extension's field holds one of `values`, as `Extension.matches` compares them. */
+const extensionField = (
+  { sql, dialect }: Spec,
+  column: string,
+  path: readonly [namespace: string, field: string],
+  values: Arr.NonEmptyReadonlyArray<Extension.Scalar>,
+): Fragment => {
+  const [namespace, field] = path;
+  if (dialect === "postgres") {
+    // Containment, which one GIN index on the column serves for every extension.
+    return sql.or(
+      Arr.map(
+        values,
+        (value) =>
+          sql`${sql(column)} @> CAST(${toJson({ [namespace]: { [field]: value } })} AS jsonb)`,
+      ),
+    );
+  }
+  const at = `$."${namespace}"."${field}"`;
+  const type = sql`json_type(${sql(column)}, ${at})`;
+  // SQLite reads a JSON boolean as 1 or 0, so its type tells it from a number.
+  const [flags, scalars] = Arr.partition(values, (value) =>
+    P.isBoolean(value) ? Result.succeed(`${value}`) : Result.fail(value),
+  );
+  return sql.or([
+    ...(Arr.isReadonlyArrayNonEmpty(scalars)
+      ? [
+          sql`(${type} NOT IN ('true', 'false') AND ${anyOf({ sql, dialect }, sql`json_extract(${sql(column)}, ${at})`, scalars)})`,
+        ]
+      : []),
+    ...(Arr.isReadonlyArrayNonEmpty(flags) ? [anyOf({ sql, dialect }, type, flags)] : []),
+  ]);
+};
+
+/** The query's conditions on extension fields; a `ValidationError` where the entity has none. */
+const extensionClauses = (
+  spec: Spec,
+  conditions: ReadonlyArray<Extension.Condition>,
+): Effect.Effect<ReadonlyArray<Fragment>, BizError.ValidationError> =>
+  Arr.isReadonlyArrayNonEmpty(conditions)
+    ? Effect.map(
+        Effect.fromOption(spec.extensions, () =>
+          issue(["extensions"], "Not a filterable field of this repository"),
+        ),
+        (column) =>
+          Arr.flatMap(conditions, ({ extension, fields }) =>
+            Arr.map(fields, ({ name, values }) =>
+              Arr.isReadonlyArrayNonEmpty(values)
+                ? extensionField(spec, column, [extension.namespace, name], values)
+                : spec.sql.literal("1 = 0"),
+            ),
+          ),
+      )
+    : Effect.succeed([]);
+
 /** Refuses a cursor whose keys are not values of the query's sort fields. */
 const checkPosition = <A>(
   spec: Spec,
@@ -312,7 +371,10 @@ export const select = <A>(
       { searchable: Arr.fromIterable(HashMap.keys(spec.searchable)) },
       position,
     );
-    const where = yield* clause(spec, lowered.filter);
+    const where = sql.and([
+      yield* clause(spec, lowered.filter),
+      ...(yield* extensionClauses(spec, query.extensions ?? [])),
+    ]);
     const orderBy = yield* Effect.forEach(
       lowered.sort,
       ({ field, direction }) =>

@@ -6,7 +6,8 @@
  * any scalar field (a string, number, boolean, `DateTime.Utc` or
  * `BigDecimal`), `range` (`gt` / `gte` / `lt` / `lte`) on an ordered one, a
  * text `search` hint, the `archived` flag (`"exclude"` by default,
- * `"include"` or `"only"`) and a `sort`. {@link lower} turns it into an
+ * `"include"` or `"only"`), conditions on a host's own `extensions` fields
+ * and a `sort`. {@link lower} turns it into an
  * effect-ext `Query`, which every repository layer interprets: the in-memory
  * one with {@link run}, a SQL one as a `WHERE` / `ORDER BY` (where `search`
  * may use full-text search instead of {@link run}'s case-insensitive
@@ -27,9 +28,11 @@ import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Audit from "./Audit.js";
 import type * as BizError from "./BizError.js";
+import * as Extension from "./Extension.js";
 import * as SortKey from "./Query.internal.js";
 import * as Page from "./Page.js";
 
@@ -79,6 +82,13 @@ export interface Query<A> {
   readonly in?: { readonly [K in FieldsOf<A, Value>]?: ReadonlyArray<A[K] & Value> };
   /** Fields that must lie within the bounds given. */
   readonly range?: { readonly [K in FieldsOf<A, Ordered>]?: Range<A[K] & Ordered> };
+  /**
+   * Conditions on an extensible entity's extension fields, each made by an
+   * extension's `where` (`./Extension`).
+   */
+  readonly extensions?: A extends { readonly extensions: Extension.Extensions }
+    ? ReadonlyArray<Extension.Condition>
+    : never;
   /** A text search hint over the repository's searchable fields. */
   readonly search?: string;
   /** Which archived entities to see: `"exclude"` by default. */
@@ -191,7 +201,8 @@ const afterFilter = <A>(query: Query<A>, position: Page.Position): ExtQuery.Expr
  * after `position` as a predicate) and the sort keys with the id last. Every
  * implementation evaluates this: {@link run} in memory, a SQL layer compiled
  * to a `WHERE` and an `ORDER BY`. A `Text` test's value is lower-case, to
- * match case-insensitively.
+ * match case-insensitively. It leaves out the query's `extensions`, which
+ * an implementation applies itself ({@link Extension.matches}).
  *
  * @example
  * ```ts
@@ -365,6 +376,8 @@ const comparable = (expr: ExtQuery.Expr): ExtQuery.Expr =>
     Not: (node) => ({ ...node, filter: comparable(node.filter) }),
   });
 
+const isExtensions = Schema.is(Extension.Extensions);
+
 /** The entities an effect-ext query of {@link lower} selects, run by effect-ext. */
 const evaluate = <A extends Audit.Audited>(
   rows: Iterable<A>,
@@ -380,12 +393,27 @@ const evaluate = <A extends Audit.Audited>(
     ({ entity }) => entity,
   );
 
+/** The rows whose extension fields meet the query's conditions. */
+const withExtensions = <A extends Audit.Audited>(
+  rows: Iterable<A>,
+  { extensions = [] }: { readonly extensions?: ReadonlyArray<Extension.Condition> },
+): Iterable<A> =>
+  Arr.isReadonlyArrayNonEmpty(extensions)
+    ? Arr.filter(
+        Arr.fromIterable(rows),
+        (row) =>
+          P.hasProperty(row, "extensions") &&
+          isExtensions(row.extensions) &&
+          Extension.matches(row.extensions, extensions),
+      )
+    : rows;
+
 /** Every entity of `rows` that matches the query, in its order, unpaged. */
 export const select = <A extends Audit.Audited>(
   rows: Iterable<A>,
   query: Query<A>,
   options: Options<A> = {},
-): ReadonlyArray<A> => evaluate(rows, lower(query, options));
+): ReadonlyArray<A> => evaluate(withExtensions(rows, query), lower(query, options));
 
 /**
  * Runs a query over a tenant's rows: filters, sorts and returns the page the
@@ -427,6 +455,13 @@ export const run = <A extends Audit.Audited>(
 ): Result.Result<Page.Page<A>, BizError.ValidationError> =>
   Result.flatMap(Page.limitOf(request), (limit) =>
     Result.map(positionOf(query, request), (after) =>
-      pageOf(query, limit, evaluate(rows, ExtQuery.take(lower(query, options, after), limit + 1))),
+      pageOf(
+        query,
+        limit,
+        evaluate(
+          withExtensions(rows, query),
+          ExtQuery.take(lower(query, options, after), limit + 1),
+        ),
+      ),
     ),
   );
