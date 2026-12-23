@@ -18,7 +18,7 @@ pnpm add effect @thomasfosterau/effect-biz
 ```typescript
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
+import { Customer } from "@thomasfosterau/effect-biz/Payments";
 import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
 
 const program = Customer.create({ email: "jane@example.com" }); // needs only `Customers`
@@ -35,7 +35,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 
 | Package | What it is |
 | --- | --- |
-| [`@thomasfosterau/effect-biz`](packages/core) | The foundation (ids, tenancy, errors, events and outbox, repositories, exact money), the vendor-neutral payments core (`./Payments*`) and authorisation through effect-auth (`./Authorization`) |
+| [`@thomasfosterau/effect-biz`](packages/core) | The foundation (ids, tenancy, errors, events and outbox, repositories, exact money), the vendor-neutral payments core (`./Payments`) and authorisation through effect-auth (`./Authorization`) |
 | [`@thomasfosterau/effect-biz-payments-stripe`](packages/payments-stripe) | The Stripe payments provider, plus generated Stripe resource modules |
 | [`@thomasfosterau/effect-biz-party`](packages/party) | Parties: the organisations and people a business deals with, and their roles, identifiers, addresses and contacts. Not published yet |
 | [`@thomasfosterau/effect-biz-service`](packages/service) | Support tickets: requests from customers and guests, the conversation about each, and who may see it. Not published yet |

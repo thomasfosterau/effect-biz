@@ -6,9 +6,7 @@ A write that fails with a `PaymentNetworkError` (a timeout, a dropped connection
 
 ```typescript
 import { Effect, Option, Schedule } from "effect";
-import * as IdempotencyKey from "@thomasfosterau/effect-biz/Payments.IdempotencyKey";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import type { PaymentsError } from "@thomasfosterau/effect-biz/Payments";
+import { IdempotencyKey, Refund, type PaymentsError } from "@thomasfosterau/effect-biz/Payments";
 
 // The outcome may be unknown (or the write not applied): safe to repeat with the same key.
 const isUnknownOutcome = (error: PaymentsError) =>

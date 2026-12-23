@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 import { suites } from "./suite.ts";
 
 // Each case on a fresh in-memory database, committing in one `withTransaction`.

@@ -9,7 +9,7 @@ How a module says what happened, and how other modules react: **typed domain eve
 | `./Outbox` | The `Outbox` port (`append`, `claimBatch`, `markDispatched`, `markFailed`, `deadLetters`) and `layerMemory`. |
 | `./Subscriber` | `make` (a named, idempotent handler) and the `Inbox` port with `layerInboxMemory`. |
 | `./Dispatcher` | The relay: `make`, `runOnce`, `drain`, `layer` (a scoped relay fiber) and `layerOnDemand`. |
-| `./testing` | `eventsContract`, the suite every outbox, inbox and unit of work runs. |
+| `./Testing` | `eventsContract`, the suite every outbox, inbox and unit of work runs. |
 
 ## Defining an event
 

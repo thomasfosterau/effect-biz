@@ -18,7 +18,7 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { PaymentInvalidRequestError } from "./Payments.PaymentsError.js";
+import { PaymentInvalidRequestError } from "./PaymentsError.js";
 
 /** The shape a key must have: 1 to 64 characters of `A-Z a-z 0-9 _ -`. */
 const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -70,8 +70,7 @@ const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
  * @example
  * ```typescript
  * import { Effect, Option, Schedule } from "effect";
- * import * as IdempotencyKey from "@thomasfosterau/effect-biz/Payments.IdempotencyKey";
- * import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
+ * import { IdempotencyKey, Refund } from "@thomasfosterau/effect-biz/Payments";
  *
  * const refund = (paymentIntent: string) =>
  *   Effect.gen(function* () {

@@ -15,7 +15,7 @@ import * as Currency from "../src/Currency.ts";
 import * as Id from "../src/Id.ts";
 import * as Rounding from "../src/Rounding.ts";
 import * as Tenancy from "../src/Tenancy.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 import { Widget, Widgets, audit, widget, widgetSubject, widgetsLayer } from "./fixtures.ts";
 
 const actorLayer = Layer.succeed(Actor.CurrentActor, Actor.system("test"));

@@ -1,8 +1,8 @@
 # Payments modules
 
-Every payments module is its own subpath.
+What `@thomasfosterau/effect-biz/Payments` exports, which the package root also exports as `Payments`.
 
-Every module is its own subpath (`@thomasfosterau/effect-biz/Payments.<Module>`). `@thomasfosterau/effect-biz/Payments` re-exports the capability modules, `Enumeration`, `IdempotencyKey` and `Stub` as namespaces, and flattens the errors, `Page` / `Deleted`, `Money`, `Currency`, `Metadata`, `fromMoney`, `toMoney` and `money` (`Money.make`).
+Every module is a namespace (`Payments.Customer`, `Payments.Money`), except `Page` and `PaymentsError`: their exports are flat (`Payments.Page`, `Payments.PaymentNetworkError`). No module has a subpath of its own.
 
 | Module | Purpose |
 | --- | --- |

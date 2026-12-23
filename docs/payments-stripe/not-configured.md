@@ -7,7 +7,7 @@ A host without Stripe configured still starts and answers payment calls as it wo
 ```typescript
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
+import { CheckoutSession } from "@thomasfosterau/effect-biz/Payments";
 import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
 
 const billing = StripePayments.layerConfig({ envVar: "STRIPE_SECRET_KEY" }).pipe(
@@ -24,4 +24,4 @@ const checkout = (params: CheckoutSession.CreateParams) =>
   );
 ```
 
-`StripeHttp.layerConfig` is the same posture for the resource modules' client. For a provider-neutral stub with no transport at all, use `Stub.unavailable("stripe")` from `@thomasfosterau/effect-biz/Payments.Stub`.
+`StripeHttp.layerConfig` is the same posture for the resource modules' client. For a provider-neutral stub with no transport at all, use `Stub.unavailable("stripe")` from `@thomasfosterau/effect-biz/Payments`.

@@ -315,7 +315,7 @@ const contextOf = (
  * import * as BizError from "@thomasfosterau/effect-biz/BizError";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
  * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;
@@ -377,7 +377,7 @@ export const layer = (
  * The SQL `UnitOfWork` committing every batch through the provided
  * {@link Batch}, on any dialect: what {@link layer} builds on D1, stated
  * explicitly. A test runs D1's guard statements on SQLite with it and
- * `./testing`'s `layerBatch`.
+ * `./Testing`'s `layerBatch`.
  */
 export const layerBatch = (
   options?: UnitOfWork.Options,

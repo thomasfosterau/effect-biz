@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Dialect from "../src/Dialect.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 
 /** The conflict every guard here fails with. */
 const conflict = new BizError.ConcurrencyConflict({

@@ -21,7 +21,7 @@ import {
   PaymentNetworkError,
   PaymentProviderError,
   PaymentRateLimitError,
-} from "../src/Payments.PaymentsError.ts";
+} from "../src/payments/PaymentsError.ts";
 import {
   checkId,
   checkMinorUnits,
@@ -46,7 +46,7 @@ import {
   timedOut,
   timeoutOf,
   tokenCache,
-} from "../src/Payments.internal.ts";
+} from "../src/PaymentsInternal.ts";
 import {
   jsonResponse,
   reachableFrom,

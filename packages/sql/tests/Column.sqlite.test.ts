@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Column from "../src/Column.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 import { createTable, roundTrips } from "./sample.ts";
 
 layer(Testing.layerSqlite, { buildPerTest: true })("the sample table on SQLite", (it) => {

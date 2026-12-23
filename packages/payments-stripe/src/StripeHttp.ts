@@ -37,7 +37,7 @@ import {
   omitUndefined,
   rejectedError,
   stringField,
-} from "@thomasfosterau/effect-biz/Payments.internal";
+} from "@thomasfosterau/effect-biz/PaymentsInternal";
 import { DISTILLED_API_VERSION } from "./internal/apiVersion.js";
 import {
   bareFailure,

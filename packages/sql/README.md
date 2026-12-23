@@ -12,7 +12,7 @@ The SQL foundation of the effect-biz package family: the `Dialect` service (`pos
 pnpm add effect @thomasfosterau/effect-biz @thomasfosterau/effect-biz-sql
 ```
 
-`effect` is a peer (`^4.2.0`): your application owns the single copy, and `SqlClient` comes from it (`effect/sql`). Bring the client for your database: `@effect/sql-pg`, `@effect/sql-d1`, `@effect/sql-libsql`, `@effect/sql-sqlite-node`, …. Two are optional peers (`^4.0.0`): `@effect/sql-sqlite-node` for `./testing` (it runs on `node:sqlite`, so Node 22.13 or later, with no native build) and `@effect/sql-pg` for `./testing.postgres`.
+`effect` is a peer (`^4.2.0`): your application owns the single copy, and `SqlClient` comes from it (`effect/sql`). Bring the client for your database: `@effect/sql-pg`, `@effect/sql-d1`, `@effect/sql-libsql`, `@effect/sql-sqlite-node`, …. Two are optional peers (`^4.0.0`): `@effect/sql-sqlite-node` for `./Testing` (it runs on `node:sqlite`, so Node 22.13 or later, with no native build) and `@effect/sql-pg` for `./TestingPostgres`.
 
 ## Example
 
@@ -20,7 +20,7 @@ pnpm add effect @thomasfosterau/effect-biz @thomasfosterau/effect-biz-sql
 import { BigDecimal, DateTime, Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import * as Column from "@thomasfosterau/effect-biz-sql/Column";
-import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -58,8 +58,8 @@ The column conventions and the dialect notes are in the guide [`docs/sql/columns
 | `./Column` | The column codecs: `decimal`, `timestamp`, `json`, `id`, `nullable`, gathered per dialect by `make` and `columns`. |
 | `./SqlUnitOfWork` | Core's `UnitOfWork` over SQL: `layer` (one `withTransaction` per batch on Postgres and SQLite; on D1 one atomic `Batch`, each guard a statement that raises when unmet), `layerBatch`; the staged `Write` (`guarded`, `unguarded`, `stage`, `journal`), the `Committer`, the `Batch` port a D1 host provides, `BatchRequired`. |
 | `./SqlRepository` | `make`: a whole `Repository.Port` over one table of a core `Entity`, tenant-scoped, decoded through `Schema`, with version-guarded writes staged into the unit of work, core's `Query` translated to `WHERE` / `ORDER BY` over an allow-list (`Kind`) and keyset paging with core's cursors. |
-| `./testing` | `layerSqlite`: a fresh in-memory SQLite database with its `Dialect`, for unit suites; `layerBatch`: a `SqlUnitOfWork.Batch` with D1's semantics over it, to run D1's commit in-process. Needs the optional peer `@effect/sql-sqlite-node`. |
-| `./testing.postgres` | `layerPostgres`: the scratch Postgres database at `EFFECT_BIZ_PG_URL`, for opt-in suites. Needs the optional peer `@effect/sql-pg`. |
+| `./Testing` | `layerSqlite`: a fresh in-memory SQLite database with its `Dialect`, for unit suites; `layerBatch`: a `SqlUnitOfWork.Batch` with D1's semantics over it, to run D1's commit in-process. Needs the optional peer `@effect/sql-sqlite-node`. |
+| `./TestingPostgres` | `layerPostgres`: the scratch Postgres database at `EFFECT_BIZ_PG_URL`, for opt-in suites. Needs the optional peer `@effect/sql-pg`. |
 
 ## Links
 

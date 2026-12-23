@@ -3,21 +3,21 @@ import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Layer from "effect/Layer";
-import * as BillingPortal from "../src/Payments.BillingPortal.ts";
-import * as CheckoutSession from "../src/Payments.CheckoutSession.ts";
-import * as Customer from "../src/Payments.Customer.ts";
-import { Currency } from "../src/Payments.Money.ts";
-import * as PaymentIntent from "../src/Payments.PaymentIntent.ts";
+import * as BillingPortal from "../src/payments/BillingPortal.ts";
+import * as CheckoutSession from "../src/payments/CheckoutSession.ts";
+import * as Customer from "../src/payments/Customer.ts";
+import { Currency } from "../src/payments/Money.ts";
+import * as PaymentIntent from "../src/payments/PaymentIntent.ts";
 import {
   PaymentInvalidRequestError,
   type PaymentsError,
   PaymentsUnavailable,
-} from "../src/Payments.PaymentsError.ts";
-import * as Price from "../src/Payments.Price.ts";
-import * as Product from "../src/Payments.Product.ts";
-import * as Refund from "../src/Payments.Refund.ts";
-import * as Stub from "../src/Payments.Stub.ts";
-import * as Subscription from "../src/Payments.Subscription.ts";
+} from "../src/payments/PaymentsError.ts";
+import * as Price from "../src/payments/Price.ts";
+import * as Product from "../src/payments/Product.ts";
+import * as Refund from "../src/payments/Refund.ts";
+import * as Stub from "../src/payments/Stub.ts";
+import * as Subscription from "../src/payments/Subscription.ts";
 
 /** Every operation of every capability, by name. */
 const everyCall: ReadonlyArray<

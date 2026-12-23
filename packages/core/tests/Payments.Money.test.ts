@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as Currency from "../src/Currency.ts";
 import * as Decimal from "../src/Decimal.ts";
 import * as Exact from "../src/Money.ts";
-import * as Money from "../src/Payments.Money.ts";
+import * as Money from "../src/payments/Money.ts";
 import { failed, succeeded } from "./arbitraries.ts";
 
 describe("Money schema", () => {

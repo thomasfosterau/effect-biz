@@ -15,24 +15,22 @@ import type { Credentials } from "@distilled.cloud/stripe/Credentials";
 import type * as Distilled from "@distilled.cloud/stripe/stripe";
 import type Stripe from "stripe";
 import {
-  Currency,
-  money,
-  type Money,
+  Money,
   type Page,
   type PaymentConfigError,
   type PaymentsError,
   type PaymentsUnavailable,
   type SignatureVerificationError,
+  Customer,
+  type PaymentIntent,
+  type Price,
+  type Product,
+  type Refund,
+  type Subscription,
+  CheckoutSession,
+  BillingPortal,
+  Stub,
 } from "@thomasfosterau/effect-biz/Payments";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import type * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import type * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import type * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import type * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import type * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as BillingPortal from "@thomasfosterau/effect-biz/Payments.BillingPortal";
-import * as Stub from "@thomasfosterau/effect-biz/Payments.Stub";
 import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
 import * as StripeCustomer from "@thomasfosterau/effect-biz-payments-stripe/Customer";
 import * as StripeCheckoutSession from "@thomasfosterau/effect-biz-payments-stripe/CheckoutSession";
@@ -53,7 +51,7 @@ type Equals<A, B> =
 
 export const created = Customer.create({ email: "reader@example.com" });
 export const listed = Customer.list({ limit: 10 });
-export const price: Money = money(2000, Currency.make("usd"));
+export const price: Money.Money = Money.make(2000, Money.Currency.make("usd"));
 export const checkout = CheckoutSession.create({
   mode: "subscription",
   customer: "cus_123",

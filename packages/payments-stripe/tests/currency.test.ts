@@ -3,7 +3,7 @@ import * as Result from "effect/Result";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
-import { fromMoney } from "@thomasfosterau/effect-biz/Payments.Money";
+import { Money as PaymentsMoney } from "@thomasfosterau/effect-biz/Payments";
 import * as StripePayments from "../src/StripePayments.ts";
 
 describe("StripePayments.minorUnits", () => {
@@ -18,7 +18,7 @@ describe("StripePayments.minorUnits", () => {
     ["MGA", 5],
   ])("charges 5 %s as %i", (code, amount) => {
     const money = Money.make(Decimal.make("5"), Currency.make(code));
-    const payment = fromMoney(money, StripePayments.minorUnits);
+    const payment = PaymentsMoney.fromMoney(money, StripePayments.minorUnits);
     expect(Result.getOrUndefined(payment)?.amount).toBe(amount);
   });
 });

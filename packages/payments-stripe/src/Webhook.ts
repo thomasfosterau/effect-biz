@@ -29,7 +29,7 @@ import * as Schema from "effect/Schema";
 import * as Hex from "effect/encoding/Hex";
 import type Stripe from "stripe";
 import { SignatureVerificationError } from "@thomasfosterau/effect-biz/Payments";
-import { omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
+import { omitUndefined } from "@thomasfosterau/effect-biz/PaymentsInternal";
 import {
   anyMatches,
   type ParsedSignature,

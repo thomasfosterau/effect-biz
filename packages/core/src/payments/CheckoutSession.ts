@@ -18,8 +18,8 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type { IdempotencyKey } from "./Payments.IdempotencyKey.js";
-import type { PaymentsError } from "./Payments.PaymentsError.js";
+import type { IdempotencyKey } from "./IdempotencyKey.js";
+import type { PaymentsError } from "./PaymentsError.js";
 
 /**
  * What a checkout session collects: a one-off payment, or the first payment of
@@ -104,7 +104,7 @@ export class CheckoutSessions extends Context.Service<
  * @example
  * ```typescript
  * import { Effect } from "effect";
- * import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
+ * import { CheckoutSession } from "@thomasfosterau/effect-biz/Payments";
  *
  * const program = Effect.gen(function* () {
  *   const session = yield* CheckoutSession.create({

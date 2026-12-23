@@ -1,6 +1,6 @@
 # Repositories, queries and paging
 
-How every domain package persists its entities: a repository port per entity, an in-memory layer for tests built on `./Memory`, a SQL layer for production, and one contract suite (`./testing`) both must pass. See also [tenancy, companies and actors](tenancy.md) and [identifiers and errors](ids-and-errors.md).
+How every domain package persists its entities: a repository port per entity, an in-memory layer for tests built on `./Memory`, a SQL layer for production, and one contract suite (`./Testing`) both must pass. See also [tenancy, companies and actors](tenancy.md) and [identifiers and errors](ids-and-errors.md).
 
 ## The port (`./Repository`)
 
@@ -102,7 +102,7 @@ console.log(names); // ["Cleo", "Ben", "Ava"]
 
 `Memory.makeStore` is a tenant-partitioned `TxRef` of maps; `Memory.rows` reads the current tenant's committed rows and `Memory.put` is the one write primitive: one row, guarded by the version it must still be at (0 for an insert), staged into the open [unit of work](unit-of-work.md)'s batch or, outside one, committed at once. A batch commits in one `Effect.tx`, so of two writes from one version exactly one commits, as with a SQL layer's version-guarded batches. `Memory.makeLog` / `append` / `entries` is an append-only companion store, the shape of an outbox. `Memory.repository(store, entity, options)` builds a whole port over an `Entity` (`searchable` lists the fields `search` matches). A domain package adds its own methods over the same store, as `Company.layerMemory` adds `list`.
 
-## The contract suite (`./testing`)
+## The contract suite (`./Testing`)
 
 `Testing.repositoryContract(subject)` returns the cases every implementation must pass: insert and get, `getMany`, version-guarded updates, two concurrent updates from one version, tenant isolation, paging stability under inserts, malformed cursors, and archive / restore. Each case is a plain `Effect` that fails with a `ContractFailure` naming the broken rule, so it runs under any test runner (the suite imports none); give each case a fresh store. With `@effect/vitest`:
 

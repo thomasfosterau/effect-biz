@@ -39,8 +39,22 @@ import {
   PaymentProviderError,
   PaymentRateLimitError,
   type PaymentsError,
-} from "./Payments.PaymentsError.js";
-import type { Page } from "./Payments.Page.js";
+} from "./payments/PaymentsError.js";
+import type { Page } from "./payments/Page.js";
+
+// The capability tags, known-value schemas and wire codec a provider reads in
+// its top-level `/* @__PURE__ */` calls. As named exports they are plain
+// identifiers: a member of a `Payments` namespace may run a getter, so a
+// bundler would keep the call, and with it a capability no program uses.
+export { BillingPortalSessions } from "./payments/BillingPortal.js";
+export { CheckoutSessions } from "./payments/CheckoutSession.js";
+export { Customers } from "./payments/Customer.js";
+export { fromWire } from "./payments/Enumeration.js";
+export { KnownPaymentStatus, PaymentIntents } from "./payments/PaymentIntent.js";
+export { KnownPriceType, KnownRecurringInterval, Prices } from "./payments/Price.js";
+export { Products } from "./payments/Product.js";
+export { KnownRefundStatus, Refunds } from "./payments/Refund.js";
+export { KnownSubscriptionStatus, Subscriptions } from "./payments/Subscription.js";
 
 /**
  * What a leader publishes: the login's exit, or `None` when the leader was

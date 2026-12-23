@@ -16,7 +16,7 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type { PaymentsError } from "./Payments.PaymentsError.js";
+import type { PaymentsError } from "./PaymentsError.js";
 
 /** A hosted billing portal session: the page to redirect the customer to. */
 export class BillingPortalSession extends Schema.Class<
@@ -53,7 +53,7 @@ export class BillingPortalSessions extends Context.Service<
  * @example
  * ```typescript
  * import { Effect } from "effect";
- * import * as BillingPortal from "@thomasfosterau/effect-biz/Payments.BillingPortal";
+ * import { BillingPortal } from "@thomasfosterau/effect-biz/Payments";
  *
  * const program = Effect.gen(function* () {
  *   const session = yield* BillingPortal.create({

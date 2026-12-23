@@ -5,7 +5,7 @@
  *
  * This subpath imports the optional peer `@effect/sql-sqlite-node` (which runs
  * on `node:sqlite`, so Node 22.13 or later, with no native build); nothing
- * else in the package does. Postgres suites use `./testing.postgres`.
+ * else in the package does. Postgres suites use `./TestingPostgres`.
  *
  * See {@link layerSqlite} for an example.
  *
@@ -30,7 +30,7 @@ import * as SqlUnitOfWork from "./SqlUnitOfWork.js";
  * ```ts
  * import { Effect } from "effect";
  * import { SqlClient } from "effect/sql";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;
@@ -61,7 +61,7 @@ export const layerSqlite: Layer.Layer<
  * import { Effect, Layer } from "effect";
  * import { SqlClient } from "effect/sql";
  * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;

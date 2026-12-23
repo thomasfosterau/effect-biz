@@ -6,8 +6,8 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
 import * as Dialect from "../src/Dialect.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
-import * as Testing from "../src/testing.ts";
-import * as TestingPostgres from "../src/testing.postgres.ts";
+import * as Testing from "../src/Testing.ts";
+import * as TestingPostgres from "../src/TestingPostgres.ts";
 import { suites } from "./suite.ts";
 
 /**

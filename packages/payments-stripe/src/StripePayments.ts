@@ -59,21 +59,28 @@ import {
   UpdateRefund,
   UpdateSubscription,
 } from "@distilled.cloud/stripe/stripe";
-// The capability modules are imported by subpath, as namespaces: a bundler can
-// then tell that the tags passed to the pure layer constructions below are
-// side-effect free, and drop every capability (and the Distilled operations
-// it calls) a program does not use.
-import * as BillingPortalNS from "@thomasfosterau/effect-biz/Payments.BillingPortal";
-import * as CheckoutSessionNS from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as CustomerNS from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as IdempotencyKeyNS from "@thomasfosterau/effect-biz/Payments.IdempotencyKey";
-import * as PaymentIntentNS from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as PriceNS from "@thomasfosterau/effect-biz/Payments.Price";
-import * as ProductNS from "@thomasfosterau/effect-biz/Payments.Product";
-import * as RefundNS from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as SubscriptionNS from "@thomasfosterau/effect-biz/Payments.Subscription";
-import type { PaymentConfigError, PaymentsError } from "@thomasfosterau/effect-biz/Payments";
-import { checkId, omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
+import {
+  Customer as CustomerNS,
+  IdempotencyKey as IdempotencyKeyNS,
+  Product as ProductNS,
+  type PaymentConfigError,
+  type PaymentsError,
+} from "@thomasfosterau/effect-biz/Payments";
+// The capability tags are named imports: a bundler can then tell that the pure
+// layer constructions below are side-effect free, and drop every capability
+// (and the Distilled operations it calls) a program does not use.
+import {
+  BillingPortalSessions,
+  CheckoutSessions,
+  Customers,
+  PaymentIntents,
+  Prices,
+  Products,
+  Refunds,
+  Subscriptions,
+  checkId,
+  omitUndefined,
+} from "@thomasfosterau/effect-biz/PaymentsInternal";
 import {
   decodeBillingPortalSession,
   decodeCheckoutSession,
@@ -184,7 +191,7 @@ const customerFields = (params: CustomerNS.UpdateParams) =>
     metadata: params.metadata,
   });
 
-const customers = /* @__PURE__ */ over(CustomerNS.Customers, (request) => {
+const customers = /* @__PURE__ */ over(Customers, (request) => {
   return {
     create: (params) =>
       request(
@@ -216,8 +223,8 @@ const customers = /* @__PURE__ */ over(CustomerNS.Customers, (request) => {
   };
 });
 
-/** Stripe implementation of the {@link CustomerNS.Customers} capability. */
-export const customersLayer: Layer.Layer<CustomerNS.Customers, never, Requirements> =
+/** Stripe implementation of the {@link Customers} capability. */
+export const customersLayer: Layer.Layer<Customers, never, Requirements> =
   /* @__PURE__ */ Layer.provide(customers, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
@@ -233,7 +240,7 @@ const productFields = (params: ProductNS.UpdateParams) =>
     metadata: params.metadata,
   });
 
-const products = /* @__PURE__ */ over(ProductNS.Products, (request) => {
+const products = /* @__PURE__ */ over(Products, (request) => {
   return {
     create: (params) =>
       request(
@@ -263,15 +270,15 @@ const products = /* @__PURE__ */ over(ProductNS.Products, (request) => {
   };
 });
 
-/** Stripe implementation of the {@link ProductNS.Products} capability. */
-export const productsLayer: Layer.Layer<ProductNS.Products, never, Requirements> =
+/** Stripe implementation of the {@link Products} capability. */
+export const productsLayer: Layer.Layer<Products, never, Requirements> =
   /* @__PURE__ */ Layer.provide(products, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
 // Prices
 // ---------------------------------------------------------------------------
 
-const prices = /* @__PURE__ */ over(PriceNS.Prices, (request) => ({
+const prices = /* @__PURE__ */ over(Prices, (request) => ({
   create: (params) =>
     request(
       "POST",
@@ -315,15 +322,17 @@ const prices = /* @__PURE__ */ over(PriceNS.Prices, (request) => ({
     ),
 }));
 
-/** Stripe implementation of the {@link PriceNS.Prices} capability. */
-export const pricesLayer: Layer.Layer<PriceNS.Prices, never, Requirements> =
-  /* @__PURE__ */ Layer.provide(prices, clientLayerFromContext);
+/** Stripe implementation of the {@link Prices} capability. */
+export const pricesLayer: Layer.Layer<Prices, never, Requirements> = /* @__PURE__ */ Layer.provide(
+  prices,
+  clientLayerFromContext,
+);
 
 // ---------------------------------------------------------------------------
 // PaymentIntents
 // ---------------------------------------------------------------------------
 
-const paymentIntents = /* @__PURE__ */ over(PaymentIntentNS.PaymentIntents, (request) => ({
+const paymentIntents = /* @__PURE__ */ over(PaymentIntents, (request) => ({
   create: (params) =>
     request(
       "POST",
@@ -383,15 +392,15 @@ const paymentIntents = /* @__PURE__ */ over(PaymentIntentNS.PaymentIntents, (req
     ),
 }));
 
-/** Stripe implementation of the {@link PaymentIntentNS.PaymentIntents} capability. */
-export const paymentIntentsLayer: Layer.Layer<PaymentIntentNS.PaymentIntents, never, Requirements> =
+/** Stripe implementation of the {@link PaymentIntents} capability. */
+export const paymentIntentsLayer: Layer.Layer<PaymentIntents, never, Requirements> =
   /* @__PURE__ */ Layer.provide(paymentIntents, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
 // Subscriptions
 // ---------------------------------------------------------------------------
 
-const subscriptions = /* @__PURE__ */ over(SubscriptionNS.Subscriptions, (request) => ({
+const subscriptions = /* @__PURE__ */ over(Subscriptions, (request) => ({
   create: (params) =>
     request(
       "POST",
@@ -443,15 +452,15 @@ const subscriptions = /* @__PURE__ */ over(SubscriptionNS.Subscriptions, (reques
     ),
 }));
 
-/** Stripe implementation of the {@link SubscriptionNS.Subscriptions} capability. */
-export const subscriptionsLayer: Layer.Layer<SubscriptionNS.Subscriptions, never, Requirements> =
+/** Stripe implementation of the {@link Subscriptions} capability. */
+export const subscriptionsLayer: Layer.Layer<Subscriptions, never, Requirements> =
   /* @__PURE__ */ Layer.provide(subscriptions, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
 // Refunds
 // ---------------------------------------------------------------------------
 
-const refunds = /* @__PURE__ */ over(RefundNS.Refunds, (request) => ({
+const refunds = /* @__PURE__ */ over(Refunds, (request) => ({
   create: (params) =>
     request(
       "POST",
@@ -491,15 +500,15 @@ const refunds = /* @__PURE__ */ over(RefundNS.Refunds, (request) => ({
     ),
 }));
 
-/** Stripe implementation of the {@link RefundNS.Refunds} capability. */
-export const refundsLayer: Layer.Layer<RefundNS.Refunds, never, Requirements> =
+/** Stripe implementation of the {@link Refunds} capability. */
+export const refundsLayer: Layer.Layer<Refunds, never, Requirements> =
   /* @__PURE__ */ Layer.provide(refunds, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
 // CheckoutSessions
 // ---------------------------------------------------------------------------
 
-const checkoutSessions = /* @__PURE__ */ over(CheckoutSessionNS.CheckoutSessions, (request) => ({
+const checkoutSessions = /* @__PURE__ */ over(CheckoutSessions, (request) => ({
   create: (params) =>
     request(
       "POST",
@@ -525,45 +534,36 @@ const checkoutSessions = /* @__PURE__ */ over(CheckoutSessionNS.CheckoutSessions
 }));
 
 /**
- * Stripe implementation of the {@link CheckoutSessionNS.CheckoutSessions}
+ * Stripe implementation of the {@link CheckoutSessions}
  * capability: a hosted Checkout session (`POST /v1/checkout/sessions`). Each
  * line item names a price, with a quantity of 1 unless given; no amount is
  * ever sent. `subscriptionMetadata` becomes `subscription_data[metadata]`, so
  * it lands on the subscription Stripe creates.
  */
-export const checkoutSessionsLayer: Layer.Layer<
-  CheckoutSessionNS.CheckoutSessions,
-  never,
-  Requirements
-> = /* @__PURE__ */ Layer.provide(checkoutSessions, clientLayerFromContext);
+export const checkoutSessionsLayer: Layer.Layer<CheckoutSessions, never, Requirements> =
+  /* @__PURE__ */ Layer.provide(checkoutSessions, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
 // BillingPortalSessions
 // ---------------------------------------------------------------------------
 
-const billingPortalSessions = /* @__PURE__ */ over(
-  BillingPortalNS.BillingPortalSessions,
-  (request) => ({
-    create: (params) =>
-      request(
-        "POST",
-        CreateBillingPortalSession,
-        { customer: params.customer, return_url: params.returnUrl },
-        decodeBillingPortalSession,
-      ),
-  }),
-);
+const billingPortalSessions = /* @__PURE__ */ over(BillingPortalSessions, (request) => ({
+  create: (params) =>
+    request(
+      "POST",
+      CreateBillingPortalSession,
+      { customer: params.customer, return_url: params.returnUrl },
+      decodeBillingPortalSession,
+    ),
+}));
 
 /**
- * Stripe implementation of the {@link BillingPortalNS.BillingPortalSessions}
+ * Stripe implementation of the {@link BillingPortalSessions}
  * capability: a customer portal session (`POST /v1/billing_portal/sessions`),
  * using the account's default portal configuration.
  */
-export const billingPortalSessionsLayer: Layer.Layer<
-  BillingPortalNS.BillingPortalSessions,
-  never,
-  Requirements
-> = /* @__PURE__ */ Layer.provide(billingPortalSessions, clientLayerFromContext);
+export const billingPortalSessionsLayer: Layer.Layer<BillingPortalSessions, never, Requirements> =
+  /* @__PURE__ */ Layer.provide(billingPortalSessions, clientLayerFromContext);
 
 // ---------------------------------------------------------------------------
 // Bundles
@@ -588,14 +588,14 @@ const every = /* @__PURE__ */ Layer.mergeAll(
  * configure the policy.
  */
 export const capabilities: Layer.Layer<
-  | CustomerNS.Customers
-  | ProductNS.Products
-  | PriceNS.Prices
-  | PaymentIntentNS.PaymentIntents
-  | SubscriptionNS.Subscriptions
-  | RefundNS.Refunds
-  | CheckoutSessionNS.CheckoutSessions
-  | BillingPortalNS.BillingPortalSessions,
+  | Customers
+  | Products
+  | Prices
+  | PaymentIntents
+  | Subscriptions
+  | Refunds
+  | CheckoutSessions
+  | BillingPortalSessions,
   never,
   Requirements
 > = /* @__PURE__ */ Layer.provide(every, clientLayerFromContext);
@@ -611,7 +611,7 @@ export const capabilities: Layer.Layer<
  * ```typescript
  * import { Effect, Layer, Redacted } from "effect";
  * import { FetchHttpClient } from "effect/http";
- * import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
+ * import { Customer } from "@thomasfosterau/effect-biz/Payments";
  * import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
  *
  * const program = Customer.create({ email: "jane@example.com" });

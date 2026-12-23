@@ -400,7 +400,7 @@ const casesOf = <C, P, R>(
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as Testing from "@thomasfosterau/effect-biz/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
  *
  * const cases = Testing.repositoryContract({
  *   repository: Effect.service(Company.CompanyRepository),
@@ -701,7 +701,7 @@ const workCases = <
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Memory from "@thomasfosterau/effect-biz/Memory";
  * import type * as Repository from "@thomasfosterau/effect-biz/Repository";
- * import * as Testing from "@thomasfosterau/effect-biz/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
  *
  * const NoteId = Id.make("NoteId");
@@ -1027,7 +1027,7 @@ const eventCases = <
  * import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
  * import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as Testing from "@thomasfosterau/effect-biz/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
  *
  * const cases = Testing.eventsContract({
@@ -1327,7 +1327,7 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
  * import * as Company from "@thomasfosterau/effect-biz/Company";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
- * import * as Testing from "@thomasfosterau/effect-biz/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
  *
  * const cases = Testing.numberSequencesContract();

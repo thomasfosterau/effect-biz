@@ -1,5 +1,5 @@
 /**
- * The `@thomasfosterau/effect-biz/Payments.internal` subpath resolves against the
+ * The `@thomasfosterau/effect-biz/PaymentsInternal` subpath resolves against the
  * EMITTED declarations, and its helpers keep the shapes the providers rely on.
  * The subpath is internal and exempt from semver; this fixture is the provider
  * contract, not a consumer-facing promise. Never executed; type-checked only.
@@ -44,7 +44,7 @@ import {
   type OmitUndefined,
   type Reply,
   type TokenCache,
-} from "@thomasfosterau/effect-biz/Payments.internal";
+} from "@thomasfosterau/effect-biz/PaymentsInternal";
 
 declare const cached: Effect.Effect<Option.Option<string>>;
 declare const login: Effect.Effect<string, "denied">;

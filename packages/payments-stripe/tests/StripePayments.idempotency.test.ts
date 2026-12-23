@@ -7,21 +7,21 @@ import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import { FetchHttpClient } from "effect/http";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as IdempotencyKey from "@thomasfosterau/effect-biz/Payments.IdempotencyKey";
-import { omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
 import {
+  Customer,
+  Product,
+  Price,
+  Money,
+  PaymentIntent,
+  Subscription,
+  Refund,
+  CheckoutSession,
+  IdempotencyKey,
   PaymentInvalidRequestError,
   PaymentNetworkError,
   type PaymentsError,
 } from "@thomasfosterau/effect-biz/Payments";
+import { omitUndefined } from "@thomasfosterau/effect-biz/PaymentsInternal";
 import * as StripePayments from "../src/StripePayments.ts";
 import {
   capabilitiesOverStub,
@@ -86,14 +86,14 @@ const operations = (
       "Price.create",
       Price.create({
         product: "prod_1",
-        currency: Currency.make("usd"),
+        currency: Money.Currency.make("usd"),
         unitAmount: 100,
         ...keyed,
       }),
     ],
     [
       "PaymentIntent.create",
-      PaymentIntent.create({ amount: 100, currency: Currency.make("usd"), ...keyed }),
+      PaymentIntent.create({ amount: 100, currency: Money.Currency.make("usd"), ...keyed }),
     ],
     ["PaymentIntent.confirm", PaymentIntent.confirm("pi_1", keyed)],
     [

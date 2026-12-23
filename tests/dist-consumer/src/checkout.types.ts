@@ -5,7 +5,7 @@
  * compiles. Never executed; type-checked only.
  */
 
-import type * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
+import type { CheckoutSession } from "@thomasfosterau/effect-biz/Payments";
 
 /** Subscription metadata belongs to a subscription checkout only. */
 export const paymentWithSubscriptionMetadata: CheckoutSession.CreateParams = {

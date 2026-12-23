@@ -14,7 +14,7 @@
  * {@link maxLimit} (500); one below 1 or not an integer is a
  * `ValidationError`.
  *
- * This is the ERP's paging; `./Payments.Page` is the payments providers' own
+ * This is the ERP's paging; `Payments.Page` is the payments providers' own
  * shape and is separate. See {@link encodeCursor} for an example.
  *
  * @module

@@ -7,9 +7,9 @@ import * as Option from "effect/Option";
 import * as Layer from "effect/Layer";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as BillingPortal from "@thomasfosterau/effect-biz/Payments.BillingPortal";
 import {
+  CheckoutSession,
+  BillingPortal,
   PaymentInvalidRequestError,
   PaymentProviderError,
 } from "@thomasfosterau/effect-biz/Payments";

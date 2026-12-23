@@ -4,7 +4,7 @@ The SQL foundation for domain packages' `effect/sql` repository layers: the `Dia
 
 ## Boundary
 
-Imports only core and what core is built on (effect-domain, effect-ext); core never imports this package. No ERP domain vocabulary. Only `./testing` (SQLite) and `./testing.postgres` import a client package (optional peers); everything else works with whichever `SqlClient` the host provides.
+Imports only core and what core is built on (effect-domain, effect-ext); core never imports this package. No ERP domain vocabulary. Only `./Testing` (SQLite) and `./TestingPostgres` import a client package (optional peers); everything else works with whichever `SqlClient` the host provides.
 
 ## Invariants
 

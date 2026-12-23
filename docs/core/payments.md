@@ -2,7 +2,7 @@
 
 The vendor-neutral payments core. See also [errors](payments-errors.md), [retrying a write safely](retrying-writes.md), [stubs](stubs.md) and [the module reference](payments-modules.md).
 
-A vendor-neutral payments core for Effect, under `@thomasfosterau/effect-biz/Payments` (the barrel) and `@thomasfosterau/effect-biz/Payments.<Module>` (one module each).
+A vendor-neutral payments core for Effect, under `@thomasfosterau/effect-biz/Payments`: one namespace per module, so `import * as Payments` gives `Payments.Customer.create`, and `import { Customer }` gives `Customer.create`. The package root exports the same namespace as `Payments`; for the smallest bundle import from `./Payments`, which lets a bundler drop the modules you do not use.
 
 Write your payment workflows against provider-agnostic capabilities, and choose the provider at the edge of your application by the layer you provide: [`@thomasfosterau/effect-biz-payments-stripe`](https://www.npmjs.com/package/@thomasfosterau/effect-biz-payments-stripe) today. It is the payments analogue of Effect's AI modules: one abstraction, one package per provider.
 
@@ -14,8 +14,7 @@ A program depends only on the **capabilities** it uses; it never imports a provi
 
 ```typescript
 import { Effect } from "effect";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
+import { Customer, Subscription } from "@thomasfosterau/effect-biz/Payments";
 
 // Effect<{ customer, subscription }, PaymentsError, Customers | Subscriptions>
 const onboard = (email: string, priceId: string) =>
@@ -56,8 +55,7 @@ Every operation returns `Effect<Entity, PaymentsError, Capability>`. List operat
 
 ```typescript
 import { Effect } from "effect";
-import * as BillingPortal from "@thomasfosterau/effect-biz/Payments.BillingPortal";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
+import { BillingPortal, CheckoutSession } from "@thomasfosterau/effect-biz/Payments";
 
 // Effect<string, PaymentsError, CheckoutSessions>
 const checkout = (customer: string, priceId: string) =>
@@ -84,7 +82,7 @@ Status and type enums are lenient: each is the known literals plus `Other` (`{ _
 
 ### Charging an exact amount
 
-An invoice total is core's exact [`Money`](exact-numbers.md), not the payments one. `fromMoney` and `toMoney` (`./Payments.Money`) convert between them, and neither rounds: an amount with too many digits fails with `core.money-scale`, and one outside the safe-integer range with `core.money-range`.
+An invoice total is core's exact [`Money`](exact-numbers.md), not the payments one. `fromMoney` and `toMoney` (`Payments.Money`) convert between them, and neither rounds: an amount with too many digits fails with `core.money-scale`, and one outside the safe-integer range with `core.money-range`.
 
 Both take the provider's own minor-unit digits, because providers depart from ISO 4217: Stripe takes 5 ISK as `500`, where ISO gives the króna no minor unit. Pass `StripePayments.minorUnits` with Stripe. `Currency.minorUnits`, the ISO table, is right only for a provider that follows ISO throughout.
 
@@ -93,8 +91,7 @@ import { Result } from "effect";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as PaymentsMoney from "@thomasfosterau/effect-biz/Payments.Money";
+import { PaymentIntent, Money as PaymentsMoney } from "@thomasfosterau/effect-biz/Payments";
 import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
 
 const total = Money.make(Decimal.make("5"), Currency.make("ISK"));

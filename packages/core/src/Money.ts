@@ -8,7 +8,7 @@
  * {@link subtract} and {@link sum} refuse it with a `BusinessRuleViolation`
  * (code `"core.currency-mismatch"`) in a `Result` rather than throwing.
  *
- * This is distinct from the payments `Money` (`./Payments.Money`: integer
+ * This is distinct from the payments `Money` (`Payments.Money`: integer
  * minor units in a `number`, the providers' wire format). Convert between them
  * with that module's `fromMoney` and `toMoney`.
  *

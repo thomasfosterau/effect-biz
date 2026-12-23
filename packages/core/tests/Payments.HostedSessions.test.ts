@@ -2,8 +2,8 @@ import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import * as CheckoutSession from "../src/Payments.CheckoutSession.ts";
-import * as BillingPortal from "../src/Payments.BillingPortal.ts";
+import * as CheckoutSession from "../src/payments/CheckoutSession.ts";
+import * as BillingPortal from "../src/payments/BillingPortal.ts";
 
 describe("CheckoutSession accessors", () => {
   it.effect("create dispatches to whichever CheckoutSessions service is provided", () =>

@@ -53,13 +53,13 @@
       "types": "./dist/SqlUnitOfWork.d.ts",
       "default": "./dist/SqlUnitOfWork.js"
     },
-    "./testing": {
-      "types": "./dist/testing.d.ts",
-      "default": "./dist/testing.js"
+    "./Testing": {
+      "types": "./dist/Testing.d.ts",
+      "default": "./dist/Testing.js"
     },
-    "./testing.postgres": {
-      "types": "./dist/testing.postgres.d.ts",
-      "default": "./dist/testing.postgres.js"
+    "./TestingPostgres": {
+      "types": "./dist/TestingPostgres.d.ts",
+      "default": "./dist/TestingPostgres.js"
     }
   },
   "publishConfig": {
