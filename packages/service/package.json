@@ -41,6 +41,14 @@
       "types": "./dist/CustomerTickets.d.ts",
       "default": "./dist/CustomerTickets.js"
     },
+    "./HttpApi": {
+      "types": "./dist/HttpApi.d.ts",
+      "default": "./dist/HttpApi.js"
+    },
+    "./Rpc": {
+      "types": "./dist/Rpc.d.ts",
+      "default": "./dist/Rpc.js"
+    },
     "./Sql": {
       "types": "./dist/Sql.d.ts",
       "default": "./dist/Sql.js"
@@ -85,6 +93,7 @@
     "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
+    "@thomasfosterau/effect-jsonapi": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "effect": "catalog:",
@@ -92,6 +101,12 @@
   },
   "peerDependencies": {
     "@thomasfosterau/effect-auth": "catalog:peers",
+    "@thomasfosterau/effect-jsonapi": "catalog:peers",
     "effect": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@thomasfosterau/effect-jsonapi": {
+      "optional": true
+    }
   }
 }

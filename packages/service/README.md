@@ -109,6 +109,8 @@ The [guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service
 | `./TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it. |
 | `./TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. |
 | `./Sql` | The repositories over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
+| `./HttpApi` | Both services over JSON:API, as a staff group and a customer group. Needs `@thomasfosterau/effect-jsonapi`. |
+| `./Rpc` | Both services over `effect/rpc`, as a staff group and a customer group. |
 
 ## Links
 

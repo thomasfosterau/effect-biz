@@ -1,0 +1,209 @@
+/**
+ * The ticket services over `effect/rpc`: {@link StaffRpcs} for a staff tool
+ * and {@link CustomerRpcs} for a help centre or portal. They are separate
+ * groups, so that a customer's client has no command, and no schema, that
+ * carries an internal note.
+ *
+ * See {@link layerCustomer} for an example.
+ *
+ * @module
+ */
+
+import * as Api from "@thomasfosterau/effect-biz/Api";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Party from "@thomasfosterau/effect-biz-party/Party";
+import * as Rpc from "effect/rpc/Rpc";
+import * as RpcGroup from "effect/rpc/RpcGroup";
+import * as Schema from "effect/Schema";
+import * as CustomerTickets from "./CustomerTickets.js";
+import * as Internal from "./internal/api.js";
+import * as Ticket from "./Ticket.js";
+import * as Tickets from "./Tickets.js";
+
+const id = Ticket.TicketId;
+const error = Api.Errors;
+
+/** The version the caller read, or none to change whatever is stored. */
+const version = Schema.optionalKey(Audit.Version);
+
+/** Every command and query of `Tickets`, but `openAsGuest`, which is a customer's. */
+export const StaffRpcs = RpcGroup.make(
+  Rpc.make("ticket.open", { payload: Ticket.OpenInput, success: Ticket.Ticket, error }),
+  Rpc.make("ticket.get", { payload: { id }, success: Ticket.Ticket, error }),
+  Rpc.make("ticket.list", {
+    payload: Internal.StaffList,
+    success: Api.page(Ticket.Ticket),
+    error,
+  }),
+  Rpc.make("ticket.update", {
+    payload: { id, input: Ticket.UpdateInput, version },
+    success: Ticket.Ticket,
+    error,
+  }),
+  Rpc.make("ticket.reply", {
+    payload: { id, input: Ticket.ReplyInput, version },
+    success: Ticket.TicketMessage,
+    error,
+  }),
+  Rpc.make("ticket.reply-as-requester", {
+    payload: { id, body: Ticket.Body, version },
+    success: Ticket.TicketMessage,
+    error,
+  }),
+  Rpc.make("ticket.add-internal-note", {
+    payload: { id, body: Ticket.Body },
+    success: Ticket.TicketMessage,
+    error,
+  }),
+  Rpc.make("ticket.assign", {
+    payload: { id, assignee: Party.Account, version },
+    success: Ticket.Ticket,
+    error,
+  }),
+  Rpc.make("ticket.unassign", { payload: { id, version }, success: Ticket.Ticket, error }),
+  Rpc.make("ticket.set-status", {
+    payload: { id, status: Ticket.Status, version },
+    success: Ticket.Ticket,
+    error,
+  }),
+  Rpc.make("ticket.link-article", {
+    payload: { id, input: Ticket.ArticleInput, version },
+    success: Ticket.Ticket,
+    error,
+  }),
+  Rpc.make("ticket.suggest-requesters", {
+    payload: { id },
+    success: Schema.Array(Party.PartyId),
+    error,
+  }),
+  Rpc.make("ticket.link-requester", {
+    payload: { id, partyId: Party.PartyId, version },
+    success: Ticket.Ticket,
+    error,
+  }),
+  Rpc.make("ticket.link-verified-guest", {
+    payload: { email: Ticket.Email, partyId: Party.PartyId },
+    success: Schema.Array(Ticket.Ticket),
+    error,
+  }),
+  Rpc.make("message.list", {
+    payload: { ticketId: id, page: Internal.PageRequest },
+    success: Api.page(Ticket.TicketMessage),
+    error,
+  }),
+)
+  .prefix("tickets.")
+  .middleware(Api.RpcContext);
+
+/** A customer's list: `CustomerTickets.CustomerQuery`. */
+const CustomerList = Schema.Struct({
+  query: Schema.Struct({
+    status: Schema.optionalKey(Schema.Array(Ticket.Status)),
+    organisationId: Schema.optionalKey(Party.PartyId),
+    search: Schema.optionalKey(Schema.String),
+    latest: Schema.optionalKey(Internal.Latest),
+  }),
+  page: Internal.PageRequest,
+}).annotate({ parseOptions: { onExcessProperty: "error" } });
+
+/** Every command and query of `CustomerTickets`, and a guest's form. */
+export const CustomerRpcs = RpcGroup.make(
+  Rpc.make("ticket.open", {
+    payload: Ticket.CustomerInput,
+    success: CustomerTickets.CustomerTicket,
+    error,
+  }),
+  Rpc.make("ticket.open-as-guest", {
+    payload: Ticket.GuestInput,
+    success: Tickets.Receipt,
+    error,
+  }),
+  Rpc.make("ticket.get", { payload: { id }, success: CustomerTickets.CustomerTicket, error }),
+  Rpc.make("ticket.list", {
+    payload: CustomerList,
+    success: Api.page(CustomerTickets.CustomerTicket),
+    error,
+  }),
+  Rpc.make("ticket.reply", {
+    payload: { id, body: Ticket.Body },
+    success: CustomerTickets.CustomerMessage,
+    error,
+  }),
+  Rpc.make("message.list", {
+    payload: { ticketId: id, page: Internal.PageRequest },
+    success: Api.page(CustomerTickets.CustomerMessage),
+    error,
+  }),
+)
+  .prefix("customer-tickets.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link StaffRpcs}, over the `Tickets` service. */
+export const layerStaff = StaffRpcs.toLayer({
+  "tickets.ticket.open": (input) => Internal.asStaff((tickets) => tickets.open(input)),
+  "tickets.ticket.get": ({ id: ticketId }) => Internal.asStaff((tickets) => tickets.get(ticketId)),
+  "tickets.ticket.list": Internal.listTickets,
+  "tickets.ticket.update": (payload) =>
+    Internal.asStaff((tickets) => tickets.update(payload.id, payload.input, payload.version)),
+  "tickets.ticket.reply": (payload) =>
+    Internal.asStaff((tickets) => tickets.reply(payload.id, payload.input, payload.version)),
+  "tickets.ticket.reply-as-requester": (payload) =>
+    Internal.asStaff((tickets) =>
+      tickets.replyAsRequester(payload.id, payload.body, payload.version),
+    ),
+  "tickets.ticket.add-internal-note": (payload) =>
+    Internal.asStaff((tickets) => tickets.addInternalNote(payload.id, payload.body)),
+  "tickets.ticket.assign": (payload) =>
+    Internal.asStaff((tickets) => tickets.assign(payload.id, payload.assignee, payload.version)),
+  "tickets.ticket.unassign": (payload) =>
+    Internal.asStaff((tickets) => tickets.unassign(payload.id, payload.version)),
+  "tickets.ticket.set-status": (payload) =>
+    Internal.asStaff((tickets) => tickets.setStatus(payload.id, payload.status, payload.version)),
+  "tickets.ticket.link-article": (payload) =>
+    Internal.asStaff((tickets) => tickets.linkArticle(payload.id, payload.input, payload.version)),
+  "tickets.ticket.suggest-requesters": (payload) =>
+    Internal.asStaff((tickets) => tickets.suggestRequesters(payload.id)),
+  "tickets.ticket.link-requester": (payload) =>
+    Internal.asStaff((tickets) =>
+      tickets.linkRequester(payload.id, payload.partyId, payload.version),
+    ),
+  "tickets.ticket.link-verified-guest": ({ email, partyId }) =>
+    Internal.asStaff((tickets) => tickets.linkVerifiedGuest(email, partyId)),
+  "tickets.message.list": ({ ticketId, page }) =>
+    Internal.asStaff((tickets) => tickets.messages(ticketId, page)),
+});
+
+/**
+ * The handlers of {@link CustomerRpcs}, over `CustomerTickets` and, for a
+ * guest's form, `Tickets`.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import { RpcServer } from "effect/rpc";
+ * import * as Api from "@thomasfosterau/effect-biz/Api";
+ * import * as TicketsRpc from "@thomasfosterau/effect-biz-service/Rpc";
+ *
+ * // Give it the ticket services, a protocol, and an `Api.RequestContext` of your
+ * // own that names the caller's principal.
+ * export const HelpCentre = RpcServer.layer(TicketsRpc.CustomerRpcs).pipe(
+ *   Layer.provide(TicketsRpc.layerCustomer),
+ *   Layer.provide(Api.layerRpc),
+ * );
+ *
+ * console.log(TicketsRpc.CustomerRpcs.requests.has("customer-tickets.ticket.reply")); // true
+ * ```
+ */
+export const layerCustomer = CustomerRpcs.toLayer({
+  "customer-tickets.ticket.open": (input) => Internal.asCustomer((tickets) => tickets.open(input)),
+  "customer-tickets.ticket.open-as-guest": (input) =>
+    Internal.asStaff((tickets) => tickets.openAsGuest(input)),
+  "customer-tickets.ticket.get": (payload) =>
+    Internal.asCustomer((tickets) => tickets.get(payload.id)),
+  "customer-tickets.ticket.list": ({ query, page }) =>
+    Internal.asCustomer((tickets) => tickets.find(query, page)),
+  "customer-tickets.ticket.reply": (payload) =>
+    Internal.asCustomer((tickets) => tickets.reply(payload.id, payload.body)),
+  "customer-tickets.message.list": ({ ticketId, page }) =>
+    Internal.asCustomer((tickets) => tickets.messages(ticketId, page)),
+});
