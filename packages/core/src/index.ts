@@ -3,8 +3,9 @@
  * context, error channel, domain events and repository conventions every
  * domain package builds on.
  *
- * Each module is also its own subpath. `./Authorization`
- * (optional effect-auth peer), `./Testing` and `./PaymentsInternal` are subpath-only.
+ * Each module is also its own subpath. `./Authorization` (optional effect-auth
+ * peer), `./JsonApi` (optional effect-jsonapi peer), `./Testing` and
+ * `./PaymentsInternal` are subpath-only.
  * See {@link name} for an example.
  *
  * @module
@@ -24,6 +25,7 @@ export const name = "@thomasfosterau/effect-biz";
 
 export * as Actor from "./Actor.js";
 export * as Address from "./Address.js";
+export * as Api from "./Api.js";
 export * as Audit from "./Audit.js";
 export * as BizError from "./BizError.js";
 export * as CalendarDate from "./CalendarDate.js";

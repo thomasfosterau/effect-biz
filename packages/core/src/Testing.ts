@@ -12,6 +12,9 @@
  * none); run each case against an empty store. Each case provides its own
  * tenants and actor.
  *
+ * {@link httpClient} serves a module's HTTP group in process and returns its
+ * typed client; for an RPC group, `RpcTest.makeClient` of `effect/rpc` does.
+ *
  * See {@link repositoryContract} for an example.
  *
  * @module
@@ -25,8 +28,16 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
+import * as Etag from "effect/http/Etag";
+import * as HttpPlatform from "effect/http/HttpPlatform";
+import type * as HttpApi from "effect/http-api/HttpApi";
+import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import * as HttpApiTest from "effect/http-api/HttpApiTest";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
+import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
@@ -1371,3 +1382,26 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
 export const numberSequencesContract = (): ReadonlyArray<
   Case<Provided<NumberingServices | Repository.WriteContext>>
 > => casesOf(numberingCases(), 3000, () => undefined, Effect.void);
+
+/** What serving an HTTP API needs of its platform, with no files. */
+const httpPlatform = Layer.mergeAll(HttpPlatform.layer, Etag.layer, Path.layer).pipe(
+  Layer.provideMerge(FileSystem.layerNoop({})),
+);
+
+/**
+ * Serves the named groups of an HTTP API in process, without a socket, and
+ * returns the API's typed client. The groups' handlers and middleware
+ * (`./JsonApi`'s `layer`, over an `Api.layerCaller`) come from the
+ * environment.
+ */
+export const httpClient = <
+  ApiId extends string,
+  Groups extends HttpApiGroup.Constraint,
+  const Identifiers extends ReadonlyArray<HttpApiGroup.Identifier<Groups>>,
+>(
+  api: HttpApi.HttpApi<ApiId, Groups>,
+  groups: Identifiers,
+) =>
+  Effect.flatMap(Layer.build(httpPlatform), (platform) =>
+    Effect.provideContext(HttpApiTest.groups(api, groups), platform),
+  );
