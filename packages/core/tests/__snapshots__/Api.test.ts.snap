@@ -1,0 +1,281 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a module over HTTP and RPC > answers AlreadyExists with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "already_exists",
+      "detail": "Widget W-1 already exists",
+      "meta": {
+        "entity": "Widget",
+        "key": "W-1",
+      },
+      "status": "409",
+      "title": "Already exists",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers BusinessRuleViolation with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "business_rule_violation",
+      "detail": "demo.too-heavy: The widget is too heavy",
+      "meta": {
+        "code": "demo.too-heavy",
+        "details": {
+          "limit": "10",
+        },
+        "reason": "The widget is too heavy",
+      },
+      "status": "422",
+      "title": "Business rule violated",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers ConcurrencyConflict with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "concurrency_conflict",
+      "detail": "Widget w-1 is at version 2, expected 1",
+      "meta": {
+        "actual": 2,
+        "entity": "Widget",
+        "expected": 1,
+        "id": "w-1",
+      },
+      "status": "409",
+      "title": "Changed by another request",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers Forbidden with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "forbidden",
+      "detail": "Forbidden: widget:archive on Widget::"w-1"",
+      "meta": {
+        "action": "widget:archive",
+        "resource": "Widget::"w-1"",
+      },
+      "status": "403",
+      "title": "Forbidden",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers InvalidTransition with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "invalid_transition",
+      "detail": "Widget w-1 cannot update from archived",
+      "meta": {
+        "command": "update",
+        "entity": "Widget",
+        "from": "archived",
+        "id": "w-1",
+      },
+      "status": "409",
+      "title": "Not allowed in the current state",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers NotFound with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "not_found",
+      "detail": "Widget w-1 not found",
+      "meta": {
+        "entity": "Widget",
+        "id": "w-1",
+      },
+      "status": "404",
+      "title": "Not found",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers Unavailable with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "unavailable",
+      "detail": "Scales is unavailable",
+      "meta": {
+        "service": "Scales",
+      },
+      "status": "503",
+      "title": "Temporarily unavailable",
+    },
+  ],
+}
+`;
+
+exports[`a module over HTTP and RPC > answers ValidationError with its status, and the same error 1`] = `
+{
+  "errors": [
+    {
+      "code": "validation_error",
+      "detail": "Expected a string",
+      "meta": {
+        "message": "Expected a string",
+        "path": [
+          "lines",
+          0,
+          "a/b",
+        ],
+      },
+      "source": {
+        "pointer": "/data/attributes/lines/0/a~1b",
+      },
+      "status": "422",
+      "title": "Invalid input",
+    },
+    {
+      "code": "validation_error",
+      "detail": "Expected a line",
+      "meta": {
+        "message": "Expected a line",
+        "path": [],
+      },
+      "source": {
+        "pointer": "/data",
+      },
+      "status": "422",
+      "title": "Invalid input",
+    },
+  ],
+}
+`;
+
+exports[`the OpenAPI document > tags operations by module and names them module.entity.command 1`] = `
+{
+  "operations": [
+    {
+      "id": "demo.widget.get",
+      "parameters": [
+        "id",
+      ],
+      "path": "/widgets/{id}",
+      "responses": [
+        "200",
+        "400 BadRequestEncoded",
+        "401 UnauthenticatedDocument",
+        "403 ForbiddenDocument",
+        "404 NotFoundDocument",
+        "406 NotAcceptableEncoded",
+        "415 UnsupportedMediaTypeEncoded",
+        "503 UnavailableDocument",
+      ],
+      "tags": [
+        "demo",
+      ],
+    },
+    {
+      "id": "demo.widget.list",
+      "parameters": [
+        "sort",
+        "page[cursor]",
+        "page[size]",
+        "filter",
+        "searchText",
+        "archivedState",
+      ],
+      "path": "/widgets",
+      "responses": [
+        "200",
+        "400 InvalidQueryDocument BadRequestEncoded",
+        "401 UnauthenticatedDocument",
+        "403 ForbiddenDocument",
+        "406 NotAcceptableEncoded",
+        "415 UnsupportedMediaTypeEncoded",
+        "503 UnavailableDocument",
+      ],
+      "tags": [
+        "demo",
+      ],
+    },
+    {
+      "id": "demo.widget.create",
+      "parameters": [
+        "idempotency-key",
+      ],
+      "path": "/widgets",
+      "responses": [
+        "201",
+        "400 BadRequestEncoded",
+        "401 UnauthenticatedDocument",
+        "403 ForbiddenDocument",
+        "406 NotAcceptableEncoded",
+        "409 AlreadyExistsDocument ConcurrencyConflictDocument KeyInProgressEncoded",
+        "415 UnsupportedMediaTypeEncoded",
+        "422 KeyMismatchEncoded",
+        "503 UnavailableDocument",
+      ],
+      "tags": [
+        "demo",
+      ],
+    },
+    {
+      "id": "demo.widget.archive",
+      "parameters": [
+        "id",
+      ],
+      "path": "/widgets/{id}/archive",
+      "responses": [
+        "200",
+        "400 BadRequestEncoded",
+        "401 UnauthenticatedDocument",
+        "403 ForbiddenDocument",
+        "404 NotFoundDocument",
+        "406 NotAcceptableEncoded",
+        "409 ConcurrencyConflictDocument InvalidTransitionDocument",
+        "415 UnsupportedMediaTypeEncoded",
+        "503 UnavailableDocument",
+      ],
+      "tags": [
+        "demo",
+      ],
+    },
+    {
+      "id": "demo.widget.fail",
+      "parameters": [],
+      "path": "/widgets/fail",
+      "responses": [
+        "204",
+        "400 BadRequestEncoded",
+        "401 UnauthenticatedDocument",
+        "403 ForbiddenDocument",
+        "404 NotFoundDocument",
+        "406 NotAcceptableEncoded",
+        "409 AlreadyExistsDocument ConcurrencyConflictDocument InvalidTransitionDocument",
+        "415 UnsupportedMediaTypeEncoded",
+        "422 ValidationErrorDocument BusinessRuleViolationDocument",
+        "503 UnavailableDocument",
+      ],
+      "tags": [
+        "demo",
+      ],
+    },
+  ],
+  "tags": [
+    {
+      "name": "demo",
+    },
+  ],
+}
+`;
