@@ -202,7 +202,7 @@ HTTP handlers get the module's services per request, through `HttpRouter.provide
 
 ## Errors
 
-A handler fails with the `BizError` its service raised, and a typed client on either surface gets that same error back. An RPC declares `Api.Errors`. An HTTP endpoint declares each error it can raise from `./JsonApi`, which encodes it as a JSON:API error document:
+A handler fails with the `BizError` its service raised, and a typed client on either surface gets that same error back. An RPC declares `Api.Errors`. An HTTP endpoint declares each error it can raise from `./JsonApi`, which encodes it as a JSON:API error document. `JsonApi.HttpContext` declares `Unauthenticated`, `Forbidden` and `Unavailable` for the whole group, so an endpoint need not repeat them.
 
 | Error                                               | Status | `code`                    |
 | --------------------------------------------------- | ------ | ------------------------- |
