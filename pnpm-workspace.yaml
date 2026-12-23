@@ -33,6 +33,10 @@ catalog:
   "@enfect/oxlint": ^0.10.0
   # Exact while pre-1.0; an optional peer of core's `./Authorization`.
   "@thomasfosterau/effect-auth": 0.20.0
+  # The domain kernel core is built on, and the query language its reads use.
+  # `effect-ext` stays in the range `effect-domain` depends on, or two copies install.
+  "@thomasfosterau/effect-domain": ^0.2.0
+  "@thomasfosterau/effect-ext": ^0.13.0
   "@types/node": ^26.6.11
   "@vitest/coverage-istanbul": 5.1.1
   effect: 4.2.1
@@ -52,11 +56,11 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vitest: 5.1.1
 
-# Peer ranges the published packages declare: `^4.0.0` for `effect` unless a
-# package's own dependencies require more.
+# Peer ranges the published packages declare. `effect` is `^4.2.0`: the floor of
+# `@thomasfosterau/effect-domain`, which core depends on.
 catalogs:
   peers:
-    effect: ^4.0.0
+    effect: ^4.2.0
     # Optional: only the webhook verifier's types name it.
     stripe: ^23.1.0
     # Optional: only core's `./Authorization` imports it. Not a
@@ -66,9 +70,6 @@ catalogs:
     # Optional: only the sql package's testing subpaths import them.
     "@effect/sql-pg": ^4.0.0
     "@effect/sql-sqlite-node": ^4.0.0
-  # The Stripe provider's floor: Distilled declares `effect: ^4.0.5`.
-  distilled-peers:
-    effect: ^4.0.5
 
 overrides:
   # `effect` must be a singleton: two copies break Context / Layer / Schema identity.

@@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import type * as Actor from "../src/Actor.ts";
 import * as Audit from "../src/Audit.ts";
+import * as Entity from "../src/Entity.ts";
 import * as Id from "../src/Id.ts";
 import * as Memory from "../src/Memory.ts";
 import type * as Tenancy from "../src/Tenancy.ts";
@@ -37,6 +38,9 @@ export class Widget extends Schema.Class<Widget, { readonly brand: unique symbol
 export const withAudit = (widget: Widget, audit: Audit.AuditFields): Widget =>
   new Widget({ ...Struct.omit(widget, ["audit"]), audit });
 
+/** The widget as an effect-domain aggregate. */
+export const WidgetEntity = Entity.make("Widget", Widget);
+
 /** An in-memory widget repository. */
 export class Widgets extends Context.Service<Widgets, Repository.Port<Widget, WidgetId>>()(
   "test/Widgets",
@@ -46,7 +50,7 @@ export class Widgets extends Context.Service<Widgets, Repository.Port<Widget, Wi
 export const widgetsLayer: Layer.Layer<Widgets> = Layer.effect(
   Widgets,
   Effect.map(Memory.makeStore<WidgetId, Widget>(), (store) =>
-    Memory.repository(store, { entity: "Widget", withAudit, searchable: ["name", "sku"] }),
+    Memory.repository(store, WidgetEntity, { searchable: ["name", "sku"] }),
   ),
 );
 

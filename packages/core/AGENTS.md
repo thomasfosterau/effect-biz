@@ -4,7 +4,7 @@ The foundation every domain package builds on, and the vendor-neutral payments c
 
 ## Boundary
 
-Imports nothing from this workspace. No SQL, no vendor SDK or provider vocabulary, no ERP domain vocabulary outside the payments entities. Only `./Authorization` imports the optional peer `@thomasfosterau/effect-auth`. The root `.` entry re-exports the foundation modules as namespaces, but not payments, `./Authorization` or `./testing`. The payments `Customer`, `Product` and `Price` are a provider's records, not the ERP's parties or catalogue.
+Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domain` (aggregates, decisions, the staged `Transaction`) with effect-ext's `Query`. No SQL, no vendor SDK or provider vocabulary, no ERP domain vocabulary outside the payments entities. Only `./Authorization` imports the optional peer `@thomasfosterau/effect-auth`. The root `.` entry re-exports the foundation modules as namespaces, but not payments, `./Authorization` or `./testing`. The payments `Customer`, `Product` and `Price` are a provider's records, not the ERP's parties or catalogue.
 
 ## Invariants
 
@@ -15,7 +15,8 @@ Imports nothing from this workspace. No SQL, no vendor SDK or provider vocabular
 - **Every command is load → decide (pure) → commit one batch** inside `UnitOfWork.transaction`, which the service (never the caller) opens. Writes are version-guarded; a guard conflict re-runs the whole command from the outermost transaction; a command's own failure is never retried. No read-your-writes inside a transaction.
 - **Domain events are recorded only through `EventRecorder.record`, inside the command's transaction**, so they commit exactly with the state change. Envelopes carry ids only. Within a version only additive changes; otherwise `DomainEvent.evolve`. Delivery is at least once; a subscriber's committed effects are exactly once (the inbox mark is in its batch). Delivery is leased per (entry, subscriber) and ordered per aggregate.
 - **A document number is an attribute, never an identity.** Gap-less numbering stages a write guarded by the counter it read; periods are in the company's time zone; the pattern grammar is closed.
-- **Repositories** follow `Repository.Port` and pass `./testing`'s contract suites. Audit fields live in one `audit` member; archive, never delete. Paging is keyset in a total order (sort keys, then id).
+- **An entity is `Entity.make`**: its writes are commands of its effect-domain aggregate, run through `Entity.repository`, never a hand-written version check or audit stamp. Kernel failures become `BizError`s there. effect-domain versions start at 0, `audit.version` at 1.
+- **Repositories** follow `Repository.Port` and pass `./testing`'s contract suites. Audit fields live in one `audit` member; archive, never delete; an archived entity refuses every command but `restore`. Paging is keyset in a total order (sort keys, then id).
 - **No `number` for an amount, quantity, price or rate**: `effect/BigDecimal` through `./Decimal`, encoded as canonical decimal strings. Nothing rounds without a `RoundingPolicy`. Pure failures are a `Result`, never a throw.
 
 ### Payments

@@ -30,6 +30,7 @@ export * as Currency from "./Currency.js";
 export * as Decimal from "./Decimal.js";
 export * as Dispatcher from "./Dispatcher.js";
 export * as DomainEvent from "./DomainEvent.js";
+export * as Entity from "./Entity.js";
 export * as EventRecorder from "./EventRecorder.js";
 export * as Id from "./Id.js";
 export * as Memory from "./Memory.js";

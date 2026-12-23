@@ -1,5 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
+import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -89,7 +90,8 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, actorLayer), { buildPerTest: tru
         yield* widgets.insert(row);
         const runs = yield* Ref.make(0);
         const conflict = yield* Effect.flip(
-          unitOfWork.transaction(
+          UnitOfWork.within(
+            unitOfWork,
             Effect.gen(function* () {
               yield* Ref.update(runs, (n) => n + 1);
               yield* widgets.update(row);
@@ -115,7 +117,7 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, actorLayer), { buildPerTest: tru
       () =>
         Effect.gen(function* () {
           const outbox = yield* Outbox;
-          const value = yield* UnitOfWork.makeMemory().transaction(Effect.succeed(42));
+          const value = yield* UnitOfWork.within(UnitOfWork.makeMemory(), Effect.succeed(42));
           expect(value).toBe(42);
           expect(yield* Memory.entries(outbox)).toEqual([]);
         }).pipe(Tenancy.withTenant(tenant)),
@@ -154,7 +156,10 @@ layer(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory, Id.layerSequen
 });
 
 /** A unit of work that opens no transaction: every write commits at once. */
-const passThrough = Layer.succeed(UnitOfWork.UnitOfWork, { transaction: (effect) => effect });
+const passThrough = Layer.succeed(UnitOfWork.UnitOfWork, {
+  atomically: (effect) =>
+    Effect.provideService(effect, Transaction.InTransaction, { backend: "none" }),
+});
 
 layer(Layer.mergeAll(widgetsLayer, outboxLayer, passThrough, Id.layerSequential), {
   buildPerTest: true,

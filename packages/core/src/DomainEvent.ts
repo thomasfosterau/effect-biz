@@ -181,10 +181,27 @@ export interface Input<A> {
 }
 
 /**
+ * An event as an effect-domain aggregate's decision carries it, before it
+ * has an envelope: its type, its version and its payload.
+ */
+export interface Message<T extends string, A> {
+  /** The event's type. */
+  readonly _tag: T;
+  /** The version of the payload's schema. */
+  readonly version: Version;
+  /** The payload. */
+  readonly payload: A;
+}
+
+/**
  * The definition of one version of an event type: its name, its version,
  * the payload's schema, and how to build, encode and decode one.
  */
 export interface DomainEvent<T extends string, A, I> {
+  /** The event as a message of an entity's aggregate (`Entity.make`'s `events`). */
+  readonly message: Schema.Codec<Message<T, A>, unknown>;
+  /** The message an aggregate's decision carries to say this event happened. */
+  readonly happened: (payload: A) => Message<T, A>;
   /** The event type, e.g. `"sales.order.confirmed"`. */
   readonly type: T;
   /** The version this definition reads and writes. */
@@ -210,6 +227,10 @@ export interface DomainEvent<T extends string, A, I> {
 /** Any event definition, as a subscriber lists them. */
 export type Any = DomainEvent<string, any, any>;
 
+/** The {@link Message} of a definition. */
+export type MessageOf<D> =
+  D extends DomainEvent<infer T, infer A, infer _I> ? Message<T, A> : never;
+
 /** The decoded event a definition yields, distributed over a union of definitions. */
 export type EventOf<D> = D extends DomainEvent<infer T, infer A, infer _I> ? Event<T, A> : never;
 
@@ -230,6 +251,8 @@ const define = <T extends string, A, I>(
     type,
     version,
     payload,
+    message: Schema.TaggedStruct(type, { version: Version, payload }),
+    happened: (value) => ({ _tag: type, version, payload: value }),
     of: ({ aggregate, payload: value }) => ({
       type,
       version,

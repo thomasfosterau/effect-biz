@@ -26,17 +26,13 @@ import * as SqlRepository from "../src/SqlRepository.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
 import * as TestingSql from "../src/testing.ts";
 
-const withAudit = (company: Company.Company, audit: Audit.AuditFields): Company.Company =>
-  new Company.Company({ ...Struct.omit(company, ["audit"]), audit });
-
 /** `CompanyRepository` over a `companies` table. */
 const companiesLayer = Layer.effect(
   Company.CompanyRepository,
   Effect.map(
     SqlRepository.make({
       table: "companies",
-      entity: "Company",
-      id: Tenancy.CompanyId,
+      entity: Company.entity,
       fields: (columns) => ({
         legalName: Schema.NonEmptyString,
         tradingName: columns.nullable(Schema.NonEmptyString),
@@ -48,8 +44,6 @@ const companiesLayer = Layer.effect(
         fiscalYearStart: columns.json(Company.FiscalYearStart),
         rounding: columns.json(Rounding.RoundingPolicy),
       }),
-      make: (row) => new Company.Company(row),
-      withAudit,
       filterable: { legalName: "text", country: "text", baseCurrency: "text" },
       searchable: ["legalName"],
     }),

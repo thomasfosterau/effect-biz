@@ -20,11 +20,11 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 import type * as Actor from "./Actor.js";
 import * as Audit from "./Audit.js";
 import type * as BizError from "./BizError.js";
 import * as Currency from "./Currency.js";
+import * as Entity from "./Entity.js";
 import * as Id from "./Id.js";
 import * as Memory from "./Memory.js";
 import type * as Page from "./Page.js";
@@ -114,6 +114,14 @@ export class Company extends Schema.Class<Company, { readonly brand: unique symb
   audit: Audit.AuditFields,
 }) {}
 
+/** A company as an effect-domain type and aggregate, for the layers that store it. */
+export const entity: Entity.Entity<
+  Company,
+  Tenancy.CompanyId,
+  Entity.TypeOf<"Company", typeof Company.fields>,
+  never
+> = Entity.make("Company", Company);
+
 /** What {@link create} takes: a company's fields without its id or audit fields. */
 export type CreateInput = Omit<ConstructorParameters<typeof Company>[0], "id" | "audit">;
 
@@ -143,14 +151,14 @@ export const list: Effect.Effect<
 > = CompanyRepository.use((repository) => repository.list);
 
 /**
- * Replaces a stored company, guarded by its version; returns it at the next
- * version.
+ * Replaces an active stored company, guarded by its version; returns it at
+ * the next version. An archived one is `InvalidTransition`: restore it first.
  */
 export const update = (
   company: Company,
 ): Effect.Effect<
   Company,
-  BizError.NotFound | BizError.ConcurrencyConflict,
+  BizError.NotFound | BizError.ConcurrencyConflict | BizError.InvalidTransition,
   CompanyRepository | Repository.WriteContext
 > => CompanyRepository.use((repository) => repository.update(company));
 
@@ -235,26 +243,17 @@ export const create: (
   return company;
 });
 
-/** The company with other audit fields, every other field unchanged. */
-const withAudit = (company: Company, audit: Audit.AuditFields): Company =>
-  new Company({ ...Struct.omit(company, ["audit"]), audit });
-
 /**
  * An in-memory {@link CompanyRepository} over `./Memory`, partitioned by
  * tenant: a call reads and writes only its own tenant's rows, so another
- * tenant's company is `NotFound`. Each write decides and commits in one
- * atomic `Ref` update, so of two updates from the same version exactly one
- * succeeds. A query's `search` matches the legal name.
+ * tenant's company is `NotFound`. Of two updates from the same version
+ * exactly one succeeds. A query's `search` matches the legal name.
  */
 export const layerMemory: Layer.Layer<CompanyRepository> = Layer.effect(
   CompanyRepository,
   Effect.map(Memory.makeStore<Tenancy.CompanyId, Company>(), (store) =>
     CompanyRepository.of({
-      ...Memory.repository(store, {
-        entity: "Company",
-        withAudit,
-        searchable: ["legalName"],
-      }),
+      ...Memory.repository(store, entity, { searchable: ["legalName"] }),
       list: Effect.map(Memory.rows(store), (rows) => Query.select(HashMap.values(rows), {})),
     }),
   ),

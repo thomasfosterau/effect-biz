@@ -66,7 +66,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@thomasfosterau/effect-biz": "workspace:^"
+    "@thomasfosterau/effect-biz": "workspace:^",
+    "@thomasfosterau/effect-domain": "catalog:",
+    "@thomasfosterau/effect-ext": "catalog:"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",

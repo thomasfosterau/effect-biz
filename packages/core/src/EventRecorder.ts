@@ -21,11 +21,13 @@
  * @module
  */
 
+import * as DomainOutbox from "@thomasfosterau/effect-domain/Outbox";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as Actor from "./Actor.js";
 import type * as BizError from "./BizError.js";
 import * as DomainEvent from "./DomainEvent.js";
@@ -156,3 +158,46 @@ export const record = (
   BizError.ValidationError | BizError.ConcurrencyConflict,
   EventRecorder | Tenancy.TenantContext | Actor.CurrentActor
 > => Effect.flatMap(Effect.service(EventRecorder), (service) => service.record(event));
+
+/** An event as effect-domain encodes a `DomainEvent.Message`. */
+const EncodedMessage = Schema.Struct({ version: DomainEvent.Version, payload: Schema.Json });
+
+const decodeMessage = Schema.decodeUnknownEffect(EncodedMessage);
+
+/**
+ * effect-domain's `Outbox` port over the current {@link EventRecorder}: each
+ * event an aggregate's decision carries is recorded in an envelope of the
+ * current tenant, actor and correlation, in the command's own transaction.
+ * `Entity.Repository.execute` provides it to the commands it runs.
+ */
+export const domainOutbox: Effect.Effect<
+  DomainOutbox.Outbox["Service"],
+  never,
+  EventRecorder | Tenancy.TenantContext | Actor.CurrentActor
+> = Effect.map(
+  Effect.context<EventRecorder | Tenancy.TenantContext | Actor.CurrentActor>(),
+  (context) =>
+    DomainOutbox.Outbox.of({
+      record: ({ aggregate, id, version, events }) =>
+        Effect.forEach(
+          events,
+          ({ _tag, payload }) =>
+            Effect.flatMap(decodeMessage(payload), (message) =>
+              record({
+                type: _tag,
+                version: message.version,
+                aggregate: new DomainEvent.AggregateRef({
+                  kind: aggregate,
+                  id,
+                  // effect-domain counts versions from 0, an entity from 1.
+                  version: Number(version) + 1,
+                }),
+                encoded: Effect.succeed(message.payload),
+              }),
+            ),
+          { concurrency: 1, discard: true },
+          // Already encoded and staged into the open transaction, so neither
+          // a validation failure nor a conflict can reach here.
+        ).pipe(Effect.orDie, Effect.provideContext(context)),
+    }),
+);

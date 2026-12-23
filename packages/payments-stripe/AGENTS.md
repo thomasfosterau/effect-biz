@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-payments-stripe
 
-Stripe: the neutral payments capabilities as `Layer`s (`StripePayments`) over Distilled's generated operations (`@distilled.cloud/stripe`), plus one generated resource module per Stripe API resource as an escape hatch, all run through one client (`StripeHttp`). The `effect` peer is `^4.0.5` (`catalogs.distilled-peers`, Distilled's own floor); `stripe` is an optional peer, for the types of the SDK-based `Webhook.constructEvent*` only.
+Stripe: the neutral payments capabilities as `Layer`s (`StripePayments`) over Distilled's generated operations (`@distilled.cloud/stripe`), plus one generated resource module per Stripe API resource as an escape hatch, all run through one client (`StripeHttp`). The `effect` peer is `^4.2.0` (`catalogs.peers`, core's floor); `stripe` is an optional peer, for the types of the SDK-based `Webhook.constructEvent*` only.
 
 ## Boundary
 

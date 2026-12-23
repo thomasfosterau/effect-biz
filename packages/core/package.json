@@ -70,6 +70,10 @@
       "types": "./dist/DomainEvent.d.ts",
       "default": "./dist/DomainEvent.js"
     },
+    "./Entity": {
+      "types": "./dist/Entity.d.ts",
+      "default": "./dist/Entity.js"
+    },
     "./EventRecorder": {
       "types": "./dist/EventRecorder.d.ts",
       "default": "./dist/EventRecorder.js"
@@ -205,6 +209,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-domain": "catalog:",
+    "@thomasfosterau/effect-ext": "catalog:"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",

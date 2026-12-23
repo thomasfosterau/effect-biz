@@ -1,6 +1,8 @@
 /**
  * The unit of work: the transaction boundary of a command, shaped for
- * databases without interactive transactions (Cloudflare D1).
+ * databases without interactive transactions (Cloudflare D1). It is
+ * effect-domain's `Transaction` in its staged-batch mode, with this
+ * family's retry policy and `ConcurrencyConflict`.
  *
  * Every command is **load → decide (pure) → commit one batch**. Inside
  * {@link transaction}, a repository's writes are not applied: each is
@@ -16,7 +18,8 @@
  * - **The service wraps its command**, never the caller; a repository never
  *   opens a transaction itself.
  * - **Nested calls join** the outermost transaction, which alone commits and
- *   retries.
+ *   retries. A nested call that fails drops only its own staged writes, so
+ *   the outer command may recover and commit the rest.
  * - **No read-your-writes.** Reads inside a transaction see committed state,
  *   not the writes staged so far: decide from what you loaded.
  * - **Outside a transaction**, a staged write commits at once as its own
@@ -32,31 +35,68 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
+import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
+import { TransientFailure } from "@thomasfosterau/effect-domain/Errors";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
-import type * as BizError from "./BizError.js";
+import * as Schema from "effect/Schema";
+import * as BizError from "./BizError.js";
+
+/**
+ * The unit of work a service wraps each of its commands in: effect-domain's
+ * `Transaction` service itself, so a host that runs its own effect-domain
+ * aggregates shares one transaction with this family's services.
+ */
+export const UnitOfWork: typeof Transaction.Transaction = Transaction.Transaction;
 
 /** The unit of work a service wraps each of its commands in. */
-export class UnitOfWork extends Context.Service<
-  UnitOfWork,
-  {
-    /**
-     * Runs `effect` as one transaction: its staged writes commit as one
-     * batch when it succeeds, and it is retried from the start when that
-     * batch hits a version conflict. Inside another transaction it joins
-     * that one instead.
-     */
-    readonly transaction: <A, E, R>(
-      effect: Effect.Effect<A, E, R>,
-    ) => Effect.Effect<A, E | BizError.ConcurrencyConflict, R>;
+export type UnitOfWork = Transaction.Transaction;
+
+/** What a transaction provides to its work: proof that one is open. */
+export type InTransaction = Transaction.InTransaction;
+
+/** A failure of the command's own body, kept apart from a failure of its commit. */
+class CommandFailed<out E> {
+  readonly _tag = "CommandFailed";
+  readonly error: E;
+  constructor(error: E) {
+    this.error = error;
   }
->()("@effect-biz/UnitOfWork/UnitOfWork") {}
+}
+
+const isCommandFailed = <E>(
+  failure: CommandFailed<E> | TransientFailure,
+): failure is CommandFailed<E> => failure instanceof CommandFailed;
+
+const isConflict = Schema.is(BizError.ConcurrencyConflict);
+
+/** The conflict a failed commit carries as its cause. */
+const conflictOf = (failure: TransientFailure): Option.Option<BizError.ConcurrencyConflict> =>
+  Option.liftPredicate(failure.cause, isConflict);
+
+/**
+ * Runs a command as one transaction of the unit of work given. A commit that
+ * kept conflicting fails with its `ConcurrencyConflict`; any other failure of
+ * the commit (the database is unreachable) is a defect. {@link transaction}
+ * does the same with the current unit of work.
+ */
+export const within = <A, E, R>(
+  unitOfWork: UnitOfWork["Service"],
+  effect: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E | BizError.ConcurrencyConflict, Exclude<R, InTransaction>> =>
+  unitOfWork.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))).pipe(
+    Effect.catch((failure): Effect.Effect<never, E | BizError.ConcurrencyConflict> =>
+      isCommandFailed(failure)
+        ? Effect.fail(failure.error)
+        : Option.match(conflictOf(failure), {
+            onNone: () => Effect.die(failure),
+            onSome: Effect.fail,
+          }),
+    ),
+  );
 
 /**
  * Runs a command as one transaction of the current {@link UnitOfWork}:
@@ -65,19 +105,24 @@ export class UnitOfWork extends Context.Service<
  *
  * @example
  * ```ts
- * import { Context, Effect, Layer, Struct } from "effect";
+ * import { Context, Effect, Layer, Schema } from "effect";
  * import * as Actor from "@thomasfosterau/effect-biz/Actor";
  * import * as Audit from "@thomasfosterau/effect-biz/Audit";
+ * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Memory from "@thomasfosterau/effect-biz/Memory";
  * import type * as Repository from "@thomasfosterau/effect-biz/Repository";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
  *
- * interface Ticket {
- *   readonly id: string;
- *   readonly status: string;
- *   readonly audit: Audit.AuditFields;
- * }
+ * const Ticket = Schema.Struct({
+ *   id: Schema.String,
+ *   status: Schema.String,
+ *   audit: Audit.AuditFields,
+ * });
+ * type Ticket = typeof Ticket.Type;
+ *
+ * // Its effect-domain type and aggregate.
+ * const TicketEntity = Entity.make("Ticket", Ticket);
  *
  * class Tickets extends Context.Service<Tickets, Repository.Port<Ticket, string>>()(
  *   "example/Tickets",
@@ -86,11 +131,7 @@ export class UnitOfWork extends Context.Service<
  * const ticketsMemory = Layer.effect(
  *   Tickets,
  *   Effect.map(Memory.makeStore<string, Ticket>(), (store) =>
- *     Memory.repository(store, {
- *       entity: "Ticket",
- *       withAudit: (ticket, audit) => ({ ...Struct.omit(ticket, ["audit"]), audit }),
- *       searchable: [],
- *     }),
+ *     Memory.repository(store, TicketEntity),
  *   ),
  * );
  *
@@ -128,8 +169,8 @@ export class UnitOfWork extends Context.Service<
  */
 export const transaction = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ConcurrencyConflict, R | UnitOfWork> =>
-  Effect.flatMap(Effect.service(UnitOfWork), (unitOfWork) => unitOfWork.transaction(effect));
+): Effect.Effect<A, E | BizError.ConcurrencyConflict, Exclude<R, InTransaction> | UnitOfWork> =>
+  UnitOfWork.use((unitOfWork) => within(unitOfWork, effect));
 
 /**
  * Where a transaction collects its staged writes of type `W`: a reference
@@ -137,34 +178,40 @@ export const transaction = <A, E, R>(
  * implementation declares one, once, at module level, with
  * {@link makeJournal}.
  */
-export interface Journal<W> {
-  /** The open transaction's buffer of staged writes, or none outside a transaction. */
-  readonly current: Context.Reference<Option.Option<Ref.Ref<ReadonlyArray<W>>>>;
-}
+export type Journal<W> = Transaction.Journal<W>;
 
 /** A journal of writes `W`, under a key unique to the implementation that declares it. */
-export const makeJournal = <W>(key: string): Journal<W> => ({
-  current: Context.Reference<Option.Option<Ref.Ref<ReadonlyArray<W>>>>(key, {
-    defaultValue: Option.none,
-  }),
-});
+export const makeJournal: <W>(key: string) => Journal<W> = Transaction.makeJournal;
 
 /**
  * Stages a write: appends it to the open transaction's buffer, or, outside
  * any transaction, commits it at once as a batch of one with `commit`.
  */
-export const stage = <W, E, R>(
+export const stage = <W>(
   journal: Journal<W>,
   write: W,
-  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, E, R>,
-): Effect.Effect<void, E, R> =>
-  Effect.flatMap(
-    Effect.service(journal.current),
-    Option.match({
-      onNone: () => commit([write]),
-      onSome: (buffer) => Ref.update(buffer, Arr.append(write)),
-    }),
-  );
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, BizError.ConcurrencyConflict>,
+): Effect.Effect<void, BizError.ConcurrencyConflict> =>
+  within(once(journal, commit), Transaction.stage(journal, write));
+
+/**
+ * A unit of work that commits once, never retrying: joined to the open
+ * transaction of `journal` when there is one, else a transaction of its own.
+ */
+export const once = <W>(
+  journal: Journal<W>,
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, BizError.ConcurrencyConflict>,
+): UnitOfWork["Service"] =>
+  Transaction.staged({
+    backend: "effect-biz",
+    journal,
+    commit: (writes) =>
+      Effect.mapError(
+        commit(writes),
+        (conflict) => new TransientFailure({ message: conflict.message, cause: conflict }),
+      ),
+    attempts: 1,
+  });
 
 /** How a unit of work retries a command whose commit conflicted. */
 export interface Options {
@@ -174,26 +221,16 @@ export interface Options {
   readonly backoff?: Duration.Input;
 }
 
-/** A commit's conflict, kept apart from a conflict the command's own body fails with. */
-class CommitConflict {
-  readonly _tag = "CommitConflict";
-  readonly conflict: BizError.ConcurrencyConflict;
-  constructor(conflict: BizError.ConcurrencyConflict) {
-    this.conflict = conflict;
-  }
-}
-
-const isCommitConflict = (error: unknown): error is CommitConflict =>
-  error instanceof CommitConflict;
-
 /**
- * A unit of work over `journal`: {@link UnitOfWork.transaction} opens a fresh
+ * A unit of work over `journal`: its `atomically` opens a fresh
  * buffer, runs the command with it, and hands the staged writes to `commit`,
  * which must apply all of them or none and fail with `ConcurrencyConflict`
  * when a guard does not hold. The commit is uninterruptible. Only a
  * conflicting commit is retried, never a failure of the command itself (a
  * `ConcurrencyConflict` the command raises, such as a stale version it was
- * given, is returned as it is).
+ * given, is returned as it is). After the last attempt it fails with
+ * effect-domain's `TransientFailure`, its cause the conflict, which
+ * {@link transaction} and {@link within} return as the conflict itself.
  */
 export const make = <W>(
   journal: Journal<W>,
@@ -204,30 +241,15 @@ export const make = <W>(
     Schedule.jittered,
     Schedule.upTo({ times: Math.max(0, (options.attempts ?? 5) - 1) }),
   );
-  const attempt = <A, E, R>(
-    effect: Effect.Effect<A, E, R>,
-  ): Effect.Effect<A, E | CommitConflict, R> =>
-    Effect.flatMap(Ref.make<ReadonlyArray<W>>([]), (buffer) =>
-      Effect.uninterruptibleMask((restore) =>
-        Effect.tap(
-          restore(Effect.provideService(effect, journal.current, Option.some(buffer))),
-          () =>
-            Effect.flatMap(Ref.get(buffer), (writes) =>
-              Effect.mapError(commit(writes), (conflict) => new CommitConflict(conflict)),
-            ),
-        ),
-      ),
-    );
-  const outermost = <A, E, R>(
-    effect: Effect.Effect<A, E, R>,
-  ): Effect.Effect<A, E | BizError.ConcurrencyConflict, R> =>
-    Effect.retry(attempt(effect), { schedule, while: isCommitConflict }).pipe(
-      Effect.mapError((error) => (isCommitConflict(error) ? error.conflict : error)),
-    );
+  const single = once(journal, commit);
   return UnitOfWork.of({
-    transaction: (effect) =>
-      Effect.flatMap(Effect.service(journal.current), (open) =>
-        Option.isSome(open) ? effect : outermost(effect),
+    atomically: (effect) =>
+      single.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))).pipe(
+        Effect.retry({
+          schedule,
+          while: (failure) => !isCommandFailed(failure) && Option.isSome(conflictOf(failure)),
+        }),
+        Effect.mapError((failure) => (isCommandFailed(failure) ? failure.error : failure)),
       ),
   });
 };

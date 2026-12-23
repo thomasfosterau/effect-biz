@@ -236,3 +236,23 @@ describe("Page", () => {
     expect(Page.isKey(BigDecimal.fromNumberUnsafe(1))).toBe(true);
   });
 });
+
+describe("Query.references", () => {
+  it("names every field at its path, with the values compared there, for an allow-list to check", () => {
+    const references = Query.references<Widget>({
+      eq: { name: "Bolt" },
+      in: { sku: ["a", "b"] },
+      range: { weight: { gt: 1, lte: 3 } },
+      sort: [{ field: "launchedAt" }, { field: "name", direction: "desc" }],
+    });
+    expect(references).toEqual([
+      { field: "launchedAt", path: ["sort", 0, "field"], values: [] },
+      { field: "name", path: ["sort", 1, "field"], values: [] },
+      { field: "name", path: ["eq", "name"], values: ["Bolt"] },
+      { field: "sku", path: ["in", "sku"], values: ["a", "b"] },
+      { field: "weight", path: ["range", "weight"], values: [] },
+      { field: "weight", path: ["range", "weight", "gt"], values: [1] },
+      { field: "weight", path: ["range", "weight", "lte"], values: [3] },
+    ]);
+  });
+});

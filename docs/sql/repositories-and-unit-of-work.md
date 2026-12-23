@@ -11,7 +11,7 @@ D1 has neither interactive transactions nor row locks, so no command relies on t
 3. Each write is _staged_: a statement and its **guard**, the number of rows it must write. An update is `UPDATE … SET …, version = version + 1 WHERE tenant_id = ? AND id = ? AND version = ? RETURNING id`; an insert is `INSERT … ON CONFLICT (id) DO NOTHING RETURNING id`; each must write one row.
 4. When the command succeeds, core's `UnitOfWork.make` hands the batch to the commit. A guard that is unmet means another command committed first: the whole batch rolls back and the command is retried from its load step (jittered backoff, 5 attempts from 10 ms by default), ending in `ConcurrencyConflict`. Its `actual` is read after the rollback.
 
-Retrying, nesting and interruption are core's: a nested `UnitOfWork.transaction` joins the outer one (there are no savepoints), a command that fails or is interrupted before its commit applies nothing, and outside any transaction a write commits at once as a batch of one.
+Retrying, nesting and interruption are core's: a nested `UnitOfWork.transaction` joins the outer one (with no savepoint in the database: a nested one that fails only drops its own staged writes), a command that fails or is interrupted before its commit applies nothing, and outside any transaction a write commits at once as a batch of one.
 
 ## The commit per dialect
 
@@ -106,11 +106,11 @@ Effect.runPromise(program.pipe(Effect.provide(layer))).then(console.log); // ["C
 
 ## A repository (`SqlRepository.make`)
 
-`make` builds the whole `Repository.Port<A, I>` over one table: `table`, `entity` (the kind errors name), `id` (core's `Id.make` codec), `fields` (the domain fields' codecs from `./Column`, for the current dialect), `make` (the entity of a decoded row) and `withAudit` (as `Memory.repository`'s; the entity type is inferred from it, so type its parameters and result), plus the allow-lists. It requires `SqlClient`, `Dialect` and the `SqlUnitOfWork.Committer`, which `SqlUnitOfWork.layer` provides beside the `UnitOfWork`.
+`make` builds the whole `Repository.Port<A, I>` over one table: `table`, `entity` (core's `Entity.make`, stored under its id) and `fields` (the domain fields' codecs from `./Column`, for the current dialect), plus the allow-lists. It requires `SqlClient`, `Dialect` and the `SqlUnitOfWork.Committer`, which `SqlUnitOfWork.layer` provides beside the `UnitOfWork`.
 
 - **The table**: `id` (the primary key), `tenant_id`, one column per field (the field in snake_case, or `columns`' name for it), `version` and the audit columns. Until a migrator exists, a suite creates its tables itself.
 - **Reads** (`get`, `getMany`, `find`) read committed rows, always filtered by the `TenantContext`'s `tenant_id`, each decoded through `Schema`: the fields' codecs, the id's codec and the audit columns' (`Column.timestamp`, `nullable`). An id that is not one (`Schema.is(id)` fails) is `NotFound` without a query.
-- **Writes** decide against a fresh read and stamp the audit fields with `Audit.next` (`update` keeps the stored creation and archive fields), then stage their guarded statement.
+- **Writes** are core's `Entity.repository`: effect-domain decides each against a fresh read and stamps the audit fields (`update` keeps the stored creation fields, and refuses an archived entity), then its guarded statement is staged. `execute` runs the entity's own commands the same way.
 - **Failures.** A `SqlError`, or a stored row that does not decode, is a defect: the port has no error channel for either.
 
 ```ts
@@ -119,6 +119,7 @@ import { SqlClient } from "effect/sql";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
@@ -135,6 +136,8 @@ class Item extends Schema.Class<Item>("example/Item")({
   audit: Audit.AuditFields,
 }) {}
 
+const ItemEntity = Entity.make("Item", Item);
+
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`CREATE TABLE items (
@@ -144,13 +147,9 @@ const program = Effect.gen(function* () {
   )`;
   const items = yield* SqlRepository.make({
     table: "items",
-    entity: "Item",
-    id: ItemId,
+    entity: ItemEntity,
     fields: (columns) => ({ name: Schema.String, price: columns.decimal }),
     columns: { price: "unit_price" },
-    make: (row) => new Item(row),
-    withAudit: (item: Item, audit: Audit.AuditFields): Item =>
-      new Item({ ...Struct.omit(item, ["audit"]), audit }),
     filterable: { name: "text", price: "decimal" },
     searchable: ["name"],
   });
@@ -192,7 +191,7 @@ Effect.runPromise(
 
 ## Queries in SQL
 
-`find` translates core's `Query` into one `SELECT … WHERE … ORDER BY … LIMIT limit + 1` (the extra row says whether a next page exists), and agrees with `Query.run`, core's pure interpreter; the suites compare the two page by page on every dialect.
+`find` compiles the effect-ext query of core's `Query.lower` into one `SELECT … WHERE … ORDER BY … LIMIT limit + 1` (the extra row says whether a next page exists), and agrees with `Query.run`, core's pure interpreter; the suites compare the two page by page on every dialect.
 
 - **The allow-list.** `filterable` maps each field `find` may filter (`eq`, `in`, `range`) or sort by to how its column compares; the id is always allowed. A field off the list is a `ValidationError` at its path (`["eq", "code"]`, `["range", "weight"]`, `["sort", 0, "field"]`), as is a value its codec cannot encode.
 
@@ -226,6 +225,8 @@ WHERE … AND (
 ORDER BY price DESC, name COLLATE "C" ASC, id ASC
 LIMIT :limit + 1
 ```
+
+The equalities are compiled as `>= AND <=`, so rows the column orders as equal tie even where its stored text differs.
 
 A cursor's key that is `None` (a field the item lacked, which sorts first) is before every value: every row is after it ascending, none descending, and none equals it.
 

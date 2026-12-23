@@ -1,6 +1,6 @@
 # The unit of work
 
-How a command reads and writes: **load → decide (pure) → commit one batch**, retried from the load step when the batch hits a version conflict. The shape suits Cloudflare D1 (no row locks, no interactive transactions) as well as Postgres, so every dialect and the in-memory layers work the same way. See also [repositories](repositories.md) and [domain events](events.md), which a command records in the same batch.
+How a command reads and writes: **load → decide (pure) → commit one batch**, retried from the load step when the batch hits a version conflict. The shape suits Cloudflare D1 (no row locks, no interactive transactions) as well as Postgres, so every dialect and the in-memory layers work the same way. `UnitOfWork` is effect-domain's `Transaction` service in its staged-batch mode, so a host's own effect-domain aggregates can share a transaction with these services. See also [repositories](repositories.md) and [domain events](events.md), which a command records in the same batch.
 
 ## The shape of a command
 
@@ -17,7 +17,7 @@ A service wraps each of its commands in `UnitOfWork.transaction(...)`; the calle
 | The command fails, or is interrupted, before the commit | Nothing applies: the staged writes are dropped. |
 | A guard fails at commit (another command committed first) | Nothing applies, and the whole command runs again from its load step, after a jittered exponential backoff (5 attempts from 10 ms by default); after the last one it fails with `ConcurrencyConflict`. |
 | The command itself fails with `ConcurrencyConflict` (a stale version it was given) | Returned as it is, never retried: running it again would fail the same way. |
-| `transaction` is called inside another | It joins the outer one, which alone commits and retries. |
+| `transaction` is called inside another | It joins the outer one, which alone commits and retries. If the nested one fails and the outer command recovers, only the nested one's staged writes are dropped. |
 | A write runs outside any transaction | It commits at once, as its own batch of one. |
 
 The commit is uninterruptible, so it applies all of the batch or none of it.
@@ -29,21 +29,26 @@ The commit is uninterruptible, so it applies all of the batch or none of it.
 A command that writes two aggregates and records an event, then fails, leaves every store untouched:
 
 ```ts
-import { Context, Effect, Layer, Struct } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Memory from "@thomasfosterau/effect-biz/Memory";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 
-interface Task {
-  readonly id: string;
-  readonly title: string;
-  readonly done: boolean;
-  readonly audit: Audit.AuditFields;
-}
+const Task = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  done: Schema.Boolean,
+  audit: Audit.AuditFields,
+});
+type Task = typeof Task.Type;
+
+// Its effect-domain type and aggregate.
+const TaskEntity = Entity.make("Task", Task);
 
 class Tasks extends Context.Service<
   Tasks,
@@ -54,11 +59,7 @@ const tasksMemory = Layer.effect(
   Tasks,
   Effect.gen(function* () {
     const store = yield* Memory.makeStore<string, Task>();
-    const port = Memory.repository(store, {
-      entity: "Task",
-      withAudit: (task, audit) => ({ ...Struct.omit(task, ["audit"]), audit }),
-      searchable: ["title"],
-    });
+    const port = Memory.repository(store, TaskEntity, { searchable: ["title"] });
     return { port, events: yield* Memory.makeLog<string>() };
   }),
 );

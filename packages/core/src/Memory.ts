@@ -21,15 +21,18 @@
  * @module
  */
 
+import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
+import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
+import type * as Type from "@thomasfosterau/effect-domain/Type";
 import * as Arr from "effect/Array";
-import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as TxRef from "effect/TxRef";
-import * as Audit from "./Audit.js";
+import type * as Audit from "./Audit.js";
 import * as BizError from "./BizError.js";
+import * as Entity from "./Entity.js";
 import * as Query from "./Query.js";
 import type * as Repository from "./Repository.js";
 import * as Tenancy from "./Tenancy.js";
@@ -92,39 +95,7 @@ export const put = <I extends string, A extends Audit.Audited>(
   store: Store<I, A>,
   write: Put<I, A>,
 ): Effect.Effect<void, BizError.ConcurrencyConflict, Tenancy.TenantContext> =>
-  Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
-    stage(
-      Effect.flatMap(
-        TxRef.modify(
-          store.partitions,
-          (partitions): [Result.Result<void, BizError.ConcurrencyConflict>, Partitions<I, A>] => {
-            const current = rowsOf(partitions, tenantId);
-            const actual = Option.match(HashMap.get(current, write.id), {
-              onNone: () => 0,
-              onSome: (stored) => stored.audit.version,
-            });
-            return actual === write.expected
-              ? [
-                  Result.succeed(undefined),
-                  HashMap.set(partitions, tenantId, HashMap.set(current, write.id, write.row)),
-                ]
-              : [
-                  Result.fail(
-                    new BizError.ConcurrencyConflict({
-                      entity: write.entity,
-                      id: write.id,
-                      expected: write.expected,
-                      actual,
-                    }),
-                  ),
-                  partitions,
-                ];
-          },
-        ),
-        Effect.fromResult,
-      ),
-    ),
-  );
+  Effect.flatMap(Tenancy.currentTenant, (tenantId) => stage(guardedPut(store, tenantId, write)));
 
 /**
  * An in-memory, tenant-partitioned, append-only log of items `A`: the
@@ -177,117 +148,86 @@ export const append = <A>(
     ),
   );
 
-/** How {@link repository} treats an entity kind. */
-export interface Options<A> extends Query.Options<A> {
-  /** The entity kind its errors name, e.g. `"Company"`. */
-  readonly entity: string;
-  /** The entity with other audit fields, every other field unchanged. */
-  readonly withAudit: (entity: A, audit: Audit.AuditFields) => A;
-}
+/** What {@link repository} takes besides the store and the entity: the searchable fields. */
+export type Options<A> = Query.Options<A>;
 
-type Entity<I extends string> = Audit.Audited & { readonly id: I };
+/** The version-guarded write of one row, for a transaction's batch: see {@link put}. */
+const guardedPut = <I extends string, A extends Audit.Audited>(
+  store: Store<I, A>,
+  tenantId: Tenancy.TenantId,
+  write: Put<I, A>,
+): UnitOfWork.MemoryWrite =>
+  Effect.flatMap(
+    TxRef.modify(
+      store.partitions,
+      (partitions): [Result.Result<void, BizError.ConcurrencyConflict>, Partitions<I, A>] => {
+        const current = rowsOf(partitions, tenantId);
+        const actual = Option.match(HashMap.get(current, write.id), {
+          onNone: () => 0,
+          onSome: (stored) => stored.audit.version,
+        });
+        return actual === write.expected
+          ? [
+              Result.succeed(undefined),
+              HashMap.set(partitions, tenantId, HashMap.set(current, write.id, write.row)),
+            ]
+          : [
+              Result.fail(
+                new BizError.ConcurrencyConflict({
+                  entity: write.entity,
+                  id: write.id,
+                  expected: write.expected,
+                  actual,
+                }),
+              ),
+              partitions,
+            ];
+      },
+    ),
+    Effect.fromResult,
+  );
 
-/** A pure decision over a stored entity: the entity to store in its place, or a failure. */
-type Change<A, E> = (current: A) => Result.Result<A, E>;
-
-/**
- * Decides a version-guarded write to the entity `id`, stored at `version`:
- * `NotFound` without one, `ConcurrencyConflict` at another version, else
- * `change`'s outcome.
- */
-const decideWrite = <I extends string, A extends Entity<I>, E>(
+/** A store as `./Entity` writes it. */
+const storageOf = <I extends string, A extends Audit.Audited>(
+  store: Store<I, A>,
   entity: string,
-  current: Rows<I, A>,
-  id: I,
-  version: number,
-  change: Change<A, E>,
-): Result.Result<A, BizError.NotFound | BizError.ConcurrencyConflict | E> =>
-  Option.match(HashMap.get(current, id), {
-    onNone: () => Result.fail(new BizError.NotFound({ entity, id })),
-    onSome: (stored): Result.Result<A, BizError.NotFound | BizError.ConcurrencyConflict | E> =>
-      stored.audit.version === version
-        ? change(stored)
-        : Result.fail(
-            new BizError.ConcurrencyConflict({
-              entity,
-              id,
-              expected: version,
-              actual: stored.audit.version,
-            }),
-          ),
-  });
-
-/** Decides an insert: version 1, and an id the tenant has not used. */
-const decideInsert = <I extends string, A extends Entity<I>>(
-  entity: string,
-  current: Rows<I, A>,
-  row: A,
-): Result.Result<A, BizError.AlreadyExists | BizError.ConcurrencyConflict> => {
-  if (row.audit.version !== 1) {
-    return Result.fail(
-      new BizError.ConcurrencyConflict({
-        entity,
-        id: row.id,
-        expected: 1,
-        actual: row.audit.version,
-      }),
-    );
-  }
-  return HashMap.has(current, row.id)
-    ? Result.fail(new BizError.AlreadyExists({ entity, key: row.id }))
-    : Result.succeed(row);
-};
-
-/** The archive change: `archivedAt` set when `archive`, cleared otherwise; refused from the same state. */
-const archiveChange =
-  <A extends Audit.Audited>(
-    options: Options<A>,
-    stamp: Audit.Stamp,
-    archive: boolean,
-  ): Change<A, BizError.InvalidTransition> =>
-  (current) => {
-    if (Audit.isArchived(current) === archive) {
-      return Result.fail(
-        new BizError.InvalidTransition({
-          entity: options.entity,
-          id: current.id,
-          from: archive ? "archived" : "active",
-          command: archive ? "archive" : "restore",
-        }),
-      );
-    }
-    const archivedAt: Option.Option<DateTime.Utc> = archive ? Option.some(stamp.at) : Option.none();
-    return Result.succeed(options.withAudit(current, Audit.next(current.audit, stamp, archivedAt)));
-  };
+): Entity.Storage<A, I> => ({
+  load: (tenantId, key) =>
+    Effect.map(TxRef.get(store.partitions), (partitions) =>
+      HashMap.get(rowsOf(partitions, tenantId), key),
+    ),
+  stage: (tenantId, { key, expected, row }) =>
+    Transaction.stage(
+      UnitOfWork.memoryJournal,
+      guardedPut(store, tenantId, { entity, id: key, expected, row }),
+    ),
+  transaction: UnitOfWork.once(UnitOfWork.memoryJournal, UnitOfWork.commitMemory),
+});
 
 /**
  * A `Repository.Port` over a store: every method scoped to the current
- * tenant, `find` run by `Query.run`. Each write decides eagerly against
- * the committed rows (so a stale version or a used id fails at once, with
- * its own error) and then stages the decided row with {@link put}, whose
- * guard re-checks the version at commit.
+ * tenant, `find` run by `Query.run`. Each write is a command of the
+ * entity's effect-domain aggregate (`Entity.repository`), decided eagerly
+ * against the committed rows (so a stale version or a used id fails at once,
+ * with its own error) and staged like {@link put}, whose guard re-checks the
+ * version at commit.
  *
  * @example
  * ```ts
- * import { Effect } from "effect";
+ * import { Effect, Schema } from "effect";
  * import * as Actor from "@thomasfosterau/effect-biz/Actor";
  * import * as Audit from "@thomasfosterau/effect-biz/Audit";
+ * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Memory from "@thomasfosterau/effect-biz/Memory";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  *
- * interface Note {
- *   readonly id: string;
- *   readonly text: string;
- *   readonly audit: Audit.AuditFields;
- * }
+ * const Note = Schema.Struct({ id: Schema.String, text: Schema.String, audit: Audit.AuditFields });
+ *
+ * const NoteEntity = Entity.make("Note", Note);
  *
  * const program = Effect.gen(function* () {
- *   const store = yield* Memory.makeStore<string, Note>();
- *   const notes = Memory.repository(store, {
- *     entity: "Note",
- *     withAudit: (note, audit) => ({ id: note.id, text: note.text, audit }),
- *     searchable: ["text"],
- *   });
+ *   const store = yield* Memory.makeStore<string, typeof Note.Type>();
+ *   const notes = Memory.repository(store, NoteEntity, { searchable: ["text"] });
  *   const audit = yield* Audit.created;
  *   yield* notes.insert({ id: "00000000-0000-7000-8000-000000000001", text: "Call back", audit });
  *   const page = yield* notes.find({ search: "call" });
@@ -301,44 +241,30 @@ const archiveChange =
  * console.log(found); // 1
  * ```
  */
-export const repository = <I extends string, A extends Entity<I>>(
+export const repository = <
+  A extends Audit.Audited,
+  I extends string,
+  T extends Type.Any,
+  Event extends Aggregate.Tagged,
+>(
   store: Store<I, A>,
-  options: Options<A>,
-): Repository.Port<A, I> => {
-  const { entity } = options;
-  /** Decides against the committed rows, then stages the decided row, guarded by `expected`. */
-  const decided = <E>(expected: number, decide: (current: Rows<I, A>) => Result.Result<A, E>) =>
+  entity: Entity.Entity<A, I, T, Event>,
+  options: Options<A> = {},
+): Repository.Port<A, I> & Entity.Repository<A, I, T, Event> => ({
+  ...Entity.repository(entity, storageOf(store, entity.name)),
+  get: (id) =>
     Effect.flatMap(rows(store), (current) =>
-      Effect.tap(Effect.fromResult(decide(current)), (row) =>
-        put(store, { entity, id: row.id, expected, row }),
+      Effect.fromOption(
+        HashMap.get(current, id),
+        () => new BizError.NotFound({ entity: entity.name, id }),
       ),
-    );
-  const write = <E>(id: I, version: number, change: (stamp: Audit.Stamp) => Change<A, E>) =>
-    Effect.flatMap(Audit.stamp, (stamp) =>
-      decided(version, (current) => decideWrite(entity, current, id, version, change(stamp))),
-    );
-  return {
-    get: (id) =>
-      Effect.flatMap(rows(store), (current) =>
-        Effect.fromOption(HashMap.get(current, id), () => new BizError.NotFound({ entity, id })),
-      ),
-    getMany: (ids) =>
-      Effect.map(rows(store), (current) =>
-        Arr.getSomes(Arr.map(Arr.dedupe(Arr.fromIterable(ids)), (id) => HashMap.get(current, id))),
-      ),
-    find: (query, request) =>
-      Effect.flatMap(rows(store), (current) =>
-        Effect.fromResult(Query.run(HashMap.values(current), query, request, options)),
-      ),
-    insert: (row) => Effect.asVoid(decided(0, (current) => decideInsert(entity, current, row))),
-    update: (row) =>
-      write(
-        row.id,
-        row.audit.version,
-        (stamp) => (current) =>
-          Result.succeed(options.withAudit(row, Audit.next(current.audit, stamp))),
-      ),
-    archive: (id, version) => write(id, version, (stamp) => archiveChange(options, stamp, true)),
-    restore: (id, version) => write(id, version, (stamp) => archiveChange(options, stamp, false)),
-  };
-};
+    ),
+  getMany: (ids) =>
+    Effect.map(rows(store), (current) =>
+      Arr.getSomes(Arr.map(Arr.dedupe(Arr.fromIterable(ids)), (id) => HashMap.get(current, id))),
+    ),
+  find: (query, request) =>
+    Effect.flatMap(rows(store), (current) =>
+      Effect.fromResult(Query.run(HashMap.values(current), query, request, options)),
+    ),
+});

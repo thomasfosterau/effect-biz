@@ -657,7 +657,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "effect": "catalog:distilled-peers",
+    "effect": "catalog:peers",
     "stripe": "catalog:peers"
   },
   "peerDependenciesMeta": {

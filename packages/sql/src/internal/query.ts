@@ -1,26 +1,24 @@
 /**
- * Core's `Query` and `Page.Request` as one SQL `SELECT`: the `WHERE` of the
- * tenant, the archived flag, the filters on the allow-listed columns, the
- * search and the keyset position, and the `ORDER BY` of the sort keys then
- * the id, fetching one row more than the page to know whether another
- * follows. It agrees with `Query.run`, core's pure interpreter, and reads
- * and writes the same cursors.
+ * Core's `Query` and `Page.Request` as one SQL `SELECT`: the effect-ext
+ * query `Query.lower` makes of them, compiled to the `WHERE` (with the
+ * tenant) and the `ORDER BY`, fetching one row more than the page to know
+ * whether another follows. The allow-list and every value are checked first.
+ * It agrees with `Query.run`, core's pure interpreter, and reads and writes
+ * the same cursors.
  *
  * @internal
  */
 
-import type * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import type * as ExtQuery from "@thomasfosterau/effect-ext/Query";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlConnection from "effect/sql/SqlConnection";
@@ -56,8 +54,8 @@ export interface Spec {
   readonly table: string;
   /** The allow-listed fields, by field name (the id included). */
   readonly filterable: HashMap.HashMap<string, Filterable>;
-  /** The columns `search` matches. */
-  readonly searchable: ReadonlyArray<string>;
+  /** The columns `search` matches, by field name. */
+  readonly searchable: HashMap.HashMap<string, string>;
 }
 
 /** The statement of one page, and the page size it fetches one row beyond. */
@@ -80,9 +78,6 @@ const issue = (path: Path, message: string): BizError.ValidationError =>
 
 const invalidCursor = (): BizError.ValidationError =>
   issue(["cursor"], "Not a cursor for this query");
-
-const always = (spec: Spec): Fragment => spec.sql.literal("1 = 1");
-const never = (spec: Spec): Fragment => spec.sql.literal("1 = 0");
 
 /** The allow-listed field, or a `ValidationError` at `path`. */
 const filterableOf = (
@@ -127,191 +122,151 @@ const ordered = (spec: Spec, filterable: Filterable): Fragment => {
 const orderedValue = (spec: Spec, filterable: Filterable, value: Bound): Fragment =>
   castsDecimal(spec, filterable) ? spec.sql`CAST(${value} AS REAL)` : spec.sql`${value}`;
 
-/** Every present `[field, condition]` of a per-field condition (an `undefined` one imposes nothing). */
-const conditions = <C>(
-  record: Readonly<Partial<Record<string, C>>>,
-): ReadonlyArray<readonly [string, C]> =>
-  Arr.filterMap(R.toEntries(record), ([field, condition]) =>
-    P.isUndefined(condition)
-      ? Result.failVoid
-      : Result.succeed<readonly [string, C]>([field, condition]),
-  );
-
-const notAValue = (path: Path) => () => issue(path, "Not a value of this field");
-
-const eqClause = (spec: Spec, field: string, value: Query.Value) =>
-  Effect.flatMap(filterableOf(spec, field, ["eq", field]), (filterable) =>
-    Effect.map(
-      encode(filterable, value, notAValue(["eq", field])),
-      (encoded): Fragment => spec.sql`${spec.sql(filterable.column)} = ${encoded}`,
-    ),
-  );
-
-const inClause = (spec: Spec, field: string, values: ReadonlyArray<Query.Value>) =>
-  Effect.flatMap(filterableOf(spec, field, ["in", field]), (filterable) =>
-    Arr.isReadonlyArrayNonEmpty(values)
-      ? Effect.map(
-          Effect.forEach(values, (value) => encode(filterable, value, notAValue(["in", field])), {
-            concurrency: 1,
-          }),
-          (encoded): Fragment =>
-            spec.sql`${spec.sql(filterable.column)} IN ${spec.sql.in(encoded)}`,
-        )
-      : Effect.succeed(never(spec)),
-  );
-
-/** The range bounds, with their operators. */
-const bounds = [
-  ["gt", ">"],
-  ["gte", ">="],
-  ["lt", "<"],
-  ["lte", "<="],
-] as const;
-
-const rangeClauses = (spec: Spec, field: string, range: Query.Range<Query.Value>) =>
-  Effect.flatMap(filterableOf(spec, field, ["range", field]), (filterable) =>
-    Effect.forEach(
-      Arr.filterMap(bounds, ([name, operator]) =>
-        Result.fromOption(
-          Option.map(
-            Option.fromNullishOr(range[name]),
-            (value) => [name, operator, value] as const,
-          ),
-          () => undefined,
-        ),
-      ),
-      ([name, operator, value]) =>
-        Effect.map(
-          encode(filterable, value, notAValue(["range", field, name])),
-          (encoded): Fragment =>
-            spec.sql`${ordered(spec, filterable)} ${spec.sql.literal(operator)} ${orderedValue(spec, filterable, encoded)}`,
-        ),
-      { concurrency: 1 },
-    ),
-  );
+/** The comparison operators, as SQL. */
+const operators: Readonly<Record<ExtQuery.CompareOp, string>> = {
+  eq: "=",
+  ne: "<>",
+  lt: "<",
+  lte: "<=",
+  gt: ">",
+  gte: ">=",
+};
 
 /** `LIKE`'s wildcards and its escape character, escaped, so the search is a plain substring. */
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (match) => `\\${match}`);
 
 /**
- * The search as a case-insensitive substring of any searchable column:
- * `ILIKE` on Postgres, `lower(…) LIKE` on SQLite and D1. An empty search
- * matches every row, and a non-empty one over no searchable column none, as
- * in `Query.run`.
+ * A `Text` test of {@link Query.lower}: its lower-case value as a
+ * case-insensitive substring of a searchable column, `ILIKE` on Postgres,
+ * `lower(…) LIKE` on SQLite and D1.
  */
-const searchClause = (spec: Spec, search: string): Option.Option<Fragment> => {
-  const needle = search.trim().toLowerCase();
-  if (needle === "") {
-    return Option.none();
-  }
+const textClause = (spec: Spec, { field, value }: ExtQuery.Text): Fragment => {
   const { sql } = spec;
-  const pattern = `%${escapeLike(needle)}%`;
-  return Option.some(
-    Arr.isReadonlyArrayNonEmpty(spec.searchable)
-      ? sql.or(
-          Arr.map(spec.searchable, (column) =>
-            spec.dialect === "postgres"
-              ? sql`${sql(column)} ILIKE ${pattern} ESCAPE '\\'`
-              : sql`lower(${sql(column)}) LIKE ${pattern} ESCAPE '\\'`,
-          ),
-        )
-      : never(spec),
-  );
+  const column = sql(Option.getOrElse(HashMap.get(spec.searchable, field), () => field));
+  const pattern = `%${escapeLike(value)}%`;
+  return spec.dialect === "postgres"
+    ? sql`${column} ILIKE ${pattern} ESCAPE '\\'`
+    : sql`lower(${column}) LIKE ${pattern} ESCAPE '\\'`;
 };
 
-const archivedClause = (spec: Spec, archived: Query.Archived): Option.Option<Fragment> => {
-  if (archived === "include") {
-    return Option.none();
-  }
-  return Option.some(
-    archived === "only" ? spec.sql`archived_at IS NOT NULL` : spec.sql`archived_at IS NULL`,
-  );
-};
+/** A checked field: {@link checkReferences} has refused any other before an expression is compiled. */
+const checkedField = (spec: Spec, field: string): Effect.Effect<Filterable> =>
+  Effect.orDie(filterableOf(spec, field, [field]));
 
-/** One sort key of the query, resolved to its column. */
-interface SortKey {
-  readonly filterable: Filterable;
-  readonly descending: boolean;
-}
+/** A value of an expression, when it is a key: `Query.lower` compares to nothing else. */
+const keyOf = Option.liftPredicate(Page.isKey);
 
-const sortKeys = <A>(spec: Spec, query: Query.Query<A>) =>
-  Effect.forEach(
-    query.sort ?? [],
-    (sort, index): Effect.Effect<SortKey, BizError.ValidationError> =>
-      Effect.map(filterableOf(spec, sort.field, ["sort", index, "field"]), (filterable) => ({
-        filterable,
-        descending: sort.direction === "desc",
-      })),
-    { concurrency: 1 },
-  );
-
-/** The id column, the final tie-breaker of every order. */
-const idColumn = (spec: Spec): Fragment => spec.sql`${spec.sql("id")}`;
-
-/**
- * The rows strictly after a position in the query's order, as the expanded
- * `OR` of keyset comparisons (`k1 > ? OR (k1 = ? AND k2 < ?) OR … OR (… AND
- * id > ?)`), which holds for mixed directions on every dialect. A missing
- * key (`None`, which sorts first) is before every value: everything is after
- * it ascending and nothing descending, and nothing equals it.
- */
-const afterClause = (
-  spec: Spec,
-  keys: ReadonlyArray<SortKey>,
-  position: Page.Position,
-): Effect.Effect<Fragment, BizError.ValidationError> =>
-  Effect.gen(function* () {
-    const { sql } = spec;
-    if (position.keys.length !== keys.length) {
-      return yield* invalidCursor();
-    }
-    const comparisons = yield* Effect.forEach(
-      keys,
-      (key, index) =>
-        Option.match(Option.flatten(Arr.get(position.keys, index)), {
-          onNone: () =>
-            Effect.succeed({
-              after: key.descending ? never(spec) : always(spec),
-              equal: never(spec),
-            }),
-          onSome: (value) =>
-            Effect.map(encode(key.filterable, value, invalidCursor), (encoded) => {
-              const column = ordered(spec, key.filterable);
-              const bound = orderedValue(spec, key.filterable, encoded);
-              return {
-                after: key.descending ? sql`${column} < ${bound}` : sql`${column} > ${bound}`,
-                equal: sql`${column} = ${bound}`,
-              };
-            }),
-        }),
-      { concurrency: 1 },
-    );
-    const id = yield* filterableOf(spec, "id", ["cursor"]);
-    const lastId = yield* encode(id, position.id, invalidCursor);
-    const terms = Arr.append(
-      Arr.map(comparisons, (comparison) => comparison.after),
-      sql`${idColumn(spec)} > ${lastId}`,
-    );
-    return sql.or(
-      Arr.map(terms, (term, index) =>
-        sql.and(
-          Arr.append(
-            Arr.map(Arr.take(comparisons, index), (comparison) => comparison.equal),
-            term,
-          ),
-        ),
-      ),
-    );
+const checkedValue = (filterable: Filterable, key: Option.Option<Page.Key>): Effect.Effect<Bound> =>
+  Option.match(key, {
+    onNone: () => Effect.die("A query compares only to keys"),
+    onSome: (value) =>
+      Effect.orDie(encode(filterable, value, () => issue([], "Not a value of this field"))),
   });
 
-/** The position a request continues after, decoded against the query's sort. */
-const positionOf = <A>(
+const compareClause = (spec: Spec, { field, op, value }: ExtQuery.Compare) =>
+  Effect.gen(function* () {
+    const filterable = yield* checkedField(spec, field);
+    const encoded = yield* checkedValue(filterable, keyOf(value));
+    const operator = spec.sql.literal(operators[op]);
+    // Equality is of the stored value; an ordering comparison is of what the column orders by.
+    return op === "eq" || op === "ne"
+      ? spec.sql`${spec.sql(filterable.column)} ${operator} ${encoded}`
+      : spec.sql`${ordered(spec, filterable)} ${operator} ${orderedValue(spec, filterable, encoded)}`;
+  });
+
+const inClause = (spec: Spec, { field, values }: ExtQuery.In) =>
+  Effect.gen(function* () {
+    const filterable = yield* checkedField(spec, field);
+    const encoded = yield* Effect.forEach(
+      values,
+      (value) => checkedValue(filterable, keyOf(value)),
+      {
+        concurrency: 1,
+      },
+    );
+    return Arr.isReadonlyArrayNonEmpty(encoded)
+      ? spec.sql`${spec.sql(filterable.column)} IN ${spec.sql.in(encoded)}`
+      : spec.sql.literal("1 = 0");
+  });
+
+const presentClause = (spec: Spec, field: string): Effect.Effect<Fragment> =>
+  field === Query.archivedAtField
+    ? Effect.succeed(spec.sql`archived_at IS NOT NULL`)
+    : Effect.map(
+        checkedField(spec, field),
+        ({ column }) => spec.sql`${spec.sql(column)} IS NOT NULL`,
+      );
+
+const clauses = (spec: Spec, filters: ReadonlyArray<ExtQuery.Expr>) =>
+  Effect.forEach(filters, (filter) => clause(spec, filter), { concurrency: 1 });
+
+/** An expression of `Query.lower` as SQL, over the fields {@link checkReferences} allowed. */
+const clause = (spec: Spec, expr: ExtQuery.Expr): Effect.Effect<Fragment> =>
+  Match.valueTags(expr, {
+    All: () => Effect.succeed<Fragment>(spec.sql.literal("1 = 1")),
+    Compare: (node) => compareClause(spec, node),
+    In: (node) => inClause(spec, node),
+    Text: (node) => Effect.succeed(textClause(spec, node)),
+    Present: ({ field }) => presentClause(spec, field),
+    // `Query.lower` relates no entities.
+    Exists: ({ relationship }) => Effect.die(`${relationship} is not a relationship`),
+    And: ({ filters }) => Effect.map(clauses(spec, filters), (all): Fragment => spec.sql.and(all)),
+    Or: ({ filters }) =>
+      Arr.isReadonlyArrayNonEmpty(filters)
+        ? Effect.map(clauses(spec, filters), (any): Fragment => spec.sql.or(any))
+        : Effect.succeed(spec.sql.literal("1 = 0")),
+    Not: ({ filter }) => Effect.map(clause(spec, filter), (inner) => spec.sql`NOT (${inner})`),
+  });
+
+/** Refuses a cursor whose keys are not values of the query's sort fields. */
+const checkPosition = <A>(
+  spec: Spec,
   query: Query.Query<A>,
-  request: Page.Request,
-): Effect.Effect<Option.Option<Page.Position>, BizError.ValidationError> =>
-  request.cursor === undefined
-    ? Effect.succeedNone
-    : Effect.asSome(Effect.fromResult(Page.decodeCursor(request.cursor, Query.sortKey(query))));
+  { keys, id }: Page.Position,
+): Effect.Effect<void, BizError.ValidationError> => {
+  const sort = query.sort ?? [];
+  const values: ReadonlyArray<readonly [string, Option.Option<Page.Key>]> = [
+    ...Arr.zip(
+      Arr.map(sort, ({ field }) => field),
+      keys,
+    ),
+    ["id", Option.some(id)],
+  ];
+  return keys.length === sort.length
+    ? Effect.forEach(
+        values,
+        ([field, key]) =>
+          Effect.flatMap(filterableOf(spec, field, ["cursor"]), (filterable) =>
+            Option.match(key, {
+              onNone: () => Effect.void,
+              onSome: (value) => Effect.asVoid(encode(filterable, value, invalidCursor)),
+            }),
+          ),
+        { concurrency: 1, discard: true },
+      )
+    : Effect.fail(invalidCursor());
+};
+
+/**
+ * Refuses a query that names a field off the allow-list or compares one to a
+ * value its column cannot hold, each at its path in the query.
+ */
+const checkReferences = <A>(
+  spec: Spec,
+  query: Query.Query<A>,
+): Effect.Effect<void, BizError.ValidationError> =>
+  Effect.forEach(
+    Query.references(query),
+    ({ field, path, values }) =>
+      Effect.flatMap(filterableOf(spec, field, path), (filterable) =>
+        Effect.forEach(
+          values,
+          (value) => encode(filterable, value, () => issue(path, "Not a value of this field")),
+          { concurrency: 1, discard: true },
+        ),
+      ),
+    { concurrency: 1, discard: true },
+  );
 
 /**
  * One page's `SELECT` of the tenant's rows matching the query: a field off
@@ -327,81 +282,29 @@ export const select = <A>(
   Effect.gen(function* () {
     const { sql } = spec;
     const limit = yield* Effect.fromResult(Page.limitOf(request));
-    const position = yield* positionOf(query, request);
-    const keys = yield* sortKeys(spec, query);
-    const eq = yield* Effect.forEach(
-      conditions<Query.Value>(query.eq ?? {}),
-      ([field, value]) => eqClause(spec, field, value),
-      { concurrency: 1 },
+    const position = yield* Effect.fromResult(Query.positionOf(query, request));
+    yield* checkReferences(spec, query);
+    if (Option.isSome(position)) {
+      yield* checkPosition(spec, query, position.value);
+    }
+    const lowered = Query.lower(
+      query,
+      { searchable: Arr.fromIterable(HashMap.keys(spec.searchable)) },
+      position,
     );
-    const inList = yield* Effect.forEach(
-      conditions<ReadonlyArray<Query.Value>>(query.in ?? {}),
-      ([field, values]) => inClause(spec, field, values),
+    const where = yield* clause(spec, lowered.filter);
+    const orderBy = yield* Effect.forEach(
+      lowered.sort,
+      ({ field, direction }) =>
+        Effect.map(checkedField(spec, field), (filterable): Fragment =>
+          direction === "desc"
+            ? sql`${ordered(spec, filterable)} DESC`
+            : sql`${ordered(spec, filterable)} ASC`,
+        ),
       { concurrency: 1 },
-    );
-    const ranges = yield* Effect.forEach(
-      conditions<Query.Range<Query.Value>>(query.range ?? {}),
-      ([field, range]) => rangeClauses(spec, field, range),
-      { concurrency: 1 },
-    );
-    const after = yield* Effect.forEach(
-      Option.toArray(position),
-      (at) => afterClause(spec, keys, at),
-      { concurrency: 1 },
-    );
-    const where: ReadonlyArray<Fragment> = Arr.flatten([
-      [sql`tenant_id = ${tenantId}`],
-      Option.toArray(archivedClause(spec, query.archived ?? "exclude")),
-      eq,
-      inList,
-      Arr.flatten(ranges),
-      Option.toArray(searchClause(spec, query.search ?? "")),
-      after,
-    ]);
-    const orderBy: ReadonlyArray<Fragment> = Arr.append(
-      Arr.map(keys, (key): Fragment =>
-        key.descending
-          ? sql`${ordered(spec, key.filterable)} DESC`
-          : sql`${ordered(spec, key.filterable)} ASC`,
-      ),
-      sql`${idColumn(spec)} ASC`,
     );
     return {
-      statement: sql`SELECT * FROM ${sql(spec.table)} WHERE ${sql.and(where)} ORDER BY ${sql.csv(orderBy)} LIMIT ${limit + 1}`,
+      statement: sql`SELECT * FROM ${sql(spec.table)} WHERE tenant_id = ${tenantId} AND ${where} ORDER BY ${sql.csv(orderBy)} LIMIT ${limit + 1}`,
       limit,
     };
   });
-
-/** A field's value on an entity, when it is a key a query sorts by (as `Query.run` reads it). */
-const keyOf = (entity: Audit.Audited, field: string): Option.Option<Page.Key> =>
-  Option.filter(
-    Option.flatMap(Option.liftPredicate(entity, P.hasProperty(field)), (owner) =>
-      Option.some(owner[field]),
-    ),
-    Page.isKey,
-  );
-
-/**
- * The page of a select's decoded rows: at most `limit` items, and the
- * cursor after the last while a further row was fetched, encoded as
- * `Query.run` encodes it, so the two implementations' cursors are
- * interchangeable.
- */
-export const pageOf = <A extends Audit.Audited>(
-  query: Query.Query<A>,
-  limit: number,
-  rows: ReadonlyArray<A>,
-): Page.Page<A> => {
-  const items = Arr.take(rows, limit);
-  const nextCursor =
-    rows.length > limit
-      ? Option.map(Arr.last(items), (last) =>
-          Page.encodeCursor({
-            sort: Query.sortKey(query),
-            keys: Arr.map(query.sort ?? [], (sort) => keyOf(last, sort.field)),
-            id: last.id,
-          }),
-        )
-      : Option.none();
-  return { items, nextCursor };
-};
