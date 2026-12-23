@@ -2,7 +2,7 @@ import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
+import { Customer } from "@thomasfosterau/effect-biz/Payments";
 
 describe("Customer accessors", () => {
   it.effect("create dispatches to whichever Customers service is provided", () =>

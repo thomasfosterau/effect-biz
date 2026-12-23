@@ -9,9 +9,9 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { BusinessRuleViolation } from "./BizError.js";
-import { CurrencyCode, minorUnits as isoMinorUnits } from "./Currency.js";
-import * as Exact from "./Money.js";
+import { BusinessRuleViolation } from "../BizError.js";
+import { CurrencyCode, minorUnits as isoMinorUnits } from "../Currency.js";
+import * as Exact from "../Money.js";
 
 /**
  * A lower-case ISO 4217 currency code, such as `"usd"`: the form payment
@@ -75,7 +75,7 @@ const moneyRange = (currency: string): BusinessRuleViolation =>
  * import * as Currency from "@thomasfosterau/effect-biz/Currency";
  * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
  * import * as Money from "@thomasfosterau/effect-biz/Money";
- * import * as PaymentsMoney from "@thomasfosterau/effect-biz/Payments.Money";
+ * import { Money as PaymentsMoney } from "@thomasfosterau/effect-biz/Payments";
  *
  * const total = Money.make(Decimal.make("12.5"), Currency.make("AUD"));
  *

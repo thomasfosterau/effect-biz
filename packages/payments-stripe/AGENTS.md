@@ -4,14 +4,14 @@ Stripe: the neutral payments capabilities as `Layer`s (`StripePayments`) over Di
 
 ## Boundary
 
-Imports only core's `./Payments*` subpaths from this workspace. Distilled is imported only by `StripePayments.ts`, `StripeHttp.ts` and the resource modules, through its subpaths. The declarations of `StripePayments`, `StripeHttp` and `Webhook` name only `@distilled.cloud/stripe/Credentials`, since the operations' declaration is 7.5 MB; `tests/dist-consumer` checks this.
+Imports only core's `./Payments` and `./PaymentsInternal` from this workspace. Distilled is imported only by `StripePayments.ts`, `StripeHttp.ts` and the resource modules, through its subpaths. The declarations of `StripePayments`, `StripeHttp` and `Webhook` name only `@distilled.cloud/stripe/Credentials`, since the operations' declaration is 7.5 MB; `tests/dist-consumer` checks this.
 
 ## Invariants
 
 - **"Not configured ≡ down."** `layerConfig` never fails to build: it reads the key (`STRIPE_API_KEY`) on every call and, when it is absent or empty, fails with `PaymentsUnavailable` before sending anything. `layer` / `layerFromEnv` fail the build with `PaymentConfigError`.
 - **Stripe failures become neutral errors in one place**: `toPaymentsError` (`internal/error.ts`), fed by `classifyResponse`. Distilled's errors carry neither the status nor the vendor error, so the client watches each response through the `HttpClient` it hands Distilled. No module throws or leaks a Distilled error class.
 - **`Stripe-Version` follows Distilled.** `DISTILLED_API_VERSION` (`internal/apiVersion.ts`) is the API version the pinned Distilled release is generated from, sent on every request, and moves with every Distilled bump together with the `stripe` dev pin, the endive fixtures and a regeneration; `tests/distilledApiVersion.test.ts` fails until they agree. Distilled's `ResponseValidation` is lenient, so the capability layers decode the fields they map (`internal/mapping.ts`); its retries are off and the client applies the SDK's policy, a per-attempt timeout and redirect refusal.
-- **Tree-shakeable.** Top-level layers and wire schemas are `/* @__PURE__ */` calls over namespace imports by subpath, so a bundle keeps only the capabilities it uses.
+- **Tree-shakeable.** Top-level layers and wire schemas are `/* @__PURE__ */` calls over namespace imports by subpath, and over named imports from `./PaymentsInternal` for what they read of core (never `Payments.<Module>.<member>`, which a bundler cannot drop), so a bundle keeps only the capabilities it uses.
 - **Nothing loads `stripe` at runtime**: only `Webhook.ts` imports it, as a type. `tests/sdkOptional.test.ts` and the dist-consumer check walk the import graphs.
 - **Every call needs a `process` global** (`nodejs_compat` on Workers): Distilled reads `process.env.DISTILLED_DEBUG_HTTP` unguarded.
 - **The key never reaches an error or a log line.** It is `Redacted` until the header is set; a transport failure's `cause` is the underlying error, never the request (whose headers carry the key).

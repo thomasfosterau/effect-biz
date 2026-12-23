@@ -11,10 +11,12 @@ import type * as SchemaAST from "effect/SchemaAST";
 import { strict as strictValidation } from "@distilled.cloud/core/response-validation";
 import { isLite, toEffect } from "@distilled.cloud/core/schema-lite-impl";
 import * as Distilled from "@distilled.cloud/stripe/stripe";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
+import {
+  CheckoutSession,
+  PaymentIntent,
+  Product,
+  Subscription,
+} from "@thomasfosterau/effect-biz/Payments";
 import * as StripeSubscription from "../src/Subscription.ts";
 import * as StripeHttp from "../src/StripeHttp.ts";
 import * as StripePayments from "../src/StripePayments.ts";

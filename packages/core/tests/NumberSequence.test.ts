@@ -18,7 +18,7 @@ import * as Localisation from "../src/Localisation.ts";
 import * as NumberSequence from "../src/NumberSequence.ts";
 import * as Rounding from "../src/Rounding.ts";
 import * as Tenancy from "../src/Tenancy.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 import * as UnitOfWork from "../src/UnitOfWork.ts";
 
 const memory = NumberSequence.layerMemory.pipe(

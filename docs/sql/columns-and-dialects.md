@@ -71,7 +71,7 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Column from "@thomasfosterau/effect-biz-sql/Column";
 import * as Dialect from "@thomasfosterau/effect-biz-sql/Dialect";
-import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -120,6 +120,6 @@ Effect.runPromise(program.pipe(Effect.provide(Testing.layerSqlite))).then(consol
 
 ## Testing
 
-- **Unit suites run on SQLite in-process**: `Testing.layerSqlite` (`./testing`) is a fresh `:memory:` database with its `Dialect`; build it per test (`layer(Testing.layerSqlite, { buildPerTest: true })`) for an empty database each case. It runs on `node:sqlite` (Node 22.13+), so nothing is compiled at install.
-- **Postgres suites are opt-in**: `TestingPostgres.layerPostgres` (`./testing.postgres`) connects to the scratch database at `EFFECT_BIZ_PG_URL` (read through `Config` as a `Redacted`). A suite falls back to SQLite when the variable is unset and skips its Postgres cases; the example on `layerPostgres` shows the pattern.
+- **Unit suites run on SQLite in-process**: `Testing.layerSqlite` (`./Testing`) is a fresh `:memory:` database with its `Dialect`; build it per test (`layer(Testing.layerSqlite, { buildPerTest: true })`) for an empty database each case. It runs on `node:sqlite` (Node 22.13+), so nothing is compiled at install.
+- **Postgres suites are opt-in**: `TestingPostgres.layerPostgres` (`./TestingPostgres`) connects to the scratch database at `EFFECT_BIZ_PG_URL` (read through `Config` as a `Redacted`). A suite falls back to SQLite when the variable is unset and skips its Postgres cases; the example on `layerPostgres` shows the pattern.
 - **D1 has no in-process test database.** Its SQL is SQLite's, so the SQLite suites cover the statements; `Dialect.layerAs("d1")` exercises a layer's D1 branch.

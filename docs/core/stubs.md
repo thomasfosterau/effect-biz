@@ -6,8 +6,7 @@ Capability layers for tests and for an environment with no provider configured.
 
 ```typescript
 import { Effect } from "effect";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as Stub from "@thomasfosterau/effect-biz/Payments.Stub";
+import { Customer, Stub } from "@thomasfosterau/effect-biz/Payments";
 
 // Fails with PaymentsUnavailable, as if the provider were down.
 const exit = await Effect.runPromiseExit(

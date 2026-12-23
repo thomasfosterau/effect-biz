@@ -13,7 +13,7 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Testing from "@thomasfosterau/effect-biz/testing";
+import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";

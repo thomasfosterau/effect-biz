@@ -4,7 +4,7 @@ The foundation every domain package builds on, and the vendor-neutral payments c
 
 ## Boundary
 
-Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domain` (aggregates, decisions, the staged `Transaction`) with effect-ext's `Query`. No SQL, no vendor SDK or provider vocabulary, no ERP domain vocabulary outside the payments entities. Only `./Authorization` imports the optional peer `@thomasfosterau/effect-auth`. The root `.` entry re-exports the foundation modules as namespaces, but not payments, `./Authorization` or `./testing`. The payments `Customer`, `Product` and `Price` are a provider's records, not the ERP's parties or catalogue.
+Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domain` (aggregates, decisions, the staged `Transaction`) with effect-ext's `Query`. No SQL, no vendor SDK or provider vocabulary, no ERP domain vocabulary outside the payments entities. Only `./Authorization` imports the optional peer `@thomasfosterau/effect-auth`. The root `.` entry re-exports the foundation modules as namespaces, and payments as one (`Payments.Customer`, …), but not `./Authorization`, `./Testing` or `./PaymentsInternal`. The payments `Customer`, `Product` and `Price` are a provider's records, not the ERP's parties or catalogue.
 
 ## Invariants
 
@@ -16,7 +16,7 @@ Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domai
 - **Domain events are recorded only through `EventRecorder.record`, inside the command's transaction**, so they commit exactly with the state change. Envelopes carry ids only. Within a version only additive changes; otherwise `DomainEvent.evolve`. Delivery is at least once; a subscriber's committed effects are exactly once (the inbox mark is in its batch). Delivery is leased per (entry, subscriber) and ordered per aggregate.
 - **A document number is an attribute, never an identity.** Gap-less numbering stages a write guarded by the counter it read; periods are in the company's time zone; the pattern grammar is closed.
 - **An entity is `Entity.make`**: its writes are commands of its effect-domain aggregate, run through `Entity.repository`, never a hand-written version check or audit stamp. Kernel failures become `BizError`s there. effect-domain versions start at 0, `audit.version` at 1.
-- **Repositories** follow `Repository.Port` and pass `./testing`'s contract suites. Audit fields live in one `audit` member; archive, never delete; an archived entity refuses every command but `restore`. Paging is keyset in a total order (sort keys, then id).
+- **Repositories** follow `Repository.Port` and pass `./Testing`'s contract suites. Audit fields live in one `audit` member; archive, never delete; an archived entity refuses every command but `restore`. Paging is keyset in a total order (sort keys, then id).
 - **No `number` for an amount, quantity, price or rate**: `effect/BigDecimal` through `./Decimal`, encoded as canonical decimal strings. Nothing rounds without a `RoundingPolicy`. Pure failures are a `Result`, never a throw.
 - **No jurisdiction in core or a domain package.** What a country decides is asked of the localisation ports (`./Identifier`, `./Address`, `./HolidayCalendar`); `Localisation.layerDefault` accepts whatever is well formed. A port's failure names a scheme or a part, never the value.
 - **Extensions** are stored encoded, checked by the service through `ExtensionRegistry.validate` on every write, and an unregistered namespace is refused.
@@ -28,7 +28,7 @@ Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domai
 - **Enumerations are lenient** (`Known | Other`): a provider decoder never fails on an unknown value.
 - **Hosted sessions never take an amount**, and return a required `url`.
 - **`idempotencyKey` only where every provider can honour it**; a provider validates it first and never silently drops it.
-- **A new capability** gets a `Payments.<Name>.ts` module and `exports` entry, a `Stub` constructor, and an implementation or stub layer in every provider.
-- **`./Payments.internal` is semver-exempt**: the helpers providers share, naming no vendor.
+- **A new capability** gets a `payments/<Name>.ts` module and a namespace in `Payments.ts` (never a subpath of its own), a `Stub` constructor, and an implementation or stub layer in every provider.
+- **`./PaymentsInternal` is semver-exempt**: the helpers providers share, naming no vendor.
 - **Every exchange is time-boxed**, and a provider's token login is shared (`shareLogin`); a 401 forgets the token.
 - **Errors**: every capability method fails only with `PaymentsError`. `PaymentsUnavailable` ("not configured ≡ down") is raised at call time, never while a layer is built.

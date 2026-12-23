@@ -15,7 +15,7 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Testing from "@thomasfosterau/effect-biz/testing";
+import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,7 +26,7 @@ import * as Struct from "effect/Struct";
 import * as Dialect from "../src/Dialect.ts";
 import * as SqlRepository from "../src/SqlRepository.ts";
 import * as SqlUnitOfWork from "../src/SqlUnitOfWork.ts";
-import * as TestingSql from "../src/testing.ts";
+import * as TestingSql from "../src/Testing.ts";
 
 /** `CompanyRepository` over a `companies` table. */
 const companiesLayer = Layer.effect(

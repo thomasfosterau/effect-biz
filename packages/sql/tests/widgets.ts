@@ -12,7 +12,7 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import type * as Testing from "@thomasfosterau/effect-biz/testing";
+import type * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

@@ -7,10 +7,10 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { Metadata } from "./Payments.Money.js";
-import type { Page, Deleted } from "./Payments.Page.js";
-import type { IdempotencyKey } from "./Payments.IdempotencyKey.js";
-import type { PaymentsError } from "./Payments.PaymentsError.js";
+import { Metadata } from "./Money.js";
+import type { Page, Deleted } from "./Page.js";
+import type { IdempotencyKey } from "./IdempotencyKey.js";
+import type { PaymentsError } from "./PaymentsError.js";
 
 /**
  * A sellable product. Prices are attached to products (see `Price`).

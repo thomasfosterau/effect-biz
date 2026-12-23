@@ -30,7 +30,7 @@
  * earlier one is dispatched or dead.
  *
  * {@link layerMemory} is the in-memory implementation; the SQL one lives in
- * the `-sql` package and runs the same contract (`./testing`).
+ * the `-sql` package and runs the same contract (`./Testing`).
  *
  * See {@link layerMemory} for an example.
  *

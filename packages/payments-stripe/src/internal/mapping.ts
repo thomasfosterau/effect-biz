@@ -14,7 +14,7 @@
  *
  * **Enumerations are lenient.** A status or type (`PaymentStatus`,
  * `SubscriptionStatus`, `RefundStatus`, the price `type` and recurring
- * `interval`) decodes through `Enumeration.fromWire`: a value in the neutral
+ * `interval`) decodes through `fromWire`: a value in the neutral
  * literal set stays that literal, and a value Stripe adds later becomes
  * `Enumeration.Other` carrying the raw string, so one unrecognised value never
  * fails an object or a whole list page.
@@ -28,21 +28,31 @@ import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-// `Schema` and the core's modules are imported by subpath, as namespaces, and
-// every top-level schema and decoder below is a `/* @__PURE__ */` call: a
+// `Schema` is imported by subpath, as a namespace, and what the schemas read
+// of the core as plain named imports; every top-level schema and decoder below is a `/* @__PURE__ */` call: a
 // bundler can then drop the decoders of every capability a program does not
-// use (a property access on a named import may run a getter, so it keeps the
-// whole call).
-import * as BillingPortalNS from "@thomasfosterau/effect-biz/Payments.BillingPortal";
-import * as CheckoutSessionNS from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as CustomerNS from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as Enumeration from "@thomasfosterau/effect-biz/Payments.Enumeration";
-import * as PaymentIntentNS from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as PriceNS from "@thomasfosterau/effect-biz/Payments.Price";
-import * as ProductNS from "@thomasfosterau/effect-biz/Payments.Product";
-import * as RefundNS from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as SubscriptionNS from "@thomasfosterau/effect-biz/Payments.Subscription";
-import { PaymentProviderError, type Page } from "@thomasfosterau/effect-biz/Payments";
+// use (a member of the `Payments` namespaces may run a getter, so it would
+// keep the whole call).
+import {
+  BillingPortal as BillingPortalNS,
+  CheckoutSession as CheckoutSessionNS,
+  Customer as CustomerNS,
+  PaymentIntent as PaymentIntentNS,
+  Price as PriceNS,
+  Product as ProductNS,
+  Refund as RefundNS,
+  Subscription as SubscriptionNS,
+  PaymentProviderError,
+  type Page,
+} from "@thomasfosterau/effect-biz/Payments";
+import {
+  fromWire,
+  KnownPaymentStatus,
+  KnownPriceType,
+  KnownRecurringInterval,
+  KnownRefundStatus,
+  KnownSubscriptionStatus,
+} from "@thomasfosterau/effect-biz/PaymentsInternal";
 import { PROVIDER } from "./error.js";
 
 /**
@@ -126,10 +136,10 @@ const StripePrice = /* @__PURE__ */ Schema.Struct({
   active: Schema.Boolean,
   currency: Schema.String,
   unit_amount: /* @__PURE__ */ Maybe(Schema.Int),
-  type: /* @__PURE__ */ Enumeration.fromWire(PriceNS.KnownPriceType),
+  type: /* @__PURE__ */ fromWire(KnownPriceType),
   recurring: /* @__PURE__ */ Maybe(
     /* @__PURE__ */ Schema.Struct({
-      interval: /* @__PURE__ */ Enumeration.fromWire(PriceNS.KnownRecurringInterval),
+      interval: /* @__PURE__ */ fromWire(KnownRecurringInterval),
       interval_count: Schema.Int,
     }),
   ),
@@ -141,7 +151,7 @@ const StripePaymentIntent = /* @__PURE__ */ Schema.Struct({
   id: Schema.String,
   amount: Schema.Int,
   currency: Schema.String,
-  status: /* @__PURE__ */ Enumeration.fromWire(PaymentIntentNS.KnownPaymentStatus),
+  status: /* @__PURE__ */ fromWire(KnownPaymentStatus),
   customer: /* @__PURE__ */ Maybe(Ref),
   payment_method: /* @__PURE__ */ Maybe(Ref),
   client_secret: /* @__PURE__ */ Maybe(Secret),
@@ -159,7 +169,7 @@ const StripePaymentIntent = /* @__PURE__ */ Schema.Struct({
 const StripeSubscription = /* @__PURE__ */ Schema.Struct({
   id: Schema.String,
   customer: Ref,
-  status: /* @__PURE__ */ Enumeration.fromWire(SubscriptionNS.KnownSubscriptionStatus),
+  status: /* @__PURE__ */ fromWire(KnownSubscriptionStatus),
   items: /* @__PURE__ */ Schema.Struct({
     data: /* @__PURE__ */ Schema.Array(
       /* @__PURE__ */ Schema.Struct({
@@ -182,7 +192,7 @@ const StripeRefund = /* @__PURE__ */ Schema.Struct({
   id: Schema.String,
   amount: Schema.Int,
   currency: Schema.String,
-  status: /* @__PURE__ */ Maybe(/* @__PURE__ */ Enumeration.fromWire(RefundNS.KnownRefundStatus)),
+  status: /* @__PURE__ */ Maybe(/* @__PURE__ */ fromWire(KnownRefundStatus)),
   payment_intent: /* @__PURE__ */ Maybe(Ref),
   charge: /* @__PURE__ */ Maybe(Ref),
   reason: /* @__PURE__ */ Maybe(Schema.String),

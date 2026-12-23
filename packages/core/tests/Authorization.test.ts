@@ -2,6 +2,7 @@ import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Exit from "effect/Exit";
@@ -341,7 +342,8 @@ layer(NodeFileSystem.layer)("the effect-auth boundary", (it) => {
   it.effect("is crossed by ./Authorization alone, so effect-auth stays an optional peer", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const files = yield* fs.readDirectory(src.pathname);
+      const entries = yield* fs.readDirectory(src.pathname, { recursive: true });
+      const files = Arr.filter(entries, (entry) => entry.endsWith(".ts"));
       const importers = yield* Effect.filter(
         files,
         (file) =>

@@ -13,7 +13,7 @@ import * as Id from "../src/Id.ts";
 import * as Memory from "../src/Memory.ts";
 import type * as Tenancy from "../src/Tenancy.ts";
 import type * as Repository from "../src/Repository.ts";
-import type * as Testing from "../src/testing.ts";
+import type * as Testing from "../src/Testing.ts";
 
 /** A test entity's id. */
 export const WidgetId = Id.make("WidgetId");

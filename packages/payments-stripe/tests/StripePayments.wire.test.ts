@@ -10,13 +10,13 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 import { strict as strictValidation } from "@distilled.cloud/core/response-validation";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
 import {
+  Customer,
+  PaymentIntent,
+  Price,
+  Product,
+  Refund,
+  Subscription,
   PaymentAuthenticationError,
   PaymentConfigError,
   PaymentInvalidRequestError,

@@ -9,7 +9,7 @@ import * as Result from "effect/Result";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
 import * as Dialect from "../src/Dialect.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 
 /** A MySQL statement compiler: only its dialect matters here. */
 const mysql = Statement.makeCompiler({

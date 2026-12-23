@@ -66,7 +66,7 @@ import { SqlClient } from "effect/sql";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -125,7 +125,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as SqlRepository from "@thomasfosterau/effect-biz-sql/SqlRepository";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
 
 const ItemId = Id.make("ItemId");
 

@@ -29,7 +29,7 @@
  * - **Paged.** `find` takes a `./Query` and returns a `./Page` (keyset
  *   paging in a stable order, ties broken by id).
  *
- * `./Memory` builds an in-memory port; `./testing` is the contract suite
+ * `./Memory` builds an in-memory port; `./Testing` is the contract suite
  * every implementation runs. See {@link Port} for an example.
  *
  * @module

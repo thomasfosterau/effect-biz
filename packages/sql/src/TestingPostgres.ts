@@ -38,8 +38,8 @@ export const urlVariable = "EFFECT_BIZ_PG_URL";
  * import { layer } from "@effect/vitest";
  * import { Config, Effect, Layer, Option } from "effect";
  * import * as Dialect from "@thomasfosterau/effect-biz-sql/Dialect";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
- * import * as TestingPostgres from "@thomasfosterau/effect-biz-sql/testing.postgres";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+ * import * as TestingPostgres from "@thomasfosterau/effect-biz-sql/TestingPostgres";
  *
  * // Postgres when EFFECT_BIZ_PG_URL is set, else in-memory SQLite.
  * const database = Layer.unwrap(

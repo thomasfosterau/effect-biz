@@ -4,10 +4,7 @@ import { FetchHttpClient } from "effect/http";
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
+import { Price, PaymentIntent, Subscription, Refund } from "@thomasfosterau/effect-biz/Payments";
 import { capabilitiesOverStub, stubStripe } from "./support.ts";
 
 /**

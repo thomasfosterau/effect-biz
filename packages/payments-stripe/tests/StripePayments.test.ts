@@ -4,14 +4,17 @@ import { layer } from "@effect/vitest";
 import { FetchHttpClient } from "effect/http";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import { PaymentNetworkError, PaymentProviderError } from "@thomasfosterau/effect-biz/Payments";
+import {
+  Customer,
+  Product,
+  Price,
+  Money,
+  PaymentIntent,
+  Subscription,
+  Refund,
+  PaymentNetworkError,
+  PaymentProviderError,
+} from "@thomasfosterau/effect-biz/Payments";
 import {
   capabilitiesOverStub,
   formOf,
@@ -214,7 +217,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
       const { result, calls } = run(
         Price.create({
           product: "prod_1",
-          currency: Currency.make("usd"),
+          currency: Money.Currency.make("usd"),
           unitAmount: 1999,
           recurring: { interval: "month", intervalCount: 3 },
         }),
@@ -241,7 +244,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
   it.effect("sends no schedule for a price created without `recurring`", () =>
     Effect.gen(function* () {
       const { result, calls } = run(
-        Price.create({ product: "prod_1", currency: Currency.make("usd"), unitAmount: 1999 }),
+        Price.create({ product: "prod_1", currency: Money.Currency.make("usd"), unitAmount: 1999 }),
       );
       yield* result;
       expect(calls[0]?.params).toEqual(
@@ -253,7 +256,7 @@ layer(capabilitiesOverStub)("StripePayments capabilities", (it) => {
   it.effect("maps a payment intent and resolves expanded references to ids", () =>
     Effect.gen(function* () {
       const intent = yield* run(
-        PaymentIntent.create({ amount: 2000, currency: Currency.make("usd") }),
+        PaymentIntent.create({ amount: 2000, currency: Money.Currency.make("usd") }),
       ).result;
       expect(intent.status).toBe("requires_confirmation");
       expect(intent.customerId).toEqual(Option.some("cus_1"));

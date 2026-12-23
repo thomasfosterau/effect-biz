@@ -21,7 +21,7 @@ import * as EventRecorder from "../src/EventRecorder.ts";
 import * as Outbox from "../src/Outbox.ts";
 import * as Subscriber from "../src/Subscriber.ts";
 import * as Tenancy from "../src/Tenancy.ts";
-import * as Testing from "../src/testing.ts";
+import * as Testing from "../src/Testing.ts";
 import * as UnitOfWork from "../src/UnitOfWork.ts";
 import { Widgets, widgetSubject, widgetsLayer } from "./fixtures.ts";
 import {

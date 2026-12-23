@@ -3,8 +3,8 @@
  * context, error channel, domain events and repository conventions every
  * domain package builds on.
  *
- * Each module is also its own subpath. Payments (`./Payments`), `./Authorization`
- * (optional effect-auth peer) and `./testing` are subpath-only.
+ * Each module is also its own subpath. `./Authorization`
+ * (optional effect-auth peer), `./Testing` and `./PaymentsInternal` are subpath-only.
  * See {@link name} for an example.
  *
  * @module
@@ -45,6 +45,7 @@ export * as Money from "./Money.js";
 export * as NumberSequence from "./NumberSequence.js";
 export * as Outbox from "./Outbox.js";
 export * as Page from "./Page.js";
+export * as Payments from "./Payments.js";
 export * as Percentage from "./Percentage.js";
 export * as PersonalData from "./PersonalData.js";
 export * as Quantity from "./Quantity.js";

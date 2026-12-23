@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Testing from "@thomasfosterau/effect-biz/testing";
+import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -2,11 +2,13 @@ import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
-import * as Enumeration from "@thomasfosterau/effect-biz/Payments.Enumeration";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
+import {
+  Enumeration,
+  PaymentIntent,
+  Price,
+  Refund,
+  Subscription,
+} from "@thomasfosterau/effect-biz/Payments";
 
 describe("Enumeration", () => {
   it("builds an Other member carrying the raw string", () => {

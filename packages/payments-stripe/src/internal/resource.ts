@@ -21,7 +21,7 @@ import {
   PaymentInvalidRequestError,
   type PaymentsError,
 } from "@thomasfosterau/effect-biz/Payments";
-import { omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
+import { omitUndefined } from "@thomasfosterau/effect-biz/PaymentsInternal";
 import { type Method, type Operation, type RequestOptions, StripeHttp } from "../StripeHttp.js";
 
 /** What an operation's call needs to know of its Distilled operation. */

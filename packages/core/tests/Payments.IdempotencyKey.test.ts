@@ -5,16 +5,18 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as HashSet from "effect/HashSet";
 import * as Schema from "effect/Schema";
-import * as IdempotencyKey from "@thomasfosterau/effect-biz/Payments.IdempotencyKey";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
-import * as BillingPortal from "@thomasfosterau/effect-biz/Payments.BillingPortal";
-import { PaymentInvalidRequestError } from "@thomasfosterau/effect-biz/Payments";
+import {
+  IdempotencyKey,
+  Customer,
+  CheckoutSession,
+  PaymentIntent,
+  Price,
+  Product,
+  Refund,
+  Subscription,
+  BillingPortal,
+  PaymentInvalidRequestError,
+} from "@thomasfosterau/effect-biz/Payments";
 
 const decodes = Schema.is(IdempotencyKey.IdempotencyKey);
 

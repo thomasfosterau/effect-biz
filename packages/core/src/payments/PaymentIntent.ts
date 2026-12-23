@@ -10,11 +10,11 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import * as Enumeration from "./Payments.Enumeration.js";
-import { type Currency, Metadata } from "./Payments.Money.js";
-import type { Page } from "./Payments.Page.js";
-import type { IdempotencyKey } from "./Payments.IdempotencyKey.js";
-import type { PaymentsError } from "./Payments.PaymentsError.js";
+import * as Enumeration from "./Enumeration.js";
+import { type Currency, Metadata } from "./Money.js";
+import type { Page } from "./Page.js";
+import type { IdempotencyKey } from "./IdempotencyKey.js";
+import type { PaymentsError } from "./PaymentsError.js";
 
 /**
  * The lifecycle statuses of a payment intent that this library models,
@@ -63,7 +63,7 @@ export class PaymentIntent extends Schema.Class<PaymentIntent, { readonly brand:
 export interface CreateParams {
   /** Amount in the smallest currency unit (e.g. `2000` = $20.00). */
   readonly amount: number;
-  /** Lower-case ISO 4217 currency code: `Currency.make("usd")`. */
+  /** Lower-case ISO 4217 currency code: `Money.Currency.make("usd")`. */
   readonly currency: Currency;
   readonly customer?: string;
   readonly paymentMethod?: string;

@@ -6,16 +6,19 @@ import * as Option from "effect/Option";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as R from "effect/Record";
-import * as BillingPortal from "@thomasfosterau/effect-biz/Payments.BillingPortal";
-import * as CheckoutSession from "@thomasfosterau/effect-biz/Payments.CheckoutSession";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
-import * as PaymentIntent from "@thomasfosterau/effect-biz/Payments.PaymentIntent";
-import * as Price from "@thomasfosterau/effect-biz/Payments.Price";
-import { Currency } from "@thomasfosterau/effect-biz/Payments.Money";
-import * as Product from "@thomasfosterau/effect-biz/Payments.Product";
-import * as Refund from "@thomasfosterau/effect-biz/Payments.Refund";
-import * as Subscription from "@thomasfosterau/effect-biz/Payments.Subscription";
-import { PaymentsUnavailable, type PaymentsError } from "@thomasfosterau/effect-biz/Payments";
+import {
+  BillingPortal,
+  CheckoutSession,
+  Customer,
+  PaymentIntent,
+  Price,
+  Money,
+  Product,
+  Refund,
+  Subscription,
+  PaymentsUnavailable,
+  type PaymentsError,
+} from "@thomasfosterau/effect-biz/Payments";
 import * as StripeCustomer from "../src/Customer.ts";
 import * as StripeHttp from "../src/StripeHttp.ts";
 import * as StripePayments from "../src/StripePayments.ts";
@@ -61,13 +64,16 @@ const everyCall = {
   "Product.list": Product.list({ limit: 1 }),
   "Price.create": Price.create({
     product: "prod_1",
-    currency: Currency.make("aud"),
+    currency: Money.Currency.make("aud"),
     unitAmount: 500,
   }),
   "Price.retrieve": Price.retrieve("price_1"),
   "Price.update": Price.update("price_1", { metadata: {} }),
   "Price.list": Price.list({ limit: 1 }),
-  "PaymentIntent.create": PaymentIntent.create({ amount: 500, currency: Currency.make("aud") }),
+  "PaymentIntent.create": PaymentIntent.create({
+    amount: 500,
+    currency: Money.Currency.make("aud"),
+  }),
   "PaymentIntent.retrieve": PaymentIntent.retrieve("pi_1"),
   "PaymentIntent.update": PaymentIntent.update("pi_1", { description: "d" }),
   "PaymentIntent.confirm": PaymentIntent.confirm("pi_1", { paymentMethod: "pm_1" }),

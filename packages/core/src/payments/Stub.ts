@@ -16,15 +16,15 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { BillingPortalSessions } from "./Payments.BillingPortal.js";
-import { CheckoutSessions } from "./Payments.CheckoutSession.js";
-import { Customers } from "./Payments.Customer.js";
-import { PaymentIntents } from "./Payments.PaymentIntent.js";
-import { type PaymentsError, PaymentsUnavailable } from "./Payments.PaymentsError.js";
-import { Prices } from "./Payments.Price.js";
-import { Products } from "./Payments.Product.js";
-import { Refunds } from "./Payments.Refund.js";
-import { Subscriptions } from "./Payments.Subscription.js";
+import { BillingPortalSessions } from "./BillingPortal.js";
+import { CheckoutSessions } from "./CheckoutSession.js";
+import { Customers } from "./Customer.js";
+import { PaymentIntents } from "./PaymentIntent.js";
+import { type PaymentsError, PaymentsUnavailable } from "./PaymentsError.js";
+import { Prices } from "./Price.js";
+import { Products } from "./Product.js";
+import { Refunds } from "./Refund.js";
+import { Subscriptions } from "./Subscription.js";
 
 /** The failure every call of a stub fails with (an `Effect` that fails, run on each call). */
 export type Failure = Effect.Effect<never, PaymentsError>;
@@ -146,8 +146,7 @@ export const layer = (failure: Failure): Layer.Layer<Capabilities> =>
  * @example
  * ```typescript
  * import { Effect } from "effect";
- * import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
- * import * as Stub from "@thomasfosterau/effect-biz/Payments.Stub";
+ * import { Customer, Stub } from "@thomasfosterau/effect-biz/Payments";
  *
  * // Fails with PaymentsUnavailable.
  * const program = Customer.create({ email: "reader@example.com" }).pipe(

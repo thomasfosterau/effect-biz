@@ -144,7 +144,7 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as SqlRepository from "@thomasfosterau/effect-biz-sql/SqlRepository";
  * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
  *
  * const NoteId = Id.make("NoteId");
  *

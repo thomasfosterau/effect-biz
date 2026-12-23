@@ -67,17 +67,39 @@ const siblingBuild = { task: "build", from: "dependencies" as const };
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
+/** The modules in `src/`'s directories, `internal/` aside: `payments/Customer`. */
+const namespaceModules = (url: string): ReadonlyArray<string> => {
+  const src = new URL("./src/", url);
+  const directories = Arr.filter(
+    readdirSync(src, { withFileTypes: true }),
+    (entry) => entry.isDirectory() && entry.name !== "internal",
+  );
+  return Arr.flatMap(directories, ({ name }) =>
+    Arr.map(
+      readdirSync(new URL(`${name}/`, src)),
+      (file) => `${name}/${file.replace(/\.ts$/, "")}`,
+    ),
+  );
+};
+
 /**
  * `pack.entry` from the manifest's `exports`: `"."` → `src/index.ts`, and
  * `"./Party"` → `src/Party.ts`, emitted as `dist/<key>.js` + `.d.ts`.
+ *
+ * A module of a namespace directory (`src/payments/Customer.ts`, reached only
+ * as `Payments.Customer`) is an entry too, though not a subpath. Inlined into
+ * the barrel's file, it would be kept whole by a consumer's bundler even when
+ * the program never uses that namespace.
  */
-const entriesFromExports = (exports: Manifest["exports"]): Record<string, string> =>
-  R.fromEntries(
-    Arr.map(R.keys(exports), (key): readonly [string, string] => {
-      const name = key === "." ? "index" : key.slice(2);
-      return [name, `src/${name}.ts`];
-    }),
+const entriesOf = (url: string, exports: Manifest["exports"]): Record<string, string> => {
+  const subpaths = Arr.map(R.keys(exports), (key) => (key === "." ? "index" : key.slice(2)));
+  return R.fromEntries(
+    Arr.map([...subpaths, ...namespaceModules(url)], (name): readonly [string, string] => [
+      name,
+      `src/${name}.ts`,
+    ]),
   );
+};
 
 /**
  * What the configuration reads from a package manifest: every one in this
@@ -206,7 +228,7 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
       },
     },
     pack: {
-      entry: entriesFromExports(manifest.exports),
+      entry: entriesOf(url, manifest.exports),
       format: "esm",
       platform: "neutral",
       dts: true,

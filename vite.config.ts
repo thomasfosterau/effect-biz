@@ -184,9 +184,9 @@ export default defineConfig({
       {
         files: [
           // 1: `OmitUndefined<T>` over a generic `T`.
-          "packages/core/src/Payments.internal.ts",
+          "packages/core/src/PaymentsInternal.ts",
           // 1: `checkId` is given a non-string id on purpose.
-          "packages/core/tests/Payments.internal.test.ts",
+          "packages/core/tests/PaymentsInternal.test.ts",
           // 2: the erased operation input (`never`) and the generic signature `F`.
           "packages/payments-stripe/src/internal/resource.ts",
           // 1: `Schema.Top` (Distilled's schemas) needs `Codec<unknown, unknown>` to decode synchronously.

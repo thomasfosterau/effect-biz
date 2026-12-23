@@ -15,7 +15,7 @@ Outside the union: `PaymentConfigError` (raised while building a provider layer)
 
 ```typescript
 import { Effect, Option } from "effect";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
+import { Customer } from "@thomasfosterau/effect-biz/Payments";
 
 const program = Customer.create({ email: "jane@example.com" }).pipe(
   Effect.catchTags({

@@ -19,7 +19,7 @@ Write your program against the neutral core, then provide a Stripe layer:
 ```typescript
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
-import * as Customer from "@thomasfosterau/effect-biz/Payments.Customer";
+import { Customer } from "@thomasfosterau/effect-biz/Payments";
 import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
 
 const program = Customer.create({ email: "jane@example.com" });

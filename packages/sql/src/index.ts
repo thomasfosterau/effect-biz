@@ -3,9 +3,9 @@
  * codecs (`./Column`), the unit of work (`./SqlUnitOfWork`) and the
  * repository helper (`./SqlRepository`) every domain package's `effect/sql`
  * repository layer shares, on Postgres, SQLite and Cloudflare D1, with
- * in-process test databases in `./testing` (SQLite) and `./testing.postgres`.
+ * in-process test databases in `./Testing` (SQLite) and `./TestingPostgres`.
  *
- * Each module is also its own subpath; `./testing` and `./testing.postgres`
+ * Each module is also its own subpath; `./Testing` and `./TestingPostgres`
  * (optional client peers) are subpath-only.
  * See {@link name} for an example.
  *

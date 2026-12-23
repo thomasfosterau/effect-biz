@@ -20,7 +20,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { TestClock } from "effect/testing";
 import { SignatureVerificationError } from "@thomasfosterau/effect-biz/Payments";
-import { omitUndefined } from "@thomasfosterau/effect-biz/Payments.internal";
+import { omitUndefined } from "@thomasfosterau/effect-biz/PaymentsInternal";
 import { awaitTestPromise, reachableFrom, type TestPromiseRejected } from "../../../tests/stubs.ts";
 import * as Webhook from "../src/Webhook.ts";
 

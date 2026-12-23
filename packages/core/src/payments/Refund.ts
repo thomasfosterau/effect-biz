@@ -7,11 +7,11 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import * as Enumeration from "./Payments.Enumeration.js";
-import { Metadata } from "./Payments.Money.js";
-import type { Page } from "./Payments.Page.js";
-import type { IdempotencyKey } from "./Payments.IdempotencyKey.js";
-import type { PaymentsError } from "./Payments.PaymentsError.js";
+import * as Enumeration from "./Enumeration.js";
+import { Metadata } from "./Money.js";
+import type { Page } from "./Page.js";
+import type { IdempotencyKey } from "./IdempotencyKey.js";
+import type { PaymentsError } from "./PaymentsError.js";
 
 /**
  * The refund statuses that this library models, normalized across providers.
