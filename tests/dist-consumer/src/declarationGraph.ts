@@ -2,27 +2,24 @@
  * The `.d.ts` graph of a package's `dist/`, shared by the declaration checks
  * (`declarationsFreeOfSdk.ts`, `distilledDeclarations.ts`): the module
  * specifiers a declaration file names, and every declaration file reachable
- * from an entry point through the local declaration chunks. Plain Node:
- * nothing here is Effect code.
+ * from an entry point through the local declaration chunks.
  */
 
-// oxlint-disable-next-line effect/use-filesystem-service -- a build-output check run by bare Node, outside any Effect runtime
-import { readFileSync } from "node:fs";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
+import { distOf } from "./dist.ts";
 
 /** The declaration graph of one package. */
 export interface DeclarationGraph {
-  /** A file of the package's `dist/`, as text (`../package.json` reads its manifest). */
-  readonly read: (file: string) => string;
   /** Every module specifier a declaration file names: imports, re-exports, `import()` types, references. */
   readonly specifiersIn: (file: string) => ReadonlyArray<string>;
   /** Every declaration file reachable from `entry` through local chunks, `entry` included. */
   readonly reachableFrom: (entry: string) => ReadonlyArray<string>;
   /** The declaration file of every entry in the package's `exports`. */
-  readonly entries: () => ReadonlyArray<string>;
+  readonly entries: ReadonlyArray<string>;
 }
 
 /** `./x.js` in a declaration chunk is the `./x.d.ts` beside it. */
@@ -37,15 +34,9 @@ const Manifest = Schema.Struct({
   exports: Schema.Record(Schema.String, Schema.Struct({ types: Schema.String })),
 });
 
-/** Parse a `package.json`'s text as a {@link Manifest}, throwing when it is not one. */
-const decodeManifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest));
-
 /** The declaration graph of `packages/<directory>/dist/`. */
-export const graphOf = (directory: string): DeclarationGraph => {
-  const dist = new URL(`../../../packages/${directory}/dist/`, import.meta.url);
-  const read = (file: string): string =>
-    // oxlint-disable-next-line effect/avoid-sync-fs -- see the import
-    readFileSync(new URL(file, dist), "utf8");
+export const graphOf = Effect.fn("graphOf")(function* (directory: string) {
+  const { read, manifest } = yield* distOf(directory, ".d.ts", Manifest);
   const specifiersIn = (file: string): ReadonlyArray<string> => {
     // Doc comments keep their `@example` imports, which a consumer never
     // resolves; `/// <reference>` directives are line comments, and kept.
@@ -77,12 +68,9 @@ export const graphOf = (directory: string): DeclarationGraph => {
         ),
     });
   const reachableFrom = (entry: string): ReadonlyArray<string> => walk([entry], 0);
-  const entries = (): ReadonlyArray<string> =>
-    Arr.map(R.values(decodeManifest(read("../package.json")).exports), (target) =>
-      target.types.replace("./dist/", ""),
-    );
-  return { read, specifiersIn, reachableFrom, entries };
-};
-
-/** The declaration graph of `packages/payments-stripe/dist/`. */
-export const { reachableFrom, specifiersIn } = graphOf("payments-stripe");
+  const entries = Arr.map(R.values(manifest.exports), (target) =>
+    target.types.replace("./dist/", ""),
+  );
+  const graph: DeclarationGraph = { specifiersIn, reachableFrom, entries };
+  return graph;
+});

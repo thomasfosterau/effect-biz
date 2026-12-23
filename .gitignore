@@ -32,3 +32,6 @@ dist/
 # the package README is the reference consumers read.
 packages/*/docs/
 .vitest/
+
+# The dist-consumer fixture its `check` task writes from the manifests.
+tests/dist-consumer/src/generated/

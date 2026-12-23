@@ -19,11 +19,12 @@
  * types into the shared declaration chunks) and fails on a declaration that
  * names a `@distilled.cloud/*` module its entry may not. Run by this
  * package's `check` task against the fresh `dist/` its build edges produce.
- * Plain Node: nothing here is Effect code.
  */
 
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import { graphOf } from "./declarationGraph.ts";
+import { report, runCheck } from "./dist.ts";
 
 const DISTILLED = "@distilled.cloud/";
 
@@ -58,13 +59,14 @@ const PACKAGES: ReadonlyArray<Package> = [
   },
 ];
 
-const failures = PACKAGES.flatMap(({ directory, light, heavy }) => {
-  const { entries, reachableFrom, specifiersIn } = graphOf(directory);
+/** What is wrong with one package's declarations. */
+const failuresOf = Effect.fn("failuresOf")(function* ({ directory, light, heavy }: Package) {
+  const { entries, reachableFrom, specifiersIn } = yield* graphOf(directory);
   const allowed = (entry: string) =>
     heavy !== undefined && heavy.entries(entry) ? [light, heavy.module] : [light];
   const named = (entry: string, module: string) =>
     reachableFrom(entry).some((file) => specifiersIn(file).includes(module));
-  const disallowed = entries().flatMap((entry) =>
+  const disallowed = entries.flatMap((entry) =>
     reachableFrom(entry).flatMap((file) =>
       specifiersIn(file)
         .filter(
@@ -79,23 +81,21 @@ const failures = PACKAGES.flatMap(({ directory, light, heavy }) => {
   const notReexported =
     heavy === undefined
       ? []
-      : entries()
+      : entries
           .filter((entry) => heavy.entries(entry) && !named(entry, heavy.module))
           .map((entry) => `${directory}: ${entry} no longer names ${heavy.module}`);
-  const sanity = entries().some((entry) => named(entry, light))
+  const sanity = entries.some((entry) => named(entry, light))
     ? []
     : [`sanity check failed: no ${directory} declaration names ${light}`];
   return [...disallowed, ...notReexported, ...sanity];
 });
 
-Arr.match(failures, {
-  onEmpty: () => {
-    process.stdout.write(
-      `Distilled declarations as intended: ${PACKAGES.map(({ directory, light, heavy }) => `${directory} names ${light}${heavy === undefined ? "" : `, and its resource modules ${heavy.module}`}`).join("; ")}\n`,
-    );
-  },
-  onNonEmpty: (messages) => {
-    process.stderr.write(messages.map((failure) => `${failure}\n`).join(""));
-    process.exitCode = 1;
-  },
+const check = Effect.gen(function* () {
+  const failures = yield* Effect.forEach(PACKAGES, failuresOf, { concurrency: 1 });
+  yield* report(
+    failures.flat(),
+    `Distilled declarations as intended: ${PACKAGES.map(({ directory, light, heavy }) => `${directory} names ${light}${heavy === undefined ? "" : `, and its resource modules ${heavy.module}`}`).join("; ")}`,
+  );
 });
+
+runCheck(check);
