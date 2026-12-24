@@ -182,6 +182,10 @@
       "types": "./dist/Provider.d.ts",
       "default": "./dist/Provider.js"
     },
+    "./ProviderInternal": {
+      "types": "./dist/ProviderInternal.d.ts",
+      "default": "./dist/ProviderInternal.js"
+    },
     "./Quantity": {
       "types": "./dist/Quantity.d.ts",
       "default": "./dist/Quantity.js"
@@ -569,22 +573,6 @@
     "./ledger/Testing": {
       "types": "./dist/ledger/Testing.d.ts",
       "default": "./dist/ledger/Testing.js"
-    },
-    "./ledger/orm/AccountRepository": {
-      "types": "./dist/ledger/orm/AccountRepository.d.ts",
-      "default": "./dist/ledger/orm/AccountRepository.js"
-    },
-    "./ledger/orm/JournalRepository": {
-      "types": "./dist/ledger/orm/JournalRepository.d.ts",
-      "default": "./dist/ledger/orm/JournalRepository.js"
-    },
-    "./ledger/orm/Ledger": {
-      "types": "./dist/ledger/orm/Ledger.d.ts",
-      "default": "./dist/ledger/orm/Ledger.js"
-    },
-    "./ledger/orm/Sql": {
-      "types": "./dist/ledger/orm/Sql.d.ts",
-      "default": "./dist/ledger/orm/Sql.js"
     },
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",

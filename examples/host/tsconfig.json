@@ -7,6 +7,7 @@
     // build. The type gate (tsconfig.check.json) and Node use its `dist/`.
     "paths": {
       "@thomasfosterau/effect-biz": ["../../packages/core/src/index.ts"],
+      "@thomasfosterau/effect-biz-orm/*": ["../../packages/orm/src/*.ts"],
       "@thomasfosterau/effect-biz/*": [
         "../../packages/core/src/*.ts",
         "../../packages/core/src/*/index.ts"

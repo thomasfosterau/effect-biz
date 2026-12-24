@@ -1,49 +1,37 @@
 /** What is in a company's ledger, added up from the postings. None of it is stored, so it is never out of step. */
 
+import { refuseIf, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
-import * as CalendarDate from "../../../CalendarDate.js";
-import * as Company from "../../../Company.js";
-import { refuseIf, todayAt } from "../../../internal/service.js";
-import * as Money from "../../../Money.js";
-import * as Tenancy from "../../../Tenancy.js";
-import * as Account from "../../Account.js";
-import type * as Balance from "../../Balance.js";
-import type * as Balances from "../../Balances.js";
-import * as Rules from "../../Rules.js";
-import * as AccountRepository from "../AccountRepository.js";
-import * as JournalRepository from "../JournalRepository.js";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import type * as Balance from "@thomasfosterau/effect-biz/ledger/Balance";
+import type * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
+import * as Rules from "@thomasfosterau/effect-biz/ledger/Rules";
 import { isOwn } from "./accounts.js";
 import { loader } from "./rows.js";
+import type { Stores, TotalsQuery } from "./stores.js";
 
 const byCode: O.Order<Balance.Row> = O.mapInput(O.String, ({ code }) => code);
 
 /** What `Balances` calls. */
-export const balances: Effect.Effect<
-  Balances.Implementation,
-  never,
-  | AccountRepository.AccountRepository
-  | JournalRepository.JournalRepository
-  | Company.CompanyRepository
-> = Effect.map(
-  Effect.all(
-    {
-      accounts: Effect.service(AccountRepository.AccountRepository),
-      journals: Effect.service(JournalRepository.JournalRepository),
-      companies: Effect.service(Company.CompanyRepository),
-    },
-    { concurrency: 1 },
-  ),
-  ({ accounts, journals, companies }) => {
+export const balances = ({
+  accounts,
+  journals,
+}: Stores): Effect.Effect<Balances.Implementation, never, Company.CompanyRepository> =>
+  Effect.map(Effect.service(Company.CompanyRepository), (companies) => {
     const load = loader(Account.ENTITY, accounts, isOwn);
 
     /** What was posted, all of it in the base currency the company has now. */
     const totalsIn = Effect.fnUntraced(function* (
       { id, baseCurrency }: Company.Company,
-      query: Omit<JournalRepository.TotalsQuery, "companyId">,
+      query: Omit<TotalsQuery, "companyId">,
     ) {
       const totals = yield* journals.totals({ ...query, companyId: id });
       yield* refuseIf(
@@ -108,13 +96,13 @@ export const balances: Effect.Effect<
         const companyId = yield* Tenancy.currentCompany;
         yield* load(companyId, accountId).pipe(Effect.catchTag("ConcurrencyConflict", Effect.die));
         const company = yield* companies.get(companyId);
-        const until = { accountIds: [accountId], ...(to !== undefined && { to }) };
-        const sumOf = (query: Omit<JournalRepository.TotalsQuery, "companyId">) =>
+        const until = { accountId, ...(to !== undefined && { to }) };
+        const sumOf = (query: Omit<TotalsQuery, "companyId">) =>
           Effect.map(totalsIn(company, query), Arr.reduce(Rules.nothing, Rules.plus));
         const before =
           from === undefined
             ? Rules.nothing
-            : yield* sumOf({ accountIds: [accountId], to: CalendarDate.addDays(from, -1) });
+            : yield* sumOf({ accountId, to: CalendarDate.addDays(from, -1) });
         const within = yield* sumOf({ ...until, ...(from !== undefined && { from }) });
         const { items, nextCursor } = yield* journals.find(
           {
@@ -156,5 +144,4 @@ export const balances: Effect.Effect<
         };
       }),
     };
-  },
-);
+  });

@@ -2,29 +2,23 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as TestClock from "effect/testing/TestClock";
-import * as Account from "../../src/ledger/Account.ts";
-import type * as AccountRepository from "../../src/ledger/orm/AccountRepository.ts";
+import type * as Account from "../../src/ledger/Account.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
 import * as Journal from "../../src/ledger/Journal.ts";
-import type * as JournalRepository from "../../src/ledger/orm/JournalRepository.ts";
-import * as Ledger from "../../src/ledger/orm/Ledger.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
 import { money } from "../catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
 
-export { AUD, day, decimal, money } from "../catalogue/fixtures.ts";
-export { amountOf, asLee, refusalOf } from "../sales/fixtures.ts";
+export { day } from "../catalogue/fixtures.ts";
+export { amountOf, asLee } from "../sales/fixtures.ts";
 
 const catalogues = [Accounts.actions, Journals.actions, Balances.actions];
 
@@ -41,38 +35,19 @@ const policies = Arr.map(catalogues, ({ entityType }) =>
 
 const model = Authorization.model({ principals: ["User"], catalogues });
 
-/** Where a suite keeps its data. */
-export type Stores =
-  | AccountRepository.AccountRepository
-  | JournalRepository.JournalRepository
-  | Company.CompanyRepository
-  | NumberSequence.NumberSequences
-  | NumberSequence.SequenceDefinitions
-  | Outbox.Outbox
-  | UnitOfWork.UnitOfWork;
-
-/** The ledger services over `stores`, with everything beneath them exposed. */
-export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Ledger.layer.pipe(
-    Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
-    Layer.provide(ExchangeRate.layer(Sales.rates)),
-    Layer.provideMerge(EventRecorder.layer),
-    Layer.provideMerge(stores),
-    Layer.provideMerge(Id.layerSequential),
-  );
-
-/** What {@link servicesOver} gives. */
-export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
-
-/** Everything in memory. */
-export const storesMemory = Layer.mergeAll(
-  Ledger.layerMemory,
+/** Who may do what, and the companies there are. */
+export const host = Layer.mergeAll(
+  Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })),
+  EventRecorder.layer,
   NumberSequence.layerMemory,
-  Outbox.layerMemory,
-).pipe(Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)));
+).pipe(
+  Layer.provideMerge(Outbox.layerMemory),
+  Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)),
+  Layer.provideMerge(Id.layerSequential),
+);
 
-/** Runs a case as Ana, for a new company that numbers its journals. */
-export const inCompany = Sales.inCompanyWith([["J", Journal.documentType]]);
+/** Runs a case as Ana, for a new company. */
+export const inCompany = Sales.inCompanyWith([]);
 
 /** Adds an account whose name is its code. */
 export const newAccount = Effect.fnUntraced(function* (
@@ -101,33 +76,3 @@ export const between = (...[debit, credit, amount]: Amounts): ReadonlyArray<Jour
   { accountId: debit.id, side: "debit", amount: money(amount) },
   { accountId: credit.id, side: "credit", amount: money(amount) },
 ];
-
-/** Writes and posts a journal. */
-export const posted = Effect.fnUntraced(function* (
-  date: Journal.Journal["date"],
-  lines: ReadonlyArray<Journal.LineInput>,
-) {
-  const journals = yield* Journals.Journals;
-  const { id } = yield* journals.create({ date, description: "By hand", lines });
-  return yield* journals.post(id);
-});
-
-/** The trial balance as at a day: each account's code, and what it has, less than zero for a credit. */
-export const balancesAt = Effect.fnUntraced(function* (asAt: Journal.Journal["date"]) {
-  const balances = yield* Balances.Balances;
-  const { rows, debit, credit } = yield* balances.trialBalance({ asAt });
-  if (!BigDecimal.equals(debit.amount, credit.amount)) {
-    return yield* Effect.die("The two sides of the trial balance are not equal");
-  }
-  return Arr.map(
-    rows,
-    (row) =>
-      `${row.code} ${BigDecimal.format(BigDecimal.subtract(row.debit.amount, row.credit.amount))}`,
-  );
-});
-
-/** Runs an effect twice at once, in real time: a command waits a little before it runs again. */
-export const atOnce = <A, E, R>(self: Effect.Effect<A, E, R>) =>
-  TestClock.withLive(
-    Effect.all([Effect.exit(self), Effect.exit(self)], { concurrency: "unbounded" }),
-  );

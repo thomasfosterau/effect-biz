@@ -2,12 +2,12 @@
 
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import type * as Audit from "../../../Audit.js";
-import * as BizError from "../../../BizError.js";
-import type * as Query from "../../../Query.js";
-import type * as Repository from "../../../Repository.js";
-import * as Revision from "../../../Revision.js";
-import type * as Tenancy from "../../../Tenancy.js";
+import type * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Query from "@thomasfosterau/effect-biz/Query";
+import type * as Repository from "@thomasfosterau/effect-biz/Repository";
+import * as Revision from "@thomasfosterau/effect-biz/Revision";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 
 /** The revision of a row: its version. */
 export const revisionOf = ({ audit }: Pick<Audit.Audited, "audit">): Revision.Revision =>

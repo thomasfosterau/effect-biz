@@ -2,9 +2,9 @@ import { expect } from "vite-plus/test";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Account from "../../src/ledger/Account.ts";
-import * as Accounts from "../../src/ledger/Accounts.ts";
-import * as Journals from "../../src/ledger/Journals.ts";
+import * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import {
   atOnce,
   between,

@@ -80,7 +80,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles.
 - **Ports.** Exchange rates are fixed. Nothing answers what a customer owes, what tax is due, who manages whom, or what a carrier charges.
 
-Of finance, only the [ledger](../../docs/ledger/README.md) is built yet, kept in this host's database by the provider that core has for now: nothing raises the invoice that an order's shipment asks for, and nothing posts what stock is worth to the accounts. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
+Of finance, only the [ledger](../../docs/ledger/README.md) is built yet, kept in this host's database by [`@thomasfosterau/effect-biz-orm`](../../docs/orm/ledger.md): nothing raises the invoice that an order's shipment asks for, and nothing posts what stock is worth to the accounts. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
 
 ## Adding a module
 

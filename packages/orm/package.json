@@ -55,6 +55,10 @@
     "./Tables": {
       "types": "./dist/Tables.d.ts",
       "default": "./dist/Tables.js"
+    },
+    "./ledger/Ledger": {
+      "types": "./dist/ledger/Ledger.d.ts",
+      "default": "./dist/ledger/Ledger.js"
     }
   },
   "publishConfig": {
@@ -72,13 +76,20 @@
     "@effect/sql-pg": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
+    "@thomasfosterau/effect-auth": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "effect": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@thomasfosterau/effect-auth": "catalog:peers",
     "effect": "catalog:effect-orm"
+  },
+  "peerDependenciesMeta": {
+    "@thomasfosterau/effect-auth": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22"

@@ -9,7 +9,7 @@ import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWor
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
-import * as LedgerSql from "../../src/ledger/orm/Sql.ts";
+import * as Ledger from "../../src/ledger/Ledger.ts";
 import { accountsSuite } from "./accountsSuite.ts";
 import { balancesSuite } from "./balancesSuite.ts";
 import { contractSuite } from "./contractSuite.ts";
@@ -25,10 +25,10 @@ type Services =
 
 /** Everything that the ledger reads and writes in tables of the database. */
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
-  Layer.mergeAll(LedgerSql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+  Layer.merge(SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(
-      Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, LedgerSql.module]))),
+      Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, Ledger.module]))),
     ),
     Layer.provideMerge(database),
   );

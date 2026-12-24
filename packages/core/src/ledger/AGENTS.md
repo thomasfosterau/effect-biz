@@ -6,7 +6,7 @@ The general ledger: a company's chart of accounts, its journals, and the trial b
 
 The module is the ledger as an abstract service, and holds no state: the entities, the services that a provider implements, the rules, the web APIs and the contract suite. It imports only core's foundation, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Never the modules that post to it: they call `JournalRecorder`.
 
-`orm/` is a provider, which stores the ledger. It imports the rest of the module, the SQL module (from `orm/Sql` alone) and core's repositories; **nothing outside `orm/` imports it**. It is to be a package of its own.
+`packages/orm/src/ledger/` is the provider that stores a ledger, a package of its own. Nothing here may need it.
 
 ## Invariants
 
@@ -23,15 +23,9 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **An account's kind, and whether it is a group, are fixed.**
 - **A command added to `Accounts`, `Journals` or `Balances` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
-### In `orm/`
+## Tests
 
-- **`checkEntry` in `internal/journals.ts` is the only way in** for a posted journal.
-- **No balance is stored.** Each is added up from what was posted, in integer minor units, and the unit of work writes a journal's postings with it.
-- **No account that was posted to is deleted.**
-- **One journal is numbered in a unit of work.**
-- **A row's id is a UUIDv7**, and any other id is not looked up: Postgres would refuse it.
-- **Each repository's `matches` defines `find`.** `Sql` must agree: a condition is added to both, and to the suites.
-- **The tables change only by a new migration** in `Sql`'s `module`, never by an edit to one that has been released. Their columns are in `internal/tables.ts`.
+`tests/ledger/provider.ts` is a small ledger in memory, written on nothing but what the module offers. The contract runs on it whole, and on it with less that it can do.
 
 ## Terms
 

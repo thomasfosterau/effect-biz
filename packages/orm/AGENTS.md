@@ -1,10 +1,10 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. Today it holds the base each module's storage is built on. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the ledger's. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
-Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` included; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers; it holds no rule of the domain, which stays in core. effect-orm's types may appear in this package's declarations, never in core's.
+Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `./ProviderInternal` included, and the module a directory stores; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers; it holds no rule of the domain, which stays in core. effect-orm's types may appear in this package's declarations, never in core's.
 
 ## Invariants
 
@@ -16,6 +16,15 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` inclu
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
 
+### The ledger (`src/ledger/`)
+
+- **`checkEntry` in `internal/journals.ts` is the only way in** for a posted journal.
+- **No balance is stored.** Each is added up from the postings, in integer minor units, and the unit of work writes a journal's postings with it.
+- **No account that was posted to is deleted.**
+- **One journal is numbered in a unit of work.**
+- **A row's id is a UUIDv7**, and any other id is not looked up: Postgres would refuse it.
+- **`./ledger/Ledger` is all that is public.** The repositories are internal, and the tests run on SQLite rather than in memory.
+
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included.

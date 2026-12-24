@@ -1,5 +1,5 @@
 import * as Arr from "effect/Array";
-import * as Testing from "../../src/ledger/Testing.ts";
+import * as Testing from "@thomasfosterau/effect-biz/ledger/Testing";
 import { asLee } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 

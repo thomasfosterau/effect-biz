@@ -19,7 +19,7 @@ import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import type * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import { claiming } from "../internal/claiming.js";
+import { claiming } from "./internal/claiming.js";
 import * as StockMove from "./StockMove.js";
 import * as StockRecord from "./StockRecord.js";
 

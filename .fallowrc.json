@@ -73,7 +73,7 @@
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
       { "from": "foundation", "allow": [] },
-      { "from": "ledger", "allow": ["foundation", "sql"] },
+      { "from": "ledger", "allow": ["foundation"] },
       {
         "from": "inventory",
         "allow": ["catalogue", "foundation", "party", "purchasing", "sales", "sql", "workflow"]
@@ -86,7 +86,7 @@
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "sql"] },
       { "from": "service", "allow": ["foundation", "party", "sql"] },
       { "from": "sql", "allow": ["foundation"] },
-      { "from": "orm", "allow": ["foundation", "sql"] },
+      { "from": "orm", "allow": ["foundation", "ledger", "sql"] },
       { "from": "stripe", "allow": ["foundation"] },
       { "from": "workflow", "allow": ["foundation", "sql"] }
     ]

@@ -52,8 +52,7 @@ import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
-import * as Ledger from "@thomasfosterau/effect-biz/ledger/orm/Ledger";
-import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/orm/Sql";
+import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -107,7 +106,6 @@ const stores = Layer.mergeAll(
   SalesSql.layer,
   PurchasingSql.layer,
   InventorySql.layer,
-  LedgerSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 const rate = (from: string, to: string, value: string) =>
