@@ -1,6 +1,6 @@
 # Approvals
 
-A purchase order over a limit, a week of leave, a payment: somebody has to say yes first. This package keeps the rules for that, the requests that wait and who decided what, for a document of any module.
+A purchase order over a limit, a week of leave, a payment: somebody has to say yes first. This module keeps the rules for that, the requests that wait and who decided what, for a document of any module.
 
 ## The parts
 
@@ -27,13 +27,13 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as ApprovalPolicies from "@thomasfosterau/effect-biz-workflow/ApprovalPolicies";
-import * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz-workflow/ApprovalPolicyRepository";
-import * as ApprovalRequestRepository from "@thomasfosterau/effect-biz-workflow/ApprovalRequestRepository";
-import * as Approvals from "@thomasfosterau/effect-biz-workflow/Approvals";
-import * as ApprovalWorkflow from "@thomasfosterau/effect-biz-workflow/ApprovalWorkflow";
-import * as DelegationRepository from "@thomasfosterau/effect-biz-workflow/DelegationRepository";
-import * as OrgChart from "@thomasfosterau/effect-biz-workflow/OrgChart";
+import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz/workflow/ApprovalPolicyRepository";
+import * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/workflow/ApprovalRequestRepository";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as ApprovalWorkflow from "@thomasfosterau/effect-biz/workflow/ApprovalWorkflow";
+import * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
+import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 
 const user = (id: string) => ({ type: "User", id });
 const AUD = Currency.make("AUD");

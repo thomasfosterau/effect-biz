@@ -17,7 +17,7 @@ import * as SqlOutbox from "./SqlOutbox.js";
 
 /**
  * The migrations of `./SqlCompanies`, `./SqlNumberSequences`, `./SqlOutbox`,
- * `./SqlAuditTrail`, `./SqlNotes` and `./SqlAttachments`, as the module `"core"`, which every domain package's module
+ * `./SqlAuditTrail`, `./SqlNotes` and `./SqlAttachments`, as the module `"core"`, which every domain module's module
  * depends on.
  *
  * @example

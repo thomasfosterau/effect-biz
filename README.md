@@ -49,6 +49,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./crm`](docs/crm/README.md) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities with forecasts |
 | [`./service`](docs/service/README.md) | Support tickets: requests from customers and guests, the conversation about each, and who may see it |
 | [`./catalogue`](docs/catalogue/README.md) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing |
+| [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation |
 
 ## Docs
 

@@ -42,6 +42,7 @@ Each is imported by its own path, whole (`@thomasfosterau/effect-biz/party`) or 
 | [`./crm`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/README.md) | Leads, consent, segments, activities and opportunities. |
 | [`./service`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service/README.md) | Support tickets. |
 | [`./catalogue`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/catalogue/README.md) | Units, products, suppliers' terms and pricing. |
+| [`./workflow`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/README.md) | Durable workflows and approvals. |
 
 ## Entry points
 

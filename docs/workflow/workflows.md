@@ -2,7 +2,7 @@
 
 Some work outlives the request that began it: an approval waits days for a person, a reminder goes out next week. A workflow is a function that can wait that long. The engine stores each step's result, so after a restart the function runs again from the top, skips what is done and goes on from where it was.
 
-This package adds to [`effect/workflow`](https://effect.website) what every effect-biz module needs from it. The [README](../../packages/workflow/README.md) has a first example.
+This module adds to [`effect/workflow`](https://effect.website) what every effect-biz module needs from it. The [README](README.md) has a first example.
 
 ## The parts
 
@@ -46,9 +46,9 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as TenantWorkflow from "@thomasfosterau/effect-biz-workflow/TenantWorkflow";
-import * as WorkflowScope from "@thomasfosterau/effect-biz-workflow/WorkflowScope";
-import * as WorkflowSubscriber from "@thomasfosterau/effect-biz-workflow/WorkflowSubscriber";
+import * as TenantWorkflow from "@thomasfosterau/effect-biz/workflow/TenantWorkflow";
+import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
+import * as WorkflowSubscriber from "@thomasfosterau/effect-biz/workflow/WorkflowSubscriber";
 
 const Asked = DomainEvent.make("example.leave.asked", Schema.Struct({}));
 const Answered = DomainEvent.make(

@@ -7,8 +7,8 @@
  * @module
  */
 
-import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as AuditTrail from "../AuditTrail.js";
+import * as Tenancy from "../Tenancy.js";
 import * as Arr from "effect/Array";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -112,12 +112,12 @@ const make = Effect.fnUntraced(function* () {
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
- * import * as SqlAuditTrail from "@thomasfosterau/effect-biz-sql/SqlAuditTrail";
- * import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+ * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
+ * import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
  *
  * const Shipped = DomainEvent.make("example.order.shipped", Schema.Struct({}));
  *

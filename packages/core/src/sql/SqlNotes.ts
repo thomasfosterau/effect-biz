@@ -6,7 +6,7 @@
  * @module
  */
 
-import * as Notes from "@thomasfosterau/effect-biz/Notes";
+import * as Notes from "../Notes.js";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -57,12 +57,12 @@ export const migration: Migrator.Migration = {
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Notes from "@thomasfosterau/effect-biz/Notes";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
- * import * as SqlNotes from "@thomasfosterau/effect-biz-sql/SqlNotes";
- * import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+ * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as SqlNotes from "@thomasfosterau/effect-biz/sql/SqlNotes";
+ * import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
  *
  * const order = { entityKind: "Order", entityId: "SO-1" };
  *
