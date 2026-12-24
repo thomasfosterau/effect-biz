@@ -50,6 +50,7 @@
     "zones": [
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
+      { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
       {
         "name": "foundation",
@@ -70,6 +71,10 @@
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
       { "from": "foundation", "allow": [] },
+      {
+        "from": "inventory",
+        "allow": ["catalogue", "foundation", "party", "purchasing", "sales", "sql", "workflow"]
+      },
       { "from": "party", "allow": ["foundation", "sql"] },
       {
         "from": "purchasing",

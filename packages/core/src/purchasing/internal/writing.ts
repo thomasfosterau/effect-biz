@@ -14,9 +14,7 @@ import * as NumberSequence from "../../NumberSequence.js";
 import * as Parties from "../../party/Parties.js";
 import type * as Party from "../../party/Party.js";
 import * as UnitOfWork from "../../UnitOfWork.js";
-import type * as ApprovalPolicy from "../../workflow/ApprovalPolicy.js";
 import type * as ApprovalRequest from "../../workflow/ApprovalRequest.js";
-import * as Approvals from "../../workflow/Approvals.js";
 import * as Document from "../Document.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import * as PurchaseOrderEvent from "../PurchaseOrderEvent.js";
@@ -83,38 +81,6 @@ export const linksOf = (lines: ReadonlyArray<PurchaseOrder.OrderLine>) =>
 /** The lines of an order that have nothing left to come of them. */
 export const emptied = ({ lines }: PurchaseOrder.PurchaseOrder) =>
   Arr.filter(lines, ({ quantity }) => BigDecimal.isZero(quantity.amount));
-
-/** What asks for approvals. */
-export const makeApproving = Effect.map(Effect.service(Approvals.Approvals), (approvals) => ({
-  /** Asks for a document to be approved: the approval it waits for, or `None` when it needs nobody. */
-  ask: (
-    entityKind: string,
-    entityId: string,
-    attributes: ApprovalPolicy.Attributes,
-    comment?: string,
-  ) =>
-    Effect.map(
-      approvals.request({
-        document: { entityKind, entityId },
-        attributes,
-        ...(comment !== undefined && { comment }),
-      }),
-      ({ id, status, requestedAt, requestedBy }) =>
-        status === "approved"
-          ? Option.none<Document.Submission>()
-          : Option.some<Document.Submission>({
-              requestId: id,
-              at: requestedAt,
-              by: requestedBy.id,
-            }),
-    ),
-  /** Takes back what waits for approval, if anything does. */
-  withdraw: (submission: Option.Option<Pick<Document.Submission, "requestId">>) =>
-    Option.match(submission, {
-      onNone: () => Effect.void,
-      onSome: ({ requestId }) => Effect.asVoid(approvals.withdraw(requestId)),
-    }),
-}));
 
 /** What a policy's rules may ask of a document, but for its amount and categories. */
 export const chargedTo = ({

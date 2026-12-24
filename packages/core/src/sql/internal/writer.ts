@@ -18,6 +18,12 @@ export const writer = Effect.fnUntraced(function* () {
     id,
     json: sql.literal(dialect.jsonType),
     boolean: sql.literal(dialect.booleanType),
+    decimal: sql.literal(dialect.decimalType),
+    timestamp,
+    /** The columns a table begins with when its rows have no status. */
+    owner: sql`id ${id} PRIMARY KEY,
+        tenant_id ${id} NOT NULL,
+        company_id ${id} NOT NULL`,
     /** The columns every table begins with. */
     key: sql`id ${id} PRIMARY KEY,
         tenant_id ${id} NOT NULL,

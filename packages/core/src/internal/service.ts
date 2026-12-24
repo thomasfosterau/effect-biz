@@ -187,3 +187,7 @@ export const expecting = <S extends string>(
   Arr.contains(allowed, status)
     ? Effect.void
     : Effect.fail(new BizError.InvalidTransition({ entity, id, from: status, command }));
+
+/** Fails when a condition holds. */
+export const refuseIf = <E>(isRefused: boolean, error: () => E): Effect.Effect<void, E> =>
+  isRefused ? Effect.fail(error()) : Effect.void;
