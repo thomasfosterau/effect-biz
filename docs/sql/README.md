@@ -2,7 +2,7 @@
 
 The SQL foundation of effect-biz: the `Dialect` service (`postgres`, `sqlite` or `d1`, derived from the `SqlClient` you provide) and the column codecs (decimals, timestamps, JSON, branded ids, nullable `Option`s) every domain module's `effect/sql` repository layer is built from, the SQL unit of work and a repository helper over them, plus in-process test databases.
 
-`effect` is a peer (`^4.2.0`): your application owns the single copy, and `SqlClient` comes from it (`effect/sql`). Bring the client for your database: `@effect/sql-pg`, `@effect/sql-d1`, `@effect/sql-libsql`, `@effect/sql-sqlite-node`, …. Two are optional peers (`^4.0.0`): `@effect/sql-sqlite-node` for `./Testing` (it runs on `node:sqlite`, so Node 22.13 or later, with no native build) and `@effect/sql-pg` for `./TestingPostgres`.
+`SqlClient` comes from `effect/sql`. Bring the client for your database: `@effect/sql-pg`, `@effect/sql-d1`, `@effect/sql-libsql`, `@effect/sql-sqlite-node`, …. Two are optional peers (`^4.0.0`): `@effect/sql-sqlite-node` for `./sql/Testing` (it runs on `node:sqlite`, so Node 22.13 or later, with no native build) and `@effect/sql-pg` for `./sql/TestingPostgres`.
 
 ## Example
 

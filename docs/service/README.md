@@ -2,7 +2,7 @@
 
 Support tickets for effect-biz: a customer or a guest asks for help, staff answer, and each ticket keeps the conversation, the articles sent and who may see it. Queues, routing, response targets and attachments are not here yet.
 
-`effect` (`^4.2.0`) and `@thomasfosterau/effect-auth` (`>=0.13.0 <0.21.0`) are peers. Every command and read is authorised by effect-auth's `Authorizer`.
+Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 ## Example
 

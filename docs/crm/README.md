@@ -2,7 +2,7 @@
 
 Customer relationships for effect-biz. A lead is somebody who may become a customer: capture them from a web form or enter them by hand, work them, and convert them to a party. A consent records whether a party has agreed to marketing on a channel, and a segment is a named set of parties to send it to. An activity is a call, a note or a task, and the timeline shows them beside what other modules know of a party. An opportunity is a sale being worked through the stages of a pipeline, and the open ones add up to a forecast.
 
-`effect` (`^4.2.0`) and `@thomasfosterau/effect-auth` (`>=0.13.0 <0.21.0`) are peers. Every command and read is authorised by effect-auth's `Authorizer`.
+Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 The guides have complete examples: [leads](leads.md), [consent and segments](consent-and-segments.md), [activities and the timeline](activities.md), [pipelines and opportunities](opportunities.md), [storage and web APIs](storage-and-apis.md).
 

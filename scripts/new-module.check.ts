@@ -1,7 +1,7 @@
 /**
- * Runs `new-package.ts` in a temporary copy of the workspace, then the gates
- * over the package it makes, so that a change to a gate or to a package's
- * layout fails here rather than for whoever adds the next package.
+ * Runs `new-module.ts` in a temporary copy of the workspace, then the gates
+ * over the module it makes, so that a change to a gate or to a module's
+ * layout fails here rather than for whoever adds the next module.
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import * as Arr from "effect/Array";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const copy = mkdtempSync(join(tmpdir(), "effect-biz-new-package-"));
+const copy = mkdtempSync(join(tmpdir(), "effect-biz-new-module-"));
 
 // `vp run` puts this workspace's own binaries first on PATH; the copy must use
 // the ones it installs, or two copies of Vitest load.
@@ -37,13 +37,13 @@ const files = spawnSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], 
 
 // Two words in each name, so every way the script writes one is exercised.
 const scaffold = [
-  "scripts/new-package.ts",
+  "scripts/new-module.ts",
   "field-service",
   "Field service: jobs done at a customer's site",
   "--entity",
   "WorkOrder",
 ];
-const made = "./packages/field-service";
+const core = "@thomasfosterau/effect-biz";
 
 const steps: ReadonlyArray<readonly [string, ...ReadonlyArray<string>]> = [
   ["git", "init", "--quiet"],
@@ -53,11 +53,10 @@ const steps: ReadonlyArray<readonly [string, ...ReadonlyArray<string>]> = [
   // A second run changes nothing.
   ["node", ...scaffold],
   ["git", "diff", "--exit-code"],
-  ["vp", "install", "--no-frozen-lockfile"],
   ["vp", "check"],
   ["vp", "run", "check"],
-  ["vp", "run", "--filter", made, "test:coverage"],
-  ["vp", "run", "--filter", made, "docgen"],
+  ["vp", "test", "run", "packages/core/tests/field-service"],
+  ["vp", "run", "--filter", core, "docgen"],
   ["vp", "exec", "fallow", "dead-code", "--quiet"],
 ];
 
@@ -72,5 +71,5 @@ const check = (): boolean => {
 
 const passed = check();
 rmSync(copy, { recursive: true, force: true });
-console.log(passed ? "new-package: every gate passed" : "new-package: the step above failed");
+console.log(passed ? "new-module: every gate passed" : "new-module: the step above failed");
 process.exit(passed ? 0 : 1);

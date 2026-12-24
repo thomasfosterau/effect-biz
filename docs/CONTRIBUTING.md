@@ -1,6 +1,6 @@
 # Contributing
 
-The settled design decisions are in [architecture.md](architecture.md); each package's boundary and invariants are in its `AGENTS.md`.
+The settled design decisions are in [architecture.md](architecture.md); each package's and domain module's boundary and invariants are in its `AGENTS.md` (`packages/core/src/<module>/AGENTS.md`).
 
 ## Workflow
 
@@ -22,14 +22,14 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | `vp run check` | The type gate: every package, plus the dist-consumer check of every `exports` entry's emitted declarations, under `bundler` and `nodenext` resolution |
 | `vp run -r test:unit` | Unit tests (SQLite in-process; Postgres suites are opt-in) |
 | `vp run --filter './packages/*' test:coverage` | The same with coverage, failing below the floors in each package's `vite.config.ts` |
-| `vp run -r test:pg` | The Postgres suites (`tests/*.postgres.test.ts`), on the scratch database `EFFECT_BIZ_PG_URL` names |
+| `vp run -r test:pg` | The Postgres suites (`tests/**/*.postgres.test.ts`), on the scratch database `EFFECT_BIZ_PG_URL` names |
 | `vp run -r build` | `vp pack` → each package's `dist/` |
-| `vp run docgen` | Type-checks and runs every JSDoc example, README block and guide block in `docs/<package>/` against `dist/` |
-| `vp run new-package:check` | Makes a package with `scripts/new-package.ts` in a copy of the workspace, and runs the gates on it |
+| `vp run docgen` | Type-checks and runs every JSDoc example, README block and guide block in `docs/` against `dist/` |
+| `vp run new-module:check` | Makes a domain module with `scripts/new-module.ts` in a copy of the workspace, and runs the gates on it |
 | `vp run ci` | Everything CI runs, in order |
 | `vp test run tests/x.test.ts` | One test file, from inside its package |
 
-[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core imports no other package; the others import only core, party the SQL module too, and service, crm and catalogue both of those), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
+[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core's foundation, `src/*.ts` and `src/payments/`, imports no domain module; `sql` imports only the foundation, `party` the SQL module too, and `service`, `crm` and `catalogue` both of those), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
 
 ## Coding guidelines
 
@@ -37,8 +37,8 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 - **Services** are `Context.Service` classes; errors are `Schema.TaggedError` classes, yielded directly; entities are branded `Schema.Class`es; anything crossing a boundary is decoded with `Schema`.
 - **Absence is `Option`**, never `T | null` / `T | undefined` (lint-enforced). An options-object member is `readonly x?: T`; an optional parameter `x?: T`. Vendor wire schemas keep native optionals and are mapped at the edge.
 - **Money is exact.** Never a `number` for an amount, quantity, price or rate: use core's `Decimal`, `Quantity`, `Percentage`, `Rate` and `Money`, and round only with a `RoundingPolicy`. (The payments `Money` carries integer minor units, as provider wire formats do.)
-- **Exports** follow Effect v4's layout: one PascalCase module per file (`src/Money.ts`), importable through its own subpath (`./Money`), and re-exported from `index.ts` as a namespace (`export * as Money from "./Money.js"`). A family of modules whose names would collide at the root (`src/payments/`) is one nested namespace instead, reached through its barrel (`Payments.Customer`, from `./Payments` or the root), with no subpath per module. Modules that need an optional peer, `./Testing` and `./PaymentsInternal` stay subpath-only.
-- **Imports**: Effect modules as namespaces by subpath, with the lint's aliases (`Arr`, `P`, `R`, `Str`, `Eq`, `Bool`). Relative imports in `src/` end in `.js`.
+- **Exports** follow Effect v4's layout: one PascalCase module per file (`src/Money.ts`), importable through its own subpath (`./Money`), and re-exported from `index.ts` as a namespace (`export * as Money from "./Money.js"`). A family of modules whose names would collide at the root (`src/payments/`) is one nested namespace instead, reached through its barrel (`Payments.Customer`, from `./Payments` or the root), with no subpath per module. A domain module is a directory (`src/party/`) with a barrel, `./party`, and a subpath for each of its files (`./party/Parties`); it is never re-exported from the root, so that a consumer loads, and installs the peers of, only the modules it uses. Files that need an optional peer the rest of their module does not (`./JsonApi`, `./party/HttpApi`), `./Testing` and `./PaymentsInternal` stay out of the barrels.
+- **Imports**: Effect modules as namespaces by subpath, with the lint's aliases (`Arr`, `P`, `R`, `Str`, `Eq`, `Bool`). Relative imports in `src/` end in `.js`; inside core, one module imports another by relative path, never by the package's name.
 - **Lint** findings are fixed in code. A rule is relaxed only in `vite.config.ts`, scoped and with its reason.
 - **Comments.** A file-level comment only when it gives real context, in under 50 words. Doc comments where they help someone reading IntelliSense, adding to the signature rather than restating it (docgen requires them on exports, and runs every example: make it complete and hermetic). Inline comments only for what the code can't say. Don't reference issues, PRs or CI runs in comments.
 - **Tests** follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md): they check logic (edge cases, regressions, complex behaviour), never what the type system or a lint enforces. Use `@effect/vitest` (`it.effect`, `layer(...)`) with `describe` / `expect` from `vite-plus/test`; never run an Effect in a test body. No test reaches a live vendor account.
@@ -53,7 +53,7 @@ Run `vp run ci`, or the gates one at a time:
 3. `vp run --filter './packages/*' test:coverage`
 4. `vp run -r build`
 5. `vp run docgen`
-6. `vp run new-package:check`, when you change the scaffolding, a root config or a package's layout
+6. `vp run new-module:check`, when you change the scaffolding, a root config or a module's layout
 7. `pnpm audit --audit-level high` (network)
 
 Say in the PR body which gates couldn't run. CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `vp run ci:node` (tests and builds) on `latest`, with no secrets. Its `postgres` job runs `vp run -r test:pg` against a throwaway Postgres 18; run it locally when you change SQL, with `EFFECT_BIZ_PG_URL` set to a scratch database (the suites drop and recreate their tables). [devcontainer.yml](../.github/workflows/devcontainer.yml) builds the dev container when its inputs change. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
@@ -71,10 +71,12 @@ Every external version is in the `pnpm-workspace.yaml` catalog. After editing it
 - **Toolchain** (`vite-plus`): `vp dlx --package=vite-plus@<v> vp migrate --no-interactive` re-pins `vite` and `vitest`; drop any `minimumReleaseAgeExclude` entries it adds, and bump the Dev Container image tag. `typescript` / `@typescript/native` move only with an `@effect/tsgo` that supports them.
 - **Distilled**: regenerate the Stripe resource modules (`generate:resources`) and move `stripe` and `DISTILLED_API_VERSION` to the new Stripe API version; the tests fail until all three agree.
 
-## Adding a package
+## Adding a module
 
 ```sh
-node scripts/new-package.ts <name> "<description>" --entity <Entity>
+node scripts/new-module.ts <name> "<description>" --entity <Entity>
 ```
 
-It creates `packages/<name>/` with one entity, its event, its repository port with the contract test, and a guide in `docs/<name>/`; adds the package to every list of packages in the workspace (the root README's table, `vite.config.ts` and `tsconfig.json`, `tests/dist-consumer`, and a boundary zone and rule in `.fallowrc.json`); and prints what is left to do. It is safe to run again. `vp run new-package:check` runs it in a copy of the workspace and the gates over the result: when a package needs a new file or list entry, add it to the script.
+Business features are directories of core, not packages. The script creates `packages/core/src/<name>/` with one entity, its event and its repository port, the contract test in `packages/core/tests/<name>/` and a guide in `docs/<name>/`; adds the module to the root README's table, core's `exports` and `.fallowrc.json` (a boundary zone and rule); and prints what is left to do. It is safe to run again. `vp run new-module:check` runs it in a copy of the workspace and the gates over the result: when a module needs a new file or list entry, add it to the script.
+
+A separate package is for what core must not depend on: a vendor's SDK (`packages/payments-stripe`). Adding one is the owner's decision. It joins the lists of packages in `vite.config.ts`, `tsconfig.json`, `tests/dist-consumer`, `.fallowrc.json` and the root README.

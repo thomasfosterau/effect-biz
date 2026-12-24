@@ -67,11 +67,11 @@ catalogs:
     effect: ^4.2.0
     # Optional: only the webhook verifier's types name it.
     stripe: ^23.1.0
-    # Optional: only core's `./Authorization` imports it. Not a
+    # Optional: only core's `./Authorization` and the domain modules import it. Not a
     # caret, which admits one minor on 0.x: its tests pass on each minor from
     # 0.13 to the one pinned above. Raise the ceiling with that pin.
     "@thomasfosterau/effect-auth": ">=0.13.0 <0.21.0"
-    # Optional: only core's `./JsonApi` imports it.
+    # Optional: only core's `./JsonApi` and the domain modules' `HttpApi` import it.
     "@thomasfosterau/effect-jsonapi": ^0.33.0
     # Optional: only the sql module's testing subpaths import them.
     "@effect/sql-pg": ^4.0.0

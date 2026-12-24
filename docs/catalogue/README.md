@@ -2,7 +2,7 @@
 
 The catalogue of effect-biz: what a business sells and buys, and for how much. A product comes in variants, each with its SKU and barcodes, and is counted in units that convert exactly. A kit is several products sold as one. Suppliers' terms say what each charges and how they sell it. Price lists and discount rules answer what a customer pays on a day, and why.
 
-`effect` (`^4.2.0`) and `@thomasfosterau/effect-auth` (`>=0.13.0 <0.21.0`) are peers. Every command and read is authorised by effect-auth's `Authorizer`.
+Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 The guides have complete examples: [units of measure](units.md), [products and kits](products.md), [suppliers' terms](suppliers.md), [price lists and pricing](pricing.md), [storage and web APIs](storage-and-apis.md).
 

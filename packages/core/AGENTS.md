@@ -1,10 +1,10 @@
 # @thomasfosterau/effect-biz
 
-The foundation every domain module builds on, and the vendor-neutral payments core every provider implements. Guides: [`docs/core/`](../../docs/core/).
+The foundation every domain module builds on, the vendor-neutral payments core every provider implements, and the domain modules themselves, each a directory of `src/` with its own `AGENTS.md`. Guides: [`docs/core/`](../../docs/core/), and `docs/<module>/` for each module.
 
 ## Boundary
 
-Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domain` (aggregates, decisions, the staged `Transaction`) with effect-ext's `Query`. No SQL, no vendor SDK or provider vocabulary, no ERP domain vocabulary outside the payments entities. Only `./Authorization` imports the optional peer `@thomasfosterau/effect-auth`, and only `./JsonApi` the optional peer `@thomasfosterau/effect-jsonapi`. The root `.` entry re-exports the foundation modules as namespaces, and payments as one (`Payments.Customer`, …), but not `./Authorization`, `./JsonApi`, `./Testing` or `./PaymentsInternal`. The payments `Customer`, `Product` and `Price` are a provider's records, not the ERP's parties or catalogue.
+This file's rules are the foundation's: `src/*.ts` and `src/payments/`. It imports no domain module (`src/<module>/`) and nothing else from this workspace; the domain modules import it by relative path, and are reached only by their own subpaths, never from the root. Its kernel is `@thomasfosterau/effect-domain` (aggregates, decisions, the staged `Transaction`) with effect-ext's `Query`. No SQL, no vendor SDK or provider vocabulary, no ERP domain vocabulary outside the payments entities. Only `./Authorization` imports the optional peer `@thomasfosterau/effect-auth`, and only `./JsonApi` the optional peer `@thomasfosterau/effect-jsonapi`. The root `.` entry re-exports the foundation modules as namespaces, and payments as one (`Payments.Customer`, …), but not `./Authorization`, `./JsonApi`, `./Testing` or `./PaymentsInternal`. The payments `Customer`, `Product` and `Price` are a provider's records, not the ERP's parties or catalogue.
 
 ## Invariants
 

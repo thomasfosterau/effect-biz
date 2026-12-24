@@ -2,7 +2,7 @@
 
 Parties for effect-biz: the organisations and people a business deals with, stored once and shared by every module. A customer, a supplier and an employee are roles of one party, which holds its names, identifiers, addresses, ways of being reached and relationships to other parties.
 
-`effect` (`^4.2.0`) and `@thomasfosterau/effect-auth` (`>=0.13.0 <0.21.0`) are peers. Every command is authorised by effect-auth's `Authorizer`.
+Every command is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 ## Example
 
