@@ -14,10 +14,8 @@
         "../../packages/core/dist/*.d.ts",
         "../../packages/core/dist/*/index.d.ts"
       ],
-      "@thomasfosterau/effect-biz-payments-stripe": [
-        "../../packages/payments-stripe/dist/index.d.ts"
-      ],
-      "@thomasfosterau/effect-biz-payments-stripe/*": ["../../packages/payments-stripe/dist/*.d.ts"]
+      "@thomasfosterau/effect-biz-stripe": ["../../packages/stripe/dist/index.d.ts"],
+      "@thomasfosterau/effect-biz-stripe/*": ["../../packages/stripe/dist/*.d.ts"]
     }
   },
   "include": ["src"]

@@ -10,7 +10,7 @@ import {
   Price,
   Subscription,
 } from "@thomasfosterau/effect-biz/Payments";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 /**
  * Example: Create a subscription using the vendor-neutral core.

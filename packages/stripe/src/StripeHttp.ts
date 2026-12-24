@@ -3,7 +3,7 @@
  * Distilled's operations over `effect/http`, with `Stripe-Version` pinned,
  * the SDK's retry policy, per-attempt timeouts, redirects refused and every
  * failure mapped onto {@link PaymentsError}. See
- * `docs/payments-stripe/runtime.md` and `configuration.md`.
+ * `docs/stripe/runtime.md` and `configuration.md`.
  *
  * @module
  */
@@ -151,7 +151,7 @@ export class StripeHttp extends Context.Service<
       options?: CallOptions,
     ) => Effect.Effect<Schema.Json, PaymentsError>;
   }
->()("@effect-biz/payments-stripe/StripeHttp") {}
+>()("@effect-biz/stripe/StripeHttp") {}
 
 /** What one attempt saw of the response, read before Distilled reads it. */
 type Observed = ObservedResponse;

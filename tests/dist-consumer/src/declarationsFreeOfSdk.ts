@@ -5,7 +5,7 @@
  * declarations; only `Webhook` (the SDK-based `constructEvent*` and its
  * `StripeService`) names `stripe`, and the root barrel, which re-exports it.
  *
- * Walks the `.d.ts` graph of `packages/payments-stripe/dist/` from every
+ * Walks the `.d.ts` graph of `packages/stripe/dist/` from every
  * published entry point (following `import … from`, `export … from` and
  * `import("…")` types into the shared declaration chunks) and fails if any
  * declaration reachable from one names `stripe`. Run by this package's
@@ -25,7 +25,7 @@ const NAMES_SDK: ReadonlyArray<string> = ["Webhook.d.ts", "index.d.ts"];
 const isSdk = (specifier: string): boolean => specifier === SDK || specifier.startsWith(`${SDK}/`);
 
 const check = Effect.gen(function* () {
-  const { entries, reachableFrom, specifiersIn } = yield* graphOf("payments-stripe");
+  const { entries, reachableFrom, specifiersIn } = yield* graphOf("stripe");
   const free = entries.filter((entry) => !Arr.contains(NAMES_SDK, entry));
   const leaks = free.flatMap((entry) =>
     reachableFrom(entry)

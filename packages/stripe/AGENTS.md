@@ -1,4 +1,4 @@
-# @thomasfosterau/effect-biz-payments-stripe
+# @thomasfosterau/effect-biz-stripe
 
 Stripe: the neutral payments capabilities as `Layer`s (`StripePayments`) over Distilled's generated operations (`@distilled.cloud/stripe`), plus one generated resource module per Stripe API resource as an escape hatch, all run through one client (`StripeHttp`). The `effect` peer is `^4.2.0` (`catalogs.peers`, core's floor); `stripe` is an optional peer, for the types of the SDK-based `Webhook.constructEvent*` only.
 
@@ -16,7 +16,7 @@ Imports only core's `./Payments` and `./PaymentsInternal` from this workspace. D
 - **Every call needs a `process` global** (`nodejs_compat` on Workers): Distilled reads `process.env.DISTILLED_DEBUG_HTTP` unguarded.
 - **The key never reaches an error or a log line.** It is `Redacted` until the header is set; a transport failure's `cause` is the underlying error, never the request (whose headers carry the key).
 - **Inputs bound for Distilled go through `omitUndefined`**, since its types declare bare `?: T`.
-- **Never hand-edit a resource module.** `src/<Resource>.ts` is written by `generate:resources` from the installed Distilled and `scripts/resources.ts` (placement, names, and the `UNEXPOSED` operations the client cannot run); `tests/resources.test.ts` fails on any drift. A new resource gets a `RESOURCES` entry, an `exports` entry, a barrel line, a line in `docs/payments-stripe/resource-modules.md`, and a regeneration.
+- **Never hand-edit a resource module.** `src/<Resource>.ts` is written by `generate:resources` from the installed Distilled and `scripts/resources.ts` (placement, names, and the `UNEXPOSED` operations the client cannot run); `tests/resources.test.ts` fails on any drift. A new resource gets a `RESOURCES` entry, an `exports` entry, a barrel line, a line in `docs/stripe/resource-modules.md`, and a regeneration.
 
 ## Terms
 

@@ -39,7 +39,7 @@ interface Package {
     | undefined;
 }
 
-/** The entries of payments-stripe that are not resource modules. */
+/** The entries of the Stripe package that are not resource modules. */
 const STRIPE_LIGHT: ReadonlyArray<string> = [
   "StripePayments.d.ts",
   "StripeHttp.d.ts",
@@ -48,7 +48,7 @@ const STRIPE_LIGHT: ReadonlyArray<string> = [
 
 const PACKAGES: ReadonlyArray<Package> = [
   {
-    directory: "payments-stripe",
+    directory: "stripe",
     light: "@distilled.cloud/stripe/Credentials",
     // Every resource module, the Treasury barrel and the root barrel (which
     // re-exports them all).

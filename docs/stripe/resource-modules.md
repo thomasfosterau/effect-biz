@@ -7,8 +7,8 @@ The neutral core deliberately covers only concepts common to payment providers. 
 ```typescript
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
-import * as Invoice from "@thomasfosterau/effect-biz-payments-stripe/Invoice";
-import * as StripeHttp from "@thomasfosterau/effect-biz-payments-stripe/StripeHttp";
+import * as Invoice from "@thomasfosterau/effect-biz-stripe/Invoice";
+import * as StripeHttp from "@thomasfosterau/effect-biz-stripe/StripeHttp";
 
 const stripe = StripeHttp.layer({ apiKey: Redacted.make("sk_test_...") }).pipe(
   Layer.provide(FetchHttpClient.layer),

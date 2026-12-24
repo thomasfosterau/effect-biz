@@ -16,7 +16,7 @@
  *   (`Stub`), including the "not configured ≡ down" `Stub.unavailable`.
  *
  * A concrete provider package (e.g.
- * `@thomasfosterau/effect-biz-payments-stripe`) supplies `Layer`s that implement
+ * `@thomasfosterau/effect-biz-stripe`) supplies `Layer`s that implement
  * these capabilities. Programs written against this core can therefore run on
  * any provider without modification — the payments analogue of Effect's AI
  * modules: one abstraction, one package per provider.

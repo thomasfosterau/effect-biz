@@ -1,6 +1,6 @@
 ---
 "@thomasfosterau/effect-biz": minor
-"@thomasfosterau/effect-biz-payments-stripe": minor
+"@thomasfosterau/effect-biz-stripe": minor
 ---
 
 Type the currencies passed to payments, and convert between the exact `Money` and the payments one.

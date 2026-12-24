@@ -9,7 +9,7 @@
  * differs from it. Refuses to write anything while the plan has a problem
  * (an operation neither assigned nor listed as unexposed, a name clash).
  *
- * Run it with `vp run --filter ./packages/payments-stripe generate:resources`.
+ * Run it with `vp run --filter ./packages/stripe generate:resources`.
  *
  * @module
  */

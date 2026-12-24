@@ -1,5 +1,5 @@
 /**
- * Example: handling Stripe webhooks with @thomasfosterau/effect-biz-payments-stripe
+ * Example: handling Stripe webhooks with @thomasfosterau/effect-biz-stripe
  *
  * This example demonstrates how to:
  * - Verify a delivery with the WebCrypto `Webhook.verify` (no `stripe` SDK, no
@@ -41,7 +41,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as SynchronizedRef from "effect/SynchronizedRef";
-import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
 
 /** The variable the endpoint's signing secret (`whsec_…`) is read from. */
 const SECRET_VAR = "STRIPE_WEBHOOK_SECRET";

@@ -96,7 +96,7 @@ Each module of the foundation is its own subpath. Guides are in [`docs/core`](ht
 | `./Payments` | The vendor-neutral payments core: capabilities, entities, `Money`, `Page`, errors, `IdempotencyKey`, `Stub`. | [Payments](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/payments.md), [errors](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/payments-errors.md), [retrying a write](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/retrying-writes.md), [stubs](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/stubs.md), [modules](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/payments-modules.md) |
 | `./PaymentsInternal` | Helpers shared by the providers. Internal, exempt from semver. | [Internal](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/internal.md) |
 
-Payments providers: [`@thomasfosterau/effect-biz-payments-stripe`](https://www.npmjs.com/package/@thomasfosterau/effect-biz-payments-stripe).
+Payments providers: [`@thomasfosterau/effect-biz-stripe`](https://www.npmjs.com/package/@thomasfosterau/effect-biz-stripe).
 
 ## Links
 

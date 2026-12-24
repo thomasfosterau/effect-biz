@@ -7,7 +7,7 @@
  * the published declarations: pass the raw body bytes, answer every refusal
  * with a bare 400, the tolerance window, and the SDK-based verifier as the
  * alternative. It also has a sketch of a handler;
- * `packages/payments-stripe/examples/webhooks.ts` in the repository
+ * `packages/stripe/examples/webhooks.ts` in the repository
  * (https://github.com/thomasfosterau/effect-biz) is the full version.
  *
  * An event type the system does not act on should still be verified and
@@ -212,7 +212,7 @@ export const verifySignature = (
  * @example
  * ```typescript
  * import { Effect, Option, Redacted, Schema } from "effect";
- * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+ * import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
  *
  * class UnreadableBodyError extends Schema.TaggedError<UnreadableBodyError, { readonly brand: unique symbol }>()(
  *   "UnreadableBodyError",
@@ -508,7 +508,7 @@ export const decodeInvoice = (
  * this module imports only its types.
  */
 export class StripeService extends Context.Service<StripeService, Stripe>()(
-  "@effect-biz/payments-stripe/StripeService",
+  "@effect-biz/stripe/StripeService",
 ) {}
 
 /** A payload the SDK takes as text: a `Buffer` is read as UTF-8. */
@@ -575,7 +575,7 @@ const SDK_UNCHECKED = 0;
  * ```typescript
  * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
- * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+ * import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
  *
  * const handle = (requestBody: string, stripeSignatureHeader: string) =>
  *   Effect.gen(function* () {
@@ -632,7 +632,7 @@ export const constructEvent = (
  * ```typescript
  * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
- * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+ * import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
  *
  * const handle = (requestBody: string, stripeSignatureHeader: string) =>
  *   Effect.gen(function* () {
@@ -690,7 +690,7 @@ export const constructEventAsync = (
  * ```typescript
  * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
- * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+ * import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
  *
  * const program = Effect.gen(function* () {
  *   const payload = JSON.stringify({ type: "payment_intent.succeeded" });
@@ -742,7 +742,7 @@ export const generateTestHeaderString = (
  * ```typescript
  * import { Effect, Layer, Redacted } from "effect";
  * import Stripe from "stripe";
- * import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+ * import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
  *
  * const program = Effect.gen(function* () {
  *   const payload = JSON.stringify({ type: "payment_intent.succeeded" });

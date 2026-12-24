@@ -14,8 +14,8 @@
     // never depends on `packages/core/dist`. The type gate keeps consuming
     // the core through `dist/`: `tsconfig.check.json` drops that mapping.
     "paths": {
-      "@thomasfosterau/effect-biz-payments-stripe": ["./src/index.ts"],
-      "@thomasfosterau/effect-biz-payments-stripe/*": ["./src/*.ts"],
+      "@thomasfosterau/effect-biz-stripe": ["./src/index.ts"],
+      "@thomasfosterau/effect-biz-stripe/*": ["./src/*.ts"],
       "@thomasfosterau/effect-biz": ["../core/src/index.ts"],
       "@thomasfosterau/effect-biz/*": ["../core/src/*.ts"]
     }

@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import { FetchHttpClient } from "effect/http";
 import { Customer, Enumeration, Money, PaymentIntent } from "@thomasfosterau/effect-biz/Payments";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 /**
  * Example: Create a customer and a payment intent using the vendor-neutral core.

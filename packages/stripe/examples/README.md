@@ -1,6 +1,6 @@
 # Examples
 
-These examples demonstrate `@thomasfosterau/effect-biz/Payments` (the vendor-neutral core) running on the `@thomasfosterau/effect-biz-payments-stripe` provider.
+These examples demonstrate `@thomasfosterau/effect-biz/Payments` (the vendor-neutral core) running on the `@thomasfosterau/effect-biz-stripe` provider.
 
 ## Running Examples
 
@@ -20,7 +20,7 @@ These examples demonstrate `@thomasfosterau/effect-biz/Payments` (the vendor-neu
 3. Run an example with Node (22.18 or later strips the TypeScript types natively):
 
    ```bash
-   node packages/payments-stripe/examples/basic.ts
+   node packages/stripe/examples/basic.ts
    ```
 
 Each example exports its Effect program and runs it only when executed directly, so importing one has no side effects. The unit suite (`tests/examples.test.ts`) imports every example and runs its program over a stubbed `fetch` with canned Stripe responses, so an example whose behaviour drifts fails `vp run -r test:unit`; a new example needs a suite there too.
