@@ -13,11 +13,8 @@ import * as Extension from "../../Extension.js";
 import * as NumberSequence from "../../NumberSequence.js";
 import * as Parties from "../../party/Parties.js";
 import type * as Party from "../../party/Party.js";
-import * as Tenancy from "../../Tenancy.js";
 import * as UnitOfWork from "../../UnitOfWork.js";
-import type * as ApprovalPolicy from "../../workflow/ApprovalPolicy.js";
 import type * as ApprovalRequest from "../../workflow/ApprovalRequest.js";
-import * as Approvals from "../../workflow/Approvals.js";
 import * as Document from "../Document.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import * as PurchaseOrderEvent from "../PurchaseOrderEvent.js";
@@ -28,29 +25,7 @@ import * as PurchaseRequisitionRepository from "../PurchaseRequisitionRepository
 import * as Drafting from "./drafting.js";
 import * as Orders from "./orders.js";
 import * as Requisitions from "./requisitions.js";
-import { type Decided, documents, happened, todayAt } from "./service.js";
-
-/** Changes a stored document of a company, in one unit of work. */
-export const changer =
-  <A extends Audit.Audited & { readonly companyId: Tenancy.CompanyId }, K extends A["id"] & string>(
-    store: ReturnType<typeof documents<A, K>>,
-    companies: Company.CompanyRepository["Service"],
-    unitOfWork: UnitOfWork.UnitOfWork["Service"],
-  ) =>
-  <E, R>(
-    load: Effect.Effect<A, Effect.Error<ReturnType<typeof store.load>>, Tenancy.TenantContext>,
-    decide: (current: A, company: Company.Company) => Effect.Effect<Decided<A>, E, R>,
-  ) =>
-    UnitOfWork.within(
-      unitOfWork,
-      Effect.gen(function* () {
-        const current = yield* load;
-        const company = yield* companies.get(current.companyId);
-        return yield* Effect.flatMap(decide(current, company), (decided) =>
-          store.save(current, decided),
-        ).pipe(Tenancy.withCompany(current.companyId));
-      }),
-    );
+import { changer, type Decided, documents, happened, todayAt } from "../../internal/service.js";
 
 /** What changes stored requisitions and orders, for services and subscribers alike. */
 export const changing = Effect.map(
@@ -106,38 +81,6 @@ export const linksOf = (lines: ReadonlyArray<PurchaseOrder.OrderLine>) =>
 /** The lines of an order that have nothing left to come of them. */
 export const emptied = ({ lines }: PurchaseOrder.PurchaseOrder) =>
   Arr.filter(lines, ({ quantity }) => BigDecimal.isZero(quantity.amount));
-
-/** What asks for approvals. */
-export const makeApproving = Effect.map(Effect.service(Approvals.Approvals), (approvals) => ({
-  /** Asks for a document to be approved: the approval it waits for, or `None` when it needs nobody. */
-  ask: (
-    entityKind: string,
-    entityId: string,
-    attributes: ApprovalPolicy.Attributes,
-    comment?: string,
-  ) =>
-    Effect.map(
-      approvals.request({
-        document: { entityKind, entityId },
-        attributes,
-        ...(comment !== undefined && { comment }),
-      }),
-      ({ id, status, requestedAt, requestedBy }) =>
-        status === "approved"
-          ? Option.none<Document.Submission>()
-          : Option.some<Document.Submission>({
-              requestId: id,
-              at: requestedAt,
-              by: requestedBy.id,
-            }),
-    ),
-  /** Takes back what waits for approval, if anything does. */
-  withdraw: (submission: Option.Option<Pick<Document.Submission, "requestId">>) =>
-    Option.match(submission, {
-      onNone: () => Effect.void,
-      onSome: ({ requestId }) => Effect.asVoid(approvals.withdraw(requestId)),
-    }),
-}));
 
 /** What a policy's rules may ask of a document, but for its amount and categories. */
 export const chargedTo = ({

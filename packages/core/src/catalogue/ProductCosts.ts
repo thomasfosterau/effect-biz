@@ -25,7 +25,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { productsOf, unitsIn } from "./internal/reads.js";
-import { everyPage } from "./internal/service.js";
+import { everyPage } from "../internal/service.js";
 import type * as Product from "./Product.js";
 import * as ProductRepository from "./ProductRepository.js";
 import * as SupplierProduct from "./SupplierProduct.js";

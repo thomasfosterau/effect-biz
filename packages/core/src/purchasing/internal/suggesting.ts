@@ -14,9 +14,9 @@ import * as Tenancy from "../../Tenancy.js";
 import * as Suggestion from "../Suggestion.js";
 import * as SuggestionEvent from "../SuggestionEvent.js";
 import * as SuggestionRepository from "../SuggestionRepository.js";
-import { fieldsOf } from "./copying.js";
+import { fieldsOf } from "../../internal/copying.js";
 import * as Drafting from "./drafting.js";
-import { documents, everyPage, happened, todayAt } from "./service.js";
+import { documents, everyPage, happened, todayAt } from "../../internal/service.js";
 
 type What = Pick<Suggestion.Need, "variantId" | "warehouseId">;
 

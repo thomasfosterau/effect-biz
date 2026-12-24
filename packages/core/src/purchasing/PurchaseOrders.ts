@@ -31,14 +31,9 @@ import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Orders from "./internal/orders.js";
 import * as Requisitions from "./internal/requisitions.js";
-import {
-  authorizing,
-  type Decided,
-  expecting,
-  happened,
-  validated,
-  violation,
-} from "./internal/service.js";
+import { authorizing, type Decided, expecting, happened, validated } from "../internal/service.js";
+import { violation } from "./internal/service.js";
+import { approving } from "../workflow/internal/asking.js";
 import * as Writing from "./internal/writing.js";
 import type * as Party from "../party/Party.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
@@ -191,7 +186,7 @@ const dependencies = Effect.all(
   {
     changing: Writing.changing,
     writing: Writing.makeWriting,
-    approving: Writing.makeApproving,
+    approvals: approving,
     authorizer: Effect.service(Auth.Authorizer.Authorizer),
   },
   { concurrency: 1 },
@@ -265,7 +260,7 @@ const serviceOf = ({
     changeOrder: change,
   },
   writing: { drafting, open, snapshots, registry },
-  approving,
+  approvals,
   authorizer,
 }: Effect.Success<typeof dependencies>): Service => {
   const authorize = authorizing(authorizer, actions);
@@ -484,7 +479,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
           yield* checkComplete(current, company);
-          const submission = yield* approving.ask(
+          const submission = yield* approvals.ask(
             PurchaseOrder.ENTITY,
             id,
             yield* attributesOf(current),
@@ -513,11 +508,11 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           if (Option.isSome(current.proposal)) {
-            yield* approving.withdraw(current.proposal);
+            yield* approvals.withdraw(current.proposal);
             return Orders.named(current, { proposal: Option.none() }, PurchaseOrderEvent.Updated);
           }
           yield* inState(current, ["submitted", "approved"], "revise");
-          yield* approving.withdraw(current.submission);
+          yield* approvals.withdraw(current.submission);
           return Orders.named(
             current,
             { submission: Option.none(), approved: Option.none() },
@@ -570,7 +565,7 @@ const serviceOf = ({
             BigDecimal.isLessThanOrEqualTo(total.amount, approval.total.amount),
           );
           const submission = isDearer
-            ? yield* approving.ask(PurchaseOrder.ENTITY, id, yield* attributesOf(next), reason)
+            ? yield* approvals.ask(PurchaseOrder.ENTITY, id, yield* attributesOf(next), reason)
             : Option.none();
           const decided: Decided<PurchaseOrder.PurchaseOrder> = yield* Option.match(submission, {
             onNone: () =>
@@ -611,7 +606,7 @@ const serviceOf = ({
               company.rounding.mode,
             ),
           );
-          yield* approving.withdraw(current.submission);
+          yield* approvals.withdraw(current.submission);
           const { next } = decided;
           const wasEmpty = Writing.emptied(current);
           yield* release(

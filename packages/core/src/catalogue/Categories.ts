@@ -24,15 +24,8 @@ import * as CategoryEvent from "./CategoryEvent.js";
 import * as CategoryRepository from "./CategoryRepository.js";
 import { violation } from "./internal/products.js";
 import { treeIn } from "./internal/reads.js";
-import {
-  type Crud,
-  crud,
-  patched,
-  toolkit,
-  validated,
-  type Verb,
-  verbs,
-} from "./internal/service.js";
+import { validated } from "../internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
 
 /** The actions this service authorises, on `Category::"<id>"` or `Category::"*"`, for the host's `AuthorizationModel`. */
 export const actions: Authorization.Catalogue<"category", Verb> = Authorization.catalogue({

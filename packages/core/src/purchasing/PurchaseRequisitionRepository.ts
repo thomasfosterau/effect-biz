@@ -20,7 +20,7 @@ import type * as Page from "../Page.js";
 import type * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import * as Document from "./Document.js";
-import { findIn, holds, type PortOf } from "./internal/service.js";
+import { findIn, holds, type PortOf } from "../internal/service.js";
 import * as PurchaseRequisition from "./PurchaseRequisition.js";
 
 /** Which requisitions to find: those that meet every condition given. */

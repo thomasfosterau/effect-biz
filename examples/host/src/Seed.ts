@@ -1,7 +1,7 @@
 /**
  * The demo tenant's data, made through the same services the APIs call: two
  * companies that share products and parties, and each have their own prices,
- * numbers and approval policies. Stock waits for the inventory module.
+ * numbers, approval policies and warehouse.
  */
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
@@ -23,6 +23,14 @@ import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
+import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
+import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
+import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
+import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
+import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
+import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransfer";
+import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -35,6 +43,7 @@ import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Demo from "./Demo.ts";
@@ -57,6 +66,8 @@ const businesses = [
     locale: "en-AU",
     timeZone: "Australia/Sydney",
     fiscalYearStart: { month: 7, day: 1 },
+    city: "Sydney",
+    postcode: "2000",
     price: "aud",
   },
   {
@@ -67,6 +78,8 @@ const businesses = [
     locale: "en-NZ",
     timeZone: "Pacific/Auckland",
     fiscalYearStart: { month: 4, day: 1 },
+    city: "Auckland",
+    postcode: "1010",
     price: "nzd",
   },
 ] as const;
@@ -104,6 +117,11 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [PurchaseRequisition.documentType, "PR-{#}"],
   [RequestForQuotation.documentType, "RFQ-{#}"],
   [PurchaseOrder.documentType, "PO-{#}"],
+  [StockReceipt.documentType, "GR-{#}"],
+  [StockTransfer.documentType, "ST-{#}"],
+  [StockAdjustment.documentType, "SA-{#}"],
+  [Stocktake.documentType, "SC-{#}"],
+  [Shipment.documentType, "SH-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
 ];
 
@@ -141,6 +159,8 @@ const approved = [
   SalesReturn.ENTITY,
   PurchaseRequisition.ENTITY,
   PurchaseOrder.ENTITY,
+  StockAdjustment.ENTITY,
+  Stocktake.ENTITY,
 ];
 
 const addProduct = Effect.fnUntraced(function* (item: (typeof range)[number]) {
@@ -285,6 +305,36 @@ const setUp = Effect.fnUntraced(function* (
   });
 });
 
+/** The company's warehouse, how its stock is valued, and what is in it to begin with. */
+const stock = Effect.fnUntraced(function* (
+  { currency, country, city, postcode }: Business,
+  products: ReadonlyArray<Stocked>,
+) {
+  yield* InventorySettings.InventorySettings.use((settings) =>
+    settings.configure({
+      valuation: { method: "average" },
+      approveAbove: Option.some(money("500", currency)),
+    }),
+  );
+  const { id: warehouseId } = yield* Warehouses.Warehouses.use((warehouses) =>
+    warehouses.create({
+      code: "MAIN",
+      name: city,
+      address: address(country, "2 Example Street", city, postcode),
+    }),
+  );
+  const receipts = yield* Receipts.Receipts;
+  const { id } = yield* receipts.create({
+    warehouseId,
+    lines: Arr.map(products, ({ variantId, cost }) => ({
+      variantId,
+      quantity: new Quantity.Quantity({ amount: Decimal.make("20"), unit: EACH }),
+      unitCost: money(cost, "AUD"),
+    })),
+  });
+  yield* receipts.post(id);
+});
+
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
 
 const add = Effect.fn("Seed.add")(function* () {
@@ -294,7 +344,10 @@ const add = Effect.fn("Seed.add")(function* () {
   yield* addTerms(parties.supplierId, products);
   yield* Effect.forEach(
     businesses,
-    (business) => setUp(business, products, parties).pipe(Tenancy.withCompany(business.id)),
+    (business) =>
+      Effect.andThen(setUp(business, products, parties), stock(business, products)).pipe(
+        Tenancy.withCompany(business.id),
+      ),
     { concurrency: 1, discard: true },
   );
   yield* Effect.log("Added the demo tenant");

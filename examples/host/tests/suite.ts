@@ -109,28 +109,44 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const order = { params: { id: draft.id } };
       const { data: confirmed } = yield* orders["sales-order.confirm"]({ ...order, ...about(1) });
       expect(confirmed.attributes).toMatchObject({ number: "SO-0001", status: "confirmed" });
-      const line = yield* Effect.fromOption(Arr.head(confirmed.attributes.lines));
-      const { data: shipped } = yield* orders["sales-order.record-fulfilment"]({
-        ...order,
-        payload: {
-          meta: {
-            movements: [{ kind: "shipped", lineId: line.id, quantity: Decimal.make("2") }],
-            version: 2,
+
+      // The relay hands the order to inventory, which sets two desks aside to ship.
+      const { data: warehouses } = yield* lee.warehouses["warehouse.list"]({ query: {} });
+      const warehouse = yield* Effect.fromOption(Arr.head(warehouses));
+      const { shipments } = lee;
+      const { data: shipment } = yield* eventually(
+        shipments["shipment.create"]({
+          headers,
+          payload: {
+            data: {
+              type: "shipments",
+              attributes: { warehouseId: warehouse.id, documentIds: [draft.id] },
+            },
           },
-        },
-      });
-      expect(shipped.attributes.status).toBe("fulfilled");
+        }),
+      );
+      const parcel = { params: { id: shipment.id } };
+      yield* shipments["shipment.pick"]({ ...parcel, ...about(1) });
+      yield* shipments["shipment.pack"]({ ...parcel, ...about(2) });
+      const { data: sent } = yield* shipments["shipment.ship"]({ ...parcel, ...about(3) });
+      expect(sent.attributes).toMatchObject({ number: "SH-0001", status: "shipped" });
 
       // Nobody asks for the invoice: the relay hands the shipment to the subscriber that does.
-      const { requests, charges } = yield* eventually(
+      const invoiced = yield* eventually(
         Effect.flatMap(orders["sales-order.get"]({ ...order, query: {} }), ({ data }) =>
           Effect.map(Effect.fromOption(Arr.head(data.attributes.invoiceRequests)), (request) => ({
+            status: data.attributes.status,
             requests: data.attributes.invoiceRequests.length,
             charges: Arr.map(request.charges, ({ amount }) => BigDecimal.format(amount.amount)),
           })),
         ),
       );
-      expect({ requests, charges }).toEqual({ requests: 1, charges: ["1380"] });
+      expect(invoiced).toEqual({ status: "fulfilled", requests: 1, charges: ["1380"] });
+
+      const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
+      expect(Arr.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
+        "18",
+      );
     }),
   );
 

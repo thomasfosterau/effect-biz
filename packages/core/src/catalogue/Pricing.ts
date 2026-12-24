@@ -39,7 +39,7 @@ import * as CategoryRepository from "./CategoryRepository.js";
 import * as DiscountRuleRepository from "./DiscountRuleRepository.js";
 import * as Engine from "./internal/pricing.js";
 import { reachable, treeIn, unitsIn } from "./internal/reads.js";
-import { everyPage, validated } from "./internal/service.js";
+import { everyPage, validated } from "../internal/service.js";
 import type * as PriceList from "./PriceList.js";
 import * as PriceListItemRepository from "./PriceListItemRepository.js";
 import * as PriceListRepository from "./PriceListRepository.js";

@@ -14,7 +14,7 @@ import * as Memory from "../Memory.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import type { PortOf } from "./internal/service.js";
+import type { PortOf } from "../internal/service.js";
 import * as Category from "./Category.js";
 
 /** A category as an effect-domain type and aggregate, for the layers that store it. */

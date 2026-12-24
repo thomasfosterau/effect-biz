@@ -31,7 +31,9 @@ import * as UnitOfWork from "../UnitOfWork.js";
 import * as Asking from "./internal/asking.js";
 import * as Document from "./Document.js";
 import * as Requisitions from "./internal/requisitions.js";
-import { authorizing, expecting, happened, validated, violation } from "./internal/service.js";
+import { authorizing, expecting, happened, validated } from "../internal/service.js";
+import { violation } from "./internal/service.js";
+import { approving } from "../workflow/internal/asking.js";
 import * as Writing from "./internal/writing.js";
 import * as PurchaseRequisition from "./PurchaseRequisition.js";
 import * as PurchaseRequisitionEvent from "./PurchaseRequisitionEvent.js";
@@ -157,7 +159,7 @@ const dependencies = Effect.all(
   {
     changing: Writing.changing,
     asking: Asking.makeAsking,
-    approving: Writing.makeApproving,
+    approvals: approving,
     authorizer: Effect.service(Auth.Authorizer.Authorizer),
   },
   { concurrency: 1 },
@@ -187,7 +189,7 @@ const serviceOf = ({
     changeRequisition: change,
   },
   asking: { drafting, registry, open, destinationIn, survivorIn, linesOf },
-  approving,
+  approvals,
   authorizer,
 }: Effect.Success<typeof dependencies>): Service => {
   const authorize = authorizing(authorizer, actions);
@@ -337,7 +339,7 @@ const serviceOf = ({
               lineId: unknown.value.id,
             });
           }
-          const submission = yield* approving.ask(
+          const submission = yield* approvals.ask(
             PurchaseRequisition.ENTITY,
             id,
             {
@@ -381,7 +383,7 @@ const serviceOf = ({
               "Some of it is on an order or out for quotation",
             );
           }
-          yield* approving.withdraw(current.submission);
+          yield* approvals.withdraw(current.submission);
           return Requisitions.changedRequisition(
             current,
             { submission: Option.none(), approved: Option.none(), rejected: Option.none() },
@@ -400,7 +402,7 @@ const serviceOf = ({
             ["draft", "submitted", "approved", "rejected", "sourced"],
             "close",
           );
-          yield* approving.withdraw(current.submission);
+          yield* approvals.withdraw(current.submission);
           const closed = Option.some({
             ...(yield* Audit.stamp),
             reason: Option.fromUndefinedOr(reason),

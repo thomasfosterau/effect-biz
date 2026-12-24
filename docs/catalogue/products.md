@@ -106,4 +106,4 @@ A kit is [priced](pricing.md) as any product is (`Listed`), or from its componen
 
 ## Not here yet
 
-Product images wait for attachments, and stock itself waits for inventory.
+Product images wait for attachments. Stock is kept by the [inventory module](../inventory/README.md).

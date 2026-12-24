@@ -218,6 +218,294 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./inventory": {
+      "types": "./dist/inventory/index.d.ts",
+      "default": "./dist/inventory/index.js"
+    },
+    "./inventory/Adjustments": {
+      "types": "./dist/inventory/Adjustments.d.ts",
+      "default": "./dist/inventory/Adjustments.js"
+    },
+    "./inventory/AllocationStrategy": {
+      "types": "./dist/inventory/AllocationStrategy.d.ts",
+      "default": "./dist/inventory/AllocationStrategy.js"
+    },
+    "./inventory/Arrivals": {
+      "types": "./dist/inventory/Arrivals.d.ts",
+      "default": "./dist/inventory/Arrivals.js"
+    },
+    "./inventory/Carriers": {
+      "types": "./dist/inventory/Carriers.d.ts",
+      "default": "./dist/inventory/Carriers.js"
+    },
+    "./inventory/CatalogueLink": {
+      "types": "./dist/inventory/CatalogueLink.d.ts",
+      "default": "./dist/inventory/CatalogueLink.js"
+    },
+    "./inventory/HttpApi": {
+      "types": "./dist/inventory/HttpApi.d.ts",
+      "default": "./dist/inventory/HttpApi.js"
+    },
+    "./inventory/IncomingStock": {
+      "types": "./dist/inventory/IncomingStock.d.ts",
+      "default": "./dist/inventory/IncomingStock.js"
+    },
+    "./inventory/IncomingStockEvent": {
+      "types": "./dist/inventory/IncomingStockEvent.d.ts",
+      "default": "./dist/inventory/IncomingStockEvent.js"
+    },
+    "./inventory/IncomingStockRepository": {
+      "types": "./dist/inventory/IncomingStockRepository.d.ts",
+      "default": "./dist/inventory/IncomingStockRepository.js"
+    },
+    "./inventory/InventorySettings": {
+      "types": "./dist/inventory/InventorySettings.d.ts",
+      "default": "./dist/inventory/InventorySettings.js"
+    },
+    "./inventory/InventorySubscriber": {
+      "types": "./dist/inventory/InventorySubscriber.d.ts",
+      "default": "./dist/inventory/InventorySubscriber.js"
+    },
+    "./inventory/Location": {
+      "types": "./dist/inventory/Location.d.ts",
+      "default": "./dist/inventory/Location.js"
+    },
+    "./inventory/LocationEvent": {
+      "types": "./dist/inventory/LocationEvent.d.ts",
+      "default": "./dist/inventory/LocationEvent.js"
+    },
+    "./inventory/LocationRepository": {
+      "types": "./dist/inventory/LocationRepository.d.ts",
+      "default": "./dist/inventory/LocationRepository.js"
+    },
+    "./inventory/Locations": {
+      "types": "./dist/inventory/Locations.d.ts",
+      "default": "./dist/inventory/Locations.js"
+    },
+    "./inventory/Lot": {
+      "types": "./dist/inventory/Lot.d.ts",
+      "default": "./dist/inventory/Lot.js"
+    },
+    "./inventory/LotEvent": {
+      "types": "./dist/inventory/LotEvent.d.ts",
+      "default": "./dist/inventory/LotEvent.js"
+    },
+    "./inventory/LotRepository": {
+      "types": "./dist/inventory/LotRepository.d.ts",
+      "default": "./dist/inventory/LotRepository.js"
+    },
+    "./inventory/Lots": {
+      "types": "./dist/inventory/Lots.d.ts",
+      "default": "./dist/inventory/Lots.js"
+    },
+    "./inventory/PurchasingLink": {
+      "types": "./dist/inventory/PurchasingLink.d.ts",
+      "default": "./dist/inventory/PurchasingLink.js"
+    },
+    "./inventory/Receipts": {
+      "types": "./dist/inventory/Receipts.d.ts",
+      "default": "./dist/inventory/Receipts.js"
+    },
+    "./inventory/ReplenishmentEvent": {
+      "types": "./dist/inventory/ReplenishmentEvent.d.ts",
+      "default": "./dist/inventory/ReplenishmentEvent.js"
+    },
+    "./inventory/ReplenishmentRule": {
+      "types": "./dist/inventory/ReplenishmentRule.d.ts",
+      "default": "./dist/inventory/ReplenishmentRule.js"
+    },
+    "./inventory/ReplenishmentRuleRepository": {
+      "types": "./dist/inventory/ReplenishmentRuleRepository.d.ts",
+      "default": "./dist/inventory/ReplenishmentRuleRepository.js"
+    },
+    "./inventory/ReplenishmentRules": {
+      "types": "./dist/inventory/ReplenishmentRules.d.ts",
+      "default": "./dist/inventory/ReplenishmentRules.js"
+    },
+    "./inventory/Reservation": {
+      "types": "./dist/inventory/Reservation.d.ts",
+      "default": "./dist/inventory/Reservation.js"
+    },
+    "./inventory/ReservationEvent": {
+      "types": "./dist/inventory/ReservationEvent.d.ts",
+      "default": "./dist/inventory/ReservationEvent.js"
+    },
+    "./inventory/ReservationRepository": {
+      "types": "./dist/inventory/ReservationRepository.d.ts",
+      "default": "./dist/inventory/ReservationRepository.js"
+    },
+    "./inventory/Reservations": {
+      "types": "./dist/inventory/Reservations.d.ts",
+      "default": "./dist/inventory/Reservations.js"
+    },
+    "./inventory/Rpc": {
+      "types": "./dist/inventory/Rpc.d.ts",
+      "default": "./dist/inventory/Rpc.js"
+    },
+    "./inventory/SalesLink": {
+      "types": "./dist/inventory/SalesLink.d.ts",
+      "default": "./dist/inventory/SalesLink.js"
+    },
+    "./inventory/Settings": {
+      "types": "./dist/inventory/Settings.d.ts",
+      "default": "./dist/inventory/Settings.js"
+    },
+    "./inventory/SettingsEvent": {
+      "types": "./dist/inventory/SettingsEvent.d.ts",
+      "default": "./dist/inventory/SettingsEvent.js"
+    },
+    "./inventory/SettingsRepository": {
+      "types": "./dist/inventory/SettingsRepository.d.ts",
+      "default": "./dist/inventory/SettingsRepository.js"
+    },
+    "./inventory/Shipment": {
+      "types": "./dist/inventory/Shipment.d.ts",
+      "default": "./dist/inventory/Shipment.js"
+    },
+    "./inventory/ShipmentEvent": {
+      "types": "./dist/inventory/ShipmentEvent.d.ts",
+      "default": "./dist/inventory/ShipmentEvent.js"
+    },
+    "./inventory/ShipmentRepository": {
+      "types": "./dist/inventory/ShipmentRepository.d.ts",
+      "default": "./dist/inventory/ShipmentRepository.js"
+    },
+    "./inventory/Shipments": {
+      "types": "./dist/inventory/Shipments.d.ts",
+      "default": "./dist/inventory/Shipments.js"
+    },
+    "./inventory/ShippingAddresses": {
+      "types": "./dist/inventory/ShippingAddresses.d.ts",
+      "default": "./dist/inventory/ShippingAddresses.js"
+    },
+    "./inventory/Sql": {
+      "types": "./dist/inventory/Sql.d.ts",
+      "default": "./dist/inventory/Sql.js"
+    },
+    "./inventory/Stock": {
+      "types": "./dist/inventory/Stock.d.ts",
+      "default": "./dist/inventory/Stock.js"
+    },
+    "./inventory/StockAdjustment": {
+      "types": "./dist/inventory/StockAdjustment.d.ts",
+      "default": "./dist/inventory/StockAdjustment.js"
+    },
+    "./inventory/StockAdjustmentEvent": {
+      "types": "./dist/inventory/StockAdjustmentEvent.d.ts",
+      "default": "./dist/inventory/StockAdjustmentEvent.js"
+    },
+    "./inventory/StockAdjustmentRepository": {
+      "types": "./dist/inventory/StockAdjustmentRepository.d.ts",
+      "default": "./dist/inventory/StockAdjustmentRepository.js"
+    },
+    "./inventory/StockCost": {
+      "types": "./dist/inventory/StockCost.d.ts",
+      "default": "./dist/inventory/StockCost.js"
+    },
+    "./inventory/StockCostRepository": {
+      "types": "./dist/inventory/StockCostRepository.d.ts",
+      "default": "./dist/inventory/StockCostRepository.js"
+    },
+    "./inventory/StockEvent": {
+      "types": "./dist/inventory/StockEvent.d.ts",
+      "default": "./dist/inventory/StockEvent.js"
+    },
+    "./inventory/StockLevel": {
+      "types": "./dist/inventory/StockLevel.d.ts",
+      "default": "./dist/inventory/StockLevel.js"
+    },
+    "./inventory/StockLevelRepository": {
+      "types": "./dist/inventory/StockLevelRepository.d.ts",
+      "default": "./dist/inventory/StockLevelRepository.js"
+    },
+    "./inventory/StockMove": {
+      "types": "./dist/inventory/StockMove.d.ts",
+      "default": "./dist/inventory/StockMove.js"
+    },
+    "./inventory/StockMoveRepository": {
+      "types": "./dist/inventory/StockMoveRepository.d.ts",
+      "default": "./dist/inventory/StockMoveRepository.js"
+    },
+    "./inventory/StockReceipt": {
+      "types": "./dist/inventory/StockReceipt.d.ts",
+      "default": "./dist/inventory/StockReceipt.js"
+    },
+    "./inventory/StockReceiptEvent": {
+      "types": "./dist/inventory/StockReceiptEvent.d.ts",
+      "default": "./dist/inventory/StockReceiptEvent.js"
+    },
+    "./inventory/StockReceiptRepository": {
+      "types": "./dist/inventory/StockReceiptRepository.d.ts",
+      "default": "./dist/inventory/StockReceiptRepository.js"
+    },
+    "./inventory/StockRecord": {
+      "types": "./dist/inventory/StockRecord.d.ts",
+      "default": "./dist/inventory/StockRecord.js"
+    },
+    "./inventory/StockTransfer": {
+      "types": "./dist/inventory/StockTransfer.d.ts",
+      "default": "./dist/inventory/StockTransfer.js"
+    },
+    "./inventory/StockTransferEvent": {
+      "types": "./dist/inventory/StockTransferEvent.d.ts",
+      "default": "./dist/inventory/StockTransferEvent.js"
+    },
+    "./inventory/StockTransferRepository": {
+      "types": "./dist/inventory/StockTransferRepository.d.ts",
+      "default": "./dist/inventory/StockTransferRepository.js"
+    },
+    "./inventory/Stocktake": {
+      "types": "./dist/inventory/Stocktake.d.ts",
+      "default": "./dist/inventory/Stocktake.js"
+    },
+    "./inventory/StocktakeEvent": {
+      "types": "./dist/inventory/StocktakeEvent.d.ts",
+      "default": "./dist/inventory/StocktakeEvent.js"
+    },
+    "./inventory/StocktakeRepository": {
+      "types": "./dist/inventory/StocktakeRepository.d.ts",
+      "default": "./dist/inventory/StocktakeRepository.js"
+    },
+    "./inventory/Stocktakes": {
+      "types": "./dist/inventory/Stocktakes.d.ts",
+      "default": "./dist/inventory/Stocktakes.js"
+    },
+    "./inventory/Transfers": {
+      "types": "./dist/inventory/Transfers.d.ts",
+      "default": "./dist/inventory/Transfers.js"
+    },
+    "./inventory/ValuationEntry": {
+      "types": "./dist/inventory/ValuationEntry.d.ts",
+      "default": "./dist/inventory/ValuationEntry.js"
+    },
+    "./inventory/ValuationEntryRepository": {
+      "types": "./dist/inventory/ValuationEntryRepository.d.ts",
+      "default": "./dist/inventory/ValuationEntryRepository.js"
+    },
+    "./inventory/ValuationEvent": {
+      "types": "./dist/inventory/ValuationEvent.d.ts",
+      "default": "./dist/inventory/ValuationEvent.js"
+    },
+    "./inventory/Valuations": {
+      "types": "./dist/inventory/Valuations.d.ts",
+      "default": "./dist/inventory/Valuations.js"
+    },
+    "./inventory/Warehouse": {
+      "types": "./dist/inventory/Warehouse.d.ts",
+      "default": "./dist/inventory/Warehouse.js"
+    },
+    "./inventory/WarehouseEvent": {
+      "types": "./dist/inventory/WarehouseEvent.d.ts",
+      "default": "./dist/inventory/WarehouseEvent.js"
+    },
+    "./inventory/WarehouseRepository": {
+      "types": "./dist/inventory/WarehouseRepository.d.ts",
+      "default": "./dist/inventory/WarehouseRepository.js"
+    },
+    "./inventory/Warehouses": {
+      "types": "./dist/inventory/Warehouses.d.ts",
+      "default": "./dist/inventory/Warehouses.js"
+    },
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",
       "default": "./dist/purchasing/index.js"

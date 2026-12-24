@@ -31,15 +31,8 @@ import * as Category from "./Category.js";
 import * as CategoryRepository from "./CategoryRepository.js";
 import * as Commands from "./internal/products.js";
 import { reachable, treeIn, unitsIn } from "./internal/reads.js";
-import {
-  type Crud,
-  crud,
-  patched,
-  toolkit,
-  validated,
-  type Verb,
-  verbs,
-} from "./internal/service.js";
+import { validated } from "../internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
 import * as InventoryUsage from "./InventoryUsage.js";
 import * as Product from "./Product.js";
 import * as ProductEvent from "./ProductEvent.js";

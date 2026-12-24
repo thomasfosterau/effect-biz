@@ -1,0 +1,167 @@
+/**
+ * A move of stock from one place to another: a row of the ledger. A move is
+ * never changed or taken away; what was wrong is put right by a move back.
+ *
+ * Every quantity is in the product's base unit, with what was entered beside
+ * it.
+ *
+ * See {@link StockMove} for an example.
+ *
+ * @module
+ */
+
+import * as Schema from "effect/Schema";
+import * as Audit from "../Audit.js";
+import * as Product from "../catalogue/Product.js";
+import * as Id from "../Id.js";
+import * as Tenancy from "../Tenancy.js";
+import * as Lot from "./Lot.js";
+import * as StockRecord from "./StockRecord.js";
+
+/** The entity kind of a move in events, errors and policies. */
+export const ENTITY = "StockMove";
+
+/** A move's id. */
+export const MoveId = Id.make("StockMoveId");
+
+/** A move's id. */
+export type MoveId = typeof MoveId.Type;
+
+/** The id that the moves posted together share. */
+export const PostingId = Id.make("StockPostingId");
+
+/** The id that the moves posted together share. */
+export type PostingId = typeof PostingId.Type;
+
+/** The kinds of document of this module that post moves. What one posted is taken back there. */
+export const documents: ReadonlyArray<string> = [
+  "StockReceipt",
+  "StockTransfer",
+  "StockAdjustment",
+  "Stocktake",
+  "Shipment",
+];
+
+/** Why stock moves. */
+export const Kind = Schema.Literals([
+  "receipt",
+  "issue",
+  "transfer",
+  "adjustment",
+  "production-consume",
+  "production-output",
+  "return",
+  "scrap",
+]);
+
+/** Why stock moves. */
+export type Kind = typeof Kind.Type;
+
+/**
+ * A move of one variant, and of one lot of it.
+ *
+ * @example
+ * ```ts
+ * import * as Schema from "effect/Schema";
+ * import * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
+ *
+ * console.log(Schema.is(StockMove.Kind)("receipt")); // true
+ * ```
+ */
+export class StockMove extends Schema.Class<StockMove, { readonly brand: unique symbol }>(
+  "@effect-biz/inventory/StockMove/StockMove",
+)({
+  /** Its id. */
+  id: MoveId,
+  /** The company whose stock moved. */
+  companyId: Tenancy.CompanyId,
+  /** What it was posted with. */
+  postingId: PostingId,
+  /** Why it moved. */
+  kind: Kind,
+  /** What moved. */
+  variantId: Product.VariantId,
+  /** The lot or serial number of it. */
+  lotId: Schema.OptionFromNullOr(Lot.LotId),
+  /** How much, in the product's base unit. */
+  quantity: StockRecord.PositiveQuantity,
+  /** How much, as it was entered. */
+  entered: StockRecord.PositiveQuantity,
+  /** Where it was. */
+  from: StockRecord.Place,
+  /** Where it is. */
+  to: StockRecord.Place,
+  /** The document it was for. */
+  source: Schema.OptionFromNullOr(StockRecord.Source),
+  /** Why, as a code of the host's. */
+  reason: Schema.OptionFromNullOr(StockRecord.ReasonCode),
+  /** The move this one takes back. */
+  reversesId: Schema.OptionFromNullOr(MoveId),
+  /** When it was posted. */
+  postedAt: Schema.DateTimeUtcFromString,
+  /** Who posted it, and when. */
+  audit: Audit.AuditFields,
+}) {}
+
+/** Something to move. */
+export const Line = Schema.Struct({
+  /** What to move. */
+  variantId: Product.VariantId,
+  /** How much, in any unit of the product's. */
+  quantity: StockRecord.PositiveQuantity,
+  /** The lot or serial number: needed where the product's stock is told apart. */
+  lotId: Schema.optionalKey(Lot.LotId),
+  /** The lot by its code, in place of its id. One that is not known is registered. */
+  lot: Schema.optionalKey(Lot.Named),
+  /** Where it is. */
+  from: StockRecord.Place,
+  /** Where it goes. */
+  to: StockRecord.Place,
+  /**
+   * What one of the unit entered cost, where it comes from outside; what the
+   * rest is worth unless given.
+   */
+  unitCost: Schema.optionalKey(StockRecord.Cost),
+});
+
+/** Something to move. */
+export type Line = typeof Line.Type;
+
+/** Moves to post together: all of them, or none. */
+export const PostInput = Schema.Struct({
+  /** The company whose stock moves. */
+  companyId: Tenancy.CompanyId,
+  /** Why it moves. */
+  kind: Kind,
+  /** The document it is for. */
+  source: Schema.optionalKey(StockRecord.Source),
+  /** Why, as a code of the host's. */
+  reason: Schema.optionalKey(StockRecord.ReasonCode),
+  /** What moves. */
+  lines: Schema.Array(Line).check(Schema.isMinLength(1), Schema.isMaxLength(StockRecord.maxLines)),
+});
+
+/** Moves to post together. */
+export type PostInput = typeof PostInput.Type;
+
+/** Moves to take back. */
+export const ReverseInput = Schema.Struct({
+  /** The posting whose moves to take back. */
+  postingId: PostingId,
+  /** Why, as a code of the host's. */
+  reason: Schema.optionalKey(StockRecord.ReasonCode),
+});
+
+/** Moves to take back. */
+export type ReverseInput = typeof ReverseInput.Type;
+
+/** What was posted. */
+export const Posting = Schema.Struct({
+  /** The id the moves share. */
+  id: PostingId,
+  /** The moves. */
+  moves: Schema.Array(StockMove),
+});
+
+/** What was posted. */
+export type Posting = typeof Posting.Type;

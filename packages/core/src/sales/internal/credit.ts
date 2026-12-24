@@ -14,7 +14,7 @@ import * as SalesOrderRepository from "../SalesOrderRepository.js";
 import { inBase } from "./amounts.js";
 import { uninvoicedOf } from "./invoicing.js";
 import { active } from "./orders.js";
-import { everyPage } from "./service.js";
+import { everyPage } from "../../internal/service.js";
 
 const dependencies = Effect.all(
   {

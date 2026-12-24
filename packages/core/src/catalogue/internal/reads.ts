@@ -11,7 +11,7 @@ import type * as Product from "../Product.js";
 import type * as ProductRepository from "../ProductRepository.js";
 import * as Unit from "../Unit.js";
 import type * as UnitRepository from "../UnitRepository.js";
-import { everyPage } from "./service.js";
+import { everyPage } from "../../internal/service.js";
 
 /** Every unit the tenant has, archived ones too unless asked: quantities still name them. */
 export const unitsIn = (

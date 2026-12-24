@@ -88,7 +88,7 @@ const purchasing = [
   Replenishment.actions,
 ];
 
-const catalogues = [
+const catalogues: Authorization.ModelOptions["catalogues"] = [
   Parties.actions,
   Profiles.customerActions,
   Profiles.supplierActions,
@@ -115,8 +115,8 @@ const but = (
 ): ReadonlyArray<string> => Arr.difference(ids, denied);
 
 /** Ana does everything, Bo decides, and Lee asks for things and orders none. */
-const policies = [
-  ...Arr.map(Arr.dedupe(Arr.map(catalogues, ({ entityType }) => entityType)), (entityType) =>
+const policiesFor = (all: typeof catalogues) => [
+  ...Arr.map(Arr.dedupe(Arr.map(all, ({ entityType }) => entityType)), (entityType) =>
     Auth.Policy.permit({
       id: `ana-manages-${entityType}`,
       principal: user("ana"),
@@ -151,8 +151,6 @@ const policies = [
   ),
 ];
 
-const model = Authorization.model({ principals: ["User"], catalogues });
-
 /** Where a suite keeps its data. */
 export type Stores =
   | Catalogue.Stores
@@ -169,8 +167,14 @@ export type Stores =
   | RequestForQuotationRepository.RequestForQuotationRepository
   | SuggestionRepository.SuggestionRepository;
 
-/** The purchasing services over `stores`, with everything beneath them exposed. */
-export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
+/**
+ * The purchasing services over `stores`, with everything beneath them exposed,
+ * where Ana may also do what `more` names.
+ */
+export const servicesWith = <Others, E>(
+  stores: Layer.Layer<Stores | Others, E>,
+  more: typeof catalogues,
+) =>
   Layer.mergeAll(
     PurchaseRequisitions.layer,
     PurchaseOrders.layer,
@@ -196,18 +200,32 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
       ),
     ),
     Layer.provideMerge(Sales.ports),
-    Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
+    Layer.provideMerge(
+      Layer.orDie(
+        Auth.Authorizer.Authorizer.layer({
+          policies: policiesFor([...catalogues, ...more]),
+          model: Authorization.model({
+            principals: ["User"],
+            catalogues: [...catalogues, ...more],
+          }),
+        }),
+      ),
+    ),
     Layer.provideMerge(OrgChart.layerStatic({ managers: [], heads: {} })),
     Layer.provide(
       ProductCosts.layerSuppliers(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
     ),
-    Layer.provide(ExchangeRate.layer(Sales.rates)),
+    Layer.provideMerge(ExchangeRate.layer(Sales.rates)),
     Layer.provide(InventoryUsage.layerNone),
     Layer.provideMerge(EventRecorder.layer),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provideMerge(Extension.layer([Project])),
   );
+
+/** The purchasing services over `stores`, with everything beneath them exposed. */
+export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
+  servicesWith<never, E>(stores, []);
 
 /** What {@link servicesOver} gives. */
 export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
@@ -226,13 +244,16 @@ export const storesMemory = Layer.mergeAll(
   NumberSequence.layerMemory,
 ).pipe(Layer.provideMerge(Layer.merge(Company.layerMemory, Catalogue.storesMemory)));
 
-/** Runs a case as Ana, for a new company. */
-export const inCompany = Sales.inCompanyWith([
+/** The documents that are numbered, with the letters their numbers begin with. */
+export const documents: typeof Sales.numbered = [
   ...Sales.numbered,
   ["PR", PurchaseRequisition.documentType],
   ["PO", PurchaseOrder.documentType],
   ["RFQ", RequestForQuotation.documentType],
-]);
+];
+
+/** Runs a case as Ana, for a new company. */
+export const inCompany = Sales.inCompanyWith(documents);
 
 /** Runs part of a case as another user. */
 export const as =
@@ -278,7 +299,7 @@ const byBo: ApprovalPolicy.Step = {
 };
 
 /** Has Bo approve every requisition or order that comes to a sum or more, and nobody the rest. */
-const boApproves = (documentType: string, from: string) =>
+export const boApproves = (documentType: string, from: string) =>
   ApprovalPolicies.ApprovalPolicies.use((approvals) =>
     approvals.create({
       documentType,

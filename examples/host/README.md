@@ -14,7 +14,7 @@ vp install
 vp run --filter ./examples/host dev
 ```
 
-It serves the API's documentation on <http://localhost:3000/docs>. The database is a new SQLite file each time, already holding a demo tenant: two companies, three products, a customer and a supplier.
+It serves the API's documentation on <http://localhost:3000/docs>. The database is a new SQLite file each time, already holding a demo tenant: two companies, three products, stock of each, a customer and a supplier.
 
 | Variable        | What it does                       |
 | --------------- | ---------------------------------- |
@@ -66,7 +66,7 @@ JSON
 | [Events.ts](src/Events.ts) | The relay, the subscribers that join modules together, and the durable workflows |
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
-| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies and prices |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, and a warehouse with stock in it |
 | [main.ts](src/main.ts) | The process |
 
 Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).
@@ -77,10 +77,10 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Policies.** These let staff do almost anything, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
-- **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant.
-- **Ports.** Exchange rates are fixed. Nothing answers what a customer owes, what tax is due, who manages whom, or what is in stock.
+- **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles.
+- **Ports.** Exchange rates are fixed. Nothing answers what a customer owes, what tax is due, who manages whom, or what a carrier charges.
 
-Inventory and finance are not part of effect-biz yet, so an order's shipment is recorded by hand and nothing raises the invoice it asks for. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
+Finance is not part of effect-biz yet, so nothing raises the invoice that an order's shipment asks for. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
 
 ## Adding a module
 

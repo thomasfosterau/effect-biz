@@ -21,7 +21,7 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 import type * as Category from "./Category.js";
 import * as Products from "./internal/products.js";
-import type { PortOf } from "./internal/service.js";
+import type { PortOf } from "../internal/service.js";
 import * as Product from "./Product.js";
 
 /**
