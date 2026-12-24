@@ -4,6 +4,7 @@ import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -14,6 +15,7 @@ import * as R from "effect/Record";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as Schema from "effect/Schema";
 import * as Api from "../src/Api.ts";
+import * as Decimal from "../src/Decimal.ts";
 import * as Id from "../src/Id.ts";
 import * as JsonApi from "../src/JsonApi.ts";
 import * as Page from "../src/Page.ts";
@@ -134,6 +136,29 @@ const schemasOf = (response: OpenApi.OpenApiSpecResponse): ReadonlyArray<string>
     encodeJson(response).matchAll(/#\/components\/schemas\/(\w+)/g),
     ([, name]) => name ?? "",
   );
+
+describe("a list request", () => {
+  it("refuses a name it does not know, wherever it is, as a group decodes it", () => {
+    const request = Api.listRequest({
+      filter: { name: Schema.String },
+      range: { price: Decimal.Decimal },
+      sort: ["name"],
+    });
+    const accepts = (query: Schema.Json, page: Schema.Json = {}) =>
+      Exit.isSuccess(Schema.decodeUnknownExit(request)({ query, page }, Api.requestOptions));
+    expect(accepts({ eq: { name: "a" }, range: { price: { gte: "1" } } }, { limit: 1 })).toBe(true);
+    const misspelt = [
+      { eq: { nmae: "a" } },
+      { in: { nmae: ["a"] } },
+      { range: { prcie: { gte: "1" } } },
+      { range: { price: { from: "1" } } },
+      { sort: [{ field: "name", order: "desc" }] },
+      { equals: { name: "a" } },
+    ];
+    expect(misspelt.filter((query) => accepts(query))).toEqual([]);
+    expect(accepts({}, { size: 1 })).toBe(false);
+  });
+});
 
 describe("the OpenAPI document", () => {
   it("tags operations by module and names them module.entity.command", () => {

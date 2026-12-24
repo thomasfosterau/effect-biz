@@ -89,6 +89,8 @@ The guide is [`docs/party/parties.md`](https://github.com/thomasfosterau/effect-
 | `./Profiles` | The `Profiles` service: the terms each company sells to or buys from a party on, and its credit hold. |
 | `./Profile`, `./ProfileEvent`, `./ProfileRepository` | The `CustomerProfile` and `SupplierProfile` entities, their events, and their persistence port with its `layerMemory`. |
 | `./Sql` | Both repositories in Postgres, SQLite or Cloudflare D1 (`layer`), and their migrations (`module`). |
+| `./HttpApi` | Both services over JSON:API (`PartyGroup`, `partyHandlers`). Needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./Rpc` | Both services over `effect/rpc` (`PartyRpcs`, `layer`). |
 
 ## Links
 

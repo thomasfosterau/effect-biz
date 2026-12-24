@@ -173,3 +173,114 @@ const layer = Parties.layer.pipe(
 
 - **[Extension filters](../core/extensions.md)** use a GIN index on Postgres; SQLite and D1 read the tenant's parties.
 - **Personal data** is in both `parties` and `party_lookups`.
+
+## Web APIs (`./HttpApi` and `./Rpc`)
+
+Both services are served over [JSON:API and RPC](../core/api.md), with the same commands. `HttpApi.PartyGroup` needs `@thomasfosterau/effect-jsonapi`, an optional peer. `Rpc.PartyRpcs` has the prefix `parties.`: `parties.party.merge`, `parties.customer-profile.set`.
+
+```ts
+import { Effect, Layer, Option } from "effect";
+import { HttpRouter } from "effect/http";
+import { HttpApi, HttpApiBuilder } from "effect/http-api";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
+import * as Api from "@thomasfosterau/effect-biz/Api";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as JsonApi from "@thomasfosterau/effect-biz/JsonApi";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Testing from "@thomasfosterau/effect-biz/Testing";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as PartiesHttpApi from "@thomasfosterau/effect-biz-party/HttpApi";
+import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
+import * as Party from "@thomasfosterau/effect-biz-party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
+import * as Profiles from "@thomasfosterau/effect-biz-party/Profiles";
+
+// The host's API, with the parties among its groups.
+const HostApi = HttpApi.make("host").add(PartiesHttpApi.PartyGroup);
+
+const services = Layer.merge(Parties.layer, Profiles.layer).pipe(
+  Layer.provide([
+    PartyRepository.layerMemory,
+    ProfileRepository.layerMemory,
+    Company.layerMemory,
+    UnitOfWork.layerMemory,
+    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
+    Localisation.layerDefault,
+    Extension.layerEmpty,
+    Authorization.layerPermissive, // allows everything: give your own policies instead
+  ]),
+  Layer.provide(Id.layer),
+);
+
+// One caller for every request. A real host works it out from each request's headers.
+const ana = Auth.Entity.ref("User", "ana");
+const caller = {
+  tenantId: Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab"),
+  companyId: Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac"),
+  actor: Authorization.toActor(ana),
+  principal: ana,
+};
+
+const PartiesLive = HttpApiBuilder.group(HostApi, "parties", (handlers) =>
+  handlers.handleAll(PartiesHttpApi.partyHandlers),
+).pipe(
+  HttpRouter.provideRequest(services),
+  Layer.provideMerge(
+    Layer.merge(JsonApi.layer, JsonApi.layerIdempotency(Idempotency.memoryStore())),
+  ),
+  Layer.provide(Api.layerCaller(caller)),
+  Layer.provideMerge(services), // for the in-process client below; a served API doesn't need it
+);
+
+const program = Effect.gen(function* () {
+  const { parties } = yield* Testing.httpClient(HostApi, ["parties"]);
+  const details = new Party.Person({
+    givenName: "Sam",
+    familyName: Option.some("Lee"),
+    preferredName: Option.none(),
+  });
+  const { data: sam } = yield* parties["party.create"]({
+    headers: {},
+    payload: { data: { type: "parties", attributes: { details } } },
+  });
+
+  // An action's input is in the document's `meta`, with the version it was decided on.
+  yield* parties["party.add-contact-mechanism"]({
+    headers: {},
+    params: { id: sam.id },
+    payload: { meta: { kind: "email", value: "sam@example.com", version: sam.meta?.version ?? 1 } },
+  });
+  const found = yield* parties["party.search"]({
+    payload: { meta: { query: {}, page: {}, holding: { email: "sam@example.com" } } },
+  });
+  return found.data.map(({ attributes }) => attributes.displayName);
+});
+
+Effect.runPromise(program.pipe(Effect.provide(PartiesLive), Effect.scoped)).then(console.log); // ["Sam Lee"]
+```
+
+| HTTP | Does |
+| --- | --- |
+| `POST /parties`, `GET /parties/{id}`, `PATCH /parties/{id}`, `GET /parties` | `create`, `get`, `update`, `find` |
+| `POST /parties/search`, `POST /parties/find-duplicates` | `find` and `findDuplicates`, with what they look for in the body |
+| `POST /parties/{id}/{action}` | Each other command: `add-role`, `update-address`, `relate`, `link-account`, `archive`, `merge` and so on |
+| `GET /parties/{id}/snapshot?purpose=billing` | `snapshot` |
+| `GET /customer-profiles`, `GET /customer-profiles/{id}` | The profiles, by `filter[companyId]`, `filter[partyId]` and `filter[onCreditHold]` |
+| `POST /customer-profiles/{id}/set`, `/place-on-credit-hold`, `/release-credit-hold` | The commands on one. `/supplier-profiles` has the same, but no hold |
+
+- **The caller's principal.** Name it in what `Api.RequestContext` returns, as the services authorise each command themselves.
+- **Personal data stays out of URLs**, which end up in access logs. `GET /parties` filters by `kind`, `role`, `tag`, `relatedTo`, `mergedInto`, and `accountType` with `accountId`. To look for an email address, a phone number or an identifier, use `POST /parties/search`, whose next page is `meta.nextCursor`. `searchText` and `filter[displayName]` work on both; use the search when the name is a person's.
+- **Relationships** are the attribute `relatedParties` over HTTP, because JSON:API reserves the name `relationships`.
+- **Versions.** Over HTTP a command on a party needs `meta.version`. Setting a profile may leave it out, as the first time there is none, and so may every command over RPC: it then applies to whatever is stored.
+- **A merged party.** `GET /parties/{id}` answers with the survivor, whose `id` differs from the one asked for.
+- **Retries.** Creating a party, adding an address or a contact mechanism, and merging take an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
+- **Unknown names** in a request's body are refused, so a misspelt condition or version is never ignored.
+- **Extension fields** can be read and written, but not filtered by: a condition is made from the extension's definition, in the host's own code.

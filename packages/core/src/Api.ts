@@ -172,6 +172,7 @@ export const withCaller =
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  *
  * const DemoRpcs = RpcGroup.make(Rpc.make("actor.current", { success: Schema.String }))
+ *   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
  *   .prefix("demo.")
  *   .middleware(Api.RpcContext);
  *
@@ -254,6 +255,15 @@ const bounds = Struct.lambda<BoundsLambda>((field: Schema.Top) =>
   ),
 );
 
+/**
+ * How a module's groups decode a request: a name the schema does not have is
+ * refused. Ignored, a misspelt condition would list everything, and a misspelt
+ * version would change whatever is stored. Give it to an RPC group with
+ * `annotateRpcs(Rpc.ParseOptions, Api.requestOptions)`, and to an HTTP group
+ * with `annotate(HttpApi.PayloadParseOptions, Api.requestOptions)`.
+ */
+export const requestOptions = { onExcessProperty: "error" } as const;
+
 /** What {@link listRequest} takes: the fields of an entity a list may name. */
 export interface ListOptions<
   Filter extends Schema.Struct.Fields,
@@ -272,7 +282,8 @@ export interface ListOptions<
  * The request of a module's list command, as an RPC's `payload`: a
  * `Query.Query` over the fields allowed, and the `Page.Request`. `./JsonApi`
  * decodes a list's query parameters into the same request, so one handler
- * serves both. It refuses a field that is not allowed.
+ * serves both. A group with {@link requestOptions} refuses a field that is
+ * not allowed; without them it is ignored.
  *
  * @example
  * ```ts
@@ -323,4 +334,4 @@ export const listRequest = <
       limit: Schema.optionalKey(Schema.Int),
       cursor: Schema.optionalKey(Page.Cursor),
     }),
-  }).annotate({ parseOptions: { onExcessProperty: "error" } });
+  });

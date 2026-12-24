@@ -309,6 +309,7 @@ export const layerContext: Layer.Layer<HttpContext, never, Api.RequestContext> =
  *
  * const DemoApi = Group.make("demo")
  *   .add(Endpoint.get(ActorResource, { identifier: "actor.get", error: JsonApi.NotFound }))
+ *   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
  *   .middleware(JsonApi.HttpContext);
  *
  * const HostApi = HttpApi.make("host").add(DemoApi);
