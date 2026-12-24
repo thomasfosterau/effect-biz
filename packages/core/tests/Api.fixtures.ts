@@ -200,6 +200,7 @@ const DemoApi = Group.make("demo")
       ],
     }),
   )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 /** A host's API with the sample module mounted. */
@@ -262,6 +263,7 @@ export const DemoRpcs = RpcGroup.make(
   }),
   Rpc.make("widget.fail", { payload: { error: ErrorTag }, error: Api.Errors }),
 )
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("demo.")
   .middleware(Api.RpcContext);
 

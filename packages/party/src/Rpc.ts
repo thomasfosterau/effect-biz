@@ -118,7 +118,7 @@ export const PartyRpcs = RpcGroup.make(
     error,
   }),
 )
-  .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("parties.")
   .middleware(Api.RpcContext);
 

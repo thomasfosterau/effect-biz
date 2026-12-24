@@ -15,7 +15,7 @@
  * @module
  */
 
-import type * as Api from "@thomasfosterau/effect-biz/Api";
+import * as Api from "@thomasfosterau/effect-biz/Api";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as JsonApi from "@thomasfosterau/effect-biz/JsonApi";
@@ -380,7 +380,7 @@ export const PartyGroup = Group.make("parties")
       error: commandErrors,
     }),
   )
-  .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 /** A handler for every endpoint of a group, with the services they need beside the request. */

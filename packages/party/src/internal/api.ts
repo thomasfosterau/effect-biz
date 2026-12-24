@@ -15,13 +15,6 @@ import * as Parties from "../Parties.js";
 import * as Party from "../Party.js";
 import * as Profiles from "../Profiles.js";
 
-/**
- * How a request is decoded: a name nobody reads is refused. Dropped, a
- * misspelt condition would list every party, and a misspelt version would
- * change whatever is stored.
- */
-export const requestOptions = { onExcessProperty: "error" } as const;
-
 /** What a list of parties may be filtered and sorted by. */
 export const ListParties = Api.listRequest({
   filter: { displayName: Party.Party.fields.displayName },

@@ -27,6 +27,10 @@ An RPC group gets its tags from `RpcGroup`'s `prefix("parties.")`. `Endpoint.act
 
 An update is a JSON:API `PATCH` that carries the same version in the resource object's `meta`, where the read returned it. Give `Endpoint.update` the `payload` `JsonApi.updatePayload(resource)`, and pass `payload.data.meta.version` to the command. One without a version is a 400, and a stale one a `ConcurrencyConflict`.
 
+## Unknown names
+
+A schema ignores a name it doesn't have. In a request that is a mistake worth refusing: a misspelt condition would list everything, and a misspelt version would change whatever is stored. Give every group `Api.requestOptions`, as below: `.annotateRpcs(Rpc.ParseOptions, Api.requestOptions)` over RPC, and `.annotate(HttpApi.PayloadParseOptions, Api.requestOptions)` over HTTP. `RpcTest` doesn't encode requests, so it can't show this in a test.
+
 ## Who a request acts for
 
 The host implements `Api.RequestContext` once, over its own authentication: `resolve(headers)` returns the tenant, company and actor, or fails with `Api.Unauthenticated`, `Forbidden` or `Unavailable`. It must check that the authenticated principal may act for the tenant and company the request names. `JsonApi.HttpContext` and `Api.RpcContext` are the middleware that provide the result to handlers.
@@ -104,6 +108,7 @@ const OrgApi = Group.make("org")
       error: [JsonApi.NotFound, JsonApi.ConcurrencyConflict, JsonApi.InvalidTransition],
     }),
   )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 const HostApi = HttpApi.make("host").add(OrgApi);
@@ -145,6 +150,7 @@ const OrgRpcs = RpcGroup.make(
     error: Api.Errors,
   }),
 )
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("org.")
   .middleware(Api.RpcContext);
 
@@ -225,7 +231,7 @@ The error's fields are in `meta`, so a broken rule's own code is `meta.code`. A 
 
 ## Lists
 
-`Api.listRequest` names the fields a list may be filtered and sorted by, and refuses any other. Over HTTP the same request is spelled:
+`Api.listRequest` names the fields a list may be filtered and sorted by. Over HTTP the same request is spelled:
 
 | Parameter | Meaning |
 | --- | --- |
