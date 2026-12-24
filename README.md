@@ -38,7 +38,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | [`@thomasfosterau/effect-biz`](packages/core) | The foundation (ids, tenancy, errors, events and outbox, repositories, exact money), the vendor-neutral payments core (`./Payments`) and authorisation through effect-auth (`./Authorization`) |
 | [`@thomasfosterau/effect-biz-payments-stripe`](packages/payments-stripe) | The Stripe payments provider, plus generated Stripe resource modules |
 | [`@thomasfosterau/effect-biz-party`](packages/party) | Parties: the organisations and people a business deals with, and their roles, identifiers, addresses and contacts. Not published yet |
-| [`@thomasfosterau/effect-biz-crm`](packages/crm) | Customer relationships: leads and turning them into customers, consent to marketing, and segments of parties. Not published yet |
+| [`@thomasfosterau/effect-biz-crm`](packages/crm) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, and activities and the timeline. Not published yet |
 | [`@thomasfosterau/effect-biz-service`](packages/service) | Support tickets: requests from customers and guests, the conversation about each, and who may see it. Not published yet |
 | [`@thomasfosterau/effect-biz-sql`](packages/sql) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite). Not published yet |
 

@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-crm
 
-Customer relationships: leads and what they become, consent to marketing, and segments of parties. Guide: [`docs/crm/`](../../docs/crm/).
+Customer relationships: leads and what they become, consent to marketing, segments of parties, and activities and the timeline. Guide: [`docs/crm/`](../../docs/crm/).
 
 ## Boundary
 
@@ -20,6 +20,9 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **A withdrawal wins**: over inferred consent, and over any other party's when they are merged. A consent's `changes` only grow.
 - **`Segments.evaluate` returns nobody archived, merged, or without the consent required.** A criterion added to `Segment.Criteria` is checked in `src/internal/evaluate.ts` and joins the cases of `tests/segmentsSuite.ts`.
 - **A static segment names no merged party** once `SegmentSubscriber.repointMerged` has run, unless it is archived.
+- **The timeline imports no module.** Another module's entries come through the party package's `TimelineSource`. Its order is total (time, source, id), and a cursor names the last entry shown: a change to either keeps the paging cases of `tests/activitiesSuite.ts`.
+- **`Activity.at` is settled by the commands** (`Activity.settledAt`), never set by a caller.
+- **`ActivityRepository.matches` defines `find`**, as for leads.
 - **An aggregate's commands are in `src/internal/`**, one module for each entity.
 
 ## Terms
@@ -30,3 +33,5 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **Conversion** — the party a lead became, and the contact there.
 - **Consent** — a party's choice about marketing on one channel, with the evidence.
 - **Segment** — a named set of parties: dynamic (saved criteria) or static (listed members).
+- **Activity** — something staff did with a party, or are to do.
+- **Timeline** — what every module knows happened with a party, in one order.

@@ -17,6 +17,11 @@
  */
 export const name = "@thomasfosterau/effect-biz-crm";
 
+export * as Activities from "./Activities.js";
+export * as Activity from "./Activity.js";
+export * as ActivityEvent from "./ActivityEvent.js";
+export * as ActivityRepository from "./ActivityRepository.js";
+export * as ActivitySubscriber from "./ActivitySubscriber.js";
 export * as Consent from "./Consent.js";
 export * as ConsentEvent from "./ConsentEvent.js";
 export * as ConsentRepository from "./ConsentRepository.js";
@@ -33,3 +38,4 @@ export * as SegmentEvent from "./SegmentEvent.js";
 export * as SegmentRepository from "./SegmentRepository.js";
 export * as SegmentSubscriber from "./SegmentSubscriber.js";
 export * as Segments from "./Segments.js";
+export * as Timeline from "./Timeline.js";

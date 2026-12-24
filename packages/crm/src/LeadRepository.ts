@@ -9,7 +9,6 @@
  * @module
  */
 
-import type * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Memory from "@thomasfosterau/effect-biz/Memory";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
@@ -24,6 +23,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
 import * as Commands from "./internal/leads.js";
+import { holds, type PortOf } from "./internal/service.js";
 import * as Lead from "./Lead.js";
 
 /**
@@ -43,10 +43,6 @@ export interface LeadQuery extends Query.Query<Lead.Lead> {
   /** Only leads still being worked, or only those that are not. */
   readonly isOpen?: boolean;
 }
-
-/** Whether every condition given holds of its value. */
-const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boolean =>
-  Option.match(condition, { onNone: () => true, onSome: test });
 
 /** What two email addresses are compared by. */
 export const emailKey = (email: string): string => email.trim().toLowerCase();
@@ -88,15 +84,8 @@ export const matches = (lead: Lead.Lead, query: LeadQuery): boolean =>
   ) &&
   holds(Option.fromUndefinedOr(query.isOpen), (isOpen) => Lead.isOpen(lead) === isOpen);
 
-/** The writes of a lead's repository, its own commands included. */
-type Writes =
-  typeof Commands.entity extends Entity.Entity<infer A, infer K, infer T, infer Event>
-    ? Entity.Repository<A, K, T, Event>
-    : never;
-
 /** The shape of {@link LeadRepository}. */
-export interface Port
-  extends Omit<Repository.Port<Lead.Lead, Lead.LeadId>, "find" | keyof Writes>, Writes {
+export interface Port extends Omit<PortOf<typeof Commands.entity>, "find"> {
   /** One page of the tenant's leads that match the query. */
   readonly find: (
     query: LeadQuery,

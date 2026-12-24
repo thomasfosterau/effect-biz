@@ -85,6 +85,7 @@ The guide is [`docs/party/parties.md`](https://github.com/thomasfosterau/effect-
 | `./PartyEvent` | The domain events the commands record. |
 | `./PartyRepository` | The persistence port, its `PartyQuery`, and `layerMemory`. |
 | `./PartySnapshot` | Who a document was for, as they were when it was raised. |
+| `./TimelineSource` | The port a module contributes to a party's timeline through, which the CRM package shows. |
 | `./Duplicate` | How likely two parties are to be one: the scoring behind `findDuplicates`. |
 | `./Profiles` | The `Profiles` service: the terms each company sells to or buys from a party on, and its credit hold. |
 | `./Profile`, `./ProfileEvent`, `./ProfileRepository` | The `CustomerProfile` and `SupplierProfile` entities, their events, and their persistence port with its `layerMemory`. |

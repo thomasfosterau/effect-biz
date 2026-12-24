@@ -92,6 +92,10 @@
     "./Sql": {
       "types": "./dist/Sql.d.ts",
       "default": "./dist/Sql.js"
+    },
+    "./TimelineSource": {
+      "types": "./dist/TimelineSource.d.ts",
+      "default": "./dist/TimelineSource.js"
     }
   },
   "publishConfig": {

@@ -37,6 +37,26 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./Activities": {
+      "types": "./dist/Activities.d.ts",
+      "default": "./dist/Activities.js"
+    },
+    "./Activity": {
+      "types": "./dist/Activity.d.ts",
+      "default": "./dist/Activity.js"
+    },
+    "./ActivityEvent": {
+      "types": "./dist/ActivityEvent.d.ts",
+      "default": "./dist/ActivityEvent.js"
+    },
+    "./ActivityRepository": {
+      "types": "./dist/ActivityRepository.d.ts",
+      "default": "./dist/ActivityRepository.js"
+    },
+    "./ActivitySubscriber": {
+      "types": "./dist/ActivitySubscriber.d.ts",
+      "default": "./dist/ActivitySubscriber.js"
+    },
     "./Consent": {
       "types": "./dist/Consent.d.ts",
       "default": "./dist/Consent.js"
@@ -100,6 +120,10 @@
     "./Segments": {
       "types": "./dist/Segments.d.ts",
       "default": "./dist/Segments.js"
+    },
+    "./Timeline": {
+      "types": "./dist/Timeline.d.ts",
+      "default": "./dist/Timeline.js"
     }
   },
   "publishConfig": {

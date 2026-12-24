@@ -29,3 +29,4 @@ export * as ProfileEvent from "./ProfileEvent.js";
 export * as ProfileRepository from "./ProfileRepository.js";
 export * as Profiles from "./Profiles.js";
 export * as Sql from "./Sql.js";
+export * as TimelineSource from "./TimelineSource.js";

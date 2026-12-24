@@ -15,11 +15,16 @@ import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
+import * as TimelineSource from "@thomasfosterau/effect-biz-party/TimelineSource";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Activities from "../src/Activities.ts";
+import * as Activity from "../src/Activity.ts";
+import * as ActivityRepository from "../src/ActivityRepository.ts";
 import * as ConsentRepository from "../src/ConsentRepository.ts";
 import * as Consents from "../src/Consents.ts";
 import * as Lead from "../src/Lead.ts";
@@ -29,6 +34,7 @@ import * as LeadScoring from "../src/LeadScoring.ts";
 import * as Segment from "../src/Segment.ts";
 import * as SegmentRepository from "../src/SegmentRepository.ts";
 import * as Segments from "../src/Segments.ts";
+import * as Timeline from "../src/Timeline.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -67,7 +73,7 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; the web form only captures; Lee works leads and segments but has no say over parties. */
 const policies = [
-  ...Arr.map([Party.ENTITY, Lead.ENTITY, Segment.ENTITY], (type) =>
+  ...Arr.map([Party.ENTITY, Lead.ENTITY, Segment.ENTITY, Activity.ENTITY], (type) =>
     Auth.Policy.permit({
       id: `ana-manages-${type}`,
       principal: eq(Auth.Entity.ref("User", "ana")),
@@ -94,7 +100,14 @@ const policies = [
 
 const model = Authorization.model({
   principals: ["User", "System"],
-  catalogues: [Parties.actions, Leads.actions, Consents.actions, Segments.actions],
+  catalogues: [
+    Parties.actions,
+    Leads.actions,
+    Consents.actions,
+    Segments.actions,
+    Activities.actions,
+    Timeline.actions,
+  ],
 });
 
 /** Points for a referral, a business, and each repeated enquiry. */
@@ -105,11 +118,46 @@ export const rules: ReadonlyArray<LeadScoring.Rule> = [
   { name: "no-address", points: -10, when: ({ email }) => Option.isNone(email) },
 ];
 
+const midnight = DateTime.makeUnsafe("2026-03-01T00:00:00Z");
+
+/** So many hours into a day that every module has entries for. */
+export const hour = (hours: number) => DateTime.add(midnight, { hours });
+
+/** An entry of another module's. */
+const entry = (type: string, id: string, hours: number) =>
+  new TimelineSource.TimelineEntry({
+    id,
+    type,
+    at: hour(hours),
+    title: id,
+    detail: Option.none(),
+    record: Option.none(),
+  });
+
+/** What other modules contribute to a timeline: the same to everybody's, some of it at the same times. */
+const modules = [
+  TimelineSource.fromEntries("sales", () =>
+    Effect.succeed([
+      entry("sales.quote-sent", "q1", 1),
+      entry("sales.order-confirmed", "o1", 3),
+      entry("sales.order-confirmed", "o2", 3),
+    ]),
+  ),
+  TimelineSource.fromEntries("billing", () =>
+    Effect.succeed([
+      entry("billing.invoice-sent", "i2", 5),
+      entry("billing.invoice-sent", "i1", 3),
+      entry("billing.paid", "p1", 3),
+    ]),
+  ),
+];
+
 /** Where a suite keeps its data. */
 export type Stores =
   | LeadRepository.LeadRepository
   | ConsentRepository.ConsentRepository
   | SegmentRepository.SegmentRepository
+  | ActivityRepository.ActivityRepository
   | PartyRepository.PartyRepository
   | ProfileRepository.ProfileRepository
   | UnitOfWork.UnitOfWork
@@ -118,7 +166,13 @@ export type Stores =
 
 /** The CRM's services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Layer.mergeAll(Leads.layer, Consents.layer, Segments.layer).pipe(
+  Layer.mergeAll(
+    Leads.layer,
+    Consents.layer,
+    Segments.layer,
+    Activities.layer,
+    Timeline.layer(Effect.succeed(modules)),
+  ).pipe(
     Layer.provideMerge(Parties.layer),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provideMerge(Layer.merge(EventRecorder.layer, LeadScoring.layer(rules))),
@@ -132,6 +186,7 @@ export const storesMemory = Layer.mergeAll(
   LeadRepository.layerMemory,
   ConsentRepository.layerMemory,
   SegmentRepository.layerMemory,
+  ActivityRepository.layerMemory,
   PartyRepository.layerMemory,
   ProfileRepository.layerMemory,
   Subscriber.layerInboxMemory,
