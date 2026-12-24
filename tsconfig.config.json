@@ -4,5 +4,10 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vite.package.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.package.ts",
+    "packages/*/vite.config.ts",
+    "examples/*/vite.config.ts"
+  ]
 }

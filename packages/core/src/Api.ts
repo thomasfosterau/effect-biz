@@ -264,6 +264,15 @@ const bounds = Struct.lambda<BoundsLambda>((field: Schema.Top) =>
  */
 export const requestOptions = { onExcessProperty: "error" } as const;
 
+/** Which page of a list to read: a `Page.Request`, as an RPC's payload carries it. */
+export const PageRequest = Schema.Struct({
+  limit: Schema.optionalKey(Schema.Int),
+  cursor: Schema.optionalKey(Page.Cursor),
+});
+
+/** Which page of a list to read. */
+export type PageRequest = typeof PageRequest.Type;
+
 /** What {@link listRequest} takes: the fields of an entity a list may name. */
 export interface ListOptions<
   Filter extends Schema.Struct.Fields,
@@ -330,8 +339,5 @@ export const listRequest = <
       ),
     }),
     /** Which page of it to read. */
-    page: Schema.Struct({
-      limit: Schema.optionalKey(Schema.Int),
-      cursor: Schema.optionalKey(Page.Cursor),
-    }),
+    page: PageRequest,
   });

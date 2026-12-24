@@ -12,12 +12,10 @@
  * @module
  */
 
-import type * as Api from "../Api.js";
+import * as Api from "../Api.js";
 import * as Attachments from "../Attachments.js";
 import * as Audit from "../Audit.js";
-import * as BizError from "../BizError.js";
 import * as JsonApi from "../JsonApi.js";
-import type * as Page from "../Page.js";
 import * as Party from "../party/Party.js";
 import * as Endpoint from "@thomasfosterau/effect-jsonapi/Endpoint";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
@@ -29,7 +27,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Match from "effect/Match";
@@ -169,10 +166,6 @@ const openPayload = <const Type extends string, Input extends Schema.Top>(
   attributes: Input,
 ) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
 /** The version an action was decided on; one that only adds a message may leave it out. */
 const { version } = JsonApi.VersionPayload.fields.meta.fields;
 const optionalVersion = Schema.optionalKey(Audit.Version);
@@ -274,28 +267,28 @@ export const StaffGroup = Group.make("tickets")
     }),
     Endpoint.action(TicketResource, "ticket.reply", {
       path: "/tickets/:id/reply",
-      payload: actionPayload({ ...Ticket.ReplyInput.fields, version: optionalVersion }),
+      payload: JsonApi.actionPayload({ ...Ticket.ReplyInput.fields, version: optionalVersion }),
       success: MessageResource.document(),
       idempotency: true,
       error: commandErrors,
     }),
     Endpoint.action(TicketResource, "ticket.reply-as-requester", {
       path: "/tickets/:id/reply-as-requester",
-      payload: actionPayload({ ...Ticket.MessageInput.fields, version: optionalVersion }),
+      payload: JsonApi.actionPayload({ ...Ticket.MessageInput.fields, version: optionalVersion }),
       success: MessageResource.document(),
       idempotency: true,
       error: commandErrors,
     }),
     Endpoint.action(TicketResource, "ticket.add-internal-note", {
       path: "/tickets/:id/add-internal-note",
-      payload: actionPayload(Ticket.MessageInput.fields),
+      payload: JsonApi.actionPayload(Ticket.MessageInput.fields),
       success: MessageResource.document(),
       idempotency: true,
       error: commandErrors,
     }),
     Endpoint.action(TicketResource, "ticket.assign", {
       path: "/tickets/:id/assign",
-      payload: actionPayload({ assignee: Party.Account, version }),
+      payload: JsonApi.actionPayload({ assignee: Party.Account, version }),
       error: commandErrors,
     }),
     Endpoint.action(TicketResource, "ticket.unassign", {
@@ -305,28 +298,28 @@ export const StaffGroup = Group.make("tickets")
     }),
     Endpoint.action(TicketResource, "ticket.set-status", {
       path: "/tickets/:id/set-status",
-      payload: actionPayload({ status: Ticket.Status, version }),
+      payload: JsonApi.actionPayload({ status: Ticket.Status, version }),
       error: commandErrors,
     }),
     Endpoint.action(TicketResource, "ticket.link-article", {
       path: "/tickets/:id/link-article",
-      payload: actionPayload({ ...Ticket.ArticleInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Ticket.ArticleInput.fields, version }),
       error: ruleErrors,
     }),
     Endpoint.get(TicketResource, {
       identifier: "ticket.suggest-requesters",
       path: "/tickets/:id/suggested-requesters",
-      success: actionPayload({ partyIds: Schema.Array(Party.PartyId) }),
+      success: JsonApi.actionPayload({ partyIds: Schema.Array(Party.PartyId) }),
       error: readErrors,
     }),
     Endpoint.action(TicketResource, "ticket.link-requester", {
       path: "/tickets/:id/link-requester",
-      payload: actionPayload({ partyId: Party.PartyId, version }),
+      payload: JsonApi.actionPayload({ partyId: Party.PartyId, version }),
       error: ruleErrors,
     }),
     Endpoint.collectionAction(TicketResource, "ticket.link-verified-guest", {
       path: "/tickets/link-verified-guest",
-      payload: actionPayload({ email: Ticket.Email, partyId: Party.PartyId }),
+      payload: JsonApi.actionPayload({ email: Ticket.Email, partyId: Party.PartyId }),
       success: TicketResource.collection(),
       error: ruleErrors,
     }),
@@ -339,7 +332,7 @@ export const StaffGroup = Group.make("tickets")
     }),
     download("/tickets"),
   )
-  .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 /** Every command and query of `CustomerTickets`, and a guest's form. */
@@ -353,8 +346,8 @@ export const CustomerGroup = Group.make("customer-tickets")
     }),
     Endpoint.collectionAction(CustomerTicketResource, "ticket.open-as-guest", {
       path: "/customer-tickets/open-as-guest",
-      payload: actionPayload(Ticket.GuestInput.fields),
-      success: actionPayload(Tickets.Receipt.fields),
+      payload: JsonApi.actionPayload(Ticket.GuestInput.fields),
+      success: JsonApi.actionPayload(Tickets.Receipt.fields),
       idempotency: true,
       error: openErrors,
     }),
@@ -366,7 +359,7 @@ export const CustomerGroup = Group.make("customer-tickets")
     }),
     Endpoint.action(CustomerTicketResource, "ticket.reply", {
       path: "/customer-tickets/:id/reply",
-      payload: actionPayload(Ticket.MessageInput.fields),
+      payload: JsonApi.actionPayload(Ticket.MessageInput.fields),
       success: CustomerMessageResource.document(),
       idempotency: true,
       error: ruleErrors,
@@ -380,67 +373,8 @@ export const CustomerGroup = Group.make("customer-tickets")
     }),
     download("/customer-tickets"),
   )
-  .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** The page a list asks for. */
-const pageOf = ({
-  page: { size, cursor } = {},
-}: {
-  readonly page?: { readonly cursor?: Page.Cursor; readonly size?: number };
-}): Internal.PageRequest => ({
-  ...(size !== undefined && { limit: size }),
-  ...(cursor !== undefined && { cursor }),
-});
-
-const issue = (path: ReadonlyArray<string>, message: string) =>
-  new BizError.ValidationError({ issues: [new BizError.Issue({ path, message })] });
-
-/** The staff account a list names, both halves of it or neither. */
-const assigneeOf = ({
-  assigneeType,
-  assigneeId,
-}: {
-  readonly assigneeType?: string;
-  readonly assigneeId?: string;
-}): Effect.Effect<{ readonly assignee?: Party.Account }, BizError.ValidationError> => {
-  if (assigneeType !== undefined && assigneeId !== undefined) {
-    return Effect.succeed({ assignee: { type: assigneeType, id: assigneeId } });
-  }
-  return assigneeType === undefined && assigneeId === undefined
-    ? Effect.succeed({})
-    : Effect.fail(
-        issue(
-          [assigneeType === undefined ? "assigneeType" : "assigneeId"],
-          "Give both assigneeType and assigneeId",
-        ),
-      );
-};
 
 /** The statuses that meet every condition of a filter on status. */
 const statusesOf = ({
@@ -470,7 +404,10 @@ const messageDocument = Effect.map((message: Ticket.MessageWithAttachments) =>
  * implements the group with them: `HttpApiBuilder.group(HostApi, "tickets",
  * (handlers) => handlers.handleAll(staffHandlers))`.
  */
-export const staffHandlers: HandlersOf<typeof StaffGroup, Tickets.Tickets | Api.CallerServices> = {
+export const staffHandlers: JsonApi.HandlersOf<
+  typeof StaffGroup,
+  Tickets.Tickets | Api.CallerServices
+> = {
   "ticket.open": ({ payload }) =>
     Internal.asStaff((tickets) => tickets.open(payload.data.attributes)).pipe(ticketDocument),
   "ticket.get": ({ params }) =>
@@ -478,16 +415,17 @@ export const staffHandlers: HandlersOf<typeof StaffGroup, Tickets.Tickets | Api.
   "ticket.list": ({ query }) =>
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTickets, query);
+      const assignee = yield* JsonApi.pairOf(query, ["assigneeType", "assigneeId"]);
       const { requesterId, organisationId } = query;
       const page = yield* Internal.listTickets({
         ...request,
         concerning: {
           ...(requesterId !== undefined && { requester: requesterId }),
           ...(organisationId !== undefined && { organisation: organisationId }),
-          ...(yield* assigneeOf(query)),
+          ...(Option.isSome(assignee) && { assignee: assignee.value }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         ticketOf,
         "/tickets",
@@ -495,11 +433,11 @@ export const staffHandlers: HandlersOf<typeof StaffGroup, Tickets.Tickets | Api.
       );
     }),
   "ticket.update": ({ params, payload: { data } }) =>
-    data.id === params.id
-      ? Internal.asStaff((tickets) =>
-          tickets.update(params.id, data.attributes, data.meta.version),
-        ).pipe(ticketDocument)
-      : Effect.fail(issue(["id"], "Not the id of the ticket at this address")),
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.asStaff((tickets) => tickets.update(params.id, data.attributes, data.meta.version)),
+    ).pipe(ticketDocument),
   "ticket.reply": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) =>
       tickets.reply(params.id, Struct.omit(meta, ["version"]), meta.version),
@@ -540,9 +478,9 @@ export const staffHandlers: HandlersOf<typeof StaffGroup, Tickets.Tickets | Api.
     ),
   "message.list": ({ params, query }) =>
     Effect.map(
-      Internal.asStaff((tickets) => tickets.messages(params.id, pageOf(query))),
+      Internal.asStaff((tickets) => tickets.messages(params.id, JsonApi.pageRequestOf(query))),
       (page) =>
-        collectionOf(
+        JsonApi.collectionOf(
           page,
           messageOf,
           `/tickets/${params.id}/messages`,
@@ -581,7 +519,7 @@ const customerTicketDocument = Effect.map((ticket: CustomerTickets.CustomerTicke
  * console.log(paths["/customer-tickets/{id}/reply"]?.post?.operationId); // "customer-tickets.ticket.reply"
  * ```
  */
-export const customerHandlers: HandlersOf<
+export const customerHandlers: JsonApi.HandlersOf<
   typeof CustomerGroup,
   CustomerTickets.CustomerTickets | Tickets.Tickets | Api.CallerServices
 > = {
@@ -612,7 +550,7 @@ export const customerHandlers: HandlersOf<
           request.page,
         ),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         customerTicketOf,
         "/customer-tickets",
@@ -626,9 +564,9 @@ export const customerHandlers: HandlersOf<
     ),
   "message.list": ({ params, query }) =>
     Effect.map(
-      Internal.asCustomer((tickets) => tickets.messages(params.id, pageOf(query))),
+      Internal.asCustomer((tickets) => tickets.messages(params.id, JsonApi.pageRequestOf(query))),
       (page) =>
-        collectionOf(
+        JsonApi.collectionOf(
           page,
           customerMessageOf,
           `/customer-tickets/${params.id}/messages`,

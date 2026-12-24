@@ -5,7 +5,6 @@
 import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
-import * as Page from "../../Page.js";
 import * as Tenancy from "../../Tenancy.js";
 import * as Party from "../../party/Party.js";
 import * as Effect from "effect/Effect";
@@ -13,22 +12,6 @@ import * as Schema from "effect/Schema";
 import * as CustomerTickets from "../CustomerTickets.js";
 import * as Ticket from "../Ticket.js";
 import * as Tickets from "../Tickets.js";
-
-/**
- * How a request is decoded: a name nobody reads is refused. A misspelt
- * condition would otherwise list everything, and a misspelt version would
- * overwrite a change the caller has not seen. Set on each group, as a schema's
- * own `parseOptions` annotation has no effect.
- */
-export const requestOptions = { onExcessProperty: "error" } as const;
-
-/** The page of a list with nothing to filter by. */
-export const PageRequest = Schema.Struct({
-  limit: Schema.optionalKey(Schema.Int),
-  cursor: Schema.optionalKey(Page.Cursor),
-});
-
-export type PageRequest = typeof PageRequest.Type;
 
 /** What staff's list may be filtered and sorted by. */
 export const ListTickets = Api.listRequest({

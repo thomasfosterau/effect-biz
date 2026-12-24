@@ -49,7 +49,7 @@ export const ApprovalRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("request.pending", {
-    payload: Internal.PageRequest,
+    payload: Api.PageRequest,
     success: Api.page(Request),
     error,
   }),

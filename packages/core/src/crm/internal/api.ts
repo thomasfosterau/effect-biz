@@ -8,7 +8,6 @@ import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as CalendarDate from "../../CalendarDate.js";
-import * as Page from "../../Page.js";
 import * as Tenancy from "../../Tenancy.js";
 import type * as Duplicate from "../../party/Duplicate.js";
 import * as Party from "../../party/Party.js";
@@ -28,14 +27,6 @@ import * as Pipelines from "../Pipelines.js";
 import * as Segment from "../Segment.js";
 import * as Segments from "../Segments.js";
 import * as Timeline from "../Timeline.js";
-
-/** The page of a list with nothing to filter by. */
-export const PageRequest = Schema.Struct({
-  limit: Schema.optionalKey(Schema.Int),
-  cursor: Schema.optionalKey(Page.Cursor),
-});
-
-export type PageRequest = typeof PageRequest.Type;
 
 /** What a list of leads may be filtered and sorted by. */
 export const ListLeads = Api.listRequest({

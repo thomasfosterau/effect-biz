@@ -12,10 +12,8 @@
  */
 
 import * as Api from "../Api.js";
-import * as BizError from "../BizError.js";
 import * as EntityRef from "../EntityRef.js";
 import * as JsonApi from "../JsonApi.js";
-import type * as Page from "../Page.js";
 import * as Endpoint from "@thomasfosterau/effect-jsonapi/Endpoint";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Group from "@thomasfosterau/effect-jsonapi/Group";
@@ -23,11 +21,8 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -110,16 +105,6 @@ const PolicyDocument = responseOf("ApprovalPolicyDocument", PolicyResource.docum
 const RequestDocument = responseOf("ApprovalRequestDocument", RequestResource.document());
 const DelegationDocument = responseOf("ApprovalDelegationDocument", DelegationResource.document());
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
-/** The payload that creates a resource, with a command's input as its attributes. */
-const createPayload = <const Type extends string, Input extends Schema.Top>(
-  type: Type,
-  attributes: Input,
-) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
-
 /** The payload that updates a resource, with the version it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
   type: Type,
@@ -193,7 +178,7 @@ export const ApprovalGroup = Group.make("approvals")
   .add(
     Endpoint.create(PolicyResource, {
       identifier: "policy.create",
-      payload: createPayload("approval-policies", ApprovalPolicy.CreateInput),
+      payload: JsonApi.createPayload("approval-policies", ApprovalPolicy.CreateInput),
       idempotency: true,
       error: [...createErrors, JsonApi.BusinessRuleViolation],
     }),
@@ -238,13 +223,13 @@ export const ApprovalGroup = Group.make("approvals")
     }),
     Endpoint.action(RequestResource, "request.approve", {
       path: "/approval-requests/:id/approve",
-      payload: actionPayload({ ...ApprovalRequest.ApproveInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...ApprovalRequest.ApproveInput.fields, version }),
       success: RequestDocument,
       error: commandErrors,
     }),
     Endpoint.action(RequestResource, "request.reject", {
       path: "/approval-requests/:id/reject",
-      payload: actionPayload({ ...ApprovalRequest.RejectInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...ApprovalRequest.RejectInput.fields, version }),
       success: RequestDocument,
       error: commandErrors,
     }),
@@ -256,13 +241,13 @@ export const ApprovalGroup = Group.make("approvals")
     }),
     Endpoint.action(RequestResource, "request.reassign", {
       path: "/approval-requests/:id/reassign",
-      payload: actionPayload({ ...ApprovalRequest.ReassignInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...ApprovalRequest.ReassignInput.fields, version }),
       success: RequestDocument,
       error: commandErrors,
     }),
     Endpoint.create(DelegationResource, {
       identifier: "delegation.create",
-      payload: createPayload("approval-delegations", Delegation.CreateInput),
+      payload: JsonApi.createPayload("approval-delegations", Delegation.CreateInput),
       idempotency: true,
       error: createErrors,
     }),
@@ -280,68 +265,6 @@ export const ApprovalGroup = Group.make("approvals")
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** The page a list asks for. */
-const pageOf = ({
-  page: { size, cursor } = {},
-}: {
-  readonly page?: { readonly cursor?: Page.Cursor; readonly size?: number };
-}): Internal.PageRequest => ({
-  ...(size !== undefined && { limit: size }),
-  ...(cursor !== undefined && { cursor }),
-});
-
-/** What two parameters that mean something only together name, or a refusal of the one missing. */
-const both = <First extends string, Second extends string>(
-  query: { readonly [K in First | Second]?: string },
-  [first, second]: readonly [type: First, id: Second],
-): Effect.Effect<Option.Option<Account.Account>, BizError.ValidationError> =>
-  Option.match(Option.fromUndefinedOr(query[first]), {
-    onNone: () =>
-      query[second] === undefined
-        ? Effect.succeedNone
-        : Effect.fail(BizError.invalid([first], `Give ${first} with ${second}`)),
-    onSome: (type) =>
-      Option.match(Option.fromUndefinedOr(query[second]), {
-        onNone: () => Effect.fail(BizError.invalid([second], `Give ${second} with ${first}`)),
-        onSome: (id) => Effect.succeedSome({ type, id }),
-      }),
-  });
-
-/** Runs an update, unless its document is of another resource than its address. */
-const updateOf = <Id extends string, A, E, R>(
-  params: { readonly id: Id },
-  data: { readonly id: Id },
-  update: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ValidationError, R> =>
-  data.id === params.id
-    ? update
-    : Effect.fail(BizError.invalid(["id"], "Not the id of the resource at this address"));
 
 const policyDocument = Effect.map((policy: ApprovalPolicy.Policy) =>
   Handlers.data(policyOf(policy)),
@@ -373,7 +296,7 @@ const delegationDocument = Effect.map((delegation: Delegation.Delegation) =>
  * console.log(paths["/approval-requests/{id}/approve"]?.post?.operationId); // "approvals.request.approve"
  * ```
  */
-export const approvalHandlers: HandlersOf<
+export const approvalHandlers: JsonApi.HandlersOf<
   typeof ApprovalGroup,
   | ApprovalPolicies.ApprovalPolicies
   | Approvals.Approvals
@@ -392,7 +315,7 @@ export const approvalHandlers: HandlersOf<
       const page = yield* Internal.withPolicies((policies) =>
         policies.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         policyOf,
         "/approval-policies",
@@ -400,7 +323,7 @@ export const approvalHandlers: HandlersOf<
       );
     }),
   "policy.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withPolicies((policies) =>
@@ -417,9 +340,9 @@ export const approvalHandlers: HandlersOf<
     ),
   "request.pending": ({ query }) =>
     Effect.map(
-      Internal.withApprovals((approvals) => approvals.pending(pageOf(query))),
+      Internal.withApprovals((approvals) => approvals.pending(JsonApi.pageRequestOf(query))),
       (page) =>
-        collectionOf(
+        JsonApi.collectionOf(
           page,
           requestOf,
           "/approval-requests/pending",
@@ -431,8 +354,8 @@ export const approvalHandlers: HandlersOf<
   "request.list": ({ query }) =>
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListRequests, query);
-      const document = yield* both(query, ["documentKind", "documentId"]);
-      const requestedBy = yield* both(query, ["requestedByType", "requestedById"]);
+      const document = yield* JsonApi.pairOf(query, ["documentKind", "documentId"]);
+      const requestedBy = yield* JsonApi.pairOf(query, ["requestedByType", "requestedById"]);
       const page = yield* Internal.findRequests({
         ...request,
         holding: {
@@ -442,7 +365,7 @@ export const approvalHandlers: HandlersOf<
           ...(Option.isSome(requestedBy) && { requestedBy: requestedBy.value }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         requestOf,
         "/approval-requests",
@@ -478,8 +401,8 @@ export const approvalHandlers: HandlersOf<
   "delegation.list": ({ query }) =>
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListDelegations, query);
-      const from = yield* both(query, ["fromType", "fromId"]);
-      const to = yield* both(query, ["toType", "toId"]);
+      const from = yield* JsonApi.pairOf(query, ["fromType", "fromId"]);
+      const to = yield* JsonApi.pairOf(query, ["toType", "toId"]);
       const page = yield* Internal.findDelegations({
         ...request,
         holding: {
@@ -488,7 +411,7 @@ export const approvalHandlers: HandlersOf<
           ...(query.activeAt !== undefined && { activeAt: query.activeAt }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         delegationOf,
         "/approval-delegations",

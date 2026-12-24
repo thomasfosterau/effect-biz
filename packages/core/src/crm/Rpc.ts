@@ -146,7 +146,7 @@ export const MarketingRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("segment.evaluate", {
-    payload: { id: segmentId, options: Internal.EvaluateOptions, page: Internal.PageRequest },
+    payload: { id: segmentId, options: Internal.EvaluateOptions, page: Api.PageRequest },
     success: Api.page(Party.Party),
     error,
   }),
@@ -154,7 +154,7 @@ export const MarketingRpcs = RpcGroup.make(
     payload: {
       criteria: Segment.Criteria,
       options: Internal.EvaluateOptions,
-      page: Internal.PageRequest,
+      page: Api.PageRequest,
     },
     success: Api.page(Party.Party),
     error,
@@ -205,7 +205,7 @@ export const ActivityRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("timeline.for-party", {
-    payload: { partyId, filter: Timeline.Filter, page: Internal.PageRequest },
+    payload: { partyId, filter: Timeline.Filter, page: Api.PageRequest },
     success: Api.page(Timeline.Entry),
     error,
   }),
@@ -259,7 +259,7 @@ export const OpportunityRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("opportunity.find-rotting", {
-    payload: { pipelineId, page: Internal.PageRequest },
+    payload: { pipelineId, page: Api.PageRequest },
     success: Api.page(Opportunity.Opportunity),
     error,
   }),
