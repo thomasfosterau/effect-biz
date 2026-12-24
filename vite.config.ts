@@ -153,9 +153,11 @@ export default defineConfig({
           "effect/avoid-node-imports": "off",
           "effect/avoid-sync-fs": "off",
           "effect/avoid-process-env": "off",
+          "effect/use-command-executor-service": "off",
           "effect/use-console-service": "off",
           "effect/use-filesystem-service": "off",
           "effect/use-path-service": "off",
+          "effect/use-temp-file-scoped": "off",
         },
       },
       // Run by bare Node in the publish job, which installs nothing (it holds
@@ -322,7 +324,7 @@ export default defineConfig({
       // Every CI gate in order, fail-fast; ci.yml runs exactly this.
       ci: {
         command:
-          "vp check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run -r build && vp run docgen && pnpm audit --audit-level high",
+          "vp check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run -r build && vp run docgen && vp run new-package:check && pnpm audit --audit-level high",
         cache: false,
       },
       // The `latest` CI leg: only what runs on Node, so the Node-independent
@@ -349,6 +351,12 @@ export default defineConfig({
       docgen: {
         command: "echo 'docgen: every example compiled and ran'",
         dependsOn: packages.map((name) => `${name}#docgen`),
+        cache: false,
+      },
+      // Runs scripts/new-package.ts in a copy of the workspace and the gates
+      // over what it makes. Uncached: it reads the whole workspace.
+      "new-package:check": {
+        command: "node scripts/new-package.check.ts",
         cache: false,
       },
       // Every package's unit suite under one Istanbul coverage map

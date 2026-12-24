@@ -25,6 +25,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | `vp run -r test:pg` | The Postgres suites (`tests/*.postgres.test.ts`), on the scratch database `EFFECT_BIZ_PG_URL` names |
 | `vp run -r build` | `vp pack` → each package's `dist/` |
 | `vp run docgen` | Type-checks and runs every JSDoc example, README block and guide block in `docs/<package>/` against `dist/` |
+| `vp run new-package:check` | Makes a package with `scripts/new-package.ts` in a copy of the workspace, and runs the gates on it |
 | `vp run ci` | Everything CI runs, in order |
 | `vp test run tests/x.test.ts` | One test file, from inside its package |
 
@@ -52,7 +53,8 @@ Run `vp run ci`, or the gates one at a time:
 3. `vp run --filter './packages/*' test:coverage`
 4. `vp run -r build`
 5. `vp run docgen`
-6. `pnpm audit --audit-level high` (network)
+6. `vp run new-package:check`, when you change the scaffolding, a root config or a package's layout
+7. `pnpm audit --audit-level high` (network)
 
 Say in the PR body which gates couldn't run. CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `vp run ci:node` (tests and builds) on `latest`, with no secrets. Its `postgres` job runs `vp run -r test:pg` against a throwaway Postgres 18; run it locally when you change SQL, with `EFFECT_BIZ_PG_URL` set to a scratch database (the suites drop and recreate their tables). [devcontainer.yml](../.github/workflows/devcontainer.yml) builds the dev container when its inputs change. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
 
@@ -71,4 +73,8 @@ Every external version is in the `pnpm-workspace.yaml` catalog. After editing it
 
 ## Adding a package
 
-Add a row to the root README's package table, an `AGENTS.md` (and a `CLAUDE.md` holding `@AGENTS.md`), a `docgen.json`, its name in the `packages` list of the root `vite.config.ts`, its reference in the root `tsconfig.json`, its `paths`, `#build` edge, dev dependency and `PACKAGES` entry (`src/subpaths.ts`) in `tests/dist-consumer`, and a boundary zone and rule in `.fallowrc.json`.
+```sh
+node scripts/new-package.ts <name> "<description>" --entity <Entity>
+```
+
+It creates `packages/<name>/` with one entity, its event, its repository port with the contract test, and a guide in `docs/<name>/`; adds the package to every list of packages in the workspace (the root README's table, `vite.config.ts` and `tsconfig.json`, `tests/dist-consumer`, and a boundary zone and rule in `.fallowrc.json`); and prints what is left to do. It is safe to run again. `vp run new-package:check` runs it in a copy of the workspace and the gates over the result: when a package needs a new file or list entry, add it to the script.
