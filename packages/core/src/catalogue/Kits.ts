@@ -23,7 +23,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Internal from "./internal/kits.js";
 import { reachable, unitsIn } from "./internal/reads.js";
-import { validated } from "./internal/service.js";
+import { validated } from "../internal/service.js";
 import * as InventoryUsage from "./InventoryUsage.js";
 import * as Kit from "./Kit.js";
 import * as Product from "./Product.js";

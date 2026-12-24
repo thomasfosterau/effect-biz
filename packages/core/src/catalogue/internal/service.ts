@@ -4,23 +4,16 @@ import * as Authorization from "../../Authorization.js";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
 import type * as DomainEvent from "../../DomainEvent.js";
-import type * as Entity from "../../Entity.js";
 import * as EventRecorder from "../../EventRecorder.js";
 import * as Id from "../../Id.js";
-import * as Page from "../../Page.js";
+import type * as Page from "../../Page.js";
 import type * as Query from "../../Query.js";
 import type * as Repository from "../../Repository.js";
 import type * as Parties from "../../party/Parties.js";
 import * as UnitOfWork from "../../UnitOfWork.js";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
-
-/** A repository of an entity's rows. */
-export type PortOf<E> =
-  E extends Entity.Entity<infer A, infer K, infer _T, infer _Event> ? Repository.Port<A, K> : never;
 
 /** The verbs of every service here. */
 export const verbs = ["create", "read", "list", "update", "archive", "restore"] as const;
@@ -40,23 +33,6 @@ export const toolkit = Effect.all(
 );
 
 type Toolkit = Effect.Success<typeof toolkit>;
-
-/** Checks a command's input against its schema, for a caller the types did not hold. */
-export const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>
-  BizError.decodeUnknown(Schema.toType(schema))(input);
-
-/** Every item of a paged read, however many pages it takes. */
-export const everyPage = <A, E, R>(
-  read: (request: Page.Request) => Effect.Effect<Page.Page<A>, E, R>,
-  request: Page.Request = { limit: Page.maxLimit },
-): Effect.Effect<ReadonlyArray<A>, E, R> =>
-  Effect.flatMap(read(request), ({ items, nextCursor }) =>
-    Option.match(nextCursor, {
-      onNone: () => Effect.succeed(items),
-      onSome: (cursor) =>
-        Effect.map(everyPage(read, { ...request, cursor }), Arr.prependAll(items)),
-    }),
-  );
 
 /** The events every entity here records of its life. */
 export interface Lifecycle<P> {
