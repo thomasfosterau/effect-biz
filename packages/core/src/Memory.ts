@@ -1,5 +1,5 @@
 /**
- * The in-memory store domain packages build their in-memory repository
+ * The in-memory store domain modules build their in-memory repository
  * layers on: a tenant-partitioned `TxRef` of maps, written through
  * `./UnitOfWork`.
  *
@@ -13,7 +13,7 @@
  * (the shape every command has). {@link Log} is an append-only
  * companion store, the shape of an outbox. Reads see committed rows only:
  * a transaction does not read its own staged writes. {@link repository}
- * builds a whole `Repository.Port` from a store; a domain package adds its
+ * builds a whole `Repository.Port` from a store; a domain module adds its
  * own methods over the same store.
  *
  * See {@link repository} for an example.

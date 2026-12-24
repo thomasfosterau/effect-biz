@@ -2,14 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/Effect-TS/language-service/refs/heads/main/schema.json",
   "files": [],
   "references": [
-    { "path": "packages/catalogue" },
     { "path": "packages/core" },
-    { "path": "packages/crm" },
-    { "path": "packages/party" },
     { "path": "packages/payments-stripe" },
-    { "path": "packages/service" },
-    { "path": "packages/sql" },
-    { "path": "packages/workflow" },
     { "path": "tests/dist-consumer" }
   ]
 }

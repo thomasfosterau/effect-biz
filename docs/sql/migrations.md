@@ -11,11 +11,11 @@ Give `run` a module for each package you use, and `Foundation.module` for [core'
 ```ts
 import { Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
-import * as Dialect from "@thomasfosterau/effect-biz-sql/Dialect";
-import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Tables from "@thomasfosterau/effect-biz-sql/Tables";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 
 // What a package exports.
 const notes: Migrator.Module = {

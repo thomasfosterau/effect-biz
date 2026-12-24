@@ -11,7 +11,7 @@ Modular ERP and business-process services for [Effect](https://effect.website), 
 pnpm add effect @thomasfosterau/effect-biz
 ```
 
-`effect` is a peer. For payments, add a provider too (`@thomasfosterau/effect-biz-payments-stripe`).
+`effect` is a peer. The domain modules also need `@thomasfosterau/effect-auth`, an optional peer. For payments, add a provider too (`@thomasfosterau/effect-biz-payments-stripe`).
 
 ## Example
 
@@ -35,18 +35,25 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 
 | Package | What it is |
 | --- | --- |
-| [`@thomasfosterau/effect-biz`](packages/core) | The foundation (ids, tenancy, errors, events and outbox, repositories, exact money), the vendor-neutral payments core (`./Payments`) and authorisation through effect-auth (`./Authorization`) |
+| [`@thomasfosterau/effect-biz`](packages/core) | The foundation, the vendor-neutral payments core and every domain module, each behind its own import path |
 | [`@thomasfosterau/effect-biz-payments-stripe`](packages/payments-stripe) | The Stripe payments provider, plus generated Stripe resource modules |
-| [`@thomasfosterau/effect-biz-party`](packages/party) | Parties: the organisations and people a business deals with, and their roles, identifiers, addresses and contacts. Not published yet |
-| [`@thomasfosterau/effect-biz-crm`](packages/crm) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities with forecasts. Not published yet |
-| [`@thomasfosterau/effect-biz-service`](packages/service) | Support tickets: requests from customers and guests, the conversation about each, and who may see it. Not published yet |
-| [`@thomasfosterau/effect-biz-sql`](packages/sql) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite). Not published yet |
-| [`@thomasfosterau/effect-biz-catalogue`](packages/catalogue) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing. Not published yet |
-| [`@thomasfosterau/effect-biz-workflow`](packages/workflow) | Durable workflows: an engine on the host's own Postgres or SQLite, and workflows that run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation. Not published yet |
+
+## Modules
+
+All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, tenancy, errors, events and outbox, repositories, exact money) and `Payments`. A domain module is imported by its own path, as a namespace of its files (`@thomasfosterau/effect-biz/party`) or one file at a time (`@thomasfosterau/effect-biz/party/Parties`), so an application loads only the modules it uses.
+
+| Path | What it is |
+| --- | --- |
+| [`./sql`](docs/sql/README.md) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite) |
+| [`./party`](docs/party/README.md) | Parties: the organisations and people a business deals with, and their roles, identifiers, addresses and contacts |
+| [`./crm`](docs/crm/README.md) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities with forecasts |
+| [`./service`](docs/service/README.md) | Support tickets: requests from customers and guests, the conversation about each, and who may see it |
+| [`./catalogue`](docs/catalogue/README.md) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing |
+| [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation |
 
 ## Docs
 
-Guides are in [`docs/`](docs) (one directory per package) and each export's doc comment; the design is in [docs/architecture.md](docs/architecture.md). See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) to contribute, [docs/PUBLISHING.md](docs/PUBLISHING.md) for releases and [docs/SECURITY.md](docs/SECURITY.md) to report a vulnerability.
+Guides are in [`docs/`](docs) (one directory per module or package) and each export's doc comment; the design is in [docs/architecture.md](docs/architecture.md). See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) to contribute, [docs/PUBLISHING.md](docs/PUBLISHING.md) for releases and [docs/SECURITY.md](docs/SECURITY.md) to report a vulnerability.
 
 ## License
 

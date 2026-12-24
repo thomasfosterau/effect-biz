@@ -22,7 +22,7 @@ An activity has a `type` (`task`, `call`, `meeting`, `email`, `note`, or the hos
 
 Nothing here sends a notification. The host calls `raiseReminders` on a schedule, for each tenant, as a principal allowed `activity:remind`, and its own [subscriber](../core/events.md) to the event sends the email or the push message.
 
-An email is logged by whoever has it: this package reads no mailbox.
+An email is logged by whoever has it: this module reads no mailbox.
 
 ## The timeline (`./Timeline`)
 
@@ -42,14 +42,14 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
-import * as Party from "@thomasfosterau/effect-biz-party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
-import * as TimelineSource from "@thomasfosterau/effect-biz-party/TimelineSource";
-import * as Activities from "@thomasfosterau/effect-biz-crm/Activities";
-import * as ActivityRepository from "@thomasfosterau/effect-biz-crm/ActivityRepository";
-import * as Timeline from "@thomasfosterau/effect-biz-crm/Timeline";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
+import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
+import * as ActivityRepository from "@thomasfosterau/effect-biz/crm/ActivityRepository";
+import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 
 const at = DateTime.makeUnsafe;
 
@@ -129,7 +129,7 @@ A page holds at most 100 entries, and `{ types: ["crm.call"] }` narrows it. Pagi
 
 ### Contributing a source
 
-`TimelineSource` is in the party package, so a module contributes without knowing of this one. It is a name and a `read`, over the module's own store, that:
+`TimelineSource` is in the party module, so a module contributes without knowing of this one. It is a name and a `read`, over the module's own store, that:
 
 - returns entries of any of `partyIds`: the party asked for, and those merged into it, so a record that kept an old id is found;
 - applies `types`, `at` and `afterId` when they are given;

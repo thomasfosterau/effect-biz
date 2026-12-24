@@ -1,7 +1,7 @@
 /**
- * The repository conventions every domain package follows: the shape of a
+ * The repository conventions every domain module follows: the shape of a
  * repository port and the errors each method fails with. Conventions and
- * helper types, not a base class: a domain package declares its own
+ * helper types, not a base class: a domain module declares its own
  * `Context.Service` whose shape is (or extends) {@link Port}.
  *
  * - **Tenant-scoped.** Every method requires `Tenancy.TenantContext`, and
@@ -67,7 +67,7 @@ export type WriteContext = Tenancy.TenantContext | Actor.CurrentActor;
  *   readonly audit: Audit.AuditFields;
  * }
  *
- * // A domain package's port: the conventional methods, plus its own.
+ * // A domain module's port: the conventional methods, plus its own.
  * class WidgetRepository extends Context.Service<
  *   WidgetRepository,
  *   Repository.Port<Widget, string>

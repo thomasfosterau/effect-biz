@@ -66,15 +66,15 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
-import * as Party from "@thomasfosterau/effect-biz-party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
-import * as ConsentRepository from "@thomasfosterau/effect-biz-crm/ConsentRepository";
-import * as Consents from "@thomasfosterau/effect-biz-crm/Consents";
-import * as OpportunityRepository from "@thomasfosterau/effect-biz-crm/OpportunityRepository";
-import * as SegmentRepository from "@thomasfosterau/effect-biz-crm/SegmentRepository";
-import * as Segments from "@thomasfosterau/effect-biz-crm/Segments";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
+import * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
+import * as OpportunityRepository from "@thomasfosterau/effect-biz/crm/OpportunityRepository";
+import * as SegmentRepository from "@thomasfosterau/effect-biz/crm/SegmentRepository";
+import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 
 const program = Effect.gen(function* () {
   const parties = yield* Parties.Parties;

@@ -162,6 +162,14 @@
       "types": "./dist/Page.d.ts",
       "default": "./dist/Page.js"
     },
+    "./Payments": {
+      "types": "./dist/Payments.d.ts",
+      "default": "./dist/Payments.js"
+    },
+    "./PaymentsInternal": {
+      "types": "./dist/PaymentsInternal.d.ts",
+      "default": "./dist/PaymentsInternal.js"
+    },
     "./Percentage": {
       "types": "./dist/Percentage.d.ts",
       "default": "./dist/Percentage.js"
@@ -210,13 +218,597 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
-    "./Payments": {
-      "types": "./dist/Payments.d.ts",
-      "default": "./dist/Payments.js"
+    "./catalogue": {
+      "types": "./dist/catalogue/index.d.ts",
+      "default": "./dist/catalogue/index.js"
     },
-    "./PaymentsInternal": {
-      "types": "./dist/PaymentsInternal.d.ts",
-      "default": "./dist/PaymentsInternal.js"
+    "./catalogue/Attribute": {
+      "types": "./dist/catalogue/Attribute.d.ts",
+      "default": "./dist/catalogue/Attribute.js"
+    },
+    "./catalogue/AttributeEvent": {
+      "types": "./dist/catalogue/AttributeEvent.d.ts",
+      "default": "./dist/catalogue/AttributeEvent.js"
+    },
+    "./catalogue/AttributeRepository": {
+      "types": "./dist/catalogue/AttributeRepository.d.ts",
+      "default": "./dist/catalogue/AttributeRepository.js"
+    },
+    "./catalogue/Attributes": {
+      "types": "./dist/catalogue/Attributes.d.ts",
+      "default": "./dist/catalogue/Attributes.js"
+    },
+    "./catalogue/Audience": {
+      "types": "./dist/catalogue/Audience.d.ts",
+      "default": "./dist/catalogue/Audience.js"
+    },
+    "./catalogue/AudienceSubscriber": {
+      "types": "./dist/catalogue/AudienceSubscriber.d.ts",
+      "default": "./dist/catalogue/AudienceSubscriber.js"
+    },
+    "./catalogue/Barcode": {
+      "types": "./dist/catalogue/Barcode.d.ts",
+      "default": "./dist/catalogue/Barcode.js"
+    },
+    "./catalogue/Categories": {
+      "types": "./dist/catalogue/Categories.d.ts",
+      "default": "./dist/catalogue/Categories.js"
+    },
+    "./catalogue/Category": {
+      "types": "./dist/catalogue/Category.d.ts",
+      "default": "./dist/catalogue/Category.js"
+    },
+    "./catalogue/CategoryEvent": {
+      "types": "./dist/catalogue/CategoryEvent.d.ts",
+      "default": "./dist/catalogue/CategoryEvent.js"
+    },
+    "./catalogue/CategoryRepository": {
+      "types": "./dist/catalogue/CategoryRepository.d.ts",
+      "default": "./dist/catalogue/CategoryRepository.js"
+    },
+    "./catalogue/DiscountRule": {
+      "types": "./dist/catalogue/DiscountRule.d.ts",
+      "default": "./dist/catalogue/DiscountRule.js"
+    },
+    "./catalogue/DiscountRuleEvent": {
+      "types": "./dist/catalogue/DiscountRuleEvent.d.ts",
+      "default": "./dist/catalogue/DiscountRuleEvent.js"
+    },
+    "./catalogue/DiscountRuleRepository": {
+      "types": "./dist/catalogue/DiscountRuleRepository.d.ts",
+      "default": "./dist/catalogue/DiscountRuleRepository.js"
+    },
+    "./catalogue/DiscountRules": {
+      "types": "./dist/catalogue/DiscountRules.d.ts",
+      "default": "./dist/catalogue/DiscountRules.js"
+    },
+    "./catalogue/HttpApi": {
+      "types": "./dist/catalogue/HttpApi.d.ts",
+      "default": "./dist/catalogue/HttpApi.js"
+    },
+    "./catalogue/InventoryUsage": {
+      "types": "./dist/catalogue/InventoryUsage.d.ts",
+      "default": "./dist/catalogue/InventoryUsage.js"
+    },
+    "./catalogue/Kit": {
+      "types": "./dist/catalogue/Kit.d.ts",
+      "default": "./dist/catalogue/Kit.js"
+    },
+    "./catalogue/Kits": {
+      "types": "./dist/catalogue/Kits.d.ts",
+      "default": "./dist/catalogue/Kits.js"
+    },
+    "./catalogue/PriceList": {
+      "types": "./dist/catalogue/PriceList.d.ts",
+      "default": "./dist/catalogue/PriceList.js"
+    },
+    "./catalogue/PriceListEvent": {
+      "types": "./dist/catalogue/PriceListEvent.d.ts",
+      "default": "./dist/catalogue/PriceListEvent.js"
+    },
+    "./catalogue/PriceListItem": {
+      "types": "./dist/catalogue/PriceListItem.d.ts",
+      "default": "./dist/catalogue/PriceListItem.js"
+    },
+    "./catalogue/PriceListItemEvent": {
+      "types": "./dist/catalogue/PriceListItemEvent.d.ts",
+      "default": "./dist/catalogue/PriceListItemEvent.js"
+    },
+    "./catalogue/PriceListItemRepository": {
+      "types": "./dist/catalogue/PriceListItemRepository.d.ts",
+      "default": "./dist/catalogue/PriceListItemRepository.js"
+    },
+    "./catalogue/PriceListItems": {
+      "types": "./dist/catalogue/PriceListItems.d.ts",
+      "default": "./dist/catalogue/PriceListItems.js"
+    },
+    "./catalogue/PriceListRepository": {
+      "types": "./dist/catalogue/PriceListRepository.d.ts",
+      "default": "./dist/catalogue/PriceListRepository.js"
+    },
+    "./catalogue/PriceLists": {
+      "types": "./dist/catalogue/PriceLists.d.ts",
+      "default": "./dist/catalogue/PriceLists.js"
+    },
+    "./catalogue/Pricing": {
+      "types": "./dist/catalogue/Pricing.d.ts",
+      "default": "./dist/catalogue/Pricing.js"
+    },
+    "./catalogue/Product": {
+      "types": "./dist/catalogue/Product.d.ts",
+      "default": "./dist/catalogue/Product.js"
+    },
+    "./catalogue/ProductCosts": {
+      "types": "./dist/catalogue/ProductCosts.d.ts",
+      "default": "./dist/catalogue/ProductCosts.js"
+    },
+    "./catalogue/ProductEvent": {
+      "types": "./dist/catalogue/ProductEvent.d.ts",
+      "default": "./dist/catalogue/ProductEvent.js"
+    },
+    "./catalogue/ProductRepository": {
+      "types": "./dist/catalogue/ProductRepository.d.ts",
+      "default": "./dist/catalogue/ProductRepository.js"
+    },
+    "./catalogue/Products": {
+      "types": "./dist/catalogue/Products.d.ts",
+      "default": "./dist/catalogue/Products.js"
+    },
+    "./catalogue/Quote": {
+      "types": "./dist/catalogue/Quote.d.ts",
+      "default": "./dist/catalogue/Quote.js"
+    },
+    "./catalogue/Rpc": {
+      "types": "./dist/catalogue/Rpc.d.ts",
+      "default": "./dist/catalogue/Rpc.js"
+    },
+    "./catalogue/Sql": {
+      "types": "./dist/catalogue/Sql.d.ts",
+      "default": "./dist/catalogue/Sql.js"
+    },
+    "./catalogue/SupplierProduct": {
+      "types": "./dist/catalogue/SupplierProduct.d.ts",
+      "default": "./dist/catalogue/SupplierProduct.js"
+    },
+    "./catalogue/SupplierProductEvent": {
+      "types": "./dist/catalogue/SupplierProductEvent.d.ts",
+      "default": "./dist/catalogue/SupplierProductEvent.js"
+    },
+    "./catalogue/SupplierProductRepository": {
+      "types": "./dist/catalogue/SupplierProductRepository.d.ts",
+      "default": "./dist/catalogue/SupplierProductRepository.js"
+    },
+    "./catalogue/SupplierProductSubscriber": {
+      "types": "./dist/catalogue/SupplierProductSubscriber.d.ts",
+      "default": "./dist/catalogue/SupplierProductSubscriber.js"
+    },
+    "./catalogue/SupplierProducts": {
+      "types": "./dist/catalogue/SupplierProducts.d.ts",
+      "default": "./dist/catalogue/SupplierProducts.js"
+    },
+    "./catalogue/Unit": {
+      "types": "./dist/catalogue/Unit.d.ts",
+      "default": "./dist/catalogue/Unit.js"
+    },
+    "./catalogue/UnitEvent": {
+      "types": "./dist/catalogue/UnitEvent.d.ts",
+      "default": "./dist/catalogue/UnitEvent.js"
+    },
+    "./catalogue/UnitRepository": {
+      "types": "./dist/catalogue/UnitRepository.d.ts",
+      "default": "./dist/catalogue/UnitRepository.js"
+    },
+    "./catalogue/Units": {
+      "types": "./dist/catalogue/Units.d.ts",
+      "default": "./dist/catalogue/Units.js"
+    },
+    "./catalogue/Validity": {
+      "types": "./dist/catalogue/Validity.d.ts",
+      "default": "./dist/catalogue/Validity.js"
+    },
+    "./crm": {
+      "types": "./dist/crm/index.d.ts",
+      "default": "./dist/crm/index.js"
+    },
+    "./crm/Activities": {
+      "types": "./dist/crm/Activities.d.ts",
+      "default": "./dist/crm/Activities.js"
+    },
+    "./crm/Activity": {
+      "types": "./dist/crm/Activity.d.ts",
+      "default": "./dist/crm/Activity.js"
+    },
+    "./crm/ActivityEvent": {
+      "types": "./dist/crm/ActivityEvent.d.ts",
+      "default": "./dist/crm/ActivityEvent.js"
+    },
+    "./crm/ActivityRepository": {
+      "types": "./dist/crm/ActivityRepository.d.ts",
+      "default": "./dist/crm/ActivityRepository.js"
+    },
+    "./crm/ActivitySubscriber": {
+      "types": "./dist/crm/ActivitySubscriber.d.ts",
+      "default": "./dist/crm/ActivitySubscriber.js"
+    },
+    "./crm/Consent": {
+      "types": "./dist/crm/Consent.d.ts",
+      "default": "./dist/crm/Consent.js"
+    },
+    "./crm/ConsentEvent": {
+      "types": "./dist/crm/ConsentEvent.d.ts",
+      "default": "./dist/crm/ConsentEvent.js"
+    },
+    "./crm/ConsentRepository": {
+      "types": "./dist/crm/ConsentRepository.d.ts",
+      "default": "./dist/crm/ConsentRepository.js"
+    },
+    "./crm/ConsentSubscriber": {
+      "types": "./dist/crm/ConsentSubscriber.d.ts",
+      "default": "./dist/crm/ConsentSubscriber.js"
+    },
+    "./crm/Consents": {
+      "types": "./dist/crm/Consents.d.ts",
+      "default": "./dist/crm/Consents.js"
+    },
+    "./crm/Forecast": {
+      "types": "./dist/crm/Forecast.d.ts",
+      "default": "./dist/crm/Forecast.js"
+    },
+    "./crm/HttpApi": {
+      "types": "./dist/crm/HttpApi.d.ts",
+      "default": "./dist/crm/HttpApi.js"
+    },
+    "./crm/Lead": {
+      "types": "./dist/crm/Lead.d.ts",
+      "default": "./dist/crm/Lead.js"
+    },
+    "./crm/LeadEvent": {
+      "types": "./dist/crm/LeadEvent.d.ts",
+      "default": "./dist/crm/LeadEvent.js"
+    },
+    "./crm/LeadRepository": {
+      "types": "./dist/crm/LeadRepository.d.ts",
+      "default": "./dist/crm/LeadRepository.js"
+    },
+    "./crm/LeadScoring": {
+      "types": "./dist/crm/LeadScoring.d.ts",
+      "default": "./dist/crm/LeadScoring.js"
+    },
+    "./crm/LeadSubscriber": {
+      "types": "./dist/crm/LeadSubscriber.d.ts",
+      "default": "./dist/crm/LeadSubscriber.js"
+    },
+    "./crm/Leads": {
+      "types": "./dist/crm/Leads.d.ts",
+      "default": "./dist/crm/Leads.js"
+    },
+    "./crm/Opportunities": {
+      "types": "./dist/crm/Opportunities.d.ts",
+      "default": "./dist/crm/Opportunities.js"
+    },
+    "./crm/Opportunity": {
+      "types": "./dist/crm/Opportunity.d.ts",
+      "default": "./dist/crm/Opportunity.js"
+    },
+    "./crm/OpportunityEvent": {
+      "types": "./dist/crm/OpportunityEvent.d.ts",
+      "default": "./dist/crm/OpportunityEvent.js"
+    },
+    "./crm/OpportunityRepository": {
+      "types": "./dist/crm/OpportunityRepository.d.ts",
+      "default": "./dist/crm/OpportunityRepository.js"
+    },
+    "./crm/OpportunitySubscriber": {
+      "types": "./dist/crm/OpportunitySubscriber.d.ts",
+      "default": "./dist/crm/OpportunitySubscriber.js"
+    },
+    "./crm/Pipeline": {
+      "types": "./dist/crm/Pipeline.d.ts",
+      "default": "./dist/crm/Pipeline.js"
+    },
+    "./crm/PipelineEvent": {
+      "types": "./dist/crm/PipelineEvent.d.ts",
+      "default": "./dist/crm/PipelineEvent.js"
+    },
+    "./crm/PipelineRepository": {
+      "types": "./dist/crm/PipelineRepository.d.ts",
+      "default": "./dist/crm/PipelineRepository.js"
+    },
+    "./crm/Pipelines": {
+      "types": "./dist/crm/Pipelines.d.ts",
+      "default": "./dist/crm/Pipelines.js"
+    },
+    "./crm/Rpc": {
+      "types": "./dist/crm/Rpc.d.ts",
+      "default": "./dist/crm/Rpc.js"
+    },
+    "./crm/Segment": {
+      "types": "./dist/crm/Segment.d.ts",
+      "default": "./dist/crm/Segment.js"
+    },
+    "./crm/SegmentEvent": {
+      "types": "./dist/crm/SegmentEvent.d.ts",
+      "default": "./dist/crm/SegmentEvent.js"
+    },
+    "./crm/SegmentRepository": {
+      "types": "./dist/crm/SegmentRepository.d.ts",
+      "default": "./dist/crm/SegmentRepository.js"
+    },
+    "./crm/SegmentSubscriber": {
+      "types": "./dist/crm/SegmentSubscriber.d.ts",
+      "default": "./dist/crm/SegmentSubscriber.js"
+    },
+    "./crm/Segments": {
+      "types": "./dist/crm/Segments.d.ts",
+      "default": "./dist/crm/Segments.js"
+    },
+    "./crm/Sql": {
+      "types": "./dist/crm/Sql.d.ts",
+      "default": "./dist/crm/Sql.js"
+    },
+    "./crm/Timeline": {
+      "types": "./dist/crm/Timeline.d.ts",
+      "default": "./dist/crm/Timeline.js"
+    },
+    "./party": {
+      "types": "./dist/party/index.d.ts",
+      "default": "./dist/party/index.js"
+    },
+    "./party/Duplicate": {
+      "types": "./dist/party/Duplicate.d.ts",
+      "default": "./dist/party/Duplicate.js"
+    },
+    "./party/HttpApi": {
+      "types": "./dist/party/HttpApi.d.ts",
+      "default": "./dist/party/HttpApi.js"
+    },
+    "./party/Parties": {
+      "types": "./dist/party/Parties.d.ts",
+      "default": "./dist/party/Parties.js"
+    },
+    "./party/Party": {
+      "types": "./dist/party/Party.d.ts",
+      "default": "./dist/party/Party.js"
+    },
+    "./party/PartyAccess": {
+      "types": "./dist/party/PartyAccess.d.ts",
+      "default": "./dist/party/PartyAccess.js"
+    },
+    "./party/PartyEvent": {
+      "types": "./dist/party/PartyEvent.d.ts",
+      "default": "./dist/party/PartyEvent.js"
+    },
+    "./party/PartyRepository": {
+      "types": "./dist/party/PartyRepository.d.ts",
+      "default": "./dist/party/PartyRepository.js"
+    },
+    "./party/PartySnapshot": {
+      "types": "./dist/party/PartySnapshot.d.ts",
+      "default": "./dist/party/PartySnapshot.js"
+    },
+    "./party/Profile": {
+      "types": "./dist/party/Profile.d.ts",
+      "default": "./dist/party/Profile.js"
+    },
+    "./party/ProfileEvent": {
+      "types": "./dist/party/ProfileEvent.d.ts",
+      "default": "./dist/party/ProfileEvent.js"
+    },
+    "./party/ProfileRepository": {
+      "types": "./dist/party/ProfileRepository.d.ts",
+      "default": "./dist/party/ProfileRepository.js"
+    },
+    "./party/Profiles": {
+      "types": "./dist/party/Profiles.d.ts",
+      "default": "./dist/party/Profiles.js"
+    },
+    "./party/Rpc": {
+      "types": "./dist/party/Rpc.d.ts",
+      "default": "./dist/party/Rpc.js"
+    },
+    "./party/Sql": {
+      "types": "./dist/party/Sql.d.ts",
+      "default": "./dist/party/Sql.js"
+    },
+    "./party/TimelineSource": {
+      "types": "./dist/party/TimelineSource.d.ts",
+      "default": "./dist/party/TimelineSource.js"
+    },
+    "./service": {
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./service/CustomerTickets": {
+      "types": "./dist/service/CustomerTickets.d.ts",
+      "default": "./dist/service/CustomerTickets.js"
+    },
+    "./service/HttpApi": {
+      "types": "./dist/service/HttpApi.d.ts",
+      "default": "./dist/service/HttpApi.js"
+    },
+    "./service/Rpc": {
+      "types": "./dist/service/Rpc.d.ts",
+      "default": "./dist/service/Rpc.js"
+    },
+    "./service/Sql": {
+      "types": "./dist/service/Sql.d.ts",
+      "default": "./dist/service/Sql.js"
+    },
+    "./service/Ticket": {
+      "types": "./dist/service/Ticket.d.ts",
+      "default": "./dist/service/Ticket.js"
+    },
+    "./service/TicketAccess": {
+      "types": "./dist/service/TicketAccess.d.ts",
+      "default": "./dist/service/TicketAccess.js"
+    },
+    "./service/TicketEvent": {
+      "types": "./dist/service/TicketEvent.d.ts",
+      "default": "./dist/service/TicketEvent.js"
+    },
+    "./service/TicketRepository": {
+      "types": "./dist/service/TicketRepository.d.ts",
+      "default": "./dist/service/TicketRepository.js"
+    },
+    "./service/TicketSubscriber": {
+      "types": "./dist/service/TicketSubscriber.d.ts",
+      "default": "./dist/service/TicketSubscriber.js"
+    },
+    "./service/Tickets": {
+      "types": "./dist/service/Tickets.d.ts",
+      "default": "./dist/service/Tickets.js"
+    },
+    "./sql": {
+      "types": "./dist/sql/index.d.ts",
+      "default": "./dist/sql/index.js"
+    },
+    "./sql/Column": {
+      "types": "./dist/sql/Column.d.ts",
+      "default": "./dist/sql/Column.js"
+    },
+    "./sql/Dialect": {
+      "types": "./dist/sql/Dialect.d.ts",
+      "default": "./dist/sql/Dialect.js"
+    },
+    "./sql/Foundation": {
+      "types": "./dist/sql/Foundation.d.ts",
+      "default": "./dist/sql/Foundation.js"
+    },
+    "./sql/Migrator": {
+      "types": "./dist/sql/Migrator.d.ts",
+      "default": "./dist/sql/Migrator.js"
+    },
+    "./sql/SqlAttachments": {
+      "types": "./dist/sql/SqlAttachments.d.ts",
+      "default": "./dist/sql/SqlAttachments.js"
+    },
+    "./sql/SqlAuditTrail": {
+      "types": "./dist/sql/SqlAuditTrail.d.ts",
+      "default": "./dist/sql/SqlAuditTrail.js"
+    },
+    "./sql/SqlCompanies": {
+      "types": "./dist/sql/SqlCompanies.d.ts",
+      "default": "./dist/sql/SqlCompanies.js"
+    },
+    "./sql/SqlNotes": {
+      "types": "./dist/sql/SqlNotes.d.ts",
+      "default": "./dist/sql/SqlNotes.js"
+    },
+    "./sql/SqlNumberSequences": {
+      "types": "./dist/sql/SqlNumberSequences.d.ts",
+      "default": "./dist/sql/SqlNumberSequences.js"
+    },
+    "./sql/SqlOutbox": {
+      "types": "./dist/sql/SqlOutbox.d.ts",
+      "default": "./dist/sql/SqlOutbox.js"
+    },
+    "./sql/SqlRepository": {
+      "types": "./dist/sql/SqlRepository.d.ts",
+      "default": "./dist/sql/SqlRepository.js"
+    },
+    "./sql/SqlUnitOfWork": {
+      "types": "./dist/sql/SqlUnitOfWork.d.ts",
+      "default": "./dist/sql/SqlUnitOfWork.js"
+    },
+    "./sql/Tables": {
+      "types": "./dist/sql/Tables.d.ts",
+      "default": "./dist/sql/Tables.js"
+    },
+    "./sql/Testing": {
+      "types": "./dist/sql/Testing.d.ts",
+      "default": "./dist/sql/Testing.js"
+    },
+    "./sql/TestingPostgres": {
+      "types": "./dist/sql/TestingPostgres.d.ts",
+      "default": "./dist/sql/TestingPostgres.js"
+    },
+    "./workflow": {
+      "types": "./dist/workflow/index.d.ts",
+      "default": "./dist/workflow/index.js"
+    },
+    "./workflow/Account": {
+      "types": "./dist/workflow/Account.d.ts",
+      "default": "./dist/workflow/Account.js"
+    },
+    "./workflow/ApprovalEvent": {
+      "types": "./dist/workflow/ApprovalEvent.d.ts",
+      "default": "./dist/workflow/ApprovalEvent.js"
+    },
+    "./workflow/ApprovalPolicies": {
+      "types": "./dist/workflow/ApprovalPolicies.d.ts",
+      "default": "./dist/workflow/ApprovalPolicies.js"
+    },
+    "./workflow/ApprovalPolicy": {
+      "types": "./dist/workflow/ApprovalPolicy.d.ts",
+      "default": "./dist/workflow/ApprovalPolicy.js"
+    },
+    "./workflow/ApprovalPolicyRepository": {
+      "types": "./dist/workflow/ApprovalPolicyRepository.d.ts",
+      "default": "./dist/workflow/ApprovalPolicyRepository.js"
+    },
+    "./workflow/ApprovalRequest": {
+      "types": "./dist/workflow/ApprovalRequest.d.ts",
+      "default": "./dist/workflow/ApprovalRequest.js"
+    },
+    "./workflow/ApprovalRequestRepository": {
+      "types": "./dist/workflow/ApprovalRequestRepository.d.ts",
+      "default": "./dist/workflow/ApprovalRequestRepository.js"
+    },
+    "./workflow/ApprovalWorkflow": {
+      "types": "./dist/workflow/ApprovalWorkflow.d.ts",
+      "default": "./dist/workflow/ApprovalWorkflow.js"
+    },
+    "./workflow/Approvals": {
+      "types": "./dist/workflow/Approvals.d.ts",
+      "default": "./dist/workflow/Approvals.js"
+    },
+    "./workflow/Delegation": {
+      "types": "./dist/workflow/Delegation.d.ts",
+      "default": "./dist/workflow/Delegation.js"
+    },
+    "./workflow/DelegationRepository": {
+      "types": "./dist/workflow/DelegationRepository.d.ts",
+      "default": "./dist/workflow/DelegationRepository.js"
+    },
+    "./workflow/Delegations": {
+      "types": "./dist/workflow/Delegations.d.ts",
+      "default": "./dist/workflow/Delegations.js"
+    },
+    "./workflow/Engine": {
+      "types": "./dist/workflow/Engine.d.ts",
+      "default": "./dist/workflow/Engine.js"
+    },
+    "./workflow/HttpApi": {
+      "types": "./dist/workflow/HttpApi.d.ts",
+      "default": "./dist/workflow/HttpApi.js"
+    },
+    "./workflow/OrgChart": {
+      "types": "./dist/workflow/OrgChart.d.ts",
+      "default": "./dist/workflow/OrgChart.js"
+    },
+    "./workflow/Rpc": {
+      "types": "./dist/workflow/Rpc.d.ts",
+      "default": "./dist/workflow/Rpc.js"
+    },
+    "./workflow/Sql": {
+      "types": "./dist/workflow/Sql.d.ts",
+      "default": "./dist/workflow/Sql.js"
+    },
+    "./workflow/Step": {
+      "types": "./dist/workflow/Step.d.ts",
+      "default": "./dist/workflow/Step.js"
+    },
+    "./workflow/TenantWorkflow": {
+      "types": "./dist/workflow/TenantWorkflow.d.ts",
+      "default": "./dist/workflow/TenantWorkflow.js"
+    },
+    "./workflow/WorkflowScope": {
+      "types": "./dist/workflow/WorkflowScope.d.ts",
+      "default": "./dist/workflow/WorkflowScope.js"
+    },
+    "./workflow/WorkflowSubscriber": {
+      "types": "./dist/workflow/WorkflowSubscriber.d.ts",
+      "default": "./dist/workflow/WorkflowSubscriber.js"
     }
   },
   "publishConfig": {
@@ -229,6 +821,8 @@
   "devDependencies": {
     "@effect/language-service": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
     "@thomasfosterau/effect-jsonapi": "catalog:",
@@ -238,11 +832,19 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@effect/sql-pg": "catalog:peers",
+    "@effect/sql-sqlite-node": "catalog:peers",
     "@thomasfosterau/effect-auth": "catalog:peers",
     "@thomasfosterau/effect-jsonapi": "catalog:peers",
     "effect": "catalog:peers"
   },
   "peerDependenciesMeta": {
+    "@effect/sql-pg": {
+      "optional": true
+    },
+    "@effect/sql-sqlite-node": {
+      "optional": true
+    },
     "@thomasfosterau/effect-auth": {
       "optional": true
     },

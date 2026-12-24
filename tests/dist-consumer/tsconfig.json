@@ -10,25 +10,14 @@
     // Relative to this file; TypeScript 7 removed `baseUrl`.
     "paths": {
       "@thomasfosterau/effect-biz": ["../../packages/core/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz/*": ["../../packages/core/dist/*.d.ts"],
-      "@thomasfosterau/effect-biz-catalogue": ["../../packages/catalogue/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz-catalogue/*": ["../../packages/catalogue/dist/*.d.ts"],
-      "@thomasfosterau/effect-biz-workflow": ["../../packages/workflow/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz-workflow/*": ["../../packages/workflow/dist/*.d.ts"],
+      "@thomasfosterau/effect-biz/*": [
+        "../../packages/core/dist/*.d.ts",
+        "../../packages/core/dist/*/index.d.ts"
+      ],
       "@thomasfosterau/effect-biz-payments-stripe": [
         "../../packages/payments-stripe/dist/index.d.ts"
       ],
-      "@thomasfosterau/effect-biz-payments-stripe/*": [
-        "../../packages/payments-stripe/dist/*.d.ts"
-      ],
-      "@thomasfosterau/effect-biz-crm": ["../../packages/crm/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz-crm/*": ["../../packages/crm/dist/*.d.ts"],
-      "@thomasfosterau/effect-biz-party": ["../../packages/party/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz-party/*": ["../../packages/party/dist/*.d.ts"],
-      "@thomasfosterau/effect-biz-service": ["../../packages/service/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz-service/*": ["../../packages/service/dist/*.d.ts"],
-      "@thomasfosterau/effect-biz-sql": ["../../packages/sql/dist/index.d.ts"],
-      "@thomasfosterau/effect-biz-sql/*": ["../../packages/sql/dist/*.d.ts"]
+      "@thomasfosterau/effect-biz-payments-stripe/*": ["../../packages/payments-stripe/dist/*.d.ts"]
     }
   },
   "include": ["src"]

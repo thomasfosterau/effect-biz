@@ -1,7 +1,8 @@
 /**
- * The foundation of the effect-biz package family: the identifiers, tenancy
- * context, error channel, domain events and repository conventions every
- * domain package builds on.
+ * The foundation of effect-biz: the identifiers, tenancy context, error
+ * channel, domain events and repository conventions every domain module builds
+ * on. The domain modules (`./party`, `./crm`, …) and `./sql` are not here: each
+ * is imported by its own path.
  *
  * Each module is also its own subpath. `./Authorization` (optional effect-auth
  * peer), `./JsonApi` (optional effect-jsonapi peer), `./Testing` and

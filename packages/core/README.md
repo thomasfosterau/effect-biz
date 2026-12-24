@@ -2,7 +2,7 @@
 
 **Disclaimer:** This is an experiment. Don't use it in production.
 
-The foundation of the effect-biz package family: the identifiers, error channel, tenancy context, repository conventions, the unit of work, domain events with their transactional outbox and idempotent subscribers, and exact numbers (decimals, rounding, quantities, rates, money) every effect-biz domain package builds on, and the vendor-neutral payments core (`@thomasfosterau/effect-biz/Payments`).
+The foundation of effect-biz: the identifiers, error channel, tenancy context, repository conventions, the unit of work, domain events with their transactional outbox and idempotent subscribers, and exact numbers (decimals, rounding, quantities, rates, money) every effect-biz domain module builds on, and the vendor-neutral payments core (`@thomasfosterau/effect-biz/Payments`).
 
 ## Install
 
@@ -10,7 +10,7 @@ The foundation of the effect-biz package family: the identifiers, error channel,
 pnpm add effect @thomasfosterau/effect-biz
 ```
 
-`effect` is a peer (`^4.2.0`): your application owns the single copy. [`@thomasfosterau/effect-domain`](https://github.com/thomasfosterau/effect-domain) (the domain kernel) and `@thomasfosterau/effect-ext` (its query language) are dependencies. [`@thomasfosterau/effect-auth`](https://www.npmjs.com/package/@thomasfosterau/effect-auth) (`>=0.13.0 <0.21.0`) is an optional peer, needed only for `./Authorization`, and so is [`@thomasfosterau/effect-jsonapi`](https://www.npmjs.com/package/@thomasfosterau/effect-jsonapi) (`^0.33.0`), needed only for `./JsonApi`.
+`effect` is a peer (`^4.2.0`): your application owns the single copy. [`@thomasfosterau/effect-domain`](https://github.com/thomasfosterau/effect-domain) (the domain kernel) and `@thomasfosterau/effect-ext` (its query language) are dependencies. [`@thomasfosterau/effect-auth`](https://www.npmjs.com/package/@thomasfosterau/effect-auth) (`>=0.13.0 <0.21.0`) is an optional peer, needed only for `./Authorization` and the domain modules, and so is [`@thomasfosterau/effect-jsonapi`](https://www.npmjs.com/package/@thomasfosterau/effect-jsonapi) (`^0.33.0`), needed only for `./JsonApi` and the domain modules' `HttpApi`. Two more are for `./sql`'s test databases: `@effect/sql-sqlite-node` (`./sql/Testing`) and `@effect/sql-pg` (`./sql/TestingPostgres`).
 
 ## Example
 
@@ -31,9 +31,22 @@ const parts = Money.allocate(
 console.log(Result.isSuccess(parts) && parts.success.map((part) => BigDecimal.format(part.amount))); // ["33.34", "33.33", "33.33"]
 ```
 
+## Domain modules
+
+Each is imported by its own path, whole (`@thomasfosterau/effect-biz/party`) or a file at a time (`@thomasfosterau/effect-biz/party/Parties`). The root entry holds none of them. Their guides list their entry points.
+
+| Path | Purpose |
+| --- | --- |
+| [`./sql`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/README.md) | The SQL foundation, on Postgres, SQLite and Cloudflare D1. |
+| [`./party`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/party/README.md) | The organisations and people a business deals with. |
+| [`./crm`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/README.md) | Leads, consent, segments, activities and opportunities. |
+| [`./service`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service/README.md) | Support tickets. |
+| [`./catalogue`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/catalogue/README.md) | Units, products, suppliers' terms and pricing. |
+| [`./workflow`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/README.md) | Durable workflows and approvals. |
+
 ## Entry points
 
-Each module is its own subpath. Guides are in [`docs/core`](https://github.com/thomasfosterau/effect-biz/tree/trunk/docs/core).
+Each module of the foundation is its own subpath. Guides are in [`docs/core`](https://github.com/thomasfosterau/effect-biz/tree/trunk/docs/core).
 
 | Subpath | Purpose | Guide |
 | --- | --- | --- |

@@ -25,14 +25,14 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
-import * as Party from "@thomasfosterau/effect-biz-party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
-import * as Lead from "@thomasfosterau/effect-biz-crm/Lead";
-import * as LeadRepository from "@thomasfosterau/effect-biz-crm/LeadRepository";
-import * as Leads from "@thomasfosterau/effect-biz-crm/Leads";
-import * as LeadScoring from "@thomasfosterau/effect-biz-crm/LeadScoring";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import * as Lead from "@thomasfosterau/effect-biz/crm/Lead";
+import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
+import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
+import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 
 // The web form may capture leads and do nothing else; Ana, in sales, does the rest.
 const webForm = Auth.System.ref("web-form");
@@ -125,7 +125,7 @@ It returns nothing in either case, so a visitor can't find out who is known. Run
 
 `convert` makes a lead a customer, in one unit of work: an organisation with the person as its contact, or whichever of the two the lead names. For each side:
 
-- **Left out**, it takes the likeliest stored party when that scores at least 0.75 in the party package's [duplicate detection](../party/parties.md#duplicates-and-merging), and otherwise creates one. A person with the same name alone is not enough; one with the same name and email address is.
+- **Left out**, it takes the likeliest stored party when that scores at least 0.75 in the party module's [duplicate detection](../party/parties.md#duplicates-and-merging), and otherwise creates one. A person with the same name alone is not enough; one with the same name and email address is.
 - **A party's id** links that party. If it has been merged, the survivor is linked.
 - **`"new"`** creates one, whoever is stored already.
 

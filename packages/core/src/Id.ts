@@ -3,7 +3,7 @@
  *
  * Every entity id in effect-biz is a lower-case UUIDv7 string, branded per
  * kind, so a `PartyId` never type-checks where a `SalesOrderId` is expected.
- * A domain package declares its ids with {@link make}; a command creates one
+ * A domain module declares its ids with {@link make}; a command creates one
  * with {@link generate}, which reads the injectable {@link IdGenerator}.
  *
  * UUIDv7 (RFC 9562) is time-ordered, so ids sort by creation and index

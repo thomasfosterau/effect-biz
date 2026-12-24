@@ -76,7 +76,7 @@ export class Entry extends Schema.Class<Entry, { readonly brand: unique symbol }
 /** A place in a trail: an entry's time and id, which the trail is ordered by. */
 export type Position = Pick<Entry, "occurredAt" | "eventId">;
 
-/** What a trail is kept in, for {@link make}: a memory layer here, the SQL package's there. */
+/** What a trail is kept in, for {@link make}: a memory layer here, the SQL module's there. */
 export interface Store {
   /** Stages an entry into the open unit of work, for each of the records given. */
   readonly append: (

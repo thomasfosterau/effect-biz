@@ -16,26 +16,17 @@ import * as Schema from "effect/Schema";
 import { manifestOf, runCheck } from "./dist.ts";
 
 /** The directories of the packages under `packages/`. */
-const PACKAGES = [
-  "core",
-  "crm",
-  "party",
-  "payments-stripe",
-  "service",
-  "sql",
-  "catalogue",
-  "workflow",
-];
+const PACKAGES = ["core", "payments-stripe"];
 
 const Manifest = Schema.Struct({
   name: Schema.String,
-  exports: Schema.Record(Schema.String, Schema.Unknown),
+  exports: Schema.Record(Schema.String, Schema.Struct({ default: Schema.String })),
 });
 
 /** One entry's assertion, a member of the generated tuple. */
-const assertionOf = (directory: string, name: string, key: string): string => {
+const assertionOf = (directory: string, name: string, key: string, dist: string): string => {
   const specifier = `${name}${key.slice(1)}`;
-  const module = key === "." ? "index" : key.slice(2);
+  const module = dist.replace(/^\.\/dist\/|\.js$/g, "");
   const source = `../../../../packages/${directory}/src/${module}.ts`;
   return `  Assert<SameExports<typeof import("${specifier}"), typeof import("${source}")>>,`;
 };
@@ -47,7 +38,9 @@ const write = Effect.gen(function* () {
     PACKAGES,
     (directory) =>
       Effect.map(manifestOf(directory, Manifest), ({ name, exports }) =>
-        Arr.map(R.keys(exports), (key) => assertionOf(directory, name, key)),
+        Arr.map(R.toEntries(exports), ([key, entry]) =>
+          assertionOf(directory, name, key, entry.default),
+        ),
       ),
     { concurrency: "unbounded" },
   );

@@ -10,7 +10,7 @@
  *
  * A store fills {@link Storage}, and {@link repository} is the whole
  * `Repository.Port` over it, each write one command of the aggregate.
- * `./Memory` and the SQL package are both built this way. A domain package
+ * `./Memory` and the SQL module are both built this way. A domain module
  * adds its own commands to `entity.aggregate` with `handles`, and runs them
  * with the repository's {@link Repository.execute}, which records the events
  * a decision carries through `./EventRecorder`.
@@ -109,7 +109,7 @@ export interface Entity<
   readonly keyOf: (entity: A) => K;
   /** The effect-domain type. */
   readonly type: T;
-  /** The effect-domain aggregate; a domain package adds its commands with `handles`. */
+  /** The effect-domain aggregate; a domain module adds its commands with `handles`. */
   readonly aggregate: Aggregate.Rooted<T, T, K, Event, Command<A>, BizError.InvalidTransition>;
   /** The entity with these field values (its `id` and `audit` included); throws on one its schema refuses. */
   readonly make: (values: Values) => A;
@@ -358,7 +358,7 @@ export interface Repository<
   in out Event extends Aggregate.Tagged,
 > extends Pick<Port.Port<A, K>, "insert" | "update" | "archive" | "restore"> {
   /**
-   * Runs a command of the entity's aggregate (with a domain package's own
+   * Runs a command of the entity's aggregate (with a domain module's own
    * handlers added) on the entity under `key`, and records the events its
    * decision carries. `version`, when given, is the one the caller loaded:
    * another stored version is `ConcurrencyConflict`. Returns the entity as

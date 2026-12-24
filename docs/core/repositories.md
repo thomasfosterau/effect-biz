@@ -1,10 +1,10 @@
 # Repositories, queries and paging
 
-How every domain package persists its entities: a repository port per entity, an in-memory layer for tests built on `./Memory`, a SQL layer for production, and one contract suite (`./Testing`) both must pass. See also [tenancy, companies and actors](tenancy.md) and [identifiers and errors](ids-and-errors.md).
+How every domain module persists its entities: a repository port per entity, an in-memory layer for tests built on `./Memory`, a SQL layer for production, and one contract suite (`./Testing`) both must pass. See also [tenancy, companies and actors](tenancy.md) and [identifiers and errors](ids-and-errors.md).
 
 ## The port (`./Repository`)
 
-`./Repository` holds conventions and helper types, not a base class. A domain package declares its own `Context.Service` whose shape is `Repository.Port<A, I>` (plus any methods of its own):
+`./Repository` holds conventions and helper types, not a base class. A domain module declares its own `Context.Service` whose shape is `Repository.Port<A, I>` (plus any methods of its own):
 
 | Method | Does | Fails with |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ A hard delete (`Repository.Deletable`) is added only where the domain allows one
 
 `Entity.make(name, schema)` turns an entity's schema (a `Schema.Class` or `Schema.Struct` with an `id` and an `audit` field) into an [effect-domain](https://github.com/thomasfosterau/effect-domain) type with the kernel's tenancy, audit and archive stamps, and the aggregate over it. Every store builds its port from it (`Entity.repository`), so each `insert`, `update`, `archive` and `restore` is a command that effect-domain decides, stamps and saves. The entity class stays what callers read and write.
 
-A domain package adds commands of its own with `entity.aggregate.handles(Command, decide)`, lists the events they record in `Entity.make`'s `events`, and runs them with the repository's `execute(aggregate, id, command, version?)`. The decision's state and events commit in one batch, through [`EventRecorder`](events.md). The example on `Entity.make` shows one. effect-domain counts versions from 0 and `audit.version` from 1; `./Entity` converts between them.
+A domain module adds commands of its own with `entity.aggregate.handles(Command, decide)`, lists the events they record in `Entity.make`'s `events`, and runs them with the repository's `execute(aggregate, id, command, version?)`. The decision's state and events commit in one batch, through [`EventRecorder`](events.md). The example on `Entity.make` shows one. effect-domain counts versions from 0 and `audit.version` from 1; `./Entity` converts between them.
 
 ## Queries (`./Query`)
 
@@ -103,7 +103,7 @@ console.log(names); // ["Cleo", "Ben", "Ava"]
 
 ## The in-memory store (`./Memory`)
 
-`Memory.makeStore` is a tenant-partitioned `TxRef` of maps; `Memory.rows` reads the current tenant's committed rows and `Memory.put` is the one write primitive: one row, guarded by the version it must still be at (0 for an insert), staged into the open [unit of work](unit-of-work.md)'s batch or, outside one, committed at once. A batch commits in one `Effect.tx`, so of two writes from one version exactly one commits, as with a SQL layer's version-guarded batches. `Memory.makeLog` / `append` / `entries` is an append-only companion store, the shape of an outbox. `Memory.repository(store, entity, options)` builds a whole port over an `Entity` (`searchable` lists the fields `search` matches). A domain package adds its own methods over the same store, as `Company.layerMemory` adds `list`.
+`Memory.makeStore` is a tenant-partitioned `TxRef` of maps; `Memory.rows` reads the current tenant's committed rows and `Memory.put` is the one write primitive: one row, guarded by the version it must still be at (0 for an insert), staged into the open [unit of work](unit-of-work.md)'s batch or, outside one, committed at once. A batch commits in one `Effect.tx`, so of two writes from one version exactly one commits, as with a SQL layer's version-guarded batches. `Memory.makeLog` / `append` / `entries` is an append-only companion store, the shape of an outbox. `Memory.repository(store, entity, options)` builds a whole port over an `Entity` (`searchable` lists the fields `search` matches). A domain module adds its own methods over the same store, as `Company.layerMemory` adds `list`.
 
 ## The contract suite (`./Testing`)
 

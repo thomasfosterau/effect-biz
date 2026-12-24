@@ -25,7 +25,7 @@ The first list that holds, and has a price for the line, gives it:
 
 On a list, an item for the variant wins over one for its product, and that over one for the nearest category. An item in the unit bought wins over one in another. An item whose lowest quantity is more than is bought does not count.
 
-The group is the one in the customer's profile (`./Profile` in the party package), unless the request names one.
+The group is the one in the customer's profile (`./Profile` in the party module), unless the request names one.
 
 ## Discount rules (`./DiscountRule`, `./DiscountRules`)
 
@@ -54,23 +54,23 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as AttributeRepository from "@thomasfosterau/effect-biz-catalogue/AttributeRepository";
-import * as CategoryRepository from "@thomasfosterau/effect-biz-catalogue/CategoryRepository";
-import * as DiscountRuleRepository from "@thomasfosterau/effect-biz-catalogue/DiscountRuleRepository";
-import * as DiscountRules from "@thomasfosterau/effect-biz-catalogue/DiscountRules";
-import * as InventoryUsage from "@thomasfosterau/effect-biz-catalogue/InventoryUsage";
-import * as PriceListItemRepository from "@thomasfosterau/effect-biz-catalogue/PriceListItemRepository";
-import * as PriceListItems from "@thomasfosterau/effect-biz-catalogue/PriceListItems";
-import * as PriceListRepository from "@thomasfosterau/effect-biz-catalogue/PriceListRepository";
-import * as PriceLists from "@thomasfosterau/effect-biz-catalogue/PriceLists";
-import * as Pricing from "@thomasfosterau/effect-biz-catalogue/Pricing";
-import * as ProductCosts from "@thomasfosterau/effect-biz-catalogue/ProductCosts";
-import * as ProductRepository from "@thomasfosterau/effect-biz-catalogue/ProductRepository";
-import * as Products from "@thomasfosterau/effect-biz-catalogue/Products";
-import * as Quote from "@thomasfosterau/effect-biz-catalogue/Quote";
-import * as UnitRepository from "@thomasfosterau/effect-biz-catalogue/UnitRepository";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
+import * as AttributeRepository from "@thomasfosterau/effect-biz/catalogue/AttributeRepository";
+import * as CategoryRepository from "@thomasfosterau/effect-biz/catalogue/CategoryRepository";
+import * as DiscountRuleRepository from "@thomasfosterau/effect-biz/catalogue/DiscountRuleRepository";
+import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as PriceListItemRepository from "@thomasfosterau/effect-biz/catalogue/PriceListItemRepository";
+import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
+import * as PriceListRepository from "@thomasfosterau/effect-biz/catalogue/PriceListRepository";
+import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
+import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
+import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
+import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 
 const EA = Quantity.UnitCode.make("EA");
 const AUD = Currency.make("AUD");

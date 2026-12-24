@@ -11,7 +11,7 @@ Every module offers its commands on two surfaces, which run the same handlers:
 pnpm add @thomasfosterau/effect-jsonapi
 ```
 
-A domain package exports its groups from its own `./HttpApi` and `./Rpc` subpaths and never from its root, so a consumer of the services alone doesn't need the peer.
+A domain module exports its groups from its own `./HttpApi` and `./Rpc` subpaths and never from its root, so a consumer of the services alone doesn't need the peer.
 
 ## Naming
 

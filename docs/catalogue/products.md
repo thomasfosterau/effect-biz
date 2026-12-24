@@ -23,13 +23,13 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as AttributeRepository from "@thomasfosterau/effect-biz-catalogue/AttributeRepository";
-import * as Attributes from "@thomasfosterau/effect-biz-catalogue/Attributes";
-import * as CategoryRepository from "@thomasfosterau/effect-biz-catalogue/CategoryRepository";
-import * as InventoryUsage from "@thomasfosterau/effect-biz-catalogue/InventoryUsage";
-import * as ProductRepository from "@thomasfosterau/effect-biz-catalogue/ProductRepository";
-import * as Products from "@thomasfosterau/effect-biz-catalogue/Products";
-import * as UnitRepository from "@thomasfosterau/effect-biz-catalogue/UnitRepository";
+import * as AttributeRepository from "@thomasfosterau/effect-biz/catalogue/AttributeRepository";
+import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
+import * as CategoryRepository from "@thomasfosterau/effect-biz/catalogue/CategoryRepository";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 
 const program = Effect.gen(function* () {
   const attributes = yield* Attributes.Attributes;
