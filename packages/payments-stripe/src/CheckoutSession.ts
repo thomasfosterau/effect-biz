@@ -49,92 +49,92 @@ export type {
  * Create a Checkout Session (`POST /v1/checkout/sessions`): Distilled's
  * `CreateCheckoutSession`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateCheckoutSessionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCheckoutSession, {
-    method: "POST",
-    path: "/v1/checkout/sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCheckoutSession,
+    { method: "POST", path: "/v1/checkout/sessions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Expire a Checkout Session (`POST /v1/checkout/sessions/{session}/expire`): Distilled's
  * `CreateCheckoutSessionExpire`.
  */
-export const expire: (
+export const expire = (
   session: string,
   params?: Omit<Distilled.CreateCheckoutSessionExpireRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCheckoutSessionExpire, {
-    method: "POST",
-    path: "/v1/checkout/sessions/{session}/expire",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCheckoutSessionExpire,
+    { method: "POST", path: "/v1/checkout/sessions/{session}/expire", ids: ["session"] },
+    { ...params, session },
+    options,
+  );
 
 /**
  * List all Checkout Sessions (`GET /v1/checkout/sessions`): Distilled's
  * `GetCheckoutSessions`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCheckoutSessionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCheckoutSessionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCheckoutSessions, {
-    method: "GET",
-    path: "/v1/checkout/sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCheckoutSessionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCheckoutSessions,
+    { method: "GET", path: "/v1/checkout/sessions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Checkout Session's line items (`GET /v1/checkout/sessions/{session}/line_items`): Distilled's
  * `GetCheckoutSessionLineItems`.
  */
-export const listLineItems: (
+export const listLineItems = (
   session: string,
   params?: Omit<Distilled.GetCheckoutSessionLineItemsRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCheckoutSessionLineItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCheckoutSessionLineItems, {
-    method: "GET",
-    path: "/v1/checkout/sessions/{session}/line_items",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCheckoutSessionLineItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCheckoutSessionLineItems,
+    { method: "GET", path: "/v1/checkout/sessions/{session}/line_items", ids: ["session"] },
+    { ...params, session },
+    options,
+  );
 
 /**
  * Retrieve a Checkout Session (`GET /v1/checkout/sessions/{session}`): Distilled's
  * `GetCheckoutSession`.
  */
-export const retrieve: (
+export const retrieve = (
   session: string,
   params?: Omit<Distilled.GetCheckoutSessionRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCheckoutSession, {
-    method: "GET",
-    path: "/v1/checkout/sessions/{session}",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCheckoutSession,
+    { method: "GET", path: "/v1/checkout/sessions/{session}", ids: ["session"] },
+    { ...params, session },
+    options,
+  );
 
 /**
  * Update a Checkout Session (`POST /v1/checkout/sessions/{session}`): Distilled's
  * `UpdateCheckoutSession`.
  */
-export const update: (
+export const update = (
   session: string,
   params?: Omit<Distilled.UpdateCheckoutSessionRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateCheckoutSession, {
-    method: "POST",
-    path: "/v1/checkout/sessions/{session}",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CheckoutSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCheckoutSession,
+    { method: "POST", path: "/v1/checkout/sessions/{session}", ids: ["session"] },
+    { ...params, session },
+    options,
+  );

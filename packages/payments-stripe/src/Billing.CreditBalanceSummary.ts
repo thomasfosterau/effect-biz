@@ -42,13 +42,13 @@ export type {
  * Retrieve the credit balance summary for a customer (`GET /v1/billing/credit_balance_summary`): Distilled's
  * `GetBillingCreditBalanceSummary`.
  */
-export const retrieve: (
+export const retrieve = (
   params: Distilled.GetBillingCreditBalanceSummaryRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditBalanceSummary, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingCreditBalanceSummary, {
-    method: "GET",
-    path: "/v1/billing/credit_balance_summary",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditBalanceSummary, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingCreditBalanceSummary,
+    { method: "GET", path: "/v1/billing/credit_balance_summary", ids: [] },
+    { ...params },
+    options,
+  );

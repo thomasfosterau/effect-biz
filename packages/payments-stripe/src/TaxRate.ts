@@ -46,51 +46,60 @@ export type {
  * Create a tax rate (`POST /v1/tax_rates`): Distilled's
  * `CreateTaxRate`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTaxRateRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxRate,
-  { method: "POST", path: "/v1/tax_rates", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxRate,
+    { method: "POST", path: "/v1/tax_rates", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all tax rates (`GET /v1/tax_rates`): Distilled's
  * `GetTaxRates`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTaxRatesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxRatesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxRates, {
-    method: "GET",
-    path: "/v1/tax_rates",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxRatesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxRates,
+    { method: "GET", path: "/v1/tax_rates", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a tax rate (`GET /v1/tax_rates/{tax_rate}`): Distilled's
  * `GetTaxRate`.
  */
-export const retrieve: (
+export const retrieve = (
   tax_rate: string,
   params?: Omit<Distilled.GetTaxRateRequest, "tax_rate">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxRate,
-  { method: "GET", path: "/v1/tax_rates/{tax_rate}", ids: ["tax_rate"], params: true },
-);
+): Effect.Effect<Distilled.TaxRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxRate,
+    { method: "GET", path: "/v1/tax_rates/{tax_rate}", ids: ["tax_rate"] },
+    { ...params, tax_rate },
+    options,
+  );
 
 /**
  * Update a tax rate (`POST /v1/tax_rates/{tax_rate}`): Distilled's
  * `UpdateTaxRate`.
  */
-export const update: (
+export const update = (
   tax_rate: string,
   params?: Omit<Distilled.UpdateTaxRateRequest, "tax_rate">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateTaxRate,
-  { method: "POST", path: "/v1/tax_rates/{tax_rate}", ids: ["tax_rate"], params: true },
-);
+): Effect.Effect<Distilled.TaxRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTaxRate,
+    { method: "POST", path: "/v1/tax_rates/{tax_rate}", ids: ["tax_rate"] },
+    { ...params, tax_rate },
+    options,
+  );

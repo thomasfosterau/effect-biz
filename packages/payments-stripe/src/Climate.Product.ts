@@ -44,26 +44,29 @@ export type {
  * List products (`GET /v1/climate/products`): Distilled's
  * `GetClimateProducts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetClimateProductsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetClimateProductsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetClimateProducts, {
-    method: "GET",
-    path: "/v1/climate/products",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetClimateProductsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetClimateProducts,
+    { method: "GET", path: "/v1/climate/products", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a product (`GET /v1/climate/products/{product}`): Distilled's
  * `GetClimateProduct`.
  */
-export const retrieve: (
+export const retrieve = (
   product: string,
   params?: Omit<Distilled.GetClimateProductRequest, "product">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ClimateProduct, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetClimateProduct,
-  { method: "GET", path: "/v1/climate/products/{product}", ids: ["product"], params: true },
-);
+): Effect.Effect<Distilled.ClimateProduct, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetClimateProduct,
+    { method: "GET", path: "/v1/climate/products/{product}", ids: ["product"] },
+    { ...params, product },
+    options,
+  );

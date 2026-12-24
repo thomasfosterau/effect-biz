@@ -39,11 +39,14 @@ export type { GetMandateRequest, Mandate } from "@distilled.cloud/stripe/stripe"
  * Retrieve a Mandate (`GET /v1/mandates/{mandate}`): Distilled's
  * `GetMandate`.
  */
-export const retrieve: (
+export const retrieve = (
   mandate: string,
   params?: Omit<Distilled.GetMandateRequest, "mandate">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Mandate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetMandate,
-  { method: "GET", path: "/v1/mandates/{mandate}", ids: ["mandate"], params: true },
-);
+): Effect.Effect<Distilled.Mandate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMandate,
+    { method: "GET", path: "/v1/mandates/{mandate}", ids: ["mandate"] },
+    { ...params, mandate },
+    options,
+  );

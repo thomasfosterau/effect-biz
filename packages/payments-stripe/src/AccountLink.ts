@@ -39,10 +39,13 @@ export type { AccountLink, CreateAccountLinkRequest } from "@distilled.cloud/str
  * Create an account link (`POST /v1/account_links`): Distilled's
  * `CreateAccountLink`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateAccountLinkRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AccountLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccountLink,
-  { method: "POST", path: "/v1/account_links", ids: [], params: true },
-);
+): Effect.Effect<Distilled.AccountLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountLink,
+    { method: "POST", path: "/v1/account_links", ids: [] },
+    { ...params },
+    options,
+  );

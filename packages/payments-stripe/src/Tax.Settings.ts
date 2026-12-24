@@ -43,22 +43,28 @@ export type {
  * Retrieve settings (`GET /v1/tax/settings`): Distilled's
  * `GetTaxSettings`.
  */
-export const retrieve: (
+export const retrieve = (
   params?: Distilled.GetTaxSettingsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxSettings, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxSettings,
-  { method: "GET", path: "/v1/tax/settings", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxSettings, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxSettings,
+    { method: "GET", path: "/v1/tax/settings", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Update settings (`POST /v1/tax/settings`): Distilled's
  * `CreateTaxSettings`.
  */
-export const update: (
+export const update = (
   params?: Distilled.CreateTaxSettingsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxSettings, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxSettings,
-  { method: "POST", path: "/v1/tax/settings", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxSettings, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxSettings,
+    { method: "POST", path: "/v1/tax/settings", ids: [] },
+    { ...params },
+    options,
+  );

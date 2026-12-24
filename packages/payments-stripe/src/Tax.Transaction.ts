@@ -46,51 +46,60 @@ export type {
  * Create a Transaction from a Calculation (`POST /v1/tax/transactions/create_from_calculation`): Distilled's
  * `CreateTaxTransactionsCreateFromCalculation`.
  */
-export const createFromCalculation: (
+export const createFromCalculation = (
   params: Distilled.CreateTaxTransactionsCreateFromCalculationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxTransaction, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxTransactionsCreateFromCalculation,
-  { method: "POST", path: "/v1/tax/transactions/create_from_calculation", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxTransactionsCreateFromCalculation,
+    { method: "POST", path: "/v1/tax/transactions/create_from_calculation", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Create a reversal Transaction (`POST /v1/tax/transactions/create_reversal`): Distilled's
  * `CreateTaxTransactionsCreateReversal`.
  */
-export const createReversal: (
+export const createReversal = (
   params: Distilled.CreateTaxTransactionsCreateReversalRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxTransaction, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxTransactionsCreateReversal,
-  { method: "POST", path: "/v1/tax/transactions/create_reversal", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxTransactionsCreateReversal,
+    { method: "POST", path: "/v1/tax/transactions/create_reversal", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Transaction's line items (`GET /v1/tax/transactions/{transaction}/line_items`): Distilled's
  * `GetTaxTransactionLineItems`.
  */
-export const listLineItems: (
+export const listLineItems = (
   transaction: string,
   params?: Omit<Distilled.GetTaxTransactionLineItemsRequest, "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxTransactionLineItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxTransactionLineItems, {
-    method: "GET",
-    path: "/v1/tax/transactions/{transaction}/line_items",
-    ids: ["transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxTransactionLineItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxTransactionLineItems,
+    { method: "GET", path: "/v1/tax/transactions/{transaction}/line_items", ids: ["transaction"] },
+    { ...params, transaction },
+    options,
+  );
 
 /**
  * Retrieve a Transaction (`GET /v1/tax/transactions/{transaction}`): Distilled's
  * `GetTaxTransaction`.
  */
-export const retrieve: (
+export const retrieve = (
   transaction: string,
   params?: Omit<Distilled.GetTaxTransactionRequest, "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxTransaction, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxTransaction,
-  { method: "GET", path: "/v1/tax/transactions/{transaction}", ids: ["transaction"], params: true },
-);
+): Effect.Effect<Distilled.TaxTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxTransaction,
+    { method: "GET", path: "/v1/tax/transactions/{transaction}", ids: ["transaction"] },
+    { ...params, transaction },
+    options,
+  );

@@ -46,60 +46,60 @@ export type {
  * Create a trial offer (`POST /v1/product_catalog/trial_offers`): Distilled's
  * `CreateProductCatalogTrialOffer`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateProductCatalogTrialOfferRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ProductCatalogTrialOffer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateProductCatalogTrialOffer, {
-    method: "POST",
-    path: "/v1/product_catalog/trial_offers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.ProductCatalogTrialOffer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateProductCatalogTrialOffer,
+    { method: "POST", path: "/v1/product_catalog/trial_offers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List trial offers (`GET /v1/product_catalog/trial_offers`): Distilled's
  * `GetProductCatalogTrialOffers`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetProductCatalogTrialOffersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetProductCatalogTrialOffersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetProductCatalogTrialOffers, {
-    method: "GET",
-    path: "/v1/product_catalog/trial_offers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetProductCatalogTrialOffersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProductCatalogTrialOffers,
+    { method: "GET", path: "/v1/product_catalog/trial_offers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a trial offer (`GET /v1/product_catalog/trial_offers/{id}`): Distilled's
  * `GetProductCatalogTrialOffer`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetProductCatalogTrialOfferRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ProductCatalogTrialOffer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetProductCatalogTrialOffer, {
-    method: "GET",
-    path: "/v1/product_catalog/trial_offers/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ProductCatalogTrialOffer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProductCatalogTrialOffer,
+    { method: "GET", path: "/v1/product_catalog/trial_offers/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a trial offer (`POST /v1/product_catalog/trial_offers/{id}`): Distilled's
  * `UpdateProductCatalogTrialOffer`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateProductCatalogTrialOfferRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ProductCatalogTrialOffer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateProductCatalogTrialOffer, {
-    method: "POST",
-    path: "/v1/product_catalog/trial_offers/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ProductCatalogTrialOffer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateProductCatalogTrialOffer,
+    { method: "POST", path: "/v1/product_catalog/trial_offers/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

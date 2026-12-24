@@ -44,29 +44,29 @@ export type {
  * List all Transactions (`GET /v1/treasury/transactions`): Distilled's
  * `GetTreasuryTransactions`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryTransactionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryTransactionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryTransactions, {
-    method: "GET",
-    path: "/v1/treasury/transactions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryTransactionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryTransactions,
+    { method: "GET", path: "/v1/treasury/transactions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Transaction (`GET /v1/treasury/transactions/{id}`): Distilled's
  * `GetTreasuryTransaction`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTreasuryTransactionRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryTransaction, {
-    method: "GET",
-    path: "/v1/treasury/transactions/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryTransaction,
+    { method: "GET", path: "/v1/treasury/transactions/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

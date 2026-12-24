@@ -49,108 +49,120 @@ export type {
  * Cancel an InboundTransfer (`POST /v1/treasury/inbound_transfers/{inbound_transfer}/cancel`): Distilled's
  * `CreateTreasuryInboundTransferCancel`.
  */
-export const cancel: (
+export const cancel = (
   inbound_transfer: string,
   params?: Omit<Distilled.CreateTreasuryInboundTransferCancelRequest, "inbound_transfer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryInboundTransferCancel, {
-    method: "POST",
-    path: "/v1/treasury/inbound_transfers/{inbound_transfer}/cancel",
-    ids: ["inbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryInboundTransferCancel,
+    {
+      method: "POST",
+      path: "/v1/treasury/inbound_transfers/{inbound_transfer}/cancel",
+      ids: ["inbound_transfer"],
+    },
+    { ...params, inbound_transfer },
+    options,
+  );
 
 /**
  * Create an InboundTransfer (`POST /v1/treasury/inbound_transfers`): Distilled's
  * `CreateTreasuryInboundTransfer`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTreasuryInboundTransferRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryInboundTransfer, {
-    method: "POST",
-    path: "/v1/treasury/inbound_transfers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryInboundTransfer,
+    { method: "POST", path: "/v1/treasury/inbound_transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all InboundTransfers (`GET /v1/treasury/inbound_transfers`): Distilled's
  * `GetTreasuryInboundTransfers`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryInboundTransfersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryInboundTransfersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryInboundTransfers, {
-    method: "GET",
-    path: "/v1/treasury/inbound_transfers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryInboundTransfersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryInboundTransfers,
+    { method: "GET", path: "/v1/treasury/inbound_transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an InboundTransfer (`GET /v1/treasury/inbound_transfers/{id}`): Distilled's
  * `GetTreasuryInboundTransfer`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTreasuryInboundTransferRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryInboundTransfer, {
-    method: "GET",
-    path: "/v1/treasury/inbound_transfers/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryInboundTransfer,
+    { method: "GET", path: "/v1/treasury/inbound_transfers/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Fail an InboundTransfer (`POST /v1/test_helpers/treasury/inbound_transfers/{id}/fail`): Distilled's
  * `CreateTestHelpersTreasuryInboundTransferFail`.
  */
-export const testHelpersFail: (
+export const testHelpersFail = (
   id: string,
   params?: Omit<Distilled.CreateTestHelpersTreasuryInboundTransferFailRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryInboundTransferFail, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/inbound_transfers/{id}/fail",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryInboundTransferFail,
+    { method: "POST", path: "/v1/test_helpers/treasury/inbound_transfers/{id}/fail", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Return an InboundTransfer (`POST /v1/test_helpers/treasury/inbound_transfers/{id}/return`): Distilled's
  * `CreateTestHelpersTreasuryInboundTransferReturn`.
  */
-export const testHelpersReturn: (
+export const testHelpersReturn = (
   id: string,
   params?: Omit<Distilled.CreateTestHelpersTreasuryInboundTransferReturnRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryInboundTransferReturn, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/inbound_transfers/{id}/return",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryInboundTransferReturn,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/inbound_transfers/{id}/return",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Succeed an InboundTransfer (`POST /v1/test_helpers/treasury/inbound_transfers/{id}/succeed`): Distilled's
  * `CreateTestHelpersTreasuryInboundTransferSucceed`.
  */
-export const testHelpersSucceed: (
+export const testHelpersSucceed = (
   id: string,
   params?: Omit<Distilled.CreateTestHelpersTreasuryInboundTransferSucceedRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryInboundTransferSucceed, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/inbound_transfers/{id}/succeed",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryInboundTransferSucceed,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/inbound_transfers/{id}/succeed",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );

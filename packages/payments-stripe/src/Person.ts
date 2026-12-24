@@ -48,83 +48,84 @@ export type {
  * Create a person (`POST /v1/accounts/{account}/persons`): Distilled's
  * `CreateAccountPerson`.
  */
-export const create: (
+export const create = (
   account: string,
   params?: Omit<Distilled.CreateAccountPersonRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Person, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccountPerson,
-  { method: "POST", path: "/v1/accounts/{account}/persons", ids: ["account"], params: true },
-);
+): Effect.Effect<Distilled.Person, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountPerson,
+    { method: "POST", path: "/v1/accounts/{account}/persons", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Delete a person (`DELETE /v1/accounts/{account}/persons/{person}`): Distilled's
  * `DeleteAccountPerson`.
  */
-export const del: (
+export const del = (
   account: string,
   person: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedPerson, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteAccountPerson,
-  {
-    method: "DELETE",
-    path: "/v1/accounts/{account}/persons/{person}",
-    ids: ["account", "person"],
-    params: false,
-  },
-);
+): Effect.Effect<Distilled.DeletedPerson, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteAccountPerson,
+    {
+      method: "DELETE",
+      path: "/v1/accounts/{account}/persons/{person}",
+      ids: ["account", "person"],
+    },
+    { account, person },
+    options,
+  );
 
 /**
  * List all persons (`GET /v1/accounts/{account}/persons`): Distilled's
  * `GetAccountPersons`.
  */
-export const list: (
+export const list = (
   account: string,
   params?: Omit<Distilled.GetAccountPersonsRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAccountPersonsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAccountPersons, {
-    method: "GET",
-    path: "/v1/accounts/{account}/persons",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAccountPersonsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountPersons,
+    { method: "GET", path: "/v1/accounts/{account}/persons", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Retrieve a person (`GET /v1/accounts/{account}/persons/{person}`): Distilled's
  * `GetAccountPerson`.
  */
-export const retrieve: (
+export const retrieve = (
   account: string,
   person: string,
   params?: Omit<Distilled.GetAccountPersonRequest, "account" | "person">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Person, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetAccountPerson,
-  {
-    method: "GET",
-    path: "/v1/accounts/{account}/persons/{person}",
-    ids: ["account", "person"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Person, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountPerson,
+    { method: "GET", path: "/v1/accounts/{account}/persons/{person}", ids: ["account", "person"] },
+    { ...params, account, person },
+    options,
+  );
 
 /**
  * Update a person (`POST /v1/accounts/{account}/persons/{person}`): Distilled's
  * `UpdateAccountPerson`.
  */
-export const update: (
+export const update = (
   account: string,
   person: string,
   params?: Omit<Distilled.UpdateAccountPersonRequest, "account" | "person">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Person, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateAccountPerson,
-  {
-    method: "POST",
-    path: "/v1/accounts/{account}/persons/{person}",
-    ids: ["account", "person"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Person, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateAccountPerson,
+    { method: "POST", path: "/v1/accounts/{account}/persons/{person}", ids: ["account", "person"] },
+    { ...params, account, person },
+    options,
+  );

@@ -46,60 +46,60 @@ export type {
  * Create a feature (`POST /v1/entitlements/features`): Distilled's
  * `CreateEntitlementsFeature`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateEntitlementsFeatureRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.EntitlementsFeature, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateEntitlementsFeature, {
-    method: "POST",
-    path: "/v1/entitlements/features",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.EntitlementsFeature, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateEntitlementsFeature,
+    { method: "POST", path: "/v1/entitlements/features", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all features (`GET /v1/entitlements/features`): Distilled's
  * `GetEntitlementsFeatures`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetEntitlementsFeaturesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetEntitlementsFeaturesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetEntitlementsFeatures, {
-    method: "GET",
-    path: "/v1/entitlements/features",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetEntitlementsFeaturesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetEntitlementsFeatures,
+    { method: "GET", path: "/v1/entitlements/features", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a feature (`GET /v1/entitlements/features/{id}`): Distilled's
  * `GetEntitlementsFeature`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetEntitlementsFeatureRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.EntitlementsFeature, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetEntitlementsFeature, {
-    method: "GET",
-    path: "/v1/entitlements/features/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.EntitlementsFeature, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetEntitlementsFeature,
+    { method: "GET", path: "/v1/entitlements/features/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Updates a feature (`POST /v1/entitlements/features/{id}`): Distilled's
  * `UpdateEntitlementsFeature`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateEntitlementsFeatureRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.EntitlementsFeature, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateEntitlementsFeature, {
-    method: "POST",
-    path: "/v1/entitlements/features/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.EntitlementsFeature, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateEntitlementsFeature,
+    { method: "POST", path: "/v1/entitlements/features/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

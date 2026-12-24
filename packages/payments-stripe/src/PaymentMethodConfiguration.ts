@@ -46,60 +46,68 @@ export type {
  * Create a payment method configuration (`POST /v1/payment_method_configurations`): Distilled's
  * `CreatePaymentMethodConfiguration`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreatePaymentMethodConfigurationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreatePaymentMethodConfiguration, {
-    method: "POST",
-    path: "/v1/payment_method_configurations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentMethodConfiguration,
+    { method: "POST", path: "/v1/payment_method_configurations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List payment method configurations (`GET /v1/payment_method_configurations`): Distilled's
  * `GetPaymentMethodConfigurations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPaymentMethodConfigurationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentMethodConfigurationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentMethodConfigurations, {
-    method: "GET",
-    path: "/v1/payment_method_configurations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentMethodConfigurationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentMethodConfigurations,
+    { method: "GET", path: "/v1/payment_method_configurations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve payment method configuration (`GET /v1/payment_method_configurations/{configuration}`): Distilled's
  * `GetPaymentMethodConfiguration`.
  */
-export const retrieve: (
+export const retrieve = (
   configuration: string,
   params?: Omit<Distilled.GetPaymentMethodConfigurationRequest, "configuration">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentMethodConfiguration, {
-    method: "GET",
-    path: "/v1/payment_method_configurations/{configuration}",
-    ids: ["configuration"],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentMethodConfiguration,
+    {
+      method: "GET",
+      path: "/v1/payment_method_configurations/{configuration}",
+      ids: ["configuration"],
+    },
+    { ...params, configuration },
+    options,
+  );
 
 /**
  * Update payment method configuration (`POST /v1/payment_method_configurations/{configuration}`): Distilled's
  * `UpdatePaymentMethodConfiguration`.
  */
-export const update: (
+export const update = (
   configuration: string,
   params?: Omit<Distilled.UpdatePaymentMethodConfigurationRequest, "configuration">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdatePaymentMethodConfiguration, {
-    method: "POST",
-    path: "/v1/payment_method_configurations/{configuration}",
-    ids: ["configuration"],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePaymentMethodConfiguration,
+    {
+      method: "POST",
+      path: "/v1/payment_method_configurations/{configuration}",
+      ids: ["configuration"],
+    },
+    { ...params, configuration },
+    options,
+  );

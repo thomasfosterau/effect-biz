@@ -52,107 +52,122 @@ export type {
  * Create a credit note (`POST /v1/credit_notes`): Distilled's
  * `CreateCreditNote`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCreditNoteRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCreditNote,
-  { method: "POST", path: "/v1/credit_notes", ids: [], params: true },
-);
+): Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCreditNote,
+    { method: "POST", path: "/v1/credit_notes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all credit notes (`GET /v1/credit_notes`): Distilled's
  * `GetCreditNotes`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCreditNotesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCreditNotesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCreditNotes, {
-    method: "GET",
-    path: "/v1/credit_notes",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCreditNotesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCreditNotes,
+    { method: "GET", path: "/v1/credit_notes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a credit note's line items (`GET /v1/credit_notes/{credit_note}/lines`): Distilled's
  * `GetCreditNoteLines`.
  */
-export const listLines: (
+export const listLines = (
   credit_note: string,
   params?: Omit<Distilled.GetCreditNoteLinesRequest, "credit_note">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCreditNoteLinesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCreditNoteLines, {
-    method: "GET",
-    path: "/v1/credit_notes/{credit_note}/lines",
-    ids: ["credit_note"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCreditNoteLinesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCreditNoteLines,
+    { method: "GET", path: "/v1/credit_notes/{credit_note}/lines", ids: ["credit_note"] },
+    { ...params, credit_note },
+    options,
+  );
 
 /**
  * Retrieve a credit note preview's line items (`GET /v1/credit_notes/preview/lines`): Distilled's
  * `GetCreditNotesPreviewLines`.
  */
-export const listPreviewLines: (
+export const listPreviewLines = (
   params: Distilled.GetCreditNotesPreviewLinesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCreditNotesPreviewLinesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCreditNotesPreviewLines, {
-    method: "GET",
-    path: "/v1/credit_notes/preview/lines",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCreditNotesPreviewLinesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCreditNotesPreviewLines,
+    { method: "GET", path: "/v1/credit_notes/preview/lines", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Preview a credit note (`GET /v1/credit_notes/preview`): Distilled's
  * `GetCreditNotesPreview`.
  */
-export const preview: (
+export const preview = (
   params: Distilled.GetCreditNotesPreviewRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCreditNotesPreview,
-  { method: "GET", path: "/v1/credit_notes/preview", ids: [], params: true },
-);
+): Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCreditNotesPreview,
+    { method: "GET", path: "/v1/credit_notes/preview", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a credit note (`GET /v1/credit_notes/{id}`): Distilled's
  * `GetCreditNote`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetCreditNoteRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCreditNote,
-  { method: "GET", path: "/v1/credit_notes/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCreditNote,
+    { method: "GET", path: "/v1/credit_notes/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a credit note (`POST /v1/credit_notes/{id}`): Distilled's
  * `UpdateCreditNote`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateCreditNoteRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateCreditNote,
-  { method: "POST", path: "/v1/credit_notes/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCreditNote,
+    { method: "POST", path: "/v1/credit_notes/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Void a credit note (`POST /v1/credit_notes/{id}/void`): Distilled's
  * `CreateCreditNoteVoid`.
  */
-export const voidCreditNote: (
+export const voidCreditNote = (
   id: string,
   params?: Omit<Distilled.CreateCreditNoteVoidRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCreditNoteVoid,
-  { method: "POST", path: "/v1/credit_notes/{id}/void", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.CreditNote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCreditNoteVoid,
+    { method: "POST", path: "/v1/credit_notes/{id}/void", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

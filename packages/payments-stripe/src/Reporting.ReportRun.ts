@@ -45,44 +45,44 @@ export type {
  * Create a Report Run (`POST /v1/reporting/report_runs`): Distilled's
  * `CreateReportingReportRun`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateReportingReportRunRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ReportingReportRun, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateReportingReportRun, {
-    method: "POST",
-    path: "/v1/reporting/report_runs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.ReportingReportRun, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateReportingReportRun,
+    { method: "POST", path: "/v1/reporting/report_runs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all Report Runs (`GET /v1/reporting/report_runs`): Distilled's
  * `GetReportingReportRuns`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetReportingReportRunsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetReportingReportRunsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetReportingReportRuns, {
-    method: "GET",
-    path: "/v1/reporting/report_runs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetReportingReportRunsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetReportingReportRuns,
+    { method: "GET", path: "/v1/reporting/report_runs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Report Run (`GET /v1/reporting/report_runs/{report_run}`): Distilled's
  * `GetReportingReportRun`.
  */
-export const retrieve: (
+export const retrieve = (
   report_run: string,
   params?: Omit<Distilled.GetReportingReportRunRequest, "report_run">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ReportingReportRun, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetReportingReportRun, {
-    method: "GET",
-    path: "/v1/reporting/report_runs/{report_run}",
-    ids: ["report_run"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ReportingReportRun, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetReportingReportRun,
+    { method: "GET", path: "/v1/reporting/report_runs/{report_run}", ids: ["report_run"] },
+    { ...params, report_run },
+    options,
+  );

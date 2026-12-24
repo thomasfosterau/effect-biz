@@ -44,29 +44,29 @@ export type {
  * List VerificationReports (`GET /v1/identity/verification_reports`): Distilled's
  * `GetIdentityVerificationReports`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIdentityVerificationReportsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIdentityVerificationReportsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIdentityVerificationReports, {
-    method: "GET",
-    path: "/v1/identity/verification_reports",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIdentityVerificationReportsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIdentityVerificationReports,
+    { method: "GET", path: "/v1/identity/verification_reports", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a VerificationReport (`GET /v1/identity/verification_reports/{report}`): Distilled's
  * `GetIdentityVerificationReport`.
  */
-export const retrieve: (
+export const retrieve = (
   report: string,
   params?: Omit<Distilled.GetIdentityVerificationReportRequest, "report">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IdentityVerificationReport, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIdentityVerificationReport, {
-    method: "GET",
-    path: "/v1/identity/verification_reports/{report}",
-    ids: ["report"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IdentityVerificationReport, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIdentityVerificationReport,
+    { method: "GET", path: "/v1/identity/verification_reports/{report}", ids: ["report"] },
+    { ...params, report },
+    options,
+  );

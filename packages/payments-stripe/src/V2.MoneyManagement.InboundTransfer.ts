@@ -49,46 +49,43 @@ export type {
  * Create an Inbound Transfer Creates an InboundTransfer to pull funds from a bank account into a financial account. Per-transfer and rolling weekly limits vary by account and payment rail. See [transfer limits](/treasury/add-funds#transfer-limits). (`POST /v2/money_management/inbound_transfers`): Distilled's
  * `CreateMoneyManagementInboundTransfer`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateMoneyManagementInboundTransferRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementInboundTransfer, {
-    method: "POST",
-    path: "/v2/money_management/inbound_transfers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementInboundTransfer,
+    { method: "POST", path: "/v2/money_management/inbound_transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Inbound Transfers Retrieves a list of InboundTransfers. (`GET /v2/money_management/inbound_transfers`): Distilled's
  * `GetMoneyManagementInboundTransfers`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementInboundTransfersRequest,
   options?: RequestOptions,
-) => Effect.Effect<
-  Distilled.GetMoneyManagementInboundTransfersResponse,
-  PaymentsError,
-  StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementInboundTransfers, {
-  method: "GET",
-  path: "/v2/money_management/inbound_transfers",
-  ids: [],
-  params: true,
-});
+): Effect.Effect<Distilled.GetMoneyManagementInboundTransfersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementInboundTransfers,
+    { method: "GET", path: "/v2/money_management/inbound_transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an Inbound Transfer Retrieve an InboundTransfer by ID. (`GET /v2/money_management/inbound_transfers/{id}`): Distilled's
  * `GetMoneyManagementInboundTransfer`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementInboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementInboundTransfer, {
-    method: "GET",
-    path: "/v2/money_management/inbound_transfers/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementInboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementInboundTransfer,
+    { method: "GET", path: "/v2/money_management/inbound_transfers/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

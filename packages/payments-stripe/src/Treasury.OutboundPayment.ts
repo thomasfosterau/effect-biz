@@ -50,124 +50,128 @@ export type {
  * Cancel an OutboundPayment (`POST /v1/treasury/outbound_payments/{id}/cancel`): Distilled's
  * `CreateTreasuryOutboundPaymentCancel`.
  */
-export const cancel: (
+export const cancel = (
   id: string,
   params?: Omit<Distilled.CreateTreasuryOutboundPaymentCancelRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryOutboundPaymentCancel, {
-    method: "POST",
-    path: "/v1/treasury/outbound_payments/{id}/cancel",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryOutboundPaymentCancel,
+    { method: "POST", path: "/v1/treasury/outbound_payments/{id}/cancel", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Create an OutboundPayment (`POST /v1/treasury/outbound_payments`): Distilled's
  * `CreateTreasuryOutboundPayment`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTreasuryOutboundPaymentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryOutboundPayment, {
-    method: "POST",
-    path: "/v1/treasury/outbound_payments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryOutboundPayment,
+    { method: "POST", path: "/v1/treasury/outbound_payments", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all OutboundPayments (`GET /v1/treasury/outbound_payments`): Distilled's
  * `GetTreasuryOutboundPayments`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryOutboundPaymentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryOutboundPaymentsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryOutboundPayments, {
-    method: "GET",
-    path: "/v1/treasury/outbound_payments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryOutboundPaymentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryOutboundPayments,
+    { method: "GET", path: "/v1/treasury/outbound_payments", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an OutboundPayment (`GET /v1/treasury/outbound_payments/{id}`): Distilled's
  * `GetTreasuryOutboundPayment`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTreasuryOutboundPaymentRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryOutboundPayment, {
-    method: "GET",
-    path: "/v1/treasury/outbound_payments/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryOutboundPayment,
+    { method: "GET", path: "/v1/treasury/outbound_payments/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Fail an OutboundPayment (`POST /v1/test_helpers/treasury/outbound_payments/{id}/fail`): Distilled's
  * `CreateTestHelpersTreasuryOutboundPaymentFail`.
  */
-export const testHelpersFail: (
+export const testHelpersFail = (
   id: string,
   params?: Omit<Distilled.CreateTestHelpersTreasuryOutboundPaymentFailRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryOutboundPaymentFail, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_payments/{id}/fail",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryOutboundPaymentFail,
+    { method: "POST", path: "/v1/test_helpers/treasury/outbound_payments/{id}/fail", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Post an OutboundPayment (`POST /v1/test_helpers/treasury/outbound_payments/{id}/post`): Distilled's
  * `CreateTestHelpersTreasuryOutboundPaymentPost`.
  */
-export const testHelpersPost: (
+export const testHelpersPost = (
   id: string,
   params?: Omit<Distilled.CreateTestHelpersTreasuryOutboundPaymentPostRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryOutboundPaymentPost, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_payments/{id}/post",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryOutboundPaymentPost,
+    { method: "POST", path: "/v1/test_helpers/treasury/outbound_payments/{id}/post", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Return an OutboundPayment (`POST /v1/test_helpers/treasury/outbound_payments/{id}/return`): Distilled's
  * `CreateTestHelpersTreasuryOutboundPaymentReturn`.
  */
-export const testHelpersReturn: (
+export const testHelpersReturn = (
   id: string,
   params?: Omit<Distilled.CreateTestHelpersTreasuryOutboundPaymentReturnRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryOutboundPaymentReturn, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_payments/{id}/return",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryOutboundPaymentReturn,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/outbound_payments/{id}/return",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Update an OutboundPayment (`POST /v1/test_helpers/treasury/outbound_payments/{id}`): Distilled's
  * `UpdateTestHelpersTreasuryOutboundPayment`.
  */
-export const testHelpersUpdate: (
+export const testHelpersUpdate = (
   id: string,
   params: Omit<Distilled.UpdateTestHelpersTreasuryOutboundPaymentRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTestHelpersTreasuryOutboundPayment, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_payments/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTestHelpersTreasuryOutboundPayment,
+    { method: "POST", path: "/v1/test_helpers/treasury/outbound_payments/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

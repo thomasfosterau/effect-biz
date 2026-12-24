@@ -48,82 +48,92 @@ export type {
  * Cancel a refund (`POST /v1/refunds/{refund}/cancel`): Distilled's
  * `CreateRefundCancel`.
  */
-export const cancel: (
+export const cancel = (
   refund: string,
   params?: Omit<Distilled.CreateRefundCancelRequest, "refund">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateRefundCancel,
-  { method: "POST", path: "/v1/refunds/{refund}/cancel", ids: ["refund"], params: true },
-);
+): Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateRefundCancel,
+    { method: "POST", path: "/v1/refunds/{refund}/cancel", ids: ["refund"] },
+    { ...params, refund },
+    options,
+  );
 
 /**
  * Create a refund (`POST /v1/refunds`): Distilled's
  * `CreateRefund`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateRefundRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateRefund,
-  { method: "POST", path: "/v1/refunds", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateRefund,
+    { method: "POST", path: "/v1/refunds", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all refunds (`GET /v1/refunds`): Distilled's
  * `GetRefunds`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetRefundsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetRefundsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetRefunds, {
-    method: "GET",
-    path: "/v1/refunds",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetRefundsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetRefunds,
+    { method: "GET", path: "/v1/refunds", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a refund (`GET /v1/refunds/{refund}`): Distilled's
  * `GetRefund`.
  */
-export const retrieve: (
+export const retrieve = (
   refund: string,
   params?: Omit<Distilled.GetRefundRequest, "refund">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetRefund,
-  { method: "GET", path: "/v1/refunds/{refund}", ids: ["refund"], params: true },
-);
+): Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetRefund,
+    { method: "GET", path: "/v1/refunds/{refund}", ids: ["refund"] },
+    { ...params, refund },
+    options,
+  );
 
 /**
  * Expire a pending refund. (`POST /v1/test_helpers/refunds/{refund}/expire`): Distilled's
  * `CreateTestHelpersRefundExpire`.
  */
-export const testHelpersExpire: (
+export const testHelpersExpire = (
   refund: string,
   params?: Omit<Distilled.CreateTestHelpersRefundExpireRequest, "refund">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersRefundExpire,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/refunds/{refund}/expire",
-    ids: ["refund"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersRefundExpire,
+    { method: "POST", path: "/v1/test_helpers/refunds/{refund}/expire", ids: ["refund"] },
+    { ...params, refund },
+    options,
+  );
 
 /**
  * Update a refund (`POST /v1/refunds/{refund}`): Distilled's
  * `UpdateRefund`.
  */
-export const update: (
+export const update = (
   refund: string,
   params?: Omit<Distilled.UpdateRefundRequest, "refund">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateRefund,
-  { method: "POST", path: "/v1/refunds/{refund}", ids: ["refund"], params: true },
-);
+): Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateRefund,
+    { method: "POST", path: "/v1/refunds/{refund}", ids: ["refund"] },
+    { ...params, refund },
+    options,
+  );

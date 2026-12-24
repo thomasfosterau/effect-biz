@@ -48,25 +48,28 @@ export type {
  * List Events List events, going back up to 30 days. (`GET /v2/core/events`): Distilled's
  * `GetCoreEvents`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCoreEventsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCoreEventsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreEvents, {
-    method: "GET",
-    path: "/v2/core/events",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCoreEventsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreEvents,
+    { method: "GET", path: "/v2/core/events", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an Event Retrieves the details of an event if it was created in the last 30 days. Supply the unique identifier of the event, which might have been delivered to your event destination. (`GET /v2/core/events/{id}`): Distilled's
  * `GetCoreEvent`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEvent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCoreEvent,
-  { method: "GET", path: "/v2/core/events/{id}", ids: ["id"], params: false },
-);
+): Effect.Effect<Distilled.V2CoreEvent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreEvent,
+    { method: "GET", path: "/v2/core/events/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

@@ -48,28 +48,28 @@ export type {
  * List Adjustments Returns a list of Adjustments that match the provided filters. (`GET /v2/money_management/adjustments`): Distilled's
  * `GetMoneyManagementAdjustments`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementAdjustmentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetMoneyManagementAdjustmentsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementAdjustments, {
-    method: "GET",
-    path: "/v2/money_management/adjustments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetMoneyManagementAdjustmentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementAdjustments,
+    { method: "GET", path: "/v2/money_management/adjustments", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an Adjustment Retrieves the details of an Adjustment by ID. (`GET /v2/money_management/adjustments/{id}`): Distilled's
  * `GetMoneyManagementAdjustment`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementAdjustment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementAdjustment, {
-    method: "GET",
-    path: "/v2/money_management/adjustments/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementAdjustment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementAdjustment,
+    { method: "GET", path: "/v2/money_management/adjustments/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

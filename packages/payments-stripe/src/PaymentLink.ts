@@ -48,67 +48,76 @@ export type {
  * Create a payment link (`POST /v1/payment_links`): Distilled's
  * `CreatePaymentLink`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePaymentLinkRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentLink,
-  { method: "POST", path: "/v1/payment_links", ids: [], params: true },
-);
+): Effect.Effect<Distilled.PaymentLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentLink,
+    { method: "POST", path: "/v1/payment_links", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all payment links (`GET /v1/payment_links`): Distilled's
  * `GetPaymentLinks`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPaymentLinksRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentLinksResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentLinks, {
-    method: "GET",
-    path: "/v1/payment_links",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentLinksResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentLinks,
+    { method: "GET", path: "/v1/payment_links", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a payment link's line items (`GET /v1/payment_links/{payment_link}/line_items`): Distilled's
  * `GetPaymentLinkLineItems`.
  */
-export const listLineItems: (
+export const listLineItems = (
   payment_link: string,
   params?: Omit<Distilled.GetPaymentLinkLineItemsRequest, "payment_link">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentLinkLineItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentLinkLineItems, {
-    method: "GET",
-    path: "/v1/payment_links/{payment_link}/line_items",
-    ids: ["payment_link"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentLinkLineItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentLinkLineItems,
+    { method: "GET", path: "/v1/payment_links/{payment_link}/line_items", ids: ["payment_link"] },
+    { ...params, payment_link },
+    options,
+  );
 
 /**
  * Retrieve payment link (`GET /v1/payment_links/{payment_link}`): Distilled's
  * `GetPaymentLink`.
  */
-export const retrieve: (
+export const retrieve = (
   payment_link: string,
   params?: Omit<Distilled.GetPaymentLinkRequest, "payment_link">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPaymentLink,
-  { method: "GET", path: "/v1/payment_links/{payment_link}", ids: ["payment_link"], params: true },
-);
+): Effect.Effect<Distilled.PaymentLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentLink,
+    { method: "GET", path: "/v1/payment_links/{payment_link}", ids: ["payment_link"] },
+    { ...params, payment_link },
+    options,
+  );
 
 /**
  * Update a payment link (`POST /v1/payment_links/{payment_link}`): Distilled's
  * `UpdatePaymentLink`.
  */
-export const update: (
+export const update = (
   payment_link: string,
   params?: Omit<Distilled.UpdatePaymentLinkRequest, "payment_link">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePaymentLink,
-  { method: "POST", path: "/v1/payment_links/{payment_link}", ids: ["payment_link"], params: true },
-);
+): Effect.Effect<Distilled.PaymentLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePaymentLink,
+    { method: "POST", path: "/v1/payment_links/{payment_link}", ids: ["payment_link"] },
+    { ...params, payment_link },
+    options,
+  );

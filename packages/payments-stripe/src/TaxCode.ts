@@ -44,26 +44,29 @@ export type {
  * List all tax codes (`GET /v1/tax_codes`): Distilled's
  * `GetTaxCodes`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTaxCodesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxCodesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxCodes, {
-    method: "GET",
-    path: "/v1/tax_codes",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxCodesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxCodes,
+    { method: "GET", path: "/v1/tax_codes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a tax code (`GET /v1/tax_codes/{id}`): Distilled's
  * `GetTaxCode`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTaxCodeRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxCode, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxCode,
-  { method: "GET", path: "/v1/tax_codes/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.TaxCode, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxCode,
+    { method: "GET", path: "/v1/tax_codes/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

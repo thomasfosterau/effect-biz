@@ -7,7 +7,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Decimal from "../src/Decimal.ts";
 import * as Rounding from "../src/Rounding.ts";
-import { counterexample, decimals, rejects, triples } from "./arbitraries.ts";
+import { counterexample } from "../../../tests/properties.ts";
+import { decimals, rejects, triples } from "./arbitraries.ts";
 
 const policy = (mode: Rounding.RoundingMode, scale: number) =>
   new Rounding.RoundingPolicy({ mode, scale });

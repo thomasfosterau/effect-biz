@@ -46,13 +46,13 @@ export type {
  * Create an account link Creates an AccountLink object that includes a single-use URL that an account can use to access a Stripe-hosted flow for collecting or updating required information. (`POST /v2/core/account_links`): Distilled's
  * `CreateCoreAccountLink`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCoreAccountLinkRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountLink, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreAccountLink, {
-    method: "POST",
-    path: "/v2/core/account_links",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreAccountLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreAccountLink,
+    { method: "POST", path: "/v2/core/account_links", ids: [] },
+    { ...params },
+    options,
+  );

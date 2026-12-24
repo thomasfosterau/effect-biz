@@ -44,29 +44,29 @@ export type {
  * List Payment Attempt Records (`GET /v1/payment_attempt_records`): Distilled's
  * `GetPaymentAttemptRecords`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetPaymentAttemptRecordsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentAttemptRecordsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentAttemptRecords, {
-    method: "GET",
-    path: "/v1/payment_attempt_records",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentAttemptRecordsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentAttemptRecords,
+    { method: "GET", path: "/v1/payment_attempt_records", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Payment Attempt Record (`GET /v1/payment_attempt_records/{id}`): Distilled's
  * `GetPaymentAttemptRecord`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetPaymentAttemptRecordRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentAttemptRecord, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentAttemptRecord, {
-    method: "GET",
-    path: "/v1/payment_attempt_records/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentAttemptRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentAttemptRecord,
+    { method: "GET", path: "/v1/payment_attempt_records/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

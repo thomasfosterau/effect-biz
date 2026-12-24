@@ -39,23 +39,29 @@ export type { CreateTokenRequest, GetTokenRequest, Token } from "@distilled.clou
  * Create a bank account token (`POST /v1/tokens`): Distilled's
  * `CreateToken`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateTokenRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Token, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateToken,
-  { method: "POST", path: "/v1/tokens", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Token, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateToken,
+    { method: "POST", path: "/v1/tokens", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a token (`GET /v1/tokens/{token}`): Distilled's
  * `GetToken`.
  */
-export const retrieve: (
+export const retrieve = (
   token: string,
   params?: Omit<Distilled.GetTokenRequest, "token">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Token, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetToken,
-  { method: "GET", path: "/v1/tokens/{token}", ids: ["token"], params: true },
-);
+): Effect.Effect<Distilled.Token, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetToken,
+    { method: "GET", path: "/v1/tokens/{token}", ids: ["token"] },
+    { ...params, token },
+    options,
+  );

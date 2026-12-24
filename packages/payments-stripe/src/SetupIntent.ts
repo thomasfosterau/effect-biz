@@ -49,95 +49,108 @@ export type {
  * Cancel a SetupIntent (`POST /v1/setup_intents/{intent}/cancel`): Distilled's
  * `CreateSetupIntentCancel`.
  */
-export const cancel: (
+export const cancel = (
   intent: string,
   params?: Omit<Distilled.CreateSetupIntentCancelRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateSetupIntentCancel,
-  { method: "POST", path: "/v1/setup_intents/{intent}/cancel", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSetupIntentCancel,
+    { method: "POST", path: "/v1/setup_intents/{intent}/cancel", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Confirm a SetupIntent (`POST /v1/setup_intents/{intent}/confirm`): Distilled's
  * `CreateSetupIntentConfirm`.
  */
-export const confirm: (
+export const confirm = (
   intent: string,
   params?: Omit<Distilled.CreateSetupIntentConfirmRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateSetupIntentConfirm,
-  { method: "POST", path: "/v1/setup_intents/{intent}/confirm", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSetupIntentConfirm,
+    { method: "POST", path: "/v1/setup_intents/{intent}/confirm", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Create a SetupIntent (`POST /v1/setup_intents`): Distilled's
  * `CreateSetupIntent`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateSetupIntentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateSetupIntent,
-  { method: "POST", path: "/v1/setup_intents", ids: [], params: true },
-);
+): Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSetupIntent,
+    { method: "POST", path: "/v1/setup_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all SetupIntents (`GET /v1/setup_intents`): Distilled's
  * `GetSetupIntents`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetSetupIntentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetSetupIntentsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSetupIntents, {
-    method: "GET",
-    path: "/v1/setup_intents",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetSetupIntentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSetupIntents,
+    { method: "GET", path: "/v1/setup_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a SetupIntent (`GET /v1/setup_intents/{intent}`): Distilled's
  * `GetSetupIntent`.
  */
-export const retrieve: (
+export const retrieve = (
   intent: string,
   params?: Omit<Distilled.GetSetupIntentRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetSetupIntent,
-  { method: "GET", path: "/v1/setup_intents/{intent}", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSetupIntent,
+    { method: "GET", path: "/v1/setup_intents/{intent}", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Update a SetupIntent (`POST /v1/setup_intents/{intent}`): Distilled's
  * `UpdateSetupIntent`.
  */
-export const update: (
+export const update = (
   intent: string,
   params?: Omit<Distilled.UpdateSetupIntentRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateSetupIntent,
-  { method: "POST", path: "/v1/setup_intents/{intent}", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateSetupIntent,
+    { method: "POST", path: "/v1/setup_intents/{intent}", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Verify microdeposits on a SetupIntent (`POST /v1/setup_intents/{intent}/verify_microdeposits`): Distilled's
  * `CreateSetupIntentVerifyMicrodeposit`.
  */
-export const verifyMicrodeposits: (
+export const verifyMicrodeposits = (
   intent: string,
   params?: Omit<Distilled.CreateSetupIntentVerifyMicrodepositRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateSetupIntentVerifyMicrodeposit,
-  {
-    method: "POST",
-    path: "/v1/setup_intents/{intent}/verify_microdeposits",
-    ids: ["intent"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.SetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSetupIntentVerifyMicrodeposit,
+    { method: "POST", path: "/v1/setup_intents/{intent}/verify_microdeposits", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );

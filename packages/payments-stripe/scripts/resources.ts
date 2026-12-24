@@ -913,7 +913,8 @@ const typeOf = (name: string): string => (HashSet.has(KEYWORDS, name) ? name : `
 /** A string as a TypeScript (and JSON) string literal: `"customer"`. */
 const quoted: (value: string) => string = Schema.encodeSync(Schema.fromJsonString(Schema.String));
 
-const signatureOf = (operation: Planned): string => {
+/** An operation's parameters and result, as `[parameters, result]`. */
+const signatureOf = (operation: Planned): readonly [string, string] => {
   const ids = operation.ids.map((id) => `${id}: string`);
   const retyped = retypedOf(PARAM_TYPES, operation.name);
   const omitted = [...operation.ids, ...retyped.map(([member]) => member)];
@@ -936,24 +937,31 @@ const signatureOf = (operation: Planned): string => {
   // An optional PARAMETER accepts `undefined` even under
   // `exactOptionalPropertyTypes`, so no `| undefined` (the type-aware
   // `typescript/no-duplicate-type-constituents` rule flags it).
-  return `(${[...ids, ...params, "options?: RequestOptions"].join(", ")}) => Effect.Effect<${typeOf(operation.output)}, PaymentsError, StripeHttp>`;
+  return [
+    [...ids, ...params, "options?: RequestOptions"].join(", "),
+    `Effect.Effect<${typeOf(operation.output)}, PaymentsError, StripeHttp>`,
+  ];
 };
 
 const renderOperation = (operation: Planned): string => {
   const summary = operation.summary === "" ? operation.name : operation.summary;
+  const [parameters, result] = signatureOf(operation);
   const route = [
     `method: ${quoted(operation.method)}`,
     `path: ${quoted(operation.path)}`,
     `ids: [${operation.ids.map(quoted).join(", ")}]`,
-    `params: ${operation.params !== "none"}`,
-    ...(operation.upload ? ["upload: true"] : []),
   ].join(", ");
+  // The ids come last: a path id wins over a params member of the same name.
+  const input = [...(operation.params === "none" ? [] : ["...params"]), ...operation.ids];
+  const call = operation.upload
+    ? `upload({ run: Distilled.${operation.name} }, { ${route} }, params, options)`
+    : `operation(Distilled.${operation.name}, { ${route} }, { ${input.join(", ")} }, options)`;
   return [
     "/**",
     ` * ${docText(summary)} (\`${operation.method} ${operation.path}\`): Distilled's`,
     ` * \`${operation.name}\`.`,
     " */",
-    `export const ${operation.exported}: ${signatureOf(operation)} = /* @__PURE__ */ operation(Distilled.${operation.name}, { ${route} });`,
+    `export const ${operation.exported} = (${parameters}): ${result} => ${call};`,
   ].join("\n");
 };
 
@@ -983,6 +991,10 @@ const renderModule = (
     ),
     Order.String,
   );
+  const runners = [
+    ...(operations.some((operation) => !operation.upload) ? ["operation"] : []),
+    ...(operations.some((operation) => operation.upload) ? ["upload"] : []),
+  ];
   return [
     "/**",
     ` * Stripe's ${pathsOf(subpath)} API as a raw resource module, the escape hatch for`,
@@ -1013,7 +1025,7 @@ const renderModule = (
     'import type { Effect } from "effect";',
     'import * as Distilled from "@distilled.cloud/stripe/stripe";',
     'import type { PaymentsError } from "@thomasfosterau/effect-biz/Payments";',
-    'import { operation } from "./internal/resource.js";',
+    `import { ${runners.join(", ")} } from "./internal/resource.js";`,
     'import type { RequestOptions, StripeHttp } from "./StripeHttp.js";',
     "",
     "/**",

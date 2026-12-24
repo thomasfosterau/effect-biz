@@ -48,92 +48,92 @@ export type {
  * Cancel a schedule (`POST /v1/subscription_schedules/{schedule}/cancel`): Distilled's
  * `CreateSubscriptionScheduleCancel`.
  */
-export const cancel: (
+export const cancel = (
   schedule: string,
   params?: Omit<Distilled.CreateSubscriptionScheduleCancelRequest, "schedule">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateSubscriptionScheduleCancel, {
-    method: "POST",
-    path: "/v1/subscription_schedules/{schedule}/cancel",
-    ids: ["schedule"],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSubscriptionScheduleCancel,
+    { method: "POST", path: "/v1/subscription_schedules/{schedule}/cancel", ids: ["schedule"] },
+    { ...params, schedule },
+    options,
+  );
 
 /**
  * Create a schedule (`POST /v1/subscription_schedules`): Distilled's
  * `CreateSubscriptionSchedule`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateSubscriptionScheduleRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateSubscriptionSchedule, {
-    method: "POST",
-    path: "/v1/subscription_schedules",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSubscriptionSchedule,
+    { method: "POST", path: "/v1/subscription_schedules", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all schedules (`GET /v1/subscription_schedules`): Distilled's
  * `GetSubscriptionSchedules`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetSubscriptionSchedulesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetSubscriptionSchedulesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSubscriptionSchedules, {
-    method: "GET",
-    path: "/v1/subscription_schedules",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetSubscriptionSchedulesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSubscriptionSchedules,
+    { method: "GET", path: "/v1/subscription_schedules", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Release a schedule (`POST /v1/subscription_schedules/{schedule}/release`): Distilled's
  * `CreateSubscriptionScheduleRelease`.
  */
-export const release: (
+export const release = (
   schedule: string,
   params?: Omit<Distilled.CreateSubscriptionScheduleReleaseRequest, "schedule">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateSubscriptionScheduleRelease, {
-    method: "POST",
-    path: "/v1/subscription_schedules/{schedule}/release",
-    ids: ["schedule"],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSubscriptionScheduleRelease,
+    { method: "POST", path: "/v1/subscription_schedules/{schedule}/release", ids: ["schedule"] },
+    { ...params, schedule },
+    options,
+  );
 
 /**
  * Retrieve a schedule (`GET /v1/subscription_schedules/{schedule}`): Distilled's
  * `GetSubscriptionSchedule`.
  */
-export const retrieve: (
+export const retrieve = (
   schedule: string,
   params?: Omit<Distilled.GetSubscriptionScheduleRequest, "schedule">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSubscriptionSchedule, {
-    method: "GET",
-    path: "/v1/subscription_schedules/{schedule}",
-    ids: ["schedule"],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSubscriptionSchedule,
+    { method: "GET", path: "/v1/subscription_schedules/{schedule}", ids: ["schedule"] },
+    { ...params, schedule },
+    options,
+  );
 
 /**
  * Update a schedule (`POST /v1/subscription_schedules/{schedule}`): Distilled's
  * `UpdateSubscriptionSchedule`.
  */
-export const update: (
+export const update = (
   schedule: string,
   params?: Omit<Distilled.UpdateSubscriptionScheduleRequest, "schedule">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateSubscriptionSchedule, {
-    method: "POST",
-    path: "/v1/subscription_schedules/{schedule}",
-    ids: ["schedule"],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionSchedule, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateSubscriptionSchedule,
+    { method: "POST", path: "/v1/subscription_schedules/{schedule}", ids: ["schedule"] },
+    { ...params, schedule },
+    options,
+  );

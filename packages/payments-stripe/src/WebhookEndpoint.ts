@@ -48,75 +48,79 @@ export type {
  * Create a webhook endpoint (`POST /v1/webhook_endpoints`): Distilled's
  * `CreateWebhookEndpoint`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateWebhookEndpointRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.WebhookEndpoint, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateWebhookEndpoint, {
-    method: "POST",
-    path: "/v1/webhook_endpoints",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.WebhookEndpoint, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateWebhookEndpoint,
+    { method: "POST", path: "/v1/webhook_endpoints", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a webhook endpoint (`DELETE /v1/webhook_endpoints/{webhook_endpoint}`): Distilled's
  * `DeleteWebhookEndpoint`.
  */
-export const del: (
+export const del = (
   webhook_endpoint: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedWebhookEndpoint, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteWebhookEndpoint, {
-    method: "DELETE",
-    path: "/v1/webhook_endpoints/{webhook_endpoint}",
-    ids: ["webhook_endpoint"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedWebhookEndpoint, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteWebhookEndpoint,
+    {
+      method: "DELETE",
+      path: "/v1/webhook_endpoints/{webhook_endpoint}",
+      ids: ["webhook_endpoint"],
+    },
+    { webhook_endpoint },
+    options,
+  );
 
 /**
  * List all webhook endpoints (`GET /v1/webhook_endpoints`): Distilled's
  * `GetWebhookEndpoints`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetWebhookEndpointsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetWebhookEndpointsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetWebhookEndpoints, {
-    method: "GET",
-    path: "/v1/webhook_endpoints",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetWebhookEndpointsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetWebhookEndpoints,
+    { method: "GET", path: "/v1/webhook_endpoints", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a webhook endpoint (`GET /v1/webhook_endpoints/{webhook_endpoint}`): Distilled's
  * `GetWebhookEndpoint`.
  */
-export const retrieve: (
+export const retrieve = (
   webhook_endpoint: string,
   params?: Omit<Distilled.GetWebhookEndpointRequest, "webhook_endpoint">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.WebhookEndpoint, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetWebhookEndpoint, {
-    method: "GET",
-    path: "/v1/webhook_endpoints/{webhook_endpoint}",
-    ids: ["webhook_endpoint"],
-    params: true,
-  });
+): Effect.Effect<Distilled.WebhookEndpoint, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetWebhookEndpoint,
+    { method: "GET", path: "/v1/webhook_endpoints/{webhook_endpoint}", ids: ["webhook_endpoint"] },
+    { ...params, webhook_endpoint },
+    options,
+  );
 
 /**
  * Update a webhook endpoint (`POST /v1/webhook_endpoints/{webhook_endpoint}`): Distilled's
  * `UpdateWebhookEndpoint`.
  */
-export const update: (
+export const update = (
   webhook_endpoint: string,
   params?: Omit<Distilled.UpdateWebhookEndpointRequest, "webhook_endpoint">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.WebhookEndpoint, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateWebhookEndpoint, {
-    method: "POST",
-    path: "/v1/webhook_endpoints/{webhook_endpoint}",
-    ids: ["webhook_endpoint"],
-    params: true,
-  });
+): Effect.Effect<Distilled.WebhookEndpoint, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateWebhookEndpoint,
+    { method: "POST", path: "/v1/webhook_endpoints/{webhook_endpoint}", ids: ["webhook_endpoint"] },
+    { ...params, webhook_endpoint },
+    options,
+  );

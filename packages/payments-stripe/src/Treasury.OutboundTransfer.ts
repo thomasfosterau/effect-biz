@@ -50,133 +50,157 @@ export type {
  * Cancel an OutboundTransfer (`POST /v1/treasury/outbound_transfers/{outbound_transfer}/cancel`): Distilled's
  * `CreateTreasuryOutboundTransferCancel`.
  */
-export const cancel: (
+export const cancel = (
   outbound_transfer: string,
   params?: Omit<Distilled.CreateTreasuryOutboundTransferCancelRequest, "outbound_transfer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryOutboundTransferCancel, {
-    method: "POST",
-    path: "/v1/treasury/outbound_transfers/{outbound_transfer}/cancel",
-    ids: ["outbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryOutboundTransferCancel,
+    {
+      method: "POST",
+      path: "/v1/treasury/outbound_transfers/{outbound_transfer}/cancel",
+      ids: ["outbound_transfer"],
+    },
+    { ...params, outbound_transfer },
+    options,
+  );
 
 /**
  * Create an OutboundTransfer (`POST /v1/treasury/outbound_transfers`): Distilled's
  * `CreateTreasuryOutboundTransfer`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTreasuryOutboundTransferRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryOutboundTransfer, {
-    method: "POST",
-    path: "/v1/treasury/outbound_transfers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryOutboundTransfer,
+    { method: "POST", path: "/v1/treasury/outbound_transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all OutboundTransfers (`GET /v1/treasury/outbound_transfers`): Distilled's
  * `GetTreasuryOutboundTransfers`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryOutboundTransfersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryOutboundTransfersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryOutboundTransfers, {
-    method: "GET",
-    path: "/v1/treasury/outbound_transfers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryOutboundTransfersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryOutboundTransfers,
+    { method: "GET", path: "/v1/treasury/outbound_transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an OutboundTransfer (`GET /v1/treasury/outbound_transfers/{outbound_transfer}`): Distilled's
  * `GetTreasuryOutboundTransfer`.
  */
-export const retrieve: (
+export const retrieve = (
   outbound_transfer: string,
   params?: Omit<Distilled.GetTreasuryOutboundTransferRequest, "outbound_transfer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryOutboundTransfer, {
-    method: "GET",
-    path: "/v1/treasury/outbound_transfers/{outbound_transfer}",
-    ids: ["outbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryOutboundTransfer,
+    {
+      method: "GET",
+      path: "/v1/treasury/outbound_transfers/{outbound_transfer}",
+      ids: ["outbound_transfer"],
+    },
+    { ...params, outbound_transfer },
+    options,
+  );
 
 /**
  * Test mode: Fail an OutboundTransfer (`POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/fail`): Distilled's
  * `CreateTestHelpersTreasuryOutboundTransferFail`.
  */
-export const testHelpersFail: (
+export const testHelpersFail = (
   outbound_transfer: string,
   params?: Omit<
     Distilled.CreateTestHelpersTreasuryOutboundTransferFailRequest,
     "outbound_transfer"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryOutboundTransferFail, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/fail",
-    ids: ["outbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryOutboundTransferFail,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/fail",
+      ids: ["outbound_transfer"],
+    },
+    { ...params, outbound_transfer },
+    options,
+  );
 
 /**
  * Test mode: Post an OutboundTransfer (`POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/post`): Distilled's
  * `CreateTestHelpersTreasuryOutboundTransferPost`.
  */
-export const testHelpersPost: (
+export const testHelpersPost = (
   outbound_transfer: string,
   params?: Omit<
     Distilled.CreateTestHelpersTreasuryOutboundTransferPostRequest,
     "outbound_transfer"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryOutboundTransferPost, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/post",
-    ids: ["outbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryOutboundTransferPost,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/post",
+      ids: ["outbound_transfer"],
+    },
+    { ...params, outbound_transfer },
+    options,
+  );
 
 /**
  * Test mode: Return an OutboundTransfer (`POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/return`): Distilled's
  * `CreateTestHelpersTreasuryOutboundTransferReturn`.
  */
-export const testHelpersReturn: (
+export const testHelpersReturn = (
   outbound_transfer: string,
   params?: Omit<
     Distilled.CreateTestHelpersTreasuryOutboundTransferReturnRequest,
     "outbound_transfer"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryOutboundTransferReturn, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/return",
-    ids: ["outbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryOutboundTransferReturn,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/return",
+      ids: ["outbound_transfer"],
+    },
+    { ...params, outbound_transfer },
+    options,
+  );
 
 /**
  * Test mode: Update an OutboundTransfer (`POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}`): Distilled's
  * `UpdateTestHelpersTreasuryOutboundTransfer`.
  */
-export const testHelpersUpdate: (
+export const testHelpersUpdate = (
   outbound_transfer: string,
   params: Omit<Distilled.UpdateTestHelpersTreasuryOutboundTransferRequest, "outbound_transfer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTestHelpersTreasuryOutboundTransfer, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}",
-    ids: ["outbound_transfer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryOutboundTransfer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTestHelpersTreasuryOutboundTransfer,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}",
+      ids: ["outbound_transfer"],
+    },
+    { ...params, outbound_transfer },
+    options,
+  );

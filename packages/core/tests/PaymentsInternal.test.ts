@@ -1,10 +1,12 @@
 import { assert, describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
+import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Eq from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as HashSet from "effect/HashSet";
@@ -54,6 +56,7 @@ import {
   throwing,
   withTestClock,
 } from "../../../tests/stubs.ts";
+import { between, counterexample } from "../../../tests/properties.ts";
 
 class LoginFailed extends Schema.TaggedError<LoginFailed, { readonly brand: unique symbol }>()(
   "LoginFailed",
@@ -787,6 +790,43 @@ describe("pageNumberedList", () => {
       const { result, asked } = listed({ limit: 2, startingAfter: "page=2&size=2" }, true);
       expect((yield* result).nextCursor).toEqual(Option.some("page=3&size=2"));
       expect(asked).toEqual([Option.some(2)]);
+    }),
+  );
+
+  it.effect("reads back every cursor it writes, for the same limit only", () =>
+    Effect.gen(function* () {
+      const pages = Arbitrary.flatMap(between(0, 1), (firstPage) =>
+        Arbitrary.all({
+          firstPage: Arbitrary.Constant(firstPage),
+          page: between(firstPage, Number.MAX_SAFE_INTEGER - 1),
+          limit: Arbitrary.schema(Schema.Option(Schema.Int.check(Schema.isGreaterThan(0)))),
+        }),
+      );
+      const failing = yield* counterexample(pages, ({ firstPage, page, limit }) =>
+        Effect.gen(function* () {
+          const from = (startingAfter: string, size = limit) =>
+            listed(
+              omitUndefined({ startingAfter, limit: Option.getOrUndefined(size) }),
+              true,
+              firstPage,
+            );
+          const size = Option.match(limit, {
+            onNone: () => "",
+            onSome: (value) => `&size=${value}`,
+          });
+          const first = from(`page=${page}${size}`);
+          const cursor = Option.getOrElse((yield* first.result).nextCursor, () => "none");
+          const second = from(cursor);
+          yield* second.result;
+          const other = from(cursor, Option.isSome(limit) ? Option.none() : Option.some(1));
+          return (
+            Eq.equals(first.asked, [Option.some(page)]) &&
+            Eq.equals(second.asked, [Option.some(page + 1)]) &&
+            Exit.isFailure(yield* Effect.exit(other.result))
+          );
+        }),
+      );
+      expect(failing).toEqual(Option.none());
     }),
   );
 

@@ -43,28 +43,28 @@ export type {
  * Retrieve balance settings (`GET /v1/balance_settings`): Distilled's
  * `GetBalanceSettings`.
  */
-export const retrieve: (
+export const retrieve = (
   params?: Distilled.GetBalanceSettingsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BalanceSettings, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBalanceSettings, {
-    method: "GET",
-    path: "/v1/balance_settings",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BalanceSettings, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBalanceSettings,
+    { method: "GET", path: "/v1/balance_settings", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Update balance settings (`POST /v1/balance_settings`): Distilled's
  * `CreateBalanceSettings`.
  */
-export const update: (
+export const update = (
   params?: Distilled.CreateBalanceSettingsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BalanceSettings, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBalanceSettings, {
-    method: "POST",
-    path: "/v1/balance_settings",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BalanceSettings, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBalanceSettings,
+    { method: "POST", path: "/v1/balance_settings", ids: [] },
+    { ...params },
+    options,
+  );

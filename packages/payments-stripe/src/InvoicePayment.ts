@@ -44,31 +44,29 @@ export type {
  * List all payments for an invoice (`GET /v1/invoice_payments`): Distilled's
  * `GetInvoicePayments`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetInvoicePaymentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetInvoicePaymentsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetInvoicePayments, {
-    method: "GET",
-    path: "/v1/invoice_payments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetInvoicePaymentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoicePayments,
+    { method: "GET", path: "/v1/invoice_payments", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an InvoicePayment (`GET /v1/invoice_payments/{invoice_payment}`): Distilled's
  * `GetInvoicePayment`.
  */
-export const retrieve: (
+export const retrieve = (
   invoice_payment: string,
   params?: Omit<Distilled.GetInvoicePaymentRequest, "invoice_payment">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.InvoicePayment, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetInvoicePayment,
-  {
-    method: "GET",
-    path: "/v1/invoice_payments/{invoice_payment}",
-    ids: ["invoice_payment"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.InvoicePayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoicePayment,
+    { method: "GET", path: "/v1/invoice_payments/{invoice_payment}", ids: ["invoice_payment"] },
+    { ...params, invoice_payment },
+    options,
+  );

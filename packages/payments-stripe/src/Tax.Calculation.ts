@@ -45,39 +45,45 @@ export type {
  * Create a Calculation (`POST /v1/tax/calculations`): Distilled's
  * `CreateTaxCalculation`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTaxCalculationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxCalculation, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxCalculation,
-  { method: "POST", path: "/v1/tax/calculations", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxCalculation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxCalculation,
+    { method: "POST", path: "/v1/tax/calculations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Calculation's line items (`GET /v1/tax/calculations/{calculation}/line_items`): Distilled's
  * `GetTaxCalculationLineItems`.
  */
-export const listLineItems: (
+export const listLineItems = (
   calculation: string,
   params?: Omit<Distilled.GetTaxCalculationLineItemsRequest, "calculation">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxCalculationLineItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxCalculationLineItems, {
-    method: "GET",
-    path: "/v1/tax/calculations/{calculation}/line_items",
-    ids: ["calculation"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxCalculationLineItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxCalculationLineItems,
+    { method: "GET", path: "/v1/tax/calculations/{calculation}/line_items", ids: ["calculation"] },
+    { ...params, calculation },
+    options,
+  );
 
 /**
  * Retrieve a Calculation (`GET /v1/tax/calculations/{calculation}`): Distilled's
  * `GetTaxCalculation`.
  */
-export const retrieve: (
+export const retrieve = (
   calculation: string,
   params?: Omit<Distilled.GetTaxCalculationRequest, "calculation">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxCalculation, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxCalculation,
-  { method: "GET", path: "/v1/tax/calculations/{calculation}", ids: ["calculation"], params: true },
-);
+): Effect.Effect<Distilled.TaxCalculation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxCalculation,
+    { method: "GET", path: "/v1/tax/calculations/{calculation}", ids: ["calculation"] },
+    { ...params, calculation },
+    options,
+  );

@@ -48,66 +48,75 @@ export type {
  * Create a price (`POST /v1/prices`): Distilled's
  * `CreatePrice`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePriceRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Price, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePrice,
-  { method: "POST", path: "/v1/prices", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Price, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePrice,
+    { method: "POST", path: "/v1/prices", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all prices (`GET /v1/prices`): Distilled's
  * `GetPrices`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPricesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPricesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPrices, {
-    method: "GET",
-    path: "/v1/prices",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPricesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPrices,
+    { method: "GET", path: "/v1/prices", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a price (`GET /v1/prices/{price}`): Distilled's
  * `GetPrice`.
  */
-export const retrieve: (
+export const retrieve = (
   price: string,
   params?: Omit<Distilled.GetPriceRequest, "price">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Price, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPrice,
-  { method: "GET", path: "/v1/prices/{price}", ids: ["price"], params: true },
-);
+): Effect.Effect<Distilled.Price, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPrice,
+    { method: "GET", path: "/v1/prices/{price}", ids: ["price"] },
+    { ...params, price },
+    options,
+  );
 
 /**
  * Search prices (`GET /v1/prices/search`): Distilled's
  * `GetPricesSearch`.
  */
-export const search: (
+export const search = (
   params: Distilled.GetPricesSearchRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPricesSearchResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPricesSearch, {
-    method: "GET",
-    path: "/v1/prices/search",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPricesSearchResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPricesSearch,
+    { method: "GET", path: "/v1/prices/search", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Update a price (`POST /v1/prices/{price}`): Distilled's
  * `UpdatePrice`.
  */
-export const update: (
+export const update = (
   price: string,
   params?: Omit<Distilled.UpdatePriceRequest, "price">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Price, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePrice,
-  { method: "POST", path: "/v1/prices/{price}", ids: ["price"], params: true },
-);
+): Effect.Effect<Distilled.Price, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePrice,
+    { method: "POST", path: "/v1/prices/{price}", ids: ["price"] },
+    { ...params, price },
+    options,
+  );

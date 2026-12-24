@@ -48,92 +48,92 @@ export type {
  * Create a credit grant (`POST /v1/billing/credit_grants`): Distilled's
  * `CreateBillingCreditGrant`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingCreditGrantRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingCreditGrant, {
-    method: "POST",
-    path: "/v1/billing/credit_grants",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingCreditGrant,
+    { method: "POST", path: "/v1/billing/credit_grants", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Expire a credit grant (`POST /v1/billing/credit_grants/{id}/expire`): Distilled's
  * `CreateBillingCreditGrantExpire`.
  */
-export const expire: (
+export const expire = (
   id: string,
   params?: Omit<Distilled.CreateBillingCreditGrantExpireRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingCreditGrantExpire, {
-    method: "POST",
-    path: "/v1/billing/credit_grants/{id}/expire",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingCreditGrantExpire,
+    { method: "POST", path: "/v1/billing/credit_grants/{id}/expire", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * List credit grants (`GET /v1/billing/credit_grants`): Distilled's
  * `GetBillingCreditGrants`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetBillingCreditGrantsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetBillingCreditGrantsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingCreditGrants, {
-    method: "GET",
-    path: "/v1/billing/credit_grants",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetBillingCreditGrantsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingCreditGrants,
+    { method: "GET", path: "/v1/billing/credit_grants", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a credit grant (`GET /v1/billing/credit_grants/{id}`): Distilled's
  * `GetBillingCreditGrant`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetBillingCreditGrantRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingCreditGrant, {
-    method: "GET",
-    path: "/v1/billing/credit_grants/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingCreditGrant,
+    { method: "GET", path: "/v1/billing/credit_grants/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a credit grant (`POST /v1/billing/credit_grants/{id}`): Distilled's
  * `UpdateBillingCreditGrant`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateBillingCreditGrantRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateBillingCreditGrant, {
-    method: "POST",
-    path: "/v1/billing/credit_grants/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateBillingCreditGrant,
+    { method: "POST", path: "/v1/billing/credit_grants/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Void a credit grant (`POST /v1/billing/credit_grants/{id}/void`): Distilled's
  * `CreateBillingCreditGrantVoid`.
  */
-export const voidGrant: (
+export const voidGrant = (
   id: string,
   params?: Omit<Distilled.CreateBillingCreditGrantVoidRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingCreditGrantVoid, {
-    method: "POST",
-    path: "/v1/billing/credit_grants/{id}/void",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditGrant, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingCreditGrantVoid,
+    { method: "POST", path: "/v1/billing/credit_grants/{id}/void", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

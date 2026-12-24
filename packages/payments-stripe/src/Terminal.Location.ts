@@ -50,75 +50,75 @@ export type {
  * Create a Location (`POST /v1/terminal/locations`): Distilled's
  * `CreateTerminalLocation`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateTerminalLocationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalLocation, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTerminalLocation, {
-    method: "POST",
-    path: "/v1/terminal/locations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TerminalLocation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalLocation,
+    { method: "POST", path: "/v1/terminal/locations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a Location (`DELETE /v1/terminal/locations/{location}`): Distilled's
  * `DeleteTerminalLocation`.
  */
-export const del: (
+export const del = (
   location: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedTerminalLocation, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteTerminalLocation, {
-    method: "DELETE",
-    path: "/v1/terminal/locations/{location}",
-    ids: ["location"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedTerminalLocation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteTerminalLocation,
+    { method: "DELETE", path: "/v1/terminal/locations/{location}", ids: ["location"] },
+    { location },
+    options,
+  );
 
 /**
  * List all Locations (`GET /v1/terminal/locations`): Distilled's
  * `GetTerminalLocations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTerminalLocationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTerminalLocationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTerminalLocations, {
-    method: "GET",
-    path: "/v1/terminal/locations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTerminalLocationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTerminalLocations,
+    { method: "GET", path: "/v1/terminal/locations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Location (`GET /v1/terminal/locations/{location}`): Distilled's
  * `GetTerminalLocation`.
  */
-export const retrieve: (
+export const retrieve = (
   location: string,
   params?: Omit<Distilled.GetTerminalLocationRequest, "location">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTerminalLocationResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTerminalLocation, {
-    method: "GET",
-    path: "/v1/terminal/locations/{location}",
-    ids: ["location"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTerminalLocationResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTerminalLocation,
+    { method: "GET", path: "/v1/terminal/locations/{location}", ids: ["location"] },
+    { ...params, location },
+    options,
+  );
 
 /**
  * Update a Location (`POST /v1/terminal/locations/{location}`): Distilled's
  * `UpdateTerminalLocation`.
  */
-export const update: (
+export const update = (
   location: string,
   params?: Omit<Distilled.UpdateTerminalLocationRequest, "location">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.UpdateTerminalLocationResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTerminalLocation, {
-    method: "POST",
-    path: "/v1/terminal/locations/{location}",
-    ids: ["location"],
-    params: true,
-  });
+): Effect.Effect<Distilled.UpdateTerminalLocationResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTerminalLocation,
+    { method: "POST", path: "/v1/terminal/locations/{location}", ids: ["location"] },
+    { ...params, location },
+    options,
+  );

@@ -51,117 +51,126 @@ export type {
  * Create a transfer (`POST /v1/transfers`): Distilled's
  * `CreateTransfer`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTransferRequest,
   options?: RequestOptions,
-) => Effect.Effect<unknown, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTransfer,
-  { method: "POST", path: "/v1/transfers", ids: [], params: true },
-);
+): Effect.Effect<unknown, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTransfer,
+    { method: "POST", path: "/v1/transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Create a transfer reversal (`POST /v1/transfers/{id}/reversals`): Distilled's
  * `CreateTransferReversal`.
  */
-export const createReversal: (
+export const createReversal = (
   id: string,
   params?: Omit<Distilled.CreateTransferReversalRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TransferReversal, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTransferReversal, {
-    method: "POST",
-    path: "/v1/transfers/{id}/reversals",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TransferReversal, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTransferReversal,
+    { method: "POST", path: "/v1/transfers/{id}/reversals", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * List all transfers (`GET /v1/transfers`): Distilled's
  * `GetTransfers`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTransfersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTransfersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTransfers, {
-    method: "GET",
-    path: "/v1/transfers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTransfersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTransfers,
+    { method: "GET", path: "/v1/transfers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all reversals (`GET /v1/transfers/{id}/reversals`): Distilled's
  * `GetTransferReversals`.
  */
-export const listReversals: (
+export const listReversals = (
   id: string,
   params?: Omit<Distilled.GetTransferReversalsRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTransferReversalsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTransferReversals, {
-    method: "GET",
-    path: "/v1/transfers/{id}/reversals",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTransferReversalsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTransferReversals,
+    { method: "GET", path: "/v1/transfers/{id}/reversals", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Retrieve a transfer (`GET /v1/transfers/{transfer}`): Distilled's
  * `GetTransfer`.
  */
-export const retrieve: (
+export const retrieve = (
   transfer: string,
   params?: Omit<Distilled.GetTransferRequest, "transfer">,
   options?: RequestOptions,
-) => Effect.Effect<unknown, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTransfer,
-  { method: "GET", path: "/v1/transfers/{transfer}", ids: ["transfer"], params: true },
-);
+): Effect.Effect<unknown, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTransfer,
+    { method: "GET", path: "/v1/transfers/{transfer}", ids: ["transfer"] },
+    { ...params, transfer },
+    options,
+  );
 
 /**
  * Retrieve a reversal (`GET /v1/transfers/{transfer}/reversals/{id}`): Distilled's
  * `GetTransferReversal`.
  */
-export const retrieveReversal: (
+export const retrieveReversal = (
   transfer: string,
   id: string,
   params?: Omit<Distilled.GetTransferReversalRequest, "transfer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TransferReversal, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTransferReversal, {
-    method: "GET",
-    path: "/v1/transfers/{transfer}/reversals/{id}",
-    ids: ["transfer", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TransferReversal, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTransferReversal,
+    { method: "GET", path: "/v1/transfers/{transfer}/reversals/{id}", ids: ["transfer", "id"] },
+    { ...params, transfer, id },
+    options,
+  );
 
 /**
  * Update a transfer (`POST /v1/transfers/{transfer}`): Distilled's
  * `UpdateTransfer`.
  */
-export const update: (
+export const update = (
   transfer: string,
   params?: Omit<Distilled.UpdateTransferRequest, "transfer">,
   options?: RequestOptions,
-) => Effect.Effect<unknown, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateTransfer,
-  { method: "POST", path: "/v1/transfers/{transfer}", ids: ["transfer"], params: true },
-);
+): Effect.Effect<unknown, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTransfer,
+    { method: "POST", path: "/v1/transfers/{transfer}", ids: ["transfer"] },
+    { ...params, transfer },
+    options,
+  );
 
 /**
  * Update a reversal (`POST /v1/transfers/{transfer}/reversals/{id}`): Distilled's
  * `UpdateTransferReversal`.
  */
-export const updateReversal: (
+export const updateReversal = (
   transfer: string,
   id: string,
   params?: Omit<Distilled.UpdateTransferReversalRequest, "transfer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TransferReversal, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTransferReversal, {
-    method: "POST",
-    path: "/v1/transfers/{transfer}/reversals/{id}",
-    ids: ["transfer", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TransferReversal, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTransferReversal,
+    { method: "POST", path: "/v1/transfers/{transfer}/reversals/{id}", ids: ["transfer", "id"] },
+    { ...params, transfer, id },
+    options,
+  );

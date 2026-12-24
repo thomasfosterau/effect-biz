@@ -48,31 +48,32 @@ export type {
  * List Transaction Entries Returns a list of TransactionEntries that match the provided filters. (`GET /v2/money_management/transaction_entries`): Distilled's
  * `GetMoneyManagementTransactionEntries`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementTransactionEntriesRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetMoneyManagementTransactionEntriesResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementTransactionEntries, {
-  method: "GET",
-  path: "/v2/money_management/transaction_entries",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetMoneyManagementTransactionEntries,
+    { method: "GET", path: "/v2/money_management/transaction_entries", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Transaction Entry Retrieves the details of a TransactionEntry by ID. (`GET /v2/money_management/transaction_entries/{id}`): Distilled's
  * `GetMoneyManagementTransactionEntry`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementTransactionEntry, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementTransactionEntry, {
-    method: "GET",
-    path: "/v2/money_management/transaction_entries/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementTransactionEntry, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementTransactionEntry,
+    { method: "GET", path: "/v2/money_management/transaction_entries/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

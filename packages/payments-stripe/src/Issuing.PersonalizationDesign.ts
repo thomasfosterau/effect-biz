@@ -49,117 +49,137 @@ export type {
  * Create a personalization design (`POST /v1/issuing/personalization_designs`): Distilled's
  * `CreateIssuingPersonalizationDesign`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateIssuingPersonalizationDesignRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateIssuingPersonalizationDesign, {
-    method: "POST",
-    path: "/v1/issuing/personalization_designs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateIssuingPersonalizationDesign,
+    { method: "POST", path: "/v1/issuing/personalization_designs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all personalization designs (`GET /v1/issuing/personalization_designs`): Distilled's
  * `GetIssuingPersonalizationDesigns`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIssuingPersonalizationDesignsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIssuingPersonalizationDesignsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingPersonalizationDesigns, {
-    method: "GET",
-    path: "/v1/issuing/personalization_designs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIssuingPersonalizationDesignsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingPersonalizationDesigns,
+    { method: "GET", path: "/v1/issuing/personalization_designs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a personalization design (`GET /v1/issuing/personalization_designs/{personalization_design}`): Distilled's
  * `GetIssuingPersonalizationDesign`.
  */
-export const retrieve: (
+export const retrieve = (
   personalization_design: string,
   params?: Omit<Distilled.GetIssuingPersonalizationDesignRequest, "personalization_design">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingPersonalizationDesign, {
-    method: "GET",
-    path: "/v1/issuing/personalization_designs/{personalization_design}",
-    ids: ["personalization_design"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingPersonalizationDesign,
+    {
+      method: "GET",
+      path: "/v1/issuing/personalization_designs/{personalization_design}",
+      ids: ["personalization_design"],
+    },
+    { ...params, personalization_design },
+    options,
+  );
 
 /**
  * Activate a testmode personalization design (`POST /v1/test_helpers/issuing/personalization_designs/{personalization_design}/activate`): Distilled's
  * `CreateTestHelpersIssuingPersonalizationDesignActivate`.
  */
-export const testHelpersActivate: (
+export const testHelpersActivate = (
   personalization_design: string,
   params?: Omit<
     Distilled.CreateTestHelpersIssuingPersonalizationDesignActivateRequest,
     "personalization_design"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingPersonalizationDesignActivate, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/personalization_designs/{personalization_design}/activate",
-    ids: ["personalization_design"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingPersonalizationDesignActivate,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/personalization_designs/{personalization_design}/activate",
+      ids: ["personalization_design"],
+    },
+    { ...params, personalization_design },
+    options,
+  );
 
 /**
  * Deactivate a testmode personalization design (`POST /v1/test_helpers/issuing/personalization_designs/{personalization_design}/deactivate`): Distilled's
  * `CreateTestHelpersIssuingPersonalizationDesignDeactivate`.
  */
-export const testHelpersDeactivate: (
+export const testHelpersDeactivate = (
   personalization_design: string,
   params?: Omit<
     Distilled.CreateTestHelpersIssuingPersonalizationDesignDeactivateRequest,
     "personalization_design"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingPersonalizationDesignDeactivate, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/personalization_designs/{personalization_design}/deactivate",
-    ids: ["personalization_design"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingPersonalizationDesignDeactivate,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/personalization_designs/{personalization_design}/deactivate",
+      ids: ["personalization_design"],
+    },
+    { ...params, personalization_design },
+    options,
+  );
 
 /**
  * Reject a testmode personalization design (`POST /v1/test_helpers/issuing/personalization_designs/{personalization_design}/reject`): Distilled's
  * `CreateTestHelpersIssuingPersonalizationDesignReject`.
  */
-export const testHelpersReject: (
+export const testHelpersReject = (
   personalization_design: string,
   params: Omit<
     Distilled.CreateTestHelpersIssuingPersonalizationDesignRejectRequest,
     "personalization_design"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingPersonalizationDesignReject, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/personalization_designs/{personalization_design}/reject",
-    ids: ["personalization_design"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingPersonalizationDesignReject,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/personalization_designs/{personalization_design}/reject",
+      ids: ["personalization_design"],
+    },
+    { ...params, personalization_design },
+    options,
+  );
 
 /**
  * Update a personalization design (`POST /v1/issuing/personalization_designs/{personalization_design}`): Distilled's
  * `UpdateIssuingPersonalizationDesign`.
  */
-export const update: (
+export const update = (
   personalization_design: string,
   params?: Omit<Distilled.UpdateIssuingPersonalizationDesignRequest, "personalization_design">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateIssuingPersonalizationDesign, {
-    method: "POST",
-    path: "/v1/issuing/personalization_designs/{personalization_design}",
-    ids: ["personalization_design"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPersonalizationDesign, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateIssuingPersonalizationDesign,
+    {
+      method: "POST",
+      path: "/v1/issuing/personalization_designs/{personalization_design}",
+      ids: ["personalization_design"],
+    },
+    { ...params, personalization_design },
+    options,
+  );

@@ -45,38 +45,44 @@ export type {
  * Create a tax location (`POST /v1/tax/locations`): Distilled's
  * `CreateTaxLocation`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTaxLocationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxLocation, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxLocation,
-  { method: "POST", path: "/v1/tax/locations", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxLocation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxLocation,
+    { method: "POST", path: "/v1/tax/locations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List tax locations (`GET /v1/tax/locations`): Distilled's
  * `GetTaxLocations`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTaxLocationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxLocationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxLocations, {
-    method: "GET",
-    path: "/v1/tax/locations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxLocationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxLocations,
+    { method: "GET", path: "/v1/tax/locations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a tax location (`GET /v1/tax/locations/{location}`): Distilled's
  * `GetTaxLocation`.
  */
-export const retrieve: (
+export const retrieve = (
   location: string,
   params?: Omit<Distilled.GetTaxLocationRequest, "location">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxLocation, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxLocation,
-  { method: "GET", path: "/v1/tax/locations/{location}", ids: ["location"], params: true },
-);
+): Effect.Effect<Distilled.TaxLocation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxLocation,
+    { method: "GET", path: "/v1/tax/locations/{location}", ids: ["location"] },
+    { ...params, location },
+    options,
+  );

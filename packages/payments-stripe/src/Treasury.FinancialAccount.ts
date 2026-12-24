@@ -50,108 +50,128 @@ export type {
  * Close a FinancialAccount (`POST /v1/treasury/financial_accounts/{financial_account}/close`): Distilled's
  * `CreateTreasuryFinancialAccountClose`.
  */
-export const close: (
+export const close = (
   financial_account: string,
   params?: Omit<Distilled.CreateTreasuryFinancialAccountCloseRequest, "financial_account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryFinancialAccountClose, {
-    method: "POST",
-    path: "/v1/treasury/financial_accounts/{financial_account}/close",
-    ids: ["financial_account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryFinancialAccountClose,
+    {
+      method: "POST",
+      path: "/v1/treasury/financial_accounts/{financial_account}/close",
+      ids: ["financial_account"],
+    },
+    { ...params, financial_account },
+    options,
+  );
 
 /**
  * Create a FinancialAccount (`POST /v1/treasury/financial_accounts`): Distilled's
  * `CreateTreasuryFinancialAccount`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTreasuryFinancialAccountRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryFinancialAccount, {
-    method: "POST",
-    path: "/v1/treasury/financial_accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryFinancialAccount,
+    { method: "POST", path: "/v1/treasury/financial_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all FinancialAccounts (`GET /v1/treasury/financial_accounts`): Distilled's
  * `GetTreasuryFinancialAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTreasuryFinancialAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryFinancialAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryFinancialAccounts, {
-    method: "GET",
-    path: "/v1/treasury/financial_accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryFinancialAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryFinancialAccounts,
+    { method: "GET", path: "/v1/treasury/financial_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a FinancialAccount (`GET /v1/treasury/financial_accounts/{financial_account}`): Distilled's
  * `GetTreasuryFinancialAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   financial_account: string,
   params?: Omit<Distilled.GetTreasuryFinancialAccountRequest, "financial_account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryFinancialAccount, {
-    method: "GET",
-    path: "/v1/treasury/financial_accounts/{financial_account}",
-    ids: ["financial_account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryFinancialAccount,
+    {
+      method: "GET",
+      path: "/v1/treasury/financial_accounts/{financial_account}",
+      ids: ["financial_account"],
+    },
+    { ...params, financial_account },
+    options,
+  );
 
 /**
  * Retrieve FinancialAccount Features (`GET /v1/treasury/financial_accounts/{financial_account}/features`): Distilled's
  * `GetTreasuryFinancialAccountFeatures`.
  */
-export const retrieveFeatures: (
+export const retrieveFeatures = (
   financial_account: string,
   params?: Omit<Distilled.GetTreasuryFinancialAccountFeaturesRequest, "financial_account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryFinancialAccountFeatures, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryFinancialAccountFeatures, {
-    method: "GET",
-    path: "/v1/treasury/financial_accounts/{financial_account}/features",
-    ids: ["financial_account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryFinancialAccountFeatures, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryFinancialAccountFeatures,
+    {
+      method: "GET",
+      path: "/v1/treasury/financial_accounts/{financial_account}/features",
+      ids: ["financial_account"],
+    },
+    { ...params, financial_account },
+    options,
+  );
 
 /**
  * Update a FinancialAccount (`POST /v1/treasury/financial_accounts/{financial_account}`): Distilled's
  * `UpdateTreasuryFinancialAccount`.
  */
-export const update: (
+export const update = (
   financial_account: string,
   params?: Omit<Distilled.UpdateTreasuryFinancialAccountRequest, "financial_account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTreasuryFinancialAccount, {
-    method: "POST",
-    path: "/v1/treasury/financial_accounts/{financial_account}",
-    ids: ["financial_account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryFinancialAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTreasuryFinancialAccount,
+    {
+      method: "POST",
+      path: "/v1/treasury/financial_accounts/{financial_account}",
+      ids: ["financial_account"],
+    },
+    { ...params, financial_account },
+    options,
+  );
 
 /**
  * Update FinancialAccount Features (`POST /v1/treasury/financial_accounts/{financial_account}/features`): Distilled's
  * `CreateTreasuryFinancialAccountFeature`.
  */
-export const updateFeatures: (
+export const updateFeatures = (
   financial_account: string,
   params?: Omit<Distilled.CreateTreasuryFinancialAccountFeatureRequest, "financial_account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryFinancialAccountFeatures, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryFinancialAccountFeature, {
-    method: "POST",
-    path: "/v1/treasury/financial_accounts/{financial_account}/features",
-    ids: ["financial_account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryFinancialAccountFeatures, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryFinancialAccountFeature,
+    {
+      method: "POST",
+      path: "/v1/treasury/financial_accounts/{financial_account}/features",
+      ids: ["financial_account"],
+    },
+    { ...params, financial_account },
+    options,
+  );

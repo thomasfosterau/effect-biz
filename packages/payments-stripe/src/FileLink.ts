@@ -46,51 +46,60 @@ export type {
  * Create a file link (`POST /v1/file_links`): Distilled's
  * `CreateFileLink`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateFileLinkRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FileLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateFileLink,
-  { method: "POST", path: "/v1/file_links", ids: [], params: true },
-);
+): Effect.Effect<Distilled.FileLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateFileLink,
+    { method: "POST", path: "/v1/file_links", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all file links (`GET /v1/file_links`): Distilled's
  * `GetFileLinks`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetFileLinksRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetFileLinksResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetFileLinks, {
-    method: "GET",
-    path: "/v1/file_links",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetFileLinksResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFileLinks,
+    { method: "GET", path: "/v1/file_links", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a file link (`GET /v1/file_links/{link}`): Distilled's
  * `GetFileLink`.
  */
-export const retrieve: (
+export const retrieve = (
   link: string,
   params?: Omit<Distilled.GetFileLinkRequest, "link">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FileLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetFileLink,
-  { method: "GET", path: "/v1/file_links/{link}", ids: ["link"], params: true },
-);
+): Effect.Effect<Distilled.FileLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFileLink,
+    { method: "GET", path: "/v1/file_links/{link}", ids: ["link"] },
+    { ...params, link },
+    options,
+  );
 
 /**
  * Update a file link (`POST /v1/file_links/{link}`): Distilled's
  * `UpdateFileLink`.
  */
-export const update: (
+export const update = (
   link: string,
   params?: Omit<Distilled.UpdateFileLinkRequest, "link">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FileLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateFileLink,
-  { method: "POST", path: "/v1/file_links/{link}", ids: ["link"], params: true },
-);
+): Effect.Effect<Distilled.FileLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateFileLink,
+    { method: "POST", path: "/v1/file_links/{link}", ids: ["link"] },
+    { ...params, link },
+    options,
+  );

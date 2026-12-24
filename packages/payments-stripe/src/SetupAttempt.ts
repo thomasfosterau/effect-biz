@@ -42,13 +42,13 @@ export type {
  * List all SetupAttempts (`GET /v1/setup_attempts`): Distilled's
  * `GetSetupAttempts`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetSetupAttemptsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetSetupAttemptsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSetupAttempts, {
-    method: "GET",
-    path: "/v1/setup_attempts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetSetupAttemptsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSetupAttempts,
+    { method: "GET", path: "/v1/setup_attempts", ids: [] },
+    { ...params },
+    options,
+  );

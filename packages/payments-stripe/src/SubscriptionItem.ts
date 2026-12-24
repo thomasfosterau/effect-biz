@@ -48,76 +48,76 @@ export type {
  * Create a subscription item (`POST /v1/subscription_items`): Distilled's
  * `CreateSubscriptionItem`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateSubscriptionItemRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionItem, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateSubscriptionItem, {
-    method: "POST",
-    path: "/v1/subscription_items",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionItem, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSubscriptionItem,
+    { method: "POST", path: "/v1/subscription_items", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a subscription item (`DELETE /v1/subscription_items/{item}`): Distilled's
  * `DeleteSubscriptionItem`.
  */
-export const del: (
+export const del = (
   item: string,
   params?: Omit<Distilled.DeleteSubscriptionItemRequest, "item">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedSubscriptionItem, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteSubscriptionItem, {
-    method: "DELETE",
-    path: "/v1/subscription_items/{item}",
-    ids: ["item"],
-    params: true,
-  });
+): Effect.Effect<Distilled.DeletedSubscriptionItem, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteSubscriptionItem,
+    { method: "DELETE", path: "/v1/subscription_items/{item}", ids: ["item"] },
+    { ...params, item },
+    options,
+  );
 
 /**
  * List all subscription items (`GET /v1/subscription_items`): Distilled's
  * `GetSubscriptionItems`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetSubscriptionItemsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetSubscriptionItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSubscriptionItems, {
-    method: "GET",
-    path: "/v1/subscription_items",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetSubscriptionItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSubscriptionItems,
+    { method: "GET", path: "/v1/subscription_items", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a subscription item (`GET /v1/subscription_items/{item}`): Distilled's
  * `GetSubscriptionItem`.
  */
-export const retrieve: (
+export const retrieve = (
   item: string,
   params?: Omit<Distilled.GetSubscriptionItemRequest, "item">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionItem, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSubscriptionItem, {
-    method: "GET",
-    path: "/v1/subscription_items/{item}",
-    ids: ["item"],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionItem, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSubscriptionItem,
+    { method: "GET", path: "/v1/subscription_items/{item}", ids: ["item"] },
+    { ...params, item },
+    options,
+  );
 
 /**
  * Update a subscription item (`POST /v1/subscription_items/{item}`): Distilled's
  * `UpdateSubscriptionItem`.
  */
-export const update: (
+export const update = (
   item: string,
   params?: Omit<Distilled.UpdateSubscriptionItemRequest, "item">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.SubscriptionItem, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateSubscriptionItem, {
-    method: "POST",
-    path: "/v1/subscription_items/{item}",
-    ids: ["item"],
-    params: true,
-  });
+): Effect.Effect<Distilled.SubscriptionItem, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateSubscriptionItem,
+    { method: "POST", path: "/v1/subscription_items/{item}", ids: ["item"] },
+    { ...params, item },
+    options,
+  );

@@ -39,10 +39,13 @@ export type { Balance, GetBalanceRequest } from "@distilled.cloud/stripe/stripe"
  * Retrieve balance (`GET /v1/balance`): Distilled's
  * `GetBalance`.
  */
-export const retrieve: (
+export const retrieve = (
   params?: Distilled.GetBalanceRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Balance, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetBalance,
-  { method: "GET", path: "/v1/balance", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Balance, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBalance,
+    { method: "GET", path: "/v1/balance", ids: [] },
+    { ...params },
+    options,
+  );

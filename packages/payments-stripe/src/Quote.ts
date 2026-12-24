@@ -53,122 +53,140 @@ export type {
  * Accept a quote (`POST /v1/quotes/{quote}/accept`): Distilled's
  * `CreateQuoteAccept`.
  */
-export const accept: (
+export const accept = (
   quote: string,
   params?: Omit<Distilled.CreateQuoteAcceptRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateQuoteAccept,
-  { method: "POST", path: "/v1/quotes/{quote}/accept", ids: ["quote"], params: true },
-);
+): Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateQuoteAccept,
+    { method: "POST", path: "/v1/quotes/{quote}/accept", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );
 
 /**
  * Cancel a quote (`POST /v1/quotes/{quote}/cancel`): Distilled's
  * `CreateQuoteCancel`.
  */
-export const cancel: (
+export const cancel = (
   quote: string,
   params?: Omit<Distilled.CreateQuoteCancelRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateQuoteCancel,
-  { method: "POST", path: "/v1/quotes/{quote}/cancel", ids: ["quote"], params: true },
-);
+): Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateQuoteCancel,
+    { method: "POST", path: "/v1/quotes/{quote}/cancel", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );
 
 /**
  * Create a quote (`POST /v1/quotes`): Distilled's
  * `CreateQuote`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateQuoteRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateQuote,
-  { method: "POST", path: "/v1/quotes", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateQuote,
+    { method: "POST", path: "/v1/quotes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Finalize a quote (`POST /v1/quotes/{quote}/finalize`): Distilled's
  * `CreateQuoteFinalize`.
  */
-export const finalize: (
+export const finalize = (
   quote: string,
   params?: Omit<Distilled.CreateQuoteFinalizeRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateQuoteFinalize,
-  { method: "POST", path: "/v1/quotes/{quote}/finalize", ids: ["quote"], params: true },
-);
+): Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateQuoteFinalize,
+    { method: "POST", path: "/v1/quotes/{quote}/finalize", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );
 
 /**
  * List all quotes (`GET /v1/quotes`): Distilled's
  * `GetQuotes`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetQuotesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetQuotesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetQuotes, {
-    method: "GET",
-    path: "/v1/quotes",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetQuotesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetQuotes,
+    { method: "GET", path: "/v1/quotes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a quote's upfront line items (`GET /v1/quotes/{quote}/computed_upfront_line_items`): Distilled's
  * `GetQuoteComputedUpfrontLineItems`.
  */
-export const listComputedUpfrontLineItems: (
+export const listComputedUpfrontLineItems = (
   quote: string,
   params?: Omit<Distilled.GetQuoteComputedUpfrontLineItemsRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetQuoteComputedUpfrontLineItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetQuoteComputedUpfrontLineItems, {
-    method: "GET",
-    path: "/v1/quotes/{quote}/computed_upfront_line_items",
-    ids: ["quote"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetQuoteComputedUpfrontLineItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetQuoteComputedUpfrontLineItems,
+    { method: "GET", path: "/v1/quotes/{quote}/computed_upfront_line_items", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );
 
 /**
  * Retrieve a quote's line items (`GET /v1/quotes/{quote}/line_items`): Distilled's
  * `GetQuoteLineItems`.
  */
-export const listLineItems: (
+export const listLineItems = (
   quote: string,
   params?: Omit<Distilled.GetQuoteLineItemsRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetQuoteLineItemsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetQuoteLineItems, {
-    method: "GET",
-    path: "/v1/quotes/{quote}/line_items",
-    ids: ["quote"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetQuoteLineItemsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetQuoteLineItems,
+    { method: "GET", path: "/v1/quotes/{quote}/line_items", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );
 
 /**
  * Retrieve a quote (`GET /v1/quotes/{quote}`): Distilled's
  * `GetQuote`.
  */
-export const retrieve: (
+export const retrieve = (
   quote: string,
   params?: Omit<Distilled.GetQuoteRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetQuote,
-  { method: "GET", path: "/v1/quotes/{quote}", ids: ["quote"], params: true },
-);
+): Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetQuote,
+    { method: "GET", path: "/v1/quotes/{quote}", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );
 
 /**
  * Update a quote (`POST /v1/quotes/{quote}`): Distilled's
  * `UpdateQuote`.
  */
-export const update: (
+export const update = (
   quote: string,
   params?: Omit<Distilled.UpdateQuoteRequest, "quote">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateQuote,
-  { method: "POST", path: "/v1/quotes/{quote}", ids: ["quote"], params: true },
-);
+): Effect.Effect<Distilled.Quote, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateQuote,
+    { method: "POST", path: "/v1/quotes/{quote}", ids: ["quote"] },
+    { ...params, quote },
+    options,
+  );

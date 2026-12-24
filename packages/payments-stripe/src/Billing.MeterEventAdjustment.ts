@@ -42,13 +42,13 @@ export type {
  * Create a billing meter event adjustment (`POST /v1/billing/meter_event_adjustments`): Distilled's
  * `CreateBillingMeterEventAdjustment`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingMeterEventAdjustmentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingMeterEventAdjustment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingMeterEventAdjustment, {
-    method: "POST",
-    path: "/v1/billing/meter_event_adjustments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingMeterEventAdjustment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingMeterEventAdjustment,
+    { method: "POST", path: "/v1/billing/meter_event_adjustments", ids: [] },
+    { ...params },
+    options,
+  );

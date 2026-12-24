@@ -47,65 +47,77 @@ export type {
  * Create a source (`POST /v1/sources`): Distilled's
  * `CreateSource`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateSourceRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateSource,
-  { method: "POST", path: "/v1/sources", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSource,
+    { method: "POST", path: "/v1/sources", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List source transactions for a given source. (`GET /v1/sources/{source}/source_transactions`): Distilled's
  * `GetSourceTransactions`.
  */
-export const listSourceTransactions: (
+export const listSourceTransactions = (
   source: string,
   params?: Omit<Distilled.GetSourceTransactionsRequest, "source">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetSourceTransactionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSourceTransactions, {
-    method: "GET",
-    path: "/v1/sources/{source}/source_transactions",
-    ids: ["source"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetSourceTransactionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSourceTransactions,
+    { method: "GET", path: "/v1/sources/{source}/source_transactions", ids: ["source"] },
+    { ...params, source },
+    options,
+  );
 
 /**
  * Retrieve a source (`GET /v1/sources/{source}`): Distilled's
  * `GetSource`.
  */
-export const retrieve: (
+export const retrieve = (
   source: string,
   params?: Omit<Distilled.GetSourceRequest, "source">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetSource,
-  { method: "GET", path: "/v1/sources/{source}", ids: ["source"], params: true },
-);
+): Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSource,
+    { method: "GET", path: "/v1/sources/{source}", ids: ["source"] },
+    { ...params, source },
+    options,
+  );
 
 /**
  * Update a source (`POST /v1/sources/{source}`): Distilled's
  * `UpdateSource`.
  */
-export const update: (
+export const update = (
   source: string,
   params?: Omit<Distilled.UpdateSourceRequest, "source">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateSource,
-  { method: "POST", path: "/v1/sources/{source}", ids: ["source"], params: true },
-);
+): Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateSource,
+    { method: "POST", path: "/v1/sources/{source}", ids: ["source"] },
+    { ...params, source },
+    options,
+  );
 
 /**
  * Verify a given source. (`POST /v1/sources/{source}/verify`): Distilled's
  * `CreateSourceVerify`.
  */
-export const verify: (
+export const verify = (
   source: string,
   params: Omit<Distilled.CreateSourceVerifyRequest, "source">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateSourceVerify,
-  { method: "POST", path: "/v1/sources/{source}/verify", ids: ["source"], params: true },
-);
+): Effect.Effect<Distilled.Source, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateSourceVerify,
+    { method: "POST", path: "/v1/sources/{source}/verify", ids: ["source"] },
+    { ...params, source },
+    options,
+  );

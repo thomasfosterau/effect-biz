@@ -44,29 +44,29 @@ export type {
  * List all Report Types (`GET /v1/reporting/report_types`): Distilled's
  * `GetReportingReportTypes`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetReportingReportTypesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetReportingReportTypesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetReportingReportTypes, {
-    method: "GET",
-    path: "/v1/reporting/report_types",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetReportingReportTypesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetReportingReportTypes,
+    { method: "GET", path: "/v1/reporting/report_types", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Report Type (`GET /v1/reporting/report_types/{report_type}`): Distilled's
  * `GetReportingReportType`.
  */
-export const retrieve: (
+export const retrieve = (
   report_type: string,
   params?: Omit<Distilled.GetReportingReportTypeRequest, "report_type">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ReportingReportType, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetReportingReportType, {
-    method: "GET",
-    path: "/v1/reporting/report_types/{report_type}",
-    ids: ["report_type"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ReportingReportType, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetReportingReportType,
+    { method: "GET", path: "/v1/reporting/report_types/{report_type}", ids: ["report_type"] },
+    { ...params, report_type },
+    options,
+  );

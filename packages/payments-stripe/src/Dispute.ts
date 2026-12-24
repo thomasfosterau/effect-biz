@@ -46,52 +46,61 @@ export type {
  * Close a dispute (`POST /v1/disputes/{dispute}/close`): Distilled's
  * `CreateDisputeClose`.
  */
-export const close: (
+export const close = (
   dispute: string,
   params?: Omit<Distilled.CreateDisputeCloseRequest, "dispute">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Dispute, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateDisputeClose,
-  { method: "POST", path: "/v1/disputes/{dispute}/close", ids: ["dispute"], params: true },
-);
+): Effect.Effect<Distilled.Dispute, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateDisputeClose,
+    { method: "POST", path: "/v1/disputes/{dispute}/close", ids: ["dispute"] },
+    { ...params, dispute },
+    options,
+  );
 
 /**
  * List all disputes (`GET /v1/disputes`): Distilled's
  * `GetDisputes`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetDisputesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetDisputesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetDisputes, {
-    method: "GET",
-    path: "/v1/disputes",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetDisputesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetDisputes,
+    { method: "GET", path: "/v1/disputes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a dispute (`GET /v1/disputes/{dispute}`): Distilled's
  * `GetDispute`.
  */
-export const retrieve: (
+export const retrieve = (
   dispute: string,
   params?: Omit<Distilled.GetDisputeRequest, "dispute">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Dispute, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetDispute,
-  { method: "GET", path: "/v1/disputes/{dispute}", ids: ["dispute"], params: true },
-);
+): Effect.Effect<Distilled.Dispute, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetDispute,
+    { method: "GET", path: "/v1/disputes/{dispute}", ids: ["dispute"] },
+    { ...params, dispute },
+    options,
+  );
 
 /**
  * Update a dispute (`POST /v1/disputes/{dispute}`): Distilled's
  * `UpdateDispute`.
  */
-export const update: (
+export const update = (
   dispute: string,
   params?: Omit<Distilled.UpdateDisputeRequest, "dispute">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Dispute, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateDispute,
-  { method: "POST", path: "/v1/disputes/{dispute}", ids: ["dispute"], params: true },
-);
+): Effect.Effect<Distilled.Dispute, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateDispute,
+    { method: "POST", path: "/v1/disputes/{dispute}", ids: ["dispute"] },
+    { ...params, dispute },
+    options,
+  );

@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect } from "vite-plus/test";
+import { it } from "@effect/vitest";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Arbitrary from "effect/Arbitrary";
+import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Eq from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { between, counterexample } from "../../../tests/properties.ts";
 import * as Column from "../src/Column.ts";
 
 const at = DateTime.makeUnsafe("2026-11-12T03:04:05.678Z");
@@ -90,4 +96,74 @@ describe("Column.make", () => {
     expect(Schema.encodeSync(columns.timestamp)(at)).toStrictEqual(DateTime.toDateUtc(at));
     expect(Schema.encodeSync(columns.json(Schema.Array(Schema.String)))(["a"])).toBe('["a"]');
   });
+});
+
+describe("a stored value reads back as it was", () => {
+  /** What each client gives back for the parameter it was bound: only `pg` parses, and only `jsonb`. */
+  const parsed = Schema.decodeSync(Schema.fromJsonString(Schema.Json));
+  const dialects = ["postgres", "sqlite", "d1"] as const;
+
+  /** Every instant a `Date` holds, to the millisecond: years before 1000 and after 9999 included. */
+  const instants = Arbitrary.map(between(-8_640_000_000_000_000, 8_640_000_000_000_000), (millis) =>
+    DateTime.makeUnsafe(millis),
+  );
+  const decimals = Arbitrary.map(
+    Arbitrary.all({ mantissa: Arbitrary.schema(Schema.BigInt), scale: between(0, 30) }),
+    ({ mantissa, scale }) => BigDecimal.make(mantissa, scale),
+  );
+
+  it.effect.each(dialects)("an instant on %s", (dialect) =>
+    Effect.gen(function* () {
+      const codec = Column.timestamp(dialect);
+      const failing = yield* counterexample(instants, (instant) =>
+        Eq.equals(Schema.decodeSync(codec)(Schema.encodeSync(codec)(instant)), instant),
+      );
+      expect(failing).toEqual(Option.none());
+    }),
+  );
+
+  it.effect("a decimal", () =>
+    Effect.gen(function* () {
+      const failing = yield* counterexample(decimals, (decimal) =>
+        BigDecimal.equals(
+          Schema.decodeSync(Column.decimal)(Schema.encodeSync(Column.decimal)(decimal)),
+          decimal,
+        ),
+      );
+      expect(failing).toEqual(Option.none());
+    }),
+  );
+
+  /** `value` written through a dialect's JSON column of `schema`, and read back. */
+  const throughJson = <A, I>(
+    dialect: (typeof dialects)[number],
+    schema: Schema.Codec<A, I>,
+    value: A,
+  ): A => {
+    const codec = Column.json(dialect, schema);
+    const bound = Schema.encodeSync(codec)(value);
+    return Schema.decodeSync(codec)(
+      dialect === "postgres" ? parsed(Schema.decodeUnknownSync(Schema.String)(bound)) : bound,
+    );
+  };
+
+  it.effect.each(dialects)("any JSON value on %s", (dialect) =>
+    Effect.gen(function* () {
+      const failing = yield* counterexample(Arbitrary.schema(Schema.Json), (value) =>
+        Eq.equals(throughJson(dialect, Schema.Json, value), value),
+      );
+      expect(failing).toEqual(Option.none());
+    }),
+  );
+
+  it.effect.each(dialects)("decimals and instants inside a JSON value on %s", (dialect) =>
+    Effect.gen(function* () {
+      const lines = Arbitrary.all({ quantity: decimals, at: instants });
+      const failing = yield* counterexample(lines, (line) => {
+        const read = throughJson(dialect, Line, line);
+        return BigDecimal.equals(read.quantity, line.quantity) && Eq.equals(read.at, line.at);
+      });
+      expect(failing).toEqual(Option.none());
+    }),
+  );
 });

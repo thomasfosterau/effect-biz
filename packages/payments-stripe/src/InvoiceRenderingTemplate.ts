@@ -46,61 +46,69 @@ export type {
  * Archive an invoice rendering template (`POST /v1/invoice_rendering_templates/{template}/archive`): Distilled's
  * `CreateInvoiceRenderingTemplateArchive`.
  */
-export const archive: (
+export const archive = (
   template: string,
   params?: Omit<Distilled.CreateInvoiceRenderingTemplateArchiveRequest, "template">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.InvoiceRenderingTemplate, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateInvoiceRenderingTemplateArchive, {
-    method: "POST",
-    path: "/v1/invoice_rendering_templates/{template}/archive",
-    ids: ["template"],
-    params: true,
-  });
+): Effect.Effect<Distilled.InvoiceRenderingTemplate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceRenderingTemplateArchive,
+    {
+      method: "POST",
+      path: "/v1/invoice_rendering_templates/{template}/archive",
+      ids: ["template"],
+    },
+    { ...params, template },
+    options,
+  );
 
 /**
  * List all invoice rendering templates (`GET /v1/invoice_rendering_templates`): Distilled's
  * `GetInvoiceRenderingTemplates`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetInvoiceRenderingTemplatesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetInvoiceRenderingTemplatesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetInvoiceRenderingTemplates, {
-    method: "GET",
-    path: "/v1/invoice_rendering_templates",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetInvoiceRenderingTemplatesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoiceRenderingTemplates,
+    { method: "GET", path: "/v1/invoice_rendering_templates", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an invoice rendering template (`GET /v1/invoice_rendering_templates/{template}`): Distilled's
  * `GetInvoiceRenderingTemplate`.
  */
-export const retrieve: (
+export const retrieve = (
   template: string,
   params?: Omit<Distilled.GetInvoiceRenderingTemplateRequest, "template">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.InvoiceRenderingTemplate, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetInvoiceRenderingTemplate, {
-    method: "GET",
-    path: "/v1/invoice_rendering_templates/{template}",
-    ids: ["template"],
-    params: true,
-  });
+): Effect.Effect<Distilled.InvoiceRenderingTemplate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoiceRenderingTemplate,
+    { method: "GET", path: "/v1/invoice_rendering_templates/{template}", ids: ["template"] },
+    { ...params, template },
+    options,
+  );
 
 /**
  * Unarchive an invoice rendering template (`POST /v1/invoice_rendering_templates/{template}/unarchive`): Distilled's
  * `CreateInvoiceRenderingTemplateUnarchive`.
  */
-export const unarchive: (
+export const unarchive = (
   template: string,
   params?: Omit<Distilled.CreateInvoiceRenderingTemplateUnarchiveRequest, "template">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.InvoiceRenderingTemplate, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateInvoiceRenderingTemplateUnarchive, {
-    method: "POST",
-    path: "/v1/invoice_rendering_templates/{template}/unarchive",
-    ids: ["template"],
-    params: true,
-  });
+): Effect.Effect<Distilled.InvoiceRenderingTemplate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceRenderingTemplateUnarchive,
+    {
+      method: "POST",
+      path: "/v1/invoice_rendering_templates/{template}/unarchive",
+      ids: ["template"],
+    },
+    { ...params, template },
+    options,
+  );

@@ -48,91 +48,99 @@ export type {
  * List all transactions (`GET /v1/issuing/transactions`): Distilled's
  * `GetIssuingTransactions`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIssuingTransactionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIssuingTransactionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingTransactions, {
-    method: "GET",
-    path: "/v1/issuing/transactions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIssuingTransactionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingTransactions,
+    { method: "GET", path: "/v1/issuing/transactions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a transaction (`GET /v1/issuing/transactions/{transaction}`): Distilled's
  * `GetIssuingTransaction`.
  */
-export const retrieve: (
+export const retrieve = (
   transaction: string,
   params?: Omit<Distilled.GetIssuingTransactionRequest, "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingTransaction, {
-    method: "GET",
-    path: "/v1/issuing/transactions/{transaction}",
-    ids: ["transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingTransaction,
+    { method: "GET", path: "/v1/issuing/transactions/{transaction}", ids: ["transaction"] },
+    { ...params, transaction },
+    options,
+  );
 
 /**
  * Create a test-mode force capture (`POST /v1/test_helpers/issuing/transactions/create_force_capture`): Distilled's
  * `CreateTestHelpersIssuingTransactionsCreateForceCapture`.
  */
-export const testHelpersCreateForceCapture: (
+export const testHelpersCreateForceCapture = (
   params: Distilled.CreateTestHelpersIssuingTransactionsCreateForceCaptureRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingTransactionsCreateForceCapture, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/transactions/create_force_capture",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingTransactionsCreateForceCapture,
+    { method: "POST", path: "/v1/test_helpers/issuing/transactions/create_force_capture", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Create a test-mode unlinked refund (`POST /v1/test_helpers/issuing/transactions/create_unlinked_refund`): Distilled's
  * `CreateTestHelpersIssuingTransactionsCreateUnlinkedRefund`.
  */
-export const testHelpersCreateUnlinkedRefund: (
+export const testHelpersCreateUnlinkedRefund = (
   params: Distilled.CreateTestHelpersIssuingTransactionsCreateUnlinkedRefundRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingTransactionsCreateUnlinkedRefund, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/transactions/create_unlinked_refund",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingTransactionsCreateUnlinkedRefund,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/transactions/create_unlinked_refund",
+      ids: [],
+    },
+    { ...params },
+    options,
+  );
 
 /**
  * Refund a test-mode transaction (`POST /v1/test_helpers/issuing/transactions/{transaction}/refund`): Distilled's
  * `CreateTestHelpersIssuingTransactionRefund`.
  */
-export const testHelpersRefund: (
+export const testHelpersRefund = (
   transaction: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingTransactionRefundRequest, "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingTransactionRefund, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/transactions/{transaction}/refund",
-    ids: ["transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingTransactionRefund,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/transactions/{transaction}/refund",
+      ids: ["transaction"],
+    },
+    { ...params, transaction },
+    options,
+  );
 
 /**
  * Update a transaction (`POST /v1/issuing/transactions/{transaction}`): Distilled's
  * `UpdateIssuingTransaction`.
  */
-export const update: (
+export const update = (
   transaction: string,
   params?: Omit<Distilled.UpdateIssuingTransactionRequest, "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateIssuingTransaction, {
-    method: "POST",
-    path: "/v1/issuing/transactions/{transaction}",
-    ids: ["transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateIssuingTransaction,
+    { method: "POST", path: "/v1/issuing/transactions/{transaction}", ids: ["transaction"] },
+    { ...params, transaction },
+    options,
+  );

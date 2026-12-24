@@ -58,168 +58,196 @@ export type {
  * Create an account (`POST /v1/accounts`): Distilled's
  * `CreateAccount`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateAccountRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccount,
-  { method: "POST", path: "/v1/accounts", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccount,
+    { method: "POST", path: "/v1/accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Create a login link (`POST /v1/accounts/{account}/login_links`): Distilled's
  * `CreateAccountLoginLink`.
  */
-export const createLoginLink: (
+export const createLoginLink = (
   account: string,
   params?: Omit<Distilled.CreateAccountLoginLinkRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.LoginLink, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccountLoginLink,
-  { method: "POST", path: "/v1/accounts/{account}/login_links", ids: ["account"], params: true },
-);
+): Effect.Effect<Distilled.LoginLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountLoginLink,
+    { method: "POST", path: "/v1/accounts/{account}/login_links", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Delete an account (`DELETE /v1/accounts/{account}`): Distilled's
  * `DeleteAccount`.
  */
-export const del: (
+export const del = (
   account: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedAccount, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteAccount,
-  { method: "DELETE", path: "/v1/accounts/{account}", ids: ["account"], params: false },
-);
+): Effect.Effect<Distilled.DeletedAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteAccount,
+    { method: "DELETE", path: "/v1/accounts/{account}", ids: ["account"] },
+    { account },
+    options,
+  );
 
 /**
  * List all connected accounts (`GET /v1/accounts`): Distilled's
  * `GetAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAccounts, {
-    method: "GET",
-    path: "/v1/accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccounts,
+    { method: "GET", path: "/v1/accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all account capabilities (`GET /v1/accounts/{account}/capabilities`): Distilled's
  * `GetAccountCapabilities`.
  */
-export const listCapabilities: (
+export const listCapabilities = (
   account: string,
   params?: Omit<Distilled.GetAccountCapabilitiesRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAccountCapabilitiesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAccountCapabilities, {
-    method: "GET",
-    path: "/v1/accounts/{account}/capabilities",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAccountCapabilitiesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountCapabilities,
+    { method: "GET", path: "/v1/accounts/{account}/capabilities", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Reject an account (`POST /v1/accounts/{account}/reject`): Distilled's
  * `CreateAccountReject`.
  */
-export const reject: (
+export const reject = (
   account: string,
   params: Omit<Distilled.CreateAccountRejectRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccountReject,
-  { method: "POST", path: "/v1/accounts/{account}/reject", ids: ["account"], params: true },
-);
+): Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountReject,
+    { method: "POST", path: "/v1/accounts/{account}/reject", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Retrieve account (`GET /v1/accounts/{account}`): Distilled's
  * `GetAccountByAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   account: string,
   params?: Omit<Distilled.GetAccountByAccountRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetAccountByAccount,
-  { method: "GET", path: "/v1/accounts/{account}", ids: ["account"], params: true },
-);
+): Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountByAccount,
+    { method: "GET", path: "/v1/accounts/{account}", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Retrieve an Account Capability (`GET /v1/accounts/{account}/capabilities/{capability}`): Distilled's
  * `GetAccountCapability`.
  */
-export const retrieveCapability: (
+export const retrieveCapability = (
   account: string,
   capability: string,
   params?: Omit<Distilled.GetAccountCapabilityRequest, "account" | "capability">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Capability, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetAccountCapability,
-  {
-    method: "GET",
-    path: "/v1/accounts/{account}/capabilities/{capability}",
-    ids: ["account", "capability"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Capability, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountCapability,
+    {
+      method: "GET",
+      path: "/v1/accounts/{account}/capabilities/{capability}",
+      ids: ["account", "capability"],
+    },
+    { ...params, account, capability },
+    options,
+  );
 
 /**
  * Retrieve account (`GET /v1/account`): Distilled's
  * `GetAccount`.
  */
-export const retrieveCurrent: (
+export const retrieveCurrent = (
   params?: Distilled.GetAccountRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetAccount,
-  { method: "GET", path: "/v1/account", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccount,
+    { method: "GET", path: "/v1/account", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Unreject an account (`POST /v1/accounts/{account}/unreject`): Distilled's
  * `CreateAccountUnreject`.
  */
-export const unreject: (
+export const unreject = (
   account: string,
   params?: Omit<Distilled.CreateAccountUnrejectRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccountUnreject,
-  { method: "POST", path: "/v1/accounts/{account}/unreject", ids: ["account"], params: true },
-);
+): Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountUnreject,
+    { method: "POST", path: "/v1/accounts/{account}/unreject", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Update an account (`POST /v1/accounts/{account}`): Distilled's
  * `UpdateAccount`.
  */
-export const update: (
+export const update = (
   account: string,
   params?: Omit<Distilled.UpdateAccountRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateAccount,
-  { method: "POST", path: "/v1/accounts/{account}", ids: ["account"], params: true },
-);
+): Effect.Effect<Distilled.Account, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateAccount,
+    { method: "POST", path: "/v1/accounts/{account}", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Update an Account Capability (`POST /v1/accounts/{account}/capabilities/{capability}`): Distilled's
  * `UpdateAccountCapability`.
  */
-export const updateCapability: (
+export const updateCapability = (
   account: string,
   capability: string,
   params?: Omit<Distilled.UpdateAccountCapabilityRequest, "account" | "capability">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Capability, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateAccountCapability,
-  {
-    method: "POST",
-    path: "/v1/accounts/{account}/capabilities/{capability}",
-    ids: ["account", "capability"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Capability, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateAccountCapability,
+    {
+      method: "POST",
+      path: "/v1/accounts/{account}/capabilities/{capability}",
+      ids: ["account", "capability"],
+    },
+    { ...params, account, capability },
+    options,
+  );

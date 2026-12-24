@@ -44,32 +44,37 @@ export type {
  * List Transactions (`GET /v1/financial_connections/transactions`): Distilled's
  * `GetFinancialConnectionsTransactions`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetFinancialConnectionsTransactionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetFinancialConnectionsTransactionsResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetFinancialConnectionsTransactions, {
-  method: "GET",
-  path: "/v1/financial_connections/transactions",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetFinancialConnectionsTransactions,
+    { method: "GET", path: "/v1/financial_connections/transactions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Transaction (`GET /v1/financial_connections/transactions/{transaction}`): Distilled's
  * `GetFinancialConnectionsTransaction`.
  */
-export const retrieve: (
+export const retrieve = (
   transaction: string,
   params?: Omit<Distilled.GetFinancialConnectionsTransactionRequest, "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetFinancialConnectionsTransaction, {
-    method: "GET",
-    path: "/v1/financial_connections/transactions/{transaction}",
-    ids: ["transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFinancialConnectionsTransaction,
+    {
+      method: "GET",
+      path: "/v1/financial_connections/transactions/{transaction}",
+      ids: ["transaction"],
+    },
+    { ...params, transaction },
+    options,
+  );

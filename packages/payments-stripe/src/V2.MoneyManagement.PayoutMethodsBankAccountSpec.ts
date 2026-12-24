@@ -46,16 +46,17 @@ export type {
  * Retrieve Bank Account Specification by country Fetch the specifications for a set of countries to know which credential fields are required, the validations for each fields, and how to translate these country-specific fields to the generic fields in the PayoutMethodBankAccount type. (`GET /v2/money_management/payout_methods_bank_account_spec`): Distilled's
  * `GetMoneyManagementPayoutMethodsBankAccountSpec`.
  */
-export const retrieve: (
+export const retrieve = (
   params?: Distilled.GetMoneyManagementPayoutMethodsBankAccountSpecRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.V2MoneyManagementPayoutMethodsBankAccountSpec,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementPayoutMethodsBankAccountSpec, {
-  method: "GET",
-  path: "/v2/money_management/payout_methods_bank_account_spec",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetMoneyManagementPayoutMethodsBankAccountSpec,
+    { method: "GET", path: "/v2/money_management/payout_methods_bank_account_spec", ids: [] },
+    { ...params },
+    options,
+  );

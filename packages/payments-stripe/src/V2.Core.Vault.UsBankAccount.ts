@@ -54,120 +54,128 @@ export type {
  * Archive a US Bank Account Archive a USBankAccount object. USBankAccount objects will not be automatically archived by Stripe. Archived USBankAccount objects cannot be used as outbound destinations and will not appear in the outbound destination list. (`POST /v2/core/vault/us_bank_accounts/{id}/archive`): Distilled's
  * `CreateCoreVaultUsBankAccountArchive`.
  */
-export const archive: (
+export const archive = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultUsBankAccountArchive, {
-    method: "POST",
-    path: "/v2/core/vault/us_bank_accounts/{id}/archive",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultUsBankAccountArchive,
+    { method: "POST", path: "/v2/core/vault/us_bank_accounts/{id}/archive", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Confirm Microdeposits for verification Confirm microdeposits amounts or descriptor code that you have received from the Send Microdeposits request. Once you correctly confirm this, this US Bank Account will be verified and eligible to transfer funds with. (`POST /v2/core/vault/us_bank_accounts/{id}/confirm_microdeposits`): Distilled's
  * `CreateCoreVaultUsBankAccountConfirmMicrodeposit`.
  */
-export const confirmMicrodeposits: (
+export const confirmMicrodeposits = (
   id: string,
   params?: Omit<Distilled.CreateCoreVaultUsBankAccountConfirmMicrodepositRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultUsBankAccountConfirmMicrodeposit, {
-    method: "POST",
-    path: "/v2/core/vault/us_bank_accounts/{id}/confirm_microdeposits",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultUsBankAccountConfirmMicrodeposit,
+    {
+      method: "POST",
+      path: "/v2/core/vault/us_bank_accounts/{id}/confirm_microdeposits",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Create a US Bank Account Create a USBankAccount object. (`POST /v2/core/vault/us_bank_accounts`): Distilled's
  * `CreateCoreVaultUsBankAccount`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCoreVaultUsBankAccountRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultUsBankAccount, {
-    method: "POST",
-    path: "/v2/core/vault/us_bank_accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultUsBankAccount,
+    { method: "POST", path: "/v2/core/vault/us_bank_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List US Bank Accounts List USBankAccount objects. Optionally filter by verification status. (`GET /v2/core/vault/us_bank_accounts`): Distilled's
  * `GetCoreVaultUsBankAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCoreVaultUsBankAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCoreVaultUsBankAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreVaultUsBankAccounts, {
-    method: "GET",
-    path: "/v2/core/vault/us_bank_accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCoreVaultUsBankAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreVaultUsBankAccounts,
+    { method: "GET", path: "/v2/core/vault/us_bank_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a US Bank Account Retrieve a USBankAccount object. (`GET /v2/core/vault/us_bank_accounts/{id}`): Distilled's
  * `GetCoreVaultUsBankAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreVaultUsBankAccount, {
-    method: "GET",
-    path: "/v2/core/vault/us_bank_accounts/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreVaultUsBankAccount,
+    { method: "GET", path: "/v2/core/vault/us_bank_accounts/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Send Microdeposits for verification Send microdeposits in order to verify your US Bank Account so it is eligible to transfer funds. This will start the verification process and you must Confirm Microdeposits to successfully verify your US Bank Account. (`POST /v2/core/vault/us_bank_accounts/{id}/send_microdeposits`): Distilled's
  * `CreateCoreVaultUsBankAccountSendMicrodeposit`.
  */
-export const sendMicrodeposits: (
+export const sendMicrodeposits = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultUsBankAccountSendMicrodeposit, {
-    method: "POST",
-    path: "/v2/core/vault/us_bank_accounts/{id}/send_microdeposits",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultUsBankAccountSendMicrodeposit,
+    {
+      method: "POST",
+      path: "/v2/core/vault/us_bank_accounts/{id}/send_microdeposits",
+      ids: ["id"],
+    },
+    { id },
+    options,
+  );
 
 /**
  * Unarchive a US Bank Account Unarchive a USBankAccount object. (`POST /v2/core/vault/us_bank_accounts/{id}/unarchive`): Distilled's
  * `CreateCoreVaultUsBankAccountUnarchive`.
  */
-export const unarchive: (
+export const unarchive = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultUsBankAccountUnarchive, {
-    method: "POST",
-    path: "/v2/core/vault/us_bank_accounts/{id}/unarchive",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultUsBankAccountUnarchive,
+    { method: "POST", path: "/v2/core/vault/us_bank_accounts/{id}/unarchive", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Update a US Bank Account Update a USBankAccount object. This is limited to supplying a previously empty routing_number field. (`POST /v2/core/vault/us_bank_accounts/{id}`): Distilled's
  * `UpdateCoreVaultUsBankAccount`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateCoreVaultUsBankAccountRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateCoreVaultUsBankAccount, {
-    method: "POST",
-    path: "/v2/core/vault/us_bank_accounts/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreVaultUsBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCoreVaultUsBankAccount,
+    { method: "POST", path: "/v2/core/vault/us_bank_accounts/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

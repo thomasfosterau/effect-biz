@@ -51,141 +51,152 @@ export type {
  * List Payment Records (`GET /v1/payment_records`): Distilled's
  * `GetPaymentRecords`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPaymentRecordsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentRecordsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentRecords, {
-    method: "GET",
-    path: "/v1/payment_records",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentRecordsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentRecords,
+    { method: "GET", path: "/v1/payment_records", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Report a payment (`POST /v1/payment_records/report_payment`): Distilled's
  * `CreatePaymentRecordsReportPayment`.
  */
-export const reportPayment: (
+export const reportPayment = (
   params: Distilled.CreatePaymentRecordsReportPaymentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordsReportPayment,
-  { method: "POST", path: "/v1/payment_records/report_payment", ids: [], params: true },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordsReportPayment,
+    { method: "POST", path: "/v1/payment_records/report_payment", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Report a payment attempt (`POST /v1/payment_records/{id}/report_payment_attempt`): Distilled's
  * `CreatePaymentRecordReportPaymentAttempt`.
  */
-export const reportPaymentAttempt: (
+export const reportPaymentAttempt = (
   id: string,
   params: Omit<Distilled.CreatePaymentRecordReportPaymentAttemptRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordReportPaymentAttempt,
-  {
-    method: "POST",
-    path: "/v1/payment_records/{id}/report_payment_attempt",
-    ids: ["id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordReportPaymentAttempt,
+    { method: "POST", path: "/v1/payment_records/{id}/report_payment_attempt", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Report payment attempt canceled (`POST /v1/payment_records/{id}/report_payment_attempt_canceled`): Distilled's
  * `CreatePaymentRecordReportPaymentAttemptCanceled`.
  */
-export const reportPaymentAttemptCanceled: (
+export const reportPaymentAttemptCanceled = (
   id: string,
   params: Omit<Distilled.CreatePaymentRecordReportPaymentAttemptCanceledRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordReportPaymentAttemptCanceled,
-  {
-    method: "POST",
-    path: "/v1/payment_records/{id}/report_payment_attempt_canceled",
-    ids: ["id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordReportPaymentAttemptCanceled,
+    {
+      method: "POST",
+      path: "/v1/payment_records/{id}/report_payment_attempt_canceled",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Report payment attempt failed (`POST /v1/payment_records/{id}/report_payment_attempt_failed`): Distilled's
  * `CreatePaymentRecordReportPaymentAttemptFailed`.
  */
-export const reportPaymentAttemptFailed: (
+export const reportPaymentAttemptFailed = (
   id: string,
   params: Omit<Distilled.CreatePaymentRecordReportPaymentAttemptFailedRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordReportPaymentAttemptFailed,
-  {
-    method: "POST",
-    path: "/v1/payment_records/{id}/report_payment_attempt_failed",
-    ids: ["id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordReportPaymentAttemptFailed,
+    { method: "POST", path: "/v1/payment_records/{id}/report_payment_attempt_failed", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Report payment attempt guaranteed (`POST /v1/payment_records/{id}/report_payment_attempt_guaranteed`): Distilled's
  * `CreatePaymentRecordReportPaymentAttemptGuaranteed`.
  */
-export const reportPaymentAttemptGuaranteed: (
+export const reportPaymentAttemptGuaranteed = (
   id: string,
   params: Omit<Distilled.CreatePaymentRecordReportPaymentAttemptGuaranteedRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordReportPaymentAttemptGuaranteed,
-  {
-    method: "POST",
-    path: "/v1/payment_records/{id}/report_payment_attempt_guaranteed",
-    ids: ["id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordReportPaymentAttemptGuaranteed,
+    {
+      method: "POST",
+      path: "/v1/payment_records/{id}/report_payment_attempt_guaranteed",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Report payment attempt informational (`POST /v1/payment_records/{id}/report_payment_attempt_informational`): Distilled's
  * `CreatePaymentRecordReportPaymentAttemptInformational`.
  */
-export const reportPaymentAttemptInformational: (
+export const reportPaymentAttemptInformational = (
   id: string,
   params?: Omit<Distilled.CreatePaymentRecordReportPaymentAttemptInformationalRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordReportPaymentAttemptInformational,
-  {
-    method: "POST",
-    path: "/v1/payment_records/{id}/report_payment_attempt_informational",
-    ids: ["id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordReportPaymentAttemptInformational,
+    {
+      method: "POST",
+      path: "/v1/payment_records/{id}/report_payment_attempt_informational",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Report a refund (`POST /v1/payment_records/{id}/report_refund`): Distilled's
  * `CreatePaymentRecordReportRefund`.
  */
-export const reportRefund: (
+export const reportRefund = (
   id: string,
   params: Omit<Distilled.CreatePaymentRecordReportRefundRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentRecordReportRefund,
-  { method: "POST", path: "/v1/payment_records/{id}/report_refund", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentRecordReportRefund,
+    { method: "POST", path: "/v1/payment_records/{id}/report_refund", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Retrieve a Payment Record (`GET /v1/payment_records/{id}`): Distilled's
  * `GetPaymentRecord`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetPaymentRecordRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPaymentRecord,
-  { method: "GET", path: "/v1/payment_records/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.PaymentRecord, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentRecord,
+    { method: "GET", path: "/v1/payment_records/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

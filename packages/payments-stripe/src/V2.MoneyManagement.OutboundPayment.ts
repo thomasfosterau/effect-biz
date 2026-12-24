@@ -50,61 +50,58 @@ export type {
  * Cancel an Outbound Payment Cancels an OutboundPayment. Only processing OutboundPayments can be canceled. (`POST /v2/money_management/outbound_payments/{id}/cancel`): Distilled's
  * `CreateMoneyManagementOutboundPaymentCancel`.
  */
-export const cancel: (
+export const cancel = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementOutboundPaymentCancel, {
-    method: "POST",
-    path: "/v2/money_management/outbound_payments/{id}/cancel",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementOutboundPaymentCancel,
+    { method: "POST", path: "/v2/money_management/outbound_payments/{id}/cancel", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Create an Outbound Payment Creates an OutboundPayment. (`POST /v2/money_management/outbound_payments`): Distilled's
  * `CreateMoneyManagementOutboundPayment`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateMoneyManagementOutboundPaymentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementOutboundPayment, {
-    method: "POST",
-    path: "/v2/money_management/outbound_payments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementOutboundPayment,
+    { method: "POST", path: "/v2/money_management/outbound_payments", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Outbound Payments Returns a list of OutboundPayments that match the provided filters. (`GET /v2/money_management/outbound_payments`): Distilled's
  * `GetMoneyManagementOutboundPayments`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementOutboundPaymentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<
-  Distilled.GetMoneyManagementOutboundPaymentsResponse,
-  PaymentsError,
-  StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementOutboundPayments, {
-  method: "GET",
-  path: "/v2/money_management/outbound_payments",
-  ids: [],
-  params: true,
-});
+): Effect.Effect<Distilled.GetMoneyManagementOutboundPaymentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementOutboundPayments,
+    { method: "GET", path: "/v2/money_management/outbound_payments", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an Outbound Payment Retrieves the details of an existing OutboundPayment by passing the unique OutboundPayment ID from either the OutboundPayment create or list response. (`GET /v2/money_management/outbound_payments/{id}`): Distilled's
  * `GetMoneyManagementOutboundPayment`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundPayment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementOutboundPayment, {
-    method: "GET",
-    path: "/v2/money_management/outbound_payments/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundPayment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementOutboundPayment,
+    { method: "GET", path: "/v2/money_management/outbound_payments/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

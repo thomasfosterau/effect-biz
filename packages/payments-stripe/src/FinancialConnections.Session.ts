@@ -43,29 +43,29 @@ export type {
  * Create a Session (`POST /v1/financial_connections/sessions`): Distilled's
  * `CreateFinancialConnectionsSession`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateFinancialConnectionsSessionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateFinancialConnectionsSession, {
-    method: "POST",
-    path: "/v1/financial_connections/sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateFinancialConnectionsSession,
+    { method: "POST", path: "/v1/financial_connections/sessions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Session (`GET /v1/financial_connections/sessions/{session}`): Distilled's
  * `GetFinancialConnectionsSession`.
  */
-export const retrieve: (
+export const retrieve = (
   session: string,
   params?: Omit<Distilled.GetFinancialConnectionsSessionRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetFinancialConnectionsSession, {
-    method: "GET",
-    path: "/v1/financial_connections/sessions/{session}",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFinancialConnectionsSession,
+    { method: "GET", path: "/v1/financial_connections/sessions/{session}", ids: ["session"] },
+    { ...params, session },
+    options,
+  );

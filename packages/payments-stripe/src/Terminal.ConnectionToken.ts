@@ -42,13 +42,13 @@ export type {
  * Create a Connection Token (`POST /v1/terminal/connection_tokens`): Distilled's
  * `CreateTerminalConnectionToken`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateTerminalConnectionTokenRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalConnectionToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTerminalConnectionToken, {
-    method: "POST",
-    path: "/v1/terminal/connection_tokens",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TerminalConnectionToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalConnectionToken,
+    { method: "POST", path: "/v1/terminal/connection_tokens", ids: [] },
+    { ...params },
+    options,
+  );

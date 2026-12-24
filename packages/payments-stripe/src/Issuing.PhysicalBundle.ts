@@ -44,29 +44,33 @@ export type {
  * List all physical bundles (`GET /v1/issuing/physical_bundles`): Distilled's
  * `GetIssuingPhysicalBundles`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIssuingPhysicalBundlesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIssuingPhysicalBundlesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingPhysicalBundles, {
-    method: "GET",
-    path: "/v1/issuing/physical_bundles",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIssuingPhysicalBundlesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingPhysicalBundles,
+    { method: "GET", path: "/v1/issuing/physical_bundles", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a physical bundle (`GET /v1/issuing/physical_bundles/{physical_bundle}`): Distilled's
  * `GetIssuingPhysicalBundle`.
  */
-export const retrieve: (
+export const retrieve = (
   physical_bundle: string,
   params?: Omit<Distilled.GetIssuingPhysicalBundleRequest, "physical_bundle">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingPhysicalBundle, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingPhysicalBundle, {
-    method: "GET",
-    path: "/v1/issuing/physical_bundles/{physical_bundle}",
-    ids: ["physical_bundle"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingPhysicalBundle, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingPhysicalBundle,
+    {
+      method: "GET",
+      path: "/v1/issuing/physical_bundles/{physical_bundle}",
+      ids: ["physical_bundle"],
+    },
+    { ...params, physical_bundle },
+    options,
+  );

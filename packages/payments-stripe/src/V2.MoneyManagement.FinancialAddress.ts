@@ -51,65 +51,71 @@ export type {
  * Create a Financial Address Create a new FinancialAddress for a FinancialAccount (V2 shape). (`POST /v2/money_management/financial_addresses`): Distilled's
  * `CreateMoneyManagementFinancialAddress`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateMoneyManagementFinancialAddressRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementFinancialAddress, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementFinancialAddress, {
-    method: "POST",
-    path: "/v2/money_management/financial_addresses",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementFinancialAddress, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementFinancialAddress,
+    { method: "POST", path: "/v2/money_management/financial_addresses", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Financial Addresses List all FinancialAddresses for a FinancialAccount (V2 shape). (`GET /v2/money_management/financial_addresses`): Distilled's
  * `GetMoneyManagementFinancialAddresses`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementFinancialAddressesRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetMoneyManagementFinancialAddressesResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementFinancialAddresses, {
-  method: "GET",
-  path: "/v2/money_management/financial_addresses",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetMoneyManagementFinancialAddresses,
+    { method: "GET", path: "/v2/money_management/financial_addresses", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Financial Address Retrieve a FinancialAddress (V2 shape). (`GET /v2/money_management/financial_addresses/{id}`): Distilled's
  * `GetMoneyManagementFinancialAddress`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementFinancialAddress, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementFinancialAddress, {
-    method: "GET",
-    path: "/v2/money_management/financial_addresses/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementFinancialAddress, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementFinancialAddress,
+    { method: "GET", path: "/v2/money_management/financial_addresses/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Credit a Financial Address Simulate crediting a FinancialAddress in a Sandbox environment. This can be used to add virtual funds and increase your balance for testing. (`POST /v2/money_management/test_helpers/financial_addresses/{id}/credit`): Distilled's
  * `CreateMoneyManagementTestHelpersFinancialAddressCredit`.
  */
-export const testHelpersCredit: (
+export const testHelpersCredit = (
   id: string,
   params: Omit<Distilled.CreateMoneyManagementTestHelpersFinancialAddressCreditRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.V2MoneyManagementFinancialAddressCreditSimulation,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.CreateMoneyManagementTestHelpersFinancialAddressCredit, {
-  method: "POST",
-  path: "/v2/money_management/test_helpers/financial_addresses/{id}/credit",
-  ids: ["id"],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.CreateMoneyManagementTestHelpersFinancialAddressCredit,
+    {
+      method: "POST",
+      path: "/v2/money_management/test_helpers/financial_addresses/{id}/credit",
+      ids: ["id"],
+    },
+    { ...params, id },
+    options,
+  );

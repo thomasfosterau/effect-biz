@@ -51,64 +51,76 @@ export type {
  * Close an account Removes access to the Account and its associated resources. Closed Accounts can no longer be operated on, but limited information can still be retrieved through the API in order to be able to track their history. (`POST /v2/core/accounts/{id}/close`): Distilled's
  * `CreateCoreAccountClose`.
  */
-export const close: (
+export const close = (
   id: string,
   params?: Omit<Distilled.CreateCoreAccountCloseRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCoreAccountClose,
-  { method: "POST", path: "/v2/core/accounts/{id}/close", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreAccountClose,
+    { method: "POST", path: "/v2/core/accounts/{id}/close", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Create an account Create an Account that represents a company, individual, or other entity that your business interacts with. Accounts contain identifying information about the entity, and configurations that store the features an account has access to. An account can be configured as any or all of the following configurations: Customer, Merchant and/or Recipient. (`POST /v2/core/accounts`): Distilled's
  * `CreateCoreAccount`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateCoreAccountRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCoreAccount,
-  { method: "POST", path: "/v2/core/accounts", ids: [], params: true },
-);
+): Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreAccount,
+    { method: "POST", path: "/v2/core/accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List accounts Returns a list of Accounts. (`GET /v2/core/accounts`): Distilled's
  * `GetCoreAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCoreAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCoreAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreAccounts, {
-    method: "GET",
-    path: "/v2/core/accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCoreAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreAccounts,
+    { method: "GET", path: "/v2/core/accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an account Retrieves the details of an Account. (`GET /v2/core/accounts/{id}`): Distilled's
  * `GetCoreAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetCoreAccountRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCoreAccount,
-  { method: "GET", path: "/v2/core/accounts/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreAccount,
+    { method: "GET", path: "/v2/core/accounts/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update an account Updates the details of an Account. (`POST /v2/core/accounts/{id}`): Distilled's
  * `UpdateCoreAccount`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateCoreAccountRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateCoreAccount,
-  { method: "POST", path: "/v2/core/accounts/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.V2CoreAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCoreAccount,
+    { method: "POST", path: "/v2/core/accounts/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

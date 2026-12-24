@@ -44,26 +44,29 @@ export type {
  * List all exchange rates (`GET /v1/exchange_rates`): Distilled's
  * `GetExchangeRates`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetExchangeRatesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetExchangeRatesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetExchangeRates, {
-    method: "GET",
-    path: "/v1/exchange_rates",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetExchangeRatesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetExchangeRates,
+    { method: "GET", path: "/v1/exchange_rates", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an exchange rate (`GET /v1/exchange_rates/{rate_id}`): Distilled's
  * `GetExchangeRate`.
  */
-export const retrieve: (
+export const retrieve = (
   rate_id: string,
   params?: Omit<Distilled.GetExchangeRateRequest, "rate_id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ExchangeRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetExchangeRate,
-  { method: "GET", path: "/v1/exchange_rates/{rate_id}", ids: ["rate_id"], params: true },
-);
+): Effect.Effect<Distilled.ExchangeRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetExchangeRate,
+    { method: "GET", path: "/v1/exchange_rates/{rate_id}", ids: ["rate_id"] },
+    { ...params, rate_id },
+    options,
+  );

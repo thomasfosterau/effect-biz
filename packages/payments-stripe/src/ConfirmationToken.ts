@@ -43,29 +43,33 @@ export type {
  * Retrieve a ConfirmationToken (`GET /v1/confirmation_tokens/{confirmation_token}`): Distilled's
  * `GetConfirmationToken`.
  */
-export const retrieve: (
+export const retrieve = (
   confirmation_token: string,
   params?: Omit<Distilled.GetConfirmationTokenRequest, "confirmation_token">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ConfirmationToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetConfirmationToken, {
-    method: "GET",
-    path: "/v1/confirmation_tokens/{confirmation_token}",
-    ids: ["confirmation_token"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ConfirmationToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetConfirmationToken,
+    {
+      method: "GET",
+      path: "/v1/confirmation_tokens/{confirmation_token}",
+      ids: ["confirmation_token"],
+    },
+    { ...params, confirmation_token },
+    options,
+  );
 
 /**
  * Create a test Confirmation Token (`POST /v1/test_helpers/confirmation_tokens`): Distilled's
  * `CreateTestHelpersConfirmationToken`.
  */
-export const testHelpersCreate: (
+export const testHelpersCreate = (
   params?: Distilled.CreateTestHelpersConfirmationTokenRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ConfirmationToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersConfirmationToken, {
-    method: "POST",
-    path: "/v1/test_helpers/confirmation_tokens",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.ConfirmationToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersConfirmationToken,
+    { method: "POST", path: "/v1/test_helpers/confirmation_tokens", ids: [] },
+    { ...params },
+    options,
+  );

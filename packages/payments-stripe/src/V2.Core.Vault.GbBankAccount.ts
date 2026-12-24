@@ -51,73 +51,73 @@ export type {
  * Archive a GB Bank Account Archive a GBBankAccount object. Archived GBBankAccount objects cannot be used as outbound destinations and will not appear in the outbound destination list. (`POST /v2/core/vault/gb_bank_accounts/{id}/archive`): Distilled's
  * `CreateCoreVaultGbBankAccountArchive`.
  */
-export const archive: (
+export const archive = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultGbBankAccountArchive, {
-    method: "POST",
-    path: "/v2/core/vault/gb_bank_accounts/{id}/archive",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultGbBankAccountArchive,
+    { method: "POST", path: "/v2/core/vault/gb_bank_accounts/{id}/archive", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Create a GB Bank Account Create a GB bank account. (`POST /v2/core/vault/gb_bank_accounts`): Distilled's
  * `CreateCoreVaultGbBankAccount`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCoreVaultGbBankAccountRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultGbBankAccount, {
-    method: "POST",
-    path: "/v2/core/vault/gb_bank_accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultGbBankAccount,
+    { method: "POST", path: "/v2/core/vault/gb_bank_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List GB Bank Accounts List objects that can be used as destinations for outbound money movement via OutboundPayment. (`GET /v2/core/vault/gb_bank_accounts`): Distilled's
  * `GetCoreVaultGbBankAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCoreVaultGbBankAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCoreVaultGbBankAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreVaultGbBankAccounts, {
-    method: "GET",
-    path: "/v2/core/vault/gb_bank_accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCoreVaultGbBankAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreVaultGbBankAccounts,
+    { method: "GET", path: "/v2/core/vault/gb_bank_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a GB Bank Account Retrieve a GB bank account. (`GET /v2/core/vault/gb_bank_accounts/{id}`): Distilled's
  * `GetCoreVaultGbBankAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreVaultGbBankAccount, {
-    method: "GET",
-    path: "/v2/core/vault/gb_bank_accounts/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreVaultGbBankAccount,
+    { method: "GET", path: "/v2/core/vault/gb_bank_accounts/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Unarchive a GB Bank Account Unarchive a GBBankAccount object. (`POST /v2/core/vault/gb_bank_accounts/{id}/unarchive`): Distilled's
  * `CreateCoreVaultGbBankAccountUnarchive`.
  */
-export const unarchive: (
+export const unarchive = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreVaultGbBankAccountUnarchive, {
-    method: "POST",
-    path: "/v2/core/vault/gb_bank_accounts/{id}/unarchive",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreVaultGbBankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreVaultGbBankAccountUnarchive,
+    { method: "POST", path: "/v2/core/vault/gb_bank_accounts/{id}/unarchive", ids: ["id"] },
+    { id },
+    options,
+  );

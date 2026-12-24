@@ -54,122 +54,127 @@ export type {
  * Cancel a Payout Intent Cancels a PayoutIntent in the `pending` or `requires_action` state, or a `processing` PayoutIntent with a cancelable OutboundPayment. (`POST /v2/money_management/payout_intents/{id}/cancel`): Distilled's
  * `CreateMoneyManagementPayoutIntentCancel`.
  */
-export const cancel: (
+export const cancel = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementPayoutIntentCancel, {
-    method: "POST",
-    path: "/v2/money_management/payout_intents/{id}/cancel",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementPayoutIntentCancel,
+    { method: "POST", path: "/v2/money_management/payout_intents/{id}/cancel", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Confirm a Payout Intent Confirms a PayoutIntent in the `requires_action` state, transitioning it to `pending`. (`POST /v2/money_management/payout_intents/{id}/confirm`): Distilled's
  * `CreateMoneyManagementPayoutIntentConfirm`.
  */
-export const confirm: (
+export const confirm = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementPayoutIntentConfirm, {
-    method: "POST",
-    path: "/v2/money_management/payout_intents/{id}/confirm",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementPayoutIntentConfirm,
+    { method: "POST", path: "/v2/money_management/payout_intents/{id}/confirm", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Create a Payout Intent Creates a PayoutIntent. (`POST /v2/money_management/payout_intents`): Distilled's
  * `CreateMoneyManagementPayoutIntent`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateMoneyManagementPayoutIntentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementPayoutIntent, {
-    method: "POST",
-    path: "/v2/money_management/payout_intents",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementPayoutIntent,
+    { method: "POST", path: "/v2/money_management/payout_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Payout Intents Returns a list of PayoutIntents. (`GET /v2/money_management/payout_intents`): Distilled's
  * `GetMoneyManagementPayoutIntents`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementPayoutIntentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetMoneyManagementPayoutIntentsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementPayoutIntents, {
-    method: "GET",
-    path: "/v2/money_management/payout_intents",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetMoneyManagementPayoutIntentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementPayoutIntents,
+    { method: "GET", path: "/v2/money_management/payout_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Refresh a PayoutIntent's FX quote Refreshes the FX quote for a PayoutIntent. (`POST /v2/money_management/payout_intents/{id}/refresh_fx_quote`): Distilled's
  * `CreateMoneyManagementPayoutIntentRefreshFxQuote`.
  */
-export const refreshFxQuote: (
+export const refreshFxQuote = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementPayoutIntentRefreshFxQuote, {
-    method: "POST",
-    path: "/v2/money_management/payout_intents/{id}/refresh_fx_quote",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementPayoutIntentRefreshFxQuote,
+    {
+      method: "POST",
+      path: "/v2/money_management/payout_intents/{id}/refresh_fx_quote",
+      ids: ["id"],
+    },
+    { id },
+    options,
+  );
 
 /**
  * Refresh a Payout Intent's recipient verification Refreshes the recipient verification for a PayoutIntent. (`POST /v2/money_management/payout_intents/{id}/refresh_recipient_verification`): Distilled's
  * `CreateMoneyManagementPayoutIntentRefreshRecipientVerification`.
  */
-export const refreshRecipientVerification: (
+export const refreshRecipientVerification = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
     Distilled.CreateMoneyManagementPayoutIntentRefreshRecipientVerification,
     {
       method: "POST",
       path: "/v2/money_management/payout_intents/{id}/refresh_recipient_verification",
       ids: ["id"],
-      params: false,
     },
+    { id },
+    options,
   );
 
 /**
  * Retrieve a Payout Intent Retrieves the details of an existing PayoutIntent by passing the unique PayoutIntent ID. (`GET /v2/money_management/payout_intents/{id}`): Distilled's
  * `GetMoneyManagementPayoutIntent`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementPayoutIntent, {
-    method: "GET",
-    path: "/v2/money_management/payout_intents/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementPayoutIntent,
+    { method: "GET", path: "/v2/money_management/payout_intents/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Update a Payout Intent Updates an editable PayoutIntent in the `pending` or `requires_action` state. (`POST /v2/money_management/payout_intents/{id}`): Distilled's
  * `UpdateMoneyManagementPayoutIntent`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateMoneyManagementPayoutIntentRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateMoneyManagementPayoutIntent, {
-    method: "POST",
-    path: "/v2/money_management/payout_intents/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateMoneyManagementPayoutIntent,
+    { method: "POST", path: "/v2/money_management/payout_intents/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

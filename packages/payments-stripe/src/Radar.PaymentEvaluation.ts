@@ -42,13 +42,13 @@ export type {
  * Create a Payment Evaluation (`POST /v1/radar/payment_evaluations`): Distilled's
  * `CreateRadarPaymentEvaluation`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateRadarPaymentEvaluationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.RadarPaymentEvaluation, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateRadarPaymentEvaluation, {
-    method: "POST",
-    path: "/v1/radar/payment_evaluations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.RadarPaymentEvaluation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateRadarPaymentEvaluation,
+    { method: "POST", path: "/v1/radar/payment_evaluations", ids: [] },
+    { ...params },
+    options,
+  );

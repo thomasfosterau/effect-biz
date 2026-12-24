@@ -46,49 +46,58 @@ export type {
  * Set a Secret (`POST /v1/apps/secrets`): Distilled's
  * `CreateAppsSecret`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateAppsSecretRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsSecret, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAppsSecret,
-  { method: "POST", path: "/v1/apps/secrets", ids: [], params: true },
-);
+): Effect.Effect<Distilled.AppsSecret, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAppsSecret,
+    { method: "POST", path: "/v1/apps/secrets", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a Secret (`POST /v1/apps/secrets/delete`): Distilled's
  * `CreateAppsSecretsDelete`.
  */
-export const delWhere: (
+export const delWhere = (
   params: Distilled.CreateAppsSecretsDeleteRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsSecret, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAppsSecretsDelete,
-  { method: "POST", path: "/v1/apps/secrets/delete", ids: [], params: true },
-);
+): Effect.Effect<Distilled.AppsSecret, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAppsSecretsDelete,
+    { method: "POST", path: "/v1/apps/secrets/delete", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Find a Secret (`GET /v1/apps/secrets/find`): Distilled's
  * `GetAppsSecretsFind`.
  */
-export const find: (
+export const find = (
   params: Distilled.GetAppsSecretsFindRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsSecret, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetAppsSecretsFind,
-  { method: "GET", path: "/v1/apps/secrets/find", ids: [], params: true },
-);
+): Effect.Effect<Distilled.AppsSecret, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAppsSecretsFind,
+    { method: "GET", path: "/v1/apps/secrets/find", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List secrets (`GET /v1/apps/secrets`): Distilled's
  * `GetAppsSecrets`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetAppsSecretsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAppsSecretsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAppsSecrets, {
-    method: "GET",
-    path: "/v1/apps/secrets",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAppsSecretsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAppsSecrets,
+    { method: "GET", path: "/v1/apps/secrets", ids: [] },
+    { ...params },
+    options,
+  );

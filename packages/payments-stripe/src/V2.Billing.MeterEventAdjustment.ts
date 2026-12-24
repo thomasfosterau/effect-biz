@@ -46,13 +46,13 @@ export type {
  * Create a Meter Event Adjustment Creates a meter event adjustment to cancel a previously sent meter event. (`POST /v2/billing/meter_event_adjustments`): Distilled's
  * `CreateBillingMeterEventAdjustment2`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingMeterEventAdjustmentRequest2,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2BillingMeterEventAdjustment, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingMeterEventAdjustment2, {
-    method: "POST",
-    path: "/v2/billing/meter_event_adjustments",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2BillingMeterEventAdjustment, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingMeterEventAdjustment2,
+    { method: "POST", path: "/v2/billing/meter_event_adjustments", ids: [] },
+    { ...params },
+    options,
+  );

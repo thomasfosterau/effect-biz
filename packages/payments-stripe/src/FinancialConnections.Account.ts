@@ -50,112 +50,133 @@ export type {
  * Disconnect an Account (`POST /v1/financial_connections/accounts/{account}/disconnect`): Distilled's
  * `CreateFinancialConnectionsAccountDisconnect`.
  */
-export const disconnect: (
+export const disconnect = (
   account: string,
   params?: Omit<Distilled.CreateFinancialConnectionsAccountDisconnectRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateFinancialConnectionsAccountDisconnect, {
-    method: "POST",
-    path: "/v1/financial_connections/accounts/{account}/disconnect",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateFinancialConnectionsAccountDisconnect,
+    {
+      method: "POST",
+      path: "/v1/financial_connections/accounts/{account}/disconnect",
+      ids: ["account"],
+    },
+    { ...params, account },
+    options,
+  );
 
 /**
  * List Accounts (`GET /v1/financial_connections/accounts`): Distilled's
  * `GetFinancialConnectionsAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetFinancialConnectionsAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetFinancialConnectionsAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetFinancialConnectionsAccounts, {
-    method: "GET",
-    path: "/v1/financial_connections/accounts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetFinancialConnectionsAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFinancialConnectionsAccounts,
+    { method: "GET", path: "/v1/financial_connections/accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Account Owners (`GET /v1/financial_connections/accounts/{account}/owners`): Distilled's
  * `GetFinancialConnectionsAccountOwners`.
  */
-export const listOwners: (
+export const listOwners = (
   account: string,
   params: Omit<Distilled.GetFinancialConnectionsAccountOwnersRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetFinancialConnectionsAccountOwnersResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetFinancialConnectionsAccountOwners, {
-  method: "GET",
-  path: "/v1/financial_connections/accounts/{account}/owners",
-  ids: ["account"],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetFinancialConnectionsAccountOwners,
+    {
+      method: "GET",
+      path: "/v1/financial_connections/accounts/{account}/owners",
+      ids: ["account"],
+    },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Refresh Account data (`POST /v1/financial_connections/accounts/{account}/refresh`): Distilled's
  * `CreateFinancialConnectionsAccountRefresh`.
  */
-export const refresh: (
+export const refresh = (
   account: string,
   params: Omit<Distilled.CreateFinancialConnectionsAccountRefreshRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateFinancialConnectionsAccountRefresh, {
-    method: "POST",
-    path: "/v1/financial_connections/accounts/{account}/refresh",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateFinancialConnectionsAccountRefresh,
+    {
+      method: "POST",
+      path: "/v1/financial_connections/accounts/{account}/refresh",
+      ids: ["account"],
+    },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Retrieve an Account (`GET /v1/financial_connections/accounts/{account}`): Distilled's
  * `GetFinancialConnectionsAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   account: string,
   params?: Omit<Distilled.GetFinancialConnectionsAccountRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetFinancialConnectionsAccount, {
-    method: "GET",
-    path: "/v1/financial_connections/accounts/{account}",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFinancialConnectionsAccount,
+    { method: "GET", path: "/v1/financial_connections/accounts/{account}", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Subscribe to data refreshes for an Account (`POST /v1/financial_connections/accounts/{account}/subscribe`): Distilled's
  * `CreateFinancialConnectionsAccountSubscribe`.
  */
-export const subscribe: (
+export const subscribe = (
   account: string,
   params: Omit<Distilled.CreateFinancialConnectionsAccountSubscribeRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateFinancialConnectionsAccountSubscribe, {
-    method: "POST",
-    path: "/v1/financial_connections/accounts/{account}/subscribe",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateFinancialConnectionsAccountSubscribe,
+    {
+      method: "POST",
+      path: "/v1/financial_connections/accounts/{account}/subscribe",
+      ids: ["account"],
+    },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Unsubscribe from data refreshes for an Account (`POST /v1/financial_connections/accounts/{account}/unsubscribe`): Distilled's
  * `CreateFinancialConnectionsAccountUnsubscribe`.
  */
-export const unsubscribe: (
+export const unsubscribe = (
   account: string,
   params: Omit<Distilled.CreateFinancialConnectionsAccountUnsubscribeRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateFinancialConnectionsAccountUnsubscribe, {
-    method: "POST",
-    path: "/v1/financial_connections/accounts/{account}/unsubscribe",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FinancialConnectionsAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateFinancialConnectionsAccountUnsubscribe,
+    {
+      method: "POST",
+      path: "/v1/financial_connections/accounts/{account}/unsubscribe",
+      ids: ["account"],
+    },
+    { ...params, account },
+    options,
+  );

@@ -44,32 +44,33 @@ export type {
  * List credit balance transactions (`GET /v1/billing/credit_balance_transactions`): Distilled's
  * `GetBillingCreditBalanceTransactions`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetBillingCreditBalanceTransactionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetBillingCreditBalanceTransactionsResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetBillingCreditBalanceTransactions, {
-  method: "GET",
-  path: "/v1/billing/credit_balance_transactions",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetBillingCreditBalanceTransactions,
+    { method: "GET", path: "/v1/billing/credit_balance_transactions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a credit balance transaction (`GET /v1/billing/credit_balance_transactions/{id}`): Distilled's
  * `GetBillingCreditBalanceTransaction`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetBillingCreditBalanceTransactionRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingCreditBalanceTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingCreditBalanceTransaction, {
-    method: "GET",
-    path: "/v1/billing/credit_balance_transactions/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingCreditBalanceTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingCreditBalanceTransaction,
+    { method: "GET", path: "/v1/billing/credit_balance_transactions/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
