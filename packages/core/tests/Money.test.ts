@@ -12,15 +12,8 @@ import * as Currency from "../src/Currency.ts";
 import * as Decimal from "../src/Decimal.ts";
 import * as Money from "../src/Money.ts";
 import * as Rounding from "../src/Rounding.ts";
-import {
-  allocations,
-  counterexample,
-  failed,
-  minorAmounts,
-  rejects,
-  succeeded,
-  triples,
-} from "./arbitraries.ts";
+import { counterexample } from "../../../tests/properties.ts";
+import { allocations, failed, minorAmounts, rejects, succeeded, triples } from "./arbitraries.ts";
 
 const aud = Currency.make("AUD");
 const jpy = Currency.make("JPY");

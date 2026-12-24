@@ -1,6 +1,13 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
+import * as Arbitrary from "effect/Arbitrary";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Eq from "effect/Equal";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { HttpBody, HttpClientRequest } from "effect/http";
+import { counterexample, textOf } from "../../../tests/properties.ts";
 import { deleteParamsToQuery } from "../src/internal/deleteQuery.ts";
 
 /**
@@ -53,4 +60,31 @@ describe("deleteParamsToQuery", () => {
     expect(deleteParamsToQuery(post)).toBe(post);
     expect(deleteParamsToQuery(json)).toBe(json);
   });
+
+  /** The characters a query or the SDK's `qs` treats specially, with an astral one and any text. */
+  const special = textOf(Arr.appendAll("[]+%&=?#!'()*~ ;/a0".split(""), ["%5B", "é", "😀"]), 12);
+  const entry = Arbitrary.all([special, special]);
+  const anyEntry = Arbitrary.all([
+    Arbitrary.schema(Schema.String),
+    Arbitrary.schema(Schema.String),
+  ]);
+
+  it.effect.each([
+    ["special characters", Arbitrary.array(entry, { maxLength: 6 })],
+    ["any text", Arbitrary.array(anyEntry, { maxLength: 6 })],
+  ] as const)("keeps every key and value, in order: %s", ([_label, entries]) =>
+    Effect.gen(function* () {
+      const failing = yield* counterexample(entries, (pairs) => {
+        const form = new URLSearchParams(pairs);
+        const { url } = deleteParamsToQuery(
+          HttpClientRequest.delete("https://api.stripe.com/v1/customers/cus_1").pipe(
+            HttpClientRequest.setBody(HttpBody.text(form.toString(), FORM)),
+          ),
+        );
+        // `form`, not `pairs`: a lone surrogate has no UTF-8, so it is U+FFFD already.
+        return Eq.equals([...new URL(url).searchParams], [...form]);
+      });
+      expect(failing).toEqual(Option.none());
+    }),
+  );
 });

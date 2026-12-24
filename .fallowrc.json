@@ -5,6 +5,7 @@
     "packages/*/examples/*.ts",
     "packages/*/scripts/*.ts",
     "packages/*/vite.config.ts",
+    "tests/properties.ts",
     "tests/stubs.ts",
     "tests/dist-consumer/src/*.ts",
     "tests/dist-consumer/vite.config.ts",

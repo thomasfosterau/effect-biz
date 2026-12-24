@@ -3,16 +3,11 @@
  * Effect's own `Arbitrary`, so no extra dependency) and small result helpers.
  */
 import * as Arbitrary from "effect/Arbitrary";
-import * as Option from "effect/Option";
 import * as BigDecimal from "effect/BigDecimal";
-import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import { between } from "../../../tests/properties.ts";
 import type { BusinessRuleViolation } from "../src/BizError.ts";
-
-/** An integer arbitrary within bounds. */
-const between = (minimum: number, maximum: number) =>
-  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
 /** A decimal of up to twelve fraction digits, from a generated mantissa. */
 export const decimals = Arbitrary.map(
@@ -33,19 +28,6 @@ export const allocations = Arbitrary.all({
   rest: Arbitrary.array(between(0, 1000), { maxLength: 7 }),
   currency: Arbitrary.schema(Schema.Literals(["AUD", "JPY", "KWD", "CLF"])),
 });
-
-/**
- * Runs a property over 300 generated values with a fixed seed. Succeeds with
- * `None` when it holds for all of them, else `Some` description of the
- * (shrunk) counterexample.
- */
-export const counterexample = <A>(
-  arbitrary: Arbitrary.Arbitrary<A>,
-  property: (value: A) => boolean,
-): Effect.Effect<Option.Option<string>> =>
-  Effect.map(Arbitrary.checkEffect(arbitrary, property, { runs: 300, seed: 42 }), (failure) =>
-    Option.fromNullishOr(Arbitrary.formatCheckFailure(failure)),
-  );
 
 /** The success of a result; throws the violation otherwise, which fails the test with its message. */
 export const succeeded = <A>(result: Result.Result<A, BusinessRuleViolation>): A =>
