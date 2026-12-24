@@ -3,6 +3,7 @@
 # `vp install` and commit pnpm-lock.yaml.
 packages:
   - packages/*
+  - examples/*
   - tests/*
 
 catalogMode: strict

@@ -31,6 +31,8 @@ const layer = StripePayments.layer({ apiKey: Redacted.make("sk_test_...") }).pip
 const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer)));
 ```
 
+[`examples/host`](examples/host) embeds every module in one Node server, with a database, access policies and the event relay: read it as the integration guide, or run it with `vp run --filter ./examples/host dev`.
+
 ## Packages
 
 | Package | What it is |

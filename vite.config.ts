@@ -256,6 +256,13 @@ export default defineConfig({
           "effecttsgo/strict-effect-provide": "off",
         },
       },
+      // `NodeHttpServer` serves on the `createServer` it is given.
+      {
+        files: ["examples/host/src/main.ts"],
+        rules: {
+          "effect/use-http-client-service": "off",
+        },
+      },
       // The webhook verifier's MAC runs on WebCrypto alone, with nothing to
       // configure or release, so it provides its own layer rather than make
       // every webhook handler require `Mac`.
@@ -318,7 +325,7 @@ export default defineConfig({
       // Every CI gate in order, fail-fast; ci.yml runs exactly this.
       ci: {
         command:
-          "vp check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run -r build && vp run docgen && vp run new-module:check && pnpm audit --audit-level high",
+          "vp check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run --filter './examples/*' test:unit && vp run -r build && vp run docgen && vp run new-module:check && pnpm audit --audit-level high",
         cache: false,
       },
       // The `latest` CI leg: only what runs on Node, so the Node-independent
@@ -329,13 +336,17 @@ export default defineConfig({
       },
       // The CI typecheck gate, as one task: every package's `check`, plus the
       // dist-consumer check that type-checks a consumer fixture against the
-      // EMITTED declarations, then the root configs (tsconfig.config.json), which
+      // EMITTED declarations and the example host's, then the root configs (tsconfig.config.json), which
       // no package covers. The packages are named explicitly — a
       // `from: "dependencies"` edge does not traverse the workspace root's own
       // devDependencies.
       check: {
         command: "tsc -p tsconfig.config.json",
-        dependsOn: [...packages.map((name) => `${name}#check`), "@effect-biz/dist-consumer#check"],
+        dependsOn: [
+          ...packages.map((name) => `${name}#check`),
+          "@effect-biz/dist-consumer#check",
+          "@effect-biz/example-host#check",
+        ],
         cache: false,
       },
       // Every package's docgen: type-checks AND RUNS each JSDoc `@example`

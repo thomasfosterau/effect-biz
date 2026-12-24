@@ -1,0 +1,102 @@
+/** Every module's JSON:API groups in one API. */
+import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
+import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
+import * as PartyHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
+import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
+import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
+import * as ServiceHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
+import * as WorkflowHttpApi from "@thomasfosterau/effect-biz/workflow/HttpApi";
+import * as HttpApi from "effect/http-api/HttpApi";
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
+import * as OpenApi from "effect/http-api/OpenApi";
+import * as Layer from "effect/Layer";
+
+/** The host's API. A typed client is made from it alone, without the handlers. */
+export const HostApi = HttpApi.make("host")
+  .add(PartyHttpApi.PartyGroup)
+  .add(CatalogueHttpApi.CatalogueGroup)
+  .add(CatalogueHttpApi.SupplierProductGroup)
+  .add(CatalogueHttpApi.PricingGroup)
+  .add(CrmHttpApi.LeadGroup)
+  .add(CrmHttpApi.LeadFormGroup)
+  .add(CrmHttpApi.MarketingGroup)
+  .add(CrmHttpApi.ActivityGroup)
+  .add(CrmHttpApi.OpportunityGroup)
+  .add(ServiceHttpApi.StaffGroup)
+  .add(ServiceHttpApi.CustomerGroup)
+  .add(SalesHttpApi.QuotationGroup)
+  .add(SalesHttpApi.OrderGroup)
+  .add(SalesHttpApi.InvoicingGroup)
+  .add(SalesHttpApi.ReturnGroup)
+  .add(PurchasingHttpApi.RequisitionGroup)
+  .add(PurchasingHttpApi.RequestGroup)
+  .add(PurchasingHttpApi.OrderGroup)
+  .add(PurchasingHttpApi.ReceivingGroup)
+  .add(PurchasingHttpApi.SuggestionGroup)
+  .add(WorkflowHttpApi.ApprovalGroup)
+  .annotate(OpenApi.Title, "effect-biz example host");
+
+/** Each group's handlers. */
+export const layerHandlers = Layer.mergeAll(
+  HttpApiBuilder.group(HostApi, "parties", (handlers) =>
+    handlers.handleAll(PartyHttpApi.partyHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "catalogue", (handlers) =>
+    handlers.handleAll(CatalogueHttpApi.catalogueHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "supplier-products", (handlers) =>
+    handlers.handleAll(CatalogueHttpApi.supplierProductHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "pricing", (handlers) =>
+    handlers.handleAll(CatalogueHttpApi.pricingHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "leads", (handlers) => handlers.handleAll(CrmHttpApi.leadHandlers)),
+  HttpApiBuilder.group(HostApi, "lead-forms", (handlers) =>
+    handlers.handleAll(CrmHttpApi.leadFormHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "marketing", (handlers) =>
+    handlers.handleAll(CrmHttpApi.marketingHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "activities", (handlers) =>
+    handlers.handleAll(CrmHttpApi.activityHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "opportunities", (handlers) =>
+    handlers.handleAll(CrmHttpApi.opportunityHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "tickets", (handlers) =>
+    handlers.handleAll(ServiceHttpApi.staffHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "customer-tickets", (handlers) =>
+    handlers.handleAll(ServiceHttpApi.customerHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "quotations", (handlers) =>
+    handlers.handleAll(SalesHttpApi.quotationHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "sales-orders", (handlers) =>
+    handlers.handleAll(SalesHttpApi.orderHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "sales-invoicing", (handlers) =>
+    handlers.handleAll(SalesHttpApi.invoicingHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "sales-returns", (handlers) =>
+    handlers.handleAll(SalesHttpApi.returnHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "purchase-requisitions", (handlers) =>
+    handlers.handleAll(PurchasingHttpApi.requisitionHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "requests-for-quotation", (handlers) =>
+    handlers.handleAll(PurchasingHttpApi.requestHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "purchase-orders", (handlers) =>
+    handlers.handleAll(PurchasingHttpApi.orderHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "purchase-receiving", (handlers) =>
+    handlers.handleAll(PurchasingHttpApi.receivingHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "purchase-suggestions", (handlers) =>
+    handlers.handleAll(PurchasingHttpApi.suggestionHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
+    handlers.handleAll(WorkflowHttpApi.approvalHandlers),
+  ),
+);

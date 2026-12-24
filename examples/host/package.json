@@ -1,0 +1,21 @@
+{
+  "name": "@effect-biz/example-host",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An application that embeds every effect-biz module: one HTTP server, one database, one outbox relay. The integration guide, kept working by its tests.",
+  "type": "module",
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@thomasfosterau/effect-auth": "catalog:",
+    "@thomasfosterau/effect-biz": "workspace:*",
+    "@thomasfosterau/effect-jsonapi": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  }
+}
