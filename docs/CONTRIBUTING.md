@@ -29,7 +29,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | `vp run ci` | Everything CI runs, in order |
 | `vp test run tests/x.test.ts` | One test file, from inside its package |
 
-[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core's foundation, `src/*.ts` and `src/payments/`, imports no domain module; `sql` imports only the foundation, `party` and `workflow` the SQL module too, and `service`, `crm` and `catalogue` both `party` and `sql`, and `sales` the catalogue as well), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
+[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core's foundation, `src/*.ts` and `src/payments/`, imports no domain module; `sql` imports only the foundation, `party` and `workflow` the SQL module too, `service` and `catalogue` both `party` and `sql`, `sales` the catalogue as well, and `crm` the catalogue and sales as well), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
 
 ## Coding guidelines
 

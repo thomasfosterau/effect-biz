@@ -4,7 +4,7 @@ Customer relationships: leads and what they become, consent to marketing, segmen
 
 ## Boundary
 
-Imports only core, the party module, the SQL module (from `./Sql` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). Never sales, inventory or the catalogue. Spam filtering, rate limits and sending email are the host's.
+Imports only core, the party module, the catalogue's `Product` (for its id), sales' `QuotationEvent` (from `./OpportunitySubscriber` alone), the SQL module (from `./Sql` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). Never a service or a repository of sales or the catalogue, which a host of the CRM may do without: `Opportunity.productIds` are not looked up. Neither module imports this one. Spam filtering, rate limits and sending email are the host's.
 
 ## Invariants
 
@@ -29,6 +29,7 @@ Imports only core, the party module, the SQL module (from `./Sql` alone), effect
 - **A pipeline's stages are retired, never removed**: opportunities and their history name them.
 - **An open opportunity has what its stage requires** when it enters the stage and after each update. A stage that comes to require more changes nothing already in it.
 - **A forecast is exact and never adds two currencies.** It rounds nothing; `packages/core/tests/crm/opportunitiesSuite.ts` holds the hand-computed fixture.
+- **A quotation names its opportunity**, never the other way: the quotes of one are `Quotations.find`'s to list. `OpportunitySubscriber.winAccepted` changes no opportunity that is closed.
 - **`Opportunities.convertLead` commits as one** with the lead's conversion, and uses the ids `Leads.convert` returns: a read inside a unit of work does not see its writes.
 - **An aggregate's commands are in `internal/`**, one module for each entity.
 

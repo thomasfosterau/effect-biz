@@ -12,6 +12,7 @@ import * as EventRecorder from "../EventRecorder.js";
 import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
+import * as QuotationEvent from "../sales/QuotationEvent.js";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -123,6 +124,47 @@ export const noteActivities: Effect.Effect<
             ({ id }) => opportunities.execute(Commands.aggregate, id, new Commands.Touch({ at })),
             { concurrency: 1, discard: true },
           ),
+        { concurrency: 1, discard: true },
+      );
+    }),
+);
+
+/**
+ * Wins the opportunity that a quotation names (`opportunityId`) when the
+ * customer accepts the quotation (`sales.quotation.accepted`).
+ *
+ * One that is closed or archived already stays as it is, and so does another
+ * company's. An id that names no opportunity is passed over, as sales does
+ * not look it up.
+ */
+export const winAccepted: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Subscriber.Requirements<OpportunityRepository.OpportunityRepository | EventRecorder.EventRecorder>
+> = Subscriber.make(
+  "crm.win-accepted-opportunities",
+  [QuotationEvent.Accepted],
+  ({ occurredAt, payload }) =>
+    Effect.gen(function* () {
+      const opportunities = yield* OpportunityRepository.OpportunityRepository;
+      const found = yield* opportunities.getMany(Option.toArray(payload.opportunityId));
+      const command = new Commands.Close({
+        status: "won",
+        closing: new Opportunity.Closing({
+          at: occurredAt,
+          reason: Option.none(),
+          note: Option.none(),
+        }),
+      });
+      yield* Effect.forEach(
+        Arr.filter(
+          found,
+          (each) =>
+            each.status === "open" &&
+            each.companyId === payload.companyId &&
+            !Audit.isArchived(each),
+        ),
+        ({ id }) => opportunities.execute(Commands.aggregate, id, command),
         { concurrency: 1, discard: true },
       );
     }),

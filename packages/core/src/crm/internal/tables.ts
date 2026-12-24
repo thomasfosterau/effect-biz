@@ -157,6 +157,7 @@ export const opportunityOptions = (table: string) =>
       closeOn: columns.nullable(CalendarDate.CalendarDate),
       probability: columns.nullable(columns.json(Pipeline.Probability)),
       competitors: columns.json(Opportunity.Opportunity.fields.competitors),
+      productIds: columns.json(Opportunity.Opportunity.fields.productIds),
       leadId: columns.nullable(Lead.LeadId),
       status: Opportunity.Status,
       closing: columns.nullable(columns.json(Opportunity.Closing)),
@@ -407,6 +408,17 @@ const createOpportunities: Migrator.Migration = {
   }),
 };
 
+const addOpportunityProducts: Migrator.Migration = {
+  id: "0008_add_opportunity_products",
+  statements: Effect.gen(function* () {
+    const { sql, json } = yield* writer();
+    const { opportunities } = yield* names;
+    return [
+      sql`ALTER TABLE ${sql(opportunities)} ADD COLUMN product_ids ${json} NOT NULL DEFAULT '[]'`,
+    ];
+  }),
+};
+
 /** The migrations of `Sql.module`, in order. */
 export const migrations: ReadonlyArray<Migrator.Migration> = [
   createLookups,
@@ -416,4 +428,5 @@ export const migrations: ReadonlyArray<Migrator.Migration> = [
   createActivities,
   createPipelines,
   createOpportunities,
+  addOpportunityProducts,
 ];

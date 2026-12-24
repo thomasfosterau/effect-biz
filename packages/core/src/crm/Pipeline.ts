@@ -61,6 +61,7 @@ export const RequiredField = Schema.Literals([
   "value",
   "closeOn",
   "competitors",
+  "productIds",
 ]);
 
 /** What a stage may require an opportunity in it to have. */

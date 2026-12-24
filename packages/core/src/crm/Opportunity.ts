@@ -17,6 +17,7 @@ import * as Money from "../Money.js";
 import type * as Percentage from "../Percentage.js";
 import * as PersonalData from "../PersonalData.js";
 import * as Tenancy from "../Tenancy.js";
+import * as Product from "../catalogue/Product.js";
 import * as Party from "../party/Party.js";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -62,6 +63,8 @@ const Amount = Money.Money.check(
 );
 
 const Competitors = Schema.Array(Text).check(Schema.isMaxLength(50));
+
+const ProductIds = Schema.Array(Product.ProductId).check(Schema.isMaxLength(200));
 
 /** When an opportunity entered a stage. */
 export class StageEntry extends Schema.Class<StageEntry, { readonly brand: unique symbol }>(
@@ -115,6 +118,8 @@ export class Opportunity extends Schema.Class<Opportunity, { readonly brand: uni
   probability: Schema.OptionFromNullOr(Pipeline.Probability),
   /** Who else would sell to them. */
   competitors: Schema.Array(Text),
+  /** The catalogue's products they are interested in. The ids are not looked up. */
+  productIds: Schema.Array(Product.ProductId),
   /** The lead it came from. */
   leadId: Schema.OptionFromNullOr(Lead.LeadId),
   /** Whether the sale is still to be made. */
@@ -166,6 +171,8 @@ const isGiven = {
   closeOn: ({ closeOn }: Pick<Opportunity, "closeOn">) => Option.isSome(closeOn),
   competitors: ({ competitors }: Pick<Opportunity, "competitors">) =>
     Arr.isReadonlyArrayNonEmpty(competitors),
+  productIds: ({ productIds }: Pick<Opportunity, "productIds">) =>
+    Arr.isReadonlyArrayNonEmpty(productIds),
 } satisfies {
   readonly [K in Pipeline.RequiredField]: (opportunity: Pick<Opportunity, K>) => boolean;
 };
@@ -195,6 +202,8 @@ const terms = {
   probability: Schema.optionalKey(Pipeline.Probability),
   /** Who else would sell to them. */
   competitors: Schema.optionalKey(Competitors),
+  /** The catalogue's products they are interested in. The ids are not looked up. */
+  productIds: Schema.optionalKey(ProductIds),
   /** The host's own fields. */
   extensions: Schema.optionalKey(Extension.Extensions),
 };
@@ -237,6 +246,8 @@ export const UpdateInput = Schema.Struct({
   probability: Schema.optionalKey(Schema.OptionFromNullOr(Pipeline.Probability)),
   /** Who else would sell to them. */
   competitors: Schema.optionalKey(Competitors),
+  /** The catalogue's products they are interested in. The ids are not looked up. */
+  productIds: Schema.optionalKey(ProductIds),
   /** The host's own fields, added to those it has. */
   extensions: Schema.optionalKey(Extension.Extensions),
   /** The namespaces of the host's fields to remove. */

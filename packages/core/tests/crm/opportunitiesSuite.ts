@@ -4,12 +4,18 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
+import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
@@ -118,6 +124,7 @@ const newOpportunity = Effect.fnUntraced(function* (
     closeOn: Option.none(),
     probability: Option.none(),
     competitors: [],
+    productIds: [],
     leadId: Option.none(),
     status: "open",
     closing: Option.none(),
@@ -128,6 +135,35 @@ const newOpportunity = Effect.fnUntraced(function* (
     audit,
     ...variant,
   });
+});
+
+const chair = Product.ProductId.make("0190a6e4-1c2d-7abc-8def-000000000101");
+const desk = Product.ProductId.make("0190a6e4-1c2d-7abc-8def-000000000102");
+
+/** Records that a customer accepted a quotation for an opportunity. */
+const accepted = Effect.fnUntraced(function* (
+  opportunityId: Option.Option<Opportunity.OpportunityId>,
+  companyId = company,
+) {
+  const recorder = yield* EventRecorder.EventRecorder;
+  const unitOfWork = yield* UnitOfWork.UnitOfWork;
+  const quotationId = yield* Id.generate(Quotation.QuotationId);
+  yield* UnitOfWork.within(
+    unitOfWork,
+    recorder.record(
+      QuotationEvent.Accepted.of({
+        aggregate: { kind: Quotation.ENTITY, id: quotationId, version: 1 },
+        payload: {
+          quotationId,
+          number: NumberSequence.DocumentNumber.make("QU-1"),
+          revision: 1,
+          companyId,
+          customerId: acme,
+          opportunityId,
+        },
+      }),
+    ),
+  );
 });
 
 const amountsOf = ({ count, total, weighted }: Forecast.Line) => [
@@ -509,6 +545,73 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         });
         yield* handleAll(yield* OpportunitySubscriber.noteActivities);
         expect(yield* rotting).toEqual(["Cold"]);
+      }).pipe(as("ana")));
+
+    test("keeps the products of interest, each once, and a stage may require them", () =>
+      Effect.gen(function* () {
+        const opportunities = yield* Opportunities.Opportunities;
+        const pipelines = yield* Pipelines.Pipelines;
+        const pipeline = yield* pipelines.create({
+          name: "Products",
+          stages: [
+            { name: "Interested", probability: percent("10"), requiredFields: ["productIds"] },
+          ],
+        });
+        const input = {
+          name: "Chairs",
+          pipelineId: pipeline.id,
+          partyId: yield* newParty("Acme"),
+        };
+        expect(yield* pathsOf(opportunities.create(input))).toEqual([["productIds"]]);
+        const { id } = yield* opportunities.create({ ...input, productIds: [chair, desk, chair] });
+        expect((yield* opportunities.get(id)).productIds).toEqual([chair, desk]);
+        expect(yield* pathsOf(opportunities.update(id, { productIds: [] }))).toEqual([
+          ["productIds"],
+        ]);
+        yield* opportunities.update(id, { productIds: [desk] });
+        expect((yield* opportunities.get(id)).productIds).toEqual([desk]);
+      }).pipe(as("ana")));
+
+    test("wins the open opportunity of a quotation that is accepted, and no other", () =>
+      Effect.gen(function* () {
+        const opportunities = yield* Opportunities.Opportunities;
+        const { pipeline } = yield* newPipeline();
+        const partyId = yield* newParty("Acme");
+        const open = (name: string) =>
+          opportunities.create({ name, pipelineId: pipeline.id, partyId, value: aud("1") });
+        const [quoted, lost, archived, others, unquoted] = [
+          yield* open("Quoted"),
+          yield* open("Lost"),
+          yield* open("Archived"),
+          yield* open("Another company's quotation"),
+          yield* open("Not quoted"),
+        ];
+        yield* opportunities.lose(lost.id, { reason: "price" });
+        yield* opportunities.archive(archived.id);
+        yield* takeEvents([OpportunityEvent.Won]);
+
+        yield* accepted(Option.some(quoted.id));
+        yield* accepted(Option.some(lost.id));
+        yield* accepted(Option.some(archived.id));
+        yield* accepted(Option.some(others.id), otherCompany);
+        yield* accepted(Option.some(yield* Id.generate(Opportunity.OpportunityId)));
+        yield* accepted(Option.none());
+        yield* handleAll(yield* OpportunitySubscriber.winAccepted);
+
+        const all = [quoted, lost, archived, others, unquoted];
+        const now = yield* Effect.forEach(all, ({ id }) => opportunities.get(id), {
+          concurrency: 1,
+        });
+        expect(Arr.map(now, ({ status }) => status)).toEqual([
+          "won",
+          "lost",
+          "open",
+          "open",
+          "open",
+        ]);
+        expect(yield* takeEvents([OpportunityEvent.Won])).toMatchObject([
+          { aggregate: { id: quoted.id } },
+        ]);
       }).pipe(as("ana")));
 
     test("opens an opportunity for the party a lead becomes, or does neither", () =>
