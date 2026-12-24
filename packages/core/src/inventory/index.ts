@@ -8,6 +8,7 @@ export * as Adjustments from "./Adjustments.js";
 export * as AllocationStrategy from "./AllocationStrategy.js";
 export * as Arrivals from "./Arrivals.js";
 export * as Carriers from "./Carriers.js";
+export * as CatalogueLink from "./CatalogueLink.js";
 export * as IncomingStock from "./IncomingStock.js";
 export * as IncomingStockEvent from "./IncomingStockEvent.js";
 export * as IncomingStockRepository from "./IncomingStockRepository.js";

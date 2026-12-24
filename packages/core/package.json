@@ -238,6 +238,10 @@
       "types": "./dist/inventory/Carriers.d.ts",
       "default": "./dist/inventory/Carriers.js"
     },
+    "./inventory/CatalogueLink": {
+      "types": "./dist/inventory/CatalogueLink.d.ts",
+      "default": "./dist/inventory/CatalogueLink.js"
+    },
     "./inventory/IncomingStock": {
       "types": "./dist/inventory/IncomingStock.d.ts",
       "default": "./dist/inventory/IncomingStock.js"
@@ -290,6 +294,10 @@
       "types": "./dist/inventory/Lots.d.ts",
       "default": "./dist/inventory/Lots.js"
     },
+    "./inventory/PurchasingLink": {
+      "types": "./dist/inventory/PurchasingLink.d.ts",
+      "default": "./dist/inventory/PurchasingLink.js"
+    },
     "./inventory/Receipts": {
       "types": "./dist/inventory/Receipts.d.ts",
       "default": "./dist/inventory/Receipts.js"
@@ -325,6 +333,10 @@
     "./inventory/Reservations": {
       "types": "./dist/inventory/Reservations.d.ts",
       "default": "./dist/inventory/Reservations.js"
+    },
+    "./inventory/SalesLink": {
+      "types": "./dist/inventory/SalesLink.d.ts",
+      "default": "./dist/inventory/SalesLink.js"
     },
     "./inventory/Settings": {
       "types": "./dist/inventory/Settings.d.ts",

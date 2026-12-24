@@ -38,6 +38,7 @@ const Found = Schema.Struct({
   lineId: StockRecord.LineId,
   sourceLineId: Schema.OptionFromNullOr(StockRecord.Text),
   variantId: Product.VariantId,
+  /** How much, in the product's base unit. */
   quantity: StockRecord.PositiveQuantity,
   outcome: StockReceipt.Outcome,
   reason: Schema.OptionFromNullOr(StockRecord.ReasonCode),

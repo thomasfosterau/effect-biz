@@ -101,13 +101,17 @@ export interface Fulfilment {
   readonly movements: ReadonlyArray<SalesOrder.Movement>;
 }
 
+/** Whether a movement only sets stock aside or gives it back. */
+const isInStock = ({ kind }: SalesOrder.Movement) => kind === "reserved" || kind === "released";
+
 /**
  * Makes a subscriber that records what other modules' events say was done of
  * orders: what inventory reserved or shipped, or what a project delivered.
  *
  * Each event counts once, however often it is delivered. One that says more
  * than was ordered fails, for staff to look at. What was done while an order
- * was on hold is recorded too, as it happened.
+ * was on hold is recorded too, as it happened. What is set aside or given back
+ * for an order that was cancelled meanwhile changes nothing.
  *
  * @example
  * ```ts
@@ -146,10 +150,12 @@ export const recordFulfilment = <const Ds extends ReadonlyArray<DomainEvent.Any>
         fulfilmentsOf(event),
         ({ orderId, movements }) =>
           change(store.load(orderId), (order) =>
-            Effect.andThen(
-              expecting(SalesOrder.ENTITY, order, [...Orders.active, "closed"], "fulfil"),
-              Effect.fromResult(Orders.progressed(order, movements)),
-            ),
+            order.status === "cancelled" && Arr.every(movements, isInStock)
+              ? Effect.succeed({ next: order, events: [] })
+              : Effect.andThen(
+                  expecting(SalesOrder.ENTITY, order, [...Orders.active, "closed"], "fulfil"),
+                  Effect.fromResult(Orders.progressed(order, movements)),
+                ),
           ),
         { concurrency: 1, discard: true },
       );

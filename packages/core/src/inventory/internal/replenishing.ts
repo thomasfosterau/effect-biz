@@ -22,7 +22,7 @@ import * as ReplenishmentRuleRepository from "../ReplenishmentRuleRepository.js"
 import { availabilityReader } from "./availability.js";
 import { rowsOf } from "./books.js";
 
-/** RulesOf of a company's rules to look at. */
+/** Which of a company's rules to look at. */
 export interface RulesOf {
   readonly companyId: Tenancy.CompanyId;
   readonly warehouseIds?: ReadonlyArray<Location.WarehouseId>;

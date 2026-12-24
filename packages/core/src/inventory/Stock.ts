@@ -217,7 +217,7 @@ const serviceOf = ({
           if (Option.exists(source, ({ kind }) => Arr.contains(StockMove.documents, kind))) {
             return yield* violation(
               "posted-by-document",
-              "A document posted it, and is where to take it back",
+              "A document posted it: put it right with another, such as an adjustment",
               { postingId },
             );
           }

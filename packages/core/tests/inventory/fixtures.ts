@@ -50,6 +50,7 @@ import * as Stocktake from "../../src/inventory/Stocktake.ts";
 import * as Shipment from "../../src/inventory/Shipment.ts";
 import * as Carriers from "../../src/inventory/Carriers.ts";
 import * as ShippingAddresses from "../../src/inventory/ShippingAddresses.ts";
+import * as SalesReturns from "../../src/sales/SalesReturns.ts";
 import * as Purchasing from "../purchasing/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
 
@@ -86,6 +87,7 @@ const catalogues = [
   Stocktakes.actions,
   Shipments.actions,
   ReplenishmentRules.actions,
+  SalesReturns.actions,
 ];
 
 /** Where a suite keeps its data. */
