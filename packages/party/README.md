@@ -83,11 +83,12 @@ The guide is [`docs/party/parties.md`](https://github.com/thomasfosterau/effect-
 | `./Party` | The `Party` entity, what it holds, and the commands' inputs. |
 | `./PartyAccess` | The effect-auth resolver that tells a policy which person an account is linked to, and the organisations they are a contact or a manager of. |
 | `./PartyEvent` | The domain events the commands record. |
-| `./PartyRepository` | The persistence port, its `PartyQuery`, and `layerMemory`. The SQL layer is to come. |
+| `./PartyRepository` | The persistence port, its `PartyQuery`, and `layerMemory`. |
 | `./PartySnapshot` | Who a document was for, as they were when it was raised. |
 | `./Duplicate` | How likely two parties are to be one: the scoring behind `findDuplicates`. |
 | `./Profiles` | The `Profiles` service: the terms each company sells to or buys from a party on, and its credit hold. |
 | `./Profile`, `./ProfileEvent`, `./ProfileRepository` | The `CustomerProfile` and `SupplierProfile` entities, their events, and their persistence port with its `layerMemory`. |
+| `./Sql` | Both repositories in Postgres, SQLite or Cloudflare D1 (`layer`), and their migrations (`module`). |
 
 ## Links
 

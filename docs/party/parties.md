@@ -141,3 +141,35 @@ A contact mechanism whose own `purpose` is the document's (`"billing"`) is used 
 ## Events (`./PartyEvent`, `./ProfileEvent`)
 
 `party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.account-linked`, `party.account-unlinked`, `party.archived`, `party.restored` and `party.merged`; and, of a profile, `party.customer-profile-set`, `party.supplier-profile-set`, `party.credit-hold-placed` and `party.credit-hold-released`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.
+
+## Storing parties in SQL (`./Sql`)
+
+`Sql.layer` provides the `PartyRepository` and the `ProfileRepository` over Postgres, SQLite or Cloudflare D1, in place of the two `layerMemory`s; the rest of the program stays as it is. It needs a `SqlClient`, its `Dialect` and [`SqlUnitOfWork.layer()`](../sql/repositories-and-unit-of-work.md). Give `Sql.module` to [`Migrator.run`](../sql/migrations.md) with `Foundation.module`, whose outbox takes the events.
+
+```ts skip-type-checking
+yield * Migrator.run([Foundation.module, Sql.module]);
+
+const layer = Parties.layer.pipe(
+  Layer.provide([Sql.layer, EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())), …rest]),
+  Layer.provideMerge(SqlUnitOfWork.layer()),
+  Layer.provideMerge(database),
+);
+```
+
+| Table (with the `effect_biz_` prefix) | Holds |
+| --- | --- |
+| `parties` | a row for each party; its details, addresses and other lists are JSON |
+| `party_lookups` | a row for each thing a party is found by: its names, roles, tags, identifiers, accounts, email addresses, phone numbers and relationships |
+| `customer_profiles`, `supplier_profiles` | a row for each profile |
+
+- **`party_lookups` is derived.** Each write of a party replaces its rows in the same batch, in the form `find` compares: names and email addresses in lower case, phone numbers as `phoneKey`. Read it, but write a party only through `Parties`.
+- **One party for each identifier and account.** A unique index on `party_lookups` holds this when two commands commit at once: the second runs again, and fails with `AlreadyExists`.
+- **Name search reads every name of the tenant**, on every dialect. The other conditions use an index. For a tenant with very many parties on Postgres, add a trigram index of your own, which `search` then uses:
+
+  ```sql
+  CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  CREATE INDEX ON effect_biz_party_lookups USING gin (value gin_trgm_ops) WHERE kind = 'name';
+  ```
+
+- **[Extension filters](../core/extensions.md)** use a GIN index on Postgres; SQLite and D1 read the tenant's parties.
+- **Personal data** is in both `parties` and `party_lookups`.

@@ -104,6 +104,7 @@ describe("Dialect.info", () => {
       idType: "uuid",
       decimalType: "numeric",
       timestampType: "timestamptz",
+      booleanType: "boolean",
       jsonType: "jsonb",
       interactiveTransactions: true,
       rowLocks: true,

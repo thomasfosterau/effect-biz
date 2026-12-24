@@ -85,6 +85,20 @@ export const json = <A, I>(
 ): Schema.Codec<A, Schema.Json> =>
   dialect === "postgres" ? jsonb(schema) : Schema.fromJsonString(Schema.toCodecJson(schema));
 
+const Flag = Schema.Literals([0, 1]).pipe(
+  Schema.decodeTo(
+    Schema.Boolean,
+    SchemaTransformation.transform({
+      decode: (flag) => flag === 1,
+      encode: (value): 0 | 1 => (value ? 1 : 0),
+    }),
+  ),
+);
+
+/** A boolean: `boolean` on Postgres, 0 or 1 on SQLite and D1, which have no boolean type. */
+export const boolean = (dialect: Dialect.Name): Schema.Codec<boolean, boolean | number> =>
+  dialect === "postgres" ? Schema.Boolean : Flag;
+
 /** The column codecs of one dialect. */
 export interface Columns {
   /** The dialect these codecs are for. */
@@ -97,6 +111,8 @@ export interface Columns {
   readonly nullable: typeof nullable;
   /** An instant ({@link timestamp}). */
   readonly timestamp: Schema.Codec<DateTime.Utc, Date | string>;
+  /** A boolean ({@link boolean}). */
+  readonly boolean: Schema.Codec<boolean, boolean | number>;
   /** A JSON value of a schema ({@link json}). */
   readonly json: <A, I>(schema: Schema.Codec<A, I>) => Schema.Codec<A, Schema.Json>;
 }
@@ -134,6 +150,7 @@ export const make = (dialect: Dialect.Name): Columns => ({
   id,
   nullable,
   timestamp: timestamp(dialect),
+  boolean: boolean(dialect),
   json: (schema) => json(dialect, schema),
 });
 

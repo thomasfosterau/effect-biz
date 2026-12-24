@@ -357,6 +357,7 @@ export const select = <A>(
   tenantId: Tenancy.TenantId,
   query: Query.Query<A>,
   request: Page.Request,
+  conditions: ReadonlyArray<Fragment>,
 ): Effect.Effect<Select, BizError.ValidationError> =>
   Effect.gen(function* () {
     const { sql } = spec;
@@ -374,6 +375,8 @@ export const select = <A>(
     const where = sql.and([
       yield* clause(spec, lowered.filter),
       ...(yield* extensionClauses(spec, query.extensions ?? [])),
+      // Each in brackets, so that an `OR` in one stays inside it.
+      ...Arr.map(conditions, (condition) => sql`(${condition})`),
     ]);
     const orderBy = yield* Effect.forEach(
       lowered.sort,

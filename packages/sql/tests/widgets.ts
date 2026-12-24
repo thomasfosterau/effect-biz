@@ -46,9 +46,10 @@ export class Widget extends Schema.Class<Widget, { readonly brand: unique symbol
 }) {}
 
 /** The widgets' repository port. */
-export class Widgets extends Context.Service<Widgets, Repository.Port<Widget, WidgetId>>()(
-  "test/Widgets",
-) {}
+export class Widgets extends Context.Service<
+  Widgets,
+  Repository.Port<Widget, WidgetId> & SqlRepository.Conditional<Widget>
+>()("test/Widgets") {}
 
 /** The widget as an effect-domain aggregate. */
 const WidgetEntity = Entity.make("Widget", Widget);
