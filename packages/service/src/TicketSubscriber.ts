@@ -16,7 +16,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Commands from "./internal/commands.js";
-import { survivorOf } from "./internal/survivor.js";
 import type * as Ticket from "./Ticket.js";
 import * as TicketRepository from "./TicketRepository.js";
 
@@ -94,7 +93,7 @@ export const repointMerged: Effect.Effect<
     const tickets = yield* TicketRepository.TicketRepository;
     const parties = yield* PartyRepository.PartyRepository;
     const { mergedIds } = payload;
-    const { id: survivorId } = yield* survivorOf(parties, payload.partyId);
+    const { id: survivorId } = yield* PartyRepository.survivorOf(parties, payload.partyId);
     const found = yield* Effect.forEach(
       Arr.flatMap(mergedIds, (id) => [{ requester: id }, { organisation: id }]),
       (query) => findAll(query),

@@ -9,7 +9,7 @@ A party is an organisation or a person a business deals with. Each is stored onc
 - **Roles**: `customer`, `supplier`, `contact`, `employee`, or a host's own in kebab case.
 - **Identifiers**: a scheme and a value (`AU.ABN`), normalised and checked by the host's locale packages. No two parties of a tenant share one, archived or not.
 - **Addresses**, each `billing`, `shipping`, `registered` or `postal`, and **contact mechanisms**, each an `email`, `phone` or `website`. The first of each type is the default (or preferred) until another asks to be; removing it passes the default to the first left.
-- **Relationships** to other parties of the tenant: `contact-of`, `subsidiary-of` or `parent-of`, with an optional role and title. The party that is the contact holds it; `find({ relatedTo })` reads it from the other side.
+- **Relationships** to other parties of the tenant: `contact-of`, `subsidiary-of` or `parent-of`, with an optional role and title. The party that is the contact holds it; `find({ relatedTo })` reads it from the other side. `addContact` makes a person a contact of an organisation in one step, creating either or both of them when they are not stored yet.
 - **Accounts**: the sign-in accounts that are this person, as effect-auth names them. A person only.
 - **Tags** and **extensions**, the host's own.
 

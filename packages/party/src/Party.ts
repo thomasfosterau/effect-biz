@@ -121,7 +121,7 @@ export type ContactKind = typeof ContactKind.Type;
 const isWebAddress = (value: string): boolean => URL.canParse(value) && /^https?:\/\//i.test(value);
 
 /** Whether a value is well formed for its kind. Deliverability is not this check's to know. */
-const isContactValue = (kind: ContactKind, value: string): boolean =>
+export const isContactValue = (kind: ContactKind, value: string): boolean =>
   Match.value(kind).pipe(
     Match.when("email", () => /^[^\s@]+@[^\s@]+$/.test(value)),
     Match.when("phone", () => /^[+(]?\d[\d\s().-]*(\s*(x|ext\.?)\s*\d+)?$/i.test(value)),
@@ -329,6 +329,21 @@ export const CreateInput = Schema.Struct({
 
 /** What creating a party takes. */
 export type CreateInput = typeof CreateInput.Type;
+
+/** A person to make a contact of an organisation, each stored already (its id) or to create. */
+export const ContactInput = Schema.Struct({
+  /** The person. */
+  person: Schema.Union([PartyId, CreateInput]),
+  /** The organisation they are a contact of. */
+  organisation: Schema.Union([PartyId, CreateInput]),
+  /** What they do there. */
+  role: RelationshipInput.fields.role,
+  /** Their job title as they write it. */
+  title: RelationshipInput.fields.title,
+});
+
+/** A person to make a contact of an organisation. */
+export type ContactInput = typeof ContactInput.Type;
 
 /** The fields to change on a party; one left out stays as it is. */
 export const UpdateInput = Schema.Struct({

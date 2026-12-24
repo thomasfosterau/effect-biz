@@ -28,7 +28,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | `vp run ci` | Everything CI runs, in order |
 | `vp test run tests/x.test.ts` | One test file, from inside its package |
 
-[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core imports no other package; the others import only core, party the SQL package too, and service both of those), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
+[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core imports no other package; the others import only core, party the SQL package too, and service and crm both of those), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
 
 ## Coding guidelines
 

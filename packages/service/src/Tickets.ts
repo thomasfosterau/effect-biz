@@ -22,6 +22,7 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -32,7 +33,6 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Commands from "./internal/commands.js";
 import * as Desk from "./internal/desk.js";
-import { survivorOf } from "./internal/survivor.js";
 import * as Ticket from "./Ticket.js";
 import type * as TicketRepository from "./TicketRepository.js";
 
@@ -214,7 +214,7 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
   /** Links a ticket to a party of the tenant; the caller has authorised it. */
   const link = (id: Ticket.TicketId, partyId: Party.PartyId, version?: number) =>
     desk.transact(
-      Effect.flatMap(survivorOf(parties, partyId), (party) =>
+      Effect.flatMap(PartyRepository.survivorOf(parties, partyId), (party) =>
         desk.execute(id, new Commands.LinkRequester({ partyId: party.id }), version),
       ),
     );

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://www.schemastore.org/package",
+  "name": "@thomasfosterau/effect-biz-crm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Customer relationship management for effect-biz: leads and their conversion to customers",
+  "keywords": [
+    "contacts",
+    "crm",
+    "effect",
+    "erp",
+    "leads",
+    "sales",
+    "typescript"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-biz#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-biz/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thomasfosterau/effect-biz.git",
+    "directory": "packages/crm"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./Lead": {
+      "types": "./dist/Lead.d.ts",
+      "default": "./dist/Lead.js"
+    },
+    "./LeadEvent": {
+      "types": "./dist/LeadEvent.d.ts",
+      "default": "./dist/LeadEvent.js"
+    },
+    "./LeadRepository": {
+      "types": "./dist/LeadRepository.d.ts",
+      "default": "./dist/LeadRepository.js"
+    },
+    "./LeadScoring": {
+      "types": "./dist/LeadScoring.d.ts",
+      "default": "./dist/LeadScoring.js"
+    },
+    "./LeadSubscriber": {
+      "types": "./dist/LeadSubscriber.d.ts",
+      "default": "./dist/LeadSubscriber.js"
+    },
+    "./Leads": {
+      "types": "./dist/Leads.d.ts",
+      "default": "./dist/Leads.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-biz": "workspace:^",
+    "@thomasfosterau/effect-biz-party": "workspace:^",
+    "@thomasfosterau/effect-domain": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@thomasfosterau/effect-auth": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-istanbul": "catalog:",
+    "effect": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@thomasfosterau/effect-auth": "catalog:peers",
+    "effect": "catalog:peers"
+  }
+}

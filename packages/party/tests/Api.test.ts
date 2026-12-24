@@ -436,6 +436,24 @@ layer(hostWith(Authorization.layerPermissive), { buildPerTest: true })("over RPC
     }).pipe(as("ana")),
   );
 
+  it.effect("adds a contact, creating the organisation with them", () =>
+    Effect.gen(function* () {
+      const { http, rpc } = yield* clients;
+      const made = yield* rpc["parties.party.add-contact"]({
+        person: { details: person("Sam", "Lee") },
+        organisation: { details: organisation("Acme") },
+      });
+      const added = yield* http["party.add-contact"]({
+        headers,
+        payload: {
+          meta: { person: { details: person("Kim", "Ng") }, organisation: made.organisation.id },
+        },
+      });
+      expect(added.meta?.organisationId).toBe(made.organisation.id);
+      expect(added.data.map(({ id }) => id)).toEqual([made.organisation.id, added.meta?.personId]);
+    }).pipe(as("ana")),
+  );
+
   it.effect("finds a duplicate, merges it and takes a snapshot of the survivor", () =>
     Effect.gen(function* () {
       const { rpc } = yield* clients;

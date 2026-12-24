@@ -346,6 +346,40 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
 
+  packages/crm:
+    dependencies:
+      '@thomasfosterau/effect-biz':
+        specifier: workspace:^
+        version: link:../core
+      '@thomasfosterau/effect-biz-party':
+        specifier: workspace:^
+        version: link:../party
+      '@thomasfosterau/effect-domain':
+        specifier: 'catalog:'
+        version: 0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+    devDependencies:
+      '@effect/language-service':
+        specifier: 'catalog:'
+        version: 0.87.5
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.1)
+      '@thomasfosterau/effect-auth':
+        specifier: 'catalog:'
+        version: 0.20.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-jsonapi@0.33.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1))(effect@4.2.1)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/coverage-istanbul':
+        specifier: 'catalog:'
+        version: 5.1.1(vitest@5.1.1)
+      effect:
+        specifier: 4.2.1
+        version: 4.2.1
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
+
   packages/party:
     dependencies:
       '@thomasfosterau/effect-biz':
@@ -527,6 +561,9 @@ importers:
       '@thomasfosterau/effect-biz':
         specifier: workspace:*
         version: link:../../packages/core
+      '@thomasfosterau/effect-biz-crm':
+        specifier: workspace:*
+        version: link:../../packages/crm
       '@thomasfosterau/effect-biz-party':
         specifier: workspace:*
         version: link:../../packages/party

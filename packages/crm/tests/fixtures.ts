@@ -1,0 +1,188 @@
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
+import * as Party from "@thomasfosterau/effect-biz-party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Lead from "../src/Lead.ts";
+import * as LeadRepository from "../src/LeadRepository.ts";
+import * as Leads from "../src/Leads.ts";
+import * as LeadScoring from "../src/LeadScoring.ts";
+
+/** The tenant most cases run under. */
+export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
+
+/** Another tenant. */
+export const otherTenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000b2");
+
+/** The company most cases run for. */
+export const company = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1");
+
+/** Another company of the tenant. */
+export const otherCompany = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c2");
+
+/** An extension of the host's that an event may carry. */
+export const Campaign = Extension.make({
+  entity: Lead.ENTITY,
+  namespace: "acme.campaign",
+  schema: Schema.String,
+});
+
+/** An extension of the host's that no event may carry. */
+export const Hobby = Extension.make({
+  entity: Lead.ENTITY,
+  namespace: "acme.hobby",
+  schema: Schema.String.pipe(PersonalData.annotate("identity")),
+});
+
+const { eq, isType } = Auth.Policy;
+
+/** Ana does everything; the web form only captures; Lee works leads but has no say over parties. */
+const policies = [
+  ...Arr.map([Party.ENTITY, Lead.ENTITY], (type) =>
+    Auth.Policy.permit({
+      id: `ana-manages-${type}`,
+      principal: eq(Auth.Entity.ref("User", "ana")),
+      resource: isType(type),
+    }),
+  ),
+  Auth.Policy.permit({
+    id: "form-captures",
+    principal: eq(Auth.System.ref("web-form")),
+    action: eq(Auth.Entity.ref("Action", Leads.actions.action("capture"))),
+    resource: isType(Lead.ENTITY),
+  }),
+  Auth.Policy.permit({
+    id: "lee-works-leads",
+    principal: eq(Auth.Entity.ref("User", "lee")),
+    resource: isType(Lead.ENTITY),
+  }),
+];
+
+const model = Authorization.model({
+  principals: ["User", "System"],
+  catalogues: [Parties.actions, Leads.actions],
+});
+
+/** Points for a referral, a business, and each repeated enquiry. */
+export const rules: ReadonlyArray<LeadScoring.Rule> = [
+  { name: "referred", points: 40, when: ({ source }) => source === "referral" },
+  { name: "business", points: 25, when: (lead) => Option.isSome(lead.organisationName) },
+  { name: "keen", points: 50, when: ({ enquiries }) => enquiries.length > 1 },
+  { name: "no-address", points: -10, when: ({ email }) => Option.isNone(email) },
+];
+
+/** Where a suite keeps its data. */
+export type Stores =
+  | LeadRepository.LeadRepository
+  | PartyRepository.PartyRepository
+  | ProfileRepository.ProfileRepository
+  | UnitOfWork.UnitOfWork
+  | Subscriber.Inbox
+  | Outbox.Outbox;
+
+/** The CRM's services over `stores`, under the policies above, with everything beneath them exposed. */
+export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
+  Leads.layer.pipe(
+    Layer.provideMerge(Parties.layer),
+    Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
+    Layer.provideMerge(Layer.merge(EventRecorder.layer, LeadScoring.layer(rules))),
+    Layer.provideMerge(stores),
+    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
+    Layer.provide(Extension.layer([Campaign, Hobby])),
+  );
+
+/** Everything in memory. */
+export const storesMemory = Layer.mergeAll(
+  LeadRepository.layerMemory,
+  PartyRepository.layerMemory,
+  ProfileRepository.layerMemory,
+  Subscriber.layerInboxMemory,
+  UnitOfWork.layerMemory,
+  Outbox.layerMemory,
+);
+
+/** Runs an effect as a principal, for a company of a tenant. */
+export const asPrincipal =
+  (principal: Auth.Entity.EntityRef, tenantId = tenant, companyId = company) =>
+  <A, E, R>(self: Effect.Effect<A, E, R>) =>
+    self.pipe(
+      Authorization.withActor(),
+      Auth.Authorizer.CurrentPrincipal.provide(principal),
+      Tenancy.withCompany(companyId),
+      Tenancy.withTenant(tenantId),
+    );
+
+/** Runs an effect as a user. */
+export const as = (user: string, tenantId = tenant, companyId = company) =>
+  asPrincipal(Auth.Entity.ref("User", user), tenantId, companyId);
+
+/** Runs an effect as the host's web form. */
+export const asForm = asPrincipal(Auth.System.ref("web-form"));
+
+/** An organisation's details. */
+export const organisation = (legalName: string) =>
+  new Party.Organisation({ legalName, tradingNames: [] });
+
+/** A person's details. */
+export const person = (givenName: string, familyName?: string) =>
+  new Party.Person({
+    givenName,
+    familyName: Option.fromUndefinedOr(familyName),
+    preferredName: Option.none(),
+  });
+
+/** An email address, as a way of reaching a party. */
+export const emailOf = (value: string) => ({ kind: "email" as const, value });
+
+/**
+ * Takes every event of these types recorded for the tenant, a round at a
+ * time: an aggregate's next event is claimable only once the last is dispatched.
+ */
+const take = Effect.fn("take")(function* (
+  name: string,
+  types: ReadonlyArray<string>,
+): Effect.fn.Return<ReadonlyArray<DomainEvent.Envelope>, BizError.Unavailable, Outbox.Outbox> {
+  const outbox = yield* Outbox.Outbox;
+  const claims = yield* outbox.claimBatch({
+    owner: "test",
+    subscriptions: [{ name, types }],
+    limit: 500,
+    leaseFor: "1 minute",
+  });
+  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
+  return Arr.appendAll(
+    Arr.map(claims, ({ envelope }) => envelope),
+    yield* take(name, types),
+  );
+});
+
+/** Every event of a module's recorded for the tenant since the last call. */
+export const takeEvents = (events: ReadonlyArray<{ readonly type: string }>) =>
+  take(
+    "test",
+    Arr.map(events, ({ type }) => type),
+  );
+
+/** Handles every event a subscriber is for, recorded since the last call. */
+export const handleAll = Effect.fn("handleAll")(function* (subscriber: Subscriber.Subscriber) {
+  const events = yield* take(subscriber.name, subscriber.types);
+  yield* Effect.forEach(events, subscriber.handle, { concurrency: 1, discard: true });
+});

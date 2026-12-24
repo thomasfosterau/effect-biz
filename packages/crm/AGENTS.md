@@ -1,0 +1,26 @@
+# @thomasfosterau/effect-biz-crm
+
+Customer relationships: leads, and what they become. Guide: [`docs/crm/`](../../docs/crm/).
+
+## Boundary
+
+Imports only core, the party package, effect-domain and effect-auth (a required peer: the services authorise their own commands). Never sales, inventory or the catalogue. Spam filtering, rate limits and sending email are the host's.
+
+## Invariants
+
+- **Private until the owner publishes it** (`"private": true`, no changesets). Never remove `private` in a feature PR ([PUBLISHING.md → A new package](../../docs/PUBLISHING.md#a-new-package)).
+- **`Leads.capture` tells its caller nothing**: a visitor never learns whether they are known. It returns no id, status or lead.
+- **A converted lead changes no more**, but for `Repoint`: its party is the record from then on.
+- **A conversion commits as one**: the parties and the lead's change are in one unit of work, at the version the parties were chosen from.
+- **Conversion changes no stored party but by `Parties.addContact`.** It writes no party itself: `Parties` authorises and records.
+- **An event carries ids and codes**, never a name, an address or what somebody wrote. Personal fields carry `PersonalData.annotate`.
+- **A lead names no merged party** once `LeadSubscriber.repointMerged` has run. A new party field on `Lead` joins `Repoint`.
+- **`LeadRepository.matches` defines `find`**: a condition added to `LeadQuery` is added there, and to the cases of `tests/leadsSuite.ts`.
+- **An aggregate's commands are in `src/internal/`**, one module for each entity.
+
+## Terms
+
+- **Lead** — somebody who may become a customer. Not a party until it is converted.
+- **Enquiry** — one time a lead got in touch, and what they gave then.
+- **Open** — a lead being worked: new, contacted or qualified.
+- **Conversion** — the party a lead became, and the contact there.

@@ -36,6 +36,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -89,6 +90,14 @@ export type CommandError =
   | BizError.ConcurrencyConflict
   | BizError.InvalidTransition;
 
+/** A person and the organisation they are a contact of. */
+export interface Contact {
+  /** The organisation. */
+  readonly organisation: Party.Party;
+  /** The person, with the relationship. */
+  readonly person: Party.Party;
+}
+
 /** The party service's shape. */
 export interface Service {
   /**
@@ -104,6 +113,22 @@ export interface Service {
     | BizError.ValidationError
     | BizError.AlreadyExists
     | BizError.ConcurrencyConflict,
+    CallContext
+  >;
+  /**
+   * Makes a person a contact of an organisation, creating whichever of the
+   * two is not stored yet, all in one transaction. A person given as one who
+   * is not (`party.contact-not-person`), or an organisation
+   * (`party.contact-not-organisation`), is refused. It asks for
+   * `party:create` of each new party, `party:update` of a stored person and
+   * `party:read` of a stored organisation. A person who is one of its contacts
+   * already keeps their role and title there when neither is given.
+   */
+  readonly addContact: (
+    input: Party.ContactInput,
+  ) => Effect.Effect<
+    Contact,
+    CommandError | BizError.AlreadyExists | BizError.BusinessRuleViolation,
     CallContext
   >;
   /**
@@ -535,64 +560,159 @@ const serviceOf = ({
     );
   });
 
+  /** A new party's fields, checked and authorised, before its transaction. */
+  const prepare = Effect.fnUntraced(function* (input: Party.CreateInput) {
+    const id = yield* generate(Party.PartyId);
+    yield* authorize("create", id);
+    const identifiers = Arr.dedupe(yield* checkIdentifiers(input.identifiers ?? []));
+    const extensions = yield* registry.validate(Party.ENTITY, input.extensions ?? {});
+    const addresses = yield* Effect.forEach(
+      input.addresses ?? [],
+      (each, index) =>
+        Effect.andThen(
+          checkAddress(each.address, ["addresses", index]),
+          Effect.map(generate(Party.PartyAddressId), (addressId) =>
+            Commands.toAddress(addressId, each, each.makeDefault),
+          ),
+        ),
+      { concurrency: 1 },
+    );
+    const contactMechanisms = yield* Effect.forEach(
+      input.contactMechanisms ?? [],
+      (each) =>
+        Effect.map(generate(Party.ContactMechanismId), (mechanismId) =>
+          Commands.toContactMechanism(mechanismId, each, each.makePreferred),
+        ),
+      { concurrency: 1 },
+    );
+    return {
+      id,
+      displayName: input.displayName ?? Party.displayNameOf(input.details),
+      details: input.details,
+      roles: Arr.dedupe(input.roles ?? []),
+      identifiers,
+      addresses: Commands.settleAddresses(addresses),
+      contactMechanisms: Commands.settleContactMechanisms(contactMechanisms),
+      accounts: [],
+      tags: Arr.dedupe(input.tags ?? []),
+      extensions,
+      mergedInto: Option.none(),
+    };
+  });
+
+  type Draft = Effect.Success<ReturnType<typeof prepare>>;
+
+  /** Stages a new party and its events; the caller opens the transaction. */
+  const store = Effect.fnUntraced(function* (
+    draft: Draft,
+    relationships: ReadonlyArray<Party.Relationship> = [],
+  ) {
+    const { id } = draft;
+    yield* ensureUnique(id, draft.identifiers);
+    const party = new Party.Party({ ...draft, relationships, audit: yield* Audit.created });
+    yield* repository.insert(party);
+    const aggregate = { kind: Party.ENTITY, id, version: party.audit.version };
+    yield* recorder.record(
+      PartyEvent.Created.of({
+        aggregate,
+        payload: {
+          partyId: id,
+          kind: party.details._tag,
+          roles: party.roles,
+          extensions: registry.publishable(Party.ENTITY, party.extensions),
+        },
+      }),
+    );
+    yield* Effect.forEach(
+      relationships,
+      ({ kind, partyId }) =>
+        recorder.record(
+          PartyEvent.Related.of({
+            aggregate,
+            payload: { partyId: id, relatedId: partyId, kind },
+          }),
+        ),
+      { concurrency: 1, discard: true },
+    );
+    return party;
+  });
+
+  /** One side of a contact: a stored party's id, or a new party's draft. */
+  type Side = Party.PartyId | Draft;
+
+  /** A side ready for its transaction, authorised. A new party's failures are addressed under `path`. */
+  const sideOf = (side: Party.ContactInput["person"], verb: Verb, path: ReadonlyArray<string>) =>
+    P.isString(side)
+      ? Effect.as(authorize(verb, side), side)
+      : prepare(side).pipe(
+          Effect.catchTag("ValidationError", (error) => Effect.fail(BizError.at(error, path))),
+        );
+
+  /** Refuses two new parties that would share an identifier, which no store has seen yet. */
+  const checkShared = (left: Side, right: Side) =>
+    P.isString(left) || P.isString(right)
+      ? Effect.void
+      : Option.match(Arr.head(Arr.intersection(left.identifiers, right.identifiers)), {
+          onNone: () => Effect.void,
+          onSome: ({ scheme }) =>
+            Effect.fail(new BizError.AlreadyExists({ entity: "PartyIdentifier", key: scheme })),
+        });
+
+  /** The party of a side, in its transaction. */
+  const resolve = Effect.fnUntraced(function* (side: Side) {
+    return P.isString(side)
+      ? yield* Commands.ensureNotMerged(yield* repository.get(side), "addContact")
+      : yield* store(side);
+  });
+
+  /** The person of a side in its transaction, related to the organisation. */
+  const resolveRelated = Effect.fnUntraced(function* (
+    side: Side,
+    relationship: Party.Relationship,
+  ) {
+    if (!P.isString(side)) return yield* store(side, [relationship]);
+    const person = yield* resolve(side);
+    const { kind, partyId, role, title } = relationship;
+    const isKnown =
+      Option.isNone(role) &&
+      Option.isNone(title) &&
+      Arr.some(person.relationships, (each) => each.kind === kind && each.partyId === partyId);
+    return isKnown ? person : yield* execute(side, new Commands.Relate({ relationship }));
+  });
+
   return {
     create: Effect.fn("Parties.create")(function* (raw) {
-      const input = yield* validated(Party.CreateInput, raw);
-      const id = yield* generate(Party.PartyId);
-      yield* authorize("create", id);
-      const identifiers = Arr.dedupe(yield* checkIdentifiers(input.identifiers ?? []));
-      const extensions = yield* registry.validate(Party.ENTITY, input.extensions ?? {});
-      const addresses = yield* Effect.forEach(
-        input.addresses ?? [],
-        (each, index) =>
-          Effect.andThen(
-            checkAddress(each.address, ["addresses", index]),
-            Effect.map(generate(Party.PartyAddressId), (addressId) =>
-              Commands.toAddress(addressId, each, each.makeDefault),
-            ),
-          ),
-        { concurrency: 1 },
-      );
-      const contactMechanisms = yield* Effect.forEach(
-        input.contactMechanisms ?? [],
-        (each) =>
-          Effect.map(generate(Party.ContactMechanismId), (mechanismId) =>
-            Commands.toContactMechanism(mechanismId, each, each.makePreferred),
-          ),
-        { concurrency: 1 },
-      );
+      const draft = yield* prepare(yield* validated(Party.CreateInput, raw));
+      return yield* UnitOfWork.within(unitOfWork, store(draft));
+    }),
+    addContact: Effect.fn("Parties.addContact")(function* (raw) {
+      const { person, organisation, role, title } = yield* validated(Party.ContactInput, raw);
+      const personSide = yield* sideOf(person, "update", ["person"]);
+      const organisationSide = yield* sideOf(organisation, "read", ["organisation"]);
+      yield* checkShared(personSide, organisationSide);
       return yield* UnitOfWork.within(
         unitOfWork,
         Effect.gen(function* () {
-          yield* ensureUnique(id, identifiers);
-          const party = new Party.Party({
-            id,
-            displayName: input.displayName ?? Party.displayNameOf(input.details),
-            details: input.details,
-            roles: Arr.dedupe(input.roles ?? []),
-            identifiers,
-            addresses: Commands.settleAddresses(addresses),
-            contactMechanisms: Commands.settleContactMechanisms(contactMechanisms),
-            relationships: [],
-            accounts: [],
-            tags: Arr.dedupe(input.tags ?? []),
-            extensions,
-            mergedInto: Option.none(),
-            audit: yield* Audit.created,
+          const contactOf = yield* resolve(organisationSide);
+          if (!Party.isOrganisation(contactOf)) {
+            return yield* new BizError.BusinessRuleViolation({
+              code: "party.contact-not-organisation",
+              reason: "A contact is a contact of an organisation",
+            });
+          }
+          const relationship = new Party.Relationship({
+            kind: "contact-of",
+            partyId: contactOf.id,
+            role: Option.fromUndefinedOr(role),
+            title: Option.fromUndefinedOr(title),
           });
-          yield* repository.insert(party);
-          yield* recorder.record(
-            PartyEvent.Created.of({
-              aggregate: { kind: Party.ENTITY, id, version: party.audit.version },
-              payload: {
-                partyId: id,
-                kind: party.details._tag,
-                roles: party.roles,
-                extensions: registry.publishable(Party.ENTITY, extensions),
-              },
-            }),
-          );
-          return party;
+          const contact = yield* resolveRelated(personSide, relationship);
+          return Party.isPerson(contact)
+            ? { organisation: contactOf, person: contact }
+            : yield* new BizError.BusinessRuleViolation({
+                code: "party.contact-not-person",
+                reason: "Only a person is a contact of an organisation",
+              });
         }),
       );
     }),

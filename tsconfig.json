@@ -3,6 +3,7 @@
   "files": [],
   "references": [
     { "path": "packages/core" },
+    { "path": "packages/crm" },
     { "path": "packages/party" },
     { "path": "packages/payments-stripe" },
     { "path": "packages/service" },
