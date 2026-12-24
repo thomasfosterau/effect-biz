@@ -4,7 +4,7 @@ Parties: the organisations and people a business deals with, shared by every mod
 
 ## Boundary
 
-Imports only core, the SQL foundation (in `./Sql` and `src/internal/tables.ts` alone), effect-domain and effect-auth (a required peer: the service authorises its own commands). No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. Payment terms, tax codes, price lists and what a customer owes are not here until the modules that define them exist.
+Imports only core, the SQL foundation (in `./Sql` and `src/internal/tables.ts` alone), effect-jsonapi (an optional peer, in `./HttpApi` alone), effect-domain and effect-auth (a required peer: the service authorises its own commands). No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. Payment terms, tax codes, price lists and what a customer owes are not here until the modules that define them exist.
 
 ## Invariants
 
@@ -19,6 +19,7 @@ Imports only core, the SQL foundation (in `./Sql` and `src/internal/tables.ts` a
 - **At most one customer and one supplier profile per party and company**: the profile's id is made of theirs.
 - **Personal data stays in the party.** Its fields carry `PersonalData.annotate`; an event payload carries ids, kinds and field names, plus extensions whose schema holds none; no error carries a value.
 - **`PartyRepository.matches` defines `find`**, and both stores answer from `src/internal/lookups.ts`: `matches` compares a party's lookups with a query's, and `./Sql` stores the first and looks up the second. A new condition goes there. A lookup whose value changes for the same party needs a migration that rewrites the stored ones.
+- **Both API surfaces have every command and query.** One added to `Parties` or `Profiles` is added to `./HttpApi` and `./Rpc`, which stay out of the root. Nothing that identifies or reaches a person is a query parameter: URLs are logged. A change to the HTTP contract shows in the OpenAPI snapshot of `tests/Api.test.ts`.
 - **The tables are declared in `src/internal/tables.ts` alone**: a party is one row with its lists as JSON, and `party_lookups` is derived from it in the same batch, never read back into a party.
 - **Every suite in `tests/` runs on every store** (`tests/stores.ts`): memory, SQLite, D1's batch commit, and Postgres when `EFFECT_BIZ_PG_URL` is set.
 
