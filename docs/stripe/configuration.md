@@ -7,7 +7,7 @@ Building the Stripe layers: `StripePayments.layer`, its configuration and the re
 ```typescript
 import { Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 const layer = StripePayments.layer({
   apiKey: Redacted.make("sk_test_..."),

@@ -11,7 +11,7 @@ Modular ERP and business-process services for [Effect](https://effect.website), 
 pnpm add effect @thomasfosterau/effect-biz
 ```
 
-`effect` is a peer. The domain modules also need `@thomasfosterau/effect-auth`, an optional peer. For payments, add a provider too (`@thomasfosterau/effect-biz-payments-stripe`).
+`effect` is a peer. The domain modules also need `@thomasfosterau/effect-auth`, an optional peer. For payments, add a provider too (`@thomasfosterau/effect-biz-stripe`).
 
 ## Example
 
@@ -19,7 +19,7 @@ pnpm add effect @thomasfosterau/effect-biz
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Customer } from "@thomasfosterau/effect-biz/Payments";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 const program = Customer.create({ email: "jane@example.com" }); // needs only `Customers`
 
@@ -38,7 +38,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | Package | What it is |
 | --- | --- |
 | [`@thomasfosterau/effect-biz`](packages/core) | The foundation, the vendor-neutral payments core and every domain module, each behind its own import path |
-| [`@thomasfosterau/effect-biz-payments-stripe`](packages/payments-stripe) | The Stripe payments provider, plus generated Stripe resource modules |
+| [`@thomasfosterau/effect-biz-stripe`](packages/stripe) | The Stripe payments provider, plus generated Stripe resource modules |
 
 ## Modules
 

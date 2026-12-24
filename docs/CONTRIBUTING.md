@@ -43,7 +43,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 - **Lint** findings are fixed in code. A rule is relaxed only in `vite.config.ts`, scoped and with its reason.
 - **Comments.** A file-level comment only when it gives real context, in under 50 words. Doc comments where they help someone reading IntelliSense, adding to the signature rather than restating it (docgen requires them on exports, and runs every example: make it complete and hermetic). Inline comments only for what the code can't say. Don't reference issues, PRs or CI runs in comments.
 - **Tests** follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md): they check logic (edge cases, regressions, complex behaviour), never what the type system or a lint enforces. Use `@effect/vitest` (`it.effect`, `layer(...)`) with `describe` / `expect` from `vite-plus/test`; never run an Effect in a test body. No test reaches a live vendor account.
-- **Generated code**: the Stripe resource modules are written by `vp run --filter ./packages/payments-stripe generate:resources`; never edit them by hand.
+- **Generated code**: the Stripe resource modules are written by `vp run --filter ./packages/stripe generate:resources`; never edit them by hand.
 
 ## Before pushing
 
@@ -82,4 +82,4 @@ Business features are directories of core, not packages. The script creates `pac
 
 Mount a finished module in the [example host](../examples/host/README.md#adding-a-module).
 
-A separate package is for what core must not depend on: a vendor's SDK (`packages/payments-stripe`). Adding one is the owner's decision. It joins the lists of packages in `vite.config.ts`, `tsconfig.json`, `tests/dist-consumer`, `.fallowrc.json` and the root README.
+A separate package is for what core must not depend on: a vendor's SDK. It is named for the vendor (`@thomasfosterau/effect-biz-stripe`, in `packages/stripe`). Adding one is the owner's decision. It joins the lists of packages in `vite.config.ts`, `tsconfig.json`, `tests/dist-consumer`, `.fallowrc.json` and the root README.

@@ -1,6 +1,6 @@
 ---
 "@thomasfosterau/effect-biz": minor
-"@thomasfosterau/effect-biz-payments-stripe": minor
+"@thomasfosterau/effect-biz-stripe": minor
 ---
 
 Absence is an `Option` and a parameter bag member is a bare `?: T`: `T | null` and `T | undefined` no longer appear in the payments types.

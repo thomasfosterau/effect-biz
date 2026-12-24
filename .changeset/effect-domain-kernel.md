@@ -1,6 +1,6 @@
 ---
 "@thomasfosterau/effect-biz": minor
-"@thomasfosterau/effect-biz-payments-stripe": minor
+"@thomasfosterau/effect-biz-stripe": minor
 ---
 
 Build the core on `@thomasfosterau/effect-domain`, with queries on `@thomasfosterau/effect-ext`'s `Query`. Both are now dependencies, and the `effect` peer range is `^4.2.0`, effect-domain's floor, in the core and the Stripe provider.

@@ -8,7 +8,7 @@ A host without Stripe configured still starts and answers payment calls as it wo
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { CheckoutSession } from "@thomasfosterau/effect-biz/Payments";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 const billing = StripePayments.layerConfig({ envVar: "STRIPE_SECRET_KEY" }).pipe(
   Layer.provide(FetchHttpClient.layer),

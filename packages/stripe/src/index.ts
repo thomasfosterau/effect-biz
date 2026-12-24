@@ -1,5 +1,5 @@
 /**
- * `@thomasfosterau/effect-biz-payments-stripe`
+ * `@thomasfosterau/effect-biz-stripe`
  *
  * The Stripe implementation of the vendor-neutral
  * `@thomasfosterau/effect-biz/Payments` core. It provides:

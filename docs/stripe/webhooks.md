@@ -10,7 +10,7 @@ A valid delivery can arrive more than once, and every copy verifies. Stripe re-s
 
 ```typescript
 import { Context, Effect, Option, Redacted, Schema } from "effect";
-import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
+import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
 
 class UnreadableBodyError extends Schema.TaggedError<
   UnreadableBodyError,
@@ -75,6 +75,6 @@ const handle = Effect.fn("handleStripeWebhook")(
 );
 ```
 
-[`examples/webhooks.ts`](https://github.com/thomasfosterau/effect-biz/blob/trunk/packages/payments-stripe/examples/webhooks.ts) is the full version: the secret read through `Config`, an exhaustive `Match` over the handled types, an in-memory `ProcessedEvents`, and a demo that signs its own test deliveries with `Webhook.signatureHeader`.
+[`examples/webhooks.ts`](https://github.com/thomasfosterau/effect-biz/blob/trunk/packages/stripe/examples/webhooks.ts) is the full version: the secret read through `Config`, an exhaustive `Match` over the handled types, an in-memory `ProcessedEvents`, and a demo that signs its own test deliveries with `Webhook.signatureHeader`.
 
 The SDK-based `Webhook.constructEvent` / `constructEventAsync` remain as an optional alternative; they run on an SDK client you provide, `Layer.succeed(Webhook.StripeService, new Stripe(key))` (the verifier uses only the endpoint secret, never the key). They take the secret as a `Redacted`, check the timestamp exactly as `Webhook.verify` does, and refuse with the same messages, plus `SDK_REFUSED_MESSAGE` when the SDK fails for another reason (a signed body that is not JSON, for example). Only they can skip the timestamp check, with a `tolerance` of `"unchecked"`, which accepts a captured delivery forever: use it only to process stored deliveries offline.

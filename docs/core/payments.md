@@ -4,7 +4,7 @@ The vendor-neutral payments core. See also [errors](payments-errors.md), [retryi
 
 A vendor-neutral payments core for Effect, under `@thomasfosterau/effect-biz/Payments`: one namespace per module, so `import * as Payments` gives `Payments.Customer.create`, and `import { Customer }` gives `Customer.create`. The package root exports the same namespace as `Payments`; for the smallest bundle import from `./Payments`, which lets a bundler drop the modules you do not use.
 
-Write your payment workflows against provider-agnostic capabilities, and choose the provider at the edge of your application by the layer you provide: [`@thomasfosterau/effect-biz-payments-stripe`](https://www.npmjs.com/package/@thomasfosterau/effect-biz-payments-stripe) today. It is the payments analogue of Effect's AI modules: one abstraction, one package per provider.
+Write your payment workflows against provider-agnostic capabilities, and choose the provider at the edge of your application by the layer you provide: [`@thomasfosterau/effect-biz-stripe`](https://www.npmjs.com/package/@thomasfosterau/effect-biz-stripe) today. It is the payments analogue of Effect's AI modules: one abstraction, one package per provider.
 
 Add a provider package to run a program.
 
@@ -28,7 +28,7 @@ const onboard = (email: string, priceId: string) =>
   });
 ```
 
-Run it by providing a provider's layer, for example `StripePayments.layer` from `@thomasfosterau/effect-biz-payments-stripe`. Swapping providers means swapping the layer, not the program.
+Run it by providing a provider's layer, for example `StripePayments.layer` from `@thomasfosterau/effect-biz-stripe`. Swapping providers means swapping the layer, not the program.
 
 Providers may implement only the capabilities they support (Stripe implements every one). The type system enforces this: a program that needs a capability the provided layer doesn't supply does not type-check. An individual operation a provider lacks fails with `PaymentInvalidRequestError`; each provider's documentation lists them.
 
@@ -92,7 +92,7 @@ import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import { PaymentIntent, Money as PaymentsMoney } from "@thomasfosterau/effect-biz/Payments";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 const total = Money.make(Decimal.make("5"), Currency.make("ISK"));
 

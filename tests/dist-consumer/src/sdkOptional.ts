@@ -1,8 +1,8 @@
 /**
  * The emitted-bundle half of the "the `stripe` SDK is optional" guarantee
- * (the source half is `packages/payments-stripe/tests/sdkOptional.test.ts`).
+ * (the source half is `packages/stripe/tests/sdkOptional.test.ts`).
  *
- * Walks the runtime import graph of `packages/payments-stripe/dist/` from
+ * Walks the runtime import graph of `packages/stripe/dist/` from
  * every published entry point and fails if any entry can reach `stripe` —
  * through a static `import` / `export … from`, a bare `import "…"`, a dynamic
  * `import("…")` or a `require("…")`, in the entry or in any chunk it pulls in.
@@ -77,7 +77,7 @@ const Manifest = Schema.Struct({
 });
 
 const check = Effect.gen(function* () {
-  const { read, manifest } = yield* distOf("payments-stripe", ".js", Manifest);
+  const { read, manifest } = yield* distOf("stripe", ".js", Manifest);
   const entries = Arr.map(R.values(manifest.exports), (target) =>
     target.default.replace("./dist/", ""),
   );

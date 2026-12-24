@@ -18,7 +18,7 @@ const effectTsgo: typeof recommended = {
 };
 
 /** Every published package, in dependency order. A new package adds itself here. */
-const packages = ["@thomasfosterau/effect-biz", "@thomasfosterau/effect-biz-payments-stripe"];
+const packages = ["@thomasfosterau/effect-biz", "@thomasfosterau/effect-biz-stripe"];
 
 export default defineConfig({
   // Staged-file checks run by `vp staged` (pre-commit): format WITH fixes,
@@ -36,7 +36,7 @@ export default defineConfig({
   fmt: {
     // `**/generated/**`: reserved for machine-written code that is not
     // formatted (none today: the Stripe resource modules, written by
-    // packages/payments-stripe/scripts/generate-resources.ts, are formatted by
+    // packages/stripe/scripts/generate-resources.ts, are formatted by
     // the generator itself, which `tests/resources.test.ts` checks).
     ignorePatterns: ["**/dist/**", "**/coverage/**", "**/generated/**", "pnpm-lock.yaml"],
     overrides: [
@@ -180,17 +180,17 @@ export default defineConfig({
           // 1: `checkId` is given a non-string id on purpose.
           "packages/core/tests/PaymentsInternal.test.ts",
           // 1: `Schema.Top` (Distilled's schemas) needs `Codec<unknown, unknown>` to decode synchronously.
-          "packages/payments-stripe/tests/StripePayments.endive.test.ts",
+          "packages/stripe/tests/StripePayments.endive.test.ts",
           // 1: a wire status that is not a string.
-          "packages/payments-stripe/tests/StripePayments.enumerations.test.ts",
+          "packages/stripe/tests/StripePayments.enumerations.test.ts",
           // 1: a key the brand would have refused.
-          "packages/payments-stripe/tests/StripePayments.idempotency.test.ts",
+          "packages/stripe/tests/StripePayments.idempotency.test.ts",
           // 1: a missing path id.
-          "packages/payments-stripe/tests/StripeHttp.test.ts",
+          "packages/stripe/tests/StripeHttp.test.ts",
           // 1: an undefined path id.
-          "packages/payments-stripe/tests/StripePayments.wire.test.ts",
+          "packages/stripe/tests/StripePayments.wire.test.ts",
           // 1: a partial SDK client.
-          "packages/payments-stripe/tests/Webhook.test.ts",
+          "packages/stripe/tests/Webhook.test.ts",
         ],
         // `effect/casting-awareness` fires on every `as`: it is held at `error`
         // and these same files, each cast with its reason above, are exempt.
@@ -205,7 +205,7 @@ export default defineConfig({
       // only way to build one. The WebCrypto `verify` takes
       // `string | Uint8Array` and its suite keeps the rule.
       {
-        files: ["packages/payments-stripe/tests/Webhook.test.ts"],
+        files: ["packages/stripe/tests/Webhook.test.ts"],
         rules: {
           "eslint/no-restricted-globals": "off",
         },
@@ -221,7 +221,7 @@ export default defineConfig({
       // The generated plan names this file's cases, so it is read while Vitest
       // collects the file, before any test exists to run it in.
       {
-        files: ["packages/payments-stripe/tests/resources.wire.test.ts"],
+        files: ["packages/stripe/tests/resources.wire.test.ts"],
         rules: {
           "effect/effect-run-in-body": "off",
         },
@@ -247,7 +247,7 @@ export default defineConfig({
           "effect/avoid-process-env": "off",
         },
       },
-      // The runnable examples and payments-stripe's resource generator are
+      // The runnable examples and the Stripe package's resource generator are
       // entry points: the program is run there, so providing its layers at
       // that site is exactly where `Effect.provide` belongs.
       {
@@ -267,7 +267,7 @@ export default defineConfig({
       // configure or release, so it provides its own layer rather than make
       // every webhook handler require `Mac`.
       {
-        files: ["packages/payments-stripe/src/internal/signature.ts"],
+        files: ["packages/stripe/src/internal/signature.ts"],
         rules: {
           "effecttsgo/strict-effect-provide": "off",
         },
@@ -351,7 +351,7 @@ export default defineConfig({
       },
       // Every package's docgen: type-checks AND RUNS each JSDoc `@example`
       // and each `ts` / `typescript` block of the package README and its guides under the root `docs/` (and, in
-      // payments-stripe's, of this root README) against the built `dist/`, then writes the API reference under that package's
+      // the Stripe package's, of this root README) against the built `dist/`, then writes the API reference under that package's
       // (git-ignored) `docs/`.
       docgen: {
         command: "echo 'docgen: every example compiled and ran'",
@@ -415,7 +415,7 @@ export default defineConfig({
       reporter: ["text-summary", "json-summary", "json"],
       reportsDirectory: "./coverage",
       // `examples/`: the runnable examples a package's suite executes
-      // (payments-stripe's `tests/examples.test.ts`) count too.
+      // (the Stripe package's `tests/examples.test.ts`) count too.
       include: ["packages/*/src/**/*.ts", "packages/*/examples/**/*.ts"],
       exclude: ["**/*.d.ts", "**/generated/**"],
     },

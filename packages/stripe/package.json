@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.schemastore.org/package",
-  "name": "@thomasfosterau/effect-biz-payments-stripe",
+  "name": "@thomasfosterau/effect-biz-stripe",
   "version": "0.0.0",
   "description": "A Stripe implementation of effect-biz's vendor-neutral payments core",
   "keywords": [
@@ -19,7 +19,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/thomasfosterau/effect-biz.git",
-    "directory": "packages/payments-stripe"
+    "directory": "packages/stripe"
   },
   "files": [
     "dist",

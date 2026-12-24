@@ -12,7 +12,7 @@ For finer control, `StripePayments.capabilities` provides every capability over 
 import { Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as Credentials from "@distilled.cloud/stripe/Credentials";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
 
 const customers = StripePayments.customersLayer.pipe(
   Layer.provide(Credentials.credentials({ apiKey: Redacted.make("sk_test_...") })),

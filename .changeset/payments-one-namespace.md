@@ -1,6 +1,6 @@
 ---
 "@thomasfosterau/effect-biz": minor
-"@thomasfosterau/effect-biz-payments-stripe": minor
+"@thomasfosterau/effect-biz-stripe": minor
 ---
 
 Payments are one nested namespace, and every subpath is PascalCase.

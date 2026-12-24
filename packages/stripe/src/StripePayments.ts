@@ -612,7 +612,7 @@ export const capabilities: Layer.Layer<
  * import { Effect, Layer, Redacted } from "effect";
  * import { FetchHttpClient } from "effect/http";
  * import { Customer } from "@thomasfosterau/effect-biz/Payments";
- * import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
+ * import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
  *
  * const program = Customer.create({ email: "jane@example.com" });
  *

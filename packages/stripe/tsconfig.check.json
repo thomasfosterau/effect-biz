@@ -6,8 +6,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@thomasfosterau/effect-biz-payments-stripe": ["./src/index.ts"],
-      "@thomasfosterau/effect-biz-payments-stripe/*": ["./src/*.ts"]
+      "@thomasfosterau/effect-biz-stripe": ["./src/index.ts"],
+      "@thomasfosterau/effect-biz-stripe/*": ["./src/*.ts"]
     }
   }
 }

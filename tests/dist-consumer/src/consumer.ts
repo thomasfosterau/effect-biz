@@ -31,16 +31,16 @@ import {
   BillingPortal,
   Stub,
 } from "@thomasfosterau/effect-biz/Payments";
-import * as StripePayments from "@thomasfosterau/effect-biz-payments-stripe/StripePayments";
-import * as StripeCustomer from "@thomasfosterau/effect-biz-payments-stripe/Customer";
-import * as StripeCheckoutSession from "@thomasfosterau/effect-biz-payments-stripe/CheckoutSession";
-import * as StripeBillingPortalSession from "@thomasfosterau/effect-biz-payments-stripe/BillingPortal.Session";
-import * as StripeVerificationSession from "@thomasfosterau/effect-biz-payments-stripe/Identity.VerificationSession";
-import * as StripeInvoice from "@thomasfosterau/effect-biz-payments-stripe/Invoice";
-import * as BillingMeter from "@thomasfosterau/effect-biz-payments-stripe/Billing.Meter";
-import * as V2CoreAccount from "@thomasfosterau/effect-biz-payments-stripe/V2.Core.Account";
-import * as Webhook from "@thomasfosterau/effect-biz-payments-stripe/Webhook";
-import * as StripeHttp from "@thomasfosterau/effect-biz-payments-stripe/StripeHttp";
+import * as StripePayments from "@thomasfosterau/effect-biz-stripe/StripePayments";
+import * as StripeCustomer from "@thomasfosterau/effect-biz-stripe/Customer";
+import * as StripeCheckoutSession from "@thomasfosterau/effect-biz-stripe/CheckoutSession";
+import * as StripeBillingPortalSession from "@thomasfosterau/effect-biz-stripe/BillingPortal.Session";
+import * as StripeVerificationSession from "@thomasfosterau/effect-biz-stripe/Identity.VerificationSession";
+import * as StripeInvoice from "@thomasfosterau/effect-biz-stripe/Invoice";
+import * as BillingMeter from "@thomasfosterau/effect-biz-stripe/Billing.Meter";
+import * as V2CoreAccount from "@thomasfosterau/effect-biz-stripe/V2.Core.Account";
+import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
+import * as StripeHttp from "@thomasfosterau/effect-biz-stripe/StripeHttp";
 
 /** A compile-time assertion: `T` must be exactly `true`. */
 type Assert<T extends true> = T;

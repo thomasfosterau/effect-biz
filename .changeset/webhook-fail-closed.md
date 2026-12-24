@@ -1,6 +1,6 @@
 ---
 "@thomasfosterau/effect-biz": minor
-"@thomasfosterau/effect-biz-payments-stripe": minor
+"@thomasfosterau/effect-biz-stripe": minor
 ---
 
 Tighten the SDK-based webhook verifier (`Webhook.constructEvent` / `constructEventAsync`) to match `Webhook.verify`.
