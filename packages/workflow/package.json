@@ -1,0 +1,152 @@
+{
+  "$schema": "https://www.schemastore.org/package",
+  "name": "@thomasfosterau/effect-biz-workflow",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Durable workflows for effect-biz: an engine on the host's database, workflows that run for a tenant, and approvals",
+  "keywords": [
+    "effect",
+    "erp",
+    "typescript",
+    "workflow"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-biz#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-biz/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thomasfosterau/effect-biz.git",
+    "directory": "packages/workflow"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./Account": {
+      "types": "./dist/Account.d.ts",
+      "default": "./dist/Account.js"
+    },
+    "./ApprovalEvent": {
+      "types": "./dist/ApprovalEvent.d.ts",
+      "default": "./dist/ApprovalEvent.js"
+    },
+    "./ApprovalPolicies": {
+      "types": "./dist/ApprovalPolicies.d.ts",
+      "default": "./dist/ApprovalPolicies.js"
+    },
+    "./ApprovalPolicy": {
+      "types": "./dist/ApprovalPolicy.d.ts",
+      "default": "./dist/ApprovalPolicy.js"
+    },
+    "./ApprovalPolicyRepository": {
+      "types": "./dist/ApprovalPolicyRepository.d.ts",
+      "default": "./dist/ApprovalPolicyRepository.js"
+    },
+    "./ApprovalRequest": {
+      "types": "./dist/ApprovalRequest.d.ts",
+      "default": "./dist/ApprovalRequest.js"
+    },
+    "./ApprovalRequestRepository": {
+      "types": "./dist/ApprovalRequestRepository.d.ts",
+      "default": "./dist/ApprovalRequestRepository.js"
+    },
+    "./ApprovalWorkflow": {
+      "types": "./dist/ApprovalWorkflow.d.ts",
+      "default": "./dist/ApprovalWorkflow.js"
+    },
+    "./Approvals": {
+      "types": "./dist/Approvals.d.ts",
+      "default": "./dist/Approvals.js"
+    },
+    "./Delegation": {
+      "types": "./dist/Delegation.d.ts",
+      "default": "./dist/Delegation.js"
+    },
+    "./DelegationRepository": {
+      "types": "./dist/DelegationRepository.d.ts",
+      "default": "./dist/DelegationRepository.js"
+    },
+    "./Delegations": {
+      "types": "./dist/Delegations.d.ts",
+      "default": "./dist/Delegations.js"
+    },
+    "./Engine": {
+      "types": "./dist/Engine.d.ts",
+      "default": "./dist/Engine.js"
+    },
+    "./HttpApi": {
+      "types": "./dist/HttpApi.d.ts",
+      "default": "./dist/HttpApi.js"
+    },
+    "./OrgChart": {
+      "types": "./dist/OrgChart.d.ts",
+      "default": "./dist/OrgChart.js"
+    },
+    "./Rpc": {
+      "types": "./dist/Rpc.d.ts",
+      "default": "./dist/Rpc.js"
+    },
+    "./Sql": {
+      "types": "./dist/Sql.d.ts",
+      "default": "./dist/Sql.js"
+    },
+    "./Step": {
+      "types": "./dist/Step.d.ts",
+      "default": "./dist/Step.js"
+    },
+    "./TenantWorkflow": {
+      "types": "./dist/TenantWorkflow.d.ts",
+      "default": "./dist/TenantWorkflow.js"
+    },
+    "./WorkflowScope": {
+      "types": "./dist/WorkflowScope.d.ts",
+      "default": "./dist/WorkflowScope.js"
+    },
+    "./WorkflowSubscriber": {
+      "types": "./dist/WorkflowSubscriber.d.ts",
+      "default": "./dist/WorkflowSubscriber.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-biz": "workspace:^",
+    "@thomasfosterau/effect-biz-sql": "workspace:^",
+    "@thomasfosterau/effect-domain": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@thomasfosterau/effect-auth": "catalog:",
+    "@thomasfosterau/effect-jsonapi": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-istanbul": "catalog:",
+    "effect": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@thomasfosterau/effect-auth": "catalog:peers",
+    "@thomasfosterau/effect-jsonapi": "catalog:peers",
+    "effect": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@thomasfosterau/effect-jsonapi": {
+      "optional": true
+    }
+  }
+}

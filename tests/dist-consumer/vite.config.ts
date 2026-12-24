@@ -22,6 +22,7 @@ export default defineConfig({
           "@thomasfosterau/effect-biz-party#build",
           "@thomasfosterau/effect-biz-service#build",
           "@thomasfosterau/effect-biz-sql#build",
+          "@thomasfosterau/effect-biz-workflow#build",
         ],
         cache: {
           input: [

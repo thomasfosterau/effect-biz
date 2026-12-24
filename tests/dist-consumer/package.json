@@ -18,6 +18,7 @@
     "@thomasfosterau/effect-biz-payments-stripe": "workspace:*",
     "@thomasfosterau/effect-biz-service": "workspace:*",
     "@thomasfosterau/effect-biz-sql": "workspace:*",
+    "@thomasfosterau/effect-biz-workflow": "workspace:*",
     "@types/node": "catalog:"
   }
 }

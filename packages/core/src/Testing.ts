@@ -21,6 +21,7 @@
  */
 
 import * as Arr from "effect/Array";
+import * as Bytes from "effect/Bytes";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -45,20 +46,26 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as Actor from "./Actor.js";
+import * as Attachments from "./Attachments.js";
 import * as Audit from "./Audit.js";
+import * as AuditTrail from "./AuditTrail.js";
 import type * as BizError from "./BizError.js";
 import * as BizErrors from "./BizError.js";
+import * as BlobStore from "./BlobStore.js";
 import * as Company from "./Company.js";
 import * as Currency from "./Currency.js";
 import * as Dispatcher from "./Dispatcher.js";
 import * as DomainEvent from "./DomainEvent.js";
+import type * as EntityRef from "./EntityRef.js";
 import * as EventRecorder from "./EventRecorder.js";
 import type * as Id from "./Id.js";
 import * as Identifier from "./Identifier.js";
+import * as Notes from "./Notes.js";
 import * as NumberSequence from "./NumberSequence.js";
 import * as Outbox from "./Outbox.js";
 import * as Page from "./Page.js";
 import type * as Repository from "./Repository.js";
+import * as Retention from "./Retention.js";
 import * as Rounding from "./Rounding.js";
 import * as Subscriber from "./Subscriber.js";
 import * as Tenancy from "./Tenancy.js";
@@ -1382,6 +1389,402 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
 export const numberSequencesContract = (): ReadonlyArray<
   Case<Provided<NumberingServices | Repository.WriteContext>>
 > => casesOf(numberingCases(), 3000, () => undefined, Effect.void);
+
+/** The services a records-contract case uses. */
+export type RecordsServices =
+  | EventServices
+  | Notes.Notes
+  | Attachments.Attachments
+  | AuditTrail.AuditTrail
+  | Id.IdGenerator;
+
+type RecordsBody = (
+  other: Tenancy.TenantId,
+) => Effect.Effect<void, Failure, RecordsServices | Repository.WriteContext>;
+
+/** Two records of the cases' own. */
+const records = {
+  one: { entityKind: "ContractRecord", entityId: "one" },
+  two: { entityKind: "ContractRecord", entityId: "two" },
+} as const;
+
+/** Every item of a list, read a page of `limit` at a time. */
+const listed = <A, E, R>(
+  list: (request: Page.Request) => Effect.Effect<Page.Page<A>, E, R>,
+  limit: number,
+): Effect.Effect<ReadonlyArray<A>, E, R> => {
+  const from = (
+    before: ReadonlyArray<A>,
+    request: Page.Request,
+  ): Effect.Effect<ReadonlyArray<A>, E, R> =>
+    Effect.flatMap(list(request), ({ items, nextCursor }) =>
+      Option.match(nextCursor, {
+        onNone: () => Effect.succeed(Arr.appendAll(before, items)),
+        onSome: (cursor) => from(Arr.appendAll(before, items), { limit, cursor }),
+      }),
+    );
+  return from([], { limit });
+};
+
+/** Attaches a file of these bytes to a record. */
+const attach = (to: EntityRef.EntityRef, content: Uint8Array) =>
+  Attachments.Attachments.use((attachments) =>
+    attachments.add({
+      entity: to,
+      name: "contract.bin",
+      contentType: "application/octet-stream",
+      content,
+    }),
+  );
+
+/** Writes a note on a record. */
+const write = (on: EntityRef.EntityRef, body: string) =>
+  Notes.Notes.use((notes) => notes.add({ entity: on, body }));
+
+/** Delivers every event recorded so far to the audit trail. */
+const deliverTrail = Effect.fnUntraced(function* () {
+  const subscriber = yield* AuditTrail.subscriber([
+    ContractStep,
+    ...Notes.auditTrail,
+    ...Attachments.auditTrail,
+    ...Retention.auditTrail,
+  ]);
+  yield* (yield* Dispatcher.make([subscriber], contractDispatch)).drain;
+});
+
+const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
+  [
+    "a note is listed on its record in the order written, edited, and erased for good",
+    Effect.fnUntraced(function* () {
+      const notes = yield* Notes.Notes;
+      const first = yield* write(records.one, "first");
+      const second = yield* write(records.one, "second");
+      const third = yield* write(records.one, "third");
+      yield* write(records.two, "elsewhere");
+      const list = listed((request) => notes.list(records.one, request), 1);
+      yield* ensure(
+        sameIds(idsOf(yield* list), [first.id, second.id, third.id]),
+        "a record lists its own notes in the order written",
+      );
+      const edited = yield* notes.edit(second.id, { body: "again", format: "markdown" }, 1);
+      const stored = yield* notes.get(second.id);
+      yield* ensure(
+        Eq.equals(stored, edited) &&
+          Option.contains(stored.body, "again") &&
+          stored.format === "markdown",
+        "an edit is stored",
+      );
+      yield* failsWith(
+        notes.edit(second.id, { body: "stale" }, 1),
+        "ConcurrencyConflict",
+        "an edit of a version that is not the stored one",
+      );
+      yield* notes.erase(second.id);
+      const erased = yield* notes.erase(second.id);
+      yield* ensure(
+        erased.audit.version === 3 && Option.isNone((yield* notes.get(second.id)).body),
+        "erasing removes the text, once",
+      );
+      yield* ensure(
+        sameIds(idsOf(yield* list), [first.id, third.id]),
+        "an erased note is not listed",
+      );
+      yield* failsWith(
+        notes.edit(second.id, { body: "back" }),
+        "InvalidTransition",
+        "an edit of an erased note",
+      );
+    }),
+  ],
+  [
+    "a file's content comes back as it was attached, until it is erased",
+    Effect.fnUntraced(function* () {
+      const attachments = yield* Attachments.Attachments;
+      // Every byte, so that a store that takes text shows itself.
+      const content = Uint8Array.from(Arr.makeBy(256, (byte) => byte));
+      const { id, file } = yield* attach(records.one, content);
+      const { items } = yield* attachments.list(records.one);
+      yield* ensure(
+        Option.exists(
+          Arr.head(items),
+          (stored) => stored.id === id && Eq.equals(stored.file, file),
+        ) &&
+          Option.exists(
+            file,
+            ({ size, checksum }) =>
+              size === 256 &&
+              checksum === "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+          ),
+        "the attachment is listed with its size and SHA-256",
+      );
+      yield* ensure(
+        Bytes.Equivalence(yield* attachments.content(id), content),
+        "the content is what was attached",
+      );
+      yield* attachments.erase(id);
+      yield* ensure(
+        (yield* attachments.erase(id)).audit.version === 2 &&
+          Option.isNone((yield* attachments.get(id)).file),
+        "erasing removes the file's name with its content, once",
+      );
+      yield* ensure(
+        Arr.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items),
+        "an erased file is not listed",
+      );
+      yield* failsWith(attachments.content(id), "NotFound", "the content of an erased file");
+    }),
+  ],
+  [
+    "a record's trail has every event that touched it, in order, page by page",
+    Effect.fnUntraced(function* () {
+      const trail = yield* AuditTrail.AuditTrail;
+      const notes = yield* Notes.Notes;
+      const on = { entityKind: "ContractAggregate", entityId: "traced" };
+      yield* recordStep("traced", 1);
+      const note = yield* write(on, "noted");
+      yield* notes.edit(note.id, { body: "edited" });
+      yield* recordStep("untraced", 1);
+      yield* attach(on, Uint8Array.of(1));
+      yield* recordStep("traced", 2);
+      yield* deliverTrail();
+      const entries = yield* listed((request) => trail.of(on, request), 2);
+      yield* ensure(
+        sameIds(
+          Arr.map(entries, ({ type }) => type),
+          [
+            ContractStep.type,
+            Notes.Added.type,
+            Notes.Edited.type,
+            Attachments.Added.type,
+            ContractStep.type,
+          ],
+        ),
+        "every event about the record or something on it is there once, the earliest first",
+      );
+      yield* ensure(
+        Arr.every(entries, (entry) => entry.actor.id === actor.id),
+        "each entry says who did it",
+      );
+      yield* ensure(
+        sameIds(
+          Arr.flatMap(entries, ({ changes }) => Arr.map(changes, ({ field }) => field)),
+          ["body"],
+        ),
+        "the edit names the field it changed",
+      );
+      const own = yield* trail.of({ entityKind: Notes.ENTITY, entityId: note.id });
+      yield* ensure(own.items.length === 2, "the note has a trail of its own");
+    }),
+  ],
+  [
+    "a purge erases what is on the records given and nothing else, and says so in their trails",
+    Effect.fnUntraced(function* () {
+      const notes = yield* Notes.Notes;
+      const attachments = yield* Attachments.Attachments;
+      const trail = yield* AuditTrail.AuditTrail;
+      const kept = yield* write(records.two, "kept");
+      yield* write(records.one, "one");
+      yield* write(records.one, "two");
+      const file = yield* attach(records.one, Uint8Array.of(1));
+      const purged = yield* Retention.purge([records.one]);
+      yield* ensure(purged.notes === 2 && purged.attachments === 1, "it says how many it erased");
+      yield* ensure(
+        Arr.isReadonlyArrayEmpty((yield* notes.list(records.one)).items) &&
+          Arr.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items),
+        "nothing is left on the record",
+      );
+      yield* failsWith(attachments.content(file.id), "NotFound", "the content of a purged file");
+      yield* ensure(
+        sameIds(idsOf((yield* notes.list(records.two)).items), [kept.id]),
+        "another record keeps its notes",
+      );
+      const again = yield* Retention.purge([records.one]);
+      yield* ensure(again.notes === 0 && again.attachments === 0, "a second purge finds nothing");
+      yield* deliverTrail();
+      const { items } = yield* trail.of(records.one);
+      yield* ensure(
+        Arr.filter(items, ({ type }) => type === Retention.Purged.type).length === 2,
+        "the record's trail has both purges",
+      );
+    }),
+  ],
+  [
+    "another tenant sees none of a record's notes, files or trail",
+    Effect.fnUntraced(function* (other) {
+      const notes = yield* Notes.Notes;
+      const attachments = yield* Attachments.Attachments;
+      const trail = yield* AuditTrail.AuditTrail;
+      const note = yield* write(records.one, "private");
+      const file = yield* attach(records.one, Uint8Array.of(1));
+      yield* deliverTrail();
+      yield* Effect.gen(function* () {
+        yield* failsWith(notes.erase(note.id), "NotFound", "erasing another tenant's note");
+        yield* failsWith(attachments.content(file.id), "NotFound", "another tenant's file");
+        yield* ensure(
+          Arr.isReadonlyArrayEmpty((yield* notes.list(records.one)).items) &&
+            Arr.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items) &&
+            Arr.isReadonlyArrayEmpty((yield* trail.of(records.one)).items),
+          "its lists are empty",
+        );
+      }).pipe(Tenancy.withTenant(other));
+    }),
+  ],
+];
+
+/**
+ * The cases for an implementation of the ports of `./Notes`, `./Attachments`
+ * and `./AuditTrail`, through their services: notes and files are listed in
+ * order, edited and erased; content comes back as attached; a record's trail
+ * has every event that touched it, in order; a purge erases what it is given
+ * and nothing else; and tenants are apart. Give each case fresh stores, on a
+ * live clock. The two repositories also pass {@link repositoryContract}.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Layer } from "effect";
+ * import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
+ * import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
+ * import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
+ * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+ * import * as Id from "@thomasfosterau/effect-biz/Id";
+ * import * as Notes from "@thomasfosterau/effect-biz/Notes";
+ * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+ * import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
+ * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+ *
+ * const cases = Testing.recordsContract();
+ *
+ * const layer = () =>
+ *   Layer.mergeAll(Notes.layer, Attachments.layer()).pipe(
+ *     Layer.provideMerge(EventRecorder.layer),
+ *     Layer.provideMerge(
+ *       Layer.mergeAll(
+ *         Notes.layerRepositoryMemory,
+ *         Attachments.layerRepositoryMemory,
+ *         BlobStore.layerMemory,
+ *         AuditTrail.layerMemory,
+ *         Outbox.layerMemory,
+ *         Subscriber.layerInboxMemory,
+ *         UnitOfWork.layerMemory,
+ *         Id.layerSequential,
+ *       ),
+ *     ),
+ *   );
+ * const program = Effect.forEach(cases, (contractCase) => Effect.provide(contractCase.run, layer()), {
+ *   concurrency: 1,
+ * });
+ * Effect.runPromise(program).then(() => console.log(cases.length)); // 5
+ * ```
+ */
+export const recordsContract = (): ReadonlyArray<
+  Case<Provided<RecordsServices | Repository.WriteContext>>
+> => casesOf(recordsCases, 4000, (_, other) => other, Effect.void);
+
+type BlobStoreBody = (store: BlobStore.BlobStore["Service"]) => Effect.Effect<void, Failure>;
+
+/** Some bytes with their real checksum, which an adapter may give its backend to verify. */
+const blobOf = (content: Uint8Array, checksum: string): BlobStore.Blob => ({
+  content,
+  contentType: "application/octet-stream",
+  size: content.byteLength,
+  checksum,
+});
+
+/** The blobs the cases store. */
+const blobs = {
+  empty: blobOf(
+    new Uint8Array(),
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  ),
+  everyByte: blobOf(
+    Uint8Array.from(Arr.makeBy(256, (byte) => byte)),
+    "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+  ),
+  one: blobOf(Uint8Array.of(1), "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"),
+  three: blobOf(
+    Uint8Array.of(1, 2, 3),
+    "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+  ),
+};
+
+/** Whether a key holds exactly these bytes. */
+const holds = (store: BlobStore.BlobStore["Service"], key: string, { content }: BlobStore.Blob) =>
+  Effect.map(
+    store.get(key),
+    Option.exists((stored) => Bytes.Equivalence(stored, content)),
+  );
+
+const blobStoreCases: ReadonlyArray<readonly [string, BlobStoreBody]> = [
+  [
+    "bytes come back exactly, and none is not the same as empty",
+    Effect.fnUntraced(function* (store) {
+      const [full, empty] = ["effect-biz-contract/full", "effect-biz-contract/empty"];
+      yield* store.put(full, blobs.everyByte);
+      yield* store.put(empty, blobs.empty);
+      yield* ensure(yield* holds(store, full, blobs.everyByte), "every byte value is kept");
+      yield* ensure(
+        yield* holds(store, empty, blobs.empty),
+        "an empty blob is there, with no bytes",
+      );
+      yield* ensure(
+        Option.isNone(yield* store.get("effect-biz-contract/never")),
+        "a key never written holds nothing",
+      );
+      yield* store.delete(full);
+      yield* store.delete(empty);
+    }),
+  ],
+  [
+    "a second put replaces the first",
+    Effect.fnUntraced(function* (store) {
+      const key = "effect-biz-contract/replaced";
+      yield* store.put(key, blobs.three);
+      yield* store.put(key, blobs.one);
+      yield* ensure(yield* holds(store, key, blobs.one), "the key holds the second");
+      yield* store.delete(key);
+    }),
+  ],
+  [
+    "a delete empties its own key, and succeeds on one that is empty",
+    Effect.fnUntraced(function* (store) {
+      const [key, longer] = ["effect-biz-contract/a", "effect-biz-contract/ab"];
+      yield* store.put(key, blobs.one);
+      yield* store.put(longer, blobs.three);
+      yield* store.delete(key);
+      yield* store.delete(key);
+      yield* ensure(Option.isNone(yield* store.get(key)), "the key holds nothing");
+      yield* ensure(
+        yield* holds(store, longer, blobs.three),
+        "a key that starts with it keeps its own",
+      );
+      yield* store.delete(longer);
+    }),
+  ],
+];
+
+/**
+ * The cases for a host's `BlobStore` adapter: bytes come back exactly, an
+ * empty file is not a missing one, a second `put` replaces the first, one
+ * key's delete leaves the others, and a delete of nothing succeeds. They
+ * write and delete keys under `effect-biz-contract/`: give them a bucket or
+ * folder for tests.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
+ *
+ * const cases = Testing.blobStoreContract();
+ * const program = Effect.forEach(cases, ({ run }) => run, { concurrency: 1 }).pipe(
+ *   Effect.provide(BlobStore.layerMemory), // your adapter's layer
+ * );
+ * Effect.runPromise(program).then(() => console.log(cases.length)); // 3
+ * ```
+ */
+export const blobStoreContract = (): ReadonlyArray<Case<BlobStore.BlobStore>> =>
+  casesOf(blobStoreCases, 5000, (store) => store, Effect.service(BlobStore.BlobStore));
 
 /** What serving an HTTP API needs of its platform, with no files. */
 const httpPlatform = Layer.mergeAll(HttpPlatform.layer, Etag.layer, Path.layer).pipe(

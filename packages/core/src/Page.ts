@@ -123,7 +123,7 @@ const tag = (key: Key): TaggedKey => {
 const untag = (tagged: TaggedKey): Key => tagged[1];
 
 /** The {@link ValidationError} for a cursor that is malformed or belongs to another query. */
-const invalidCursor = (): BizError.ValidationError =>
+export const invalidCursor = (): BizError.ValidationError =>
   new BizError.ValidationError({
     issues: [new BizError.Issue({ path: ["cursor"], message: "Not a cursor for this query" })],
   });

@@ -1,18 +1,21 @@
 /**
- * Core's events and numbering contracts over the SQL layers, and what only a
+ * Core's events, numbering and records contracts over the SQL layers, and what only a
  * database can show: a restart, two relays, and the purge. Run on SQLite, on
  * D1's batch commit and on Postgres.
  */
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Notes from "@thomasfosterau/effect-biz/Notes";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
@@ -28,7 +31,10 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Foundation from "../src/Foundation.ts";
 import * as Migrator from "../src/Migrator.ts";
+import * as SqlAttachments from "../src/SqlAttachments.ts";
+import * as SqlAuditTrail from "../src/SqlAuditTrail.ts";
 import * as SqlCompanies from "../src/SqlCompanies.ts";
+import * as SqlNotes from "../src/SqlNotes.ts";
 import * as SqlNumberSequences from "../src/SqlNumberSequences.ts";
 import * as SqlOutbox from "../src/SqlOutbox.ts";
 import * as Tables from "../src/Tables.ts";
@@ -36,9 +42,19 @@ import { input, subject } from "./companies.ts";
 import type { Database, Suite } from "./suite.ts";
 
 const servicesOf = (database: Database) =>
-  Layer.mergeAll(EventRecorder.layer, SqlNumberSequences.layer).pipe(
+  Layer.mergeAll(Notes.layer, Attachments.layer()).pipe(
+    Layer.provideMerge(Layer.mergeAll(EventRecorder.layer, SqlNumberSequences.layer)),
     Layer.provideMerge(
-      Layer.mergeAll(SqlOutbox.layer(), SqlCompanies.layer, Id.layer, Localisation.layerDefault),
+      Layer.mergeAll(
+        SqlOutbox.layer(),
+        SqlCompanies.layer,
+        SqlAuditTrail.layer,
+        SqlNotes.layer,
+        SqlAttachments.layer,
+        BlobStore.layerMemory,
+        Id.layer,
+        Localisation.layerDefault,
+      ),
     ),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module])))),
     Layer.provideMerge(database),
@@ -85,6 +101,9 @@ export const foundationSuite = ({
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
     Arr.forEach(Testing.numberSequencesContract(), (contractCase) =>
+      it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
+    );
+    Arr.forEach(Testing.recordsContract(), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
   });

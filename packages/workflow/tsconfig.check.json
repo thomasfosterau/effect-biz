@@ -1,0 +1,11 @@
+{
+  // The type gate (`check` task): tsconfig.json's program, with the siblings
+  // resolved through their `exports` to `dist/`, as a consumer sees them.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@thomasfosterau/effect-biz-workflow": ["./src/index.ts"],
+      "@thomasfosterau/effect-biz-workflow/*": ["./src/*.ts"]
+    }
+  }
+}
