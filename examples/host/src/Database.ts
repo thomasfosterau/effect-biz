@@ -1,0 +1,77 @@
+/**
+ * The database every module shares: SQLite unless `DATABASE_URL` names a
+ * Postgres. Its tables are created before anything reads them.
+ */
+import * as PgClient from "@effect/sql-pg/PgClient";
+import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
+import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
+import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
+import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
+import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import type * as PlatformError from "effect/PlatformError";
+import type * as SqlClient from "effect/sql/SqlClient";
+import type * as SqlError from "effect/sql/SqlError";
+
+/** SQLite in `DATABASE_FILE`, or in a temporary file that goes when the host stops. */
+const sqlite = Layer.unwrap(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const file = yield* Config.option(Config.String("DATABASE_FILE"));
+    const filename = yield* Option.match(file, {
+      onNone: () =>
+        Effect.map(
+          fs.makeTempDirectoryScoped({ prefix: "effect-biz-host-" }),
+          (directory) => `${directory}/host.sqlite`,
+        ),
+      onSome: Effect.succeed,
+    });
+    return SqliteClient.layer({ filename });
+  }),
+);
+
+type Client = Layer.Layer<
+  SqlClient.SqlClient,
+  Config.ConfigError | PlatformError.PlatformError | SqlError.SqlError,
+  FileSystem.FileSystem
+>;
+
+const client = Layer.unwrap(
+  Effect.map(Config.option(Config.Redacted("DATABASE_URL")), (url) =>
+    Option.match(url, {
+      onNone: (): Client => sqlite,
+      onSome: (given): Client => PgClient.layer({ url: given }),
+    }),
+  ),
+);
+
+/** The database the environment names. */
+export const layer = Dialect.layer.pipe(Layer.provideMerge(client));
+
+/** The tables of each module the host uses. Order is no matter: each names those it needs. */
+const modules = [
+  Foundation.module,
+  PartySql.module,
+  CatalogueSql.module,
+  CrmSql.module,
+  ServiceSql.module,
+  WorkflowSql.module,
+  SalesSql.module,
+  PurchasingSql.module,
+];
+
+/** Creates or updates the tables. What is built on this layer finds them there. */
+export const layerMigrated = Layer.effectDiscard(Migrator.run(modules)).pipe(
+  Layer.provideMerge(SqlUnitOfWork.layer()),
+);

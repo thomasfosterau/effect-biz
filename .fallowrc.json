@@ -2,6 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "minimumVersion": "3.34.0",
   "entry": [
+    "examples/*/src/main.ts",
+    "examples/*/src/seedDatabase.ts",
+    "examples/*/tests/**/*.ts",
+    "examples/*/vite.config.ts",
     "packages/*/tests/**/*.ts",
     "packages/*/examples/*.ts",
     "packages/*/scripts/*.ts",
@@ -16,6 +20,7 @@
   ],
   "ignoreDependencies": ["@effect/docgen", "@typescript/native", "effect"],
   "ignoreExports": [
+    { "file": "examples/*/src/*.ts", "exports": ["layer", "layerHandlers"] },
     { "file": "packages/core/src/payments/*.ts", "exports": ["*"] },
     {
       "file": "packages/core/src/crm/internal/*.ts",

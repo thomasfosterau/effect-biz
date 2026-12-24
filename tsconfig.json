@@ -4,6 +4,7 @@
   "references": [
     { "path": "packages/core" },
     { "path": "packages/payments-stripe" },
-    { "path": "tests/dist-consumer" }
+    { "path": "tests/dist-consumer" },
+    { "path": "examples/host" }
   ]
 }

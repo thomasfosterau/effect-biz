@@ -1,0 +1,211 @@
+/**
+ * Who a request is from, and what they may do.
+ *
+ * The first half stands in for the application's own sign-in: it believes the
+ * `x-user-id` header, so never serve it to anybody. The second is effect-auth's
+ * policies over every module's actions, which a real application writes too.
+ */
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Api from "@thomasfosterau/effect-biz/Api";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
+import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
+import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
+import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
+import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
+import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
+import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
+import * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
+import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
+import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
+import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
+import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
+import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
+import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
+import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
+import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
+import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
+import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
+import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+
+/** Somebody who may call the host. */
+export interface Account {
+  /** The one tenant they belong to. */
+  readonly tenantId: Tenancy.TenantId;
+  /** What they are authorised as. */
+  readonly principal: Auth.Entity.EntityRef;
+  /** The roles the policies below are about. */
+  readonly roles: ReadonlyArray<"admin" | "staff">;
+}
+
+/** Everybody who may call the host: the application's own users, in life. */
+export class Directory extends Context.Service<Directory, ReadonlyArray<Account>>()(
+  "example-host/Directory",
+) {}
+
+/** The headers a request says who it is from with. */
+const Credentials = Schema.Struct({
+  "x-tenant-id": Tenancy.TenantId,
+  "x-company-id": Tenancy.CompanyId,
+  "x-user-id": Schema.NonEmptyString,
+});
+
+/**
+ * Whom each request acts for. It checks what every host has to: that the user
+ * belongs to the tenant, and that the company is one of the tenant's.
+ */
+export const layerRequestContext: Layer.Layer<
+  Api.RequestContext,
+  never,
+  Directory | Company.CompanyRepository
+> = Layer.effect(
+  Api.RequestContext,
+  Effect.gen(function* () {
+    const accounts = yield* Directory;
+    const companies = yield* Company.CompanyRepository;
+    return {
+      resolve: Effect.fn("RequestContext.resolve")(function* (headers) {
+        const {
+          "x-tenant-id": tenantId,
+          "x-company-id": companyId,
+          "x-user-id": user,
+        } = yield* Schema.decodeUnknownEffect(Credentials)(headers).pipe(
+          Effect.mapError(() => new Api.Unauthenticated()),
+        );
+        const { principal } = yield* Effect.fromOption(
+          Arr.findFirst(
+            accounts,
+            (account) => account.principal.id === user && account.tenantId === tenantId,
+          ),
+          () => new Api.Unauthenticated(),
+        );
+        yield* companies.get(companyId).pipe(
+          Tenancy.withTenant(tenantId),
+          Effect.catchTag("NotFound", () =>
+            Effect.fail(
+              BizError.Forbidden.make({
+                action: Authorization.company.action("read"),
+                resource: Auth.Entity.formatRef(Auth.Entity.ref("Company", companyId)),
+              }),
+            ),
+          ),
+        );
+        return { tenantId, companyId, principal, actor: Authorization.toActor(principal) };
+      }),
+    };
+  }),
+);
+
+/** What staff do every day. */
+const everyday = [
+  Parties.actions,
+  Profiles.customerActions,
+  Profiles.supplierActions,
+  Units.actions,
+  Categories.actions,
+  Attributes.actions,
+  Products.actions,
+  SupplierProducts.actions,
+  PriceLists.actions,
+  PriceListItems.actions,
+  DiscountRules.actions,
+  Pricing.actions,
+  Leads.actions,
+  Consents.actions,
+  Segments.actions,
+  Activities.actions,
+  Timeline.actions,
+  Pipelines.actions,
+  Opportunities.actions,
+  TicketAccess.actions,
+  Quotations.actions,
+  SalesOrders.actions,
+  Invoicing.actions,
+  SalesReturns.actions,
+  PurchaseRequisitions.actions,
+  RequestsForQuotation.actions,
+  PurchaseOrders.actions,
+  Receiving.actions,
+  Replenishment.actions,
+  Approvals.actions,
+  Delegations.actions,
+];
+
+/** Every action there is, so that a policy that misspells one stops the host from starting. */
+const model = Authorization.model({
+  principals: ["User", Auth.System.entityType],
+  catalogues: [...everyday, ApprovalPolicies.actions, Authorization.company],
+  entities: {
+    User: { ...PartyAccess.declaration, memberOf: ["Role"] },
+    Role: {},
+  },
+});
+
+const { eq, inScope, permit } = Auth.Policy;
+
+const role = (name: Account["roles"][number]) => Auth.Entity.ref("Role", name);
+const action = (id: string) => eq(Auth.Entity.ref("Action", id));
+const website = eq(Auth.System.ref("website"));
+
+const policies = [
+  permit({ id: "admins-do-everything", principal: inScope(role("admin")) }),
+  ...Arr.map(
+    Arr.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
+    (id) => permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
+  ),
+  // The website's forms, which anybody fills in.
+  permit({
+    id: "website-captures-leads",
+    principal: website,
+    action: action(Leads.actions.action("capture")),
+  }),
+  permit({
+    id: "website-opens-tickets",
+    principal: website,
+    action: action(TicketAccess.actions.action("open-as-guest")),
+  }),
+  // Customers and their own tickets.
+  ...TicketAccess.policies,
+];
+
+/** What the policies read: a user's roles and party, and a ticket's requester. */
+const layerResolvers = Layer.unwrap(
+  Effect.gen(function* () {
+    const accounts = yield* Directory;
+    const roles = Auth.Authorizer.memoryEntityResolver(
+      Arr.map(accounts, (account) =>
+        Auth.Entity.entity(account.principal, { parents: Arr.map(account.roles, role) }),
+      ),
+    );
+    return Authorization.layerResolvers({
+      User: yield* PartyAccess.resolver(roles),
+      Ticket: yield* TicketAccess.resolver,
+    });
+  }),
+);
+
+/** The `Authorizer` every module asks, and the resolver behind it. */
+export const layerAuthorizer = Layer.orDie(
+  Auth.Authorizer.Authorizer.layer({ policies, model }),
+).pipe(Layer.provideMerge(layerResolvers));

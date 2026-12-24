@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Effect-TS/language-service/refs/heads/main/schema.json",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // Core resolves to its `src/` for type-aware lint, which runs before any
+    // build. The type gate (tsconfig.check.json) and Node use its `dist/`.
+    "paths": {
+      "@thomasfosterau/effect-biz": ["../../packages/core/src/index.ts"],
+      "@thomasfosterau/effect-biz/*": [
+        "../../packages/core/src/*.ts",
+        "../../packages/core/src/*/index.ts"
+      ]
+    }
+  },
+  "include": ["src", "tests"]
+}

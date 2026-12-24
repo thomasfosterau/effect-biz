@@ -1,0 +1,174 @@
+/**
+ * Every module's services over one database. Each layer names what it needs,
+ * so the compiler says what is missing; this file is the answer.
+ */
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
+import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
+import * as Rate from "@thomasfosterau/effect-biz/Rate";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
+import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
+import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
+import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
+import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
+import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
+import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
+import * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
+import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
+import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
+import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
+import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
+import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
+import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
+import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
+import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
+import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
+import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
+import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
+import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
+import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
+import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
+import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
+import * as TaxEstimates from "@thomasfosterau/effect-biz/sales/TaxEstimates";
+import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
+import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
+import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
+import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
+import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Access from "./Access.ts";
+import * as Database from "./Database.ts";
+import * as SalesApprovals from "./SalesApprovals.ts";
+
+/** Where everything is kept. */
+const stores = Layer.mergeAll(
+  SqlOutbox.layer(),
+  SqlAttachments.layer,
+  SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
+  PartySql.layer,
+  CatalogueSql.layer,
+  CrmSql.layer,
+  ServiceSql.layer,
+  WorkflowSql.layer,
+  SalesSql.layer,
+  PurchasingSql.layer,
+).pipe(Layer.provideMerge(Database.layerMigrated));
+
+const rate = (from: string, to: string, value: string) =>
+  new ExchangeRate.ExchangeRate({
+    from: Currency.make(from),
+    to: Currency.make(to),
+    rate: new Rate.Rate({ value: Decimal.make(value) }),
+    on: CalendarDate.CalendarDate.make("2020-01-01"),
+    source: "example",
+  });
+
+/** What an application decides for the modules, or answers them with. */
+const answers = Layer.mergeAll(
+  Localisation.layerDefault,
+  Extension.layerEmpty,
+  ExchangeRate.layer([rate("AUD", "NZD", "1.1"), rate("NZD", "AUD", "0.9")]),
+  LeadScoring.layer([]),
+  OrgChart.layerEmpty,
+  // No module keeps stock, what customers owe or tax yet.
+  InventoryUsage.layerNone,
+  CreditExposure.layerNone,
+  TaxEstimates.layerNone,
+  Layer.effect(
+    SalesSettings.SalesSettings,
+    Effect.map(SalesSettings.SalesSettings, (settings) => ({
+      ...settings,
+      largestDiscount: Option.some(new Percentage.Percentage({ value: Decimal.make("20") })),
+    })),
+  ),
+);
+
+/** What every module's services are built on. */
+const foundation = Layer.mergeAll(
+  Access.layerRequestContext,
+  Access.layerAuthorizer,
+  // Files are lost when the host stops: give it a bucket or a folder instead.
+  Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory)),
+  ProductCosts.layerSuppliers(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
+).pipe(
+  Layer.provideMerge(EventRecorder.layer),
+  Layer.provideMerge(stores),
+  Layer.provideMerge(Layer.merge(Id.layer, answers)),
+);
+
+/** The services other modules' services call. */
+const shared = Layer.mergeAll(
+  Parties.layer,
+  Profiles.layer,
+  Kits.layer,
+  Pricing.layer({ rounding: "half-from-zero" }),
+  SupplierProducts.layer,
+  Approvals.layer,
+);
+
+/** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
+export const layer = Layer.mergeAll(
+  Units.layer,
+  Categories.layer,
+  Attributes.layer,
+  Products.layer,
+  PriceLists.layer,
+  PriceListItems.layer,
+  DiscountRules.layer,
+  Consents.layer,
+  Segments.layer,
+  Activities.layer,
+  Timeline.layer(Effect.succeed([])),
+  Pipelines.layer,
+  Opportunities.layer.pipe(Layer.provideMerge(Leads.layer)),
+  Tickets.layer,
+  CustomerTickets.layer(),
+  ApprovalPolicies.layer,
+  Delegations.layer,
+  Quotations.layer,
+  SalesOrders.layer,
+  Invoicing.layer,
+  SalesReturns.layer,
+  PurchaseRequisitions.layer,
+  RequestsForQuotation.layer,
+  PurchaseOrders.layer,
+  Receiving.layer,
+  Replenishment.layer,
+).pipe(
+  Layer.provideMerge(SalesApprovals.layer),
+  Layer.provideMerge(shared),
+  Layer.provideMerge(foundation),
+);

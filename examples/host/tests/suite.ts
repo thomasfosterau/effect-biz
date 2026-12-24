@@ -1,0 +1,160 @@
+/** The flows a host has to get right, over real HTTP, on whichever database the suite is given. */
+import { expect } from "vite-plus/test";
+import type * as Vitest from "@effect/vitest";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import type * as Auth from "@thomasfosterau/effect-auth";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Arr from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
+import * as HttpApiClient from "effect/http-api/HttpApiClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as Layer from "effect/Layer";
+import * as References from "effect/References";
+import * as Schedule from "effect/Schedule";
+import * as Access from "../src/Access.ts";
+import * as Demo from "../src/Demo.ts";
+import * as Host from "../src/Host.ts";
+import * as HttpApis from "../src/HttpApis.ts";
+import * as Seed from "../src/Seed.ts";
+
+/** The host with its demo data, on a port of its own. It still needs a database. */
+export const host = Layer.effectDiscard(Seed.run).pipe(
+  Layer.provide(Host.layer({ pollInterval: "50 millis" })),
+  Layer.provide(Layer.succeed(Access.Directory, Demo.accounts)),
+  Layer.provideMerge(NodeHttpServer.layerTest),
+  Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
+);
+
+const headersOf = (
+  { id }: Auth.Entity.EntityRef,
+  companyId: Tenancy.CompanyId = Demo.australia,
+) => ({ "x-tenant-id": Demo.tenantId, "x-company-id": companyId, "x-user-id": id });
+
+/** Requests as somebody, for one of the companies. */
+export const requestsOf = (principal: Auth.Entity.EntityRef, companyId?: Tenancy.CompanyId) =>
+  HttpClient.mapRequest(HttpClientRequest.setHeaders(headersOf(principal, companyId)));
+
+/** A typed client of the host's API, as somebody. */
+export const as = (principal: Auth.Entity.EntityRef, companyId?: Tenancy.CompanyId) =>
+  HttpApiClient.make(HttpApis.HostApi, { transformClient: requestsOf(principal, companyId) });
+
+const headers = {};
+const quantity = (count: string) =>
+  new Quantity.Quantity({ amount: Decimal.make(count), unit: Quantity.UnitCode.make("EA") });
+const about = (version: number) => ({ payload: { meta: { version } } });
+
+/** Asks again until the relay has done its part. */
+const eventually = <A, E, R>(ask: Effect.Effect<A, E, R>) =>
+  Effect.retry(ask, { schedule: Schedule.spaced("50 millis"), times: 200 });
+
+/** What Lee sells: a quotation for two desks, less a discount when one is given. */
+export const quote = Effect.fnUntraced(function* (
+  options: {
+    readonly companyId?: Tenancy.CompanyId;
+    readonly discount?: string;
+    readonly key?: string;
+  } = {},
+) {
+  const { companyId, discount, key } = options;
+  const lee = yield* as(Demo.lee, companyId);
+  const { data: customers } = yield* lee.parties["party.list"]({ query: { role: "customer" } });
+  const { data: products } = yield* lee.catalogue["product.list"]({ query: {} });
+  const customer = yield* Effect.fromOption(Arr.head(customers));
+  const desk = yield* Effect.fromOption(
+    Arr.findFirst(products, ({ attributes }) => attributes.name === "Oak desk"),
+  );
+  const { data } = yield* lee.quotations["quotation.create"]({
+    headers: key === undefined ? headers : { "idempotency-key": key },
+    payload: {
+      data: {
+        type: "quotations",
+        attributes: {
+          customerId: customer.id,
+          lines: [{ variantId: desk.attributes.variants[0].id, quantity: quantity("2") }],
+          ...(discount !== undefined && {
+            discount: {
+              off: {
+                _tag: "Percentage",
+                percentage: new Percentage.Percentage({ value: Decimal.make(discount) }),
+              },
+              reason: "Floor stock",
+            },
+          }),
+        },
+      },
+    },
+  });
+  return { lee, quotation: data };
+});
+
+/** The cases every database has to pass. */
+export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host>>) => {
+  it.effect("goes from a quotation to a shipment and its invoice request", () =>
+    Effect.gen(function* () {
+      const { lee, quotation } = yield* quote();
+      const params = { id: quotation.id };
+      yield* lee.quotations["quotation.send"]({ params, ...about(1) });
+      yield* lee.quotations["quotation.accept"]({ params, payload: { meta: { version: 2 } } });
+      const orders = lee["sales-orders"];
+      const { data: draft } = yield* orders["sales-order.create-from-quotation"]({
+        headers,
+        params,
+        payload: { meta: { version: 3 } },
+      });
+      const order = { params: { id: draft.id } };
+      const { data: confirmed } = yield* orders["sales-order.confirm"]({ ...order, ...about(1) });
+      expect(confirmed.attributes).toMatchObject({ number: "SO-0001", status: "confirmed" });
+      const line = yield* Effect.fromOption(Arr.head(confirmed.attributes.lines));
+      const { data: shipped } = yield* orders["sales-order.record-fulfilment"]({
+        ...order,
+        payload: {
+          meta: {
+            movements: [{ kind: "shipped", lineId: line.id, quantity: Decimal.make("2") }],
+            version: 2,
+          },
+        },
+      });
+      expect(shipped.attributes.status).toBe("fulfilled");
+
+      // Nobody asks for the invoice: the relay hands the shipment to the subscriber that does.
+      const { requests, charges } = yield* eventually(
+        Effect.flatMap(orders["sales-order.get"]({ ...order, query: {} }), ({ data }) =>
+          Effect.map(Effect.fromOption(Arr.head(data.attributes.invoiceRequests)), (request) => ({
+            requests: data.attributes.invoiceRequests.length,
+            charges: Arr.map(request.charges, ({ amount }) => BigDecimal.format(amount.amount)),
+          })),
+        ),
+      );
+      expect({ requests, charges }).toEqual({ requests: 1, charges: ["1380"] });
+    }),
+  );
+
+  // It waits for somebody else, who answers in the workflow module.
+  it.effect("holds a low price until it is approved", () =>
+    Effect.gen(function* () {
+      const { lee, quotation } = yield* quote({ discount: "30" });
+      const send = lee.quotations["quotation.send"]({ params: { id: quotation.id }, ...about(1) });
+      expect(yield* Effect.flip(send)).toMatchObject({ code: "sales.approval-pending" });
+
+      const kim = yield* as(Demo.kim);
+      const { data: pending } = yield* kim.approvals["request.pending"]({ query: {} });
+      const request = yield* Effect.fromOption(
+        Arr.findFirst(
+          pending,
+          ({ attributes }) => attributes.document.entityId === `${quotation.id}@1`,
+        ),
+      );
+      yield* kim.approvals["request.approve"]({
+        params: { id: request.id },
+        payload: { meta: { version: request.meta?.version ?? 1 } },
+      });
+      const { data: sent } = yield* send;
+      expect(sent.attributes.status).toBe("sent");
+    }),
+  );
+};

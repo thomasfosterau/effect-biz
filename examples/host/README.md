@@ -1,0 +1,89 @@
+# Example host
+
+An application that embeds every effect-biz module: one Node HTTP server, one database, one event relay. It is the integration guide, and its tests keep it working. Copy what you need from it; it is not published.
+
+> [!WARNING]
+> It believes whoever a request says it is from. It listens on `127.0.0.1` alone; don't serve it to anybody.
+
+## Run it
+
+From the root of the repository:
+
+```sh
+vp install
+vp run --filter ./examples/host dev
+```
+
+It serves the API's documentation on <http://localhost:3000/docs>. The database is a new SQLite file each time, already holding a demo tenant: two companies, three products, a customer and a supplier.
+
+| Variable        | What it does                       |
+| --------------- | ---------------------------------- |
+| `PORT`          | The port: 3000 by default          |
+| `DATABASE_FILE` | A SQLite file to keep              |
+| `DATABASE_URL`  | A Postgres database to use instead |
+
+`vp run --filter ./examples/host seed` puts the demo tenant in a database you name with either, without serving it. `dev` does so too when it isn't there.
+
+## Make a request
+
+Three headers say who a request is from, in place of a sign-in:
+
+| Header | Values |
+| --- | --- |
+| `x-tenant-id` | `0190a6e4-1c2d-7abc-8def-000000000001` |
+| `x-company-id` | `0190a6e4-1c2d-7abc-8def-0000000000a1` (Australia) or `…0000000000b1` (New Zealand) |
+| `x-user-id` | `ana` (admin), `lee` or `kim` (staff), `sam` (a customer's contact), `website` (its forms) |
+
+A quotation, as Lee, with [jq](https://jqlang.org):
+
+```sh
+api=http://localhost:3000
+as_lee=(-H "x-tenant-id: 0190a6e4-1c2d-7abc-8def-000000000001"
+        -H "x-company-id: 0190a6e4-1c2d-7abc-8def-0000000000a1"
+        -H "x-user-id: lee" -H "content-type: application/vnd.api+json")
+
+customer=$(curl -s "${as_lee[@]}" "$api/parties?role=customer" | jq -r '.data[0].id')
+desk=$(curl -s "${as_lee[@]}" "$api/products" |
+  jq -r '.data[] | select(.attributes.name == "Oak desk") | .attributes.variants[0].id')
+
+curl -s "${as_lee[@]}" "$api/quotations" -d @- <<JSON | jq '.data.attributes | {number, status, totals}'
+{ "data": { "type": "quotations", "attributes": {
+    "customerId": "$customer",
+    "lines": [{ "variantId": "$desk", "quantity": { "amount": "2", "unit": "EA" } }] } } }
+JSON
+```
+
+[tests/suite.ts](tests/suite.ts) takes one from there to a shipment and the request for its invoice, with a typed client made from the API's definition. The same services are at `/rpc`, for a client of `HostRpcs`.
+
+## How it fits together
+
+| File | What it shows |
+| --- | --- |
+| [Database.ts](src/Database.ts) | One client, and every module's tables created before anything reads them |
+| [Services.ts](src/Services.ts) | Every service over that database, and the ports the host answers |
+| [Access.ts](src/Access.ts) | Whom a request acts for, and the policies over every module's actions |
+| [SalesApprovals.ts](src/SalesApprovals.ts) | One module's port filled by another: a low price waits for an approval |
+| [Events.ts](src/Events.ts) | The relay, the subscribers that join modules together, and the durable workflows |
+| [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
+| [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies and prices |
+| [main.ts](src/main.ts) | The process |
+
+Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).
+
+## Before a real one
+
+- **Sign-in.** Fill `Api.RequestContext` from your own sessions or tokens. Keep its checks that the user belongs to the tenant and the company is the tenant's.
+- **Policies.** These let staff do almost anything, in any of the tenant's companies. A list covers all of the companies unless its query names one.
+- **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
+- **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
+- **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant.
+- **Ports.** Exchange rates are fixed. Nothing answers what a customer owes, what tax is due, who manages whom, or what is in stock.
+
+Inventory and finance are not part of effect-biz yet, so an order's shipment is recorded by hand and nothing raises the invoice it asks for. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
+
+## Adding a module
+
+Once a module is merged, give it a line in each of `Database.ts` (its tables), `Services.ts` (its stores and services), `Access.ts` (its actions), `Events.ts` (its subscribers), `HttpApis.ts` and `Rpcs.ts`. Add what a tenant needs of it to `Seed.ts`, and a case to `tests/suite.ts` when it joins the flow from a quotation to a shipment.
+
+`vp run --filter ./examples/host test:unit` runs the tests on SQLite, and `test:pg` on the scratch Postgres `EFFECT_BIZ_PG_URL` names.

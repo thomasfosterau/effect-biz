@@ -23,6 +23,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | `vp run -r test:unit` | Unit tests (SQLite in-process; Postgres suites are opt-in) |
 | `vp run --filter './packages/*' test:coverage` | The same with coverage, failing below the floors in each package's `vite.config.ts` |
 | `vp run -r test:pg` | The Postgres suites (`tests/**/*.postgres.test.ts`), on the scratch database `EFFECT_BIZ_PG_URL` names |
+| `vp run --filter ./examples/host dev` | Serves [the example host](../examples/host), which mounts every module, and its docs on port 3000 |
 | `vp run -r build` | `vp pack` → each package's `dist/` |
 | `vp run docgen` | Type-checks and runs every JSDoc example, README block and guide block in `docs/` against `dist/` |
 | `vp run new-module:check` | Makes a domain module with `scripts/new-module.ts` in a copy of the workspace, and runs the gates on it |
@@ -50,7 +51,7 @@ Run `vp run ci`, or the gates one at a time:
 
 1. `vp check`
 2. `vp run check`
-3. `vp run --filter './packages/*' test:coverage`
+3. `vp run --filter './packages/*' test:coverage`, and `vp run --filter './examples/*' test:unit`
 4. `vp run -r build`
 5. `vp run docgen`
 6. `vp run new-module:check`, when you change the scaffolding, a root config or a module's layout
@@ -78,5 +79,7 @@ node scripts/new-module.ts <name> "<description>" --entity <Entity>
 ```
 
 Business features are directories of core, not packages. The script creates `packages/core/src/<name>/` with one entity, its event and its repository port, the contract test in `packages/core/tests/<name>/` and a guide in `docs/<name>/`; adds the module to the root README's table, core's `exports` and `.fallowrc.json` (a boundary zone and rule); and prints what is left to do. It is safe to run again. `vp run new-module:check` runs it in a copy of the workspace and the gates over the result: when a module needs a new file or list entry, add it to the script.
+
+Mount a finished module in the [example host](../examples/host/README.md#adding-a-module).
 
 A separate package is for what core must not depend on: a vendor's SDK (`packages/payments-stripe`). Adding one is the owner's decision. It joins the lists of packages in `vite.config.ts`, `tsconfig.json`, `tests/dist-consumer`, `.fallowrc.json` and the root README.

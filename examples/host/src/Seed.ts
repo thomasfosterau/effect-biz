@@ -1,0 +1,310 @@
+/**
+ * The demo tenant's data, made through the same services the APIs call: two
+ * companies that share products and parties, and each have their own prices,
+ * numbers and approval policies. Stock waits for the inventory module.
+ */
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Address from "@thomasfosterau/effect-biz/Address";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Country from "@thomasfosterau/effect-biz/Country";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
+import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
+import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
+import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
+import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Demo from "./Demo.ts";
+
+const EACH = Quantity.UnitCode.make("EA");
+
+/** The products, and what each costs to buy (AUD) and to sell, by company. */
+const range = [
+  { sku: "DESK-OAK", name: "Oak desk", cost: "310", aud: "690", nzd: "760" },
+  { sku: "CHAIR-MESH", name: "Mesh chair", cost: "120", aud: "289", nzd: "320" },
+  { sku: "LAMP-ARM", name: "Swing-arm lamp", cost: "38", aud: "95", nzd: "105" },
+] as const;
+
+const businesses = [
+  {
+    id: Demo.australia,
+    legalName: "Example Furniture Pty Ltd",
+    country: "AU",
+    currency: "AUD",
+    locale: "en-AU",
+    timeZone: "Australia/Sydney",
+    fiscalYearStart: { month: 7, day: 1 },
+    price: "aud",
+  },
+  {
+    id: Demo.newZealand,
+    legalName: "Example Furniture (NZ) Limited",
+    country: "NZ",
+    currency: "NZD",
+    locale: "en-NZ",
+    timeZone: "Pacific/Auckland",
+    fiscalYearStart: { month: 4, day: 1 },
+    price: "nzd",
+  },
+] as const;
+
+type Business = (typeof businesses)[number];
+
+const money = (amount: string, currency: string) =>
+  Money.make(Decimal.make(amount), Currency.make(currency));
+
+const addCompany = Effect.fnUntraced(function* (business: Business) {
+  const companies = yield* Company.CompanyRepository;
+  // `Company.create` picks an id of its own; the README's requests need these.
+  yield* companies.insert(
+    new Company.Company({
+      id: business.id,
+      legalName: business.legalName,
+      tradingName: Option.none(),
+      registrations: [],
+      baseCurrency: Currency.make(business.currency),
+      country: Country.CountryCode.make(business.country),
+      locale: business.locale,
+      timeZone: business.timeZone,
+      fiscalYearStart: new Company.FiscalYearStart(business.fiscalYearStart),
+      rounding: new Rounding.RoundingPolicy({ mode: "half-from-zero", scale: 2 }),
+      audit: yield* Audit.created,
+    }),
+  );
+});
+
+/** What each company numbers, and how. */
+const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = [
+  [Quotation.documentType, "Q-{#}"],
+  [SalesOrder.documentType, "SO-{#}"],
+  [SalesReturn.documentType, "RMA-{#}"],
+  [PurchaseRequisition.documentType, "PR-{#}"],
+  [RequestForQuotation.documentType, "RFQ-{#}"],
+  [PurchaseOrder.documentType, "PO-{#}"],
+  [Ticket.DOCUMENT_TYPE, "T-{#}"],
+];
+
+const manager: ApprovalPolicy.Step = {
+  name: "Manager",
+  approvers: {
+    kind: "accounts",
+    mode: "any",
+    accounts: [
+      { type: Demo.kim.type, id: Demo.kim.id },
+      { type: Demo.ana.type, id: Demo.ana.id },
+    ],
+  },
+};
+
+/** Small purchases go through; everything else that asks waits for a manager. */
+const rulesFor = (documentType: string, currency: string): ApprovalPolicy.Rules => {
+  const others: ApprovalPolicy.Rule = { name: "Manager approves", steps: [manager] };
+  if (documentType !== PurchaseOrder.ENTITY && documentType !== PurchaseRequisition.ENTITY) {
+    return [others];
+  }
+  return [
+    {
+      name: "Small purchase",
+      when: { amount: { currency: Currency.make(currency), below: Decimal.make("1000") } },
+      steps: [],
+    },
+    others,
+  ];
+};
+
+const approved = [
+  Quotation.ENTITY,
+  SalesOrder.ENTITY,
+  SalesReturn.ENTITY,
+  PurchaseRequisition.ENTITY,
+  PurchaseOrder.ENTITY,
+];
+
+const addProduct = Effect.fnUntraced(function* (item: (typeof range)[number]) {
+  const products = yield* Products.Products;
+  const { id } = yield* products.create({
+    name: item.name,
+    sku: item.sku,
+    kind: "stocked",
+    baseUnit: EACH,
+    taxCategory: "standard",
+  });
+  const { variants } = yield* products.activate(id);
+  return { ...item, variantId: variants[0].id };
+});
+
+type Stocked = (typeof range)[number] & { readonly variantId: Product.VariantId };
+
+const address = (country: string, line: string, locality: string, postcode: string) =>
+  new Address.Address({
+    lines: [line],
+    locality: Option.some(locality),
+    subdivision: country === "AU" ? Option.some("NSW") : Option.none(),
+    postcode: Option.some(postcode),
+    country: Country.CountryCode.make(country),
+  });
+
+/** The customer, the person there who may open tickets, and the supplier. */
+const addParties = Effect.fn("Seed.addParties")(function* () {
+  const parties = yield* Parties.Parties;
+  const at = address("AU", "1 Example Street", "Sydney", "2000");
+  const customer = yield* parties.create({
+    details: new Party.Organisation({ legalName: "Acme Studios Pty Ltd", tradingNames: [] }),
+    displayName: "Acme Studios",
+    roles: ["customer"],
+    addresses: [
+      { type: "billing", address: at },
+      { type: "shipping", address: at },
+    ],
+    contactMechanisms: [{ kind: "email", value: "accounts@acme.example" }],
+  });
+  const person = yield* parties.create({
+    details: new Party.Person({
+      givenName: "Sam",
+      familyName: Option.some("Example"),
+      preferredName: Option.none(),
+    }),
+    roles: ["contact"],
+    contactMechanisms: [{ kind: "email", value: "sam@acme.example" }],
+  });
+  yield* parties.relate(person.id, { kind: "contact-of", partyId: customer.id, role: "manager" });
+  yield* parties.linkAccount(person.id, { type: Demo.sam.type, id: Demo.sam.id });
+  const supplier = yield* parties.create({
+    details: new Party.Organisation({ legalName: "Timber & Mesh Pty Ltd", tradingNames: [] }),
+    displayName: "Timber & Mesh",
+    roles: ["supplier"],
+    contactMechanisms: [{ kind: "email", value: "orders@timber-mesh.example" }],
+  });
+  return { customerId: customer.id, supplierId: supplier.id };
+});
+
+const addTerms = Effect.fnUntraced(function* (
+  supplierId: Party.PartyId,
+  products: ReadonlyArray<Stocked>,
+) {
+  const terms = yield* SupplierProducts.SupplierProducts;
+  yield* Effect.forEach(
+    products,
+    ({ sku, cost, variantId }) =>
+      terms.create({
+        supplierId,
+        variantId,
+        supplierSku: `TM-${sku}`,
+        leadTimeDays: 7,
+        prices: [{ price: money(cost, "AUD"), validity: {} }],
+        isPreferred: true,
+      }),
+    { concurrency: 1, discard: true },
+  );
+});
+
+/** What a company keeps for itself: its numbers, approvals, pipeline, prices and terms of trade. */
+const setUp = Effect.fnUntraced(function* (
+  business: Business,
+  products: ReadonlyArray<Stocked>,
+  { customerId, supplierId }: Effect.Success<ReturnType<typeof addParties>>,
+) {
+  const { id: companyId, currency } = business;
+  const policies = yield* ApprovalPolicies.ApprovalPolicies;
+  const profiles = yield* Profiles.Profiles;
+  const items = yield* PriceListItems.PriceListItems;
+  yield* Effect.forEach(
+    numbered,
+    ([documentType, pattern]) =>
+      NumberSequence.define({
+        companyId,
+        documentType,
+        pattern: NumberSequence.Pattern.make(pattern),
+      }),
+    { concurrency: 1, discard: true },
+  );
+  yield* Effect.forEach(
+    approved,
+    (documentType) => policies.create({ documentType, rules: rulesFor(documentType, currency) }),
+    { concurrency: 1, discard: true },
+  );
+  yield* Pipelines.Pipelines.use((pipelines) =>
+    pipelines.create({
+      name: "New business",
+      stages: [
+        { name: "Qualified", probability: percent("20") },
+        { name: "Quoted", probability: percent("60"), requiredFields: ["value"] },
+      ],
+    }),
+  );
+  const list = yield* PriceLists.PriceLists.use((lists) =>
+    lists.create({ name: "Retail", currency: Currency.make(currency), isTaxInclusive: false }),
+  );
+  yield* Effect.forEach(
+    products,
+    (item) =>
+      items.create({
+        priceListId: list.id,
+        targetKind: "variant",
+        targetId: item.variantId,
+        unit: EACH,
+        breaks: [
+          {
+            from: Decimal.make("0"),
+            pricing: { _tag: "Fixed", price: money(item[business.price], currency) },
+          },
+        ],
+      }),
+    { concurrency: 1, discard: true },
+  );
+  yield* profiles.setCustomerProfile(companyId, customerId, {
+    currency: Currency.make(currency),
+    creditLimit: money("20000", currency),
+  });
+  yield* profiles.setSupplierProfile(companyId, supplierId, {
+    currency: Currency.make("AUD"),
+    leadTimeDays: 7,
+  });
+});
+
+const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
+
+const add = Effect.fn("Seed.add")(function* () {
+  yield* Effect.forEach(businesses, addCompany, { concurrency: 1, discard: true });
+  const products = yield* Effect.forEach(range, addProduct, { concurrency: 1 });
+  const parties = yield* addParties();
+  yield* addTerms(parties.supplierId, products);
+  yield* Effect.forEach(
+    businesses,
+    (business) => setUp(business, products, parties).pipe(Tenancy.withCompany(business.id)),
+    { concurrency: 1, discard: true },
+  );
+  yield* Effect.log("Added the demo tenant");
+});
+
+/** Adds the demo tenant, as Ana, to a database that does not have it. */
+export const run = Company.get(Demo.australia).pipe(
+  Effect.asVoid,
+  Effect.catchTag("NotFound", () => add()),
+  Authorization.withActor(),
+  Auth.Authorizer.CurrentPrincipal.provide(Demo.ana),
+  Tenancy.withTenant(Demo.tenantId),
+);

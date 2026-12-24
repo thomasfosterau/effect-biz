@@ -1,0 +1,58 @@
+/** Every module's RPCs in one group: the same handlers as over HTTP. */
+import * as CatalogueRpc from "@thomasfosterau/effect-biz/catalogue/Rpc";
+import * as CrmRpc from "@thomasfosterau/effect-biz/crm/Rpc";
+import * as PartyRpc from "@thomasfosterau/effect-biz/party/Rpc";
+import * as PurchasingRpc from "@thomasfosterau/effect-biz/purchasing/Rpc";
+import * as SalesRpc from "@thomasfosterau/effect-biz/sales/Rpc";
+import * as ServiceRpc from "@thomasfosterau/effect-biz/service/Rpc";
+import * as WorkflowRpc from "@thomasfosterau/effect-biz/workflow/Rpc";
+import * as Layer from "effect/Layer";
+
+/** The host's RPCs. A typed client is made from the group alone. */
+export const HostRpcs = PartyRpc.PartyRpcs.merge(
+  CatalogueRpc.CatalogueRpcs,
+  CatalogueRpc.SupplierProductRpcs,
+  CatalogueRpc.PricingRpcs,
+  CrmRpc.LeadRpcs,
+  CrmRpc.LeadFormRpcs,
+  CrmRpc.MarketingRpcs,
+  CrmRpc.ActivityRpcs,
+  CrmRpc.OpportunityRpcs,
+  ServiceRpc.StaffRpcs,
+  ServiceRpc.CustomerRpcs,
+  SalesRpc.QuotationRpcs,
+  SalesRpc.OrderRpcs,
+  SalesRpc.InvoicingRpcs,
+  SalesRpc.ReturnRpcs,
+  PurchasingRpc.RequisitionRpcs,
+  PurchasingRpc.RequestRpcs,
+  PurchasingRpc.OrderRpcs,
+  PurchasingRpc.ReceivingRpcs,
+  PurchasingRpc.SuggestionRpcs,
+  WorkflowRpc.ApprovalRpcs,
+);
+
+/** Each group's handlers. */
+export const layerHandlers = Layer.mergeAll(
+  PartyRpc.layer,
+  CatalogueRpc.layerCatalogue,
+  CatalogueRpc.layerSupplierProducts,
+  CatalogueRpc.layerPricing,
+  CrmRpc.layerLeads,
+  CrmRpc.layerLeadForm,
+  CrmRpc.layerMarketing,
+  CrmRpc.layerActivities,
+  CrmRpc.layerOpportunities,
+  ServiceRpc.layerStaff,
+  ServiceRpc.layerCustomer,
+  SalesRpc.layerQuotations,
+  SalesRpc.layerOrders,
+  SalesRpc.layerInvoicing,
+  SalesRpc.layerReturns,
+  PurchasingRpc.layerRequisitions,
+  PurchasingRpc.layerRequests,
+  PurchasingRpc.layerOrders,
+  PurchasingRpc.layerReceiving,
+  PurchasingRpc.layerSuggestions,
+  WorkflowRpc.layer,
+);
