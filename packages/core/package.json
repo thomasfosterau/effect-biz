@@ -94,6 +94,10 @@
       "types": "./dist/EventRecorder.d.ts",
       "default": "./dist/EventRecorder.js"
     },
+    "./ExchangeRate": {
+      "types": "./dist/ExchangeRate.d.ts",
+      "default": "./dist/ExchangeRate.js"
+    },
     "./Extension": {
       "types": "./dist/Extension.d.ts",
       "default": "./dist/Extension.js"

@@ -37,6 +37,7 @@ export * as Dispatcher from "./Dispatcher.js";
 export * as DomainEvent from "./DomainEvent.js";
 export * as Entity from "./Entity.js";
 export * as EventRecorder from "./EventRecorder.js";
+export * as ExchangeRate from "./ExchangeRate.js";
 export * as Extension from "./Extension.js";
 export * as HolidayCalendar from "./HolidayCalendar.js";
 export * as Id from "./Id.js";

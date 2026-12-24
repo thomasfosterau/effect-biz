@@ -41,6 +41,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | [`@thomasfosterau/effect-biz-crm`](packages/crm) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities with forecasts. Not published yet |
 | [`@thomasfosterau/effect-biz-service`](packages/service) | Support tickets: requests from customers and guests, the conversation about each, and who may see it. Not published yet |
 | [`@thomasfosterau/effect-biz-sql`](packages/sql) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite). Not published yet |
+| [`@thomasfosterau/effect-biz-catalogue`](packages/catalogue) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing. Not published yet |
 
 ## Docs
 
