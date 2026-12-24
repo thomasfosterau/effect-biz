@@ -70,6 +70,7 @@ const editable = [
   "closeOn",
   "probability",
   "competitors",
+  "productIds",
   "extensions",
 ] as const;
 
@@ -84,6 +85,7 @@ const updated = (current: Editable, input: Opportunity.UpdateInput): Editable =>
   closeOn: input.closeOn ?? current.closeOn,
   probability: input.probability ?? current.probability,
   competitors: input.competitors ?? current.competitors,
+  productIds: Arr.dedupe(input.productIds ?? current.productIds),
   extensions: {
     ...Struct.omit(current.extensions, input.removeExtensions ?? []),
     ...input.extensions,

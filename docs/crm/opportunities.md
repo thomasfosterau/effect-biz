@@ -7,14 +7,14 @@ An opportunity is a sale a company hopes to make to a [party](../party/parties.m
 A company has as many pipelines as it has ways of selling. Each has stages in order, and each stage has:
 
 - a **probability**: the chance that an opportunity in it is won, which weights the forecast;
-- **required fields**: what an opportunity must have before it may enter (`value`, `closeOn`, `contactId`, `owner`, `competitors`);
+- **required fields**: what an opportunity must have before it may enter (`value`, `closeOn`, `contactId`, `owner`, `competitors`, `productIds`);
 - **`rotsAfterDays`**: how long one may sit there with nothing done about it.
 
 A stage is never removed, because opportunities and their history name it. Retire it with `isRetired: true` instead: nothing enters it, and what is there stays until it is moved. `update` replaces the whole list of stages, so it can reorder and add too. Leaving one out is refused (`crm.stage-removed`).
 
 ## Opportunities (`./Opportunity`, `./Opportunities`)
 
-An opportunity has the party that would buy, a contact there, an owner (a staff account), an expected value and close date, the competitors, and the host's own [extension fields](../core/extensions.md). Its `probability` replaces its stage's when somebody knows better.
+An opportunity has the party that would buy, a contact there, an owner (a staff account), an expected value and close date, the competitors, the products they are interested in, and the host's own [extension fields](../core/extensions.md). Its `probability` replaces its stage's when somebody knows better. `productIds` are ids of the [catalogue's products](../catalogue/README.md): the CRM keeps them and does not look them up, so that it runs without a catalogue.
 
 ```ts
 import { BigDecimal, Effect, Layer, Option } from "effect";
@@ -119,7 +119,13 @@ Effect.runPromise(
 | `findRotting` | Lists the open ones that nothing was done about for longer than their stage allows. |
 | `forecast`, `metrics` | Say what they add up to, and how they went. |
 
-Each stage it entered is in its `history`, with when and by whom. Each command records a domain event (`./OpportunityEvent`), of which `crm.opportunity.won` is the one a sales module would act on.
+Each stage it entered is in its `history`, with when and by whom. Each command records a domain event (`./OpportunityEvent`).
+
+## Quotations
+
+A [quotation](../sales/quotations.md) or a sales order names the opportunity it came of (`opportunityId`), so sales lists an opportunity's quotes: `Quotations.find({ opportunityIds: [id] })`.
+
+Run `OpportunitySubscriber.winAccepted` and the opportunity is won when the customer accepts one of its quotations (`sales.quotation.accepted`). It records no reason, and it leaves alone an opportunity that is closed or archived. One that was lost stays lost: `reopen` it and `win` it if the sale was made after all.
 
 ## The forecast
 
@@ -138,7 +144,4 @@ Both read every matching opportunity each time they are called.
 
 - `OpportunitySubscriber.repointMerged` names the survivor in the opportunities of parties that were merged.
 - `OpportunitySubscriber.noteActivities` notes an [activity](activities.md) that is done and is about an opportunity (`relatedTo: [{ type: "Opportunity", id }]`), so that it is not rotting.
-
-## Not here yet
-
-Products of interest wait for the catalogue, and linked quotes wait for sales. Until then the host calls `win` when a quote is accepted.
+- `OpportunitySubscriber.winAccepted` wins the opportunity of a quotation that is accepted, if the host uses sales.

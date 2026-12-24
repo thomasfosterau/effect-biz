@@ -50,6 +50,7 @@
         "patterns": ["packages/core/src/*.ts", "packages/core/src/payments/**"]
       },
       { "name": "party", "patterns": ["packages/core/src/party/**"] },
+      { "name": "sales", "patterns": ["packages/core/src/sales/**"] },
       { "name": "service", "patterns": ["packages/core/src/service/**"] },
       { "name": "sql", "patterns": ["packages/core/src/sql/**"] },
       { "name": "stripe", "patterns": ["packages/payments-stripe/src/**"] },
@@ -57,9 +58,10 @@
     ],
     "rules": [
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
-      { "from": "crm", "allow": ["foundation", "party", "sql"] },
+      { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
       { "from": "foundation", "allow": [] },
       { "from": "party", "allow": ["foundation", "sql"] },
+      { "from": "sales", "allow": ["catalogue", "foundation", "party", "sql"] },
       { "from": "service", "allow": ["foundation", "party", "sql"] },
       { "from": "sql", "allow": ["foundation"] },
       { "from": "stripe", "allow": ["foundation"] },

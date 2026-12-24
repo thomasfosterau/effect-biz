@@ -281,6 +281,7 @@ const serviceOf = ({
       closeOn: Option.fromUndefinedOr(input.closeOn),
       probability: Option.fromUndefinedOr(input.probability),
       competitors: input.competitors ?? [],
+      productIds: Arr.dedupe(input.productIds ?? []),
       status: "open",
       closing: Option.none(),
       history: [new Opportunity.StageEntry({ stageId: stage.id, at, by })],

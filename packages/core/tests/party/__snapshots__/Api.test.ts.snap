@@ -466,6 +466,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "invoicing": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "on-order",
+                          "on-shipment",
+                          "on-delivery",
+                          "milestone",
+                          "manual",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "onCreditHold": {
                     "type": "boolean",
                   },
@@ -513,6 +530,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "shouldShipComplete": {
+                    "anyOf": [
+                      {
+                        "type": "boolean",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                 },
                 "required": [
                   "companyId",
@@ -524,6 +551,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "shippingAddressId",
                   "salesRepId",
                   "group",
+                  "shouldShipComplete",
+                  "invoicing",
                 ],
                 "type": "object",
               },
@@ -2363,6 +2392,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "invoicing": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "on-order",
+                                      "on-shipment",
+                                      "on-delivery",
+                                      "milestone",
+                                      "manual",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "onCreditHold": {
                                 "type": "boolean",
                               },
@@ -2410,6 +2456,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "shouldShipComplete": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                             },
                             "required": [
                               "companyId",
@@ -2421,6 +2477,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "shippingAddressId",
                               "salesRepId",
                               "group",
+                              "shouldShipComplete",
+                              "invoicing",
                             ],
                             "type": "object",
                           },
@@ -2698,6 +2756,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "invoicing": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "on-order",
+                                    "on-shipment",
+                                    "on-delivery",
+                                    "milestone",
+                                    "manual",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "onCreditHold": {
                               "type": "boolean",
                             },
@@ -2745,6 +2820,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "shouldShipComplete": {
+                              "anyOf": [
+                                {
+                                  "type": "boolean",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                           },
                           "required": [
                             "companyId",
@@ -2756,6 +2841,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "shippingAddressId",
                             "salesRepId",
                             "group",
+                            "shouldShipComplete",
+                            "invoicing",
                           ],
                           "type": "object",
                         },
@@ -3318,6 +3405,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
+                      "invoicing": {
+                        "enum": [
+                          "on-order",
+                          "on-shipment",
+                          "on-delivery",
+                          "milestone",
+                          "manual",
+                        ],
+                        "type": "string",
+                      },
                       "salesRepId": {
                         "allOf": [
                           {
@@ -3337,6 +3434,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                         "type": "string",
+                      },
+                      "shouldShipComplete": {
+                        "type": "boolean",
                       },
                       "version": {
                         "maximum": 9007199254740991,

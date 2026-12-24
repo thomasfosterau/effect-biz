@@ -52,6 +52,8 @@ export const customerTerms = (input: Profile.CustomerInput) => ({
   shippingAddressId: Option.fromUndefinedOr(input.shippingAddressId),
   salesRepId: Option.fromUndefinedOr(input.salesRepId),
   group: Option.fromUndefinedOr(input.group),
+  shouldShipComplete: Option.fromUndefinedOr(input.shouldShipComplete),
+  invoicing: Option.fromUndefinedOr(input.invoicing),
 });
 
 /** A supplier input as the profile's fields. */

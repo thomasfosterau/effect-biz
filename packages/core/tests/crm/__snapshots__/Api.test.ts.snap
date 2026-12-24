@@ -1659,6 +1659,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "productIds": {
+                    "items": {
+                      "allOf": [
+                        {
+                          "pattern": "^[^A-Z]*$",
+                        },
+                      ],
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "type": "string",
+                    },
+                    "type": "array",
+                  },
                   "stageId": {
                     "allOf": [
                       {
@@ -1700,6 +1713,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "closeOn",
                   "probability",
                   "competitors",
+                  "productIds",
                   "leadId",
                   "status",
                   "closing",
@@ -2883,6 +2897,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                 "value",
                 "closeOn",
                 "competitors",
+                "productIds",
               ],
               "type": "string",
             },
@@ -9667,6 +9682,20 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "probability": {
                         "$ref": "#/components/schemas/ProbabilityEncoded",
                       },
+                      "productIds": {
+                        "items": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "maxItems": 200,
+                        "type": "array",
+                      },
                       "stageId": {
                         "allOf": [
                           {
@@ -11126,6 +11155,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "productIds": {
+                                "items": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
                               "stageId": {
                                 "allOf": [
                                   {
@@ -11167,6 +11209,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "closeOn",
                               "probability",
                               "competitors",
+                              "productIds",
                               "leadId",
                               "status",
                               "closing",
@@ -11467,6 +11510,20 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "probability": {
                             "$ref": "#/components/schemas/ProbabilityEncoded",
                           },
+                          "productIds": {
+                            "items": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "maxItems": 200,
+                            "type": "array",
+                          },
                           "stageId": {
                             "allOf": [
                               {
@@ -11677,6 +11734,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "productIds": {
+                              "items": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
                             "stageId": {
                               "allOf": [
                                 {
@@ -11718,6 +11788,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "closeOn",
                             "probability",
                             "competitors",
+                            "productIds",
                             "leadId",
                             "status",
                             "closing",
@@ -13023,6 +13094,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "productIds": {
+                                "items": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
                               "stageId": {
                                 "allOf": [
                                   {
@@ -13064,6 +13148,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "closeOn",
                               "probability",
                               "competitors",
+                              "productIds",
                               "leadId",
                               "status",
                               "closing",
@@ -13435,6 +13520,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "productIds": {
+                              "items": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
                             "stageId": {
                               "allOf": [
                                 {
@@ -13476,6 +13574,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "closeOn",
                             "probability",
                             "competitors",
+                            "productIds",
                             "leadId",
                             "status",
                             "closing",
@@ -13792,6 +13891,20 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               },
                             ],
                           },
+                          "productIds": {
+                            "items": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "maxItems": 200,
+                            "type": "array",
+                          },
                           "removeExtensions": {
                             "items": {
                               "type": "string",
@@ -14026,6 +14139,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "productIds": {
+                              "items": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
                             "stageId": {
                               "allOf": [
                                 {
@@ -14067,6 +14193,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "closeOn",
                             "probability",
                             "competitors",
+                            "productIds",
                             "leadId",
                             "status",
                             "closing",
@@ -14753,6 +14880,20 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "type": "null",
                           },
                         ],
+                      },
+                      "productIds": {
+                        "items": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "maxItems": 200,
+                        "type": "array",
                       },
                       "removeExtensions": {
                         "items": {
@@ -17047,6 +17188,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "value",
                                       "closeOn",
                                       "competitors",
+                                      "productIds",
                                     ],
                                     "type": "string",
                                   },
@@ -17088,6 +17230,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                         "value",
                                         "closeOn",
                                         "competitors",
+                                        "productIds",
                                       ],
                                       "type": "string",
                                     },
@@ -17740,6 +17883,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "value",
                                       "closeOn",
                                       "competitors",
+                                      "productIds",
                                     ],
                                     "type": "string",
                                   },
@@ -17791,6 +17935,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                         "value",
                                         "closeOn",
                                         "competitors",
+                                        "productIds",
                                       ],
                                       "type": "string",
                                     },
@@ -18675,6 +18820,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "productIds": {
+                                "items": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
                               "stageId": {
                                 "allOf": [
                                   {
@@ -18716,6 +18874,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "closeOn",
                               "probability",
                               "competitors",
+                              "productIds",
                               "leadId",
                               "status",
                               "closing",

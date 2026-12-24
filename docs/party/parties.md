@@ -120,7 +120,7 @@ A merge can't be undone: to separate the two again, create a new party. A merged
 
 ## Trading terms (`./Profiles`)
 
-A `CustomerProfile` holds the terms one of your companies sells to a party on: currency, credit limit, billing and shipping addresses, sales rep and group. A `SupplierProfile` holds those it buys on: currency, lead time, minimum order, remittance address and category. A party has at most one of each with each company, whatever its roles.
+A `CustomerProfile` holds the terms one of your companies sells to a party on: currency, credit limit, billing and shipping addresses, sales rep and group, and how its orders ship and are invoiced unless they say otherwise. A `SupplierProfile` holds those it buys on: currency, lead time, minimum order, remittance address and category. A party has at most one of each with each company, whatever its roles.
 
 `setCustomerProfile` and `setSupplierProfile` create a profile or replace all of its terms: a term left out is unset. `placeOnCreditHold` and `releaseCreditHold` change only the hold, so a policy can give them to other people (`customer-profile:place-hold`, `customer-profile:release-hold`). The service doesn't know what a customer owes; the module that sells on credit compares that with the limit.
 

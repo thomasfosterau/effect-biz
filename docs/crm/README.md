@@ -29,7 +29,7 @@ The guides have complete examples: [leads](leads.md), [consent and segments](con
 | `./crm/Opportunity` | The `Opportunity` entity and the commands' inputs. |
 | `./crm/Forecast` | What a forecast and a pipeline's metrics hold, and the sums themselves. |
 | `./crm/ActivityEvent`, `./crm/ConsentEvent`, `./crm/OpportunityEvent`, `./crm/PipelineEvent`, `./crm/SegmentEvent` | The domain events their commands record. |
-| `./crm/ActivitySubscriber`, `./crm/ConsentSubscriber`, `./crm/OpportunitySubscriber`, `./crm/SegmentSubscriber` | The subscribers that follow a merge of parties, a lead's conversion, and activities about an opportunity. |
+| `./crm/ActivitySubscriber`, `./crm/ConsentSubscriber`, `./crm/OpportunitySubscriber`, `./crm/SegmentSubscriber` | The subscribers that follow a merge of parties, a lead's conversion, activities about an opportunity, and the acceptance of its quotation. |
 | `./crm/ActivityRepository`, `./crm/ConsentRepository`, `./crm/OpportunityRepository`, `./crm/PipelineRepository`, `./crm/SegmentRepository` | The persistence ports, each with a `layerMemory`. |
 | `./crm/Sql` | Every repository over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
 | `./crm/HttpApi` | The services over JSON:API, a group for each part. Needs `@thomasfosterau/effect-jsonapi`. |

@@ -65,6 +65,22 @@ const Amount = Money.Money.check(
 );
 
 /** A whole number of days, zero or more. */
+/**
+ * When a sale may be invoiced: `on-order` all of it once confirmed,
+ * `on-shipment` or `on-delivery` what was shipped or delivered, `milestone` a
+ * share as each milestone is reached, and `manual` whatever staff say.
+ */
+export const InvoicingPolicy = Schema.Literals([
+  "on-order",
+  "on-shipment",
+  "on-delivery",
+  "milestone",
+  "manual",
+]);
+
+/** When a sale may be invoiced. */
+export type InvoicingPolicy = typeof InvoicingPolicy.Type;
+
 const Days = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 /** The terms one company sells to a party on. */
@@ -92,6 +108,10 @@ export class CustomerProfile extends Schema.Class<
   salesRepId: Schema.OptionFromNullOr(Party.PartyId),
   /** The host's grouping of its customers: `"wholesale"`. */
   group: Schema.OptionFromNullOr(Text),
+  /** Whether its orders ship only once all of them is there; `None` for as each order says. */
+  shouldShipComplete: Schema.OptionFromNullOr(Schema.Boolean),
+  /** When its orders may be invoiced; `None` for as each order says. */
+  invoicing: Schema.OptionFromNullOr(InvoicingPolicy),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -135,6 +155,10 @@ export const CustomerInput = Schema.Struct({
   salesRepId: Schema.optionalKey(Party.PartyId),
   /** The host's grouping of its customers. */
   group: Schema.optionalKey(Text),
+  /** Whether its orders ship only once all of them is there. */
+  shouldShipComplete: Schema.optionalKey(Schema.Boolean),
+  /** When its orders may be invoiced. */
+  invoicing: Schema.optionalKey(InvoicingPolicy),
 });
 
 /** All of a customer profile's terms. */
