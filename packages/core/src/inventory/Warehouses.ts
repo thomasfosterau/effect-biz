@@ -21,14 +21,7 @@ import * as Address from "../Address.js";
 import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import {
-  type Crud,
-  crud,
-  patched,
-  toolkit,
-  type Verb,
-  verbs,
-} from "../catalogue/internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 import * as Company from "../Company.js";
 import { refuseIf, validated } from "../internal/service.js";
 import type * as Parties from "../party/Parties.js";

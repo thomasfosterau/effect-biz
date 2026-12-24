@@ -19,7 +19,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import { patched } from "../catalogue/internal/service.js";
+import { patched } from "../internal/crud.js";
 import { authorizing, documents, happened, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";

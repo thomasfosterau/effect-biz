@@ -1,7 +1,7 @@
 /**
  * The demo tenant's data, made through the same services the APIs call: two
  * companies that share products and parties, and each have their own prices,
- * numbers, approval policies and warehouse.
+ * numbers, approval policies, warehouse and chart of accounts.
  */
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
@@ -31,6 +31,8 @@ import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt
 import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
 import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransfer";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -122,6 +124,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [StockAdjustment.documentType, "SA-{#}"],
   [Stocktake.documentType, "SC-{#}"],
   [Shipment.documentType, "SH-{#}"],
+  [Journal.documentType, "J-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
 ];
 
@@ -335,6 +338,26 @@ const stock = Effect.fnUntraced(function* (
   yield* receipts.post(id);
 });
 
+/** A chart of accounts to begin with. Modules post to the control accounts, and people to the rest. */
+const chart = [
+  { code: "1000", name: "Bank", kind: "asset" },
+  { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
+  { code: "1200", name: "Stock", kind: "asset", isControl: true },
+  { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
+  { code: "3000", name: "Share capital", kind: "equity" },
+  { code: "4000", name: "Sales", kind: "income" },
+  { code: "5000", name: "Cost of sales", kind: "expense" },
+  { code: "6000", name: "Rent", kind: "expense" },
+] as const;
+
+const addChart = Effect.fnUntraced(function* () {
+  const accounts = yield* Accounts.Accounts;
+  yield* Effect.forEach(chart, (account) => accounts.create(account), {
+    concurrency: 1,
+    discard: true,
+  });
+});
+
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
 
 const add = Effect.fn("Seed.add")(function* () {
@@ -345,7 +368,9 @@ const add = Effect.fn("Seed.add")(function* () {
   yield* Effect.forEach(
     businesses,
     (business) =>
-      Effect.andThen(setUp(business, products, parties), stock(business, products)).pipe(
+      setUp(business, products, parties).pipe(
+        Effect.andThen(stock(business, products)),
+        Effect.andThen(addChart()),
         Tenancy.withCompany(business.id),
       ),
     { concurrency: 1, discard: true },

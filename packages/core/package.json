@@ -506,6 +506,62 @@
       "types": "./dist/inventory/Warehouses.d.ts",
       "default": "./dist/inventory/Warehouses.js"
     },
+    "./ledger": {
+      "types": "./dist/ledger/index.d.ts",
+      "default": "./dist/ledger/index.js"
+    },
+    "./ledger/Account": {
+      "types": "./dist/ledger/Account.d.ts",
+      "default": "./dist/ledger/Account.js"
+    },
+    "./ledger/AccountEvent": {
+      "types": "./dist/ledger/AccountEvent.d.ts",
+      "default": "./dist/ledger/AccountEvent.js"
+    },
+    "./ledger/AccountRepository": {
+      "types": "./dist/ledger/AccountRepository.d.ts",
+      "default": "./dist/ledger/AccountRepository.js"
+    },
+    "./ledger/Accounts": {
+      "types": "./dist/ledger/Accounts.d.ts",
+      "default": "./dist/ledger/Accounts.js"
+    },
+    "./ledger/Balance": {
+      "types": "./dist/ledger/Balance.d.ts",
+      "default": "./dist/ledger/Balance.js"
+    },
+    "./ledger/Balances": {
+      "types": "./dist/ledger/Balances.d.ts",
+      "default": "./dist/ledger/Balances.js"
+    },
+    "./ledger/HttpApi": {
+      "types": "./dist/ledger/HttpApi.d.ts",
+      "default": "./dist/ledger/HttpApi.js"
+    },
+    "./ledger/Journal": {
+      "types": "./dist/ledger/Journal.d.ts",
+      "default": "./dist/ledger/Journal.js"
+    },
+    "./ledger/JournalEvent": {
+      "types": "./dist/ledger/JournalEvent.d.ts",
+      "default": "./dist/ledger/JournalEvent.js"
+    },
+    "./ledger/JournalRepository": {
+      "types": "./dist/ledger/JournalRepository.d.ts",
+      "default": "./dist/ledger/JournalRepository.js"
+    },
+    "./ledger/Journals": {
+      "types": "./dist/ledger/Journals.d.ts",
+      "default": "./dist/ledger/Journals.js"
+    },
+    "./ledger/Rpc": {
+      "types": "./dist/ledger/Rpc.d.ts",
+      "default": "./dist/ledger/Rpc.js"
+    },
+    "./ledger/Sql": {
+      "types": "./dist/ledger/Sql.d.ts",
+      "default": "./dist/ledger/Sql.js"
+    },
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",
       "default": "./dist/purchasing/index.js"

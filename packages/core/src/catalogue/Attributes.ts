@@ -25,7 +25,7 @@ import * as AttributeRepository from "./AttributeRepository.js";
 import { violation } from "./internal/products.js";
 
 import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 
 /** The actions this service authorises, on `Attribute::"<id>"` or `Attribute::"*"`, for the host's `AuthorizationModel`. */
 export const actions: Authorization.Catalogue<"attribute", Verb> = Authorization.catalogue({

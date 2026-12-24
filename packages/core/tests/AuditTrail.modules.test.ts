@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Catalogue from "@thomasfosterau/effect-biz/catalogue";
 import * as Crm from "@thomasfosterau/effect-biz/crm";
 import * as Inventory from "@thomasfosterau/effect-biz/inventory";
+import * as Ledger from "@thomasfosterau/effect-biz/ledger";
 import * as PartyModule from "@thomasfosterau/effect-biz/party";
 import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
 import * as Sales from "@thomasfosterau/effect-biz/sales";
@@ -31,6 +32,7 @@ const barrels: R.ReadonlyRecord<string, R.ReadonlyRecord<string, object>> = {
   Catalogue,
   Crm,
   Inventory,
+  Ledger,
   PartyModule,
   Purchasing,
   Sales,

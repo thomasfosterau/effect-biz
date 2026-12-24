@@ -7,6 +7,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
 import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
+import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/Sql";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
@@ -71,6 +72,7 @@ const modules = [
   SalesSql.module,
   PurchasingSql.module,
   InventorySql.module,
+  LedgerSql.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

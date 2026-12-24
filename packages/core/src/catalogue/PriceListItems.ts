@@ -27,7 +27,7 @@ import * as CategoryRepository from "./CategoryRepository.js";
 import { violation } from "./internal/products.js";
 import { productsOf, unitsIn } from "./internal/reads.js";
 import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 import type * as PriceList from "./PriceList.js";
 import * as PriceListItem from "./PriceListItem.js";
 import * as PriceListItemEvent from "./PriceListItemEvent.js";

@@ -20,14 +20,7 @@ import * as Str from "effect/String";
 import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import {
-  type Crud,
-  crud,
-  patched,
-  toolkit,
-  type Verb,
-  verbs,
-} from "../catalogue/internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 import { fieldsOf } from "../internal/copying.js";
 import { refuseIf, validated } from "../internal/service.js";
 import type * as Parties from "../party/Parties.js";

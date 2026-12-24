@@ -66,7 +66,7 @@ JSON
 | [Events.ts](src/Events.ts) | The relay, the subscribers that join modules together, and the durable workflows |
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
-| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, and a warehouse with stock in it |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, and a chart of accounts |
 | [main.ts](src/main.ts) | The process |
 
 Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).
@@ -80,7 +80,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles.
 - **Ports.** Exchange rates are fixed. Nothing answers what a customer owes, what tax is due, who manages whom, or what a carrier charges.
 
-Finance is not part of effect-biz yet, so nothing raises the invoice that an order's shipment asks for. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
+Of finance, only the [ledger](../../docs/ledger/README.md) is built yet: nothing raises the invoice that an order's shipment asks for, and nothing posts what stock is worth to the accounts. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
 
 ## Adding a module
 

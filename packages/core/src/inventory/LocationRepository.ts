@@ -20,7 +20,7 @@ import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import type * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import { claiming } from "./internal/claiming.js";
+import { claiming } from "../internal/claiming.js";
 import * as Location from "./Location.js";
 
 /** Locations as an effect-domain type and aggregate, for the layers that store them. */

@@ -15,7 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Entity from "../Entity.js";
 import { type PortOf } from "../internal/service.js";
 import * as Memory from "../Memory.js";
-import { claiming } from "./internal/claiming.js";
+import { claiming } from "../internal/claiming.js";
 import * as IncomingStock from "./IncomingStock.js";
 
 /** Incoming stock as an effect-domain type and aggregate, for the layers that store them. */

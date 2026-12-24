@@ -25,7 +25,7 @@ import * as Audience from "./Audience.js";
 import { withBases } from "./internal/pricing.js";
 import { violation } from "./internal/products.js";
 import { everyPage, validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 import * as PriceList from "./PriceList.js";
 import * as PriceListEvent from "./PriceListEvent.js";
 import * as PriceListRepository from "./PriceListRepository.js";
