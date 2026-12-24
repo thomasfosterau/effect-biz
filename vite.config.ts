@@ -26,6 +26,7 @@ const packages = [
   "@thomasfosterau/effect-biz-payments-stripe",
   "@thomasfosterau/effect-biz-service",
   "@thomasfosterau/effect-biz-sql",
+  "@thomasfosterau/effect-biz-workflow",
 ];
 
 export default defineConfig({

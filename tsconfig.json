@@ -9,6 +9,7 @@
     { "path": "packages/payments-stripe" },
     { "path": "packages/service" },
     { "path": "packages/sql" },
+    { "path": "packages/workflow" },
     { "path": "tests/dist-consumer" }
   ]
 }

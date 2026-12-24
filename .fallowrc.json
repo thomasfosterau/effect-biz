@@ -44,7 +44,8 @@
       { "name": "party", "patterns": ["packages/party/src/**"] },
       { "name": "service", "patterns": ["packages/service/src/**"] },
       { "name": "stripe", "patterns": ["packages/payments-stripe/src/**"] },
-      { "name": "sql", "patterns": ["packages/sql/src/**"] }
+      { "name": "sql", "patterns": ["packages/sql/src/**"] },
+      { "name": "workflow", "patterns": ["packages/workflow/src/**"] }
     ],
     "rules": [
       { "from": "catalogue", "allow": ["core", "party", "sql"] },
@@ -53,7 +54,8 @@
       { "from": "party", "allow": ["core", "sql"] },
       { "from": "service", "allow": ["core", "party", "sql"] },
       { "from": "stripe", "allow": ["core"] },
-      { "from": "sql", "allow": ["core"] }
+      { "from": "sql", "allow": ["core"] },
+      { "from": "workflow", "allow": ["core", "sql"] }
     ]
   },
   "health": {

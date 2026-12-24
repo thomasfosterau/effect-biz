@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Effect-TS/language-service/refs/heads/main/schema.json",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // Every workspace package resolves to its `src/` here, so type-aware lint
+    // never depends on a build. tsconfig.check.json maps only this package.
+    "paths": {
+      "@thomasfosterau/effect-biz-workflow": ["./src/index.ts"],
+      "@thomasfosterau/effect-biz-workflow/*": ["./src/*.ts"],
+      "@thomasfosterau/effect-biz-sql": ["../sql/src/index.ts"],
+      "@thomasfosterau/effect-biz-sql/*": ["../sql/src/*.ts"],
+      "@thomasfosterau/effect-biz": ["../core/src/index.ts"],
+      "@thomasfosterau/effect-biz/*": ["../core/src/*.ts"]
+    }
+  },
+  "include": ["src", "tests"]
+}

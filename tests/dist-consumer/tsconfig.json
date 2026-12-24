@@ -13,6 +13,8 @@
       "@thomasfosterau/effect-biz/*": ["../../packages/core/dist/*.d.ts"],
       "@thomasfosterau/effect-biz-catalogue": ["../../packages/catalogue/dist/index.d.ts"],
       "@thomasfosterau/effect-biz-catalogue/*": ["../../packages/catalogue/dist/*.d.ts"],
+      "@thomasfosterau/effect-biz-workflow": ["../../packages/workflow/dist/index.d.ts"],
+      "@thomasfosterau/effect-biz-workflow/*": ["../../packages/workflow/dist/*.d.ts"],
       "@thomasfosterau/effect-biz-payments-stripe": [
         "../../packages/payments-stripe/dist/index.d.ts"
       ],
