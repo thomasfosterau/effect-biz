@@ -206,6 +206,178 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 `find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
 
+## Storing tickets in a database (`./Sql`)
+
+`Sql.layer` provides the repositories over Postgres, SQLite or Cloudflare D1, in place of `TicketRepository.layerMemory`. Create the tables with the SQL package's [migrator](../sql/migrations.md), whose module for core goes first:
+
+```ts
+import { Effect, Layer } from "effect";
+import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as ServiceSql from "@thomasfosterau/effect-biz-service/Sql";
+
+// Everything a ticket needs of the database: give it to `Tickets.layer` and `CustomerTickets.layer()`.
+const stores = Layer.mergeAll(ServiceSql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+  Layer.provideMerge(SqlCompanies.layer),
+  Layer.provideMerge(SqlUnitOfWork.layer()),
+  Layer.provideMerge(Testing.layerSqlite), // your own database instead
+);
+
+const migrate = Migrator.run([Foundation.module, ServiceSql.module]);
+
+Effect.runPromise(migrate.pipe(Effect.provide(stores))).then((applied) =>
+  console.log(applied.length),
+); // 5
+```
+
+| Table (with the prefix `effect_biz_`) | Holds |
+| --- | --- |
+| `tickets` | One row for each ticket. Its articles and what a guest gave of themselves are JSON columns, because they are only read and written with the ticket. |
+| `ticket_messages` | One row for each message and internal note. |
+
+A ticket's requester, guest's address and assignee are columns the database computes from that JSON, so lists by requester, organisation, assignee, status and address each use an index. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt` and `lastMessageAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
+
 ## Events (`./TicketEvent`)
 
 `service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
+
+## Web APIs (`./HttpApi` and `./Rpc`)
+
+Both services are served over [JSON:API and RPC](../core/api.md), each surface as two groups:
+
+| Group | HTTP | RPC | Serves |
+| --- | --- | --- | --- |
+| Staff | `HttpApi.StaffGroup`, under `/tickets` | `Rpc.StaffRpcs`, prefix `tickets.` | `Tickets` |
+| Customers | `HttpApi.CustomerGroup`, under `/customer-tickets` | `Rpc.CustomerRpcs`, prefix `customer-tickets.` | `CustomerTickets`, and `openAsGuest` |
+
+Serve either alone. The customers' schemas have no field for an internal note, so neither do its OpenAPI document and its typed clients. `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
+
+```ts
+import { Effect, Layer, Option } from "effect";
+import { HttpRouter } from "effect/http";
+import { HttpApi, HttpApiBuilder } from "effect/http-api";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
+import * as Api from "@thomasfosterau/effect-biz/Api";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as JsonApi from "@thomasfosterau/effect-biz/JsonApi";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Testing from "@thomasfosterau/effect-biz/Testing";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as TicketsHttpApi from "@thomasfosterau/effect-biz-service/HttpApi";
+import * as Ticket from "@thomasfosterau/effect-biz-service/Ticket";
+import * as TicketRepository from "@thomasfosterau/effect-biz-service/TicketRepository";
+import * as Tickets from "@thomasfosterau/effect-biz-service/Tickets";
+
+// The host's API, with the staff's tickets among its groups.
+const HostApi = HttpApi.make("host").add(TicketsHttpApi.StaffGroup);
+
+const TicketsLive = HttpApiBuilder.group(HostApi, "tickets", (handlers) =>
+  handlers.handleAll(TicketsHttpApi.staffHandlers),
+);
+
+const services = Tickets.layer.pipe(
+  Layer.provide([
+    TicketRepository.layerMemory,
+    PartyRepository.layerMemory,
+    Extension.layerEmpty,
+    Authorization.layerPermissive, // allows everything: give your own policies instead
+  ]),
+  Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
+  Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
+  Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layer, Localisation.layerDefault)),
+);
+
+// A company, and how it numbers its tickets.
+const setUp = Effect.gen(function* () {
+  const { id } = yield* Company.create({
+    legalName: "Acme Pty Ltd",
+    tradingName: Option.none(),
+    registrations: [],
+    baseCurrency: Currency.make("AUD"),
+    country: Company.CountryCode.make("AU"),
+    locale: "en-AU",
+    timeZone: "Australia/Sydney",
+    fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
+    rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 2 }),
+  });
+  yield* NumberSequence.define({
+    companyId: id,
+    documentType: Ticket.DOCUMENT_TYPE,
+    pattern: NumberSequence.Pattern.make("T-{#}"),
+  });
+  return id;
+});
+
+const program = Effect.gen(function* () {
+  const { ticketId } = yield* Tickets.Tickets.use((tickets) =>
+    tickets.openAsGuest({
+      subject: "Cannot sign in",
+      message: "It says my password is wrong.",
+      email: "sam@example.com",
+    }),
+  );
+  const { tickets } = yield* Testing.httpClient(HostApi, ["tickets"]);
+  const params = { id: ticketId };
+  const read = yield* tickets["ticket.get"]({ params, query: {} });
+
+  // An action's input is in the document's `meta`, with the version it was decided on.
+  const version = read.data.meta?.version ?? 1;
+  const resolved = yield* tickets["ticket.set-status"]({
+    params,
+    payload: { meta: { status: "resolved", version } },
+  });
+  const stale = yield* Effect.flip(
+    tickets["ticket.set-status"]({ params, payload: { meta: { status: "open", version } } }),
+  );
+  return [resolved.data.attributes.status, stale._tag];
+});
+
+const tenantId = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab");
+const ana = Auth.Entity.ref("User", "ana");
+
+const run = Effect.gen(function* () {
+  const companyId = yield* setUp;
+  // One caller for every request. A real host works it out from each request's headers.
+  const caller = { tenantId, companyId, actor: Authorization.toActor(ana), principal: ana };
+  const live = TicketsLive.pipe(
+    HttpRouter.provideRequest(Layer.succeedContext(yield* Effect.context<Tickets.Tickets>())),
+    Layer.provideMerge(
+      Layer.merge(JsonApi.layer, JsonApi.layerIdempotency(Idempotency.memoryStore())),
+    ),
+    Layer.provide(Api.layerCaller(caller)),
+  );
+  return yield* program.pipe(Effect.provide(live), Tenancy.withCompany(companyId));
+});
+
+Effect.runPromise(
+  run.pipe(
+    Effect.provide(services),
+    Tenancy.withTenant(tenantId),
+    Authorization.withActor(),
+    Auth.Authorizer.CurrentPrincipal.provide(ana),
+    Effect.scoped,
+  ),
+).then(console.log); // ["resolved", "ConcurrencyConflict"]
+```
+
+- **The caller's principal.** Name it in what `Api.RequestContext` returns, as the services authorise each command themselves.
+- **A guest's form** is `POST /customer-tickets/open-as-guest`, for a caller that is the form's system principal. Limiting its rate is still yours.
+- **Versions.** A command that changes a ticket needs `meta.version`. A reply may leave it out.
+- **Retries.** Opening a ticket and adding a message take an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
+- **Lists.** Staff filter by `requesterId`, `organisationId`, and `assigneeType` with `assigneeId`, beside `filter`. Customers filter by `filter[status]`, `organisationId` and `searchText`, ordered by `latestBy`. A list by a guest's address is on RPC only (`concerning.guestEmail`), as a URL would put the address in access logs.

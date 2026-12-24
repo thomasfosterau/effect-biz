@@ -91,33 +91,45 @@ const resolvers = Layer.effect(
   ),
 );
 
-/** Both ticket services in memory, under the policies above, with everything beneath them exposed. */
-export const layerServices = Layer.mergeAll(
-  Tickets.layer,
-  CustomerTickets.layer(),
-  Parties.layer,
+/** Where a suite keeps its data: tickets, and core's own services beneath them. */
+export type Stores =
+  | TicketRepository.TicketRepository
+  | TicketRepository.MessageRepository
+  | NumberSequence.NumberSequences
+  | NumberSequence.SequenceDefinitions
+  | Company.CompanyRepository
+  | UnitOfWork.UnitOfWork
+  | Subscriber.Inbox
+  | Outbox.Outbox;
+
+/** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
+export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
+  Layer.mergeAll(Tickets.layer, CustomerTickets.layer(), Parties.layer).pipe(
+    Layer.provideMerge(
+      Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })).pipe(
+        Layer.provideMerge(resolvers),
+      ),
+    ),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        PartyRepository.layerMemory,
+        ProfileRepository.layerMemory,
+        EventRecorder.layer,
+      ),
+    ),
+    Layer.provideMerge(stores),
+    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
+    Layer.provide(Extension.layer([Plan])),
+  );
+
+/** Everything in memory. */
+export const storesMemory = Layer.mergeAll(
+  TicketRepository.layerMemory,
+  NumberSequence.layerMemory,
+  Subscriber.layerInboxMemory,
 ).pipe(
-  Layer.provideMerge(
-    Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })).pipe(
-      Layer.provideMerge(resolvers),
-    ),
-  ),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      TicketRepository.layerMemory,
-      PartyRepository.layerMemory,
-      ProfileRepository.layerMemory,
-      NumberSequence.layerMemory,
-      EventRecorder.layer,
-    ),
-  ),
-  Layer.provideMerge(
-    Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory, Subscriber.layerInboxMemory),
-  ),
-  Layer.provideMerge(
-    Layer.mergeAll(Outbox.layerMemory, Id.layerSequential, Localisation.layerDefault),
-  ),
-  Layer.provide(Extension.layer([Plan])),
+  Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)),
+  Layer.provideMerge(Outbox.layerMemory),
 );
 
 /** Runs an effect as a principal of a tenant. */
@@ -160,7 +172,7 @@ export const withCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
   });
 
 /** Creates a person, with an account linked to them when one is given. */
-export const makePerson = Effect.fn("makePerson")(function* (givenName: string, user?: string) {
+export const newPerson = Effect.fn("newPerson")(function* (givenName: string, user?: string) {
   const parties = yield* Parties.Parties;
   const { id } = yield* parties.create({
     details: new Party.Person({
@@ -174,7 +186,7 @@ export const makePerson = Effect.fn("makePerson")(function* (givenName: string, 
 });
 
 /** Creates an organisation. */
-export const makeOrganisation = Effect.fn("makeOrganisation")(function* (legalName: string) {
+export const newOrganisation = Effect.fn("newOrganisation")(function* (legalName: string) {
   const parties = yield* Parties.Parties;
   const details = new Party.Organisation({ legalName, tradingNames: [] });
   return (yield* parties.create({ details })).id;
@@ -224,7 +236,7 @@ export const handleMerges = Effect.fn("handleMerges")(function* (
 });
 
 /** A guest's ticket, at version 1. */
-export const makeTicket = Effect.fn("makeTicket")(function* () {
+export const newTicket = Effect.fn("newTicket")(function* () {
   const audit = yield* Audit.created;
   return new Ticket.Ticket({
     id: yield* Id.generate(Ticket.TicketId),
