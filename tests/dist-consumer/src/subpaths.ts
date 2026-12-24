@@ -16,7 +16,7 @@ import * as Schema from "effect/Schema";
 import { manifestOf, runCheck } from "./dist.ts";
 
 /** The directories of the packages under `packages/`. */
-const PACKAGES = ["core", "crm", "party", "payments-stripe", "service", "sql"];
+const PACKAGES = ["core", "crm", "party", "payments-stripe", "service", "sql", "catalogue"];
 
 const Manifest = Schema.Struct({
   name: Schema.String,

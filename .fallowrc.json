@@ -38,6 +38,7 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "catalogue", "patterns": ["packages/catalogue/src/**"] },
       { "name": "core", "patterns": ["packages/core/src/**"] },
       { "name": "crm", "patterns": ["packages/crm/src/**"] },
       { "name": "party", "patterns": ["packages/party/src/**"] },
@@ -46,6 +47,7 @@
       { "name": "sql", "patterns": ["packages/sql/src/**"] }
     ],
     "rules": [
+      { "from": "catalogue", "allow": ["core", "party", "sql"] },
       { "from": "core", "allow": [] },
       { "from": "crm", "allow": ["core", "party", "sql"] },
       { "from": "party", "allow": ["core", "sql"] },
