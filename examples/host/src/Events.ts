@@ -10,6 +10,9 @@ import * as ConsentSubscriber from "@thomasfosterau/effect-biz/crm/ConsentSubscr
 import * as LeadSubscriber from "@thomasfosterau/effect-biz/crm/LeadSubscriber";
 import * as OpportunitySubscriber from "@thomasfosterau/effect-biz/crm/OpportunitySubscriber";
 import * as SegmentSubscriber from "@thomasfosterau/effect-biz/crm/SegmentSubscriber";
+import * as InventorySubscriber from "@thomasfosterau/effect-biz/inventory/InventorySubscriber";
+import * as PurchasingLink from "@thomasfosterau/effect-biz/inventory/PurchasingLink";
+import * as SalesLink from "@thomasfosterau/effect-biz/inventory/SalesLink";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
@@ -45,6 +48,16 @@ const own = Effect.all(
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,
     DropshipSubscriber.shipDropships,
+    // Orders and stock.
+    InventorySubscriber.applyDecisions,
+    InventorySubscriber.evaluateRules,
+    SalesLink.reserveOrders,
+    SalesLink.recordFulfilment,
+    SalesLink.recordDeliveries,
+    SalesLink.receiveReturns,
+    PurchasingLink.expectOrders,
+    PurchasingLink.recordReceipts,
+    PurchasingLink.requestPurchases,
   ],
   { concurrency: 1 },
 );

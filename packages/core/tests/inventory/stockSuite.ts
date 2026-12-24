@@ -51,7 +51,7 @@ export const stockSuite = <E>(storage: Storage<E>): void =>
         ]);
         const events = yield* takeEvents(StockEvent);
         expect(events).toHaveLength(2);
-        expect(events[1]?.payload).toMatchObject({ type: "issue", moves: [{}, {}], negative: [] });
+        expect(events[1]?.payload).toMatchObject({ kind: "issue", moves: [{}, {}], negative: [] });
       }));
 
     test("stock may go below nothing only where the company allows it, and is flagged", () =>

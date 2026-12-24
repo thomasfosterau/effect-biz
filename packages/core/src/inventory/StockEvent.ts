@@ -35,7 +35,7 @@ export const Posted = DomainEvent.make(
   Schema.Struct({
     postingId: StockMove.PostingId,
     companyId: Tenancy.CompanyId,
-    type: StockMove.Type,
+    kind: StockMove.Kind,
     source: Schema.OptionFromNullOr(StockRecord.Source),
     moves: Schema.Array(
       Schema.Struct({

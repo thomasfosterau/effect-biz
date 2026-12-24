@@ -85,7 +85,7 @@ export class StockMoveRepository extends Context.Service<StockMoveRepository, Po
  *
  * const program = Effect.gen(function* () {
  *   const repository = yield* StockMoveRepository.StockMoveRepository;
- *   return (yield* repository.find({ eq: { type: "receipt" } })).items.length;
+ *   return (yield* repository.find({ eq: { kind: "receipt" } })).items.length;
  * });
  *
  * const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab");

@@ -111,7 +111,10 @@ export type Stores =
   | ReplenishmentRuleRepository.ReplenishmentRuleRepository;
 
 /** The inventory services over `stores`, with everything beneath them exposed. */
-export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
+export const servicesOver = <E>(
+  stores: Layer.Layer<Stores, E>,
+  carriers: Layer.Layer<Carriers.Carriers> = Carriers.layerNone,
+) =>
   Layer.mergeAll(
     Warehouses.layer,
     Locations.layer,
@@ -128,7 +131,7 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
     Shipments.layer,
     ReplenishmentRules.layer,
   ).pipe(
-    Layer.provideMerge(Layer.mergeAll(Carriers.layerNone, ShippingAddresses.layerNone)),
+    Layer.provideMerge(Layer.mergeAll(carriers, ShippingAddresses.layerNone)),
     Layer.provideMerge(Purchasing.servicesWith<Stores, E>(stores, catalogues)),
   );
 
@@ -209,12 +212,12 @@ type LineInput = Partial<Omit<StockMove.Line, "variantId">>;
 
 /** Posts moves of the current company. */
 export const post = Effect.fnUntraced(function* (
-  type: StockMove.Type,
+  kind: StockMove.Kind,
   lines: ReadonlyArray<StockMove.Line>,
   input: Partial<StockMove.PostInput> = {},
 ) {
   const stock = yield* Stock.Stock;
-  return yield* stock.post({ companyId: yield* Tenancy.currentCompany, type, lines, ...input });
+  return yield* stock.post({ companyId: yield* Tenancy.currentCompany, kind, lines, ...input });
 });
 
 /** Has some of a variant come from a supplier to where the warehouse keeps stock. */

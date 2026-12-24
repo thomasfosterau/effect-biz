@@ -43,7 +43,7 @@ export const documents: ReadonlyArray<string> = [
 ];
 
 /** Why stock moves. */
-export const Type = Schema.Literals([
+export const Kind = Schema.Literals([
   "receipt",
   "issue",
   "transfer",
@@ -55,7 +55,7 @@ export const Type = Schema.Literals([
 ]);
 
 /** Why stock moves. */
-export type Type = typeof Type.Type;
+export type Kind = typeof Kind.Type;
 
 /**
  * A move of one variant, and of one lot of it.
@@ -65,7 +65,7 @@ export type Type = typeof Type.Type;
  * import * as Schema from "effect/Schema";
  * import * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
  *
- * console.log(Schema.is(StockMove.Type)("receipt")); // true
+ * console.log(Schema.is(StockMove.Kind)("receipt")); // true
  * ```
  */
 export class StockMove extends Schema.Class<StockMove, { readonly brand: unique symbol }>(
@@ -78,7 +78,7 @@ export class StockMove extends Schema.Class<StockMove, { readonly brand: unique 
   /** What it was posted with. */
   postingId: PostingId,
   /** Why it moved. */
-  type: Type,
+  kind: Kind,
   /** What moved. */
   variantId: Product.VariantId,
   /** The lot or serial number of it. */
@@ -132,7 +132,7 @@ export const PostInput = Schema.Struct({
   /** The company whose stock moves. */
   companyId: Tenancy.CompanyId,
   /** Why it moves. */
-  type: Type,
+  kind: Kind,
   /** The document it is for. */
   source: Schema.optionalKey(StockRecord.Source),
   /** Why, as a code of the host's. */

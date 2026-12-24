@@ -344,7 +344,7 @@ const serviceOf = ({
         ...(Option.isSome(lotId) && { lotId: lotId.value }),
       })),
     );
-    yield* book.post({ type: "transfer", source: sourceOf(transfer), lines: leaving });
+    yield* book.post({ kind: "transfer", source: sourceOf(transfer), lines: leaving });
     const goneOf = (lineId: string) =>
       BigDecimal.sumAll(Arr.map(picksOf(lineId), ({ quantity }) => quantity));
     const decided = changed(
@@ -408,11 +408,11 @@ const serviceOf = ({
       };
       const some = (
         amount: BigDecimal.BigDecimal,
-        type: "transfer" | "adjustment",
+        kind: "transfer" | "adjustment",
         to: StockRecord.Place,
       ): ReadonlyArray<Line> =>
         BigDecimal.isPositive(amount)
-          ? [{ ...what, type, to, quantity: new Quantity.Quantity({ amount, unit: line.unit }) }]
+          ? [{ ...what, kind, to, quantity: new Quantity.Quantity({ amount, unit: line.unit }) }]
           : [];
       return [
         ...some(
@@ -431,7 +431,7 @@ const serviceOf = ({
       violation("nothing-received", "Nothing arrived, and nothing is lost"),
     );
     const { moves } = yield* book.post({
-      type: "transfer",
+      kind: "transfer",
       source: sourceOf(transfer),
       ...((input.reason !== undefined || isLost) && {
         reason: input.reason ?? "lost-in-transit",

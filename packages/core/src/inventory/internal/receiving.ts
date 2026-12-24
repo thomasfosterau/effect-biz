@@ -29,10 +29,10 @@ const nothingInspected: StockReceipt.Inspected = {
 /** Where goods come from, and why they move, by the document they are of. */
 const comingFrom = ({ origin }: StockReceipt.StockReceipt) =>
   Option.exists(origin, ({ kind }) => kind === "sales-return")
-    ? { type: "return" as const, from: placeOutside("customer") }
+    ? { kind: "return" as const, from: placeOutside("customer") }
     : Option.exists(origin, ({ kind }) => kind === "work-order")
-      ? { type: "production-output" as const, from: placeOutside("production") }
-      : { type: "receipt" as const, from: placeOutside("supplier") };
+      ? { kind: "production-output" as const, from: placeOutside("production") }
+      : { kind: "receipt" as const, from: placeOutside("supplier") };
 
 /** Where a line's goods are put, unless it says. */
 export const placeOf = Effect.fnUntraced(function* (
@@ -147,7 +147,7 @@ export const receiving = Effect.map(
 
     const post = Effect.fnUntraced(function* (book: Book, receipt: StockReceipt.StockReceipt) {
       const expected = yield* expectedOf(book, receipt.origin);
-      const { type, from } = comingFrom(receipt);
+      const { kind, from } = comingFrom(receipt);
       const comings = yield* Effect.forEach(
         receipt.lines,
         Effect.fnUntraced(function* (line) {
@@ -176,7 +176,7 @@ export const receiving = Effect.map(
         { concurrency: 1 },
       );
       const posting = yield* Arr.isReadonlyArrayNonEmpty(moving)
-        ? Effect.asSome(book.post({ type, source: sourceOf(receipt), lines: moving }))
+        ? Effect.asSome(book.post({ kind, source: sourceOf(receipt), lines: moving }))
         : Effect.succeedNone;
       const awaited = Arr.flatMap(taken, ({ line, incoming }) =>
         Option.toArray(Option.map(incoming, (each) => ({ line, incoming: each }))),

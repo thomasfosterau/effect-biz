@@ -242,6 +242,10 @@
       "types": "./dist/inventory/CatalogueLink.d.ts",
       "default": "./dist/inventory/CatalogueLink.js"
     },
+    "./inventory/HttpApi": {
+      "types": "./dist/inventory/HttpApi.d.ts",
+      "default": "./dist/inventory/HttpApi.js"
+    },
     "./inventory/IncomingStock": {
       "types": "./dist/inventory/IncomingStock.d.ts",
       "default": "./dist/inventory/IncomingStock.js"
@@ -333,6 +337,10 @@
     "./inventory/Reservations": {
       "types": "./dist/inventory/Reservations.d.ts",
       "default": "./dist/inventory/Reservations.js"
+    },
+    "./inventory/Rpc": {
+      "types": "./dist/inventory/Rpc.d.ts",
+      "default": "./dist/inventory/Rpc.js"
     },
     "./inventory/SalesLink": {
       "types": "./dist/inventory/SalesLink.d.ts",

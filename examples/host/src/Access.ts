@@ -27,6 +27,20 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
+import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
+import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
+import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
+import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
+import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
+import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
+import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
+import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
+import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
+import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
+import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -148,6 +162,20 @@ const everyday = [
   PurchaseOrders.actions,
   Receiving.actions,
   Replenishment.actions,
+  Warehouses.actions,
+  Locations.actions,
+  InventorySettings.actions,
+  Stock.actions,
+  Lots.actions,
+  Reservations.actions,
+  Arrivals.actions,
+  Valuations.actions,
+  Receipts.actions,
+  Transfers.actions,
+  Adjustments.actions,
+  Stocktakes.actions,
+  Shipments.actions,
+  ReplenishmentRules.actions,
   Approvals.actions,
   Delegations.actions,
 ];

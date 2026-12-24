@@ -62,7 +62,7 @@ export class ValuationEntry extends Schema.Class<ValuationEntry, { readonly bran
   /** The move it is of. */
   moveId: Schema.OptionFromNullOr(StockMove.MoveId),
   /** Why the stock moved. */
-  type: Schema.OptionFromNullOr(StockMove.Type),
+  moveKind: Schema.OptionFromNullOr(StockMove.Kind),
   /** How the stock is valued. */
   method: Settings.Method,
   /** How much came in; less than nothing for what went out. */

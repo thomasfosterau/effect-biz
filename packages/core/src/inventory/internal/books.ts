@@ -66,7 +66,7 @@ import { shelfFor } from "./shelf.js";
 /** Something to move, as the module's own documents ask for it. */
 export interface Line extends StockMove.Line {
   /** Why it moves, where the lines of a posting differ. */
-  readonly type?: StockMove.Type;
+  readonly kind?: StockMove.Kind;
   /** The line of the document it is for. */
   readonly sourceLineId?: string;
   /** How much of it was set aside where it is, in the base unit. */
@@ -531,7 +531,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     cost: StockCost.StockCost,
     product: Product.Product,
     postedAt: DateTime.Utc,
-    entry: Pick<ValuationEntry.ValuationEntry, "kind" | "moveId" | "type" | "source"> & {
+    entry: Pick<ValuationEntry.ValuationEntry, "kind" | "moveId" | "moveKind" | "source"> & {
       readonly quantity: BigDecimal.BigDecimal;
       readonly total: BigDecimal.BigDecimal;
       readonly variance?: BigDecimal.BigDecimal;
@@ -593,7 +593,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     const { amount } = move.quantity;
     const about = {
       moveId: Option.some(move.id),
-      type: Option.some(move.type),
+      moveKind: Option.some(move.kind),
       source: move.source,
     };
     if (!isArriving) {
@@ -642,7 +642,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         ];
   });
 
-  const post = Effect.fnUntraced(function* ({ type, source, reason, lines }: Post) {
+  const post = Effect.fnUntraced(function* ({ kind, source, reason, lines }: Post) {
     const variantIds = Arr.dedupe(Arr.map(lines, ({ variantId }) => variantId));
     yield* productsFor(variantIds);
     const inside = Arr.dedupe(
@@ -714,7 +714,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
           id: yield* generate(StockMove.MoveId),
           companyId,
           postingId,
-          type: line.type ?? type,
+          kind: line.kind ?? kind,
           variantId,
           lotId,
           quantity,
@@ -743,7 +743,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         payload: {
           postingId,
           companyId,
-          type,
+          kind,
           source: Option.fromUndefinedOr(source),
           moves: Arr.map(moves, (move) => ({
             moveId: move.id,

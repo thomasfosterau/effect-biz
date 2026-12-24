@@ -14,16 +14,13 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
-import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
-import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
 import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
-import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
@@ -37,6 +34,24 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
+import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
+import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
+import * as CatalogueLink from "@thomasfosterau/effect-biz/inventory/CatalogueLink";
+import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
+import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
+import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
+import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
+import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
+import * as SalesLink from "@thomasfosterau/effect-biz/inventory/SalesLink";
+import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
+import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
+import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
+import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
+import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -85,6 +100,7 @@ const stores = Layer.mergeAll(
   WorkflowSql.layer,
   SalesSql.layer,
   PurchasingSql.layer,
+  InventorySql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 const rate = (from: string, to: string, value: string) =>
@@ -103,8 +119,9 @@ const answers = Layer.mergeAll(
   ExchangeRate.layer([rate("AUD", "NZD", "1.1"), rate("NZD", "AUD", "0.9")]),
   LeadScoring.layer([]),
   OrgChart.layerEmpty,
-  // No module keeps stock, what customers owe or tax yet.
-  InventoryUsage.layerNone,
+  // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
+  Carriers.layerNone,
+  // No module keeps what customers owe or tax yet.
   CreditExposure.layerNone,
   TaxEstimates.layerNone,
   Layer.effect(
@@ -122,7 +139,10 @@ const foundation = Layer.mergeAll(
   Access.layerAuthorizer,
   // Files are lost when the host stops: give it a bucket or a folder instead.
   Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory)),
-  ProductCosts.layerSuppliers(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
+  // What other modules ask of stock, and what inventory asks of sales.
+  CatalogueLink.layerUsage,
+  CatalogueLink.layerCosts,
+  SalesLink.layerShippingAddresses,
 ).pipe(
   Layer.provideMerge(EventRecorder.layer),
   Layer.provideMerge(stores),
@@ -167,6 +187,20 @@ export const layer = Layer.mergeAll(
   PurchaseOrders.layer,
   Receiving.layer,
   Replenishment.layer,
+  Warehouses.layer,
+  Locations.layer,
+  InventorySettings.layer,
+  Stock.layer,
+  Lots.layer,
+  Reservations.layer,
+  Arrivals.layer,
+  Valuations.layer,
+  Receipts.layer,
+  Transfers.layer,
+  Adjustments.layer,
+  Stocktakes.layer,
+  Shipments.layer,
+  ReplenishmentRules.layer,
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),
   Layer.provideMerge(shared),

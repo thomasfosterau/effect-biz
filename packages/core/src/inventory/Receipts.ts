@@ -141,11 +141,11 @@ const serviceOf = ({
   const relocate = Effect.fnUntraced(function* (
     book: Book,
     receipt: StockReceipt.StockReceipt,
-    type: StockMove.Type,
+    kind: StockMove.Kind,
     lines: ReadonlyArray<Line>,
   ) {
     if (!Arr.isReadonlyArrayNonEmpty(lines)) return;
-    const { moves } = yield* book.post({ type, source: sourceOf(receipt), lines });
+    const { moves } = yield* book.post({ kind, source: sourceOf(receipt), lines });
     yield* afterMoves(book, moves);
   });
 
@@ -183,7 +183,7 @@ const serviceOf = ({
     return {
       line: { ...line, inspected },
       moving: Arr.map(parts, ({ amount, to, outcome }): Line => ({
-        type: outcome === "rejected" ? "scrap" : "transfer",
+        kind: outcome === "rejected" ? "scrap" : "transfer",
         variantId: line.variantId,
         quantity: new Quantity.Quantity({ amount, ...unit }),
         from,

@@ -1,6 +1,7 @@
 /** Every module's JSON:API groups in one API. */
 import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
 import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
+import * as InventoryHttpApi from "@thomasfosterau/effect-biz/inventory/HttpApi";
 import * as PartyHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
 import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
 import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
@@ -33,6 +34,12 @@ export const HostApi = HttpApi.make("host")
   .add(PurchasingHttpApi.OrderGroup)
   .add(PurchasingHttpApi.ReceivingGroup)
   .add(PurchasingHttpApi.SuggestionGroup)
+  .add(InventoryHttpApi.WarehouseGroup)
+  .add(InventoryHttpApi.StockGroup)
+  .add(InventoryHttpApi.ValuationGroup)
+  .add(InventoryHttpApi.DocumentGroup)
+  .add(InventoryHttpApi.ShipmentGroup)
+  .add(InventoryHttpApi.RuleGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
   .annotate(OpenApi.Title, "effect-biz example host");
 
@@ -95,6 +102,24 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "purchase-suggestions", (handlers) =>
     handlers.handleAll(PurchasingHttpApi.suggestionHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "warehouses", (handlers) =>
+    handlers.handleAll(InventoryHttpApi.warehouseHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "inventory", (handlers) =>
+    handlers.handleAll(InventoryHttpApi.stockHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "stock-valuation", (handlers) =>
+    handlers.handleAll(InventoryHttpApi.valuationHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "stock-documents", (handlers) =>
+    handlers.handleAll(InventoryHttpApi.documentHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "shipments", (handlers) =>
+    handlers.handleAll(InventoryHttpApi.shipmentHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
+    handlers.handleAll(InventoryHttpApi.ruleHandlers),
   ),
   HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
     handlers.handleAll(WorkflowHttpApi.approvalHandlers),

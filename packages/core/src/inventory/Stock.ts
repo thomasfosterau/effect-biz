@@ -213,8 +213,8 @@ const serviceOf = ({
           if (!Arr.isReadonlyArrayNonEmpty(moves)) {
             return yield* violation("unknown-posting", "There is no such posting", { postingId });
           }
-          const { companyId, type, source } = Arr.headNonEmpty(moves);
-          if (Option.exists(source, ({ kind }) => Arr.contains(StockMove.documents, kind))) {
+          const { companyId, kind, source } = Arr.headNonEmpty(moves);
+          if (Option.exists(source, (each) => Arr.contains(StockMove.documents, each.kind))) {
             return yield* violation(
               "posted-by-document",
               "A document posted it: put it right with another, such as an adjustment",
@@ -231,13 +231,13 @@ const serviceOf = ({
           return yield* Effect.gen(function* () {
             const book = yield* books.open(companyId);
             const posting = yield* book.post({
-              type,
+              kind,
               ...(Option.isSome(source) && { source: source.value }),
               ...(reason !== undefined && { reason }),
               lines: Arr.map(Arr.reverse(moves), (move) => {
                 const cost = HashMap.get(costs, move.id);
                 return {
-                  type: move.type,
+                  kind: move.kind,
                   variantId: move.variantId,
                   quantity: move.quantity,
                   from: move.to,

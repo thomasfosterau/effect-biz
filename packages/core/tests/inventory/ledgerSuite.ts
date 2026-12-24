@@ -72,7 +72,7 @@ const act = Effect.fnUntraced(function* (
   mug: What,
   posted: ReadonlyArray<StockMove.PostingId>,
 ) {
-  const one = (type: StockMove.Type, from: StockRecord.Place, to: StockRecord.Place) =>
+  const one = (type: StockMove.Kind, from: StockRecord.Place, to: StockRecord.Place) =>
     Effect.map(
       post(type, [
         {

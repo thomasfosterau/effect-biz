@@ -8,13 +8,13 @@
  */
 
 import * as Context from "effect/Context";
-import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import type * as BizError from "../BizError.js";
-import type * as CalendarDate from "../CalendarDate.js";
-import type * as Money from "../Money.js";
+import * as CalendarDate from "../CalendarDate.js";
+import * as Money from "../Money.js";
 import type * as Tenancy from "../Tenancy.js";
 import { violation } from "./internal/service.js";
 import type * as Shipment from "./Shipment.js";
@@ -29,16 +29,19 @@ export interface Consignment {
 }
 
 /** What a carrier asks for one of its services. */
-export interface Quote {
+export const Quote = Schema.Struct({
   /** The carrier, by the host's code. */
-  readonly carrier: string;
+  carrier: Schema.String,
   /** The service. */
-  readonly service: string;
+  service: Schema.String,
   /** What it costs. */
-  readonly price: Money.Money;
+  price: Money.Money,
   /** When it would arrive. */
-  readonly arrivesOn: Option.Option<CalendarDate.CalendarDate>;
-}
+  arrivesOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+});
+
+/** What a carrier asks for one of its services. */
+export type Quote = typeof Quote.Type;
 
 /** Which service to book. */
 export interface Booking extends Consignment {
@@ -61,12 +64,15 @@ export interface Label {
 }
 
 /** Where a carrier says that a shipment is. */
-export interface Tracking {
+export const Tracking = Schema.Struct({
   /** How far it is. */
-  readonly status: "booked" | "in-transit" | "delivered" | "failed";
+  status: Schema.Literals(["booked", "in-transit", "delivered", "failed"]),
   /** When it got there. */
-  readonly at: Option.Option<DateTime.Utc>;
-}
+  at: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
+});
+
+/** Where a carrier says that a shipment is. */
+export type Tracking = typeof Tracking.Type;
 
 type Asked<A> = Effect.Effect<
   A,

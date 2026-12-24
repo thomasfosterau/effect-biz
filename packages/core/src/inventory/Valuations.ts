@@ -187,7 +187,7 @@ const serviceOf = ({ books, authorizer }: Effect.Success<typeof dependencies>): 
       const entry = yield* book.enter(next, product, yield* DateTime.now, {
         kind: "revaluation",
         moveId: Option.none(),
-        type: Option.none(),
+        moveKind: Option.none(),
         source,
         quantity: Decimal.zero,
         total: change,
@@ -335,7 +335,7 @@ const serviceOf = ({ books, authorizer }: Effect.Success<typeof dependencies>): 
               return yield* book.enter(next, product, postedAt, {
                 kind: "landed",
                 moveId: entry.moveId,
-                type: entry.type,
+                moveKind: entry.moveKind,
                 source,
                 quantity: Decimal.zero,
                 total: landed.value,

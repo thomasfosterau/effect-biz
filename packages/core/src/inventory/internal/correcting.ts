@@ -148,7 +148,7 @@ export const correcting = Effect.map(
     ) {
       if (!Arr.isReadonlyArrayNonEmpty(corrections)) return Option.none<StockMove.PostingId>();
       const { id, moves } = yield* book.post({
-        type: "adjustment",
+        kind: "adjustment",
         source,
         reason,
         lines: Arr.map(corrections, ({ locationId, change, unitCost, ...line }): Line => {

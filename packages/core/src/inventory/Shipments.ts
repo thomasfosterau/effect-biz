@@ -369,7 +369,7 @@ const serviceOf = ({
       { concurrency: 1 },
     );
     const posting = yield* book.post({
-      type: "issue",
+      kind: "issue",
       source: { kind: Shipment.ENTITY, id: shipment.id },
       lines: Arr.flatten(leaving),
     });

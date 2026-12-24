@@ -177,11 +177,11 @@ const serviceOf = ({
         direction === "backward"
           ? (["production-output", "production-consume"] as const)
           : (["production-consume", "production-output"] as const);
-      const sources = sourcesOf(Arr.filter(moves, ({ type }) => type === here));
+      const sources = sourcesOf(Arr.filter(moves, ({ kind }) => kind === here));
       const known = Arr.dedupe([...seen, ...lotIds]);
       if (!Arr.isReadonlyArrayNonEmpty(sources)) return { lotIds: known, moves };
       const related = yield* rowsOf((page) =>
-        books.moves.find({ eq: { type: there }, sourceIds: sources }, page),
+        books.moves.find({ eq: { kind: there }, sourceIds: sources }, page),
       );
       const next = Arr.filter(
         Arr.dedupe(Arr.flatMap(related, ({ lotId }) => Option.toArray(lotId))),
