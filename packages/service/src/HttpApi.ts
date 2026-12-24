@@ -26,6 +26,7 @@ import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as HttpApi from "effect/http-api/HttpApi";
 import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as Match from "effect/Match";
@@ -314,6 +315,7 @@ export const StaffGroup = Group.make("tickets")
       error: listErrors,
     }),
   )
+  .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 /** Every command and query of `CustomerTickets`, and a guest's form. */
@@ -353,6 +355,7 @@ export const CustomerGroup = Group.make("customer-tickets")
       error: listErrors,
     }),
   )
+  .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 /** A handler for every endpoint of a group, with the services they need beside the request. */

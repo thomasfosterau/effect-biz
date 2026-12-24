@@ -14,6 +14,14 @@ import * as CustomerTickets from "../CustomerTickets.js";
 import * as Ticket from "../Ticket.js";
 import * as Tickets from "../Tickets.js";
 
+/**
+ * How a request is decoded: a name nobody reads is refused. A misspelt
+ * condition would otherwise list everything, and a misspelt version would
+ * overwrite a change the caller has not seen. Set on each group, as a schema's
+ * own `parseOptions` annotation has no effect.
+ */
+export const requestOptions = { onExcessProperty: "error" } as const;
+
 /** The page of a list with nothing to filter by. */
 export const PageRequest = Schema.Struct({
   limit: Schema.optionalKey(Schema.Int),
@@ -50,7 +58,7 @@ const Concerning = Schema.Struct({
 export const StaffList = Schema.Struct({
   ...ListTickets.fields,
   concerning: Schema.optionalKey(Concerning),
-}).annotate({ parseOptions: { onExcessProperty: "error" } });
+});
 
 export type StaffList = typeof StaffList.Type;
 

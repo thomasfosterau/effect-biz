@@ -92,6 +92,7 @@ export const StaffRpcs = RpcGroup.make(
     error,
   }),
 )
+  .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
   .prefix("tickets.")
   .middleware(Api.RpcContext);
 
@@ -104,7 +105,7 @@ const CustomerList = Schema.Struct({
     latest: Schema.optionalKey(Internal.Latest),
   }),
   page: Internal.PageRequest,
-}).annotate({ parseOptions: { onExcessProperty: "error" } });
+});
 
 /** Every command and query of `CustomerTickets`, and a guest's form. */
 export const CustomerRpcs = RpcGroup.make(
@@ -135,6 +136,7 @@ export const CustomerRpcs = RpcGroup.make(
     error,
   }),
 )
+  .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
   .prefix("customer-tickets.")
   .middleware(Api.RpcContext);
 

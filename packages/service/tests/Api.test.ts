@@ -13,7 +13,16 @@ import * as Schema from "effect/Schema";
 import * as TicketsHttpApi from "../src/HttpApi.ts";
 import * as TicketsRpc from "../src/Rpc.ts";
 import * as Ticket from "../src/Ticket.ts";
-import { clients, form, host, HostApi, signIn, signInUnnamed, user } from "./Api.fixtures.ts";
+import {
+  clients,
+  form,
+  host,
+  HostApi,
+  sendRpc,
+  signIn,
+  signInUnnamed,
+  user,
+} from "./Api.fixtures.ts";
 import { as, newPerson, request, withCompany } from "./fixtures.ts";
 
 /** Runs a test for a new company, set up by staff; its requests are from whoever signs in. */
@@ -320,6 +329,39 @@ layer(host, { buildPerTest: true })("tickets over RPC", (it) => {
         yield* signIn(user("kim"));
         const hidden = yield* Effect.flip(customerRpc["customer-tickets.ticket.get"]({ id }));
         expect(hidden._tag).toBe("NotFound");
+      }),
+    ),
+  );
+});
+
+layer(host, { buildPerTest: true })("a request", (it) => {
+  it.effect("is refused for a name nobody reads, on both surfaces", () =>
+    inCompany(
+      Effect.gen(function* () {
+        const [requesterId] = yield* customers;
+        const { http, staffRpc } = yield* clients;
+        yield* signIn(user("ana"));
+        const { id } = yield* staffRpc["tickets.ticket.open"]({
+          ...request,
+          requesterId,
+          channel: "phone",
+        });
+        const concerning = { requestor: requesterId };
+        const list = { query: {}, page: {} };
+        expect(yield* sendRpc("tickets.ticket.list", list)).toContain(request.subject);
+        expect(yield* sendRpc("tickets.ticket.list", { ...list, concerning })).toContain(
+          "requestor",
+        );
+        const reply = { id, input: { body: "Try resetting it." }, vresion: 7 };
+        expect(yield* sendRpc("tickets.ticket.reply", reply)).toContain("vresion");
+
+        const meta = { body: "Try resetting it.", vresion: 7 };
+        const overHttp = yield* Effect.exit(
+          http.tickets["ticket.reply"]({ params: { id }, headers: {}, payload: { meta } }),
+        );
+        expect(Exit.isFailure(overHttp)).toBe(true);
+        const { items } = yield* staffRpc["tickets.message.list"]({ ticketId: id, page: {} });
+        expect(items).toHaveLength(1);
       }),
     ),
   );

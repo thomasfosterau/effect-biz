@@ -9,11 +9,18 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
+import * as RpcServer from "effect/rpc/RpcServer";
 import * as RpcTest from "effect/rpc/RpcTest";
+import * as Schema from "effect/Schema";
 import * as TicketsHttpApi from "../src/HttpApi.ts";
 import * as TicketsRpc from "../src/Rpc.ts";
 import { servicesOver, storesMemory, tenant } from "./fixtures.ts";
@@ -92,7 +99,7 @@ export const host = Layer.mergeAll(
       JsonApi.layerIdempotency(Idempotency.memoryStore()),
     ),
   ),
-  Layer.provideMerge(Layer.merge(layerContext, services)),
+  Layer.provideMerge(Layer.mergeAll(layerContext, services, RpcSerialization.layerJson)),
 );
 
 /** A typed client of each group, on each surface. */
@@ -104,3 +111,37 @@ export const clients = Effect.all(
   },
   { concurrency: 1 },
 );
+
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/** The text of the answer to a web request that `serve` handles. */
+const answerTo = <E, R>(
+  serve: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
+  request: Request,
+) =>
+  Effect.provideService(
+    serve,
+    HttpServerRequest.HttpServerRequest,
+    HttpServerRequest.fromWeb(request),
+  ).pipe(
+    Effect.flatMap(
+      (response) =>
+        HttpClientResponse.fromWeb(
+          HttpClientRequest.get(request.url),
+          HttpServerResponse.toWeb(response),
+        ).text,
+    ),
+  );
+
+/** Sends a staff RPC as JSON over HTTP, as a client that no type holds. */
+export const sendRpc = Effect.fn("sendRpc")(function* (tag: string, payload: Schema.Json) {
+  const serve = yield* RpcServer.toHttpEffect(TicketsRpc.StaffRpcs);
+  return yield* answerTo(
+    serve,
+    new Request("http://localhost/rpc", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: encodeJson([{ _tag: "Request", id: "1", tag, payload, headers: [] }]),
+    }),
+  );
+});
