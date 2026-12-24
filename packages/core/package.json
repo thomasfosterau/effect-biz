@@ -614,6 +614,98 @@
       "types": "./dist/party/TimelineSource.d.ts",
       "default": "./dist/party/TimelineSource.js"
     },
+    "./sales": {
+      "types": "./dist/sales/index.d.ts",
+      "default": "./dist/sales/index.js"
+    },
+    "./sales/ApprovalGate": {
+      "types": "./dist/sales/ApprovalGate.d.ts",
+      "default": "./dist/sales/ApprovalGate.js"
+    },
+    "./sales/CreditExposure": {
+      "types": "./dist/sales/CreditExposure.d.ts",
+      "default": "./dist/sales/CreditExposure.js"
+    },
+    "./sales/HttpApi": {
+      "types": "./dist/sales/HttpApi.d.ts",
+      "default": "./dist/sales/HttpApi.js"
+    },
+    "./sales/Invoicing": {
+      "types": "./dist/sales/Invoicing.d.ts",
+      "default": "./dist/sales/Invoicing.js"
+    },
+    "./sales/Line": {
+      "types": "./dist/sales/Line.d.ts",
+      "default": "./dist/sales/Line.js"
+    },
+    "./sales/Quotation": {
+      "types": "./dist/sales/Quotation.d.ts",
+      "default": "./dist/sales/Quotation.js"
+    },
+    "./sales/QuotationEvent": {
+      "types": "./dist/sales/QuotationEvent.d.ts",
+      "default": "./dist/sales/QuotationEvent.js"
+    },
+    "./sales/QuotationRepository": {
+      "types": "./dist/sales/QuotationRepository.d.ts",
+      "default": "./dist/sales/QuotationRepository.js"
+    },
+    "./sales/Quotations": {
+      "types": "./dist/sales/Quotations.d.ts",
+      "default": "./dist/sales/Quotations.js"
+    },
+    "./sales/Rpc": {
+      "types": "./dist/sales/Rpc.d.ts",
+      "default": "./dist/sales/Rpc.js"
+    },
+    "./sales/SalesOrder": {
+      "types": "./dist/sales/SalesOrder.d.ts",
+      "default": "./dist/sales/SalesOrder.js"
+    },
+    "./sales/SalesOrderEvent": {
+      "types": "./dist/sales/SalesOrderEvent.d.ts",
+      "default": "./dist/sales/SalesOrderEvent.js"
+    },
+    "./sales/SalesOrderRepository": {
+      "types": "./dist/sales/SalesOrderRepository.d.ts",
+      "default": "./dist/sales/SalesOrderRepository.js"
+    },
+    "./sales/SalesOrders": {
+      "types": "./dist/sales/SalesOrders.d.ts",
+      "default": "./dist/sales/SalesOrders.js"
+    },
+    "./sales/SalesReturn": {
+      "types": "./dist/sales/SalesReturn.d.ts",
+      "default": "./dist/sales/SalesReturn.js"
+    },
+    "./sales/SalesReturnEvent": {
+      "types": "./dist/sales/SalesReturnEvent.d.ts",
+      "default": "./dist/sales/SalesReturnEvent.js"
+    },
+    "./sales/SalesReturnRepository": {
+      "types": "./dist/sales/SalesReturnRepository.d.ts",
+      "default": "./dist/sales/SalesReturnRepository.js"
+    },
+    "./sales/SalesReturns": {
+      "types": "./dist/sales/SalesReturns.d.ts",
+      "default": "./dist/sales/SalesReturns.js"
+    },
+    "./sales/SalesSettings": {
+      "types": "./dist/sales/SalesSettings.d.ts",
+      "default": "./dist/sales/SalesSettings.js"
+    },
+    "./sales/SalesSubscriber": {
+      "types": "./dist/sales/SalesSubscriber.d.ts",
+      "default": "./dist/sales/SalesSubscriber.js"
+    },
+    "./sales/Sql": {
+      "types": "./dist/sales/Sql.d.ts",
+      "default": "./dist/sales/Sql.js"
+    },
+    "./sales/TaxEstimates": {
+      "types": "./dist/sales/TaxEstimates.d.ts",
+      "default": "./dist/sales/TaxEstimates.js"
+    },
     "./service": {
       "types": "./dist/service/index.d.ts",
       "default": "./dist/service/index.js"

@@ -61,6 +61,8 @@ export const customerOptions = (table: string) =>
       shippingAddressId: customer.shippingAddressId,
       salesRepId: customer.salesRepId,
       group: customer.group,
+      shouldShipComplete: columns.nullable(columns.boolean),
+      invoicing: customer.invoicing,
     }),
     // `group` is a reserved word.
     columns: { group: "customer_group" },
@@ -192,5 +194,22 @@ const createProfiles: Migrator.Migration = {
   }),
 };
 
+const addOrderTerms: Migrator.Migration = {
+  id: "0003_add_order_terms",
+  statements: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const { booleanType } = yield* Dialect.current;
+    const { customers } = yield* names;
+    return [
+      sql`ALTER TABLE ${sql(customers)} ADD COLUMN should_ship_complete ${sql.literal(booleanType)}`,
+      sql`ALTER TABLE ${sql(customers)} ADD COLUMN invoicing text`,
+    ];
+  }),
+};
+
 /** The migrations of `Sql.module`, in order. */
-export const migrations: ReadonlyArray<Migrator.Migration> = [createParties, createProfiles];
+export const migrations: ReadonlyArray<Migrator.Migration> = [
+  createParties,
+  createProfiles,
+  addOrderTerms,
+];

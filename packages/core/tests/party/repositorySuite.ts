@@ -57,6 +57,8 @@ const customers = {
         shippingAddressId: Option.none(),
         salesRepId: Option.some(shared.partyId),
         group: Option.some("wholesale"),
+        shouldShipComplete: Option.some(false),
+        invoicing: Option.some("on-delivery"),
       }),
   ),
   change: (each: Profile.CustomerProfile) =>

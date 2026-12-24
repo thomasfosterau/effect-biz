@@ -67,6 +67,8 @@ const newCustomer = Effect.fnUntraced(function* (partyId: Party.PartyId, group: 
       shippingAddressId: Option.none(),
       salesRepId: Option.none(),
       group: Option.some(group),
+      shouldShipComplete: Option.none(),
+      invoicing: Option.none(),
       audit: yield* Audit.created,
     }),
   );

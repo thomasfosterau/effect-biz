@@ -1,0 +1,476 @@
+/** What sales orders do, whatever stores their data. */
+import { expect } from "vite-plus/test";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Arr from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import type * as Line from "../../src/sales/Line.ts";
+import * as QuotationEvent from "../../src/sales/QuotationEvent.ts";
+import * as Quotations from "../../src/sales/Quotations.ts";
+import type * as SalesOrder from "../../src/sales/SalesOrder.ts";
+import * as SalesOrderEvent from "../../src/sales/SalesOrderEvent.ts";
+import * as SalesOrders from "../../src/sales/SalesOrders.ts";
+import {
+  amountOf,
+  asLee,
+  at,
+  decimal,
+  Host,
+  hoursOf,
+  lineFor,
+  money,
+  newCustomer,
+  newList,
+  newOrder,
+  newProduct,
+  newShop,
+  quantity,
+  refusalOf,
+  ship,
+  show,
+  takeEvents,
+} from "./fixtures.ts";
+import { type Storage, suite } from "./suites.ts";
+
+/** The types of the events of orders since the last call. */
+const typesOf = Effect.map(
+  takeEvents(SalesOrderEvent),
+  Arr.map(({ type }) => type.replace("sales.order.", "")),
+);
+
+/** Registers the cases over one storage. */
+export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
+  suite("Sales orders", storage, (test) => {
+    test("become of an accepted quotation, with its lines and prices", () =>
+      Effect.gen(function* () {
+        const quotations = yield* Quotations.Quotations;
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug } = yield* newShop();
+        const { id } = yield* quotations.create({
+          customerId,
+          lines: [
+            lineFor(mug, "3"),
+            lineFor(mug, "1", { unitPrice: money("9"), priceReason: "Chipped" }),
+            hoursOf("2"),
+          ],
+          discount: { off: { _tag: "Amount", amount: money("5") }, reason: "Goodwill" },
+        });
+        expect(yield* refusalOf(orders.createFromQuotation(id))).toBe("InvalidTransition");
+        yield* quotations.send(id);
+        const quotation = yield* quotations.accept(id);
+        const order = yield* orders.createFromQuotation(id, { customerReference: "PO 7" });
+        const soldOf = ({
+          lines,
+          totals,
+        }: Pick<typeof order, "totals"> & {
+          readonly lines: ReadonlyArray<Line.Line | SalesOrder.OrderLine>;
+        }) => ({
+          lines: Arr.map(lines, (line) => [
+            line.id,
+            line.description,
+            show(line.quantity),
+            amountOf(line.unitPrice),
+            amountOf(line.orderDiscount),
+            amountOf(line.total),
+          ]),
+          payable: show(totals.payable),
+        });
+        expect(soldOf(order)).toEqual(soldOf(quotation));
+        expect([order.quotationId, order.customerReference]).toEqual([
+          Option.some(id),
+          Option.some("PO 7"),
+        ]);
+        expect((yield* quotations.get(id)).orderId).toEqual(Option.some(order.id));
+        expect(yield* refusalOf(orders.createFromQuotation(id))).toBe("sales.quotation-converted");
+        const converted = yield* takeEvents({ Converted: QuotationEvent.Converted });
+        expect(Arr.map(converted, ({ payload }) => payload)).toMatchObject([{ orderId: order.id }]);
+        // What was agreed on stays, whatever else is added.
+        const more = yield* orders.addLine(order.id, lineFor(mug, "1"));
+        expect(soldOf(more).lines.slice(0, 3)).toEqual(soldOf(quotation).lines);
+        expect(amountOf(at(more, 3).total)).toBe("10");
+      }));
+
+    test("say all that is to be reserved once confirmed", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug, price } = yield* newShop();
+        const box = yield* newProduct("Gift box", price("25"), {
+          packs: [],
+          kit: {
+            components: [{ choices: [{ variantId: mug.variantId, quantity: quantity("2") }] }],
+            pricing: { _tag: "Listed" },
+          },
+        });
+        const { id } = yield* orders.create({
+          customerId,
+          warehouseId: "SYD",
+          lines: [
+            lineFor(mug, "2", { quantity: quantity("1", "DZN") }),
+            lineFor(box, "3"),
+            lineFor(mug, "4", { isDropship: true }),
+            hoursOf("2"),
+          ],
+        });
+        yield* typesOf;
+        const order = yield* orders.confirm(id);
+        expect([order.status, order.isReleased]).toEqual(["confirmed", true]);
+        const events = yield* takeEvents(SalesOrderEvent);
+        expect(Arr.map(events, ({ type }) => type)).toEqual([
+          "sales.order.confirmed",
+          "sales.order.dropship-requested",
+        ]);
+        const Told = Schema.Struct({
+          lines: Schema.Array(
+            Schema.Struct({
+              kind: Schema.String,
+              parts: Schema.Array(
+                Schema.Struct({
+                  variantId: Schema.NullOr(Schema.String),
+                  quantity: Schema.Struct({ amount: Schema.String, unit: Schema.String }),
+                }),
+              ),
+            }),
+          ),
+        });
+        const [confirmed, dropped] = yield* Effect.forEach(
+          events,
+          ({ payload }) => Schema.decodeUnknownEffect(Told)(payload),
+          { concurrency: 1 },
+        );
+        const partsOf = (told: Option.Option<typeof Told.Type>) =>
+          Arr.map(
+            Option.match(told, { onNone: () => [], onSome: ({ lines }) => lines }),
+            ({ kind, parts }) => [
+              kind,
+              ...Arr.map(parts, (part) => [
+                part.variantId === mug.variantId,
+                part.quantity.amount,
+                part.quantity.unit,
+              ]),
+            ],
+          );
+        expect(events[0]?.payload).toMatchObject({ warehouseId: "SYD", shouldShipComplete: false });
+        expect(partsOf(Option.fromUndefinedOr(confirmed))).toEqual([
+          ["goods", [true, "12", "EA"]],
+          ["kit", [true, "6", "EA"]],
+          ["dropship", [true, "4", "EA"]],
+          ["service", [false, "2", "HUR"]],
+        ]);
+        expect(partsOf(Option.fromUndefinedOr(dropped))).toEqual([["dropship", [true, "4", "EA"]]]);
+      }));
+
+    test("take how they ship and are invoiced from the customer unless they say", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const customerId = yield* newCustomer("Choosy Pty Ltd", {
+          shouldShipComplete: true,
+          invoicing: "on-delivery",
+        });
+        const asked = yield* orders.create({ customerId });
+        const told = yield* orders.create({
+          customerId,
+          shouldShipComplete: false,
+          invoicing: "manual",
+        });
+        expect(
+          Arr.map([asked, told], ({ shouldShipComplete, invoicing }) => [
+            shouldShipComplete,
+            invoicing,
+          ]),
+        ).toEqual([
+          [true, "on-delivery"],
+          [false, "manual"],
+        ]);
+      }));
+
+    test("are in the customer's currency, with what they come to in the company's", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const USD = Currency.make("USD");
+        const customerId = yield* newCustomer("Overseas Inc", { currency: USD });
+        const list = yield* newList(USD);
+        const mug = yield* newProduct("Mug", Option.some({ list, each: money("8", USD) }));
+        const { totals } = yield* orders.create({ customerId, lines: [lineFor(mug, "2")] });
+        expect([show(totals.payable), show(totals.basePayable)]).toEqual(["17.6 USD", "26.4 AUD"]);
+      }));
+
+    test("go on hold when the customer would owe more than they may", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { owed, approval } = yield* Host;
+        const { mug } = yield* newShop();
+        const customerId = yield* newCustomer("Careful Pty Ltd", { creditLimit: money("110") });
+        // Ten mugs with tax is all they may owe.
+        const within = yield* newOrder([lineFor(mug, "5")], customerId);
+        const exactly = yield* newOrder([lineFor(mug, "5")], customerId);
+        expect([within.status, exactly.status]).toEqual(["confirmed", "confirmed"]);
+        yield* typesOf;
+        const over = yield* newOrder([lineFor(mug, "1")], customerId);
+        expect([over.status, over.isReleased]).toEqual(["on-hold", false]);
+        expect(Arr.map(over.holds, ({ kind }) => kind)).toEqual(["credit"]);
+        expect(yield* typesOf).toEqual(["created", "held"]);
+        const hold = yield* Effect.fromOption(Arr.head(over.holds));
+        expect(yield* refusalOf(orders.releaseHold(over.id, hold.id))).toBe(
+          "sales.approval-pending",
+        );
+        yield* Ref.set(approval, "approved");
+        const released = yield* orders.releaseHold(over.id, hold.id);
+        expect(released.status).toBe("confirmed");
+        // Only now is anything to be reserved.
+        expect(yield* typesOf).toEqual(["confirmed"]);
+        yield* orders.cancel(exactly.id);
+        yield* Ref.set(owed, "44");
+        expect((yield* newOrder([lineFor(mug, "1")], customerId)).status).toBe("on-hold");
+        yield* Ref.set(owed, "33");
+        yield* orders.cancel(within.id);
+        expect((yield* newOrder([lineFor(mug, "1")], customerId)).status).toBe("confirmed");
+      }));
+
+    test("go on hold for a customer who is on hold, whatever they owe", () =>
+      Effect.gen(function* () {
+        const profiles = yield* Profiles.Profiles;
+        const { mug } = yield* newShop();
+        const customerId = yield* newCustomer("Late Pty Ltd");
+        yield* profiles.placeOnCreditHold(yield* Tenancy.currentCompany, customerId);
+        const { holds } = yield* newOrder([lineFor(mug)], customerId);
+        expect(Arr.map(holds, ({ kind }) => kind)).toEqual(["credit"]);
+      }));
+
+    test("go on hold for a price that is too low, which releasing it approves", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { approval } = yield* Host;
+        const { customerId, mug } = yield* newShop();
+        const cheap = lineFor(mug, "1", { unitPrice: money("5"), priceReason: "Chipped" });
+        const { id, holds } = yield* newOrder([cheap], customerId);
+        expect(Arr.map(holds, ({ kind }) => kind)).toEqual(["pricing"]);
+        yield* Ref.set(approval, "approved");
+        const released = yield* orders.releaseHold(
+          id,
+          (yield* Effect.fromOption(Arr.head(holds))).id,
+        );
+        expect([released.status, at(released, 0).approval]).toEqual(["confirmed", "given"]);
+        // An amendment that leaves the price alone does not ask again.
+        const amended = yield* orders.amend(id, {
+          lines: [{ lineId: at(released, 0).id, quantity: quantity("2") }],
+        });
+        expect([amended.status, amountOf(amended.totals.total)]).toEqual(["confirmed", "10"]);
+      }));
+
+    test("are neither reserved nor picked while on hold", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { approval } = yield* Host;
+        const { customerId, mug } = yield* newShop();
+        const order = yield* newOrder([lineFor(mug, "2"), hoursOf("1")], customerId);
+        const { id } = order;
+        const [goods, work] = [at(order, 0), at(order, 1)];
+        yield* typesOf;
+        const held = yield* orders.placeHold(id, "Checking the address");
+        const reserve = [{ kind: "reserved", lineId: goods.id, quantity: decimal("2") } as const];
+        expect(
+          yield* Effect.forEach(
+            [
+              orders.recordFulfilment(id, reserve),
+              orders.deliver(id, [{ lineId: work.id, quantity: decimal("1") }]),
+            ],
+            refusalOf,
+            { concurrency: 1 },
+          ),
+        ).toEqual(["sales.on-hold", "sales.on-hold"]);
+        yield* Ref.set(approval, "approved");
+        yield* orders.releaseHold(id, (yield* Effect.fromOption(Arr.head(held.holds))).id);
+        expect(yield* refusalOf(orders.recordFulfilment(id, reserve))).toBe("Accepted");
+        expect(yield* typesOf).toEqual(["held", "released", "progressed"]);
+      }));
+
+    test("are changed once confirmed, no lower than was shipped", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug, price } = yield* newShop();
+        const plate = yield* newProduct("Plate", price("8"));
+        const order = yield* newOrder([lineFor(mug, "5")], customerId);
+        const { id } = order;
+        const lineId = at(order, 0).id;
+        yield* orders.recordFulfilment(id, [ship(at(order, 0), "2")]);
+        yield* typesOf;
+        const amended = yield* orders.amend(id, {
+          reason: "They rang",
+          customerReference: Option.some("PO 9"),
+          lines: [{ lineId, quantity: quantity("3") }],
+          add: [lineFor(plate, "1")],
+        });
+        expect(yield* typesOf).toEqual(["amended"]);
+        expect(
+          Arr.map(amended.lines, (line) => [show(line.quantity), amountOf(line.total)]),
+        ).toEqual([
+          ["3 EA", "30"],
+          ["1 EA", "8"],
+        ]);
+        expect(amountOf(amended.totals.payable)).toBe("41.8");
+        expect(
+          Arr.map(amended.amendments, ({ revision, reason, changes }) => ({
+            revision,
+            reason: Option.getOrElse(reason, () => ""),
+            changes: Arr.map(changes, ({ field, from, to }) => [
+              field,
+              Option.getOrElse(from, () => ""),
+              Option.getOrElse(to, () => ""),
+            ]),
+          })),
+        ).toEqual([
+          {
+            revision: 2,
+            reason: "They rang",
+            changes: [
+              ["customerReference", "", "PO 9"],
+              ["quantity", "5 EA", "3 EA"],
+              ["line", "", "1 EA Plate"],
+            ],
+          },
+        ]);
+        const refusals = yield* Effect.forEach(
+          [
+            orders.amend(id, { lines: [{ lineId, quantity: quantity("1") }] }),
+            orders.amend(id, {
+              lines: [
+                { lineId, quantity: quantity("4") },
+                { lineId, quantity: quantity("5") },
+              ],
+            }),
+            orders.update(id, { customerReference: Option.none() }),
+          ],
+          refusalOf,
+          { concurrency: 1 },
+        );
+        expect(refusals).toEqual([
+          "sales.already-fulfilled",
+          "ValidationError",
+          "InvalidTransition",
+        ]);
+        const cheaper = [{ lineId, unitPrice: Option.some(money("9")), priceReason: "Haggled" }];
+        expect(yield* refusalOf(asLee(orders.amend(id, { lines: cheaper })))).toBe("Forbidden");
+        // Nothing changes when nothing is different.
+        const same = yield* orders.amend(id, { lines: [{ lineId, quantity: quantity("3") }] });
+        expect(same.audit.version).toBe(amended.audit.version);
+      }));
+
+    test("are checked for credit again when an amendment makes them dearer", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { mug } = yield* newShop();
+        const customerId = yield* newCustomer("Careful Pty Ltd", { creditLimit: money("22") });
+        const order = yield* newOrder([lineFor(mug, "2")], customerId);
+        yield* typesOf;
+        const lines = [{ lineId: at(order, 0).id, quantity: quantity("3") }];
+        const amended = yield* orders.amend(order.id, { lines });
+        expect(amended.status).toBe("on-hold");
+        expect(yield* typesOf).toEqual(["amended", "held"]);
+      }));
+
+    test("are cancelled as a whole, or as far as they were not shipped", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug } = yield* newShop();
+        const whole = yield* newOrder([lineFor(mug, "5")], customerId);
+        const part = yield* newOrder([lineFor(mug, "5"), hoursOf("2")], customerId);
+        yield* typesOf;
+        const gone = yield* orders.cancel(whole.id, { reason: "Changed their mind" });
+        expect([gone.status, amountOf(gone.totals.payable)]).toEqual(["cancelled", "0"]);
+        expect(yield* typesOf).toEqual(["cancelled"]);
+        yield* orders.recordFulfilment(part.id, [ship(at(part, 0), "2")]);
+        yield* orders.cancel(part.id, {
+          lines: [{ lineId: at(part, 0).id, quantity: decimal("1") }],
+        });
+        const refused = { lines: [{ lineId: at(part, 0).id, quantity: decimal("3") }] };
+        expect(yield* refusalOf(orders.cancel(part.id, refused))).toBe("sales.already-fulfilled");
+        yield* typesOf;
+        const rest = yield* orders.cancel(part.id);
+        expect(rest.status).toBe("fulfilled");
+        expect(
+          Arr.map(rest.lines, ({ quantity: left, cancelled, total }) => [
+            show(left),
+            BigDecimal.format(cancelled),
+            amountOf(total),
+          ]),
+        ).toEqual([
+          ["2 EA", "3", "20"],
+          ["0 HUR", "2", "0"],
+        ]);
+        expect(yield* typesOf).toEqual(["amended", "fulfilled"]);
+        expect(yield* refusalOf(orders.cancel(part.id))).toBe("sales.nothing-to-cancel");
+      }));
+
+    test("are fulfilled by goods shipped and services done, then closed", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug } = yield* newShop();
+        const order = yield* newOrder([lineFor(mug, "2"), hoursOf("2")], customerId);
+        const { id } = order;
+        const [goods, work] = [at(order, 0), at(order, 1)];
+        const hours = [{ lineId: work.id, quantity: decimal("2") }];
+        yield* typesOf;
+        expect(
+          (yield* orders.recordFulfilment(id, [
+            { kind: "reserved", lineId: goods.id, quantity: decimal("2") },
+          ])).status,
+        ).toBe("confirmed");
+        const partly = yield* orders.recordFulfilment(id, [ship(goods, "1")]);
+        expect(partly.status).toBe("in-fulfilment");
+        const [entry] = (yield* orders.orderBook({})).items;
+        expect(
+          Arr.map(entry?.lines ?? [], (line) =>
+            Arr.map(
+              [line.ordered, line.reserved, line.picked, line.shipped, line.delivered],
+              (each) => BigDecimal.format(each),
+            ),
+          ),
+        ).toEqual([
+          ["2", "1", "1", "1", "0"],
+          ["2", "0", "0", "0", "0"],
+        ]);
+        expect(
+          yield* Effect.forEach(
+            [
+              orders.recordFulfilment(id, [ship(goods, "2")]),
+              orders.deliver(id, [{ lineId: goods.id, quantity: decimal("1") }]),
+              orders.close(id),
+            ],
+            refusalOf,
+            { concurrency: 1 },
+          ),
+        ).toEqual(["sales.more-than-ordered", "ValidationError", "InvalidTransition"]);
+        yield* orders.recordFulfilment(id, [ship(goods, "1")]);
+        expect((yield* orders.deliver(id, hours)).status).toBe("fulfilled");
+        expect((yield* orders.close(id)).status).toBe("closed");
+        expect((yield* orders.orderBook({})).items).toEqual([]);
+        expect((yield* orders.reopen(id)).status).toBe("fulfilled");
+        expect(yield* typesOf).toEqual([
+          "progressed",
+          "progressed",
+          "progressed",
+          "progressed",
+          "fulfilled",
+          "closed",
+          "reopened",
+        ]);
+      }));
+
+    test("are archived only as drafts or once over", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug } = yield* newShop();
+        const draft = yield* orders.create({ customerId });
+        const live = yield* newOrder([lineFor(mug)], customerId);
+        expect(yield* refusalOf(orders.confirm(draft.id))).toBe("sales.no-lines");
+        expect(yield* refusalOf(orders.archive(live.id))).toBe("InvalidTransition");
+        yield* orders.archive(draft.id);
+        expect(Arr.map((yield* orders.find({})).items, ({ id }) => id)).toEqual([live.id]);
+        expect((yield* orders.restore(draft.id)).status).toBe("draft");
+      }));
+  });
