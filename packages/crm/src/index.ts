@@ -17,9 +17,19 @@
  */
 export const name = "@thomasfosterau/effect-biz-crm";
 
+export * as Consent from "./Consent.js";
+export * as ConsentEvent from "./ConsentEvent.js";
+export * as ConsentRepository from "./ConsentRepository.js";
+export * as ConsentSubscriber from "./ConsentSubscriber.js";
+export * as Consents from "./Consents.js";
 export * as Lead from "./Lead.js";
 export * as LeadEvent from "./LeadEvent.js";
 export * as LeadRepository from "./LeadRepository.js";
-export * as Leads from "./Leads.js";
 export * as LeadScoring from "./LeadScoring.js";
 export * as LeadSubscriber from "./LeadSubscriber.js";
+export * as Leads from "./Leads.js";
+export * as Segment from "./Segment.js";
+export * as SegmentEvent from "./SegmentEvent.js";
+export * as SegmentRepository from "./SegmentRepository.js";
+export * as SegmentSubscriber from "./SegmentSubscriber.js";
+export * as Segments from "./Segments.js";

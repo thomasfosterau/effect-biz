@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-crm
 
-Customer relationships: leads, and what they become. Guide: [`docs/crm/`](../../docs/crm/).
+Customer relationships: leads and what they become, consent to marketing, and segments of parties. Guide: [`docs/crm/`](../../docs/crm/).
 
 ## Boundary
 
@@ -16,6 +16,10 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **An event carries ids and codes**, never a name, an address or what somebody wrote. Personal fields carry `PersonalData.annotate`.
 - **A lead names no merged party** once `LeadSubscriber.repointMerged` has run. A new party field on `Lead` joins `Repoint`.
 - **`LeadRepository.matches` defines `find`**: a condition added to `LeadQuery` is added there, and to the cases of `tests/leadsSuite.ts`.
+- **No consent record means no consent**, and nothing here infers one: not a conversion, a purchase or a role.
+- **A withdrawal wins**: over inferred consent, and over any other party's when they are merged. A consent's `changes` only grow.
+- **`Segments.evaluate` returns nobody archived, merged, or without the consent required.** A criterion added to `Segment.Criteria` is checked in `src/internal/evaluate.ts` and joins the cases of `tests/segmentsSuite.ts`.
+- **A static segment names no merged party** once `SegmentSubscriber.repointMerged` has run, unless it is archived.
 - **An aggregate's commands are in `src/internal/`**, one module for each entity.
 
 ## Terms
@@ -24,3 +28,5 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **Enquiry** — one time a lead got in touch, and what they gave then.
 - **Open** — a lead being worked: new, contacted or qualified.
 - **Conversion** — the party a lead became, and the contact there.
+- **Consent** — a party's choice about marketing on one channel, with the evidence.
+- **Segment** — a named set of parties: dynamic (saved criteria) or static (listed members).

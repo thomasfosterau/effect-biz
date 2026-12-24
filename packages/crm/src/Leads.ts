@@ -35,8 +35,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
-import * as Schema from "effect/Schema";
 import * as Commands from "./internal/leads.js";
+import { authorizing, validated } from "./internal/service.js";
 import * as Lead from "./Lead.js";
 import * as LeadEvent from "./LeadEvent.js";
 import * as LeadRepository from "./LeadRepository.js";
@@ -188,10 +188,6 @@ export interface Service {
  */
 export class Leads extends Context.Service<Leads, Service>()("@effect-biz-crm/Leads/Leads") {}
 
-/** Checks a command's input against its schema, for a caller the types did not hold. */
-const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>
-  BizError.decodeUnknown(Schema.toType(schema))(input);
-
 /** Who a lead is and how to reach them, as its input gives them. */
 const contactOf = ({ person, organisationName, email, phone }: Lead.CaptureInput) => ({
   person: Option.map(
@@ -272,12 +268,7 @@ const serviceOf = ({
   registry,
   authorizer,
 }: Effect.Success<typeof dependencies>): Service => {
-  const authorize = (verb: Verb, id: string) =>
-    Effect.provideService(
-      Authorization.authorize(actions.action(verb), Auth.Entity.ref(Lead.ENTITY, id)),
-      Auth.Authorizer.Authorizer,
-      authorizer,
-    );
+  const authorize = authorizing(authorizer, actions);
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);
 

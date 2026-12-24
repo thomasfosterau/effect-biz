@@ -37,6 +37,26 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./Consent": {
+      "types": "./dist/Consent.d.ts",
+      "default": "./dist/Consent.js"
+    },
+    "./ConsentEvent": {
+      "types": "./dist/ConsentEvent.d.ts",
+      "default": "./dist/ConsentEvent.js"
+    },
+    "./ConsentRepository": {
+      "types": "./dist/ConsentRepository.d.ts",
+      "default": "./dist/ConsentRepository.js"
+    },
+    "./ConsentSubscriber": {
+      "types": "./dist/ConsentSubscriber.d.ts",
+      "default": "./dist/ConsentSubscriber.js"
+    },
+    "./Consents": {
+      "types": "./dist/Consents.d.ts",
+      "default": "./dist/Consents.js"
+    },
     "./Lead": {
       "types": "./dist/Lead.d.ts",
       "default": "./dist/Lead.js"
@@ -60,6 +80,26 @@
     "./Leads": {
       "types": "./dist/Leads.d.ts",
       "default": "./dist/Leads.js"
+    },
+    "./Segment": {
+      "types": "./dist/Segment.d.ts",
+      "default": "./dist/Segment.js"
+    },
+    "./SegmentEvent": {
+      "types": "./dist/SegmentEvent.d.ts",
+      "default": "./dist/SegmentEvent.js"
+    },
+    "./SegmentRepository": {
+      "types": "./dist/SegmentRepository.d.ts",
+      "default": "./dist/SegmentRepository.js"
+    },
+    "./SegmentSubscriber": {
+      "types": "./dist/SegmentSubscriber.d.ts",
+      "default": "./dist/SegmentSubscriber.js"
+    },
+    "./Segments": {
+      "types": "./dist/Segments.d.ts",
+      "default": "./dist/Segments.js"
     }
   },
   "publishConfig": {

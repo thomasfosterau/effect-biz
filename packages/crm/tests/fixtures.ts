@@ -20,10 +20,15 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as ConsentRepository from "../src/ConsentRepository.ts";
+import * as Consents from "../src/Consents.ts";
 import * as Lead from "../src/Lead.ts";
 import * as LeadRepository from "../src/LeadRepository.ts";
 import * as Leads from "../src/Leads.ts";
 import * as LeadScoring from "../src/LeadScoring.ts";
+import * as Segment from "../src/Segment.ts";
+import * as SegmentRepository from "../src/SegmentRepository.ts";
+import * as Segments from "../src/Segments.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -51,11 +56,18 @@ export const Hobby = Extension.make({
   schema: Schema.String.pipe(PersonalData.annotate("identity")),
 });
 
+/** An extension of the host's of a party. */
+export const Loyalty = Extension.make({
+  entity: Party.ENTITY,
+  namespace: "acme.loyalty",
+  schema: Schema.Struct({ tier: Schema.Literals(["silver", "gold"]) }),
+});
+
 const { eq, isType } = Auth.Policy;
 
-/** Ana does everything; the web form only captures; Lee works leads but has no say over parties. */
+/** Ana does everything; the web form only captures; Lee works leads and segments but has no say over parties. */
 const policies = [
-  ...Arr.map([Party.ENTITY, Lead.ENTITY], (type) =>
+  ...Arr.map([Party.ENTITY, Lead.ENTITY, Segment.ENTITY], (type) =>
     Auth.Policy.permit({
       id: `ana-manages-${type}`,
       principal: eq(Auth.Entity.ref("User", "ana")),
@@ -73,11 +85,16 @@ const policies = [
     principal: eq(Auth.Entity.ref("User", "lee")),
     resource: isType(Lead.ENTITY),
   }),
+  Auth.Policy.permit({
+    id: "lee-works-segments",
+    principal: eq(Auth.Entity.ref("User", "lee")),
+    resource: isType(Segment.ENTITY),
+  }),
 ];
 
 const model = Authorization.model({
   principals: ["User", "System"],
-  catalogues: [Parties.actions, Leads.actions],
+  catalogues: [Parties.actions, Leads.actions, Consents.actions, Segments.actions],
 });
 
 /** Points for a referral, a business, and each repeated enquiry. */
@@ -91,6 +108,8 @@ export const rules: ReadonlyArray<LeadScoring.Rule> = [
 /** Where a suite keeps its data. */
 export type Stores =
   | LeadRepository.LeadRepository
+  | ConsentRepository.ConsentRepository
+  | SegmentRepository.SegmentRepository
   | PartyRepository.PartyRepository
   | ProfileRepository.ProfileRepository
   | UnitOfWork.UnitOfWork
@@ -99,18 +118,20 @@ export type Stores =
 
 /** The CRM's services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Leads.layer.pipe(
+  Layer.mergeAll(Leads.layer, Consents.layer, Segments.layer).pipe(
     Layer.provideMerge(Parties.layer),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provideMerge(Layer.merge(EventRecorder.layer, LeadScoring.layer(rules))),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
-    Layer.provide(Extension.layer([Campaign, Hobby])),
+    Layer.provide(Extension.layer([Campaign, Hobby, Loyalty])),
   );
 
 /** Everything in memory. */
 export const storesMemory = Layer.mergeAll(
   LeadRepository.layerMemory,
+  ConsentRepository.layerMemory,
+  SegmentRepository.layerMemory,
   PartyRepository.layerMemory,
   ProfileRepository.layerMemory,
   Subscriber.layerInboxMemory,
@@ -186,3 +207,11 @@ export const handleAll = Effect.fn("handleAll")(function* (subscriber: Subscribe
   const events = yield* take(subscriber.name, subscriber.types);
   yield* Effect.forEach(events, subscriber.handle, { concurrency: 1, discard: true });
 });
+
+/** What each call is refused with, or `"Accepted"`. */
+export const refusalsOf = <R>(calls: ReadonlyArray<Effect.Effect<unknown, BizError.BizError, R>>) =>
+  Effect.forEach(
+    calls,
+    Effect.match({ onSuccess: () => "Accepted", onFailure: ({ _tag }) => _tag }),
+    { concurrency: 1 },
+  );
