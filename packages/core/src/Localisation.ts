@@ -2,7 +2,7 @@
  * The localisation ports together: identifier schemes, address formats and
  * holiday calendars.
  *
- * Domain packages name no jurisdiction: they ask `./Identifier`,
+ * Domain modules name no jurisdiction: they ask `./Identifier`,
  * `./Address` and `./HolidayCalendar`'s ports. A locale package exports a
  * {@link Locale}, plain data, and {@link layer} provides all three ports over
  * the locales a host lists. {@link layerDefault} is the ports with no locale:

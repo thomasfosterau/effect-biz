@@ -1,6 +1,6 @@
 # Core's tables in SQL
 
-The SQL layers of core's own entities, on Postgres, SQLite and Cloudflare D1. Their tables are the module `"core"`, `Foundation.module`, which a host gives to [`Migrator.run`](migrations.md) and every domain package's module depends on.
+The SQL layers of core's own entities, on Postgres, SQLite and Cloudflare D1. Their tables are the module `"core"`, `Foundation.module`, which a host gives to [`Migrator.run`](migrations.md) and every domain module's module depends on.
 
 | Layer | Provides | Tables (each with the `effect_biz_` prefix) |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ SqlOutbox.purge({ olderThan: "30 days", subscriptions: [sendReceipt, reserveStoc
 import { PgClient } from "@effect/sql-pg";
 import { Config, Effect, Layer, Stream } from "effect";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
-import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 
 const relay = Layer.unwrap(
   Effect.gen(function* () {

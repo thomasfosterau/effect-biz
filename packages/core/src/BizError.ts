@@ -3,7 +3,7 @@
  *
  * A command fails with one of a small set of tagged errors, so a host
  * application handles them once and the HTTP and RPC surfaces map them
- * uniformly ({@link httpStatus}). A domain package adds its own tagged error
+ * uniformly ({@link httpStatus}). A domain module adds its own tagged error
  * only for a case a caller must branch on; any other broken business rule is
  * a {@link BusinessRuleViolation} with a namespaced `code`
  * (`"sales.credit-limit-exceeded"`).

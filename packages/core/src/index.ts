@@ -1,7 +1,7 @@
 /**
- * The foundation of the effect-biz package family: the identifiers, tenancy
+ * The foundation of effect-biz: the identifiers, tenancy
  * context, error channel, domain events and repository conventions every
- * domain package builds on.
+ * domain module builds on.
  *
  * Each module is also its own subpath. `./Authorization` (optional effect-auth
  * peer), `./JsonApi` (optional effect-jsonapi peer), `./Testing` and

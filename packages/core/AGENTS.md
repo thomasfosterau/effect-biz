@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz
 
-The foundation every domain package builds on, and the vendor-neutral payments core every provider implements. Guides: [`docs/core/`](../../docs/core/).
+The foundation every domain module builds on, and the vendor-neutral payments core every provider implements. Guides: [`docs/core/`](../../docs/core/).
 
 ## Boundary
 
@@ -20,7 +20,7 @@ Imports nothing from this workspace. Its kernel is `@thomasfosterau/effect-domai
 - **Repositories** follow `Repository.Port` and pass `./Testing`'s contract suites. Audit fields live in one `audit` member; archive, never delete; an archived entity refuses every command but `restore`. Paging is keyset in a total order (sort keys, then id).
 - **An API surface follows [`docs/core/api.md`](../../docs/core/api.md)**: commands are `module.entity.command` on HTTP and RPC, both run one handler, and the context middleware is added last. A new `BizError` also joins `Api.Errors` and gets a `./JsonApi` schema with its `httpStatus`. `Forbidden.trace` never goes on the wire.
 - **No `number` for an amount, quantity, price or rate**: `effect/BigDecimal` through `./Decimal`, encoded as canonical decimal strings. Nothing rounds without a `RoundingPolicy`. Pure failures are a `Result`, never a throw.
-- **No jurisdiction in core or a domain package.** What a country decides is asked of the localisation ports (`./Identifier`, `./Address`, `./HolidayCalendar`); `Localisation.layerDefault` accepts whatever is well formed. A port's failure names a scheme or a part, never the value.
+- **No jurisdiction in core or a domain module.** What a country decides is asked of the localisation ports (`./Identifier`, `./Address`, `./HolidayCalendar`); `Localisation.layerDefault` accepts whatever is well formed. A port's failure names a scheme or a part, never the value.
 - **Extensions** are stored encoded, checked by the service through `ExtensionRegistry.validate` on every write, and an unregistered namespace is refused.
 - **Notes, attachments and the audit trail authorise nothing**: the module that owns the record does, before it calls. Erasing keeps the row and its audit fields; what was written, or the file, is gone. A blob is stored before its attachment commits, under a key made from ids only.
 - **The audit trail is written only by `AuditTrail.subscriber`**, from events. An entry holds ids, codes and field names, no personal data.

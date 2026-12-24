@@ -29,7 +29,7 @@ Because D1 has neither row locks nor interactive transactions, no command relies
 ```ts
 import { SqliteClient } from "@effect/sql-sqlite-node";
 import { Effect, Layer } from "effect";
-import * as Dialect from "@thomasfosterau/effect-biz-sql/Dialect";
+import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 
 const jsonField = Dialect.match({
   postgres: () => "payload->>'reference'",
@@ -71,9 +71,9 @@ A row schema and a round trip on the in-memory SQLite test database:
 import { BigDecimal, DateTime, Effect, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Column from "@thomasfosterau/effect-biz-sql/Column";
-import * as Dialect from "@thomasfosterau/effect-biz-sql/Dialect";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as Column from "@thomasfosterau/effect-biz/sql/Column";
+import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;

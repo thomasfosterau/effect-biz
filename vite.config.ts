@@ -18,16 +18,7 @@ const effectTsgo: typeof recommended = {
 };
 
 /** Every published package, in dependency order. A new package adds itself here. */
-const packages = [
-  "@thomasfosterau/effect-biz",
-  "@thomasfosterau/effect-biz-catalogue",
-  "@thomasfosterau/effect-biz-party",
-  "@thomasfosterau/effect-biz-crm",
-  "@thomasfosterau/effect-biz-payments-stripe",
-  "@thomasfosterau/effect-biz-service",
-  "@thomasfosterau/effect-biz-sql",
-  "@thomasfosterau/effect-biz-workflow",
-];
+const packages = ["@thomasfosterau/effect-biz", "@thomasfosterau/effect-biz-payments-stripe"];
 
 export default defineConfig({
   // Staged-file checks run by `vp staged` (pre-commit): format WITH fixes,
@@ -348,7 +339,7 @@ export default defineConfig({
         cache: false,
       },
       // Every package's docgen: type-checks AND RUNS each JSDoc `@example`
-      // and each `ts` / `typescript` block of the package README and its guides under the root `docs/<package>/` (and, in
+      // and each `ts` / `typescript` block of the package README and its guides under the root `docs/` (and, in
       // payments-stripe's, of this root README) against the built `dist/`, then writes the API reference under that package's
       // (git-ignored) `docs/`.
       docgen: {

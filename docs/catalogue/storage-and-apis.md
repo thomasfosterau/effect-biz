@@ -4,17 +4,17 @@ The catalogue's repositories have a layer over a database, and its services have
 
 ## Storing it in a database (`./Sql`)
 
-`Sql.layer` provides every repository of the package over Postgres, SQLite or Cloudflare D1, in place of each one's `layerMemory`. Create the tables with the SQL package's [migrator](../sql/migrations.md):
+`Sql.layer` provides every repository of the module over Postgres, SQLite or Cloudflare D1, in place of each one's `layerMemory`. Create the tables with the SQL module's [migrator](../sql/migrations.md):
 
 ```ts
 import { Effect, Layer } from "effect";
-import * as CatalogueSql from "@thomasfosterau/effect-biz-catalogue/Sql";
-import * as PartySql from "@thomasfosterau/effect-biz-party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 
 // Everything the catalogue needs of the database: give it to `Products.layer` and the others.
 const stores = Layer.mergeAll(CatalogueSql.layer, PartySql.layer, SqlOutbox.layer()).pipe(
@@ -56,7 +56,7 @@ The services are served over [JSON:API and RPC](../core/api.md), a group for eac
 
 ```ts
 import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
-import * as CatalogueHttpApi from "@thomasfosterau/effect-biz-catalogue/HttpApi";
+import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
 
 // The host's API, with the parts of the catalogue it uses among its groups.
 const HostApi = HttpApi.make("host")

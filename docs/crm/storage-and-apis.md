@@ -4,17 +4,17 @@ The CRM's repositories have a layer over a database, and its services have two w
 
 ## Storing it in a database (`./Sql`)
 
-`Sql.layer` provides every repository of the package over Postgres, SQLite or Cloudflare D1, in place of each one's `layerMemory`. Create the tables with the SQL package's [migrator](../sql/migrations.md):
+`Sql.layer` provides every repository of the module over Postgres, SQLite or Cloudflare D1, in place of each one's `layerMemory`. Create the tables with the SQL module's [migrator](../sql/migrations.md):
 
 ```ts
 import { Effect, Layer } from "effect";
-import * as CrmSql from "@thomasfosterau/effect-biz-crm/Sql";
-import * as PartySql from "@thomasfosterau/effect-biz-party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 
 // Everything the CRM needs of the database: give it to `Leads.layer` and the others.
 const stores = Layer.mergeAll(CrmSql.layer, PartySql.layer, SqlOutbox.layer()).pipe(
@@ -72,13 +72,13 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as CrmHttpApi from "@thomasfosterau/effect-biz-crm/HttpApi";
-import * as LeadRepository from "@thomasfosterau/effect-biz-crm/LeadRepository";
-import * as LeadScoring from "@thomasfosterau/effect-biz-crm/LeadScoring";
-import * as Leads from "@thomasfosterau/effect-biz-crm/Leads";
-import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
+import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
+import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
+import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
+import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 
 // The host's API, with the CRM's leads among its groups.
 const HostApi = HttpApi.make("host").add(CrmHttpApi.LeadGroup);

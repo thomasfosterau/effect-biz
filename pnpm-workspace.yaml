@@ -21,7 +21,7 @@ catalog:
   "@effect/docgen": 4.1.5
   "@effect/language-service": ^0.87.5
   "@effect/platform-node": 4.2.1
-  # Dev dependencies and optional peers of the sql package's testing subpaths.
+  # Dev dependencies and optional peers of the sql module's testing subpaths.
   "@effect/sql-pg": 4.2.1
   "@effect/sql-sqlite-node": 4.2.1
   "@effect/vitest": 4.2.1
@@ -73,7 +73,7 @@ catalogs:
     "@thomasfosterau/effect-auth": ">=0.13.0 <0.21.0"
     # Optional: only core's `./JsonApi` imports it.
     "@thomasfosterau/effect-jsonapi": ^0.33.0
-    # Optional: only the sql package's testing subpaths import them.
+    # Optional: only the sql module's testing subpaths import them.
     "@effect/sql-pg": ^4.0.0
     "@effect/sql-sqlite-node": ^4.0.0
 

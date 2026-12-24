@@ -1,6 +1,6 @@
 # Repositories and the unit of work over SQL
 
-How a domain package's SQL repository layer is built with `./SqlRepository`, and how `./SqlUnitOfWork` commits each command's writes, on Postgres, SQLite and Cloudflare D1. The conventions are core's: [repositories, queries and paging](../core/repositories.md) and [the unit of work](../core/unit-of-work.md). The column layout and codecs are in [columns and dialects](columns-and-dialects.md).
+How a domain module's SQL repository layer is built with `./SqlRepository`, and how `./SqlUnitOfWork` commits each command's writes, on Postgres, SQLite and Cloudflare D1. The conventions are core's: [repositories, queries and paging](../core/repositories.md) and [the unit of work](../core/unit-of-work.md). The column layout and codecs are in [columns and dialects](columns-and-dialects.md).
 
 ## No interactive transactions
 
@@ -36,13 +36,13 @@ SELECT CASE WHEN changes() = 1 THEN 1 ELSE json_extract('{}', '$effect-biz-guard
 - `json_extract` with a path that does not start `$.` raises (`bad JSON path: '$effect-biz-guard:3'`). `CASE` evaluates the branch only when the guard is unmet, so a met guard raises nothing.
 - The raise aborts and rolls back the batch, and its message names the write: the commit reads the index back from the `SqlError` (its message, or its cause's) and fails with that write's conflict. A batch error without the marker is handled like any other [database failure](#database-failures).
 
-This package imports no D1 client. A D1 host provides `SqlUnitOfWork.Batch` from `@effect/sql-d1`'s client, whose `batch` has the shape `Batch.run` takes:
+This module imports no D1 client. A D1 host provides `SqlUnitOfWork.Batch` from `@effect/sql-d1`'s client, whose `batch` has the shape `Batch.run` takes:
 
 ```ts skip-type-checking
 import { D1Client } from "@effect/sql-d1";
 import { Effect, Layer } from "effect";
-import * as Dialect from "@thomasfosterau/effect-biz-sql/Dialect";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
+import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 
 const batch = Layer.effect(
   SqlUnitOfWork.Batch,
@@ -58,15 +58,15 @@ const unitOfWork = SqlUnitOfWork.layer().pipe(
 
 **What was exercised.** A real D1 batch cannot run in-process. D1's SQL is SQLite's, so the suites run D1's commit, guard statements included, on in-memory SQLite: `Testing.layerBatch` is a `Batch` with D1's semantics (in order, all or none, failing with the first error) over a client with transactions, and `SqlUnitOfWork.layerBatch` commits through it. Core's repository and unit-of-work contracts and the conflict and rollback cases pass that way, as they do on SQLite's and Postgres's transactional commit. What remains unverified until a Worker test runs it is D1's own error text carrying the marker; it reports SQLite's message (`D1_ERROR: … SQLITE_ERROR`), and the commit searches the error's cause for it.
 
-A guarded write staged by a domain package's own statement follows the same rule: it writes nothing when its guard does not hold, and returns one row per row it writes.
+A guarded write staged by a domain module's own statement follows the same rule: it writes nothing when its guard does not hold, and returns one row per row it writes.
 
 ```ts
 import { Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -123,9 +123,9 @@ import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as SqlRepository from "@thomasfosterau/effect-biz-sql/SqlRepository";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
+import * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 
 const ItemId = Id.make("ItemId");
 
@@ -217,7 +217,7 @@ Effect.runPromise(
 
 ### Tables derived from an entity
 
-`make`'s `alongside` returns more statements for each write of an entity's row, given the entity as it will be stored. They commit in the same batch, after the row. Use it to keep a table that `findWhere` reads in step, such as one row for each label. With `rows`, a statement that writes any other number is a `ConcurrencyConflict`, so an `INSERT … ON CONFLICT DO NOTHING RETURNING` holds a unique key that lies outside the entity's own row. The party package's lookups are both.
+`make`'s `alongside` returns more statements for each write of an entity's row, given the entity as it will be stored. They commit in the same batch, after the row. Use it to keep a table that `findWhere` reads in step, such as one row for each label. With `rows`, a statement that writes any other number is a `ConcurrencyConflict`, so an `INSERT … ON CONFLICT DO NOTHING RETURNING` holds a unique key that lies outside the entity's own row. The party module's lookups are both.
 
 ## Keyset paging
 
@@ -273,4 +273,4 @@ Tenant scoping in the database will set the tenant inside the commit, as the bat
 
 ## Testing
 
-A domain package's SQL repository passes core's contracts the way the sample `widgets` table in this package's `tests/` does: `Testing.repositoryContract` and `Testing.unitOfWorkContract` over `SqlRepository.make`, on `Testing.layerSqlite` built per test (`excludeTestServices`, since the retry cases sleep), on D1's batch commit (`SqlUnitOfWork.layerBatch` with `Testing.layerBatch`), and on Postgres when `EFFECT_BIZ_PG_URL` is set. `TestingPostgres.layerSchema` gives each test a Postgres schema of its own. Core's `Company` runs the repository contract the same way, its nested values (`registrations`, `fiscalYearStart`, `rounding`) as JSON columns.
+A domain module's SQL repository passes core's contracts the way the sample `widgets` table in this module's `tests/` does: `Testing.repositoryContract` and `Testing.unitOfWorkContract` over `SqlRepository.make`, on `Testing.layerSqlite` built per test (`excludeTestServices`, since the retry cases sleep), on D1's batch commit (`SqlUnitOfWork.layerBatch` with `Testing.layerBatch`), and on Postgres when `EFFECT_BIZ_PG_URL` is set. `TestingPostgres.layerSchema` gives each test a Postgres schema of its own. Core's `Company` runs the repository contract the same way, its nested values (`registrations`, `fiscalYearStart`, `rounding`) as JSON columns.

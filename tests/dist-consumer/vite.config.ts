@@ -16,13 +16,7 @@ export default defineConfig({
           "node src/subpaths.ts && tsc -p tsconfig.json && tsc -p tsconfig.nodenext.json && node src/sdkOptional.ts && node src/declarationsFreeOfSdk.ts && node src/distilledDeclarations.ts",
         dependsOn: [
           "@thomasfosterau/effect-biz#build",
-          "@thomasfosterau/effect-biz-catalogue#build",
-          "@thomasfosterau/effect-biz-crm#build",
           "@thomasfosterau/effect-biz-payments-stripe#build",
-          "@thomasfosterau/effect-biz-party#build",
-          "@thomasfosterau/effect-biz-service#build",
-          "@thomasfosterau/effect-biz-sql#build",
-          "@thomasfosterau/effect-biz-workflow#build",
         ],
         cache: {
           input: [

@@ -1,6 +1,6 @@
 # Identifiers and errors
 
-The foundation modules every domain package builds on: branded identifiers and the shared error channel. See also [exact numbers](exact-numbers.md).
+The foundation modules every domain module builds on: branded identifiers and the shared error channel. See also [exact numbers](exact-numbers.md).
 
 ## Identifiers (`./Id`)
 

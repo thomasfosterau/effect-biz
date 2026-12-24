@@ -1,6 +1,6 @@
 # Localisation
 
-Domain packages name no jurisdiction. What differs by country (how a tax number is checked, how an address is written, which days are worked) sits behind three ports in core, which a locale package fills. See also [repositories](repositories.md) and [extension fields](extensions.md).
+Domain modules name no jurisdiction. What differs by country (how a tax number is checked, how an address is written, which days are worked) sits behind three ports in core, which a locale package fills. See also [repositories](repositories.md) and [extension fields](extensions.md).
 
 | Port | Module | Answers |
 | --- | --- | --- |

@@ -38,16 +38,16 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Parties from "@thomasfosterau/effect-biz-party/Parties";
-import * as Party from "@thomasfosterau/effect-biz-party/Party";
-import * as PartyAccess from "@thomasfosterau/effect-biz-party/PartyAccess";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
-import * as CustomerTickets from "@thomasfosterau/effect-biz-service/CustomerTickets";
-import * as Ticket from "@thomasfosterau/effect-biz-service/Ticket";
-import * as TicketAccess from "@thomasfosterau/effect-biz-service/TicketAccess";
-import * as TicketRepository from "@thomasfosterau/effect-biz-service/TicketRepository";
-import * as Tickets from "@thomasfosterau/effect-biz-service/Tickets";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
+import * as TicketRepository from "@thomasfosterau/effect-biz/service/TicketRepository";
+import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 
 const ana = Auth.Entity.ref("User", "ana");
 const sam = Auth.Entity.ref("User", "sam");
@@ -158,7 +158,7 @@ Effect.runPromise(
 | Any other contact of its organisation                 | no      | no         |
 | Anybody else, or an account linked to nobody          | no      | no         |
 
-They read the party package's links and relationships for every request, so removing either ends the access at once. A ticket a customer may not see is `NotFound`, as though it did not exist, and `find` leaves it out within the query, so no page is short and no cursor gives it away.
+They read the party module's links and relationships for every request, so removing either ends the access at once. A ticket a customer may not see is `NotFound`, as though it did not exist, and `find` leaves it out within the query, so no page is short and no cursor gives it away.
 
 To change the rules, write effect-auth policies over the `customer-` actions. They may read a ticket's `requester`, `organisation`, `assignee`, `status`, `channel` and `priority`, and an account's `party`, `contactOf` and `managerOf`. Give the same list to the `Authorizer` and to `CustomerTickets.layer({ policies })`, which turns it into the filter of a customer's list: policies in only one of them make the list and a single read disagree. A rule for `ticket:customer-read` cannot read the `assignee`, which that filter does not support.
 
@@ -208,18 +208,18 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 ## Storing tickets in a database (`./Sql`)
 
-`Sql.layer` provides the repositories over Postgres, SQLite or Cloudflare D1, in place of `TicketRepository.layerMemory`. Create the tables with the SQL package's [migrator](../sql/migrations.md), whose module for core goes first:
+`Sql.layer` provides the repositories over Postgres, SQLite or Cloudflare D1, in place of `TicketRepository.layerMemory`. Create the tables with the SQL module's [migrator](../sql/migrations.md), whose module for core goes first:
 
 ```ts
 import { Effect, Layer } from "effect";
-import * as Foundation from "@thomasfosterau/effect-biz-sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz-sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz-sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz-sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz-sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz-sql/Testing";
-import * as ServiceSql from "@thomasfosterau/effect-biz-service/Sql";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
 
 // Everything a ticket needs of the database: give it to `Tickets.layer` and `CustomerTickets.layer()`.
 const stores = Layer.mergeAll(ServiceSql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
@@ -278,11 +278,11 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
-import * as TicketsHttpApi from "@thomasfosterau/effect-biz-service/HttpApi";
-import * as Ticket from "@thomasfosterau/effect-biz-service/Ticket";
-import * as TicketRepository from "@thomasfosterau/effect-biz-service/TicketRepository";
-import * as Tickets from "@thomasfosterau/effect-biz-service/Tickets";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as TicketsHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketRepository from "@thomasfosterau/effect-biz/service/TicketRepository";
+import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 
 // The host's API, with the staff's tickets among its groups.
 const HostApi = HttpApi.make("host").add(TicketsHttpApi.StaffGroup);

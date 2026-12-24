@@ -67,24 +67,24 @@ const siblingBuild = { task: "build", from: "dependencies" as const };
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
-/** The modules in `src/`'s directories, `internal/` aside: `payments/Customer`. */
-const namespaceModules = (url: string): ReadonlyArray<string> => {
-  const src = new URL("./src/", url);
-  const directories = Arr.filter(
-    readdirSync(src, { withFileTypes: true }),
-    (entry) => entry.isDirectory() && entry.name !== "internal",
+/** The directories in `src/`, `internal/` aside: `payments`, `party`. */
+const sourceDirectories = (url: string): ReadonlyArray<string> =>
+  readdirSync(new URL("./src/", url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== "internal")
+    .map(({ name }) => name);
+
+/** The modules in those directories: `payments/Customer`, `party/Party`. */
+const namespaceModules = (url: string): ReadonlyArray<string> =>
+  Arr.flatMap(sourceDirectories(url), (directory) =>
+    readdirSync(new URL(`./src/${directory}/`, url))
+      .filter((file) => file.endsWith(".ts"))
+      .map((file) => `${directory}/${file.replace(/\.ts$/, "")}`),
   );
-  return Arr.flatMap(directories, ({ name }) =>
-    Arr.map(
-      readdirSync(new URL(`${name}/`, src)),
-      (file) => `${name}/${file.replace(/\.ts$/, "")}`,
-    ),
-  );
-};
 
 /**
- * `pack.entry` from the manifest's `exports`: `"."` → `src/index.ts`, and
- * `"./Party"` → `src/Party.ts`, emitted as `dist/<key>.js` + `.d.ts`.
+ * `pack.entry` from the manifest's `exports`: the `dist/<name>.js` each names
+ * is built from `src/<name>.ts` (`"."` → `index`, `"./Money"` → `Money`,
+ * `"./party"` → `party/index`, `"./party/Party"` → `party/Party`).
  *
  * A module of a namespace directory (`src/payments/Customer.ts`, reached only
  * as `Payments.Customer`) is an entry too, though not a subpath. Inlined into
@@ -92,7 +92,9 @@ const namespaceModules = (url: string): ReadonlyArray<string> => {
  * the program never uses that namespace.
  */
 const entriesOf = (url: string, exports: Manifest["exports"]): Record<string, string> => {
-  const subpaths = Arr.map(R.keys(exports), (key) => (key === "." ? "index" : key.slice(2)));
+  const subpaths = Arr.map(R.values(exports), (entry) =>
+    entry.default.replace(/^\.\/dist\/|\.js$/g, ""),
+  );
   return R.fromEntries(
     Arr.map([...subpaths, ...namespaceModules(url)], (name): readonly [string, string] => [
       name,
@@ -104,11 +106,11 @@ const entriesOf = (url: string, exports: Manifest["exports"]): Record<string, st
 /**
  * What the configuration reads from a package manifest: every one in this
  * workspace carries `name` and an `exports` map (strict catalog + the release
- * script depend on both). Only the `exports` keys are read.
+ * script depend on both).
  */
 const Manifest = Schema.Struct({
   name: Schema.String,
-  exports: Schema.Record(Schema.String, Schema.Unknown),
+  exports: Schema.Record(Schema.String, Schema.Struct({ default: Schema.String })),
 });
 
 /** A decoded package manifest. */
@@ -126,17 +128,32 @@ const decodeManifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest))
 const checkProjectOf = (url: string): string =>
   existsSync(new URL("./tsconfig.check.json", url)) ? "tsconfig.check.json" : "tsconfig.json";
 
-/** Whether the package at `url` has Postgres suites (`tests/*.postgres.test.ts`). */
+/** Whether the package at `url` has Postgres suites (`tests/**\/*.postgres.test.ts`). */
 const hasPostgresSuites = (url: string): boolean =>
-  Arr.some(readdirSync(new URL("./tests/", url)), (name) => name.endsWith(".postgres.test.ts"));
+  Arr.some(readdirSync(new URL("./tests/", url), { recursive: true, encoding: "utf8" }), (name) =>
+    name.endsWith(".postgres.test.ts"),
+  );
+
+/**
+ * The guides' directories at the workspace root, committed: the package's own
+ * (`docs/core`), and one for each module directory of `src/` that has guides
+ * (`docs/party`).
+ */
+const guidesOf = (url: string): ReadonlyArray<string> =>
+  [packageDirName(url), ...sourceDirectories(url)]
+    .map((name) => `docs/${name}`)
+    .filter((directory) => existsSync(new URL(`../../${directory}/`, url)));
 
 export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConfigOptions) => {
   const manifest = decodeManifest(readFileSync(new URL("./package.json", url), "utf8"));
   const srcDir = new URL("./src/", url).pathname;
-  // The README, the root README where asked, and the package's guides
-  // (`docs/<directory name>/*.md` at the workspace root, committed).
-  const guides = `docs/${packageDirName(url)}`;
-  const readmes = `README.md ${rootReadme ? "../../README.md " : ""}../../${guides}`;
+  // The README, the root README where asked, and the package's guides.
+  const guides = guidesOf(url);
+  const readmes = [
+    "README.md",
+    ...(rootReadme ? ["../../README.md"] : []),
+    ...guides.map((directory) => `../../${directory}`),
+  ].join(" ");
   const checkProject = checkProjectOf(url);
   // The Postgres suites, on the scratch database EFFECT_BIZ_PG_URL names. They
   // skip themselves without it, so the task fails when it is unset rather than
@@ -200,8 +217,8 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
         // build edge (which carries the sibling builds with it).
         //
         // Then the same for every `ts` / `typescript` block of the package's
-        // README.md and of its guides (`docs/<package directory>/*.md` at the
-        // workspace root): scripts/readme-examples.ts writes the blocks into
+        // README.md and of its guides (`docs/<directory>/*.md` at the
+        // workspace root, see `guidesOf`): scripts/readme-examples.ts writes the blocks into
         // a generated module under `docs/readme/src/`, and a second docgen run
         // over it type-checks and runs them. A fragment opts out with docgen's
         // own fence marker, `ts skip-type-checking`. The second run takes its
@@ -218,7 +235,10 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
             input: [
               ...cacheInputs,
               "README.md",
-              { pattern: `${guides}/**`, base: "workspace" as const },
+              ...guides.map((directory) => ({
+                pattern: `${directory}/**`,
+                base: "workspace" as const,
+              })),
               ...(rootReadme ? [{ pattern: "README.md", base: "workspace" as const }] : []),
               { pattern: "scripts/readme-examples.ts", base: "workspace" as const },
             ],
@@ -244,7 +264,11 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
       alias: [
         { find: new RegExp(`^${escapeRegExp(manifest.name)}$`), replacement: `${srcDir}index.ts` },
         {
-          find: new RegExp(`^${escapeRegExp(manifest.name)}/([A-Za-z.]+)$`),
+          find: new RegExp(`^${escapeRegExp(manifest.name)}/([a-z-]+)$`),
+          replacement: `${srcDir}$1/index.ts`,
+        },
+        {
+          find: new RegExp(`^${escapeRegExp(manifest.name)}/((?:[a-z-]+/)?[A-Z][A-Za-z.]*)$`),
           replacement: `${srcDir}$1.ts`,
         },
       ],

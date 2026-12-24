@@ -10,7 +10,7 @@
     // Relative to this file; TypeScript 7 removed `baseUrl`.
     "paths": {
       "@thomasfosterau/effect-biz": ["./src/index.ts"],
-      "@thomasfosterau/effect-biz/*": ["./src/*.ts"]
+      "@thomasfosterau/effect-biz/*": ["./src/*.ts", "./src/*/index.ts"]
     }
   },
   "include": ["src", "tests"]

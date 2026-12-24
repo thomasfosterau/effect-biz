@@ -19,9 +19,9 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as ProductRepository from "@thomasfosterau/effect-biz-catalogue/ProductRepository";
-import * as UnitRepository from "@thomasfosterau/effect-biz-catalogue/UnitRepository";
-import * as Units from "@thomasfosterau/effect-biz-catalogue/Units";
+import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
+import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
+import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
 
 const code = (text: string) => Quantity.UnitCode.make(text);
 

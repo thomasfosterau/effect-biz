@@ -2,7 +2,7 @@
 
 **Disclaimer:** This is an experiment. Don't use it in production.
 
-The foundation of the effect-biz package family: the identifiers, error channel, tenancy context, repository conventions, the unit of work, domain events with their transactional outbox and idempotent subscribers, and exact numbers (decimals, rounding, quantities, rates, money) every effect-biz domain package builds on, and the vendor-neutral payments core (`@thomasfosterau/effect-biz/Payments`).
+The foundation of effect-biz: the identifiers, error channel, tenancy context, repository conventions, the unit of work, domain events with their transactional outbox and idempotent subscribers, and exact numbers (decimals, rounding, quantities, rates, money) every effect-biz domain module builds on, and the vendor-neutral payments core (`@thomasfosterau/effect-biz/Payments`).
 
 ## Install
 

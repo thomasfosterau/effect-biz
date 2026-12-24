@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "minimumVersion": "3.34.0",
   "entry": [
     "packages/*/tests/**/*.ts",
     "packages/*/examples/*.ts",
@@ -17,12 +18,8 @@
   "ignoreExports": [
     { "file": "packages/core/src/payments/*.ts", "exports": ["*"] },
     {
-      "file": "packages/crm/src/internal/*.ts",
+      "file": "packages/core/src/crm/internal/*.ts",
       "exports": ["Command", "Reopen", "Repoint", "Update", "aggregate", "entity", "named"]
-    },
-    {
-      "file": "packages/workflow/src/internal/*.ts",
-      "exports": ["aggregate", "entity"]
     }
   ],
   "rules": {
@@ -42,24 +39,25 @@
   },
   "boundaries": {
     "zones": [
-      { "name": "catalogue", "patterns": ["packages/catalogue/src/**"] },
-      { "name": "core", "patterns": ["packages/core/src/**"] },
-      { "name": "crm", "patterns": ["packages/crm/src/**"] },
-      { "name": "party", "patterns": ["packages/party/src/**"] },
-      { "name": "service", "patterns": ["packages/service/src/**"] },
-      { "name": "stripe", "patterns": ["packages/payments-stripe/src/**"] },
-      { "name": "sql", "patterns": ["packages/sql/src/**"] },
-      { "name": "workflow", "patterns": ["packages/workflow/src/**"] }
+      { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
+      { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
+      {
+        "name": "foundation",
+        "patterns": ["packages/core/src/*.ts", "packages/core/src/payments/**"]
+      },
+      { "name": "party", "patterns": ["packages/core/src/party/**"] },
+      { "name": "service", "patterns": ["packages/core/src/service/**"] },
+      { "name": "sql", "patterns": ["packages/core/src/sql/**"] },
+      { "name": "stripe", "patterns": ["packages/payments-stripe/src/**"] }
     ],
     "rules": [
-      { "from": "catalogue", "allow": ["core", "party", "sql"] },
-      { "from": "core", "allow": [] },
-      { "from": "crm", "allow": ["core", "party", "sql"] },
-      { "from": "party", "allow": ["core", "sql"] },
-      { "from": "service", "allow": ["core", "party", "sql"] },
-      { "from": "stripe", "allow": ["core"] },
-      { "from": "sql", "allow": ["core"] },
-      { "from": "workflow", "allow": ["core", "sql"] }
+      { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
+      { "from": "crm", "allow": ["foundation", "party", "sql"] },
+      { "from": "foundation", "allow": [] },
+      { "from": "party", "allow": ["foundation", "sql"] },
+      { "from": "service", "allow": ["foundation", "party", "sql"] },
+      { "from": "sql", "allow": ["foundation"] },
+      { "from": "stripe", "allow": ["foundation"] }
     ]
   },
   "health": {

@@ -339,11 +339,13 @@ layer(Authorization.layerActor().pipe(Layer.provide(Auth.System.layer("importer"
 layer(NodeFileSystem.layer)("the effect-auth boundary", (it) => {
   const src = new URL("../src/", import.meta.url);
 
-  it.effect("is crossed by ./Authorization alone, so effect-auth stays an optional peer", () =>
+  // The domain modules authorise their commands, so they need the peer. The root
+  // entry reaches none of them (fallow's `foundation` zone).
+  it.effect("is crossed by ./Authorization alone in the foundation, so the peer is optional", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const entries = yield* fs.readDirectory(src.pathname, { recursive: true });
-      const files = Arr.filter(entries, (entry) => entry.endsWith(".ts"));
+      const files = Arr.filter(entries, (entry) => /^((payments|sql)\/.*|[^/]*)\.ts$/.test(entry));
       const importers = yield* Effect.filter(
         files,
         (file) =>
