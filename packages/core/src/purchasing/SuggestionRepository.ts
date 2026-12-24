@@ -18,7 +18,7 @@ import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import type * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import { findIn, holds, isAmong, type PortOf } from "./internal/service.js";
+import { findIn, holds, isAmong, type PortOf } from "../internal/service.js";
 import * as Suggestion from "./Suggestion.js";
 
 /** Which suggestions to find: those that meet every condition given. */

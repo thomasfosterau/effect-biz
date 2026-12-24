@@ -13,7 +13,8 @@ import * as SalesOrderEvent from "../SalesOrderEvent.js";
 import { shareOf } from "./amounts.js";
 import * as Invoicing from "./invoicing.js";
 import * as Orders from "./orders.js";
-import { type Decided, happened, violation } from "./service.js";
+import { type Decided, happened } from "../../internal/service.js";
+import { violation } from "./service.js";
 
 type Order = SalesOrder.SalesOrder;
 

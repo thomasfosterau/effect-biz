@@ -12,9 +12,10 @@ import * as PurchaseRequisition from "../PurchaseRequisition.js";
 import * as PurchaseRequisitionEvent from "../PurchaseRequisitionEvent.js";
 
 import { totalOf } from "./amounts.js";
-import { fieldsOf } from "./copying.js";
+import { fieldsOf } from "../../internal/copying.js";
 import type { Wanted } from "./drafting.js";
-import { type Decided, happened, violation } from "./service.js";
+import { type Decided, happened } from "../../internal/service.js";
+import { violation } from "./service.js";
 
 type Requisition = PurchaseRequisition.PurchaseRequisition;
 

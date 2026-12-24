@@ -19,7 +19,7 @@ import * as ExchangeRate from "../ExchangeRate.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as Quantity from "../Quantity.js";
-import { fieldsOf } from "./internal/copying.js";
+import { fieldsOf } from "../internal/copying.js";
 
 /** The most lines a document may have. */
 export const maxLines = 500;

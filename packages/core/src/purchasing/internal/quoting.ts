@@ -17,9 +17,10 @@ import * as Quantity from "../../Quantity.js";
 import * as RequestForQuotation from "../RequestForQuotation.js";
 import * as RequestForQuotationEvent from "../RequestForQuotationEvent.js";
 import { fine, totalOf } from "./amounts.js";
-import { fieldsOf } from "./copying.js";
+import { fieldsOf } from "../../internal/copying.js";
 import type { Wanted } from "./drafting.js";
-import { type Decided, happened, violation } from "./service.js";
+import { type Decided, happened } from "../../internal/service.js";
+import { violation } from "./service.js";
 
 type Rfq = RequestForQuotation.RequestForQuotation;
 type Line = RequestForQuotation.RfqLine;

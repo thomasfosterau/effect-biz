@@ -51,8 +51,8 @@ import {
   happened,
   todayAt,
   validated,
-  violation,
-} from "./internal/service.js";
+} from "../internal/service.js";
+import { violation } from "./internal/service.js";
 import * as Line from "./Line.js";
 import * as Quotation from "./Quotation.js";
 import * as QuotationEvent from "./QuotationEvent.js";
@@ -61,7 +61,7 @@ import * as Quotations from "./Quotations.js";
 import * as SalesOrder from "./SalesOrder.js";
 import * as SalesOrderEvent from "./SalesOrderEvent.js";
 import type * as SalesOrderRepository from "./SalesOrderRepository.js";
-import { fieldsOf } from "./internal/copying.js";
+import { fieldsOf } from "../internal/copying.js";
 
 const verbs = [
   "create",

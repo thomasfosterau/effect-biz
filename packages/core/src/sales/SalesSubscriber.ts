@@ -31,7 +31,7 @@ import * as Orders from "./internal/orders.js";
 import * as Writing from "./internal/orderWriting.js";
 import * as Returns from "./internal/returns.js";
 import * as ReturnWriting from "./internal/returnWriting.js";
-import { everyPage, expecting } from "./internal/service.js";
+import { everyPage, expecting } from "../internal/service.js";
 import * as Line from "./Line.js";
 import * as Quotation from "./Quotation.js";
 import * as QuotationRepository from "./QuotationRepository.js";
@@ -40,7 +40,7 @@ import * as SalesOrderEvent from "./SalesOrderEvent.js";
 import * as SalesOrderRepository from "./SalesOrderRepository.js";
 import * as SalesReturn from "./SalesReturn.js";
 import * as SalesReturnRepository from "./SalesReturnRepository.js";
-import { fieldsOf } from "./internal/copying.js";
+import { fieldsOf } from "../internal/copying.js";
 
 /** What changing an order needs. */
 type OrderServices = Effect.Services<typeof Writing.changing>;

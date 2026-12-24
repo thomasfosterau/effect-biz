@@ -46,8 +46,8 @@ import {
   happened,
   todayAt,
   validated,
-  violation,
-} from "./internal/service.js";
+} from "../internal/service.js";
+import { violation } from "./internal/service.js";
 import * as Line from "./Line.js";
 import * as SalesOrder from "./SalesOrder.js";
 import type * as SalesOrders from "./SalesOrders.js";
@@ -55,7 +55,7 @@ import * as SalesReturn from "./SalesReturn.js";
 import * as SalesReturnEvent from "./SalesReturnEvent.js";
 import type * as SalesReturnRepository from "./SalesReturnRepository.js";
 import * as SalesSettings from "./SalesSettings.js";
-import { fieldsOf } from "./internal/copying.js";
+import { fieldsOf } from "../internal/copying.js";
 
 const verbs = ["create", "read", "list", "approve", "reject", "receive", "complete"] as const;
 

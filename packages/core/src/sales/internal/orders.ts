@@ -17,8 +17,9 @@ import * as SalesOrder from "../SalesOrder.js";
 import * as SalesOrderEvent from "../SalesOrderEvent.js";
 import { rescaled } from "./amounts.js";
 import * as Invoicing from "./invoicing.js";
-import { type Decided, type Happened, happened, violation } from "./service.js";
-import { fieldsOf } from "./copying.js";
+import { type Decided, type Happened, happened } from "../../internal/service.js";
+import { violation } from "./service.js";
+import { fieldsOf } from "../../internal/copying.js";
 
 type Order = SalesOrder.SalesOrder;
 type Refused = Result.Result<never, BizError.BusinessRuleViolation>;

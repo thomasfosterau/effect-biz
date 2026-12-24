@@ -30,14 +30,8 @@ import * as Documents from "./internal/documents.js";
 import * as Invoices from "./internal/invoicing.js";
 import * as Orders from "./internal/orders.js";
 import * as Writing from "./internal/orderWriting.js";
-import {
-  authorizing,
-  type Decided,
-  expecting,
-  happened,
-  validated,
-  violation,
-} from "./internal/service.js";
+import { authorizing, type Decided, expecting, happened, validated } from "../internal/service.js";
+import { violation } from "./internal/service.js";
 import * as Line from "./Line.js";
 import * as SalesOrder from "./SalesOrder.js";
 import * as SalesOrderEvent from "./SalesOrderEvent.js";

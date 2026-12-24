@@ -16,8 +16,9 @@ import type * as Rounding from "../../Rounding.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import * as PurchaseOrderEvent from "../PurchaseOrderEvent.js";
 import { atLeastZero, fine, lineTotal, totalOf } from "./amounts.js";
-import { fieldsOf } from "./copying.js";
-import { type Decided, type Happened, happened, violation } from "./service.js";
+import { fieldsOf } from "../../internal/copying.js";
+import { type Decided, type Happened, happened } from "../../internal/service.js";
+import { violation } from "./service.js";
 
 type Order = PurchaseOrder.PurchaseOrder;
 type Line = PurchaseOrder.OrderLine;

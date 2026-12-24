@@ -21,7 +21,7 @@ import * as PurchaseRequisitionRepository from "../PurchaseRequisitionRepository
 import { fine } from "./amounts.js";
 import * as Drafting from "./drafting.js";
 import * as Requisitions from "./requisitions.js";
-import { documents, happened, todayAt } from "./service.js";
+import { documents, happened, todayAt } from "../../internal/service.js";
 
 /** Refuses an estimate in another currency than the requisition's. */
 export const checkCurrency = (

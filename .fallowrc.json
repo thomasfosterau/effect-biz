@@ -53,7 +53,11 @@
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
       {
         "name": "foundation",
-        "patterns": ["packages/core/src/*.ts", "packages/core/src/payments/**"]
+        "patterns": [
+          "packages/core/src/*.ts",
+          "packages/core/src/internal/**",
+          "packages/core/src/payments/**"
+        ]
       },
       { "name": "party", "patterns": ["packages/core/src/party/**"] },
       { "name": "sales", "patterns": ["packages/core/src/sales/**"] },

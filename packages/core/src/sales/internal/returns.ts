@@ -16,8 +16,9 @@ import * as SalesReturn from "../SalesReturn.js";
 import * as SalesReturnEvent from "../SalesReturnEvent.js";
 import { less, shareOf, totalOf } from "./amounts.js";
 import * as Invoicing from "./invoicing.js";
-import { type Decided, happened, violation } from "./service.js";
-import { fieldsOf } from "./copying.js";
+import { type Decided, happened } from "../../internal/service.js";
+import { violation } from "./service.js";
+import { fieldsOf } from "../../internal/copying.js";
 
 type Order = SalesOrder.SalesOrder;
 type Return = SalesReturn.SalesReturn;

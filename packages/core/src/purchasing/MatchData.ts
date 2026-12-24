@@ -20,7 +20,7 @@ import * as Rounding from "../Rounding.js";
 import * as Tenancy from "../Tenancy.js";
 import { atLeastZero, netPriceOf, shareOf, totalOf } from "./internal/amounts.js";
 import { isOverBilled } from "./internal/orders.js";
-import { fieldsOf } from "./internal/copying.js";
+import { fieldsOf } from "../internal/copying.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
 
 const line = PurchaseOrder.OrderLine.fields;

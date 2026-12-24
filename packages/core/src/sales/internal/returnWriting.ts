@@ -10,7 +10,7 @@ import * as SalesReturn from "../SalesReturn.js";
 import * as SalesReturnRepository from "../SalesReturnRepository.js";
 import * as Writing from "./orderWriting.js";
 import type * as Returns from "./returns.js";
-import { documents, expecting } from "./service.js";
+import { documents, expecting } from "../../internal/service.js";
 
 /** What changes a return that is stored. */
 export const changingReturns = Effect.map(

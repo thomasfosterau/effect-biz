@@ -30,13 +30,14 @@ import * as Quoting from "./internal/quoting.js";
 import * as Requisitions from "./internal/requisitions.js";
 import {
   authorizing,
+  changer,
   documents,
   expecting,
   happened,
   todayAt,
   validated,
-  violation,
-} from "./internal/service.js";
+} from "../internal/service.js";
+import { violation } from "./internal/service.js";
 import * as Writing from "./internal/writing.js";
 import * as Document from "./Document.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
@@ -225,7 +226,7 @@ const serviceOf = ({
   const authorizeRequisition = authorizing(authorizer, PurchaseRequisitions.actions);
   const authorizeOrder = authorizing(authorizer, PurchaseOrders.actions);
   const store = documents(RequestForQuotation.ENTITY, repository, recorder);
-  const change = Writing.changer(store, companies, unitOfWork);
+  const change = changer(store, companies, unitOfWork);
 
   const release = (lines: ReadonlyArray<RequestForQuotation.RfqLine>) =>
     link(linksOf(lines), { rfqId: Option.none() });

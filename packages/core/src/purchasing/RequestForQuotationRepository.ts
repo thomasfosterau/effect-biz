@@ -19,7 +19,7 @@ import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import type * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import { findIn, holds, type PortOf } from "./internal/service.js";
+import { findIn, holds, type PortOf } from "../internal/service.js";
 import * as RequestForQuotation from "./RequestForQuotation.js";
 
 /** Which requests to find: those that meet every condition given. */

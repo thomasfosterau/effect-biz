@@ -25,7 +25,7 @@ import type * as BizError from "../BizError.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
 import * as Orders from "./internal/orders.js";
-import { authorizing, expecting, validated } from "./internal/service.js";
+import { authorizing, expecting, validated } from "../internal/service.js";
 import * as Writing from "./internal/writing.js";
 import * as MatchData from "./MatchData.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";

@@ -20,7 +20,8 @@ import type * as Page from "../Page.js";
 import type * as Party from "../party/Party.js";
 import type * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import { findIn, holds, isAmong, partiesOf, type PortOf } from "./internal/service.js";
+import { findIn, holds, isAmong, type PortOf } from "../internal/service.js";
+import { partiesOf } from "./internal/service.js";
 import type * as Quotation from "./Quotation.js";
 import * as SalesOrder from "./SalesOrder.js";
 

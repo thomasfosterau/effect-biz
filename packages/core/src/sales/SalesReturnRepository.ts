@@ -15,7 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Entity from "../Entity.js";
 import * as Memory from "../Memory.js";
 import type * as Query from "../Query.js";
-import type { PortOf } from "./internal/service.js";
+import type { PortOf } from "../internal/service.js";
 import * as SalesReturn from "./SalesReturn.js";
 
 /** Which returns to find: those that meet every condition given. */

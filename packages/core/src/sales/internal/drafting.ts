@@ -28,8 +28,9 @@ import * as Line from "../Line.js";
 import * as SalesSettings from "../SalesSettings.js";
 import * as TaxEstimates from "../TaxEstimates.js";
 import { less, policyFor, rescaled, totalOf, totalsOf } from "./amounts.js";
-import { everyPage, violation } from "./service.js";
-import { fieldsOf } from "./copying.js";
+import { everyPage } from "../../internal/service.js";
+import { violation } from "./service.js";
+import { fieldsOf } from "../../internal/copying.js";
 
 /** Who set a price, and when. */
 export interface Stamp {

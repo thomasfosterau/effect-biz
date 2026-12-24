@@ -31,14 +31,8 @@ import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Orders from "./internal/orders.js";
 import * as Requisitions from "./internal/requisitions.js";
-import {
-  authorizing,
-  type Decided,
-  expecting,
-  happened,
-  validated,
-  violation,
-} from "./internal/service.js";
+import { authorizing, type Decided, expecting, happened, validated } from "../internal/service.js";
+import { violation } from "./internal/service.js";
 import * as Writing from "./internal/writing.js";
 import type * as Party from "../party/Party.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";

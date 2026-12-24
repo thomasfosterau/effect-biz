@@ -13,7 +13,6 @@ import * as Extension from "../../Extension.js";
 import * as NumberSequence from "../../NumberSequence.js";
 import * as Parties from "../../party/Parties.js";
 import type * as Party from "../../party/Party.js";
-import * as Tenancy from "../../Tenancy.js";
 import * as UnitOfWork from "../../UnitOfWork.js";
 import type * as ApprovalPolicy from "../../workflow/ApprovalPolicy.js";
 import type * as ApprovalRequest from "../../workflow/ApprovalRequest.js";
@@ -28,29 +27,7 @@ import * as PurchaseRequisitionRepository from "../PurchaseRequisitionRepository
 import * as Drafting from "./drafting.js";
 import * as Orders from "./orders.js";
 import * as Requisitions from "./requisitions.js";
-import { type Decided, documents, happened, todayAt } from "./service.js";
-
-/** Changes a stored document of a company, in one unit of work. */
-export const changer =
-  <A extends Audit.Audited & { readonly companyId: Tenancy.CompanyId }, K extends A["id"] & string>(
-    store: ReturnType<typeof documents<A, K>>,
-    companies: Company.CompanyRepository["Service"],
-    unitOfWork: UnitOfWork.UnitOfWork["Service"],
-  ) =>
-  <E, R>(
-    load: Effect.Effect<A, Effect.Error<ReturnType<typeof store.load>>, Tenancy.TenantContext>,
-    decide: (current: A, company: Company.Company) => Effect.Effect<Decided<A>, E, R>,
-  ) =>
-    UnitOfWork.within(
-      unitOfWork,
-      Effect.gen(function* () {
-        const current = yield* load;
-        const company = yield* companies.get(current.companyId);
-        return yield* Effect.flatMap(decide(current, company), (decided) =>
-          store.save(current, decided),
-        ).pipe(Tenancy.withCompany(current.companyId));
-      }),
-    );
+import { changer, type Decided, documents, happened, todayAt } from "../../internal/service.js";
 
 /** What changes stored requisitions and orders, for services and subscribers alike. */
 export const changing = Effect.map(

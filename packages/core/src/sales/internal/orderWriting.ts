@@ -22,8 +22,8 @@ import * as SalesOrderRepository from "../SalesOrderRepository.js";
 import * as Documents from "./documents.js";
 import type * as Fields from "./fields.js";
 import { untouched } from "./orders.js";
-import { type Decided, documents, happened } from "./service.js";
-import { fieldsOf } from "./copying.js";
+import { type Decided, documents, happened } from "../../internal/service.js";
+import { fieldsOf } from "../../internal/copying.js";
 
 /** What changes an order that is stored, for services and subscribers alike. */
 export const changing = Effect.map(

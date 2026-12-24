@@ -28,9 +28,10 @@ import * as Quantity from "../../Quantity.js";
 import * as Document from "../Document.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import { fine, lineTotal } from "./amounts.js";
-import { fieldsOf } from "./copying.js";
+import { fieldsOf } from "../../internal/copying.js";
 import { checkCurrency } from "./orders.js";
-import { everyPage, violation } from "./service.js";
+import { everyPage } from "../../internal/service.js";
+import { violation } from "./service.js";
 
 /** A line to draft: as a command gives it, or as another document asks for it. */
 export type Wanted = PurchaseOrder.LineInput & {
