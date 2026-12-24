@@ -20,6 +20,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Party from "@thomasfosterau/effect-biz-party/Party";
 import * as Schema from "effect/Schema";
 import * as Consent from "./Consent.js";
+import * as Pipeline from "./Pipeline.js";
 
 /** The kind of entity a segment is: what errors and events name. */
 export const ENTITY = "Segment";
@@ -80,6 +81,17 @@ export const CustomerGroups = Schema.Struct({
 /** A company's groups of customers. */
 export type CustomerGroups = typeof CustomerGroups.Type;
 
+/** Stages of a pipeline. */
+export const OpportunityStages = Schema.Struct({
+  /** The pipeline. */
+  pipelineId: Pipeline.PipelineId,
+  /** The stages. */
+  stageIds: Schema.NonEmptyArray(Pipeline.StageId),
+});
+
+/** Stages of a pipeline. */
+export type OpportunityStages = typeof OpportunityStages.Type;
+
 /**
  * What the parties of a dynamic segment have in common. Every criterion
  * given must hold; one that lists values holds for any of them. With none,
@@ -96,6 +108,8 @@ export const Criteria = Schema.Struct({
   locations: Schema.optionalKey(Schema.NonEmptyArray(Location)),
   /** They are customers of this company in one of these groups. */
   customerGroups: Schema.optionalKey(CustomerGroups),
+  /** They are the buyer or the contact of an open opportunity in one of these stages. */
+  opportunityStages: Schema.optionalKey(OpportunityStages),
   /** They have these values of the host's own fields: each made by {@link where}. */
   extensions: Schema.optionalKey(Schema.NonEmptyArray(ExtensionCriterion)),
 });

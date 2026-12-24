@@ -48,6 +48,7 @@ Every criterion given must hold, and one with several values holds for any of th
 | `roles`, `tags` | has one of these |
 | `locations` | has an address in one of these countries, or states of them |
 | `customerGroups` | is a company's customer in one of these groups |
+| `opportunityStages` | is the buyer or the contact of an open [opportunity](opportunities.md) in one of these stages |
 | `extensions` | has these values of the host's own [fields](../core/extensions.md): `Segment.where` makes one from an extension's `where` |
 
 When they last ordered is not a criterion yet: orders are the sales module's.
@@ -71,6 +72,7 @@ import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyReposito
 import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
 import * as ConsentRepository from "@thomasfosterau/effect-biz-crm/ConsentRepository";
 import * as Consents from "@thomasfosterau/effect-biz-crm/Consents";
+import * as OpportunityRepository from "@thomasfosterau/effect-biz-crm/OpportunityRepository";
 import * as SegmentRepository from "@thomasfosterau/effect-biz-crm/SegmentRepository";
 import * as Segments from "@thomasfosterau/effect-biz-crm/Segments";
 
@@ -106,6 +108,7 @@ const layer = Layer.mergeAll(Segments.layer, Consents.layer, Parties.layer).pipe
   Layer.provide([
     SegmentRepository.layerMemory,
     ConsentRepository.layerMemory,
+    OpportunityRepository.layerMemory,
     PartyRepository.layerMemory,
     ProfileRepository.layerMemory,
     UnitOfWork.layerMemory,

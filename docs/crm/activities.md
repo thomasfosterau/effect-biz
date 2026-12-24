@@ -142,3 +142,4 @@ A page holds at most 100 entries, and `{ types: ["crm.call"] }` narrows it. Pagi
 
 - `ActivitySubscriber.repointMerged` names the survivor in the activities of parties that were merged. The timeline shows them before it has run, too.
 - `ActivitySubscriber.followConverted` adds the parties a [lead](leads.md) became to the activities about the lead (`relatedTo: [{ type: "Lead", id }]`), which puts them on those parties' timelines.
+- `OpportunitySubscriber.noteActivities` tells an [opportunity](opportunities.md) that something was done about it.

@@ -14,7 +14,9 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Consent from "../Consent.js";
 import type * as ConsentRepository from "../ConsentRepository.js";
+import type * as OpportunityRepository from "../OpportunityRepository.js";
 import * as Segment from "../Segment.js";
+import { everyPage } from "./pages.js";
 
 /** The most batches of parties one page reads. */
 const maxBatches = 10;
@@ -86,10 +88,12 @@ interface Batch {
 /** Reads a page of the parties a definition holds who have consented on every channel given. */
 export const evaluator = ({
   consents,
+  opportunities,
   parties,
   profiles,
 }: {
   readonly consents: ConsentRepository.Port;
+  readonly opportunities: OpportunityRepository.Port;
   readonly parties: PartyRepository.Port;
   readonly profiles: ProfileRepository.ProfileRepository["Service"];
 }) => {
@@ -111,6 +115,26 @@ export const evaluator = ({
     );
   });
 
+  /** Those of the parties with an open opportunity in one of a pipeline's stages. */
+  const inStages = Effect.fnUntraced(function* (
+    found: ReadonlyArray<Party.Party>,
+    { pipelineId, stageIds }: Segment.OpportunityStages,
+  ) {
+    const partyIds = Arr.map(found, ({ id }) => id);
+    const held = yield* everyPage((request) =>
+      opportunities.find(
+        { partyIds, eq: { status: "open", pipelineId }, in: { stageId: stageIds } },
+        request,
+      ),
+    );
+    return about(
+      found,
+      Arr.flatMap(held, ({ partyId, contactId }) =>
+        Arr.map([partyId, ...Option.toArray(contactId)], (id) => ({ partyId: id })),
+      ),
+    );
+  });
+
   /** Those of the parties who have consented on a channel. */
   const consenting = Effect.fnUntraced(function* (
     found: ReadonlyArray<Party.Party>,
@@ -128,7 +152,7 @@ export const evaluator = ({
   /** How the next parties of a definition after an id are read. */
   const readerOf = Match.type<Segment.Definition>().pipe(
     Match.tag("Dynamic", ({ criteria }) => {
-      const { kind, roles, tags, extensions = [], customerGroups } = criteria;
+      const { kind, roles, tags, extensions = [], customerGroups, opportunityStages } = criteria;
       const role = only(roles);
       const tag = only(tags);
       const query: PartyRepository.PartyQuery = {
@@ -146,8 +170,11 @@ export const evaluator = ({
           { limit },
         );
         const within = Arr.filter(items, isWithin(criteria));
+        const grouped =
+          customerGroups === undefined ? within : yield* inGroups(within, customerGroups);
         const batch: Batch = {
-          parties: customerGroups === undefined ? within : yield* inGroups(within, customerGroups),
+          parties:
+            opportunityStages === undefined ? grouped : yield* inStages(grouped, opportunityStages),
           next: Option.andThen(nextCursor, () => Option.map(Arr.last(items), ({ id }) => id)),
         };
         return batch;

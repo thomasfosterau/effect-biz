@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-crm
 
-Customer relationships: leads and what they become, consent to marketing, segments of parties, and activities and the timeline. Guide: [`docs/crm/`](../../docs/crm/).
+Customer relationships: leads and what they become, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities. Guide: [`docs/crm/`](../../docs/crm/).
 
 ## Boundary
 
@@ -22,7 +22,11 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **A static segment names no merged party** once `SegmentSubscriber.repointMerged` has run, unless it is archived.
 - **The timeline imports no module.** Another module's entries come through the party package's `TimelineSource`. Its order is total (time, source, id), and a cursor names the last entry shown: a change to either keeps the paging cases of `tests/activitiesSuite.ts`.
 - **`Activity.at` is settled by the commands** (`Activity.settledAt`), never set by a caller.
-- **`ActivityRepository.matches` defines `find`**, as for leads.
+- **`ActivityRepository.matches` and `OpportunityRepository.matches` define `find`**, as for leads.
+- **A pipeline's stages are retired, never removed**: opportunities and their history name them.
+- **An open opportunity has what its stage requires** when it enters the stage and after each update. A stage that comes to require more changes nothing already in it.
+- **A forecast is exact and never adds two currencies.** It rounds nothing; `tests/opportunitiesSuite.ts` holds the hand-computed fixture.
+- **`Opportunities.convertLead` commits as one** with the lead's conversion, and uses the ids `Leads.convert` returns: a read inside a unit of work does not see its writes.
 - **An aggregate's commands are in `src/internal/`**, one module for each entity.
 
 ## Terms
@@ -34,4 +38,7 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **Consent** — a party's choice about marketing on one channel, with the evidence.
 - **Segment** — a named set of parties: dynamic (saved criteria) or static (listed members).
 - **Activity** — something staff did with a party, or are to do.
+- **Pipeline** — a company's stages for one way of selling, in order.
+- **Opportunity** — a sale hoped for: open, won or lost.
+- **Rotting** — an open opportunity with nothing done about it for longer than its stage allows.
 - **Timeline** — what every module knows happened with a party, in one order.

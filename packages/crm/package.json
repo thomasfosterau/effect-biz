@@ -77,6 +77,10 @@
       "types": "./dist/Consents.d.ts",
       "default": "./dist/Consents.js"
     },
+    "./Forecast": {
+      "types": "./dist/Forecast.d.ts",
+      "default": "./dist/Forecast.js"
+    },
     "./Lead": {
       "types": "./dist/Lead.d.ts",
       "default": "./dist/Lead.js"
@@ -100,6 +104,42 @@
     "./Leads": {
       "types": "./dist/Leads.d.ts",
       "default": "./dist/Leads.js"
+    },
+    "./Opportunities": {
+      "types": "./dist/Opportunities.d.ts",
+      "default": "./dist/Opportunities.js"
+    },
+    "./Opportunity": {
+      "types": "./dist/Opportunity.d.ts",
+      "default": "./dist/Opportunity.js"
+    },
+    "./OpportunityEvent": {
+      "types": "./dist/OpportunityEvent.d.ts",
+      "default": "./dist/OpportunityEvent.js"
+    },
+    "./OpportunityRepository": {
+      "types": "./dist/OpportunityRepository.d.ts",
+      "default": "./dist/OpportunityRepository.js"
+    },
+    "./OpportunitySubscriber": {
+      "types": "./dist/OpportunitySubscriber.d.ts",
+      "default": "./dist/OpportunitySubscriber.js"
+    },
+    "./Pipeline": {
+      "types": "./dist/Pipeline.d.ts",
+      "default": "./dist/Pipeline.js"
+    },
+    "./PipelineEvent": {
+      "types": "./dist/PipelineEvent.d.ts",
+      "default": "./dist/PipelineEvent.js"
+    },
+    "./PipelineRepository": {
+      "types": "./dist/PipelineRepository.d.ts",
+      "default": "./dist/PipelineRepository.js"
+    },
+    "./Pipelines": {
+      "types": "./dist/Pipelines.d.ts",
+      "default": "./dist/Pipelines.js"
     },
     "./Segment": {
       "types": "./dist/Segment.d.ts",

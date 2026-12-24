@@ -31,6 +31,12 @@ import * as Lead from "../src/Lead.ts";
 import * as LeadRepository from "../src/LeadRepository.ts";
 import * as Leads from "../src/Leads.ts";
 import * as LeadScoring from "../src/LeadScoring.ts";
+import * as Opportunities from "../src/Opportunities.ts";
+import * as Opportunity from "../src/Opportunity.ts";
+import * as OpportunityRepository from "../src/OpportunityRepository.ts";
+import * as Pipeline from "../src/Pipeline.ts";
+import * as PipelineRepository from "../src/PipelineRepository.ts";
+import * as Pipelines from "../src/Pipelines.ts";
 import * as Segment from "../src/Segment.ts";
 import * as SegmentRepository from "../src/SegmentRepository.ts";
 import * as Segments from "../src/Segments.ts";
@@ -73,12 +79,21 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; the web form only captures; Lee works leads and segments but has no say over parties. */
 const policies = [
-  ...Arr.map([Party.ENTITY, Lead.ENTITY, Segment.ENTITY, Activity.ENTITY], (type) =>
-    Auth.Policy.permit({
-      id: `ana-manages-${type}`,
-      principal: eq(Auth.Entity.ref("User", "ana")),
-      resource: isType(type),
-    }),
+  ...Arr.map(
+    [
+      Party.ENTITY,
+      Lead.ENTITY,
+      Segment.ENTITY,
+      Activity.ENTITY,
+      Pipeline.ENTITY,
+      Opportunity.ENTITY,
+    ],
+    (type) =>
+      Auth.Policy.permit({
+        id: `ana-manages-${type}`,
+        principal: eq(Auth.Entity.ref("User", "ana")),
+        resource: isType(type),
+      }),
   ),
   Auth.Policy.permit({
     id: "form-captures",
@@ -107,6 +122,8 @@ const model = Authorization.model({
     Segments.actions,
     Activities.actions,
     Timeline.actions,
+    Pipelines.actions,
+    Opportunities.actions,
   ],
 });
 
@@ -158,6 +175,8 @@ export type Stores =
   | ConsentRepository.ConsentRepository
   | SegmentRepository.SegmentRepository
   | ActivityRepository.ActivityRepository
+  | PipelineRepository.PipelineRepository
+  | OpportunityRepository.OpportunityRepository
   | PartyRepository.PartyRepository
   | ProfileRepository.ProfileRepository
   | UnitOfWork.UnitOfWork
@@ -167,12 +186,14 @@ export type Stores =
 /** The CRM's services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
   Layer.mergeAll(
-    Leads.layer,
+    Opportunities.layer,
+    Pipelines.layer,
     Consents.layer,
     Segments.layer,
     Activities.layer,
     Timeline.layer(Effect.succeed(modules)),
   ).pipe(
+    Layer.provideMerge(Leads.layer),
     Layer.provideMerge(Parties.layer),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provideMerge(Layer.merge(EventRecorder.layer, LeadScoring.layer(rules))),
@@ -187,6 +208,8 @@ export const storesMemory = Layer.mergeAll(
   ConsentRepository.layerMemory,
   SegmentRepository.layerMemory,
   ActivityRepository.layerMemory,
+  PipelineRepository.layerMemory,
+  OpportunityRepository.layerMemory,
   PartyRepository.layerMemory,
   ProfileRepository.layerMemory,
   Subscriber.layerInboxMemory,

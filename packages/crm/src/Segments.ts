@@ -36,6 +36,7 @@ import * as ConsentRepository from "./ConsentRepository.js";
 import { evaluator } from "./internal/evaluate.js";
 import * as Commands from "./internal/segments.js";
 import { authorizing, validated } from "./internal/service.js";
+import * as OpportunityRepository from "./OpportunityRepository.js";
 import * as Segment from "./Segment.js";
 import * as SegmentEvent from "./SegmentEvent.js";
 import * as SegmentRepository from "./SegmentRepository.js";
@@ -172,6 +173,7 @@ const dependencies = Effect.all(
   {
     segments: Effect.service(SegmentRepository.SegmentRepository),
     consents: Effect.service(ConsentRepository.ConsentRepository),
+    opportunities: Effect.service(OpportunityRepository.OpportunityRepository),
     parties: Effect.service(PartyRepository.PartyRepository),
     profiles: Effect.service(ProfileRepository.ProfileRepository),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
@@ -187,6 +189,7 @@ const Channel = Schema.UndefinedOr(Consent.Channel);
 const serviceOf = ({
   segments,
   consents,
+  opportunities,
   parties,
   profiles,
   unitOfWork,
@@ -196,7 +199,7 @@ const serviceOf = ({
 }: Effect.Success<typeof dependencies>): Service => {
   const authorize = authorizing(authorizer, actions);
   const authorizeParties = authorizing(authorizer, Parties.actions);
-  const evaluate = evaluator({ consents, parties, profiles });
+  const evaluate = evaluator({ consents, opportunities, parties, profiles });
 
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);
@@ -344,6 +347,7 @@ const serviceOf = ({
  * import * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
  * import * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
  * import * as ConsentRepository from "@thomasfosterau/effect-biz-crm/ConsentRepository";
+ * import * as OpportunityRepository from "@thomasfosterau/effect-biz-crm/OpportunityRepository";
  * import * as SegmentRepository from "@thomasfosterau/effect-biz-crm/SegmentRepository";
  * import * as Segments from "@thomasfosterau/effect-biz-crm/Segments";
  *
@@ -365,6 +369,7 @@ const serviceOf = ({
  *   Layer.provide([
  *     SegmentRepository.layerMemory,
  *     ConsentRepository.layerMemory,
+ *     OpportunityRepository.layerMemory,
  *     PartyRepository.layerMemory,
  *     ProfileRepository.layerMemory,
  *     UnitOfWork.layerMemory,
