@@ -1,5 +1,5 @@
 import { describe, expect } from "vite-plus/test";
-import { layer } from "@effect/vitest";
+import { it, layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -316,6 +316,17 @@ describe("AuditTrail", () => {
       }).pipe(asUser),
     );
   });
+});
+
+it("names a downloaded file so that no name breaks out of its header", () => {
+  const dispositionOf = (name: string) => Attachments.downloadHeaders(name)["content-disposition"];
+  expect(dispositionOf('a".html; x="\u{1F600}')).toBe(
+    `attachment; filename="a_.html; x=__"; filename*=UTF-8''a%22.html%3B%20x%3D%22%F0%9F%98%80`,
+  );
+  // A lone surrogate, which `encodeURIComponent` throws on.
+  expect(dispositionOf("(\uD800)'.txt")).toBe(
+    `attachment; filename="(_)'.txt"; filename*=UTF-8''%28%EF%BF%BD%29%27.txt`,
+  );
 });
 
 describe("Retention", () => {

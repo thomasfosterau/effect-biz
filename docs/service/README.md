@@ -9,7 +9,9 @@ Every command and read is authorised by effect-auth's `Authorizer`. Install `@th
 ```ts
 import { Effect, Layer, Option } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -55,10 +57,10 @@ const program = Effect.gen(function* () {
     message: "It says my password is wrong.",
     email: "sam@example.com",
   });
-  yield* tickets.addInternalNote(ticketId, "Third one today.");
+  yield* tickets.addInternalNote(ticketId, { body: "Third one today." });
   yield* tickets.reply(ticketId, { body: "Please try resetting it." });
   yield* tickets.setStatus(ticketId, "resolved");
-  yield* tickets.replyAsRequester(ticketId, "It still fails."); // opens it again
+  yield* tickets.replyAsRequester(ticketId, { body: "It still fails." }); // opens it again
   const { status } = yield* tickets.get(ticketId);
   return [number, status];
 });
@@ -68,6 +70,9 @@ const layer = Tickets.layer.pipe(
     TicketRepository.layerMemory,
     PartyRepository.layerMemory,
     Extension.layerEmpty,
+    Attachments.layer().pipe(
+      Layer.provide([Attachments.layerRepositoryMemory, BlobStore.layerMemory]), // your own store
+    ),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
@@ -91,12 +96,13 @@ The [guide](tickets.md) has the customer's side: signed-in customers who see onl
 
 | Subpath | Purpose |
 | --- | --- |
-| `./service/Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads, each authorised, validated and recorded; `layer`. |
-| `./service/CustomerTickets` | The `CustomerTickets` service, for a signed-in customer: `open`, `get`, `find`, `messages` and `reply`, showing only what they may see; `layer`. |
+| `./service/Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads (`attachment` for a file), each authorised, validated and recorded; `layer`. |
+| `./service/CustomerTickets` | The `CustomerTickets` service, for a signed-in customer: `open`, `get`, `find`, `messages`, `attachment` and `reply`, showing only what they may see; `layer`. |
 | `./service/Ticket` | The `Ticket` and `TicketMessage` entities, what they hold, and the commands' inputs. |
 | `./service/TicketAccess` | The `ticket:*` action catalogue, the ready-made customer policies, and the resolver they read tickets through. |
+| `./service/TicketAttachment` | The files sent with messages, and the `Rules` on what a guest, a customer and staff may send. |
 | `./service/TicketEvent` | The domain events the commands record. |
-| `./service/TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it. |
+| `./service/TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it, and the audit trail of messages' files. |
 | `./service/TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. |
 | `./service/Sql` | The repositories over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
 | `./service/HttpApi` | Both services over JSON:API, as a staff group and a customer group. Needs `@thomasfosterau/effect-jsonapi`. |

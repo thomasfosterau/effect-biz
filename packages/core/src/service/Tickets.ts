@@ -9,6 +9,9 @@
  * version the caller loaded as its last argument, where it has one; when the
  * ticket has moved on since, it is `ConcurrencyConflict`.
  *
+ * A command that writes a message takes the files sent with it, within what
+ * `TicketAttachment.Rules` lets its sender give.
+ *
  * What a customer may do is `./CustomerTickets`: the reads here include
  * internal notes.
  *
@@ -17,6 +20,7 @@
  * @module
  */
 
+import type * as Attachments from "../Attachments.js";
 import * as BizError from "../BizError.js";
 import * as NumberSequence from "../NumberSequence.js";
 import type * as Page from "../Page.js";
@@ -34,6 +38,7 @@ import * as Schema from "effect/Schema";
 import * as Commands from "./internal/commands.js";
 import * as Desk from "./internal/desk.js";
 import * as Ticket from "./Ticket.js";
+import type * as TicketAttachment from "./TicketAttachment.js";
 import type * as TicketRepository from "./TicketRepository.js";
 
 /** What every call runs under: the tenant, the actor its audit fields name, and the principal it is authorised as. */
@@ -90,11 +95,24 @@ export interface Service {
     query: TicketRepository.TicketQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<Ticket.Ticket>, ReadError, CallContext>;
-  /** One page of a ticket's messages, oldest first, internal notes included. */
+  /** One page of a ticket's messages with their files, oldest first, internal notes included. */
   readonly messages: (
     id: Ticket.TicketId,
     request?: Page.Request,
-  ) => Effect.Effect<Page.Page<Ticket.TicketMessage>, ReadError, CallContext>;
+  ) => Effect.Effect<Page.Page<Ticket.MessageWithAttachments>, ReadError, CallContext>;
+  /**
+   * A file on one of a ticket's messages, internal notes included. One that
+   * is not on this ticket, or was erased, is `NotFound`; one whose bytes are
+   * not those sent is `attachments.checksum-mismatch`.
+   */
+  readonly attachment: (
+    id: Ticket.TicketId,
+    attachmentId: Attachments.AttachmentId,
+  ) => Effect.Effect<
+    TicketAttachment.Download,
+    ReadError | BizError.BusinessRuleViolation,
+    CallContext
+  >;
   /** Changes the fields given, at any status. */
   readonly update: (
     id: Ticket.TicketId,
@@ -109,22 +127,23 @@ export interface Service {
     id: Ticket.TicketId,
     input: Ticket.ReplyInput,
     version?: number,
-  ) => Effect.Effect<Ticket.TicketMessage, CommandError, CallContext>;
+  ) => Effect.Effect<Ticket.MessageWithAttachments, CommandError, CallContext>;
   /**
    * Records what the requester wrote elsewhere, such as an email the host
    * received: the ticket is open again, even if it was resolved. The host
-   * vouches for who wrote it.
+   * vouches for who wrote it. A file a customer may not send refuses the
+   * whole message, so leave it out first (`TicketAttachment.check`).
    */
   readonly replyAsRequester: (
     id: Ticket.TicketId,
-    body: string,
+    input: Ticket.MessageInput,
     version?: number,
-  ) => Effect.Effect<Ticket.TicketMessage, CommandError, CallContext>;
+  ) => Effect.Effect<Ticket.MessageWithAttachments, CommandError, CallContext>;
   /** Adds a note for staff, at any status. No customer read returns it. */
   readonly addInternalNote: (
     id: Ticket.TicketId,
-    body: string,
-  ) => Effect.Effect<Ticket.TicketMessage, CommandError, CallContext>;
+    input: Ticket.MessageInput,
+  ) => Effect.Effect<Ticket.MessageWithAttachments, CommandError, CallContext>;
   /** Gives the ticket to a staff account. */
   readonly assign: (
     id: Ticket.TicketId,
@@ -238,6 +257,7 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
   return {
     open: Effect.fn("Tickets.open")(function* (raw) {
       const input = yield* Desk.validated(Ticket.OpenInput, raw);
+      yield* desk.checkFiles("staff", input.attachments);
       const id = yield* desk.generate(Ticket.TicketId);
       yield* desk.authorize("open", id);
       return yield* desk.open({
@@ -254,10 +274,12 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
         priority: input.priority ?? "normal",
         viewedArticles: input.viewedArticles ?? [],
         extensions: input.extensions ?? {},
+        attachments: input.attachments ?? [],
       });
     }),
     openAsGuest: Effect.fn("Tickets.openAsGuest")(function* (raw) {
       const input = yield* Desk.validated(Ticket.GuestInput, raw);
+      yield* desk.checkFiles("guest", input.attachments);
       const id = yield* desk.generate(Ticket.TicketId);
       yield* desk.authorize("open-as-guest", id);
       const { number } = yield* desk.open({
@@ -276,6 +298,7 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
         priority: "normal",
         viewedArticles: input.viewedArticles ?? [],
         extensions: input.extensions ?? {},
+        attachments: input.attachments ?? [],
       });
       return new Receipt({ ticketId: id, number });
     }),
@@ -291,7 +314,11 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
     messages: Effect.fn("Tickets.messages")(function* (id, request) {
       yield* desk.authorize("read", id);
       yield* tickets.get(id);
-      return yield* messages.find({ eq: { ticketId: id } }, request);
+      return yield* desk.listMessages({ eq: { ticketId: id } }, request);
+    }),
+    attachment: Effect.fn("Tickets.attachment")(function* (id, attachmentId) {
+      yield* desk.authorize("read", id);
+      return yield* desk.download(id, attachmentId, () => true);
     }),
     update: Effect.fn("Tickets.update")(function* (id, raw, version) {
       const input = yield* Desk.validated(Ticket.UpdateInput, raw);
@@ -307,24 +334,27 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
     }),
     reply: Effect.fn("Tickets.reply")(function* (id, raw, version) {
       const input = yield* Desk.validated(Ticket.ReplyInput, raw);
+      yield* desk.checkFiles("staff", input.attachments);
       yield* desk.authorize("reply", id);
       const account = yield* Effect.service(Auth.Authorizer.CurrentPrincipal);
       return yield* desk.reply(id, input, () => new Ticket.Staff({ account }), version);
     }),
     replyAsRequester: Effect.fn("Tickets.replyAsRequester")(function* (id, raw, version) {
-      const body = yield* Desk.validated(Ticket.Body, raw);
+      const input = yield* Desk.validated(Ticket.MessageInput, raw);
+      yield* desk.checkFiles("customer", input.attachments);
       yield* desk.authorize("reply-as-requester", id);
       return yield* desk.reply(
         id,
-        { body },
+        input,
         ({ requester }) => new Ticket.Customer({ partyId: Ticket.requesterPartyId(requester) }),
         version,
       );
     }),
     addInternalNote: Effect.fn("Tickets.addInternalNote")(function* (id, raw) {
-      const body = yield* Desk.validated(Ticket.Body, raw);
+      const input = yield* Desk.validated(Ticket.MessageInput, raw);
+      yield* desk.checkFiles("staff", input.attachments);
       yield* desk.authorize("note", id);
-      return yield* desk.addNote(id, body);
+      return yield* desk.addNote(id, input);
     }),
     assign: Effect.fn("Tickets.assign")(function* (id, raw, version) {
       const assignee = yield* Desk.validated(Party.Account, raw);
@@ -393,15 +423,17 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
 /**
  * The {@link Tickets} service.
  *
- * It needs the ticket and party repositories, core's numbering, unit of work
- * and event recorder, the host's extensions (`Extension.layerEmpty` for none)
+ * It needs the ticket and party repositories, core's attachments (over the
+ * host's `BlobStore`), numbering, unit of work and event recorder, the host's extensions (`Extension.layerEmpty` for none)
  * and effect-auth's `Authorizer`.
  *
  * @example
  * ```ts
  * import { Effect, Layer, Option } from "effect";
  * import * as Auth from "@thomasfosterau/effect-auth";
+ * import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
  * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+ * import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
  * import * as Company from "@thomasfosterau/effect-biz/Company";
  * import * as Currency from "@thomasfosterau/effect-biz/Currency";
  * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -447,10 +479,10 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
  *     message: "It says my password is wrong.",
  *     email: "sam@example.com",
  *   });
- *   yield* tickets.addInternalNote(ticketId, "Third one today.");
+ *   yield* tickets.addInternalNote(ticketId, { body: "Third one today." });
  *   yield* tickets.reply(ticketId, { body: "Please try resetting it." });
  *   yield* tickets.setStatus(ticketId, "resolved");
- *   yield* tickets.replyAsRequester(ticketId, "It still fails."); // opens it again
+ *   yield* tickets.replyAsRequester(ticketId, { body: "It still fails." }); // opens it again
  *   const { status } = yield* tickets.get(ticketId);
  *   return [number, status];
  * });
@@ -461,6 +493,9 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
  *     PartyRepository.layerMemory,
  *     Extension.layerEmpty,
  *     Authorization.layerPermissive, // allows everything: give your own policies instead
+ *     Attachments.layer().pipe(
+ *       Layer.provide([Attachments.layerRepositoryMemory, BlobStore.layerMemory]), // your own store
+ *     ),
  *   ]),
  *   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
  *   Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),

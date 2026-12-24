@@ -199,13 +199,27 @@ export interface Tracked {
   /** The event's definition. */
   readonly event: DomainEvent.Any;
   /** What one such event says. */
-  readonly describe: (event: DomainEvent.EventOf<DomainEvent.Any>) => Described;
+  readonly describe: (
+    event: DomainEvent.EventOf<DomainEvent.Any>,
+  ) => Effect.Effect<Described, BizError.Unavailable, Tenancy.TenantContext>;
 }
 
 /** What {@link tracked} is told about an event. */
 export interface TrackedOptions<A> {
-  /** The records it touched besides its aggregate: the ticket a message is on, the parties merged away. */
-  readonly touches?: (payload: A) => ReadonlyArray<EntityRef.EntityRef>;
+  /**
+   * The records it touched besides its aggregate: the ticket a message is
+   * on, the parties merged away. An effect when the payload does not say and
+   * they must be looked up.
+   */
+  readonly touches?: (
+    payload: A,
+  ) =>
+    | ReadonlyArray<EntityRef.EntityRef>
+    | Effect.Effect<
+        ReadonlyArray<EntityRef.EntityRef>,
+        BizError.Unavailable,
+        Tenancy.TenantContext
+      >;
   /**
    * The fields it changed, with their values when the payload has them. By
    * default, the names in its payload's `changed`, as this family's
@@ -262,12 +276,15 @@ export const tracked = <T extends string, A, I>(
     event,
     describe: (occurred) => {
       const { payload } = occurred;
-      return isPayload(payload)
-        ? {
-            touches: touches(payload),
-            changes: changes === undefined ? named(occurred) : changes(payload),
-          }
-        : { touches: [], changes: [] };
+      if (!isPayload(payload)) return Effect.succeed({ touches: [], changes: [] });
+      const touched = touches(payload);
+      return Effect.map(
+        Effect.isEffect(touched) ? touched : Effect.succeed(touched),
+        (records) => ({
+          touches: records,
+          changes: changes === undefined ? named(occurred) : changes(payload),
+        }),
+      );
     },
   };
 };
@@ -282,7 +299,7 @@ export const subscriberName = "core.audit-trail";
  * The subscriber that keeps the trail, for the host's dispatcher: give it
  * every event the trail is to have, those of `./Notes`, `./Attachments` and
  * `./Retention` included. An event given on its own touches its aggregate
- * only.
+ * only; one given more than once touches the records of each.
  *
  * @example
  * ```ts
@@ -346,22 +363,27 @@ export const subscriber = (
   const all = Arr.map(events, (event) => (isTracked(event) ? event : tracked(event)));
   return Subscriber.make(
     subscriberName,
-    Arr.map(all, ({ event }) => event),
+    Arr.dedupeWith(
+      Arr.map(all, ({ event }) => event),
+      (left: DomainEvent.Any, right: DomainEvent.Any) => left.type === right.type,
+    ),
     (event) =>
       Effect.gen(function* () {
         const trail = yield* AuditTrail;
         const { aggregate } = event;
-        const { touches, changes } = Option.match(
-          Arr.findFirst(all, (each) => each.event.type === event.type),
-          {
-            onNone: (): Described => ({ touches: [], changes: [] }),
-            onSome: ({ describe }) => describe(event),
-          },
+        const described = yield* Effect.forEach(
+          Arr.filter(all, (each) => each.event.type === event.type),
+          ({ describe }) => describe(event),
+          { concurrency: 1 },
         );
+        const changes = Arr.dedupe(Arr.flatMap(described, (each) => each.changes));
         yield* trail.append(
           new Entry({ ...Struct.omit(event, ["version", "tenantId", "payload"]), changes }),
           Arr.dedupeWith(
-            [{ entityKind: aggregate.kind, entityId: aggregate.id }, ...touches],
+            [
+              { entityKind: aggregate.kind, entityId: aggregate.id },
+              ...Arr.flatMap(described, ({ touches }) => touches),
+            ],
             isSame,
           ),
         );

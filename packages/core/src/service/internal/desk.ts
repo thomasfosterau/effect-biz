@@ -1,4 +1,5 @@
 import * as Actor from "../../Actor.js";
+import * as Attachments from "../../Attachments.js";
 import * as Audit from "../../Audit.js";
 import * as Authorization from "../../Authorization.js";
 import * as BizError from "../../BizError.js";
@@ -17,8 +18,10 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Ticket from "../Ticket.js";
 import * as TicketAccess from "../TicketAccess.js";
+import * as TicketAttachment from "../TicketAttachment.js";
 import * as TicketEvent from "../TicketEvent.js";
 import * as TicketRepository from "../TicketRepository.js";
 import * as Commands from "./commands.js";
@@ -41,6 +44,8 @@ export const dependencies = Effect.all(
     ids: Effect.service(Id.IdGenerator),
     registry: Effect.service(Extension.ExtensionRegistry),
     authorizer: Effect.service(Auth.Authorizer.Authorizer),
+    attachments: Effect.service(Attachments.Attachments),
+    rules: Effect.service(TicketAttachment.Rules),
   },
   { concurrency: 1 },
 );
@@ -62,7 +67,33 @@ interface Opening {
   readonly priority: Ticket.Priority;
   readonly viewedArticles: ReadonlyArray<Ticket.ArticleRef>;
   readonly extensions: Extension.Extensions;
+  readonly attachments: ReadonlyArray<TicketAttachment.Upload>;
 }
+
+const isMessageId = Schema.is(Ticket.TicketMessageId);
+
+/** What a reader is shown of a stored file; `None` once it is erased. */
+const viewOf = ({ id, file }: Attachments.Attachment) =>
+  Option.map(
+    file,
+    ({ name, contentType, size }) =>
+      new TicketAttachment.TicketAttachment({ id, name, contentType, size }),
+  );
+
+/** A message with those of these files that are on it. */
+const withFiles = (
+  message: Ticket.TicketMessage,
+  files: ReadonlyArray<Attachments.Attachment>,
+): Ticket.MessageWithAttachments =>
+  new Ticket.MessageWithAttachments({
+    ...Struct.pick(message, ["id", "ticketId", "author", "visibility", "body", "audit"]),
+    attachments: Arr.getSomes(
+      Arr.map(
+        Arr.filter(files, ({ entityId }) => entityId === message.id),
+        viewOf,
+      ),
+    ),
+  });
 
 /** Checks a command's input against its schema, for a caller the types did not hold. */
 export const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>
@@ -79,6 +110,8 @@ export const deskOf = ({
   ids,
   registry,
   authorizer,
+  attachments,
+  rules,
 }: Dependencies) => {
   const generate = <K extends string>(schema: Id.IdSchema<K>) =>
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
@@ -112,6 +145,68 @@ export const deskOf = ({
     const message = new Ticket.TicketMessage({ ...fields, audit: yield* Audit.created });
     yield* messages.insert(message).pipe(Effect.catchTag("AlreadyExists", Effect.die));
     return message;
+  });
+
+  /** Refuses the files a sender may not give. */
+  const checkFiles = (
+    sender: keyof typeof rules,
+    uploads: ReadonlyArray<TicketAttachment.Upload> = [],
+  ) => TicketAttachment.check(rules[sender], uploads);
+
+  /**
+   * Stores the files of a message that the open transaction writes. Their
+   * bytes stay in the blob store if it then fails, so everything that may be
+   * refused comes first.
+   */
+  const attach = (
+    messageId: Ticket.TicketMessageId,
+    uploads: ReadonlyArray<TicketAttachment.Upload>,
+  ) =>
+    Effect.forEach(
+      uploads,
+      (upload, index) =>
+        attachments
+          .add({ entity: { entityKind: Ticket.MESSAGE_ENTITY, entityId: messageId }, ...upload })
+          .pipe(
+            Effect.catchTag("ValidationError", (error) =>
+              Effect.fail(BizError.at(error, ["attachments", index])),
+            ),
+          ),
+      { concurrency: 1 },
+    );
+
+  /** A page of messages with their files. */
+  const listMessages = Effect.fn("TicketDesk.listMessages")(function* (
+    ...[query, request]: Parameters<typeof messages.find>
+  ) {
+    const { items, nextCursor } = yield* messages.find(query, request);
+    const files = yield* attachments.listMany(
+      Ticket.MESSAGE_ENTITY,
+      Arr.map(items, ({ id }) => id),
+    );
+    return { items: Arr.map(items, (message) => withFiles(message, files)), nextCursor };
+  });
+
+  /**
+   * A file on one of a ticket's messages that `isSeen` admits. Any other is
+   * `NotFound`, whether or not there is one. The caller has authorised
+   * reading the ticket.
+   */
+  const download = Effect.fn("TicketDesk.download")(function* (
+    ticketId: Ticket.TicketId,
+    id: Attachments.AttachmentId,
+    isSeen: (message: Ticket.TicketMessage) => boolean,
+  ) {
+    const missing = () => new BizError.NotFound({ entity: Attachments.ENTITY, id });
+    const stored = yield* attachments.get(id);
+    const { entityKind, entityId } = stored;
+    if (entityKind !== Ticket.MESSAGE_ENTITY || !isMessageId(entityId)) return yield* missing();
+    const message = yield* messages
+      .get(entityId)
+      .pipe(Effect.catchTag("NotFound", () => Effect.fail(missing())));
+    if (message.ticketId !== ticketId || !isSeen(message)) return yield* missing();
+    const attachment = yield* Effect.fromOption(viewOf(stored), missing);
+    return new TicketAttachment.Download({ attachment, content: yield* attachments.content(id) });
   });
 
   /** The requester to store: a merged party's ticket is its survivor's. */
@@ -156,6 +251,8 @@ export const deskOf = ({
           Option.map(opening.organisationId, settleOrganisation),
         );
         const companyId = yield* Tenancy.currentCompany;
+        // Before the number, whose sequence no other ticket can use until this one is committed.
+        yield* attach(messageId, opening.attachments);
         const number = yield* numbers.next(companyId, Ticket.DOCUMENT_TYPE);
         const audit = yield* Audit.created;
         const ticket = new Ticket.Ticket({
@@ -208,7 +305,7 @@ export const deskOf = ({
   /** Writes a message to the other side and moves the ticket on. `authorOf` reads the stored ticket. */
   const reply = Effect.fn("TicketDesk.reply")(function* (
     ticketId: Ticket.TicketId,
-    { body, articles = [] }: Ticket.ReplyInput,
+    { body, articles = [], attachments: uploads = [] }: Ticket.ReplyInput,
     authorOf: (ticket: Ticket.Ticket) => Ticket.Author,
     version?: number,
   ) {
@@ -225,14 +322,15 @@ export const deskOf = ({
         yield* execute(ticketId, command, version).pipe(
           Effect.catchTag("BusinessRuleViolation", Effect.die),
         );
-        return yield* write({ id, ticketId, author, visibility: "customer", body });
+        const message = yield* write({ id, ticketId, author, visibility: "customer", body });
+        return withFiles(message, yield* attach(id, uploads));
       }),
     );
   });
 
   const addNote = Effect.fn("TicketDesk.addNote")(function* (
     ticketId: Ticket.TicketId,
-    body: string,
+    { body, attachments: uploads = [] }: Ticket.MessageInput,
   ) {
     const author = new Ticket.Staff({
       account: yield* Effect.service(Auth.Authorizer.CurrentPrincipal),
@@ -256,7 +354,7 @@ export const deskOf = ({
             payload: { ticketId, messageId: id },
           }),
         );
-        return note;
+        return withFiles(note, yield* attach(id, uploads));
       }),
     );
   });
@@ -268,5 +366,17 @@ export const deskOf = ({
     return Arr.head(items);
   });
 
-  return { generate, authorize, execute, transact, open, reply, addNote, currentParty };
+  return {
+    generate,
+    authorize,
+    execute,
+    transact,
+    checkFiles,
+    open,
+    reply,
+    addNote,
+    listMessages,
+    download,
+    currentParty,
+  };
 };

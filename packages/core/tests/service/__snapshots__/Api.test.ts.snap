@@ -309,6 +309,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "attributes": {
                         "additionalProperties": false,
                         "properties": {
+                          "attachments": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "content": {
+                                  "contentEncoding": "base64",
+                                  "format": "byte",
+                                  "type": "string",
+                                },
+                                "contentType": {
+                                  "maxLength": 255,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                    },
+                                  ],
+                                  "maxLength": 255,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "contentType",
+                                "content",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
                           "category": {
                             "minLength": 1,
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -652,6 +686,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "meta": {
                     "additionalProperties": false,
                     "properties": {
+                      "attachments": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "content": {
+                              "contentEncoding": "base64",
+                              "format": "byte",
+                              "type": "string",
+                            },
+                            "contentType": {
+                              "maxLength": 255,
+                              "type": "string",
+                            },
+                            "name": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                },
+                              ],
+                              "maxLength": 255,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "contentType",
+                            "content",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
                       "category": {
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -1102,6 +1170,117 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/customer-tickets/{id}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "customer-tickets.attachment.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "customer-tickets",
+        ],
+      },
+    },
     "/customer-tickets/{id}/messages": {
       "get": {
         "operationId": "customer-tickets.message.list",
@@ -1152,6 +1331,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "attributes": {
                             "additionalProperties": false,
                             "properties": {
+                              "attachments": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_service_TicketAttachment_TicketAttachmentEncoded",
+                                },
+                                "type": "array",
+                              },
                               "body": {
                                 "minLength": 1,
                                 "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -1171,6 +1356,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "required": [
                               "by",
                               "body",
+                              "attachments",
                               "sentAt",
                             ],
                             "type": "object",
@@ -1338,6 +1524,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "meta": {
                     "additionalProperties": false,
                     "properties": {
+                      "attachments": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "content": {
+                              "contentEncoding": "base64",
+                              "format": "byte",
+                              "type": "string",
+                            },
+                            "contentType": {
+                              "maxLength": 255,
+                              "type": "string",
+                            },
+                            "name": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                },
+                              ],
+                              "maxLength": 255,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "contentType",
+                            "content",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
                       "body": {
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -1372,6 +1592,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "attachments": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_TicketAttachment_TicketAttachmentEncoded",
+                              },
+                              "type": "array",
+                            },
                             "body": {
                               "minLength": 1,
                               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -1391,6 +1617,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "required": [
                             "by",
                             "body",
+                            "attachments",
                             "sentAt",
                           ],
                           "type": "object",
@@ -2056,6 +2283,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "attributes": {
                         "additionalProperties": false,
                         "properties": {
+                          "attachments": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "content": {
+                                  "contentEncoding": "base64",
+                                  "format": "byte",
+                                  "type": "string",
+                                },
+                                "contentType": {
+                                  "maxLength": 255,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                    },
+                                  ],
+                                  "maxLength": 255,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "contentType",
+                                "content",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
                           "category": {
                             "minLength": 1,
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -3938,6 +4199,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "meta": {
                     "additionalProperties": false,
                     "properties": {
+                      "attachments": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "content": {
+                              "contentEncoding": "base64",
+                              "format": "byte",
+                              "type": "string",
+                            },
+                            "contentType": {
+                              "maxLength": 255,
+                              "type": "string",
+                            },
+                            "name": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                },
+                              ],
+                              "maxLength": 255,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "contentType",
+                            "content",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
                       "body": {
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -3997,6 +4292,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "attachments": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_TicketAttachment_TicketAttachmentEncoded",
+                              },
+                              "type": "array",
+                            },
                             "body": {
                               "minLength": 1,
                               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -4051,6 +4352,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "account",
                             "visibility",
                             "body",
+                            "attachments",
                           ],
                           "type": "object",
                         },
@@ -4732,6 +5034,117 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "tickets",
+        ],
+      },
+    },
+    "/tickets/{id}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "tickets.attachment.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
           },
           "503": {
             "content": {
@@ -5758,6 +6171,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "attachments": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_service_TicketAttachment_TicketAttachmentEncoded",
+                                },
+                                "type": "array",
+                              },
                               "body": {
                                 "minLength": 1,
                                 "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -5812,6 +6231,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "account",
                               "visibility",
                               "body",
+                              "attachments",
                             ],
                             "type": "object",
                           },
@@ -6064,6 +6484,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         },
                         "type": "array",
                       },
+                      "attachments": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "content": {
+                              "contentEncoding": "base64",
+                              "format": "byte",
+                              "type": "string",
+                            },
+                            "contentType": {
+                              "maxLength": 255,
+                              "type": "string",
+                            },
+                            "name": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                },
+                              ],
+                              "maxLength": 255,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "contentType",
+                            "content",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
                       "body": {
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -6128,6 +6582,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "attachments": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_TicketAttachment_TicketAttachmentEncoded",
+                              },
+                              "type": "array",
+                            },
                             "body": {
                               "minLength": 1,
                               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -6182,6 +6642,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "account",
                             "visibility",
                             "body",
+                            "attachments",
                           ],
                           "type": "object",
                         },
@@ -6456,6 +6917,40 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "meta": {
                     "additionalProperties": false,
                     "properties": {
+                      "attachments": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "content": {
+                              "contentEncoding": "base64",
+                              "format": "byte",
+                              "type": "string",
+                            },
+                            "contentType": {
+                              "maxLength": 255,
+                              "type": "string",
+                            },
+                            "name": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^\\p{Cc}/\\\\]*$",
+                                },
+                              ],
+                              "maxLength": 255,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "contentType",
+                            "content",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
                       "body": {
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -6520,6 +7015,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "attachments": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_TicketAttachment_TicketAttachmentEncoded",
+                              },
+                              "type": "array",
+                            },
                             "body": {
                               "minLength": 1,
                               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -6574,6 +7075,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "account",
                             "visibility",
                             "body",
+                            "attachments",
                           ],
                           "type": "object",
                         },

@@ -13,6 +13,7 @@
  */
 
 import type * as Api from "../Api.js";
+import * as Attachments from "../Attachments.js";
 import * as Audit from "../Audit.js";
 import * as BizError from "../BizError.js";
 import * as JsonApi from "../JsonApi.js";
@@ -27,8 +28,10 @@ import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
+import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -36,6 +39,7 @@ import * as Struct from "effect/Struct";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
 import * as Ticket from "./Ticket.js";
+import type * as TicketAttachment from "./TicketAttachment.js";
 import * as Tickets from "./Tickets.js";
 
 const ticketFields = Ticket.Ticket.fields;
@@ -110,15 +114,16 @@ const MessageResource = Resource.make("ticket-messages", {
     account: Schema.OptionFromNullOr(Party.Account),
     visibility: Ticket.Visibility,
     body: Ticket.TicketMessage.fields.body,
+    attachments: Ticket.MessageWithAttachments.fields.attachments,
   },
   meta: JsonApi.Meta,
 });
 
-const messageOf = (message: Ticket.TicketMessage) => ({
+const messageOf = (message: Ticket.MessageWithAttachments) => ({
   type: "ticket-messages" as const,
   id: message.id,
   attributes: {
-    ...Struct.pick(message, ["ticketId", "visibility", "body"]),
+    ...Struct.pick(message, ["ticketId", "visibility", "body", "attachments"]),
     by: Ticket.sideOf(message.author),
     ...Match.valueTags(message.author, {
       Customer: ({ partyId }) => ({ partyId, account: Option.none<Party.Account>() }),
@@ -222,6 +227,24 @@ const openErrors = [
 /** What a list is refused with. */
 const listErrors = [JsonApi.NotFound, JsonApi.InvalidQuery] as const;
 
+/**
+ * A file's bytes, under the messages' path. Always octets, as the type a
+ * sender claimed would have a browser run what it should save.
+ */
+const download = <const Path extends `/${string}`>(path: Path) =>
+  HttpApiEndpoint.get("attachment.download", `${path}/:id/attachments/:attachmentId`, {
+    params: { id: Ticket.TicketId, attachmentId: Attachments.AttachmentId },
+    success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+    error: [JsonApi.NotFound, JsonApi.ValidationError, JsonApi.BusinessRuleViolation],
+  });
+
+const downloadOf = Effect.map(({ attachment, content }: TicketAttachment.Download) =>
+  HttpServerResponse.uint8Array(content, {
+    contentType: "application/octet-stream",
+    headers: Attachments.downloadHeaders(attachment.name),
+  }),
+);
+
 /** Every command and query of `Tickets`, but `openAsGuest`, which is a customer's. */
 export const StaffGroup = Group.make("tickets")
   .add(
@@ -258,14 +281,14 @@ export const StaffGroup = Group.make("tickets")
     }),
     Endpoint.action(TicketResource, "ticket.reply-as-requester", {
       path: "/tickets/:id/reply-as-requester",
-      payload: actionPayload({ body: Ticket.Body, version: optionalVersion }),
+      payload: actionPayload({ ...Ticket.MessageInput.fields, version: optionalVersion }),
       success: MessageResource.document(),
       idempotency: true,
       error: commandErrors,
     }),
     Endpoint.action(TicketResource, "ticket.add-internal-note", {
       path: "/tickets/:id/add-internal-note",
-      payload: actionPayload({ body: Ticket.Body }),
+      payload: actionPayload(Ticket.MessageInput.fields),
       success: MessageResource.document(),
       idempotency: true,
       error: commandErrors,
@@ -314,6 +337,7 @@ export const StaffGroup = Group.make("tickets")
       query: messagesQuery,
       error: listErrors,
     }),
+    download("/tickets"),
   )
   .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -342,7 +366,7 @@ export const CustomerGroup = Group.make("customer-tickets")
     }),
     Endpoint.action(CustomerTicketResource, "ticket.reply", {
       path: "/customer-tickets/:id/reply",
-      payload: actionPayload({ body: Ticket.Body }),
+      payload: actionPayload(Ticket.MessageInput.fields),
       success: CustomerMessageResource.document(),
       idempotency: true,
       error: ruleErrors,
@@ -354,6 +378,7 @@ export const CustomerGroup = Group.make("customer-tickets")
       query: customerMessagesQuery,
       error: listErrors,
     }),
+    download("/customer-tickets"),
   )
   .annotate(HttpApi.PayloadParseOptions, Internal.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -436,7 +461,7 @@ const statusesOf = ({
 
 const ticketDocument = Effect.map((ticket: Ticket.Ticket) => Handlers.data(ticketOf(ticket)));
 
-const messageDocument = Effect.map((message: Ticket.TicketMessage) =>
+const messageDocument = Effect.map((message: Ticket.MessageWithAttachments) =>
   Handlers.data(messageOf(message)),
 );
 
@@ -481,12 +506,10 @@ export const staffHandlers: HandlersOf<typeof StaffGroup, Tickets.Tickets | Api.
     ).pipe(messageDocument),
   "ticket.reply-as-requester": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) =>
-      tickets.replyAsRequester(params.id, meta.body, meta.version),
+      tickets.replyAsRequester(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(messageDocument),
   "ticket.add-internal-note": ({ params, payload: { meta } }) =>
-    Internal.asStaff((tickets) => tickets.addInternalNote(params.id, meta.body)).pipe(
-      messageDocument,
-    ),
+    Internal.asStaff((tickets) => tickets.addInternalNote(params.id, meta)).pipe(messageDocument),
   "ticket.assign": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) => tickets.assign(params.id, meta.assignee, meta.version)).pipe(
       ticketDocument,
@@ -525,6 +548,10 @@ export const staffHandlers: HandlersOf<typeof StaffGroup, Tickets.Tickets | Api.
           `/tickets/${params.id}/messages`,
           JsonApiQuery.canonicalPairs(messagesQuery)(query),
         ),
+    ),
+  "attachment.download": ({ params }) =>
+    Internal.asStaff((tickets) => tickets.attachment(params.id, params.attachmentId)).pipe(
+      downloadOf,
     ),
 };
 
@@ -594,7 +621,7 @@ export const customerHandlers: HandlersOf<
     }),
   "ticket.reply": ({ params, payload: { meta } }) =>
     Effect.map(
-      Internal.asCustomer((tickets) => tickets.reply(params.id, meta.body)),
+      Internal.asCustomer((tickets) => tickets.reply(params.id, meta)),
       (message) => Handlers.data(customerMessageOf(message)),
     ),
   "message.list": ({ params, query }) =>
@@ -607,5 +634,9 @@ export const customerHandlers: HandlersOf<
           `/customer-tickets/${params.id}/messages`,
           JsonApiQuery.canonicalPairs(customerMessagesQuery)(query),
         ),
+    ),
+  "attachment.download": ({ params }) =>
+    Internal.asCustomer((tickets) => tickets.attachment(params.id, params.attachmentId)).pipe(
+      downloadOf,
     ),
 };

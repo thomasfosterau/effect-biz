@@ -140,6 +140,56 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
     ),
   );
 
+  it.effect("takes a file with a request, and gives it to its reader to save, not to run", () =>
+    inCompany(
+      Effect.gen(function* () {
+        yield* customers;
+        const { http, staffRpc, customerRpc } = yield* clients;
+        const portal = http["customer-tickets"];
+        yield* signIn(user("sam"));
+        const content = Uint8Array.of(0, 60, 255);
+        const upload = { name: 'Reçu "1".png', contentType: "image/png", content };
+        const { data: opened } = yield* portal["ticket.open"]({
+          headers: {},
+          payload: {
+            data: { type: "customer-tickets", attributes: { ...request, attachments: [upload] } },
+          },
+        });
+        const id = opened.id;
+        const { data: messages } = yield* portal["message.list"]({ params: { id }, query: {} });
+        const [file] = messages.flatMap(({ attributes }) => attributes.attachments);
+        expect(file).toMatchObject({ name: upload.name, contentType: "image/png", size: 3 });
+        const params = { id, attachmentId: (yield* Effect.fromNullishOr(file)).id };
+        const payload = { ticketId: id, attachmentId: params.attachmentId };
+
+        yield* signIn(user("ana"));
+        const [bytes, response] = yield* http.tickets["attachment.download"]({
+          params,
+          responseMode: "decoded-and-response",
+        });
+        expect(bytes).toEqual(content);
+        expect(response.headers).toMatchObject({
+          "content-type": "application/octet-stream",
+          "content-disposition": `attachment; filename="Re_u _1_.png"; filename*=UTF-8''Re%C3%A7u%20%221%22.png`,
+          "x-content-type-options": "nosniff",
+        });
+        const read = yield* staffRpc["tickets.attachment.get"](payload);
+        expect(read.content).toEqual(content);
+
+        yield* signIn(user("kim"));
+        const refused = yield* Effect.all(
+          [
+            Effect.flip(portal["attachment.download"]({ params })),
+            Effect.flip(http.tickets["attachment.download"]({ params })),
+            Effect.flip(customerRpc["customer-tickets.attachment.get"](payload)),
+          ],
+          { concurrency: 1 },
+        );
+        expect(refused.map(({ _tag }) => _tag)).toEqual(["NotFound", "Forbidden", "NotFound"]);
+      }),
+    ),
+  );
+
   it.effect("changes the version a command names, and refuses a stale one", () =>
     inCompany(
       Effect.gen(function* () {

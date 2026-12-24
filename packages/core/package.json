@@ -734,6 +734,10 @@
       "types": "./dist/service/TicketAccess.d.ts",
       "default": "./dist/service/TicketAccess.js"
     },
+    "./service/TicketAttachment": {
+      "types": "./dist/service/TicketAttachment.d.ts",
+      "default": "./dist/service/TicketAttachment.js"
+    },
     "./service/TicketEvent": {
       "types": "./dist/service/TicketEvent.d.ts",
       "default": "./dist/service/TicketEvent.js"

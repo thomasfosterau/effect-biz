@@ -21,6 +21,7 @@ import * as Party from "../party/Party.js";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as TicketAttachment from "./TicketAttachment.js";
 
 /** The kind of entity a ticket is: what errors, events, extensions and policies name. */
 export const ENTITY = "Ticket";
@@ -249,6 +250,18 @@ export class TicketMessage extends Schema.Class<TicketMessage, { readonly brand:
   audit: Audit.AuditFields,
 }) {}
 
+/** A message with the files sent with it, without their bytes. An erased file is not among them. */
+export class MessageWithAttachments extends TicketMessage.extend<
+  MessageWithAttachments,
+  { readonly brand: unique symbol }
+>("@effect-biz/service/Ticket/MessageWithAttachments")({
+  /** The files, in the order they were given. */
+  attachments: Schema.Array(TicketAttachment.TicketAttachment),
+}) {}
+
+/** The files to send with a message: as many, as large and of such types as `TicketAttachment.Rules` lets its sender. */
+const uploads = Schema.optionalKey(Schema.Array(TicketAttachment.Upload));
+
 /** The fields every way of opening a ticket takes. */
 const opening = {
   /** What it is about. */
@@ -259,6 +272,8 @@ const opening = {
   category: Schema.optionalKey(Text),
   /** The articles the requester had read. */
   viewedArticles: Schema.optionalKey(Schema.Array(ArticleRef)),
+  /** The files sent with the request. */
+  attachments: uploads,
 };
 
 /** What opening a ticket for a party takes. */
@@ -324,10 +339,20 @@ export const UpdateInput = Schema.Struct({
 /** The fields to change on a ticket. */
 export type UpdateInput = typeof UpdateInput.Type;
 
-/** What a staff reply takes. */
-export const ReplyInput = Schema.Struct({
+/** What a message takes: a customer's reply, or an internal note. */
+export const MessageInput = Schema.Struct({
   /** What it says. */
   body: Written,
+  /** The files sent with it. */
+  attachments: uploads,
+});
+
+/** What a message takes. */
+export type MessageInput = typeof MessageInput.Type;
+
+/** What a staff reply takes. */
+export const ReplyInput = Schema.Struct({
+  ...MessageInput.fields,
   /** The articles it sends. */
   articles: Schema.optionalKey(Schema.Array(ArticleRef)),
 });
@@ -347,9 +372,6 @@ export const ArticleInput = Schema.Struct({
 
 /** An article to put on a ticket. */
 export type ArticleInput = typeof ArticleInput.Type;
-
-/** The body of a message, for the commands that take nothing else. */
-export const Body = Written;
 
 /**
  * The statuses staff may set from each: a request is resolved before it is

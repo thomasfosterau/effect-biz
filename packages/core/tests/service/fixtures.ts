@@ -1,7 +1,9 @@
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
@@ -95,6 +97,7 @@ const resolvers = Layer.effect(
 export type Stores =
   | TicketRepository.TicketRepository
   | TicketRepository.MessageRepository
+  | Attachments.AttachmentRepository
   | NumberSequence.NumberSequences
   | NumberSequence.SequenceDefinitions
   | Company.CompanyRepository
@@ -105,6 +108,7 @@ export type Stores =
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
   Layer.mergeAll(Tickets.layer, CustomerTickets.layer(), Parties.layer).pipe(
+    Layer.provideMerge(Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory))),
     Layer.provideMerge(
       Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })).pipe(
         Layer.provideMerge(resolvers),
@@ -125,6 +129,7 @@ export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =
 /** Everything in memory. */
 export const storesMemory = Layer.mergeAll(
   TicketRepository.layerMemory,
+  Attachments.layerRepositoryMemory,
   NumberSequence.layerMemory,
   Subscriber.layerInboxMemory,
 ).pipe(
