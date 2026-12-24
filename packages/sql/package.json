@@ -53,9 +53,21 @@
       "types": "./dist/Migrator.d.ts",
       "default": "./dist/Migrator.js"
     },
+    "./SqlAttachments": {
+      "types": "./dist/SqlAttachments.d.ts",
+      "default": "./dist/SqlAttachments.js"
+    },
+    "./SqlAuditTrail": {
+      "types": "./dist/SqlAuditTrail.d.ts",
+      "default": "./dist/SqlAuditTrail.js"
+    },
     "./SqlCompanies": {
       "types": "./dist/SqlCompanies.d.ts",
       "default": "./dist/SqlCompanies.js"
+    },
+    "./SqlNotes": {
+      "types": "./dist/SqlNotes.d.ts",
+      "default": "./dist/SqlNotes.js"
     },
     "./SqlNumberSequences": {
       "types": "./dist/SqlNumberSequences.d.ts",

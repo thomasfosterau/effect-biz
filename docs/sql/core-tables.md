@@ -1,4 +1,4 @@
-# Events, numbering and companies in SQL
+# Core's tables in SQL
 
 The SQL layers of core's own entities, on Postgres, SQLite and Cloudflare D1. Their tables are the module `"core"`, `Foundation.module`, which a host gives to [`Migrator.run`](migrations.md) and every domain package's module depends on.
 
@@ -7,6 +7,9 @@ The SQL layers of core's own entities, on Postgres, SQLite and Cloudflare D1. Th
 | `SqlCompanies.layer` | `Company.CompanyRepository` | `companies` |
 | `SqlNumberSequences.layer` | `NumberSequence.NumberSequences`, `SequenceDefinitions` | `sequence_definitions`, `sequences` |
 | `SqlOutbox.layer()` | `Outbox.Outbox`, `Subscriber.Inbox` | `outbox`, `outbox_deliveries`, `inbox` |
+| `SqlNotes.layer` | `Notes.NoteRepository` | `notes` |
+| `SqlAttachments.layer` | `Attachments.AttachmentRepository` | `attachments` |
+| `SqlAuditTrail.layer` | `AuditTrail.AuditTrail` | `audit_entries` |
 
 Each needs `SqlUnitOfWork.layer()`. `SqlNumberSequences.layer` also reads companies from a `CompanyRepository`.
 
@@ -54,3 +57,7 @@ What sequences do is in [core's guide](../core/numbering.md). `sequences` holds 
 
 - **Gap-less**: `next` reads the row, and stages `UPDATE … SET last = last + 1 WHERE … AND last = ?` in the command's batch (an `INSERT` for a period's first number). Two commands that read the same number conflict, and one runs again.
 - **Gaps allowed**: one `INSERT … ON CONFLICT DO UPDATE SET last = last + 1 RETURNING last` takes the number at once.
+
+## Notes, attachments and the audit trail
+
+What these are is in [core's guide](../core/records.md). A file's bytes are never in the database: give `Attachments.layer()` your own `BlobStore`. `audit_entries` has a row for each record an event touched, and is not purged with the outbox, so it grows with the events you give `AuditTrail.subscriber`.
