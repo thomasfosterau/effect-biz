@@ -32,6 +32,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Commands from "./internal/commands.js";
 import * as Desk from "./internal/desk.js";
+import { survivorOf } from "./internal/survivor.js";
 import * as Ticket from "./Ticket.js";
 import type * as TicketRepository from "./TicketRepository.js";
 
@@ -94,6 +95,12 @@ export interface Service {
     id: Ticket.TicketId,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<Ticket.TicketMessage>, ReadError, CallContext>;
+  /** Changes the fields given, at any status. */
+  readonly update: (
+    id: Ticket.TicketId,
+    input: Ticket.UpdateInput,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
   /**
    * Answers the customer as the current principal. The ticket then waits on
    * them, unless it is resolved, which it stays.
@@ -207,9 +214,8 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
   /** Links a ticket to a party of the tenant; the caller has authorised it. */
   const link = (id: Ticket.TicketId, partyId: Party.PartyId, version?: number) =>
     desk.transact(
-      Effect.andThen(
-        parties.get(partyId),
-        desk.execute(id, new Commands.LinkRequester({ partyId }), version),
+      Effect.flatMap(survivorOf(parties, partyId), (party) =>
+        desk.execute(id, new Commands.LinkRequester({ partyId: party.id }), version),
       ),
     );
 
@@ -286,6 +292,18 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
       yield* desk.authorize("read", id);
       yield* tickets.get(id);
       return yield* messages.find({ eq: { ticketId: id } }, request);
+    }),
+    update: Effect.fn("Tickets.update")(function* (id, raw, version) {
+      const input = yield* Desk.validated(Ticket.UpdateInput, raw);
+      yield* desk.authorize("update", id);
+      const extensions = yield* registry.validate(Ticket.ENTITY, input.extensions ?? {});
+      const command = new Commands.Update({
+        input: { ...input, extensions },
+        publishable: registry.publishable(Ticket.ENTITY, extensions),
+      });
+      return yield* desk
+        .transact(desk.execute(id, command, version))
+        .pipe(Effect.catchTag("BusinessRuleViolation", Effect.die));
     }),
     reply: Effect.fn("Tickets.reply")(function* (id, raw, version) {
       const input = yield* Desk.validated(Ticket.ReplyInput, raw);

@@ -186,6 +186,27 @@ exports[`the OpenAPI document > tags operations by module and names them module.
       ],
     },
     {
+      "id": "demo.widget.update",
+      "parameters": [
+        "id",
+      ],
+      "path": "/widgets/{id}",
+      "responses": [
+        "200",
+        "400 BadRequestEncoded",
+        "401 UnauthenticatedDocument",
+        "403 ForbiddenDocument",
+        "404 NotFoundDocument",
+        "406 NotAcceptableEncoded",
+        "409 ConcurrencyConflictDocument InvalidTransitionDocument",
+        "415 UnsupportedMediaTypeEncoded",
+        "503 UnavailableDocument",
+      ],
+      "tags": [
+        "demo",
+      ],
+    },
+    {
       "id": "demo.widget.list",
       "parameters": [
         "sort",

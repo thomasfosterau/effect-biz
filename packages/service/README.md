@@ -101,11 +101,12 @@ The [guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service
 
 | Subpath | Purpose |
 | --- | --- |
-| `./Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads, each authorised, validated and recorded; `layer`. |
+| `./Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads, each authorised, validated and recorded; `layer`. |
 | `./CustomerTickets` | The `CustomerTickets` service, for a signed-in customer: `open`, `get`, `find`, `messages` and `reply`, showing only what they may see; `layer`. |
 | `./Ticket` | The `Ticket` and `TicketMessage` entities, what they hold, and the commands' inputs. |
 | `./TicketAccess` | The `ticket:*` action catalogue, the ready-made customer policies, and the resolver they read tickets through. |
 | `./TicketEvent` | The domain events the commands record. |
+| `./TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it. |
 | `./TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. The SQL layer is to come. |
 
 ## Links

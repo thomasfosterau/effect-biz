@@ -14,6 +14,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Ticket from "../Ticket.js";
@@ -21,6 +22,7 @@ import * as TicketAccess from "../TicketAccess.js";
 import * as TicketEvent from "../TicketEvent.js";
 import * as TicketRepository from "../TicketRepository.js";
 import * as Commands from "./commands.js";
+import { survivorOf } from "./survivor.js";
 
 /** What every call runs under. */
 export type CallContext =
@@ -113,11 +115,28 @@ export const deskOf = ({
     return message;
   });
 
-  /** The organisation a ticket is for exists, and is one. */
-  const checkOrganisation = (id: Party.PartyId) =>
-    Effect.flatMap(parties.get(id), (party) =>
+  /** The requester to store: a merged party's ticket is its survivor's. */
+  const settleRequester = (
+    requester: Ticket.Requester,
+  ): Effect.Effect<
+    Ticket.Requester,
+    BizError.NotFound | BizError.Unavailable,
+    Tenancy.TenantContext
+  > =>
+    Match.valueTags(requester, {
+      GuestRequester: (each) => Effect.succeed(each),
+      PartyRequester: ({ partyId, guest }) =>
+        Effect.map(
+          survivorOf(parties, partyId),
+          ({ id }) => new Ticket.PartyRequester({ partyId: id, guest }),
+        ),
+    });
+
+  /** The organisation a ticket is for, which exists and is one. */
+  const settleOrganisation = (id: Party.PartyId) =>
+    Effect.flatMap(survivorOf(parties, id), (party) =>
       Party.isOrganisation(party)
-        ? Effect.void
+        ? Effect.succeed(party.id)
         : Effect.fail(
             new BizError.BusinessRuleViolation({
               code: "service.not-an-organisation",
@@ -128,15 +147,15 @@ export const deskOf = ({
 
   const open = Effect.fn("TicketDesk.open")(function* (opening: Opening) {
     const extensions = yield* registry.validate(Ticket.ENTITY, opening.extensions);
-    const { id, requester, organisationId, viewedArticles } = opening;
-    const requesterId = Ticket.requesterPartyId(requester);
+    const { id, viewedArticles } = opening;
     const messageId = yield* generate(Ticket.TicketMessageId);
     return yield* transact(
       Effect.gen(function* () {
-        yield* Effect.forEach(Option.toArray(requesterId), parties.get, { concurrency: 1 });
-        yield* Effect.forEach(Option.toArray(organisationId), checkOrganisation, {
-          concurrency: 1,
-        });
+        const requester = yield* settleRequester(opening.requester);
+        const requesterId = Ticket.requesterPartyId(requester);
+        const organisationId = yield* Effect.transposeOption(
+          Option.map(opening.organisationId, settleOrganisation),
+        );
         const companyId = yield* Tenancy.currentCompany;
         const number = yield* numbers.next(companyId, Ticket.DOCUMENT_TYPE);
         const audit = yield* Audit.created;

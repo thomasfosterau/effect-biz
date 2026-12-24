@@ -93,6 +93,8 @@ class RequestFailed extends Schema.TaggedError<RequestFailed, { readonly brand: 
 const promised = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ try: run, catch: (cause) => new RequestFailed({ cause }) });
 
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
 /** Sends requests to the sample module as web requests, for the caller their headers name. */
 const webHandler = Effect.acquireRelease(
   Effect.sync(() =>
@@ -108,20 +110,23 @@ const webHandler = Effect.acquireRelease(
 ).pipe(
   Effect.map(
     ({ handler }) =>
-      (headers: Record<string, string>) =>
+      (
+        headers: Record<string, string>,
+        method = "POST",
+        path = "",
+        body = '{"data":{"type":"widgets","attributes":{"name":"Anvil"}}}',
+      ) =>
         promised(() =>
           handler(
-            new Request("http://localhost/widgets", {
-              method: "POST",
+            new Request(`http://localhost/widgets${path}`, {
+              method,
               headers: { "content-type": "application/vnd.api+json", ...headers },
-              body: '{"data":{"type":"widgets","attributes":{"name":"Anvil"}}}',
+              body,
             }),
           ),
         ),
   ),
 );
-
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 /** The named schemas of a response, each a component of the document. */
 const schemasOf = (response: OpenApi.OpenApiSpecResponse): ReadonlyArray<string> =>
@@ -133,8 +138,8 @@ const schemasOf = (response: OpenApi.OpenApiSpecResponse): ReadonlyArray<string>
 describe("the OpenAPI document", () => {
   it("tags operations by module and names them module.entity.command", () => {
     const { paths, tags } = OpenApi.fromApi(HostApi);
-    const operations = R.toEntries(paths).flatMap(([path, { get, post }]) =>
-      [get, post].flatMap((operation) =>
+    const operations = R.toEntries(paths).flatMap(([path, { get, post, patch }]) =>
+      [get, post, patch].flatMap((operation) =>
         operation === undefined
           ? []
           : [
@@ -245,6 +250,35 @@ layer(demo(Api.layerCaller(caller)))("a list over HTTP and RPC", (it) => {
           errors: [{ status: "400", source: { parameter } }],
         })),
       );
+    }),
+  );
+});
+
+layer(demo(Api.layerCaller(caller)))("an update over HTTP", (it) => {
+  it.effect("changes the version it names, refuses a stale one, and needs one", () =>
+    Effect.gen(function* () {
+      yield* seed;
+      const { http } = yield* clients;
+      const { id } = widget(1);
+      const send = (version: number) =>
+        http["widget.update"]({
+          params: { id },
+          payload: {
+            data: { type: "widgets", id, attributes: { name: "Anvil" }, meta: { version } },
+          },
+        });
+      const { data } = yield* send(1);
+      expect([data.attributes.name, data.meta?.version]).toStrictEqual(["Anvil", 2]);
+      expect(yield* Effect.flip(send(1))).toMatchObject({
+        _tag: "ConcurrencyConflict",
+        expected: 1,
+        actual: 2,
+      });
+      const unversioned = yield* webHandler;
+      const body = encodeJson({ data: { type: "widgets", id, attributes: { name: "Anvil" } } });
+      const headers = { authorization: "Bearer t" };
+      const response = yield* unversioned(headers, "PATCH", `/${id}`, body);
+      expect(response.status).toBe(400);
     }),
   );
 });

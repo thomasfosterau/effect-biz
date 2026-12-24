@@ -25,9 +25,13 @@ A domain package exports its groups from its own `./HttpApi` and `./Rpc` subpath
 
 An RPC group gets its tags from `RpcGroup`'s `prefix("parties.")`. `Endpoint.action` uses the action's name as its identifier, so give it `entity.command` as the name and set its `path`. An action that changes an entity takes `JsonApi.VersionPayload` (`{ "meta": { "version": 3 } }`), the version from the resource's `meta`.
 
+An update is a JSON:API `PATCH` that carries the same version in the resource object's `meta`, where the read returned it. Give `Endpoint.update` the `payload` `JsonApi.updatePayload(resource)`, and pass `payload.data.meta.version` to the command. One without a version is a 400, and a stale one a `ConcurrencyConflict`.
+
 ## Who a request acts for
 
 The host implements `Api.RequestContext` once, over its own authentication: `resolve(headers)` returns the tenant, company and actor, or fails with `Api.Unauthenticated`, `Forbidden` or `Unavailable`. It must check that the authenticated principal may act for the tenant and company the request names. `JsonApi.HttpContext` and `Api.RpcContext` are the middleware that provide the result to handlers.
+
+A module that authorises its own commands also needs effect-auth's principal. Its handlers run in `Authorization.withCallerPrincipal`, which provides the `principal` of the `Api.Caller`, so a host that mounts such a module returns one: `{ tenantId, companyId, principal, actor: Authorization.toActor(principal) }`. Without it, the module's handlers are a defect.
 
 Add them **last** to a group. A middleware covers only what was added before it, and the last one runs first, which an idempotent endpoint relies on.
 

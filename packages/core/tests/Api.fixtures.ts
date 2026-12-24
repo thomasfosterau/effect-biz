@@ -117,6 +117,20 @@ const create = Effect.fnUntraced(function* (name: string) {
 const archive = (id: WidgetId, version: number) =>
   Widgets.use((widgets) => widgets.archive(id, version));
 
+const rename = Effect.fnUntraced(function* (id: WidgetId, name: string, version: number) {
+  const current = yield* get(id);
+  yield* Widgets.use((widgets) =>
+    widgets.update(
+      new Widget({
+        ...Struct.omit(current, ["name", "audit"]),
+        name,
+        audit: new Audit.AuditFields({ ...Struct.omit(current.audit, ["version"]), version }),
+      }),
+    ),
+  );
+  return yield* get(id);
+});
+
 const fail = (tag: ErrorTag) => Effect.fail(errors[tag]);
 
 // The HTTP surface.
@@ -159,6 +173,11 @@ const DemoApi = Group.make("demo")
       identifier: "widget.create",
       idempotency: true,
       error: [JsonApi.AlreadyExists, JsonApi.ConcurrencyConflict],
+    }),
+    Endpoint.update(WidgetResource, {
+      identifier: "widget.update",
+      payload: JsonApi.updatePayload(WidgetResource),
+      error: [JsonApi.NotFound, JsonApi.ConcurrencyConflict, JsonApi.InvalidTransition],
     }),
     Endpoint.action(WidgetResource, "widget.archive", {
       path: "/widgets/:id/archive",
@@ -206,6 +225,12 @@ export const DemoApiLive = HttpApiBuilder.group(HostApi, "demo", (handlers) =>
     .handle("widget.create", ({ payload }) =>
       Effect.map(create(payload.data.attributes.name), (created) =>
         Handlers.data(toResource(created)),
+      ),
+    )
+    .handle("widget.update", ({ params, payload: { data } }) =>
+      Effect.map(
+        rename(params.id, data.attributes?.name ?? "Unnamed", data.meta.version),
+        (updated) => Handlers.data(toResource(updated)),
       ),
     )
     .handle("widget.archive", ({ params, payload }) =>
