@@ -34,7 +34,7 @@ export const payloadOf = (each: StockReceipt.StockReceipt): typeof Named.Type =>
 });
 
 /** Some goods, and what was found of them. */
-const Found = Schema.Struct({
+const FoundLine = Schema.Struct({
   lineId: StockRecord.LineId,
   sourceLineId: Schema.OptionFromNullOr(StockRecord.Text),
   variantId: Product.VariantId,
@@ -45,7 +45,7 @@ const Found = Schema.Struct({
 });
 
 /** Some goods, and what was found of them. */
-export type Found = typeof Found.Type;
+export type Found = typeof FoundLine.Type;
 
 /**
  * Goods came in.
@@ -59,13 +59,13 @@ export type Found = typeof Found.Type;
  */
 export const Posted = DomainEvent.make(
   "inventory.receipt.posted",
-  Schema.Struct({ ...Named.fields, lines: Schema.Array(Found) }),
+  Schema.Struct({ ...Named.fields, lines: Schema.Array(FoundLine) }),
 );
 
 /** Goods that were held were inspected. */
 export const Inspected = DomainEvent.make(
   "inventory.receipt.inspected",
-  Schema.Struct({ ...Named.fields, lines: Schema.Array(Found) }),
+  Schema.Struct({ ...Named.fields, lines: Schema.Array(FoundLine) }),
 );
 
 /** There is a new draft of a receipt. */
