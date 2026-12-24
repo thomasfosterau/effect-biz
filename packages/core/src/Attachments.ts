@@ -12,8 +12,8 @@
  * policy: the module or host that owns the record does both before it calls.
  * Nor does it look inside a file: scan for malware, and limit the media types
  * you take, before `add`. A file's name and media type are the uploader's
- * claims, so serve one with `Content-Disposition: attachment` and
- * `X-Content-Type-Options: nosniff`, or an HTML file runs as your page.
+ * claims, so serve one with {@link downloadHeaders}, or an HTML file runs as
+ * your page.
  *
  * See {@link layer} for an example.
  *
@@ -22,6 +22,7 @@
 
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -40,7 +41,7 @@ import * as EntityRef from "./EntityRef.js";
 import * as EventRecorder from "./EventRecorder.js";
 import * as Id from "./Id.js";
 import * as Memory from "./Memory.js";
-import type * as Page from "./Page.js";
+import * as Page from "./Page.js";
 import * as PersonalData from "./PersonalData.js";
 import type * as Repository from "./Repository.js";
 import * as Tenancy from "./Tenancy.js";
@@ -80,6 +81,38 @@ export const ContentType = Schema.String.check(
 
 /** A media type. */
 export type ContentType = typeof ContentType.Type;
+
+/** Characters `encodeURIComponent` leaves that RFC 8187 has no place for. */
+const encodeExtended = (text: string): string =>
+  encodeURIComponent(text).replace(
+    /['()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+/**
+ * The headers to serve an attached file with, so that a browser saves it
+ * under its name and never shows it as a page of yours, and no shared cache
+ * keeps it. Send its bytes as `application/octet-stream`: the media type
+ * stored is only what the uploader said.
+ *
+ * @example
+ * ```ts
+ * import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
+ *
+ * console.log(Attachments.downloadHeaders("Reçu.pdf")["content-disposition"]);
+ * // attachment; filename="Re_u.pdf"; filename*=UTF-8''Re%C3%A7u.pdf
+ * ```
+ */
+export const downloadHeaders = (name: FileName) => {
+  // A lone surrogate is a valid file name, and has no encoding.
+  const wellFormed = name.toWellFormed();
+  const plain = wellFormed.replace(/[^\x20-\x7e]|["%\\]/gu, "_");
+  return {
+    "content-disposition": `attachment; filename="${plain}"; filename*=UTF-8''${encodeExtended(wellFormed)}`,
+    "x-content-type-options": "nosniff",
+    "cache-control": "private, no-store",
+  } as const;
+};
 
 /** What is known of an attached file. */
 export class File extends Schema.Class<File, { readonly brand: unique symbol }>(
@@ -230,6 +263,15 @@ export class Attachments extends Context.Service<
       Tenancy.TenantContext
     >;
     /**
+     * Every file on any of these records of one kind, in the order added,
+     * without the erased ones: for a page of records with their files, in
+     * place of a list for each.
+     */
+    readonly listMany: (
+      entityKind: string,
+      entityIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<Attachment>, BizError.Unavailable, Tenancy.TenantContext>;
+    /**
      * Deletes a file's bytes, then its name and the rest of what is known of
      * it, for good. If it fails part-way, call it again; once erased, it does
      * nothing.
@@ -289,6 +331,28 @@ const make = Effect.fnUntraced(function* ({ maxBytes = defaultMaxBytes }: Option
     ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
   };
 
+  /** Every file on these records, from a page on. */
+  const filesOn = (
+    entityKind: string,
+    entityIds: ReadonlyArray<string>,
+    request: Page.Request,
+  ): Effect.Effect<ReadonlyArray<Attachment>, BizError.Unavailable, Tenancy.TenantContext> =>
+    attachments
+      .find({ eq: { entityKind, erased: false }, in: { entityId: entityIds } }, request)
+      .pipe(
+        Effect.catchTag("ValidationError", Effect.die),
+        Effect.flatMap(({ items, nextCursor }) =>
+          Option.match(nextCursor, {
+            onNone: () => Effect.succeed(items),
+            onSome: (cursor) =>
+              Effect.map(
+                filesOn(entityKind, entityIds, { ...request, cursor }),
+                Arr.prependAll(items),
+              ),
+          }),
+        ),
+      );
+
   return Attachments.of({
     add: Effect.fn("Attachments.add")(function* (raw) {
       const input = yield* BizError.decodeUnknown(Schema.toType(AddInput))(raw);
@@ -346,6 +410,11 @@ const make = Effect.fnUntraced(function* ({ maxBytes = defaultMaxBytes }: Option
     }),
     list: Effect.fn("Attachments.list")(({ entityKind, entityId }, request) =>
       attachments.find({ eq: { entityKind, entityId, erased: false } }, request),
+    ),
+    listMany: Effect.fn("Attachments.listMany")((entityKind, entityIds) =>
+      Arr.isReadonlyArrayNonEmpty(entityIds)
+        ? filesOn(entityKind, entityIds, { limit: Page.maxLimit })
+        : Effect.succeed([]),
     ),
     erase: Effect.fn("Attachments.erase")(function* (id) {
       const stored = yield* attachments.get(id);

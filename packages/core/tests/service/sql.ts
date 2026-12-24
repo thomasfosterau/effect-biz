@@ -2,6 +2,7 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
@@ -21,7 +22,7 @@ export type Services =
 
 /** Tickets and what is beneath them in tables of the database, created as a host creates them. */
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
-  Layer.mergeAll(ServiceSql.layer, SqlNumberSequences.layer).pipe(
+  Layer.mergeAll(ServiceSql.layer, SqlAttachments.layer, SqlNumberSequences.layer).pipe(
     Layer.provideMerge(Layer.mergeAll(SqlOutbox.layer(), SqlCompanies.layer)),
     Layer.provideMerge(
       Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, ServiceSql.module]))),

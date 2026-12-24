@@ -2,6 +2,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
@@ -43,6 +44,24 @@ const guest = { ...request, email: "sam@example.com", name: "Sam" };
 
 const bodies = ({ items }: { readonly items: ReadonlyArray<Ticket.TicketMessage> }) =>
   Arr.map(items, ({ author, body }) => [Ticket.sideOf(author), body]);
+
+const isInvalid = Schema.is(BizError.ValidationError);
+
+/** A picture, as a sender gives it. */
+const screenshot = {
+  name: "screenshot.png",
+  contentType: "image/png",
+  content: Uint8Array.of(137, 80, 78, 71),
+};
+
+const log = { name: "sign-in.txt", contentType: "text/plain", content: Uint8Array.of(1, 2) };
+
+/** The files on each of a page's messages, by name. */
+const filesOn = ({
+  items,
+}: {
+  readonly items: ReadonlyArray<Pick<Ticket.MessageWithAttachments, "attachments">>;
+}) => Arr.map(items, ({ attachments }) => Arr.map(attachments, ({ name }) => name));
 
 /** Where a run of the suite keeps its data, and what skips a case when that is not there. */
 export interface Storage<E> {
@@ -91,12 +110,12 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
             messageId: Option.some(answer.id),
           }),
         ]);
-        yield* tickets.replyAsRequester(id, "Still broken.");
+        yield* tickets.replyAsRequester(id, { body: "Still broken." });
         expect(yield* statusOf).toBe("open");
         yield* tickets.setStatus(id, "resolved");
         yield* tickets.reply(id, { body: "Fixed for everyone." });
         expect(yield* statusOf).toBe("resolved");
-        yield* tickets.replyAsRequester(id, "It is back.");
+        yield* tickets.replyAsRequester(id, { body: "It is back." });
         expect(yield* statusOf).toBe("open");
         yield* tickets.setStatus(id, "resolved");
         yield* tickets.setStatus(id, "closed");
@@ -134,12 +153,12 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         );
         yield* tickets.setStatus(id, "resolved");
         yield* tickets.setStatus(id, "closed");
-        expect(yield* Effect.flip(tickets.replyAsRequester(id, "Hello?"))).toEqual(
+        expect(yield* Effect.flip(tickets.replyAsRequester(id, { body: "Hello?" }))).toEqual(
           refused("reply", "closed"),
         );
         // The refused message was not stored either.
         expect((yield* tickets.messages(id)).items).toHaveLength(1);
-        yield* tickets.addInternalNote(id, "They wrote again.");
+        yield* tickets.addInternalNote(id, { body: "They wrote again." });
         expect((yield* tickets.get(id)).status).toBe("closed");
       }).pipe(withCompany, as("ana")));
 
@@ -161,7 +180,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const link = { article, relation: "viewed-before" } as const;
         yield* tickets.linkArticle(id, link);
         expect((yield* tickets.linkArticle(id, link)).articles).toHaveLength(1);
-        const note = yield* tickets.addInternalNote(id, "A known fault.");
+        const note = yield* tickets.addInternalNote(id, { body: "A known fault." });
         expect(
           yield* Effect.flip(tickets.linkArticle(id, { ...link, messageId: note.id })),
         ).toMatchObject({ code: "service.article-on-note" });
@@ -392,7 +411,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const sam = yield* newPerson("Sam");
         const { ticketId: id } = yield* tickets.openAsGuest(guest).pipe(asForm);
         yield* tickets.reply(id, { body: "Secret answer", articles: [article] });
-        yield* tickets.addInternalNote(id, "Secret note");
+        yield* tickets.addInternalNote(id, { body: "Secret note" });
         yield* tickets.assign(id, { type: "User", id: "bo" });
         yield* tickets.setStatus(id, "open");
         yield* tickets.linkArticle(id, { article, relation: "viewed-before" });
@@ -426,9 +445,10 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           get: Effect.asVoid(tickets.get(id)),
           find: Effect.asVoid(tickets.find({})),
           messages: Effect.asVoid(tickets.messages(id)),
+          attachment: Effect.asVoid(tickets.attachment(id, Attachments.AttachmentId.make(sam))),
           reply: Effect.asVoid(tickets.reply(id, { body: "x" })),
-          replyAsRequester: Effect.asVoid(tickets.replyAsRequester(id, "x")),
-          addInternalNote: Effect.asVoid(tickets.addInternalNote(id, "x")),
+          replyAsRequester: Effect.asVoid(tickets.replyAsRequester(id, { body: "x" })),
+          addInternalNote: Effect.asVoid(tickets.addInternalNote(id, { body: "x" })),
           assign: Effect.asVoid(tickets.assign(id, { type: "User", id: "sam" })),
           unassign: Effect.asVoid(tickets.unassign(id)),
           setStatus: Effect.asVoid(tickets.setStatus(id, "resolved")),
@@ -449,6 +469,114 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         expect(errors).toEqual(R.keys(denied).map((name) => [name, "Forbidden"]));
         expect((yield* tickets.get(id)).audit.version).toBe(1);
         expect(yield* takeEvents).toHaveLength(1);
+      }).pipe(withCompany, as("ana")));
+  });
+
+  suite("a message's files", (test) => {
+    test("are read by whoever reads the message, and by nobody else", () =>
+      Effect.gen(function* () {
+        const tickets = yield* Tickets.Tickets;
+        const customers = yield* CustomerTickets.CustomerTickets;
+        yield* newPerson("Sam", "sam");
+        yield* newPerson("Kim", "kim");
+        const opened = customers.open({ ...request, attachments: [screenshot, log] });
+        const { id } = yield* opened.pipe(as("sam"));
+        const other = yield* customers.open(request).pipe(as("kim"));
+        const note = yield* tickets.addInternalNote(id, { body: "See this.", attachments: [log] });
+        yield* tickets.reply(id, { body: "Like so?", attachments: [screenshot] });
+        const all = yield* tickets.messages(id);
+        expect(filesOn(all)).toEqual([
+          ["screenshot.png", "sign-in.txt"],
+          ["sign-in.txt"],
+          ["screenshot.png"],
+        ]);
+        const shown = yield* customers.messages(id).pipe(as("sam"));
+        expect(filesOn(shown)).toEqual([["screenshot.png", "sign-in.txt"], ["screenshot.png"]]);
+
+        const [sent] = yield* Effect.fromNullishOr(all.items[0]?.attachments);
+        const [secret] = note.attachments;
+        const file = (yield* Effect.fromNullishOr(sent)).id;
+        const hidden = (yield* Effect.fromNullishOr(secret)).id;
+        const { attachment, content } = yield* tickets.attachment(id, file);
+        expect([attachment, content]).toEqual([sent, screenshot.content]);
+        expect((yield* customers.attachment(id, file).pipe(as("sam"))).content).toEqual(content);
+        expect((yield* tickets.attachment(id, hidden)).content).toEqual(log.content);
+
+        const missing = (entity: string, missingId: string) =>
+          new BizError.NotFound({ entity, id: missingId });
+        const refused = yield* Effect.all(
+          [
+            Effect.flip(customers.attachment(id, hidden)).pipe(as("sam")),
+            Effect.flip(customers.attachment(id, file)).pipe(as("kim")),
+            // Through a ticket Kim may see, which the file is not on.
+            Effect.flip(customers.attachment(other.id, file)).pipe(as("kim")),
+            Effect.flip(tickets.attachment(other.id, file)),
+          ],
+          { concurrency: 1 },
+        );
+        expect(refused).toEqual([
+          missing("Attachment", hidden),
+          missing("Ticket", id),
+          missing("Attachment", file),
+          missing("Attachment", file),
+        ]);
+      }).pipe(withCompany, as("ana")));
+
+    test("are gone from the message once erased, and are never a file of another record", () =>
+      Effect.gen(function* () {
+        const tickets = yield* Tickets.Tickets;
+        const attachments = yield* Attachments.Attachments;
+        const requesterId = yield* newPerson("Sam");
+        const { id } = yield* tickets.open({ ...request, requesterId, channel: "email" });
+        const reply = tickets.replyAsRequester(id, {
+          body: "Here.",
+          attachments: [screenshot, log],
+        });
+        const [first] = (yield* reply).attachments;
+        const file = (yield* Effect.fromNullishOr(first)).id;
+        yield* attachments.erase(file);
+        expect(filesOn(yield* tickets.messages(id))).toEqual([[], ["sign-in.txt"]]);
+        const elsewhere = yield* attachments.add({
+          entity: { entityKind: "Party", entityId: requesterId },
+          ...screenshot,
+        });
+        const refused = yield* Effect.forEach(
+          [file, elsewhere.id],
+          (each) => Effect.flip(tickets.attachment(id, each)),
+          { concurrency: 1 },
+        );
+        expect(refused.map(({ _tag }) => _tag)).toEqual(["NotFound", "NotFound"]);
+      }).pipe(withCompany, as("ana")));
+
+    test("are refused beyond what their sender may give, with the whole message", () =>
+      Effect.gen(function* () {
+        const tickets = yield* Tickets.Tickets;
+        const requesterId = yield* newPerson("Sam");
+        const large = { ...screenshot, content: new Uint8Array(5 * 1024 * 1024 + 1) };
+        const pathsOf = (attachments: ReadonlyArray<typeof screenshot>) =>
+          Effect.map(
+            Effect.flip(tickets.openAsGuest({ ...guest, attachments }).pipe(asForm)),
+            (error) => (isInvalid(error) ? error.issues.map(({ path }) => path) : [error._tag]),
+          );
+        expect(yield* pathsOf(Arr.replicate(screenshot, 4))).toEqual([["attachments"]]);
+        expect(yield* pathsOf([large])).toEqual([["attachments"]]);
+        expect(yield* pathsOf([{ ...screenshot, contentType: "IMAGE/PNG; q=1" }, log])).toEqual([
+          ["attachments", 1, "contentType"],
+        ]);
+        // Staff may send what a guest may not, and nothing was opened before.
+        const { id, number } = yield* tickets.open({
+          ...request,
+          requesterId,
+          channel: "email",
+          attachments: [log, large],
+        });
+        expect(number).toBe("T-0001");
+
+        yield* tickets.setStatus(id, "resolved");
+        yield* tickets.setStatus(id, "closed");
+        const late = tickets.reply(id, { body: "One more.", attachments: [log] });
+        expect((yield* Effect.flip(late))._tag).toBe("InvalidTransition");
+        expect(filesOn(yield* tickets.messages(id))).toEqual([["sign-in.txt", "screenshot.png"]]);
       }).pipe(withCompany, as("ana")));
   });
 
@@ -483,7 +611,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
               get: yield* tag(customers.get(id)),
               messages: yield* tag(customers.messages(id)),
               find: (yield* customers.find({})).items.map((ticket) => ticket.id),
-              reply: yield* tag(customers.reply(id, "Any news?")),
+              reply: yield* tag(customers.reply(id, { body: "Any news?" })),
               guest: yield* tag(customers.get(unrelated.ticketId)),
               staffGet: yield* tag(tickets.get(id)),
               staffFind: yield* tag(tickets.find({})),
@@ -595,7 +723,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const customers = yield* CustomerTickets.CustomerTickets;
         yield* newPerson("Sam", "sam");
         const { id } = yield* customers.open(request).pipe(as("sam"));
-        yield* tickets.addInternalNote(id, "Do not tell them.");
+        yield* tickets.addInternalNote(id, { body: "Do not tell them." });
         yield* tickets.reply(id, { body: "We are on it." });
         yield* tickets.assign(id, { type: "User", id: "ana" });
         const all = yield* Effect.all(

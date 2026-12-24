@@ -14,6 +14,7 @@
  * @module
  */
 
+import type * as Attachments from "../Attachments.js";
 import * as BizError from "../BizError.js";
 import * as NumberSequence from "../NumberSequence.js";
 import type * as Page from "../Page.js";
@@ -30,6 +31,7 @@ import * as Desk from "./internal/desk.js";
 import * as Scope from "./internal/scope.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAccess from "./TicketAccess.js";
+import * as TicketAttachment from "./TicketAttachment.js";
 import type * as Tickets from "./Tickets.js";
 
 /** A ticket as its customer sees it. */
@@ -69,6 +71,8 @@ export class CustomerMessage extends Schema.Class<
   by: Ticket.Side,
   /** What it says. */
   body: Ticket.TicketMessage.fields.body,
+  /** The files sent with it. */
+  attachments: Ticket.MessageWithAttachments.fields.attachments,
   /** When it was written. */
   sentAt: Schema.DateTimeUtcFromString,
 }) {}
@@ -118,13 +122,26 @@ export interface Service {
     Desk.CallContext
   >;
   /**
+   * A file on a message they may see. Any other, one on an internal note
+   * included, is `NotFound`; one whose bytes are not those sent is
+   * `attachments.checksum-mismatch`.
+   */
+  readonly attachment: (
+    id: Ticket.TicketId,
+    attachmentId: Attachments.AttachmentId,
+  ) => Effect.Effect<
+    TicketAttachment.Download,
+    BizError.NotFound | BizError.BusinessRuleViolation | BizError.Unavailable,
+    Desk.CallContext
+  >;
+  /**
    * Answers on a ticket, which is then open again, even if it was resolved.
    * A closed one takes no answer (`InvalidTransition`), and one they may see
    * but not answer is `Forbidden`.
    */
   readonly reply: (
     id: Ticket.TicketId,
-    body: string,
+    input: Ticket.MessageInput,
   ) => Effect.Effect<
     CustomerMessage,
     Tickets.CommandError | BizError.BusinessRuleViolation,
@@ -155,11 +172,18 @@ const viewOf = (ticket: Ticket.Ticket): CustomerTicket =>
     lastMessageAt: ticket.lastMessageAt,
   });
 
-const messageViewOf = ({ id, author, body, audit }: Ticket.TicketMessage): CustomerMessage =>
+const messageViewOf = ({
+  id,
+  author,
+  body,
+  attachments,
+  audit,
+}: Ticket.MessageWithAttachments): CustomerMessage =>
   new CustomerMessage({
     id,
     by: Ticket.sideOf(author),
     body,
+    attachments,
     sentAt: audit.createdAt,
   });
 
@@ -181,7 +205,7 @@ const serviceOf = (
   resolver: Auth.Authorizer.EntityResolver["Service"],
   policies: ReadonlyArray<Auth.Policy.DeclarativePolicy>,
 ): Service => {
-  const { tickets, messages } = dependencies;
+  const { tickets } = dependencies;
   const desk = Desk.deskOf(dependencies);
   const readAction = Auth.Entity.ref("Action", TicketAccess.actions.action("customer-read"));
 
@@ -228,6 +252,7 @@ const serviceOf = (
   return {
     open: Effect.fn("CustomerTickets.open")(function* (raw) {
       const input = yield* Desk.validated(Ticket.CustomerInput, raw);
+      yield* desk.checkFiles("customer", input.attachments);
       const id = yield* desk.generate(Ticket.TicketId);
       yield* desk.authorize("customer-open", id);
       const party = yield* customer;
@@ -255,6 +280,7 @@ const serviceOf = (
         priority: "normal",
         viewedArticles: input.viewedArticles ?? [],
         extensions: {},
+        attachments: input.attachments ?? [],
       });
       return viewOf(ticket);
     }),
@@ -281,20 +307,25 @@ const serviceOf = (
     }),
     messages: Effect.fn("CustomerTickets.messages")(function* (id, request) {
       yield* see(id);
-      const { items, nextCursor } = yield* messages.find(
+      const { items, nextCursor } = yield* desk.listMessages(
         { eq: { ticketId: id, visibility: "customer" } },
         request,
       );
       return { items: Arr.map(items, messageViewOf), nextCursor };
     }),
+    attachment: Effect.fn("CustomerTickets.attachment")(function* (id, attachmentId) {
+      yield* see(id);
+      return yield* desk.download(id, attachmentId, ({ visibility }) => visibility === "customer");
+    }),
     reply: Effect.fn("CustomerTickets.reply")(function* (id, raw) {
-      const body = yield* Desk.validated(Ticket.Body, raw);
+      const input = yield* Desk.validated(Ticket.MessageInput, raw);
+      yield* desk.checkFiles("customer", input.attachments);
       yield* see(id);
       yield* desk.authorize("customer-reply", id);
       const { id: partyId } = yield* customer;
       const message = yield* desk.reply(
         id,
-        { body },
+        input,
         () => new Ticket.Customer({ partyId: Option.some(partyId) }),
       );
       return messageViewOf(message);
@@ -314,7 +345,9 @@ const serviceOf = (
  * ```ts
  * import { Effect, Layer, Option } from "effect";
  * import * as Auth from "@thomasfosterau/effect-auth";
+ * import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
  * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+ * import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
  * import * as Company from "@thomasfosterau/effect-biz/Company";
  * import * as Currency from "@thomasfosterau/effect-biz/Currency";
  * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -367,6 +400,9 @@ const serviceOf = (
  *     PartyRepository.layerMemory,
  *     ProfileRepository.layerMemory,
  *     Extension.layerEmpty,
+ *     Attachments.layer().pipe(
+ *       Layer.provide([Attachments.layerRepositoryMemory, BlobStore.layerMemory]), // your own store
+ *     ),
  *   ]),
  *   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
  *   Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
@@ -418,7 +454,7 @@ const serviceOf = (
  *   const ticket = yield* customers
  *     .open({ subject: "Cannot sign in", message: "It says my password is wrong." })
  *     .pipe(as(sam));
- *   yield* tickets.addInternalNote(ticket.id, "Third one today.");
+ *   yield* tickets.addInternalNote(ticket.id, { body: "Third one today." });
  *   yield* tickets.reply(ticket.id, { body: "Please try resetting it." });
  *
  *   const seen = yield* customers.messages(ticket.id).pipe(as(sam));

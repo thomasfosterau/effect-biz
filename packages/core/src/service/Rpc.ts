@@ -10,14 +10,17 @@
  */
 
 import * as Api from "../Api.js";
+import * as Attachments from "../Attachments.js";
 import * as Audit from "../Audit.js";
 import * as Party from "../party/Party.js";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
 import * as Ticket from "./Ticket.js";
+import * as TicketAttachment from "./TicketAttachment.js";
 import * as Tickets from "./Tickets.js";
 
 const id = Ticket.TicketId;
@@ -25,6 +28,13 @@ const error = Api.Errors;
 
 /** The version the caller read, or none to change whatever is stored. */
 const version = Schema.optionalKey(Audit.Version);
+
+/** A file on a message, as either side reads it. */
+const attachmentGet = Rpc.make("attachment.get", {
+  payload: { ticketId: id, attachmentId: Attachments.AttachmentId },
+  success: TicketAttachment.Download,
+  error,
+});
 
 /** Every command and query of `Tickets`, but `openAsGuest`, which is a customer's. */
 export const StaffRpcs = RpcGroup.make(
@@ -42,17 +52,17 @@ export const StaffRpcs = RpcGroup.make(
   }),
   Rpc.make("ticket.reply", {
     payload: { id, input: Ticket.ReplyInput, version },
-    success: Ticket.TicketMessage,
+    success: Ticket.MessageWithAttachments,
     error,
   }),
   Rpc.make("ticket.reply-as-requester", {
-    payload: { id, body: Ticket.Body, version },
-    success: Ticket.TicketMessage,
+    payload: { id, ...Ticket.MessageInput.fields, version },
+    success: Ticket.MessageWithAttachments,
     error,
   }),
   Rpc.make("ticket.add-internal-note", {
-    payload: { id, body: Ticket.Body },
-    success: Ticket.TicketMessage,
+    payload: { id, ...Ticket.MessageInput.fields },
+    success: Ticket.MessageWithAttachments,
     error,
   }),
   Rpc.make("ticket.assign", {
@@ -88,9 +98,10 @@ export const StaffRpcs = RpcGroup.make(
   }),
   Rpc.make("message.list", {
     payload: { ticketId: id, page: Internal.PageRequest },
-    success: Api.page(Ticket.TicketMessage),
+    success: Api.page(Ticket.MessageWithAttachments),
     error,
   }),
+  attachmentGet,
 )
   .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
   .prefix("tickets.")
@@ -126,7 +137,7 @@ export const CustomerRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("ticket.reply", {
-    payload: { id, body: Ticket.Body },
+    payload: { id, ...Ticket.MessageInput.fields },
     success: CustomerTickets.CustomerMessage,
     error,
   }),
@@ -135,6 +146,7 @@ export const CustomerRpcs = RpcGroup.make(
     success: Api.page(CustomerTickets.CustomerMessage),
     error,
   }),
+  attachmentGet,
 )
   .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
   .prefix("customer-tickets.")
@@ -151,10 +163,16 @@ export const layerStaff = StaffRpcs.toLayer({
     Internal.asStaff((tickets) => tickets.reply(payload.id, payload.input, payload.version)),
   "tickets.ticket.reply-as-requester": (payload) =>
     Internal.asStaff((tickets) =>
-      tickets.replyAsRequester(payload.id, payload.body, payload.version),
+      tickets.replyAsRequester(
+        payload.id,
+        Struct.omit(payload, ["id", "version"]),
+        payload.version,
+      ),
     ),
   "tickets.ticket.add-internal-note": (payload) =>
-    Internal.asStaff((tickets) => tickets.addInternalNote(payload.id, payload.body)),
+    Internal.asStaff((tickets) =>
+      tickets.addInternalNote(payload.id, Struct.omit(payload, ["id"])),
+    ),
   "tickets.ticket.assign": (payload) =>
     Internal.asStaff((tickets) => tickets.assign(payload.id, payload.assignee, payload.version)),
   "tickets.ticket.unassign": (payload) =>
@@ -173,6 +191,8 @@ export const layerStaff = StaffRpcs.toLayer({
     Internal.asStaff((tickets) => tickets.linkVerifiedGuest(email, partyId)),
   "tickets.message.list": ({ ticketId, page }) =>
     Internal.asStaff((tickets) => tickets.messages(ticketId, page)),
+  "tickets.attachment.get": ({ ticketId, attachmentId }) =>
+    Internal.asStaff((tickets) => tickets.attachment(ticketId, attachmentId)),
 });
 
 /**
@@ -205,7 +225,9 @@ export const layerCustomer = CustomerRpcs.toLayer({
   "customer-tickets.ticket.list": ({ query, page }) =>
     Internal.asCustomer((tickets) => tickets.find(query, page)),
   "customer-tickets.ticket.reply": (payload) =>
-    Internal.asCustomer((tickets) => tickets.reply(payload.id, payload.body)),
+    Internal.asCustomer((tickets) => tickets.reply(payload.id, Struct.omit(payload, ["id"]))),
   "customer-tickets.message.list": ({ ticketId, page }) =>
     Internal.asCustomer((tickets) => tickets.messages(ticketId, page)),
+  "customer-tickets.attachment.get": ({ ticketId, attachmentId }) =>
+    Internal.asCustomer((tickets) => tickets.attachment(ticketId, attachmentId)),
 });

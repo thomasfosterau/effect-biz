@@ -17,6 +17,8 @@ Imports only core, the party module, the SQL module (from `./Sql` alone), effect
 - **A ticket names no merged party**: a command that stores a party id stores its survivor's (`PartyRepository.survivorOf`), and `TicketSubscriber.repointMerged` moves those stored before the merge. A new party field on `Ticket` joins `Repoint`.
 - **A message never changes**: `MessageRepository` has no update.
 - **A ticket's own commands are in `internal/commands.ts`**; what both services do to one is in `internal/desk.ts`.
+- **A file is seen by whoever sees its message.** Core's `Attachments` authorises nothing: only `download` in `internal/desk.ts` returns a file's bytes, after the ticket is authorised and the file found on one of its messages the caller may see. Any other file is `NotFound`.
+- **A file comes with its message**, within `TicketAttachment.Rules`, checked before anything is stored; it is attached after everything else that may refuse the command.
 - **`TicketRepository.matches` defines `find`**, `visibleTo` included: another store must agree with it, `./Sql` included: a condition added to `TicketQuery` is added to both, and to the cases of `packages/core/tests/service/repositorySuite.ts`.
 - **The tables change only by a new migration** in `./Sql`'s `module`, never by an edit to one that has been released.
 

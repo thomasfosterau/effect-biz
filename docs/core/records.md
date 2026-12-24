@@ -93,10 +93,11 @@ What is known of a file (its name, media type, size and SHA-256) is in the datab
 
 - **`add`** stores the bytes, then commits the attachment. If the commit is refused, or the upload is interrupted, it deletes the bytes again. If the database is unreachable at the commit, the attachment may have been stored, so the bytes stay. Inside a transaction of your own that fails later, they stay too. Either way the worst case is bytes that nothing names, never an attachment without its bytes.
 - **`content`** checks the bytes against the SHA-256 before it returns them. Bytes that changed are refused with `attachments.checksum-mismatch`.
+- **`listMany`** gives every file on several records of one kind, for a page of them.
 - **`erase`** deletes the bytes, and then the file's name and the rest.
 - **Size.** A file is held in memory whole, so `Attachments.layer({ maxBytes })` limits it, to 25 MiB by default. Limit the request's body to about the same before you read it.
 
-The name and media type are what the uploader said. Serve a file with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, and best from another origin: an HTML or SVG file shown inline runs its scripts as your page. Nothing here scans a file for malware.
+The name and media type are what the uploader said. Serve a file as `application/octet-stream` with `Attachments.downloadHeaders(name)` (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and no shared caching), and best from another origin: an HTML or SVG file shown inline runs its scripts as your page. Nothing here scans a file for malware.
 
 ### Writing a blob store
 
@@ -153,6 +154,8 @@ AuditTrail.subscriber([
   ...Retention.auditTrail,
 ]);
 ```
+
+`touches` may be an effect, for an event that does not say what it touched. An event given more than once is in the trails that each of its definitions names, so a module can add to another's: [tickets](../service/tickets.md#files) do for the files on their messages.
 
 By default an entry's `changes` are the field names in the payload's `changed`, as the `updated` events of these packages have. They have no values, because events carry no personal data. `changes` can give `from` and `to` for an event of yours that has them. Keep personal data out of them: a purge does not touch the trail.
 

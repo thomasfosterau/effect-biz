@@ -7,6 +7,9 @@
  * @module
  */
 
+import * as Attachments from "../Attachments.js";
+import * as AuditTrail from "../AuditTrail.js";
+import type * as EntityRef from "../EntityRef.js";
 import * as EventRecorder from "../EventRecorder.js";
 import type * as Page from "../Page.js";
 import * as Subscriber from "../Subscriber.js";
@@ -15,8 +18,9 @@ import * as PartyRepository from "../party/PartyRepository.js";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as Commands from "./internal/commands.js";
-import type * as Ticket from "./Ticket.js";
+import * as Ticket from "./Ticket.js";
 import * as TicketRepository from "./TicketRepository.js";
 
 /** Every ticket that matches, read a page at a time. */
@@ -107,3 +111,48 @@ export const repointMerged: Effect.Effect<
     );
   }),
 );
+
+const isMessageId = Schema.is(Ticket.TicketMessageId);
+
+/**
+ * The events of core's `Attachments` for `AuditTrail.subscriber`, which put
+ * a file sent with a message, or erased from one, in its ticket's trail too.
+ * Give them beside `Attachments.auditTrail`, which puts it in the message's.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
+ * import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
+ * import * as TicketRepository from "@thomasfosterau/effect-biz/service/TicketRepository";
+ * import * as TicketSubscriber from "@thomasfosterau/effect-biz/service/TicketSubscriber";
+ *
+ * // Give it to `Dispatcher.layer(Effect.all([auditTrail]))`.
+ * const auditTrail = Effect.flatMap(TicketSubscriber.attachmentTrail, (ofTickets) =>
+ *   AuditTrail.subscriber([...Attachments.auditTrail, ...ofTickets]),
+ * );
+ *
+ * const tracked = TicketSubscriber.attachmentTrail.pipe(
+ *   Effect.provide(TicketRepository.layerMemory),
+ * );
+ * console.log(Effect.runSync(tracked).map(({ event }) => event.type));
+ * // ["attachments.attachment.added", "attachments.attachment.erased"]
+ * ```
+ */
+export const attachmentTrail: Effect.Effect<
+  ReadonlyArray<AuditTrail.Tracked>,
+  never,
+  TicketRepository.MessageRepository
+> = Effect.map(Effect.service(TicketRepository.MessageRepository), (messages) => {
+  const touches = ({ entityKind, entityId }: EntityRef.EntityRef) =>
+    entityKind === Ticket.MESSAGE_ENTITY && isMessageId(entityId)
+      ? messages.get(entityId).pipe(
+          Effect.map(({ ticketId }) => [{ entityKind: Ticket.ENTITY, entityId: ticketId }]),
+          Effect.catchTag("NotFound", () => Effect.succeed([])),
+        )
+      : [];
+  return [
+    AuditTrail.tracked(Attachments.Added, { touches }),
+    AuditTrail.tracked(Attachments.Erased, { touches }),
+  ];
+});

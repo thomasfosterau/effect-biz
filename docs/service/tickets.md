@@ -13,7 +13,7 @@ A ticket is a request for help and the conversation about it. A signed-in custom
 - **Articles**: references to help pages in the host's CMS, each `viewed-before` the ticket was opened or `sent-by-agent`.
 - **Extensions**, the host's own.
 
-Its messages are stored beside it. Each is written by a customer or by staff, is for the customer too or is an internal note, and never changes.
+Its messages are stored beside it. Each is written by a customer or by staff, is for the customer too or is an internal note, may come with [files](#files), and never changes.
 
 ## Numbering
 
@@ -26,7 +26,9 @@ A company needs a sequence for `Ticket.DOCUMENT_TYPE` before its first ticket, d
 ```ts
 import { Effect, Layer, Option } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -79,6 +81,9 @@ const layer = Layer.mergeAll(Tickets.layer, CustomerTickets.layer(), Parties.lay
     PartyRepository.layerMemory,
     ProfileRepository.layerMemory,
     Extension.layerEmpty,
+    Attachments.layer().pipe(
+      Layer.provide([Attachments.layerRepositoryMemory, BlobStore.layerMemory]), // your own store
+    ),
   ]),
   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
   Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
@@ -130,7 +135,7 @@ const program = Effect.gen(function* () {
   const ticket = yield* customers
     .open({ subject: "Cannot sign in", message: "It says my password is wrong." })
     .pipe(as(sam));
-  yield* tickets.addInternalNote(ticket.id, "Third one today.");
+  yield* tickets.addInternalNote(ticket.id, { body: "Third one today." });
   yield* tickets.reply(ticket.id, { body: "Please try resetting it." });
 
   const seen = yield* customers.messages(ticket.id).pipe(as(sam));
@@ -166,7 +171,7 @@ To change the rules, write effect-auth policies over the `customer-` actions. Th
 | --- | --- |
 | `ticket:open`, `ticket:open-as-guest` | `open`, `openAsGuest` |
 | `ticket:update` | `update` |
-| `ticket:read` | `get`, `messages`, `suggestRequesters` |
+| `ticket:read` | `get`, `messages`, `attachment`, `suggestRequesters` |
 | `ticket:list` | `find` |
 | `ticket:reply`, `ticket:reply-as-requester`, `ticket:note` | `reply`, `replyAsRequester`, `addInternalNote` |
 | `ticket:assign`, `ticket:set-status`, `ticket:link-article` | `assign` and `unassign`, `setStatus`, `linkArticle` |
@@ -196,6 +201,28 @@ The form is open to anybody, so limiting its rate and refusing robots are the ho
 - A closed ticket takes no reply from either side until it is reopened, but still takes an internal note.
 - Each command except `addInternalNote` takes the version the caller loaded as an optional last argument, and fails with `ConcurrencyConflict` if the ticket has changed. One that would change nothing writes and records nothing.
 
+## Files
+
+Every command that writes a message takes `attachments`: `open`, `openAsGuest`, `reply`, `replyAsRequester` and `addInternalNote`, and a customer's `open` and `reply`. A file is sent with its message or not at all, so a guest, who cannot come back to the ticket, sends theirs with the form.
+
+`messages` gives each message with its files' ids, names, media types and sizes. `attachment(ticketId, attachmentId)` gives one file's bytes. **A file is seen by whoever sees its message**: a customer gets `NotFound` for one on an internal note, on somebody else's ticket, or on another ticket than the one they name.
+
+Core's [`Attachments`](../core/records.md#attachments) stores the files, so provide `Attachments.layer()` over your own `BlobStore`. Read there what is left to the host, a scan for malware above all.
+
+What a sender may give is `TicketAttachment.Rules`, for one message:
+
+| Sender | Commands | Files | Together | Types |
+| --- | --- | --- | --- | --- |
+| Guest | `openAsGuest` | 3 | 5 MiB | PNG, JPEG, GIF, WebP and PDF |
+| Customer | all of `CustomerTickets`, and `replyAsRequester` | 5 | 10 MiB | those, HEIC, text, CSV, Word and Excel |
+| Staff | the rest of `Tickets` | 10 | 20 MiB | the same as a customer |
+
+Provide other rules to the ticket services' layers to change them; `maxFiles: 0` takes no files from that sender. A message with a file its sender may not give is refused whole, with a `ValidationError` that names the file. A host that turns emails into messages should leave such files out first (`TicketAttachment.check`), or the email is lost with them. The type is only what the sender said it is.
+
+- **Bytes without a message.** The bytes are stored while the message's transaction is open. If it then fails to commit, they stay in the blob store, and nothing names them.
+- **Erasing.** `Attachments.erase(id)` removes a file for good, and its message no longer lists it. To erase all the files of a message, give `Retention.purge` its `{ entityKind: "TicketMessage", entityId }`.
+- **The audit trail.** A file's events are about its message. Give `AuditTrail.subscriber` both `Attachments.auditTrail` and `TicketSubscriber.attachmentTrail`, and they are in the ticket's trail too.
+
 ## When parties are merged
 
 `TicketSubscriber.repointMerged` moves a merged party's tickets to the party that replaced it, as requester and as organisation. Give it to the host's [dispatcher](../core/events.md): `Dispatcher.layer(Effect.all([TicketSubscriber.repointMerged]))`. Until it has run, the survivor's list lacks the merged party's tickets.
@@ -214,6 +241,7 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 import { Effect, Layer } from "effect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
@@ -221,8 +249,14 @@ import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
 
-// Everything a ticket needs of the database: give it to `Tickets.layer` and `CustomerTickets.layer()`.
-const stores = Layer.mergeAll(ServiceSql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+// Everything a ticket needs of the database: give it to `Tickets.layer`, `CustomerTickets.layer()`
+// and, with your own `BlobStore`, `Attachments.layer()`.
+const stores = Layer.mergeAll(
+  ServiceSql.layer,
+  SqlAttachments.layer,
+  SqlNumberSequences.layer,
+  SqlOutbox.layer(),
+).pipe(
   Layer.provideMerge(SqlCompanies.layer),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
@@ -264,7 +298,9 @@ import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
 import * as Api from "@thomasfosterau/effect-biz/Api";
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -296,6 +332,9 @@ const services = Tickets.layer.pipe(
     TicketRepository.layerMemory,
     PartyRepository.layerMemory,
     Extension.layerEmpty,
+    Attachments.layer().pipe(
+      Layer.provide([Attachments.layerRepositoryMemory, BlobStore.layerMemory]), // your own store
+    ),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
   Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
@@ -381,3 +420,4 @@ Effect.runPromise(
 - **Versions.** A command that changes a ticket needs `meta.version`. A reply may leave it out.
 - **Retries.** Opening a ticket and adding a message take an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
 - **Lists.** Staff filter by `requesterId`, `organisationId`, and `assigneeType` with `assigneeId`, beside `filter`. Customers filter by `filter[status]`, `organisationId` and `searchText`, ordered by `latestBy`. A list by a guest's address is on RPC only (`concerning.guestEmail`), as a URL would put the address in access logs.
+- **Files.** Over HTTP a message's `attachments` are part of the JSON document, each `{ "name", "contentType", "content" }` with its bytes in base64, which makes them a third larger. The rules are checked once the body has been read, so also limit the body itself (`HttpIncomingMessage.MaxBodySize`), a guest's form above all. `GET /tickets/{id}/attachments/{attachmentId}`, and the same under `/customer-tickets`, answers with the bytes for the browser to save, never to show: `application/octet-stream`, `Content-Disposition: attachment` and `nosniff`. Over RPC, `attachment.get` answers with the file and its bytes.
