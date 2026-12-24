@@ -45,39 +45,45 @@ export type {
  * List all issuing tokens for card (`GET /v1/issuing/tokens`): Distilled's
  * `GetIssuingTokens`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetIssuingTokensRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIssuingTokensResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingTokens, {
-    method: "GET",
-    path: "/v1/issuing/tokens",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIssuingTokensResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingTokens,
+    { method: "GET", path: "/v1/issuing/tokens", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an issuing token (`GET /v1/issuing/tokens/{token}`): Distilled's
  * `GetIssuingToken`.
  */
-export const retrieve: (
+export const retrieve = (
   token: string,
   params?: Omit<Distilled.GetIssuingTokenRequest, "token">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingToken, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetIssuingToken,
-  { method: "GET", path: "/v1/issuing/tokens/{token}", ids: ["token"], params: true },
-);
+): Effect.Effect<Distilled.IssuingToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingToken,
+    { method: "GET", path: "/v1/issuing/tokens/{token}", ids: ["token"] },
+    { ...params, token },
+    options,
+  );
 
 /**
  * Update a token status (`POST /v1/issuing/tokens/{token}`): Distilled's
  * `UpdateIssuingToken`.
  */
-export const update: (
+export const update = (
   token: string,
   params: Omit<Distilled.UpdateIssuingTokenRequest, "token">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingToken, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateIssuingToken,
-  { method: "POST", path: "/v1/issuing/tokens/{token}", ids: ["token"], params: true },
-);
+): Effect.Effect<Distilled.IssuingToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateIssuingToken,
+    { method: "POST", path: "/v1/issuing/tokens/{token}", ids: ["token"] },
+    { ...params, token },
+    options,
+  );

@@ -50,58 +50,58 @@ export type {
  * Archive a Payout Method Archive a `PayoutMethod`. Archiving prevents the Payout Method from being used for outbound payments or transfers and omits it from normal list results. To restore list visibility, use the [unarchive endpoint](https://docs.stripe.com/api/v2/money-management/payout-methods/unarchive). (`POST /v2/money_management/payout_methods/{id}/archive`): Distilled's
  * `CreateMoneyManagementPayoutMethodArchive`.
  */
-export const archive: (
+export const archive = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutMethod, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementPayoutMethodArchive, {
-    method: "POST",
-    path: "/v2/money_management/payout_methods/{id}/archive",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementPayoutMethodArchive,
+    { method: "POST", path: "/v2/money_management/payout_methods/{id}/archive", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * List Payout Methods List objects that adhere to the PayoutMethod interface. (`GET /v2/money_management/payout_methods`): Distilled's
  * `GetMoneyManagementPayoutMethods`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementPayoutMethodsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetMoneyManagementPayoutMethodsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementPayoutMethods, {
-    method: "GET",
-    path: "/v2/money_management/payout_methods",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetMoneyManagementPayoutMethodsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementPayoutMethods,
+    { method: "GET", path: "/v2/money_management/payout_methods", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Payout Method Retrieve a PayoutMethod object. (`GET /v2/money_management/payout_methods/{id}`): Distilled's
  * `GetMoneyManagementPayoutMethod`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutMethod, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementPayoutMethod, {
-    method: "GET",
-    path: "/v2/money_management/payout_methods/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementPayoutMethod,
+    { method: "GET", path: "/v2/money_management/payout_methods/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Unarchive a Payout Method Unarchive a `PayoutMethod`. Unarchiving restores the Payout Method to normal list results and clears only its archived state. It doesn't guarantee that the Payout Method can be used. (`POST /v2/money_management/payout_methods/{id}/unarchive`): Distilled's
  * `CreateMoneyManagementPayoutMethodUnarchive`.
  */
-export const unarchive: (
+export const unarchive = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementPayoutMethod, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementPayoutMethodUnarchive, {
-    method: "POST",
-    path: "/v2/money_management/payout_methods/{id}/unarchive",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementPayoutMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementPayoutMethodUnarchive,
+    { method: "POST", path: "/v2/money_management/payout_methods/{id}/unarchive", ids: ["id"] },
+    { id },
+    options,
+  );

@@ -47,64 +47,76 @@ export type {
  * Cancel a top-up (`POST /v1/topups/{topup}/cancel`): Distilled's
  * `CreateTopupCancel`.
  */
-export const cancel: (
+export const cancel = (
   topup: string,
   params?: Omit<Distilled.CreateTopupCancelRequest, "topup">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTopupCancel,
-  { method: "POST", path: "/v1/topups/{topup}/cancel", ids: ["topup"], params: true },
-);
+): Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTopupCancel,
+    { method: "POST", path: "/v1/topups/{topup}/cancel", ids: ["topup"] },
+    { ...params, topup },
+    options,
+  );
 
 /**
  * Create a top-up (`POST /v1/topups`): Distilled's
  * `CreateTopup`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTopupRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTopup,
-  { method: "POST", path: "/v1/topups", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTopup,
+    { method: "POST", path: "/v1/topups", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all top-ups (`GET /v1/topups`): Distilled's
  * `GetTopups`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTopupsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTopupsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTopups, {
-    method: "GET",
-    path: "/v1/topups",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTopupsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTopups,
+    { method: "GET", path: "/v1/topups", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a top-up (`GET /v1/topups/{topup}`): Distilled's
  * `GetTopup`.
  */
-export const retrieve: (
+export const retrieve = (
   topup: string,
   params?: Omit<Distilled.GetTopupRequest, "topup">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTopup,
-  { method: "GET", path: "/v1/topups/{topup}", ids: ["topup"], params: true },
-);
+): Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTopup,
+    { method: "GET", path: "/v1/topups/{topup}", ids: ["topup"] },
+    { ...params, topup },
+    options,
+  );
 
 /**
  * Update a top-up (`POST /v1/topups/{topup}`): Distilled's
  * `UpdateTopup`.
  */
-export const update: (
+export const update = (
   topup: string,
   params?: Omit<Distilled.UpdateTopupRequest, "topup">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateTopup,
-  { method: "POST", path: "/v1/topups/{topup}", ids: ["topup"], params: true },
-);
+): Effect.Effect<Distilled.Topup, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTopup,
+    { method: "POST", path: "/v1/topups/{topup}", ids: ["topup"] },
+    { ...params, topup },
+    options,
+  );

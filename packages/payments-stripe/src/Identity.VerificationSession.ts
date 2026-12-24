@@ -48,92 +48,100 @@ export type {
  * Cancel a VerificationSession (`POST /v1/identity/verification_sessions/{session}/cancel`): Distilled's
  * `CreateIdentityVerificationSessionCancel`.
  */
-export const cancel: (
+export const cancel = (
   session: string,
   params?: Omit<Distilled.CreateIdentityVerificationSessionCancelRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateIdentityVerificationSessionCancel, {
-    method: "POST",
-    path: "/v1/identity/verification_sessions/{session}/cancel",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateIdentityVerificationSessionCancel,
+    {
+      method: "POST",
+      path: "/v1/identity/verification_sessions/{session}/cancel",
+      ids: ["session"],
+    },
+    { ...params, session },
+    options,
+  );
 
 /**
  * Create a VerificationSession (`POST /v1/identity/verification_sessions`): Distilled's
  * `CreateIdentityVerificationSession`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateIdentityVerificationSessionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateIdentityVerificationSession, {
-    method: "POST",
-    path: "/v1/identity/verification_sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateIdentityVerificationSession,
+    { method: "POST", path: "/v1/identity/verification_sessions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List VerificationSessions (`GET /v1/identity/verification_sessions`): Distilled's
  * `GetIdentityVerificationSessions`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIdentityVerificationSessionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIdentityVerificationSessionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIdentityVerificationSessions, {
-    method: "GET",
-    path: "/v1/identity/verification_sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIdentityVerificationSessionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIdentityVerificationSessions,
+    { method: "GET", path: "/v1/identity/verification_sessions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Redact a VerificationSession (`POST /v1/identity/verification_sessions/{session}/redact`): Distilled's
  * `CreateIdentityVerificationSessionRedact`.
  */
-export const redact: (
+export const redact = (
   session: string,
   params?: Omit<Distilled.CreateIdentityVerificationSessionRedactRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateIdentityVerificationSessionRedact, {
-    method: "POST",
-    path: "/v1/identity/verification_sessions/{session}/redact",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateIdentityVerificationSessionRedact,
+    {
+      method: "POST",
+      path: "/v1/identity/verification_sessions/{session}/redact",
+      ids: ["session"],
+    },
+    { ...params, session },
+    options,
+  );
 
 /**
  * Retrieve a VerificationSession (`GET /v1/identity/verification_sessions/{session}`): Distilled's
  * `GetIdentityVerificationSession`.
  */
-export const retrieve: (
+export const retrieve = (
   session: string,
   params?: Omit<Distilled.GetIdentityVerificationSessionRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIdentityVerificationSession, {
-    method: "GET",
-    path: "/v1/identity/verification_sessions/{session}",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIdentityVerificationSession,
+    { method: "GET", path: "/v1/identity/verification_sessions/{session}", ids: ["session"] },
+    { ...params, session },
+    options,
+  );
 
 /**
  * Update a VerificationSession (`POST /v1/identity/verification_sessions/{session}`): Distilled's
  * `UpdateIdentityVerificationSession`.
  */
-export const update: (
+export const update = (
   session: string,
   params?: Omit<Distilled.UpdateIdentityVerificationSessionRequest, "session">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateIdentityVerificationSession, {
-    method: "POST",
-    path: "/v1/identity/verification_sessions/{session}",
-    ids: ["session"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IdentityVerificationSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateIdentityVerificationSession,
+    { method: "POST", path: "/v1/identity/verification_sessions/{session}", ids: ["session"] },
+    { ...params, session },
+    options,
+  );

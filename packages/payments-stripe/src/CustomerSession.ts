@@ -39,13 +39,13 @@ export type { CreateCustomerSessionRequest, CustomerSession } from "@distilled.c
  * Create a Customer Session (`POST /v1/customer_sessions`): Distilled's
  * `CreateCustomerSession`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCustomerSessionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CustomerSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCustomerSession, {
-    method: "POST",
-    path: "/v1/customer_sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.CustomerSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerSession,
+    { method: "POST", path: "/v1/customer_sessions", ids: [] },
+    { ...params },
+    options,
+  );

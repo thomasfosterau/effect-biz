@@ -48,97 +48,100 @@ export type {
  * Attach a PaymentMethod to a Customer (`POST /v1/payment_methods/{payment_method}/attach`): Distilled's
  * `CreatePaymentMethodAttach`.
  */
-export const attach: (
+export const attach = (
   payment_method: string,
   params?: Omit<Distilled.CreatePaymentMethodAttachRequest, "payment_method">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentMethodAttach,
-  {
-    method: "POST",
-    path: "/v1/payment_methods/{payment_method}/attach",
-    ids: ["payment_method"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentMethodAttach,
+    {
+      method: "POST",
+      path: "/v1/payment_methods/{payment_method}/attach",
+      ids: ["payment_method"],
+    },
+    { ...params, payment_method },
+    options,
+  );
 
 /**
  * Create a PaymentMethod (`POST /v1/payment_methods`): Distilled's
  * `CreatePaymentMethod`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreatePaymentMethodRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentMethod,
-  { method: "POST", path: "/v1/payment_methods", ids: [], params: true },
-);
+): Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentMethod,
+    { method: "POST", path: "/v1/payment_methods", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Detach a PaymentMethod from a Customer (`POST /v1/payment_methods/{payment_method}/detach`): Distilled's
  * `CreatePaymentMethodDetach`.
  */
-export const detach: (
+export const detach = (
   payment_method: string,
   params?: Omit<Distilled.CreatePaymentMethodDetachRequest, "payment_method">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentMethodDetach,
-  {
-    method: "POST",
-    path: "/v1/payment_methods/{payment_method}/detach",
-    ids: ["payment_method"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentMethodDetach,
+    {
+      method: "POST",
+      path: "/v1/payment_methods/{payment_method}/detach",
+      ids: ["payment_method"],
+    },
+    { ...params, payment_method },
+    options,
+  );
 
 /**
  * List PaymentMethods (`GET /v1/payment_methods`): Distilled's
  * `GetPaymentMethods`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPaymentMethodsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentMethodsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentMethods, {
-    method: "GET",
-    path: "/v1/payment_methods",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentMethodsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentMethods,
+    { method: "GET", path: "/v1/payment_methods", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a PaymentMethod (`GET /v1/payment_methods/{payment_method}`): Distilled's
  * `GetPaymentMethod`.
  */
-export const retrieve: (
+export const retrieve = (
   payment_method: string,
   params?: Omit<Distilled.GetPaymentMethodRequest, "payment_method">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPaymentMethod,
-  {
-    method: "GET",
-    path: "/v1/payment_methods/{payment_method}",
-    ids: ["payment_method"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentMethod,
+    { method: "GET", path: "/v1/payment_methods/{payment_method}", ids: ["payment_method"] },
+    { ...params, payment_method },
+    options,
+  );
 
 /**
  * Update a PaymentMethod (`POST /v1/payment_methods/{payment_method}`): Distilled's
  * `UpdatePaymentMethod`.
  */
-export const update: (
+export const update = (
   payment_method: string,
   params?: Omit<Distilled.UpdatePaymentMethodRequest, "payment_method">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePaymentMethod,
-  {
-    method: "POST",
-    path: "/v1/payment_methods/{payment_method}",
-    ids: ["payment_method"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePaymentMethod,
+    { method: "POST", path: "/v1/payment_methods/{payment_method}", ids: ["payment_method"] },
+    { ...params, payment_method },
+    options,
+  );

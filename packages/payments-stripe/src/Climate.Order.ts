@@ -47,64 +47,76 @@ export type {
  * Cancel an order (`POST /v1/climate/orders/{order}/cancel`): Distilled's
  * `CreateClimateOrderCancel`.
  */
-export const cancel: (
+export const cancel = (
   order: string,
   params?: Omit<Distilled.CreateClimateOrderCancelRequest, "order">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateClimateOrderCancel,
-  { method: "POST", path: "/v1/climate/orders/{order}/cancel", ids: ["order"], params: true },
-);
+): Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateClimateOrderCancel,
+    { method: "POST", path: "/v1/climate/orders/{order}/cancel", ids: ["order"] },
+    { ...params, order },
+    options,
+  );
 
 /**
  * Create an order (`POST /v1/climate/orders`): Distilled's
  * `CreateClimateOrder`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateClimateOrderRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateClimateOrder,
-  { method: "POST", path: "/v1/climate/orders", ids: [], params: true },
-);
+): Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateClimateOrder,
+    { method: "POST", path: "/v1/climate/orders", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List orders (`GET /v1/climate/orders`): Distilled's
  * `GetClimateOrders`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetClimateOrdersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetClimateOrdersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetClimateOrders, {
-    method: "GET",
-    path: "/v1/climate/orders",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetClimateOrdersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetClimateOrders,
+    { method: "GET", path: "/v1/climate/orders", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an order (`GET /v1/climate/orders/{order}`): Distilled's
  * `GetClimateOrder`.
  */
-export const retrieve: (
+export const retrieve = (
   order: string,
   params?: Omit<Distilled.GetClimateOrderRequest, "order">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetClimateOrder,
-  { method: "GET", path: "/v1/climate/orders/{order}", ids: ["order"], params: true },
-);
+): Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetClimateOrder,
+    { method: "GET", path: "/v1/climate/orders/{order}", ids: ["order"] },
+    { ...params, order },
+    options,
+  );
 
 /**
  * Update an order (`POST /v1/climate/orders/{order}`): Distilled's
  * `UpdateClimateOrder`.
  */
-export const update: (
+export const update = (
   order: string,
   params?: Omit<Distilled.UpdateClimateOrderRequest, "order">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateClimateOrder,
-  { method: "POST", path: "/v1/climate/orders/{order}", ids: ["order"], params: true },
-);
+): Effect.Effect<Distilled.ClimateOrder, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateClimateOrder,
+    { method: "POST", path: "/v1/climate/orders/{order}", ids: ["order"] },
+    { ...params, order },
+    options,
+  );

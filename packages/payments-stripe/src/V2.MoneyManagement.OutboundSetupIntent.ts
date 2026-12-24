@@ -51,77 +51,82 @@ export type {
  * Cancel an Outbound Setup Intent Cancel an OutboundSetupIntent object. (`POST /v2/money_management/outbound_setup_intents/{id}/cancel`): Distilled's
  * `CreateMoneyManagementOutboundSetupIntentCancel`.
  */
-export const cancel: (
+export const cancel = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementOutboundSetupIntentCancel, {
-    method: "POST",
-    path: "/v2/money_management/outbound_setup_intents/{id}/cancel",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementOutboundSetupIntentCancel,
+    {
+      method: "POST",
+      path: "/v2/money_management/outbound_setup_intents/{id}/cancel",
+      ids: ["id"],
+    },
+    { id },
+    options,
+  );
 
 /**
  * Create an Outbound Setup Intent Create an OutboundSetupIntent object. (`POST /v2/money_management/outbound_setup_intents`): Distilled's
  * `CreateMoneyManagementOutboundSetupIntent`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateMoneyManagementOutboundSetupIntentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementOutboundSetupIntent, {
-    method: "POST",
-    path: "/v2/money_management/outbound_setup_intents",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementOutboundSetupIntent,
+    { method: "POST", path: "/v2/money_management/outbound_setup_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Outbound Setup Intents List the OutboundSetupIntent objects. (`GET /v2/money_management/outbound_setup_intents`): Distilled's
  * `GetMoneyManagementOutboundSetupIntents`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementOutboundSetupIntentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetMoneyManagementOutboundSetupIntentsResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementOutboundSetupIntents, {
-  method: "GET",
-  path: "/v2/money_management/outbound_setup_intents",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetMoneyManagementOutboundSetupIntents,
+    { method: "GET", path: "/v2/money_management/outbound_setup_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an Outbound Setup Intent Retrieve an OutboundSetupIntent object. (`GET /v2/money_management/outbound_setup_intents/{id}`): Distilled's
  * `GetMoneyManagementOutboundSetupIntent`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementOutboundSetupIntent, {
-    method: "GET",
-    path: "/v2/money_management/outbound_setup_intents/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementOutboundSetupIntent,
+    { method: "GET", path: "/v2/money_management/outbound_setup_intents/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Update an Outbound Setup Intent Update an OutboundSetupIntent object. (`POST /v2/money_management/outbound_setup_intents/{id}`): Distilled's
  * `UpdateMoneyManagementOutboundSetupIntent`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateMoneyManagementOutboundSetupIntentRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateMoneyManagementOutboundSetupIntent, {
-    method: "POST",
-    path: "/v2/money_management/outbound_setup_intents/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementOutboundSetupIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateMoneyManagementOutboundSetupIntent,
+    { method: "POST", path: "/v2/money_management/outbound_setup_intents/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

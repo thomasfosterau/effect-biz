@@ -39,10 +39,13 @@ export type { AccountSession, CreateAccountSessionRequest } from "@distilled.clo
  * Create an Account Session (`POST /v1/account_sessions`): Distilled's
  * `CreateAccountSession`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateAccountSessionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AccountSession, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAccountSession,
-  { method: "POST", path: "/v1/account_sessions", ids: [], params: true },
-);
+): Effect.Effect<Distilled.AccountSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountSession,
+    { method: "POST", path: "/v1/account_sessions", ids: [] },
+    { ...params },
+    options,
+  );

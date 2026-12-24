@@ -46,61 +46,60 @@ export type {
  * Create a promotion code (`POST /v1/promotion_codes`): Distilled's
  * `CreatePromotionCode`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePromotionCodeRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PromotionCode, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePromotionCode,
-  { method: "POST", path: "/v1/promotion_codes", ids: [], params: true },
-);
+): Effect.Effect<Distilled.PromotionCode, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePromotionCode,
+    { method: "POST", path: "/v1/promotion_codes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all promotion codes (`GET /v1/promotion_codes`): Distilled's
  * `GetPromotionCodes`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPromotionCodesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPromotionCodesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPromotionCodes, {
-    method: "GET",
-    path: "/v1/promotion_codes",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPromotionCodesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPromotionCodes,
+    { method: "GET", path: "/v1/promotion_codes", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a promotion code (`GET /v1/promotion_codes/{promotion_code}`): Distilled's
  * `GetPromotionCode`.
  */
-export const retrieve: (
+export const retrieve = (
   promotion_code: string,
   params?: Omit<Distilled.GetPromotionCodeRequest, "promotion_code">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PromotionCode, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPromotionCode,
-  {
-    method: "GET",
-    path: "/v1/promotion_codes/{promotion_code}",
-    ids: ["promotion_code"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PromotionCode, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPromotionCode,
+    { method: "GET", path: "/v1/promotion_codes/{promotion_code}", ids: ["promotion_code"] },
+    { ...params, promotion_code },
+    options,
+  );
 
 /**
  * Update a promotion code (`POST /v1/promotion_codes/{promotion_code}`): Distilled's
  * `UpdatePromotionCode`.
  */
-export const update: (
+export const update = (
   promotion_code: string,
   params?: Omit<Distilled.UpdatePromotionCodeRequest, "promotion_code">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PromotionCode, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePromotionCode,
-  {
-    method: "POST",
-    path: "/v1/promotion_codes/{promotion_code}",
-    ids: ["promotion_code"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PromotionCode, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePromotionCode,
+    { method: "POST", path: "/v1/promotion_codes/{promotion_code}", ids: ["promotion_code"] },
+    { ...params, promotion_code },
+    options,
+  );

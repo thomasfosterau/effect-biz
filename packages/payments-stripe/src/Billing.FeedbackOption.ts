@@ -47,76 +47,76 @@ export type {
  * Create a feedback option (`POST /v1/billing/feedback_options`): Distilled's
  * `CreateBillingFeedbackOption`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingFeedbackOptionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingFeedbackOption, {
-    method: "POST",
-    path: "/v1/billing/feedback_options",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingFeedbackOption,
+    { method: "POST", path: "/v1/billing/feedback_options", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Deactivate a feedback option (`POST /v1/billing/feedback_options/{id}/deactivate`): Distilled's
  * `CreateBillingFeedbackOptionDeactivate`.
  */
-export const deactivate: (
+export const deactivate = (
   id: string,
   params?: Omit<Distilled.CreateBillingFeedbackOptionDeactivateRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingFeedbackOptionDeactivate, {
-    method: "POST",
-    path: "/v1/billing/feedback_options/{id}/deactivate",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingFeedbackOptionDeactivate,
+    { method: "POST", path: "/v1/billing/feedback_options/{id}/deactivate", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * List all feedback options (`GET /v1/billing/feedback_options`): Distilled's
  * `GetBillingFeedbackOptions`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetBillingFeedbackOptionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetBillingFeedbackOptionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingFeedbackOptions, {
-    method: "GET",
-    path: "/v1/billing/feedback_options",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetBillingFeedbackOptionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingFeedbackOptions,
+    { method: "GET", path: "/v1/billing/feedback_options", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a feedback option (`GET /v1/billing/feedback_options/{id}`): Distilled's
  * `GetBillingFeedbackOption`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetBillingFeedbackOptionRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingFeedbackOption, {
-    method: "GET",
-    path: "/v1/billing/feedback_options/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingFeedbackOption,
+    { method: "GET", path: "/v1/billing/feedback_options/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a feedback option (`POST /v1/billing/feedback_options/{id}`): Distilled's
  * `UpdateBillingFeedbackOption`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateBillingFeedbackOptionRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateBillingFeedbackOption, {
-    method: "POST",
-    path: "/v1/billing/feedback_options/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingFeedbackOption, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateBillingFeedbackOption,
+    { method: "POST", path: "/v1/billing/feedback_options/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

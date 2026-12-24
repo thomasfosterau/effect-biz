@@ -46,60 +46,60 @@ export type {
  * Create a registration (`POST /v1/tax/registrations`): Distilled's
  * `CreateTaxRegistration`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTaxRegistrationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxRegistration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTaxRegistration, {
-    method: "POST",
-    path: "/v1/tax/registrations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TaxRegistration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxRegistration,
+    { method: "POST", path: "/v1/tax/registrations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List registrations (`GET /v1/tax/registrations`): Distilled's
  * `GetTaxRegistrations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTaxRegistrationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxRegistrationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxRegistrations, {
-    method: "GET",
-    path: "/v1/tax/registrations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxRegistrationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxRegistrations,
+    { method: "GET", path: "/v1/tax/registrations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a registration (`GET /v1/tax/registrations/{id}`): Distilled's
  * `GetTaxRegistration`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTaxRegistrationRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxRegistration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxRegistration, {
-    method: "GET",
-    path: "/v1/tax/registrations/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TaxRegistration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxRegistration,
+    { method: "GET", path: "/v1/tax/registrations/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a registration (`POST /v1/tax/registrations/{id}`): Distilled's
  * `UpdateTaxRegistration`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateTaxRegistrationRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxRegistration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTaxRegistration, {
-    method: "POST",
-    path: "/v1/tax/registrations/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TaxRegistration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTaxRegistration,
+    { method: "POST", path: "/v1/tax/registrations/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

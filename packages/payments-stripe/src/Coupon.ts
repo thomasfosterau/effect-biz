@@ -48,63 +48,75 @@ export type {
  * Create a coupon (`POST /v1/coupons`): Distilled's
  * `CreateCoupon`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateCouponRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Coupon, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCoupon,
-  { method: "POST", path: "/v1/coupons", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Coupon, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoupon,
+    { method: "POST", path: "/v1/coupons", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a coupon (`DELETE /v1/coupons/{coupon}`): Distilled's
  * `DeleteCoupon`.
  */
-export const del: (
+export const del = (
   coupon: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedCoupon, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteCoupon,
-  { method: "DELETE", path: "/v1/coupons/{coupon}", ids: ["coupon"], params: false },
-);
+): Effect.Effect<Distilled.DeletedCoupon, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCoupon,
+    { method: "DELETE", path: "/v1/coupons/{coupon}", ids: ["coupon"] },
+    { coupon },
+    options,
+  );
 
 /**
  * List all coupons (`GET /v1/coupons`): Distilled's
  * `GetCoupons`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCouponsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCouponsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoupons, {
-    method: "GET",
-    path: "/v1/coupons",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCouponsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoupons,
+    { method: "GET", path: "/v1/coupons", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a coupon (`GET /v1/coupons/{coupon}`): Distilled's
  * `GetCoupon`.
  */
-export const retrieve: (
+export const retrieve = (
   coupon: string,
   params?: Omit<Distilled.GetCouponRequest, "coupon">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Coupon, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCoupon,
-  { method: "GET", path: "/v1/coupons/{coupon}", ids: ["coupon"], params: true },
-);
+): Effect.Effect<Distilled.Coupon, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoupon,
+    { method: "GET", path: "/v1/coupons/{coupon}", ids: ["coupon"] },
+    { ...params, coupon },
+    options,
+  );
 
 /**
  * Update a coupon (`POST /v1/coupons/{coupon}`): Distilled's
  * `UpdateCoupon`.
  */
-export const update: (
+export const update = (
   coupon: string,
   params?: Omit<Distilled.UpdateCouponRequest, "coupon">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Coupon, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateCoupon,
-  { method: "POST", path: "/v1/coupons/{coupon}", ids: ["coupon"], params: true },
-);
+): Effect.Effect<Distilled.Coupon, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCoupon,
+    { method: "POST", path: "/v1/coupons/{coupon}", ids: ["coupon"] },
+    { ...params, coupon },
+    options,
+  );

@@ -43,23 +43,29 @@ export type {
  * Create an ephemeral key (`POST /v1/ephemeral_keys`): Distilled's
  * `CreateEphemeralKey`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateEphemeralKeyRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.EphemeralKey, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateEphemeralKey,
-  { method: "POST", path: "/v1/ephemeral_keys", ids: [], params: true },
-);
+): Effect.Effect<Distilled.EphemeralKey, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateEphemeralKey,
+    { method: "POST", path: "/v1/ephemeral_keys", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Immediately invalidate an ephemeral key (`DELETE /v1/ephemeral_keys/{key}`): Distilled's
  * `DeleteEphemeralKey`.
  */
-export const del: (
+export const del = (
   key: string,
   params?: Omit<Distilled.DeleteEphemeralKeyRequest, "key">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.EphemeralKey, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteEphemeralKey,
-  { method: "DELETE", path: "/v1/ephemeral_keys/{key}", ids: ["key"], params: true },
-);
+): Effect.Effect<Distilled.EphemeralKey, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteEphemeralKey,
+    { method: "DELETE", path: "/v1/ephemeral_keys/{key}", ids: ["key"] },
+    { ...params, key },
+    options,
+  );

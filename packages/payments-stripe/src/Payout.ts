@@ -48,77 +48,92 @@ export type {
  * Cancel a payout (`POST /v1/payouts/{payout}/cancel`): Distilled's
  * `CreatePayoutCancel`.
  */
-export const cancel: (
+export const cancel = (
   payout: string,
   params?: Omit<Distilled.CreatePayoutCancelRequest, "payout">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePayoutCancel,
-  { method: "POST", path: "/v1/payouts/{payout}/cancel", ids: ["payout"], params: true },
-);
+): Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePayoutCancel,
+    { method: "POST", path: "/v1/payouts/{payout}/cancel", ids: ["payout"] },
+    { ...params, payout },
+    options,
+  );
 
 /**
  * Create a payout (`POST /v1/payouts`): Distilled's
  * `CreatePayout`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePayoutRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePayout,
-  { method: "POST", path: "/v1/payouts", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePayout,
+    { method: "POST", path: "/v1/payouts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all payouts (`GET /v1/payouts`): Distilled's
  * `GetPayouts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPayoutsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPayoutsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPayouts, {
-    method: "GET",
-    path: "/v1/payouts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPayoutsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPayouts,
+    { method: "GET", path: "/v1/payouts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a payout (`GET /v1/payouts/{payout}`): Distilled's
  * `GetPayout`.
  */
-export const retrieve: (
+export const retrieve = (
   payout: string,
   params?: Omit<Distilled.GetPayoutRequest, "payout">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPayout,
-  { method: "GET", path: "/v1/payouts/{payout}", ids: ["payout"], params: true },
-);
+): Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPayout,
+    { method: "GET", path: "/v1/payouts/{payout}", ids: ["payout"] },
+    { ...params, payout },
+    options,
+  );
 
 /**
  * Reverse a payout (`POST /v1/payouts/{payout}/reverse`): Distilled's
  * `CreatePayoutReverse`.
  */
-export const reverse: (
+export const reverse = (
   payout: string,
   params?: Omit<Distilled.CreatePayoutReverseRequest, "payout">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePayoutReverse,
-  { method: "POST", path: "/v1/payouts/{payout}/reverse", ids: ["payout"], params: true },
-);
+): Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePayoutReverse,
+    { method: "POST", path: "/v1/payouts/{payout}/reverse", ids: ["payout"] },
+    { ...params, payout },
+    options,
+  );
 
 /**
  * Update a payout (`POST /v1/payouts/{payout}`): Distilled's
  * `UpdatePayout`.
  */
-export const update: (
+export const update = (
   payout: string,
   params?: Omit<Distilled.UpdatePayoutRequest, "payout">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePayout,
-  { method: "POST", path: "/v1/payouts/{payout}", ids: ["payout"], params: true },
-);
+): Effect.Effect<Distilled.Payout, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePayout,
+    { method: "POST", path: "/v1/payouts/{payout}", ids: ["payout"] },
+    { ...params, payout },
+    options,
+  );

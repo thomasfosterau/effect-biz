@@ -42,13 +42,13 @@ export type {
  * Create an Onboarding Link (`POST /v1/terminal/onboarding_links`): Distilled's
  * `CreateTerminalOnboardingLink`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTerminalOnboardingLinkRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalOnboardingLink, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTerminalOnboardingLink, {
-    method: "POST",
-    path: "/v1/terminal/onboarding_links",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TerminalOnboardingLink, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalOnboardingLink,
+    { method: "POST", path: "/v1/terminal/onboarding_links", ids: [] },
+    { ...params },
+    options,
+  );

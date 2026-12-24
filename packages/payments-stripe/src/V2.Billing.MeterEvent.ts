@@ -46,13 +46,13 @@ export type {
  * Create a Meter Event with synchronous validation Creates a meter event. Events are validated synchronously, but are processed asynchronously. Supports up to 1,000 events per second in livemode. For higher rate-limits, please use meter event streams instead. (`POST /v2/billing/meter_events`): Distilled's
  * `CreateBillingMeterEvent2`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingMeterEventRequest2,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2BillingMeterEvent, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingMeterEvent2, {
-    method: "POST",
-    path: "/v2/billing/meter_events",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2BillingMeterEvent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingMeterEvent2,
+    { method: "POST", path: "/v2/billing/meter_events", ids: [] },
+    { ...params },
+    options,
+  );

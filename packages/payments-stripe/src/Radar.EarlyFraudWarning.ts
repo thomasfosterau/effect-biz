@@ -44,29 +44,33 @@ export type {
  * List all early fraud warnings (`GET /v1/radar/early_fraud_warnings`): Distilled's
  * `GetRadarEarlyFraudWarnings`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetRadarEarlyFraudWarningsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetRadarEarlyFraudWarningsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetRadarEarlyFraudWarnings, {
-    method: "GET",
-    path: "/v1/radar/early_fraud_warnings",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetRadarEarlyFraudWarningsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetRadarEarlyFraudWarnings,
+    { method: "GET", path: "/v1/radar/early_fraud_warnings", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an early fraud warning (`GET /v1/radar/early_fraud_warnings/{early_fraud_warning}`): Distilled's
  * `GetRadarEarlyFraudWarning`.
  */
-export const retrieve: (
+export const retrieve = (
   early_fraud_warning: string,
   params?: Omit<Distilled.GetRadarEarlyFraudWarningRequest, "early_fraud_warning">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.RadarEarlyFraudWarning, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetRadarEarlyFraudWarning, {
-    method: "GET",
-    path: "/v1/radar/early_fraud_warnings/{early_fraud_warning}",
-    ids: ["early_fraud_warning"],
-    params: true,
-  });
+): Effect.Effect<Distilled.RadarEarlyFraudWarning, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetRadarEarlyFraudWarning,
+    {
+      method: "GET",
+      path: "/v1/radar/early_fraud_warnings/{early_fraud_warning}",
+      ids: ["early_fraud_warning"],
+    },
+    { ...params, early_fraud_warning },
+    options,
+  );

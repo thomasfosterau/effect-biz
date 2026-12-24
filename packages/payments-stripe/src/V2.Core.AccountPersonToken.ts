@@ -47,30 +47,34 @@ export type {
  * Create a person token Creates a single-use token that represents the details for a person. Use this when you create or update persons associated with an Account v2. Learn more about [account tokens](https://docs.stripe.com/connect/account-tokens). You can only create person tokens with your application's publishable key and in live mode. You can use your application's secret key to create person tokens only in test mode. (`POST /v2/core/accounts/{account_id}/person_tokens`): Distilled's
  * `CreateCoreAccountPersonToken`.
  */
-export const create: (
+export const create = (
   account_id: string,
   params?: Omit<Distilled.CreateCoreAccountPersonTokenRequest, "account_id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountPersonToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreAccountPersonToken, {
-    method: "POST",
-    path: "/v2/core/accounts/{account_id}/person_tokens",
-    ids: ["account_id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreAccountPersonToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreAccountPersonToken,
+    { method: "POST", path: "/v2/core/accounts/{account_id}/person_tokens", ids: ["account_id"] },
+    { ...params, account_id },
+    options,
+  );
 
 /**
  * Retrieve a person token Retrieves a Person Token associated with an Account. (`GET /v2/core/accounts/{account_id}/person_tokens/{id}`): Distilled's
  * `GetCoreAccountPersonToken`.
  */
-export const retrieve: (
+export const retrieve = (
   account_id: string,
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountPersonToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreAccountPersonToken, {
-    method: "GET",
-    path: "/v2/core/accounts/{account_id}/person_tokens/{id}",
-    ids: ["account_id", "id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreAccountPersonToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreAccountPersonToken,
+    {
+      method: "GET",
+      path: "/v2/core/accounts/{account_id}/person_tokens/{id}",
+      ids: ["account_id", "id"],
+    },
+    { account_id, id },
+    options,
+  );

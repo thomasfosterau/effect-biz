@@ -47,76 +47,88 @@ export type {
  * Create a payment method domain (`POST /v1/payment_method_domains`): Distilled's
  * `CreatePaymentMethodDomain`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePaymentMethodDomainRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreatePaymentMethodDomain, {
-    method: "POST",
-    path: "/v1/payment_method_domains",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentMethodDomain,
+    { method: "POST", path: "/v1/payment_method_domains", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List payment method domains (`GET /v1/payment_method_domains`): Distilled's
  * `GetPaymentMethodDomains`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPaymentMethodDomainsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentMethodDomainsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentMethodDomains, {
-    method: "GET",
-    path: "/v1/payment_method_domains",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentMethodDomainsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentMethodDomains,
+    { method: "GET", path: "/v1/payment_method_domains", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a payment method domain (`GET /v1/payment_method_domains/{payment_method_domain}`): Distilled's
  * `GetPaymentMethodDomain`.
  */
-export const retrieve: (
+export const retrieve = (
   payment_method_domain: string,
   params?: Omit<Distilled.GetPaymentMethodDomainRequest, "payment_method_domain">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentMethodDomain, {
-    method: "GET",
-    path: "/v1/payment_method_domains/{payment_method_domain}",
-    ids: ["payment_method_domain"],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentMethodDomain,
+    {
+      method: "GET",
+      path: "/v1/payment_method_domains/{payment_method_domain}",
+      ids: ["payment_method_domain"],
+    },
+    { ...params, payment_method_domain },
+    options,
+  );
 
 /**
  * Update a payment method domain (`POST /v1/payment_method_domains/{payment_method_domain}`): Distilled's
  * `UpdatePaymentMethodDomain`.
  */
-export const update: (
+export const update = (
   payment_method_domain: string,
   params?: Omit<Distilled.UpdatePaymentMethodDomainRequest, "payment_method_domain">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdatePaymentMethodDomain, {
-    method: "POST",
-    path: "/v1/payment_method_domains/{payment_method_domain}",
-    ids: ["payment_method_domain"],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePaymentMethodDomain,
+    {
+      method: "POST",
+      path: "/v1/payment_method_domains/{payment_method_domain}",
+      ids: ["payment_method_domain"],
+    },
+    { ...params, payment_method_domain },
+    options,
+  );
 
 /**
  * Validate an existing payment method domain (`POST /v1/payment_method_domains/{payment_method_domain}/validate`): Distilled's
  * `CreatePaymentMethodDomainValidate`.
  */
-export const validate: (
+export const validate = (
   payment_method_domain: string,
   params?: Omit<Distilled.CreatePaymentMethodDomainValidateRequest, "payment_method_domain">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreatePaymentMethodDomainValidate, {
-    method: "POST",
-    path: "/v1/payment_method_domains/{payment_method_domain}/validate",
-    ids: ["payment_method_domain"],
-    params: true,
-  });
+): Effect.Effect<Distilled.PaymentMethodDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentMethodDomainValidate,
+    {
+      method: "POST",
+      path: "/v1/payment_method_domains/{payment_method_domain}/validate",
+      ids: ["payment_method_domain"],
+    },
+    { ...params, payment_method_domain },
+    options,
+  );

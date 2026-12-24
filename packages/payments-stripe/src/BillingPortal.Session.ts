@@ -42,13 +42,13 @@ export type {
  * Create a portal session (`POST /v1/billing_portal/sessions`): Distilled's
  * `CreateBillingPortalSession`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateBillingPortalSessionRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingPortalSession, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingPortalSession, {
-    method: "POST",
-    path: "/v1/billing_portal/sessions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingPortalSession, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingPortalSession,
+    { method: "POST", path: "/v1/billing_portal/sessions", ids: [] },
+    { ...params },
+    options,
+  );

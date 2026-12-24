@@ -174,21 +174,15 @@ export default defineConfig({
           "effect/prefer-effect-is": "off",
         },
       },
-      // The assertions no typing removes (10 sites, each with a `// SAFETY:`
-      // comment). Src: a generic return (`F`, `OmitUndefined<T>`) and an
-      // operation input that Distilled's `Operation<never, …>` types as
-      // `never`. Tests: a fixture that must hand a function a value its type
-      // forbids (a non-string id, a malformed status, an unbranded key, a
+      // The assertions no typing removes (7 sites, all in tests, each with a
+      // `// SAFETY:` comment): a fixture that must hand a function a value its
+      // type forbids (a non-string id, a malformed status, an unbranded key, a
       // partial SDK client) to exercise the runtime check for an untyped
       // caller; a decoder cannot build such a value. Listed file by file.
       {
         files: [
-          // 1: `OmitUndefined<T>` over a generic `T`.
-          "packages/core/src/PaymentsInternal.ts",
           // 1: `checkId` is given a non-string id on purpose.
           "packages/core/tests/PaymentsInternal.test.ts",
-          // 2: the erased operation input (`never`) and the generic signature `F`.
-          "packages/payments-stripe/src/internal/resource.ts",
           // 1: `Schema.Top` (Distilled's schemas) needs `Codec<unknown, unknown>` to decode synchronously.
           "packages/payments-stripe/tests/StripePayments.endive.test.ts",
           // 1: a wire status that is not a string.
@@ -234,15 +228,6 @@ export default defineConfig({
         files: ["packages/payments-stripe/tests/resources.wire.test.ts"],
         rules: {
           "effect/effect-run-in-body": "off",
-        },
-      },
-      // `operation<F>` returns the generated resource module's annotated
-      // signature: `F` is inferred from the export's type annotation (the
-      // contextual return type), which is the whole point of the parameter.
-      {
-        files: ["packages/payments-stripe/src/internal/resource.ts"],
-        rules: {
-          "typescript/no-unnecessary-type-parameters": "off",
         },
       },
       // Vendor wire schemas decode a provider's JSON under the provider's own

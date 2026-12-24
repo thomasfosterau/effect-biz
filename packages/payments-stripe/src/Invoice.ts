@@ -64,247 +64,286 @@ export type {
  * Bulk add invoice line items (`POST /v1/invoices/{invoice}/add_lines`): Distilled's
  * `CreateInvoiceAddLine`.
  */
-export const addLines: (
+export const addLines = (
   invoice: string,
   params: Omit<Distilled.CreateInvoiceAddLineRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceAddLine,
-  { method: "POST", path: "/v1/invoices/{invoice}/add_lines", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceAddLine,
+    { method: "POST", path: "/v1/invoices/{invoice}/add_lines", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Attach a payment to an Invoice (`POST /v1/invoices/{invoice}/attach_payment`): Distilled's
  * `CreateInvoiceAttachPayment`.
  */
-export const attachPayment: (
+export const attachPayment = (
   invoice: string,
   params?: Omit<Distilled.CreateInvoiceAttachPaymentRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceAttachPayment,
-  { method: "POST", path: "/v1/invoices/{invoice}/attach_payment", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceAttachPayment,
+    { method: "POST", path: "/v1/invoices/{invoice}/attach_payment", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Create an invoice (`POST /v1/invoices`): Distilled's
  * `CreateInvoice`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateInvoiceRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoice,
-  { method: "POST", path: "/v1/invoices", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoice,
+    { method: "POST", path: "/v1/invoices", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Create a preview invoice (`POST /v1/invoices/create_preview`): Distilled's
  * `CreateInvoicesCreatePreview`.
  */
-export const createPreview: (
+export const createPreview = (
   params?: Distilled.CreateInvoicesCreatePreviewRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoicesCreatePreview,
-  { method: "POST", path: "/v1/invoices/create_preview", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoicesCreatePreview,
+    { method: "POST", path: "/v1/invoices/create_preview", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a draft invoice (`DELETE /v1/invoices/{invoice}`): Distilled's
  * `DeleteInvoice`.
  */
-export const del: (
+export const del = (
   invoice: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedInvoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteInvoice,
-  { method: "DELETE", path: "/v1/invoices/{invoice}", ids: ["invoice"], params: false },
-);
+): Effect.Effect<Distilled.DeletedInvoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteInvoice,
+    { method: "DELETE", path: "/v1/invoices/{invoice}", ids: ["invoice"] },
+    { invoice },
+    options,
+  );
 
 /**
  * Finalize an invoice (`POST /v1/invoices/{invoice}/finalize`): Distilled's
  * `CreateInvoiceFinalize`.
  */
-export const finalize: (
+export const finalize = (
   invoice: string,
   params?: Omit<Distilled.CreateInvoiceFinalizeRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceFinalize,
-  { method: "POST", path: "/v1/invoices/{invoice}/finalize", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceFinalize,
+    { method: "POST", path: "/v1/invoices/{invoice}/finalize", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * List all invoices (`GET /v1/invoices`): Distilled's
  * `GetInvoices`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetInvoicesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetInvoicesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetInvoices, {
-    method: "GET",
-    path: "/v1/invoices",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetInvoicesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoices,
+    { method: "GET", path: "/v1/invoices", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an invoice's line items (`GET /v1/invoices/{invoice}/lines`): Distilled's
  * `GetInvoiceLines`.
  */
-export const listLines: (
+export const listLines = (
   invoice: string,
   params?: Omit<Distilled.GetInvoiceLinesRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetInvoiceLinesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetInvoiceLines, {
-    method: "GET",
-    path: "/v1/invoices/{invoice}/lines",
-    ids: ["invoice"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetInvoiceLinesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoiceLines,
+    { method: "GET", path: "/v1/invoices/{invoice}/lines", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Mark an invoice as uncollectible (`POST /v1/invoices/{invoice}/mark_uncollectible`): Distilled's
  * `CreateInvoiceMarkUncollectible`.
  */
-export const markUncollectible: (
+export const markUncollectible = (
   invoice: string,
   params?: Omit<Distilled.CreateInvoiceMarkUncollectibleRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceMarkUncollectible,
-  {
-    method: "POST",
-    path: "/v1/invoices/{invoice}/mark_uncollectible",
-    ids: ["invoice"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceMarkUncollectible,
+    { method: "POST", path: "/v1/invoices/{invoice}/mark_uncollectible", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Pay an invoice (`POST /v1/invoices/{invoice}/pay`): Distilled's
  * `CreateInvoicePay`.
  */
-export const pay: (
+export const pay = (
   invoice: string,
   params?: Omit<Distilled.CreateInvoicePayRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoicePay,
-  { method: "POST", path: "/v1/invoices/{invoice}/pay", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoicePay,
+    { method: "POST", path: "/v1/invoices/{invoice}/pay", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Bulk remove invoice line items (`POST /v1/invoices/{invoice}/remove_lines`): Distilled's
  * `CreateInvoiceRemoveLine`.
  */
-export const removeLines: (
+export const removeLines = (
   invoice: string,
   params: Omit<Distilled.CreateInvoiceRemoveLineRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceRemoveLine,
-  { method: "POST", path: "/v1/invoices/{invoice}/remove_lines", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceRemoveLine,
+    { method: "POST", path: "/v1/invoices/{invoice}/remove_lines", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Retrieve an invoice (`GET /v1/invoices/{invoice}`): Distilled's
  * `GetInvoice`.
  */
-export const retrieve: (
+export const retrieve = (
   invoice: string,
   params?: Omit<Distilled.GetInvoiceRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetInvoice,
-  { method: "GET", path: "/v1/invoices/{invoice}", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoice,
+    { method: "GET", path: "/v1/invoices/{invoice}", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Search invoices (`GET /v1/invoices/search`): Distilled's
  * `GetInvoicesSearch`.
  */
-export const search: (
+export const search = (
   params: Distilled.GetInvoicesSearchRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetInvoicesSearchResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetInvoicesSearch, {
-    method: "GET",
-    path: "/v1/invoices/search",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetInvoicesSearchResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetInvoicesSearch,
+    { method: "GET", path: "/v1/invoices/search", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Send an invoice for manual payment (`POST /v1/invoices/{invoice}/send`): Distilled's
  * `CreateInvoiceSend`.
  */
-export const send: (
+export const send = (
   invoice: string,
   params?: Omit<Distilled.CreateInvoiceSendRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceSend,
-  { method: "POST", path: "/v1/invoices/{invoice}/send", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceSend,
+    { method: "POST", path: "/v1/invoices/{invoice}/send", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Update an invoice (`POST /v1/invoices/{invoice}`): Distilled's
  * `UpdateInvoice`.
  */
-export const update: (
+export const update = (
   invoice: string,
   params?: Omit<Distilled.UpdateInvoiceRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateInvoice,
-  { method: "POST", path: "/v1/invoices/{invoice}", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateInvoice,
+    { method: "POST", path: "/v1/invoices/{invoice}", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Update an invoice's line item (`POST /v1/invoices/{invoice}/lines/{line_item_id}`): Distilled's
  * `UpdateInvoiceLine`.
  */
-export const updateLine: (
+export const updateLine = (
   invoice: string,
   line_item_id: string,
   params?: Omit<Distilled.UpdateInvoiceLineRequest, "invoice" | "line_item_id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.LineItem, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateInvoiceLine,
-  {
-    method: "POST",
-    path: "/v1/invoices/{invoice}/lines/{line_item_id}",
-    ids: ["invoice", "line_item_id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.LineItem, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateInvoiceLine,
+    {
+      method: "POST",
+      path: "/v1/invoices/{invoice}/lines/{line_item_id}",
+      ids: ["invoice", "line_item_id"],
+    },
+    { ...params, invoice, line_item_id },
+    options,
+  );
 
 /**
  * Bulk update invoice line items (`POST /v1/invoices/{invoice}/update_lines`): Distilled's
  * `CreateInvoiceUpdateLine`.
  */
-export const updateLines: (
+export const updateLines = (
   invoice: string,
   params: Omit<Distilled.CreateInvoiceUpdateLineRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceUpdateLine,
-  { method: "POST", path: "/v1/invoices/{invoice}/update_lines", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceUpdateLine,
+    { method: "POST", path: "/v1/invoices/{invoice}/update_lines", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );
 
 /**
  * Void an invoice (`POST /v1/invoices/{invoice}/void`): Distilled's
  * `CreateInvoiceVoid`.
  */
-export const voidInvoice: (
+export const voidInvoice = (
   invoice: string,
   params?: Omit<Distilled.CreateInvoiceVoidRequest, "invoice">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateInvoiceVoid,
-  { method: "POST", path: "/v1/invoices/{invoice}/void", ids: ["invoice"], params: true },
-);
+): Effect.Effect<Distilled.Invoice, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateInvoiceVoid,
+    { method: "POST", path: "/v1/invoices/{invoice}/void", ids: ["invoice"] },
+    { ...params, invoice },
+    options,
+  );

@@ -48,75 +48,79 @@ export type {
  * Advance a test clock (`POST /v1/test_helpers/test_clocks/{test_clock}/advance`): Distilled's
  * `CreateTestHelpersTestClockAdvance`.
  */
-export const advance: (
+export const advance = (
   test_clock: string,
   params: Omit<Distilled.CreateTestHelpersTestClockAdvanceRequest, "test_clock">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TestHelpersTestClock, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTestClockAdvance, {
-    method: "POST",
-    path: "/v1/test_helpers/test_clocks/{test_clock}/advance",
-    ids: ["test_clock"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TestHelpersTestClock, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTestClockAdvance,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/test_clocks/{test_clock}/advance",
+      ids: ["test_clock"],
+    },
+    { ...params, test_clock },
+    options,
+  );
 
 /**
  * Create a test clock (`POST /v1/test_helpers/test_clocks`): Distilled's
  * `CreateTestHelpersTestClock`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTestHelpersTestClockRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TestHelpersTestClock, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTestClock, {
-    method: "POST",
-    path: "/v1/test_helpers/test_clocks",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TestHelpersTestClock, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTestClock,
+    { method: "POST", path: "/v1/test_helpers/test_clocks", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a test clock (`DELETE /v1/test_helpers/test_clocks/{test_clock}`): Distilled's
  * `DeleteTestHelpersTestClock`.
  */
-export const del: (
+export const del = (
   test_clock: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedTestHelpersTestClock, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteTestHelpersTestClock, {
-    method: "DELETE",
-    path: "/v1/test_helpers/test_clocks/{test_clock}",
-    ids: ["test_clock"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedTestHelpersTestClock, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteTestHelpersTestClock,
+    { method: "DELETE", path: "/v1/test_helpers/test_clocks/{test_clock}", ids: ["test_clock"] },
+    { test_clock },
+    options,
+  );
 
 /**
  * List all test clocks (`GET /v1/test_helpers/test_clocks`): Distilled's
  * `GetTestHelpersTestClocks`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTestHelpersTestClocksRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTestHelpersTestClocksResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTestHelpersTestClocks, {
-    method: "GET",
-    path: "/v1/test_helpers/test_clocks",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTestHelpersTestClocksResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTestHelpersTestClocks,
+    { method: "GET", path: "/v1/test_helpers/test_clocks", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a test clock (`GET /v1/test_helpers/test_clocks/{test_clock}`): Distilled's
  * `GetTestHelpersTestClock`.
  */
-export const retrieve: (
+export const retrieve = (
   test_clock: string,
   params?: Omit<Distilled.GetTestHelpersTestClockRequest, "test_clock">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TestHelpersTestClock, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTestHelpersTestClock, {
-    method: "GET",
-    path: "/v1/test_helpers/test_clocks/{test_clock}",
-    ids: ["test_clock"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TestHelpersTestClock, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTestHelpersTestClock,
+    { method: "GET", path: "/v1/test_helpers/test_clocks/{test_clock}", ids: ["test_clock"] },
+    { ...params, test_clock },
+    options,
+  );

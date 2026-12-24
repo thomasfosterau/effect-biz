@@ -45,44 +45,48 @@ export type {
  * Create a DebitReversal (`POST /v1/treasury/debit_reversals`): Distilled's
  * `CreateTreasuryDebitReversal`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTreasuryDebitReversalRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryDebitReversal, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTreasuryDebitReversal, {
-    method: "POST",
-    path: "/v1/treasury/debit_reversals",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryDebitReversal, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTreasuryDebitReversal,
+    { method: "POST", path: "/v1/treasury/debit_reversals", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all DebitReversals (`GET /v1/treasury/debit_reversals`): Distilled's
  * `GetTreasuryDebitReversals`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryDebitReversalsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryDebitReversalsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryDebitReversals, {
-    method: "GET",
-    path: "/v1/treasury/debit_reversals",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryDebitReversalsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryDebitReversals,
+    { method: "GET", path: "/v1/treasury/debit_reversals", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a DebitReversal (`GET /v1/treasury/debit_reversals/{debit_reversal}`): Distilled's
  * `GetTreasuryDebitReversal`.
  */
-export const retrieve: (
+export const retrieve = (
   debit_reversal: string,
   params?: Omit<Distilled.GetTreasuryDebitReversalRequest, "debit_reversal">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryDebitReversal, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryDebitReversal, {
-    method: "GET",
-    path: "/v1/treasury/debit_reversals/{debit_reversal}",
-    ids: ["debit_reversal"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryDebitReversal, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryDebitReversal,
+    {
+      method: "GET",
+      path: "/v1/treasury/debit_reversals/{debit_reversal}",
+      ids: ["debit_reversal"],
+    },
+    { ...params, debit_reversal },
+    options,
+  );

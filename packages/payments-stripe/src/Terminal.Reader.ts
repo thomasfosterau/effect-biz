@@ -62,268 +62,275 @@ export type {
  * Cancel the current reader action (`POST /v1/terminal/readers/{reader}/cancel_action`): Distilled's
  * `CreateTerminalReaderCancelAction`.
  */
-export const cancelAction: (
+export const cancelAction = (
   reader: string,
   params?: Omit<Distilled.CreateTerminalReaderCancelActionRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreateTerminalReaderCancelActionResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTerminalReaderCancelAction, {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/cancel_action",
-    ids: ["reader"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CreateTerminalReaderCancelActionResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderCancelAction,
+    { method: "POST", path: "/v1/terminal/readers/{reader}/cancel_action", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Collect inputs using a Reader (`POST /v1/terminal/readers/{reader}/collect_inputs`): Distilled's
  * `CreateTerminalReaderCollectInput`.
  */
-export const collectInputs: (
+export const collectInputs = (
   reader: string,
   params: Omit<Distilled.CreateTerminalReaderCollectInputRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderCollectInput,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/collect_inputs",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderCollectInput,
+    { method: "POST", path: "/v1/terminal/readers/{reader}/collect_inputs", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Hand off a PaymentIntent to a Reader and collect card details (`POST /v1/terminal/readers/{reader}/collect_payment_method`): Distilled's
  * `CreateTerminalReaderCollectPaymentMethod`.
  */
-export const collectPaymentMethod: (
+export const collectPaymentMethod = (
   reader: string,
   params: Omit<Distilled.CreateTerminalReaderCollectPaymentMethodRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderCollectPaymentMethod,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/collect_payment_method",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderCollectPaymentMethod,
+    {
+      method: "POST",
+      path: "/v1/terminal/readers/{reader}/collect_payment_method",
+      ids: ["reader"],
+    },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Confirm a PaymentIntent on the Reader (`POST /v1/terminal/readers/{reader}/confirm_payment_intent`): Distilled's
  * `CreateTerminalReaderConfirmPaymentIntent`.
  */
-export const confirmPaymentIntent: (
+export const confirmPaymentIntent = (
   reader: string,
   params: Omit<Distilled.CreateTerminalReaderConfirmPaymentIntentRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderConfirmPaymentIntent,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/confirm_payment_intent",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderConfirmPaymentIntent,
+    {
+      method: "POST",
+      path: "/v1/terminal/readers/{reader}/confirm_payment_intent",
+      ids: ["reader"],
+    },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Create a Reader (`POST /v1/terminal/readers`): Distilled's
  * `CreateTerminalReader`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTerminalReaderRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReader,
-  { method: "POST", path: "/v1/terminal/readers", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReader,
+    { method: "POST", path: "/v1/terminal/readers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a Reader (`DELETE /v1/terminal/readers/{reader}`): Distilled's
  * `DeleteTerminalReader`.
  */
-export const del: (
+export const del = (
   reader: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedTerminalReader, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteTerminalReader, {
-    method: "DELETE",
-    path: "/v1/terminal/readers/{reader}",
-    ids: ["reader"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedTerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteTerminalReader,
+    { method: "DELETE", path: "/v1/terminal/readers/{reader}", ids: ["reader"] },
+    { reader },
+    options,
+  );
 
 /**
  * List all Readers (`GET /v1/terminal/readers`): Distilled's
  * `GetTerminalReaders`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTerminalReadersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTerminalReadersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTerminalReaders, {
-    method: "GET",
-    path: "/v1/terminal/readers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTerminalReadersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTerminalReaders,
+    { method: "GET", path: "/v1/terminal/readers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Hand-off a PaymentIntent to a Reader (`POST /v1/terminal/readers/{reader}/process_payment_intent`): Distilled's
  * `CreateTerminalReaderProcessPaymentIntent`.
  */
-export const processPaymentIntent: (
+export const processPaymentIntent = (
   reader: string,
   params: Omit<Distilled.CreateTerminalReaderProcessPaymentIntentRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderProcessPaymentIntent,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/process_payment_intent",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderProcessPaymentIntent,
+    {
+      method: "POST",
+      path: "/v1/terminal/readers/{reader}/process_payment_intent",
+      ids: ["reader"],
+    },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Hand-off a SetupIntent to a Reader (`POST /v1/terminal/readers/{reader}/process_setup_intent`): Distilled's
  * `CreateTerminalReaderProcessSetupIntent`.
  */
-export const processSetupIntent: (
+export const processSetupIntent = (
   reader: string,
   params: Omit<Distilled.CreateTerminalReaderProcessSetupIntentRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderProcessSetupIntent,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/process_setup_intent",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderProcessSetupIntent,
+    { method: "POST", path: "/v1/terminal/readers/{reader}/process_setup_intent", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Refund a Charge or a PaymentIntent in-person (`POST /v1/terminal/readers/{reader}/refund_payment`): Distilled's
  * `CreateTerminalReaderRefundPayment`.
  */
-export const refundPayment: (
+export const refundPayment = (
   reader: string,
   params?: Omit<Distilled.CreateTerminalReaderRefundPaymentRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderRefundPayment,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/refund_payment",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderRefundPayment,
+    { method: "POST", path: "/v1/terminal/readers/{reader}/refund_payment", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Retrieve a Reader (`GET /v1/terminal/readers/{reader}`): Distilled's
  * `GetTerminalReader`.
  */
-export const retrieve: (
+export const retrieve = (
   reader: string,
   params?: Omit<Distilled.GetTerminalReaderRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTerminalReaderResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTerminalReader, {
-    method: "GET",
-    path: "/v1/terminal/readers/{reader}",
-    ids: ["reader"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTerminalReaderResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTerminalReader,
+    { method: "GET", path: "/v1/terminal/readers/{reader}", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Set reader display (`POST /v1/terminal/readers/{reader}/set_reader_display`): Distilled's
  * `CreateTerminalReaderSetReaderDisplay`.
  */
-export const setReaderDisplay: (
+export const setReaderDisplay = (
   reader: string,
   params: Omit<Distilled.CreateTerminalReaderSetReaderDisplayRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTerminalReaderSetReaderDisplay,
-  {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}/set_reader_display",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalReaderSetReaderDisplay,
+    { method: "POST", path: "/v1/terminal/readers/{reader}/set_reader_display", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Simulate presenting a payment method (`POST /v1/test_helpers/terminal/readers/{reader}/present_payment_method`): Distilled's
  * `CreateTestHelpersTerminalReaderPresentPaymentMethod`.
  */
-export const testHelpersPresentPaymentMethod: (
+export const testHelpersPresentPaymentMethod = (
   reader: string,
   params?: Omit<Distilled.CreateTestHelpersTerminalReaderPresentPaymentMethodRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersTerminalReaderPresentPaymentMethod,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/terminal/readers/{reader}/present_payment_method",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTerminalReaderPresentPaymentMethod,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/terminal/readers/{reader}/present_payment_method",
+      ids: ["reader"],
+    },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Simulate a successful input collection (`POST /v1/test_helpers/terminal/readers/{reader}/succeed_input_collection`): Distilled's
  * `CreateTestHelpersTerminalReaderSucceedInputCollection`.
  */
-export const testHelpersSucceedInputCollection: (
+export const testHelpersSucceedInputCollection = (
   reader: string,
   params?: Omit<Distilled.CreateTestHelpersTerminalReaderSucceedInputCollectionRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersTerminalReaderSucceedInputCollection,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/terminal/readers/{reader}/succeed_input_collection",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTerminalReaderSucceedInputCollection,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/terminal/readers/{reader}/succeed_input_collection",
+      ids: ["reader"],
+    },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Simulate an input collection timeout (`POST /v1/test_helpers/terminal/readers/{reader}/timeout_input_collection`): Distilled's
  * `CreateTestHelpersTerminalReaderTimeoutInputCollection`.
  */
-export const testHelpersTimeoutInputCollection: (
+export const testHelpersTimeoutInputCollection = (
   reader: string,
   params?: Omit<Distilled.CreateTestHelpersTerminalReaderTimeoutInputCollectionRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersTerminalReaderTimeoutInputCollection,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/terminal/readers/{reader}/timeout_input_collection",
-    ids: ["reader"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TerminalReader, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTerminalReaderTimeoutInputCollection,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/terminal/readers/{reader}/timeout_input_collection",
+      ids: ["reader"],
+    },
+    { ...params, reader },
+    options,
+  );
 
 /**
  * Update a Reader (`POST /v1/terminal/readers/{reader}`): Distilled's
  * `UpdateTerminalReader`.
  */
-export const update: (
+export const update = (
   reader: string,
   params?: Omit<Distilled.UpdateTerminalReaderRequest, "reader">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.UpdateTerminalReaderResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTerminalReader, {
-    method: "POST",
-    path: "/v1/terminal/readers/{reader}",
-    ids: ["reader"],
-    params: true,
-  });
+): Effect.Effect<Distilled.UpdateTerminalReaderResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTerminalReader,
+    { method: "POST", path: "/v1/terminal/readers/{reader}", ids: ["reader"] },
+    { ...params, reader },
+    options,
+  );

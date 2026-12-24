@@ -45,44 +45,44 @@ export type {
  * List all ReceivedDebits (`GET /v1/treasury/received_debits`): Distilled's
  * `GetTreasuryReceivedDebits`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryReceivedDebitsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryReceivedDebitsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryReceivedDebits, {
-    method: "GET",
-    path: "/v1/treasury/received_debits",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryReceivedDebitsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryReceivedDebits,
+    { method: "GET", path: "/v1/treasury/received_debits", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a ReceivedDebit (`GET /v1/treasury/received_debits/{id}`): Distilled's
  * `GetTreasuryReceivedDebit`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTreasuryReceivedDebitRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryReceivedDebit, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryReceivedDebit, {
-    method: "GET",
-    path: "/v1/treasury/received_debits/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryReceivedDebit, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryReceivedDebit,
+    { method: "GET", path: "/v1/treasury/received_debits/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Create a ReceivedDebit (`POST /v1/test_helpers/treasury/received_debits`): Distilled's
  * `CreateTestHelpersTreasuryReceivedDebit`.
  */
-export const testHelpersCreate: (
+export const testHelpersCreate = (
   params: Distilled.CreateTestHelpersTreasuryReceivedDebitRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryReceivedDebit, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryReceivedDebit, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/received_debits",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryReceivedDebit, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryReceivedDebit,
+    { method: "POST", path: "/v1/test_helpers/treasury/received_debits", ids: [] },
+    { ...params },
+    options,
+  );

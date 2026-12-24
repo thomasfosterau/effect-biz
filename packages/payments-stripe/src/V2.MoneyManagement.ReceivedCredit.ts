@@ -48,28 +48,28 @@ export type {
  * List Received Credits Retrieves a list of ReceivedCredits. (`GET /v2/money_management/received_credits`): Distilled's
  * `GetMoneyManagementReceivedCredits`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementReceivedCreditsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetMoneyManagementReceivedCreditsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementReceivedCredits, {
-    method: "GET",
-    path: "/v2/money_management/received_credits",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetMoneyManagementReceivedCreditsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementReceivedCredits,
+    { method: "GET", path: "/v2/money_management/received_credits", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Received Credit Retrieve a ReceivedCredit by ID. (`GET /v2/money_management/received_credits/{id}`): Distilled's
  * `GetMoneyManagementReceivedCredit`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementReceivedCredit, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementReceivedCredit, {
-    method: "GET",
-    path: "/v2/money_management/received_credits/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementReceivedCredit, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementReceivedCredit,
+    { method: "GET", path: "/v2/money_management/received_credits/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

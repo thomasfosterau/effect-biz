@@ -52,162 +52,186 @@ export type {
  * List all authorizations (`GET /v1/issuing/authorizations`): Distilled's
  * `GetIssuingAuthorizations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIssuingAuthorizationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIssuingAuthorizationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingAuthorizations, {
-    method: "GET",
-    path: "/v1/issuing/authorizations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIssuingAuthorizationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingAuthorizations,
+    { method: "GET", path: "/v1/issuing/authorizations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an authorization (`GET /v1/issuing/authorizations/{authorization}`): Distilled's
  * `GetIssuingAuthorization`.
  */
-export const retrieve: (
+export const retrieve = (
   authorization: string,
   params?: Omit<Distilled.GetIssuingAuthorizationRequest, "authorization">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingAuthorization, {
-    method: "GET",
-    path: "/v1/issuing/authorizations/{authorization}",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingAuthorization,
+    { method: "GET", path: "/v1/issuing/authorizations/{authorization}", ids: ["authorization"] },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Capture a test-mode authorization (`POST /v1/test_helpers/issuing/authorizations/{authorization}/capture`): Distilled's
  * `CreateTestHelpersIssuingAuthorizationCapture`.
  */
-export const testHelpersCapture: (
+export const testHelpersCapture = (
   authorization: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingAuthorizationCaptureRequest, "authorization">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorizationCapture, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations/{authorization}/capture",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorizationCapture,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/authorizations/{authorization}/capture",
+      ids: ["authorization"],
+    },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Create a test-mode authorization (`POST /v1/test_helpers/issuing/authorizations`): Distilled's
  * `CreateTestHelpersIssuingAuthorization`.
  */
-export const testHelpersCreate: (
+export const testHelpersCreate = (
   params: Distilled.CreateTestHelpersIssuingAuthorizationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorization, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorization,
+    { method: "POST", path: "/v1/test_helpers/issuing/authorizations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Expire a test-mode authorization (`POST /v1/test_helpers/issuing/authorizations/{authorization}/expire`): Distilled's
  * `CreateTestHelpersIssuingAuthorizationExpire`.
  */
-export const testHelpersExpire: (
+export const testHelpersExpire = (
   authorization: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingAuthorizationExpireRequest, "authorization">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorizationExpire, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations/{authorization}/expire",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorizationExpire,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/authorizations/{authorization}/expire",
+      ids: ["authorization"],
+    },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Finalize a test-mode authorization's amount (`POST /v1/test_helpers/issuing/authorizations/{authorization}/finalize_amount`): Distilled's
  * `CreateTestHelpersIssuingAuthorizationFinalizeAmount`.
  */
-export const testHelpersFinalizeAmount: (
+export const testHelpersFinalizeAmount = (
   authorization: string,
   params: Omit<
     Distilled.CreateTestHelpersIssuingAuthorizationFinalizeAmountRequest,
     "authorization"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorizationFinalizeAmount, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations/{authorization}/finalize_amount",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorizationFinalizeAmount,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/authorizations/{authorization}/finalize_amount",
+      ids: ["authorization"],
+    },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Respond to fraud challenge (`POST /v1/test_helpers/issuing/authorizations/{authorization}/fraud_challenges/respond`): Distilled's
  * `CreateTestHelpersIssuingAuthorizationFraudChallengesRespond`.
  */
-export const testHelpersFraudChallengesRespond: (
+export const testHelpersFraudChallengesRespond = (
   authorization: string,
   params: Omit<
     Distilled.CreateTestHelpersIssuingAuthorizationFraudChallengesRespondRequest,
     "authorization"
   >,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorizationFraudChallengesRespond, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations/{authorization}/fraud_challenges/respond",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorizationFraudChallengesRespond,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/authorizations/{authorization}/fraud_challenges/respond",
+      ids: ["authorization"],
+    },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Increment a test-mode authorization (`POST /v1/test_helpers/issuing/authorizations/{authorization}/increment`): Distilled's
  * `CreateTestHelpersIssuingAuthorizationIncrement`.
  */
-export const testHelpersIncrement: (
+export const testHelpersIncrement = (
   authorization: string,
   params: Omit<Distilled.CreateTestHelpersIssuingAuthorizationIncrementRequest, "authorization">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorizationIncrement, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations/{authorization}/increment",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorizationIncrement,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/authorizations/{authorization}/increment",
+      ids: ["authorization"],
+    },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Reverse a test-mode authorization (`POST /v1/test_helpers/issuing/authorizations/{authorization}/reverse`): Distilled's
  * `CreateTestHelpersIssuingAuthorizationReverse`.
  */
-export const testHelpersReverse: (
+export const testHelpersReverse = (
   authorization: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingAuthorizationReverseRequest, "authorization">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersIssuingAuthorizationReverse, {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/authorizations/{authorization}/reverse",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingAuthorizationReverse,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/authorizations/{authorization}/reverse",
+      ids: ["authorization"],
+    },
+    { ...params, authorization },
+    options,
+  );
 
 /**
  * Update an authorization (`POST /v1/issuing/authorizations/{authorization}`): Distilled's
  * `UpdateIssuingAuthorization`.
  */
-export const update: (
+export const update = (
   authorization: string,
   params?: Omit<Distilled.UpdateIssuingAuthorizationRequest, "authorization">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateIssuingAuthorization, {
-    method: "POST",
-    path: "/v1/issuing/authorizations/{authorization}",
-    ids: ["authorization"],
-    params: true,
-  });
+): Effect.Effect<Distilled.IssuingAuthorization, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateIssuingAuthorization,
+    { method: "POST", path: "/v1/issuing/authorizations/{authorization}", ids: ["authorization"] },
+    { ...params, authorization },
+    options,
+  );

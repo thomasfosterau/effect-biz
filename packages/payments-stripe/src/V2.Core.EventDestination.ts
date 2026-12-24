@@ -56,117 +56,120 @@ export type {
  * Create an Event Destination Create a new event destination. (`POST /v2/core/event_destinations`): Distilled's
  * `CreateCoreEventDestination`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCoreEventDestinationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreEventDestination, {
-    method: "POST",
-    path: "/v2/core/event_destinations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreEventDestination,
+    { method: "POST", path: "/v2/core/event_destinations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete an Event Destination Delete an event destination. (`DELETE /v2/core/event_destinations/{id}`): Distilled's
  * `DeleteCoreEventDestination`.
  */
-export const del: (
+export const del = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2DeletedObject, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteCoreEventDestination, {
-    method: "DELETE",
-    path: "/v2/core/event_destinations/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2DeletedObject, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCoreEventDestination,
+    { method: "DELETE", path: "/v2/core/event_destinations/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Disable an Event Destination Disable an event destination. (`POST /v2/core/event_destinations/{id}/disable`): Distilled's
  * `CreateCoreEventDestinationDisable`.
  */
-export const disable: (
+export const disable = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreEventDestinationDisable, {
-    method: "POST",
-    path: "/v2/core/event_destinations/{id}/disable",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreEventDestinationDisable,
+    { method: "POST", path: "/v2/core/event_destinations/{id}/disable", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Enable an Event Destination Enable an event destination. (`POST /v2/core/event_destinations/{id}/enable`): Distilled's
  * `CreateCoreEventDestinationEnable`.
  */
-export const enable: (
+export const enable = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreEventDestinationEnable, {
-    method: "POST",
-    path: "/v2/core/event_destinations/{id}/enable",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreEventDestinationEnable,
+    { method: "POST", path: "/v2/core/event_destinations/{id}/enable", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * List Event Destinations Lists all event destinations. (`GET /v2/core/event_destinations`): Distilled's
  * `GetCoreEventDestinations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCoreEventDestinationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCoreEventDestinationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreEventDestinations, {
-    method: "GET",
-    path: "/v2/core/event_destinations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCoreEventDestinationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreEventDestinations,
+    { method: "GET", path: "/v2/core/event_destinations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Ping an Event Destination Send a `ping` event to an event destination. (`POST /v2/core/event_destinations/{id}/ping`): Distilled's
  * `CreateCoreEventDestinationPing`.
  */
-export const ping: (
+export const ping = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEvent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCoreEventDestinationPing,
-  { method: "POST", path: "/v2/core/event_destinations/{id}/ping", ids: ["id"], params: false },
-);
+): Effect.Effect<Distilled.V2CoreEvent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreEventDestinationPing,
+    { method: "POST", path: "/v2/core/event_destinations/{id}/ping", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Retrieve an Event Destination Retrieves the details of an event destination. (`GET /v2/core/event_destinations/{id}`): Distilled's
  * `GetCoreEventDestination`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetCoreEventDestinationRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreEventDestination, {
-    method: "GET",
-    path: "/v2/core/event_destinations/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreEventDestination,
+    { method: "GET", path: "/v2/core/event_destinations/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update an Event Destination Update the details of an event destination. (`POST /v2/core/event_destinations/{id}`): Distilled's
  * `UpdateCoreEventDestination`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateCoreEventDestinationRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateCoreEventDestination, {
-    method: "POST",
-    path: "/v2/core/event_destinations/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreEventDestination, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCoreEventDestination,
+    { method: "POST", path: "/v2/core/event_destinations/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

@@ -56,178 +56,203 @@ export type {
  * Reconcile a customer_balance PaymentIntent (`POST /v1/payment_intents/{intent}/apply_customer_balance`): Distilled's
  * `CreatePaymentIntentApplyCustomerBalance`.
  */
-export const applyCustomerBalance: (
+export const applyCustomerBalance = (
   intent: string,
   params?: Omit<Distilled.CreatePaymentIntentApplyCustomerBalanceRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntentApplyCustomerBalance,
-  {
-    method: "POST",
-    path: "/v1/payment_intents/{intent}/apply_customer_balance",
-    ids: ["intent"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntentApplyCustomerBalance,
+    {
+      method: "POST",
+      path: "/v1/payment_intents/{intent}/apply_customer_balance",
+      ids: ["intent"],
+    },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Cancel a PaymentIntent (`POST /v1/payment_intents/{intent}/cancel`): Distilled's
  * `CreatePaymentIntentCancel`.
  */
-export const cancel: (
+export const cancel = (
   intent: string,
   params?: Omit<Distilled.CreatePaymentIntentCancelRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntentCancel,
-  { method: "POST", path: "/v1/payment_intents/{intent}/cancel", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntentCancel,
+    { method: "POST", path: "/v1/payment_intents/{intent}/cancel", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Capture a PaymentIntent (`POST /v1/payment_intents/{intent}/capture`): Distilled's
  * `CreatePaymentIntentCapture`.
  */
-export const capture: (
+export const capture = (
   intent: string,
   params?: Omit<Distilled.CreatePaymentIntentCaptureRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntentCapture,
-  { method: "POST", path: "/v1/payment_intents/{intent}/capture", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntentCapture,
+    { method: "POST", path: "/v1/payment_intents/{intent}/capture", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Confirm a PaymentIntent (`POST /v1/payment_intents/{intent}/confirm`): Distilled's
  * `CreatePaymentIntentConfirm`.
  */
-export const confirm: (
+export const confirm = (
   intent: string,
   params?: Omit<Distilled.CreatePaymentIntentConfirmRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntentConfirm,
-  { method: "POST", path: "/v1/payment_intents/{intent}/confirm", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntentConfirm,
+    { method: "POST", path: "/v1/payment_intents/{intent}/confirm", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Create a PaymentIntent (`POST /v1/payment_intents`): Distilled's
  * `CreatePaymentIntent`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePaymentIntentRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntent,
-  { method: "POST", path: "/v1/payment_intents", ids: [], params: true },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntent,
+    { method: "POST", path: "/v1/payment_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Increment an authorization (`POST /v1/payment_intents/{intent}/increment_authorization`): Distilled's
  * `CreatePaymentIntentIncrementAuthorization`.
  */
-export const incrementAuthorization: (
+export const incrementAuthorization = (
   intent: string,
   params: Omit<Distilled.CreatePaymentIntentIncrementAuthorizationRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntentIncrementAuthorization,
-  {
-    method: "POST",
-    path: "/v1/payment_intents/{intent}/increment_authorization",
-    ids: ["intent"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntentIncrementAuthorization,
+    {
+      method: "POST",
+      path: "/v1/payment_intents/{intent}/increment_authorization",
+      ids: ["intent"],
+    },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * List all PaymentIntents (`GET /v1/payment_intents`): Distilled's
  * `GetPaymentIntents`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPaymentIntentsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentIntentsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentIntents, {
-    method: "GET",
-    path: "/v1/payment_intents",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentIntentsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentIntents,
+    { method: "GET", path: "/v1/payment_intents", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all PaymentIntent LineItems (`GET /v1/payment_intents/{intent}/amount_details_line_items`): Distilled's
  * `GetPaymentIntentAmountDetailsLineItems`.
  */
-export const listAmountDetailsLineItems: (
+export const listAmountDetailsLineItems = (
   intent: string,
   params?: Omit<Distilled.GetPaymentIntentAmountDetailsLineItemsRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetPaymentIntentAmountDetailsLineItemsResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetPaymentIntentAmountDetailsLineItems, {
-  method: "GET",
-  path: "/v1/payment_intents/{intent}/amount_details_line_items",
-  ids: ["intent"],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetPaymentIntentAmountDetailsLineItems,
+    {
+      method: "GET",
+      path: "/v1/payment_intents/{intent}/amount_details_line_items",
+      ids: ["intent"],
+    },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Retrieve a PaymentIntent (`GET /v1/payment_intents/{intent}`): Distilled's
  * `GetPaymentIntent`.
  */
-export const retrieve: (
+export const retrieve = (
   intent: string,
   params?: Omit<Distilled.GetPaymentIntentRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPaymentIntent,
-  { method: "GET", path: "/v1/payment_intents/{intent}", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentIntent,
+    { method: "GET", path: "/v1/payment_intents/{intent}", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Search PaymentIntents (`GET /v1/payment_intents/search`): Distilled's
  * `GetPaymentIntentsSearch`.
  */
-export const search: (
+export const search = (
   params: Distilled.GetPaymentIntentsSearchRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPaymentIntentsSearchResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPaymentIntentsSearch, {
-    method: "GET",
-    path: "/v1/payment_intents/search",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPaymentIntentsSearchResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPaymentIntentsSearch,
+    { method: "GET", path: "/v1/payment_intents/search", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Update a PaymentIntent (`POST /v1/payment_intents/{intent}`): Distilled's
  * `UpdatePaymentIntent`.
  */
-export const update: (
+export const update = (
   intent: string,
   params?: Omit<Distilled.UpdatePaymentIntentRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePaymentIntent,
-  { method: "POST", path: "/v1/payment_intents/{intent}", ids: ["intent"], params: true },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePaymentIntent,
+    { method: "POST", path: "/v1/payment_intents/{intent}", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );
 
 /**
  * Verify microdeposits on a PaymentIntent (`POST /v1/payment_intents/{intent}/verify_microdeposits`): Distilled's
  * `CreatePaymentIntentVerifyMicrodeposit`.
  */
-export const verifyMicrodeposits: (
+export const verifyMicrodeposits = (
   intent: string,
   params?: Omit<Distilled.CreatePaymentIntentVerifyMicrodepositRequest, "intent">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePaymentIntentVerifyMicrodeposit,
-  {
-    method: "POST",
-    path: "/v1/payment_intents/{intent}/verify_microdeposits",
-    ids: ["intent"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentIntent, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePaymentIntentVerifyMicrodeposit,
+    { method: "POST", path: "/v1/payment_intents/{intent}/verify_microdeposits", ids: ["intent"] },
+    { ...params, intent },
+    options,
+  );

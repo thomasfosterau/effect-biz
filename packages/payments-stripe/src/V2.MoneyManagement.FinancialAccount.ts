@@ -49,48 +49,49 @@ export type {
  * List Financial Accounts Returns a list of FinancialAccounts in your account that match the provided filters. (`GET /v2/money_management/financial_accounts`): Distilled's
  * `GetMoneyManagementFinancialAccounts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementFinancialAccountsRequest,
   options?: RequestOptions,
-) => Effect.Effect<
+): Effect.Effect<
   Distilled.GetMoneyManagementFinancialAccountsResponse,
   PaymentsError,
   StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetMoneyManagementFinancialAccounts, {
-  method: "GET",
-  path: "/v2/money_management/financial_accounts",
-  ids: [],
-  params: true,
-});
+> =>
+  operation(
+    Distilled.GetMoneyManagementFinancialAccounts,
+    { method: "GET", path: "/v2/money_management/financial_accounts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Financial Account Retrieves the details of an existing FinancialAccount. (`GET /v2/money_management/financial_accounts/{id}`): Distilled's
  * `GetMoneyManagementFinancialAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetMoneyManagementFinancialAccountRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementFinancialAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementFinancialAccount, {
-    method: "GET",
-    path: "/v2/money_management/financial_accounts/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementFinancialAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementFinancialAccount,
+    { method: "GET", path: "/v2/money_management/financial_accounts/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a Financial Account Updates an existing FinancialAccount using the provided parameters. (`POST /v2/money_management/financial_accounts/{id}`): Distilled's
  * `UpdateMoneyManagementFinancialAccount`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateMoneyManagementFinancialAccountRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementFinancialAccount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateMoneyManagementFinancialAccount, {
-    method: "POST",
-    path: "/v2/money_management/financial_accounts/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementFinancialAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateMoneyManagementFinancialAccount,
+    { method: "POST", path: "/v2/money_management/financial_accounts/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

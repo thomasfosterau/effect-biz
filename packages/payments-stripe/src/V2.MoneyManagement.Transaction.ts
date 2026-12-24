@@ -50,59 +50,63 @@ export type {
  * List Transactions Returns a list of Transactions that match the provided filters. (`GET /v2/money_management/transactions`): Distilled's
  * `GetMoneyManagementTransactions`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetMoneyManagementTransactionsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetMoneyManagementTransactionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementTransactions, {
-    method: "GET",
-    path: "/v2/money_management/transactions",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetMoneyManagementTransactionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementTransactions,
+    { method: "GET", path: "/v2/money_management/transactions", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Refresh regulatory receipt a Transaction Creates a fresh hosted URL for a Transaction's regulatory receipt. (`POST /v2/money_management/transactions/{id}/refresh_regulatory_receipt`): Distilled's
  * `CreateMoneyManagementTransactionRefreshRegulatoryReceipt`.
  */
-export const refreshRegulatoryReceipt: (
+export const refreshRegulatoryReceipt = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementTransactionRefreshRegulatoryReceipt, {
-    method: "POST",
-    path: "/v2/money_management/transactions/{id}/refresh_regulatory_receipt",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementTransactionRefreshRegulatoryReceipt,
+    {
+      method: "POST",
+      path: "/v2/money_management/transactions/{id}/refresh_regulatory_receipt",
+      ids: ["id"],
+    },
+    { id },
+    options,
+  );
 
 /**
  * Retrieve a Transaction Retrieves the details of a Transaction by ID. (`GET /v2/money_management/transactions/{id}`): Distilled's
  * `GetMoneyManagementTransaction`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementTransaction, {
-    method: "GET",
-    path: "/v2/money_management/transactions/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementTransaction,
+    { method: "GET", path: "/v2/money_management/transactions/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Update a Transaction Updates an existing Transaction. You can update its description and metadata. (`POST /v2/money_management/transactions/{id}`): Distilled's
  * `UpdateMoneyManagementTransaction`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateMoneyManagementTransactionRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateMoneyManagementTransaction, {
-    method: "POST",
-    path: "/v2/money_management/transactions/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateMoneyManagementTransaction,
+    { method: "POST", path: "/v2/money_management/transactions/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

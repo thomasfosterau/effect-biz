@@ -92,467 +92,494 @@ export type {
  * Create a customer (`POST /v1/customers`): Distilled's
  * `CreateCustomer`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateCustomerRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Customer, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCustomer,
-  { method: "POST", path: "/v1/customers", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Customer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomer,
+    { method: "POST", path: "/v1/customers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Create a customer balance transaction (`POST /v1/customers/{customer}/balance_transactions`): Distilled's
  * `CreateCustomerBalanceTransaction`.
  */
-export const createBalanceTransaction: (
+export const createBalanceTransaction = (
   customer: string,
   params: Omit<Distilled.CreateCustomerBalanceTransactionRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CustomerBalanceTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCustomerBalanceTransaction, {
-    method: "POST",
-    path: "/v1/customers/{customer}/balance_transactions",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CustomerBalanceTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerBalanceTransaction,
+    { method: "POST", path: "/v1/customers/{customer}/balance_transactions", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Create or retrieve funding instructions for a customer cash balance (`POST /v1/customers/{customer}/funding_instructions`): Distilled's
  * `CreateCustomerFundingInstruction`.
  */
-export const createFundingInstructions: (
+export const createFundingInstructions = (
   customer: string,
   params: Omit<Distilled.CreateCustomerFundingInstructionRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FundingInstructions, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCustomerFundingInstruction, {
-    method: "POST",
-    path: "/v1/customers/{customer}/funding_instructions",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.FundingInstructions, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerFundingInstruction,
+    { method: "POST", path: "/v1/customers/{customer}/funding_instructions", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Create a card (`POST /v1/customers/{customer}/sources`): Distilled's
  * `CreateCustomerSource`.
  */
-export const createSource: (
+export const createSource = (
   customer: string,
   params: Omit<Distilled.CreateCustomerSourceRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreateCustomerSourceResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCustomerSource, {
-    method: "POST",
-    path: "/v1/customers/{customer}/sources",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CreateCustomerSourceResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerSource,
+    { method: "POST", path: "/v1/customers/{customer}/sources", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Create a Customer tax ID (`POST /v1/customers/{customer}/tax_ids`): Distilled's
  * `CreateCustomerTaxIds`.
  */
-export const createTaxId: (
+export const createTaxId = (
   customer: string,
   params: Omit<Distilled.CreateCustomerTaxIdsRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCustomerTaxIds,
-  { method: "POST", path: "/v1/customers/{customer}/tax_ids", ids: ["customer"], params: true },
-);
+): Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerTaxIds,
+    { method: "POST", path: "/v1/customers/{customer}/tax_ids", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Delete a customer (`DELETE /v1/customers/{customer}`): Distilled's
  * `DeleteCustomer`.
  */
-export const del: (
+export const del = (
   customer: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedCustomer, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteCustomer, {
-    method: "DELETE",
-    path: "/v1/customers/{customer}",
-    ids: ["customer"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedCustomer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCustomer,
+    { method: "DELETE", path: "/v1/customers/{customer}", ids: ["customer"] },
+    { customer },
+    options,
+  );
 
 /**
  * Delete a customer discount (`DELETE /v1/customers/{customer}/discount`): Distilled's
  * `DeleteCustomerDiscount`.
  */
-export const delDiscount: (
+export const delDiscount = (
   customer: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedDiscount, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteCustomerDiscount, {
-    method: "DELETE",
-    path: "/v1/customers/{customer}/discount",
-    ids: ["customer"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedDiscount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCustomerDiscount,
+    { method: "DELETE", path: "/v1/customers/{customer}/discount", ids: ["customer"] },
+    { customer },
+    options,
+  );
 
 /**
  * Delete a customer source (`DELETE /v1/customers/{customer}/sources/{id}`): Distilled's
  * `DeleteCustomerSource`.
  */
-export const delSource: (
+export const delSource = (
   customer: string,
   id: string,
   params?: Omit<Distilled.DeleteCustomerSourceRequest, "customer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeleteCustomerSourceResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteCustomerSource, {
-    method: "DELETE",
-    path: "/v1/customers/{customer}/sources/{id}",
-    ids: ["customer", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.DeleteCustomerSourceResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCustomerSource,
+    { method: "DELETE", path: "/v1/customers/{customer}/sources/{id}", ids: ["customer", "id"] },
+    { ...params, customer, id },
+    options,
+  );
 
 /**
  * Delete a Customer tax ID (`DELETE /v1/customers/{customer}/tax_ids/{id}`): Distilled's
  * `DeleteCustomerTaxIds`.
  */
-export const delTaxId: (
+export const delTaxId = (
   customer: string,
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedTaxId, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteCustomerTaxIds,
-  {
-    method: "DELETE",
-    path: "/v1/customers/{customer}/tax_ids/{id}",
-    ids: ["customer", "id"],
-    params: false,
-  },
-);
+): Effect.Effect<Distilled.DeletedTaxId, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCustomerTaxIds,
+    { method: "DELETE", path: "/v1/customers/{customer}/tax_ids/{id}", ids: ["customer", "id"] },
+    { customer, id },
+    options,
+  );
 
 /**
  * List all customers (`GET /v1/customers`): Distilled's
  * `GetCustomers`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCustomersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomers, {
-    method: "GET",
-    path: "/v1/customers",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomers,
+    { method: "GET", path: "/v1/customers", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List customer balance transactions (`GET /v1/customers/{customer}/balance_transactions`): Distilled's
  * `GetCustomerBalanceTransactions`.
  */
-export const listBalanceTransactions: (
+export const listBalanceTransactions = (
   customer: string,
   params?: Omit<Distilled.GetCustomerBalanceTransactionsRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomerBalanceTransactionsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerBalanceTransactions, {
-    method: "GET",
-    path: "/v1/customers/{customer}/balance_transactions",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomerBalanceTransactionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerBalanceTransactions,
+    { method: "GET", path: "/v1/customers/{customer}/balance_transactions", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * List cash balance transactions (`GET /v1/customers/{customer}/cash_balance_transactions`): Distilled's
  * `GetCustomerCashBalanceTransactions`.
  */
-export const listCashBalanceTransactions: (
+export const listCashBalanceTransactions = (
   customer: string,
   params?: Omit<Distilled.GetCustomerCashBalanceTransactionsRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<
-  Distilled.GetCustomerCashBalanceTransactionsResponse,
-  PaymentsError,
-  StripeHttp
-> = /* @__PURE__ */ operation(Distilled.GetCustomerCashBalanceTransactions, {
-  method: "GET",
-  path: "/v1/customers/{customer}/cash_balance_transactions",
-  ids: ["customer"],
-  params: true,
-});
+): Effect.Effect<Distilled.GetCustomerCashBalanceTransactionsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerCashBalanceTransactions,
+    {
+      method: "GET",
+      path: "/v1/customers/{customer}/cash_balance_transactions",
+      ids: ["customer"],
+    },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * List a Customer's PaymentMethods (`GET /v1/customers/{customer}/payment_methods`): Distilled's
  * `GetCustomerPaymentMethods`.
  */
-export const listPaymentMethods: (
+export const listPaymentMethods = (
   customer: string,
   params?: Omit<Distilled.GetCustomerPaymentMethodsRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomerPaymentMethodsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerPaymentMethods, {
-    method: "GET",
-    path: "/v1/customers/{customer}/payment_methods",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomerPaymentMethodsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerPaymentMethods,
+    { method: "GET", path: "/v1/customers/{customer}/payment_methods", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * List sources for a specified customer. (`GET /v1/customers/{customer}/sources`): Distilled's
  * `GetCustomerSources`.
  */
-export const listSources: (
+export const listSources = (
   customer: string,
   params?: Omit<Distilled.GetCustomerSourcesRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomerSourcesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerSources, {
-    method: "GET",
-    path: "/v1/customers/{customer}/sources",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomerSourcesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerSources,
+    { method: "GET", path: "/v1/customers/{customer}/sources", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * List all Customer tax IDs (`GET /v1/customers/{customer}/tax_ids`): Distilled's
  * `GetCustomerTaxIds`.
  */
-export const listTaxIds: (
+export const listTaxIds = (
   customer: string,
   params?: Omit<Distilled.GetCustomerTaxIdsRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomerTaxIdsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerTaxIds, {
-    method: "GET",
-    path: "/v1/customers/{customer}/tax_ids",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomerTaxIdsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerTaxIds,
+    { method: "GET", path: "/v1/customers/{customer}/tax_ids", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Retrieve a customer (`GET /v1/customers/{customer}`): Distilled's
  * `GetCustomer`.
  */
-export const retrieve: (
+export const retrieve = (
   customer: string,
   params?: Omit<Distilled.GetCustomerRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomerResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomer, {
-    method: "GET",
-    path: "/v1/customers/{customer}",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomerResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomer,
+    { method: "GET", path: "/v1/customers/{customer}", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Retrieve a customer balance transaction (`GET /v1/customers/{customer}/balance_transactions/{transaction}`): Distilled's
  * `GetCustomerBalanceTransaction`.
  */
-export const retrieveBalanceTransaction: (
+export const retrieveBalanceTransaction = (
   customer: string,
   transaction: string,
   params?: Omit<Distilled.GetCustomerBalanceTransactionRequest, "customer" | "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CustomerBalanceTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerBalanceTransaction, {
-    method: "GET",
-    path: "/v1/customers/{customer}/balance_transactions/{transaction}",
-    ids: ["customer", "transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CustomerBalanceTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerBalanceTransaction,
+    {
+      method: "GET",
+      path: "/v1/customers/{customer}/balance_transactions/{transaction}",
+      ids: ["customer", "transaction"],
+    },
+    { ...params, customer, transaction },
+    options,
+  );
 
 /**
  * Retrieve a cash balance (`GET /v1/customers/{customer}/cash_balance`): Distilled's
  * `GetCustomerCashBalance`.
  */
-export const retrieveCashBalance: (
+export const retrieveCashBalance = (
   customer: string,
   params?: Omit<Distilled.GetCustomerCashBalanceRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CashBalance, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCustomerCashBalance,
-  { method: "GET", path: "/v1/customers/{customer}/cash_balance", ids: ["customer"], params: true },
-);
+): Effect.Effect<Distilled.CashBalance, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerCashBalance,
+    { method: "GET", path: "/v1/customers/{customer}/cash_balance", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Retrieve a cash balance transaction (`GET /v1/customers/{customer}/cash_balance_transactions/{transaction}`): Distilled's
  * `GetCustomerCashBalanceTransaction`.
  */
-export const retrieveCashBalanceTransaction: (
+export const retrieveCashBalanceTransaction = (
   customer: string,
   transaction: string,
   params?: Omit<Distilled.GetCustomerCashBalanceTransactionRequest, "customer" | "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CustomerCashBalanceTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerCashBalanceTransaction, {
-    method: "GET",
-    path: "/v1/customers/{customer}/cash_balance_transactions/{transaction}",
-    ids: ["customer", "transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CustomerCashBalanceTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerCashBalanceTransaction,
+    {
+      method: "GET",
+      path: "/v1/customers/{customer}/cash_balance_transactions/{transaction}",
+      ids: ["customer", "transaction"],
+    },
+    { ...params, customer, transaction },
+    options,
+  );
 
 /**
  * Retrieve a Customer's PaymentMethod (`GET /v1/customers/{customer}/payment_methods/{payment_method}`): Distilled's
  * `GetCustomerPaymentMethod`.
  */
-export const retrievePaymentMethod: (
+export const retrievePaymentMethod = (
   customer: string,
   payment_method: string,
   params?: Omit<Distilled.GetCustomerPaymentMethodRequest, "customer" | "payment_method">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCustomerPaymentMethod,
-  {
-    method: "GET",
-    path: "/v1/customers/{customer}/payment_methods/{payment_method}",
-    ids: ["customer", "payment_method"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.PaymentMethod, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerPaymentMethod,
+    {
+      method: "GET",
+      path: "/v1/customers/{customer}/payment_methods/{payment_method}",
+      ids: ["customer", "payment_method"],
+    },
+    { ...params, customer, payment_method },
+    options,
+  );
 
 /**
  * Retrieve a specified source for a given customer. (`GET /v1/customers/{customer}/sources/{id}`): Distilled's
  * `GetCustomerSource`.
  */
-export const retrieveSource: (
+export const retrieveSource = (
   customer: string,
   id: string,
   params?: Omit<Distilled.GetCustomerSourceRequest, "customer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomerSourceResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomerSource, {
-    method: "GET",
-    path: "/v1/customers/{customer}/sources/{id}",
-    ids: ["customer", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomerSourceResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerSource,
+    { method: "GET", path: "/v1/customers/{customer}/sources/{id}", ids: ["customer", "id"] },
+    { ...params, customer, id },
+    options,
+  );
 
 /**
  * Retrieve a Customer tax ID (`GET /v1/customers/{customer}/tax_ids/{id}`): Distilled's
  * `GetCustomerTaxIdsById`.
  */
-export const retrieveTaxId: (
+export const retrieveTaxId = (
   customer: string,
   id: string,
   params?: Omit<Distilled.GetCustomerTaxIdsByIdRequest, "customer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCustomerTaxIdsById,
-  {
-    method: "GET",
-    path: "/v1/customers/{customer}/tax_ids/{id}",
-    ids: ["customer", "id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomerTaxIdsById,
+    { method: "GET", path: "/v1/customers/{customer}/tax_ids/{id}", ids: ["customer", "id"] },
+    { ...params, customer, id },
+    options,
+  );
 
 /**
  * Search customers (`GET /v1/customers/search`): Distilled's
  * `GetCustomersSearch`.
  */
-export const search: (
+export const search = (
   params: Distilled.GetCustomersSearchRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCustomersSearchResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCustomersSearch, {
-    method: "GET",
-    path: "/v1/customers/search",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCustomersSearchResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCustomersSearch,
+    { method: "GET", path: "/v1/customers/search", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Fund a cash balance in sandbox (`POST /v1/test_helpers/customers/{customer}/fund_cash_balance`): Distilled's
  * `CreateTestHelpersCustomerFundCashBalance`.
  */
-export const testHelpersFundCashBalance: (
+export const testHelpersFundCashBalance = (
   customer: string,
   params: Omit<Distilled.CreateTestHelpersCustomerFundCashBalanceRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CustomerCashBalanceTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersCustomerFundCashBalance, {
-    method: "POST",
-    path: "/v1/test_helpers/customers/{customer}/fund_cash_balance",
-    ids: ["customer"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CustomerCashBalanceTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersCustomerFundCashBalance,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/customers/{customer}/fund_cash_balance",
+      ids: ["customer"],
+    },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Update a customer (`POST /v1/customers/{customer}`): Distilled's
  * `UpdateCustomer`.
  */
-export const update: (
+export const update = (
   customer: string,
   params?: Omit<Distilled.UpdateCustomerRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Customer, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateCustomer,
-  { method: "POST", path: "/v1/customers/{customer}", ids: ["customer"], params: true },
-);
+): Effect.Effect<Distilled.Customer, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCustomer,
+    { method: "POST", path: "/v1/customers/{customer}", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Update a customer credit balance transaction (`POST /v1/customers/{customer}/balance_transactions/{transaction}`): Distilled's
  * `UpdateCustomerBalanceTransaction`.
  */
-export const updateBalanceTransaction: (
+export const updateBalanceTransaction = (
   customer: string,
   transaction: string,
   params?: Omit<Distilled.UpdateCustomerBalanceTransactionRequest, "customer" | "transaction">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CustomerBalanceTransaction, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateCustomerBalanceTransaction, {
-    method: "POST",
-    path: "/v1/customers/{customer}/balance_transactions/{transaction}",
-    ids: ["customer", "transaction"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CustomerBalanceTransaction, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCustomerBalanceTransaction,
+    {
+      method: "POST",
+      path: "/v1/customers/{customer}/balance_transactions/{transaction}",
+      ids: ["customer", "transaction"],
+    },
+    { ...params, customer, transaction },
+    options,
+  );
 
 /**
  * Update a cash balance's settings (`POST /v1/customers/{customer}/cash_balance`): Distilled's
  * `CreateCustomerCashBalance`.
  */
-export const updateCashBalance: (
+export const updateCashBalance = (
   customer: string,
   params?: Omit<Distilled.CreateCustomerCashBalanceRequest, "customer">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CashBalance, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCustomerCashBalance,
-  {
-    method: "POST",
-    path: "/v1/customers/{customer}/cash_balance",
-    ids: ["customer"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.CashBalance, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerCashBalance,
+    { method: "POST", path: "/v1/customers/{customer}/cash_balance", ids: ["customer"] },
+    { ...params, customer },
+    options,
+  );
 
 /**
  * Update a card (`POST /v1/customers/{customer}/sources/{id}`): Distilled's
  * `UpdateCustomerSource`.
  */
-export const updateSource: (
+export const updateSource = (
   customer: string,
   id: string,
   params?: Omit<Distilled.UpdateCustomerSourceRequest, "customer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.UpdateCustomerSourceResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateCustomerSource, {
-    method: "POST",
-    path: "/v1/customers/{customer}/sources/{id}",
-    ids: ["customer", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.UpdateCustomerSourceResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCustomerSource,
+    { method: "POST", path: "/v1/customers/{customer}/sources/{id}", ids: ["customer", "id"] },
+    { ...params, customer, id },
+    options,
+  );
 
 /**
  * Verify a bank account (`POST /v1/customers/{customer}/sources/{id}/verify`): Distilled's
  * `CreateCustomerSourceVerify`.
  */
-export const verifySource: (
+export const verifySource = (
   customer: string,
   id: string,
   params?: Omit<Distilled.CreateCustomerSourceVerifyRequest, "customer" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BankAccount, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCustomerSourceVerify,
-  {
-    method: "POST",
-    path: "/v1/customers/{customer}/sources/{id}/verify",
-    ids: ["customer", "id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.BankAccount, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCustomerSourceVerify,
+    {
+      method: "POST",
+      path: "/v1/customers/{customer}/sources/{id}/verify",
+      ids: ["customer", "id"],
+    },
+    { ...params, customer, id },
+    options,
+  );

@@ -44,29 +44,29 @@ export type {
  * List all active entitlements (`GET /v1/entitlements/active_entitlements`): Distilled's
  * `GetEntitlementsActiveEntitlements`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetEntitlementsActiveEntitlementsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetEntitlementsActiveEntitlementsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetEntitlementsActiveEntitlements, {
-    method: "GET",
-    path: "/v1/entitlements/active_entitlements",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetEntitlementsActiveEntitlementsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetEntitlementsActiveEntitlements,
+    { method: "GET", path: "/v1/entitlements/active_entitlements", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an active entitlement (`GET /v1/entitlements/active_entitlements/{id}`): Distilled's
  * `GetEntitlementsActiveEntitlement`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetEntitlementsActiveEntitlementRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.EntitlementsActiveEntitlement, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetEntitlementsActiveEntitlement, {
-    method: "GET",
-    path: "/v1/entitlements/active_entitlements/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.EntitlementsActiveEntitlement, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetEntitlementsActiveEntitlement,
+    { method: "GET", path: "/v1/entitlements/active_entitlements/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

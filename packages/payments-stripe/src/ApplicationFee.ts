@@ -50,93 +50,95 @@ export type {
  * Create an application fee refund (`POST /v1/application_fees/{id}/refunds`): Distilled's
  * `CreateApplicationFeeRefund`.
  */
-export const createRefund: (
+export const createRefund = (
   id: string,
   params?: Omit<Distilled.CreateApplicationFeeRefundRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FeeRefund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateApplicationFeeRefund,
-  { method: "POST", path: "/v1/application_fees/{id}/refunds", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.FeeRefund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateApplicationFeeRefund,
+    { method: "POST", path: "/v1/application_fees/{id}/refunds", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * List all application fees (`GET /v1/application_fees`): Distilled's
  * `GetApplicationFees`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetApplicationFeesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetApplicationFeesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetApplicationFees, {
-    method: "GET",
-    path: "/v1/application_fees",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetApplicationFeesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetApplicationFees,
+    { method: "GET", path: "/v1/application_fees", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all application fee refunds (`GET /v1/application_fees/{id}/refunds`): Distilled's
  * `GetApplicationFeeRefunds`.
  */
-export const listRefunds: (
+export const listRefunds = (
   id: string,
   params?: Omit<Distilled.GetApplicationFeeRefundsRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetApplicationFeeRefundsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetApplicationFeeRefunds, {
-    method: "GET",
-    path: "/v1/application_fees/{id}/refunds",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetApplicationFeeRefundsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetApplicationFeeRefunds,
+    { method: "GET", path: "/v1/application_fees/{id}/refunds", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Retrieve an application fee (`GET /v1/application_fees/{id}`): Distilled's
  * `GetApplicationFee`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetApplicationFeeRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ApplicationFee, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetApplicationFee,
-  { method: "GET", path: "/v1/application_fees/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.ApplicationFee, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetApplicationFee,
+    { method: "GET", path: "/v1/application_fees/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Retrieve an application fee refund (`GET /v1/application_fees/{fee}/refunds/{id}`): Distilled's
  * `GetApplicationFeeRefund`.
  */
-export const retrieveRefund: (
+export const retrieveRefund = (
   fee: string,
   id: string,
   params?: Omit<Distilled.GetApplicationFeeRefundRequest, "fee" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FeeRefund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetApplicationFeeRefund,
-  {
-    method: "GET",
-    path: "/v1/application_fees/{fee}/refunds/{id}",
-    ids: ["fee", "id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.FeeRefund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetApplicationFeeRefund,
+    { method: "GET", path: "/v1/application_fees/{fee}/refunds/{id}", ids: ["fee", "id"] },
+    { ...params, fee, id },
+    options,
+  );
 
 /**
  * Update an application fee refund (`POST /v1/application_fees/{fee}/refunds/{id}`): Distilled's
  * `UpdateApplicationFeeRefund`.
  */
-export const updateRefund: (
+export const updateRefund = (
   fee: string,
   id: string,
   params?: Omit<Distilled.UpdateApplicationFeeRefundRequest, "fee" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.FeeRefund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateApplicationFeeRefund,
-  {
-    method: "POST",
-    path: "/v1/application_fees/{fee}/refunds/{id}",
-    ids: ["fee", "id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.FeeRefund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateApplicationFeeRefund,
+    { method: "POST", path: "/v1/application_fees/{fee}/refunds/{id}", ids: ["fee", "id"] },
+    { ...params, fee, id },
+    options,
+  );

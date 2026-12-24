@@ -24,7 +24,7 @@
 import type { Effect } from "effect";
 import * as Distilled from "@distilled.cloud/stripe/stripe";
 import type { PaymentsError } from "@thomasfosterau/effect-biz/Payments";
-import { operation } from "./internal/resource.js";
+import { operation, upload } from "./internal/resource.js";
 import type { RequestOptions, StripeHttp } from "./StripeHttp.js";
 
 /**
@@ -45,38 +45,44 @@ export type {
  * Create a file (`POST /v1/files`): Distilled's
  * `CreateFile`.
  */
-export const create: (
+export const create = (
   params: Omit<Distilled.CreateFileRequest, "file"> & { readonly file: string | Blob },
   options?: RequestOptions,
-) => Effect.Effect<Distilled.File, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateFile,
-  { method: "POST", path: "/v1/files", ids: [], params: true, upload: true },
-);
+): Effect.Effect<Distilled.File, PaymentsError, StripeHttp> =>
+  upload(
+    { run: Distilled.CreateFile },
+    { method: "POST", path: "/v1/files", ids: [] },
+    params,
+    options,
+  );
 
 /**
  * List all files (`GET /v1/files`): Distilled's
  * `GetFiles`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetFilesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetFilesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetFiles, {
-    method: "GET",
-    path: "/v1/files",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetFilesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFiles,
+    { method: "GET", path: "/v1/files", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a file (`GET /v1/files/{file}`): Distilled's
  * `GetFile`.
  */
-export const retrieve: (
+export const retrieve = (
   file: string,
   params?: Omit<Distilled.GetFileRequest, "file">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.File, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetFile,
-  { method: "GET", path: "/v1/files/{file}", ids: ["file"], params: true },
-);
+): Effect.Effect<Distilled.File, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetFile,
+    { method: "GET", path: "/v1/files/{file}", ids: ["file"] },
+    { ...params, file },
+    options,
+  );

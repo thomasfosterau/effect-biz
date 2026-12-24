@@ -47,50 +47,59 @@ export type {
  * Create a tax ID (`POST /v1/tax_ids`): Distilled's
  * `CreateTaxIds`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateTaxIdsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTaxIds,
-  { method: "POST", path: "/v1/tax_ids", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTaxIds,
+    { method: "POST", path: "/v1/tax_ids", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a tax ID (`DELETE /v1/tax_ids/{id}`): Distilled's
  * `DeleteTaxIds`.
  */
-export const del: (
+export const del = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedTaxId, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteTaxIds,
-  { method: "DELETE", path: "/v1/tax_ids/{id}", ids: ["id"], params: false },
-);
+): Effect.Effect<Distilled.DeletedTaxId, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteTaxIds,
+    { method: "DELETE", path: "/v1/tax_ids/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * List all tax IDs (`GET /v1/tax_ids`): Distilled's
  * `GetTaxIds`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTaxIdsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTaxIdsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTaxIds, {
-    method: "GET",
-    path: "/v1/tax_ids",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTaxIdsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxIds,
+    { method: "GET", path: "/v1/tax_ids", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a tax ID (`GET /v1/tax_ids/{id}`): Distilled's
  * `GetTaxIdsById`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTaxIdsByIdRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxIdsById,
-  { method: "GET", path: "/v1/tax_ids/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.TaxId, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxIdsById,
+    { method: "GET", path: "/v1/tax_ids/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

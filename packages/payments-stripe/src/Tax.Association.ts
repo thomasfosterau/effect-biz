@@ -39,10 +39,13 @@ export type { GetTaxAssociationsFindRequest, TaxAssociation } from "@distilled.c
  * Find a Tax Association (`GET /v1/tax/associations/find`): Distilled's
  * `GetTaxAssociationsFind`.
  */
-export const find: (
+export const find = (
   params: Distilled.GetTaxAssociationsFindRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TaxAssociation, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetTaxAssociationsFind,
-  { method: "GET", path: "/v1/tax/associations/find", ids: [], params: true },
-);
+): Effect.Effect<Distilled.TaxAssociation, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTaxAssociationsFind,
+    { method: "GET", path: "/v1/tax/associations/find", ids: [] },
+    { ...params },
+    options,
+  );

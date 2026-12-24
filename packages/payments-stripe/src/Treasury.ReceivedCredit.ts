@@ -45,44 +45,44 @@ export type {
  * List all ReceivedCredits (`GET /v1/treasury/received_credits`): Distilled's
  * `GetTreasuryReceivedCredits`.
  */
-export const list: (
+export const list = (
   params: Distilled.GetTreasuryReceivedCreditsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTreasuryReceivedCreditsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryReceivedCredits, {
-    method: "GET",
-    path: "/v1/treasury/received_credits",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTreasuryReceivedCreditsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryReceivedCredits,
+    { method: "GET", path: "/v1/treasury/received_credits", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a ReceivedCredit (`GET /v1/treasury/received_credits/{id}`): Distilled's
  * `GetTreasuryReceivedCredit`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetTreasuryReceivedCreditRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryReceivedCredit, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTreasuryReceivedCredit, {
-    method: "GET",
-    path: "/v1/treasury/received_credits/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryReceivedCredit, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTreasuryReceivedCredit,
+    { method: "GET", path: "/v1/treasury/received_credits/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Test mode: Create a ReceivedCredit (`POST /v1/test_helpers/treasury/received_credits`): Distilled's
  * `CreateTestHelpersTreasuryReceivedCredit`.
  */
-export const testHelpersCreate: (
+export const testHelpersCreate = (
   params: Distilled.CreateTestHelpersTreasuryReceivedCreditRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TreasuryReceivedCredit, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersTreasuryReceivedCredit, {
-    method: "POST",
-    path: "/v1/test_helpers/treasury/received_credits",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TreasuryReceivedCredit, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersTreasuryReceivedCredit,
+    { method: "POST", path: "/v1/test_helpers/treasury/received_credits", ids: [] },
+    { ...params },
+    options,
+  );

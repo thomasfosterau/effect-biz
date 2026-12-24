@@ -45,44 +45,44 @@ export type {
  * Create a ForwardingRequest (`POST /v1/forwarding/requests`): Distilled's
  * `CreateForwardingRequest`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateForwardingRequestRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ForwardingRequest, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateForwardingRequest, {
-    method: "POST",
-    path: "/v1/forwarding/requests",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.ForwardingRequest, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateForwardingRequest,
+    { method: "POST", path: "/v1/forwarding/requests", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all ForwardingRequests (`GET /v1/forwarding/requests`): Distilled's
  * `GetForwardingRequests`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetForwardingRequestsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetForwardingRequestsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetForwardingRequests, {
-    method: "GET",
-    path: "/v1/forwarding/requests",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetForwardingRequestsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetForwardingRequests,
+    { method: "GET", path: "/v1/forwarding/requests", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a ForwardingRequest (`GET /v1/forwarding/requests/{id}`): Distilled's
  * `GetForwardingRequest`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetForwardingRequestRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ForwardingRequest, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetForwardingRequest, {
-    method: "GET",
-    path: "/v1/forwarding/requests/{id}",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ForwardingRequest, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetForwardingRequest,
+    { method: "GET", path: "/v1/forwarding/requests/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

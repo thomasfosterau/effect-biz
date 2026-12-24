@@ -46,61 +46,68 @@ export type {
  * Create a shipping rate (`POST /v1/shipping_rates`): Distilled's
  * `CreateShippingRate`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateShippingRateRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ShippingRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateShippingRate,
-  { method: "POST", path: "/v1/shipping_rates", ids: [], params: true },
-);
+): Effect.Effect<Distilled.ShippingRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateShippingRate,
+    { method: "POST", path: "/v1/shipping_rates", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all shipping rates (`GET /v1/shipping_rates`): Distilled's
  * `GetShippingRates`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetShippingRatesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetShippingRatesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetShippingRates, {
-    method: "GET",
-    path: "/v1/shipping_rates",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetShippingRatesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetShippingRates,
+    { method: "GET", path: "/v1/shipping_rates", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a shipping rate (`GET /v1/shipping_rates/{shipping_rate_token}`): Distilled's
  * `GetShippingRate`.
  */
-export const retrieve: (
+export const retrieve = (
   shipping_rate_token: string,
   params?: Omit<Distilled.GetShippingRateRequest, "shipping_rate_token">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ShippingRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetShippingRate,
-  {
-    method: "GET",
-    path: "/v1/shipping_rates/{shipping_rate_token}",
-    ids: ["shipping_rate_token"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.ShippingRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetShippingRate,
+    {
+      method: "GET",
+      path: "/v1/shipping_rates/{shipping_rate_token}",
+      ids: ["shipping_rate_token"],
+    },
+    { ...params, shipping_rate_token },
+    options,
+  );
 
 /**
  * Update a shipping rate (`POST /v1/shipping_rates/{shipping_rate_token}`): Distilled's
  * `UpdateShippingRate`.
  */
-export const update: (
+export const update = (
   shipping_rate_token: string,
   params?: Omit<Distilled.UpdateShippingRateRequest, "shipping_rate_token">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ShippingRate, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateShippingRate,
-  {
-    method: "POST",
-    path: "/v1/shipping_rates/{shipping_rate_token}",
-    ids: ["shipping_rate_token"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.ShippingRate, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateShippingRate,
+    {
+      method: "POST",
+      path: "/v1/shipping_rates/{shipping_rate_token}",
+      ids: ["shipping_rate_token"],
+    },
+    { ...params, shipping_rate_token },
+    options,
+  );

@@ -44,26 +44,29 @@ export type {
  * List all events (`GET /v1/events`): Distilled's
  * `GetEvents`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetEventsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetEventsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetEvents, {
-    method: "GET",
-    path: "/v1/events",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetEventsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetEvents,
+    { method: "GET", path: "/v1/events", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an event (`GET /v1/events/{id}`): Distilled's
  * `GetEvent`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetEventRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Event, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetEvent,
-  { method: "GET", path: "/v1/events/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.Event, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetEvent,
+    { method: "GET", path: "/v1/events/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

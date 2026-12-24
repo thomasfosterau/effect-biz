@@ -49,43 +49,43 @@ export type {
  * Create a Product Catalog Import Creates a ProductCatalogImport. (`POST /v2/commerce/product_catalog/imports`): Distilled's
  * `CreateCommerceProductCatalogImport`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateCommerceProductCatalogImportRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CommerceProductCatalogImport, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCommerceProductCatalogImport, {
-    method: "POST",
-    path: "/v2/commerce/product_catalog/imports",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CommerceProductCatalogImport, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCommerceProductCatalogImport,
+    { method: "POST", path: "/v2/commerce/product_catalog/imports", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List Product Catalog Imports Returns a list of ProductCatalogImport objects. (`GET /v2/commerce/product_catalog/imports`): Distilled's
  * `GetCommerceProductCatalogImports`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCommerceProductCatalogImportsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCommerceProductCatalogImportsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCommerceProductCatalogImports, {
-    method: "GET",
-    path: "/v2/commerce/product_catalog/imports",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCommerceProductCatalogImportsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCommerceProductCatalogImports,
+    { method: "GET", path: "/v2/commerce/product_catalog/imports", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Product Catalog Import Retrieves a ProductCatalogImport by ID. (`GET /v2/commerce/product_catalog/imports/{id}`): Distilled's
  * `GetCommerceProductCatalogImport`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CommerceProductCatalogImport, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCommerceProductCatalogImport, {
-    method: "GET",
-    path: "/v2/commerce/product_catalog/imports/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CommerceProductCatalogImport, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCommerceProductCatalogImport,
+    { method: "GET", path: "/v2/commerce/product_catalog/imports/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

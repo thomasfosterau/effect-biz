@@ -44,29 +44,33 @@ export type {
  * List all scheduled query runs (`GET /v1/sigma/scheduled_query_runs`): Distilled's
  * `GetSigmaScheduledQueryRuns`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetSigmaScheduledQueryRunsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetSigmaScheduledQueryRunsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSigmaScheduledQueryRuns, {
-    method: "GET",
-    path: "/v1/sigma/scheduled_query_runs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetSigmaScheduledQueryRunsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSigmaScheduledQueryRuns,
+    { method: "GET", path: "/v1/sigma/scheduled_query_runs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a scheduled query run (`GET /v1/sigma/scheduled_query_runs/{scheduled_query_run}`): Distilled's
  * `GetSigmaScheduledQueryRun`.
  */
-export const retrieve: (
+export const retrieve = (
   scheduled_query_run: string,
   params?: Omit<Distilled.GetSigmaScheduledQueryRunRequest, "scheduled_query_run">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ScheduledQueryRun, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetSigmaScheduledQueryRun, {
-    method: "GET",
-    path: "/v1/sigma/scheduled_query_runs/{scheduled_query_run}",
-    ids: ["scheduled_query_run"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ScheduledQueryRun, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetSigmaScheduledQueryRun,
+    {
+      method: "GET",
+      path: "/v1/sigma/scheduled_query_runs/{scheduled_query_run}",
+      ids: ["scheduled_query_run"],
+    },
+    { ...params, scheduled_query_run },
+    options,
+  );

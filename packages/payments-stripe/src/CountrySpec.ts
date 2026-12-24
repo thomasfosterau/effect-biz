@@ -44,26 +44,29 @@ export type {
  * List Country Specs (`GET /v1/country_specs`): Distilled's
  * `GetCountrySpecs`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetCountrySpecsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCountrySpecsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCountrySpecs, {
-    method: "GET",
-    path: "/v1/country_specs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCountrySpecsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCountrySpecs,
+    { method: "GET", path: "/v1/country_specs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Country Spec (`GET /v1/country_specs/{country}`): Distilled's
  * `GetCountrySpecsCountry`.
  */
-export const retrieve: (
+export const retrieve = (
   country: string,
   params?: Omit<Distilled.GetCountrySpecsCountryRequest, "country">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CountrySpec, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCountrySpecsCountry,
-  { method: "GET", path: "/v1/country_specs/{country}", ids: ["country"], params: true },
-);
+): Effect.Effect<Distilled.CountrySpec, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCountrySpecsCountry,
+    { method: "GET", path: "/v1/country_specs/{country}", ids: ["country"] },
+    { ...params, country },
+    options,
+  );

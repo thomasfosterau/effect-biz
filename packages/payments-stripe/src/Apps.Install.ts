@@ -47,64 +47,76 @@ export type {
  * Create an app install (`POST /v1/apps/installs`): Distilled's
  * `CreateAppsInstall`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateAppsInstallRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAppsInstall,
-  { method: "POST", path: "/v1/apps/installs", ids: [], params: true },
-);
+): Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAppsInstall,
+    { method: "POST", path: "/v1/apps/installs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all app installs (`GET /v1/apps/installs`): Distilled's
  * `GetAppsInstalls`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetAppsInstallsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAppsInstallsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAppsInstalls, {
-    method: "GET",
-    path: "/v1/apps/installs",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAppsInstallsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAppsInstalls,
+    { method: "GET", path: "/v1/apps/installs", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an app install (`GET /v1/apps/installs/{id}`): Distilled's
  * `GetAppsInstall`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetAppsInstallRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetAppsInstall,
-  { method: "GET", path: "/v1/apps/installs/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAppsInstall,
+    { method: "GET", path: "/v1/apps/installs/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Uninstall an app install (`POST /v1/apps/installs/{id}/uninstall`): Distilled's
  * `CreateAppsInstallUninstall`.
  */
-export const uninstall: (
+export const uninstall = (
   id: string,
   params?: Omit<Distilled.CreateAppsInstallUninstallRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateAppsInstallUninstall,
-  { method: "POST", path: "/v1/apps/installs/{id}/uninstall", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAppsInstallUninstall,
+    { method: "POST", path: "/v1/apps/installs/{id}/uninstall", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update an app install (`POST /v1/apps/installs/{id}`): Distilled's
  * `UpdateAppsInstall`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateAppsInstallRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateAppsInstall,
-  { method: "POST", path: "/v1/apps/installs/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.AppsInstall, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateAppsInstall,
+    { method: "POST", path: "/v1/apps/installs/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

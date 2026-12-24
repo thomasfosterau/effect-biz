@@ -47,53 +47,59 @@ export type {
  * Create an apple pay domain. (`POST /v1/apple_pay/domains`): Distilled's
  * `CreateApplePayDomain`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateApplePayDomainRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ApplePayDomain, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateApplePayDomain,
-  { method: "POST", path: "/v1/apple_pay/domains", ids: [], params: true },
-);
+): Effect.Effect<Distilled.ApplePayDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateApplePayDomain,
+    { method: "POST", path: "/v1/apple_pay/domains", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete an apple pay domain. (`DELETE /v1/apple_pay/domains/{domain}`): Distilled's
  * `DeleteApplePayDomain`.
  */
-export const del: (
+export const del = (
   domain: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedApplePayDomain, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteApplePayDomain, {
-    method: "DELETE",
-    path: "/v1/apple_pay/domains/{domain}",
-    ids: ["domain"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedApplePayDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteApplePayDomain,
+    { method: "DELETE", path: "/v1/apple_pay/domains/{domain}", ids: ["domain"] },
+    { domain },
+    options,
+  );
 
 /**
  * List apple pay domains. (`GET /v1/apple_pay/domains`): Distilled's
  * `GetApplePayDomains`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetApplePayDomainsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetApplePayDomainsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetApplePayDomains, {
-    method: "GET",
-    path: "/v1/apple_pay/domains",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetApplePayDomainsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetApplePayDomains,
+    { method: "GET", path: "/v1/apple_pay/domains", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an apple pay domain. (`GET /v1/apple_pay/domains/{domain}`): Distilled's
  * `GetApplePayDomain`.
  */
-export const retrieve: (
+export const retrieve = (
   domain: string,
   params?: Omit<Distilled.GetApplePayDomainRequest, "domain">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ApplePayDomain, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetApplePayDomain,
-  { method: "GET", path: "/v1/apple_pay/domains/{domain}", ids: ["domain"], params: true },
-);
+): Effect.Effect<Distilled.ApplePayDomain, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetApplePayDomain,
+    { method: "GET", path: "/v1/apple_pay/domains/{domain}", ids: ["domain"] },
+    { ...params, domain },
+    options,
+  );

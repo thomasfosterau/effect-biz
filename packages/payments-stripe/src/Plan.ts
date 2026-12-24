@@ -48,63 +48,75 @@ export type {
  * Create a plan (`POST /v1/plans`): Distilled's
  * `CreatePlan`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreatePlanRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Plan, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreatePlan,
-  { method: "POST", path: "/v1/plans", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Plan, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreatePlan,
+    { method: "POST", path: "/v1/plans", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a plan (`DELETE /v1/plans/{plan}`): Distilled's
  * `DeletePlan`.
  */
-export const del: (
+export const del = (
   plan: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedPlan, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeletePlan,
-  { method: "DELETE", path: "/v1/plans/{plan}", ids: ["plan"], params: false },
-);
+): Effect.Effect<Distilled.DeletedPlan, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeletePlan,
+    { method: "DELETE", path: "/v1/plans/{plan}", ids: ["plan"] },
+    { plan },
+    options,
+  );
 
 /**
  * List all plans (`GET /v1/plans`): Distilled's
  * `GetPlans`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetPlansRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetPlansResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetPlans, {
-    method: "GET",
-    path: "/v1/plans",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetPlansResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPlans,
+    { method: "GET", path: "/v1/plans", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a plan (`GET /v1/plans/{plan}`): Distilled's
  * `GetPlan`.
  */
-export const retrieve: (
+export const retrieve = (
   plan: string,
   params?: Omit<Distilled.GetPlanRequest, "plan">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Plan, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetPlan,
-  { method: "GET", path: "/v1/plans/{plan}", ids: ["plan"], params: true },
-);
+): Effect.Effect<Distilled.Plan, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetPlan,
+    { method: "GET", path: "/v1/plans/{plan}", ids: ["plan"] },
+    { ...params, plan },
+    options,
+  );
 
 /**
  * Update a plan (`POST /v1/plans/{plan}`): Distilled's
  * `UpdatePlan`.
  */
-export const update: (
+export const update = (
   plan: string,
   params?: Omit<Distilled.UpdatePlanRequest, "plan">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Plan, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdatePlan,
-  { method: "POST", path: "/v1/plans/{plan}", ids: ["plan"], params: true },
-);
+): Effect.Effect<Distilled.Plan, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdatePlan,
+    { method: "POST", path: "/v1/plans/{plan}", ids: ["plan"] },
+    { ...params, plan },
+    options,
+  );

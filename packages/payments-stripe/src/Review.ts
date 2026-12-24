@@ -45,39 +45,45 @@ export type {
  * Approve a review (`POST /v1/reviews/{review}/approve`): Distilled's
  * `CreateReviewApprove`.
  */
-export const approve: (
+export const approve = (
   review: string,
   params?: Omit<Distilled.CreateReviewApproveRequest, "review">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Review, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateReviewApprove,
-  { method: "POST", path: "/v1/reviews/{review}/approve", ids: ["review"], params: true },
-);
+): Effect.Effect<Distilled.Review, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateReviewApprove,
+    { method: "POST", path: "/v1/reviews/{review}/approve", ids: ["review"] },
+    { ...params, review },
+    options,
+  );
 
 /**
  * List all open reviews (`GET /v1/reviews`): Distilled's
  * `GetReviews`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetReviewsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetReviewsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetReviews, {
-    method: "GET",
-    path: "/v1/reviews",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetReviewsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetReviews,
+    { method: "GET", path: "/v1/reviews", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a review (`GET /v1/reviews/{review}`): Distilled's
  * `GetReview`.
  */
-export const retrieve: (
+export const retrieve = (
   review: string,
   params?: Omit<Distilled.GetReviewRequest, "review">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Review, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetReview,
-  { method: "GET", path: "/v1/reviews/{review}", ids: ["review"], params: true },
-);
+): Effect.Effect<Distilled.Review, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetReview,
+    { method: "GET", path: "/v1/reviews/{review}", ids: ["review"] },
+    { ...params, review },
+    options,
+  );

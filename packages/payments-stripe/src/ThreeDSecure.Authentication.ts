@@ -47,76 +47,88 @@ export type {
  * Cancel a 3DS Authentication (`POST /v1/three_d_secure/authentications/{authentication}/cancel`): Distilled's
  * `CreateThreeDSecureAuthenticationCancel`.
  */
-export const cancel: (
+export const cancel = (
   authentication: string,
   params?: Omit<Distilled.CreateThreeDSecureAuthenticationCancelRequest, "authentication">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateThreeDSecureAuthenticationCancel, {
-    method: "POST",
-    path: "/v1/three_d_secure/authentications/{authentication}/cancel",
-    ids: ["authentication"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateThreeDSecureAuthenticationCancel,
+    {
+      method: "POST",
+      path: "/v1/three_d_secure/authentications/{authentication}/cancel",
+      ids: ["authentication"],
+    },
+    { ...params, authentication },
+    options,
+  );
 
 /**
  * Create a 3DS Authentication (`POST /v1/three_d_secure/authentications`): Distilled's
  * `CreateThreeDSecureAuthentication`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateThreeDSecureAuthenticationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateThreeDSecureAuthentication, {
-    method: "POST",
-    path: "/v1/three_d_secure/authentications",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateThreeDSecureAuthentication,
+    { method: "POST", path: "/v1/three_d_secure/authentications", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all 3D Secure Authentications (`GET /v1/three_d_secure/authentications`): Distilled's
  * `GetThreeDSecureAuthentications`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetThreeDSecureAuthenticationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetThreeDSecureAuthenticationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetThreeDSecureAuthentications, {
-    method: "GET",
-    path: "/v1/three_d_secure/authentications",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetThreeDSecureAuthenticationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetThreeDSecureAuthentications,
+    { method: "GET", path: "/v1/three_d_secure/authentications", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a 3DS Authentication (`GET /v1/three_d_secure/authentications/{authentication}`): Distilled's
  * `GetThreeDSecureAuthentication`.
  */
-export const retrieve: (
+export const retrieve = (
   authentication: string,
   params?: Omit<Distilled.GetThreeDSecureAuthenticationRequest, "authentication">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetThreeDSecureAuthentication, {
-    method: "GET",
-    path: "/v1/three_d_secure/authentications/{authentication}",
-    ids: ["authentication"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetThreeDSecureAuthentication,
+    {
+      method: "GET",
+      path: "/v1/three_d_secure/authentications/{authentication}",
+      ids: ["authentication"],
+    },
+    { ...params, authentication },
+    options,
+  );
 
 /**
  * Submit a 3DS Authentication (`POST /v1/three_d_secure/authentications/{authentication}/submit`): Distilled's
  * `CreateThreeDSecureAuthenticationSubmit`.
  */
-export const submit: (
+export const submit = (
   authentication: string,
   params?: Omit<Distilled.CreateThreeDSecureAuthenticationSubmitRequest, "authentication">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateThreeDSecureAuthenticationSubmit, {
-    method: "POST",
-    path: "/v1/three_d_secure/authentications/{authentication}/submit",
-    ids: ["authentication"],
-    params: true,
-  });
+): Effect.Effect<Distilled.ThreeDSecureAuthentication, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateThreeDSecureAuthenticationSubmit,
+    {
+      method: "POST",
+      path: "/v1/three_d_secure/authentications/{authentication}/submit",
+      ids: ["authentication"],
+    },
+    { ...params, authentication },
+    options,
+  );

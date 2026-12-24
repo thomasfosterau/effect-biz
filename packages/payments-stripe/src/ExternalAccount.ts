@@ -50,80 +50,92 @@ export type {
  * Create an external account (`POST /v1/accounts/{account}/external_accounts`): Distilled's
  * `CreateAccountExternalAccount`.
  */
-export const create: (
+export const create = (
   account: string,
   params: Omit<Distilled.CreateAccountExternalAccountRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.CreateAccountExternalAccountResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateAccountExternalAccount, {
-    method: "POST",
-    path: "/v1/accounts/{account}/external_accounts",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.CreateAccountExternalAccountResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateAccountExternalAccount,
+    { method: "POST", path: "/v1/accounts/{account}/external_accounts", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Delete an external account (`DELETE /v1/accounts/{account}/external_accounts/{id}`): Distilled's
  * `DeleteAccountExternalAccount`.
  */
-export const del: (
+export const del = (
   account: string,
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeleteAccountExternalAccountResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteAccountExternalAccount, {
-    method: "DELETE",
-    path: "/v1/accounts/{account}/external_accounts/{id}",
-    ids: ["account", "id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeleteAccountExternalAccountResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteAccountExternalAccount,
+    {
+      method: "DELETE",
+      path: "/v1/accounts/{account}/external_accounts/{id}",
+      ids: ["account", "id"],
+    },
+    { account, id },
+    options,
+  );
 
 /**
  * List all external accounts (`GET /v1/accounts/{account}/external_accounts`): Distilled's
  * `GetAccountExternalAccounts`.
  */
-export const list: (
+export const list = (
   account: string,
   params?: Omit<Distilled.GetAccountExternalAccountsRequest, "account">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAccountExternalAccountsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAccountExternalAccounts, {
-    method: "GET",
-    path: "/v1/accounts/{account}/external_accounts",
-    ids: ["account"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAccountExternalAccountsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountExternalAccounts,
+    { method: "GET", path: "/v1/accounts/{account}/external_accounts", ids: ["account"] },
+    { ...params, account },
+    options,
+  );
 
 /**
  * Retrieve an external account (`GET /v1/accounts/{account}/external_accounts/{id}`): Distilled's
  * `GetAccountExternalAccount`.
  */
-export const retrieve: (
+export const retrieve = (
   account: string,
   id: string,
   params?: Omit<Distilled.GetAccountExternalAccountRequest, "account" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetAccountExternalAccountResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetAccountExternalAccount, {
-    method: "GET",
-    path: "/v1/accounts/{account}/external_accounts/{id}",
-    ids: ["account", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetAccountExternalAccountResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetAccountExternalAccount,
+    {
+      method: "GET",
+      path: "/v1/accounts/{account}/external_accounts/{id}",
+      ids: ["account", "id"],
+    },
+    { ...params, account, id },
+    options,
+  );
 
 /**
  * Update a bank account (`POST /v1/accounts/{account}/external_accounts/{id}`): Distilled's
  * `UpdateAccountExternalAccount`.
  */
-export const update: (
+export const update = (
   account: string,
   id: string,
   params?: Omit<Distilled.UpdateAccountExternalAccountRequest, "account" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.UpdateAccountExternalAccountResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateAccountExternalAccount, {
-    method: "POST",
-    path: "/v1/accounts/{account}/external_accounts/{id}",
-    ids: ["account", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.UpdateAccountExternalAccountResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateAccountExternalAccount,
+    {
+      method: "POST",
+      path: "/v1/accounts/{account}/external_accounts/{id}",
+      ids: ["account", "id"],
+    },
+    { ...params, account, id },
+    options,
+  );

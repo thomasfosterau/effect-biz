@@ -57,142 +57,155 @@ export type {
  * Create a product (`POST /v1/products`): Distilled's
  * `CreateProduct`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateProductRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Product, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateProduct,
-  { method: "POST", path: "/v1/products", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Product, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateProduct,
+    { method: "POST", path: "/v1/products", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Attach a feature to a product (`POST /v1/products/{product}/features`): Distilled's
  * `CreateProductFeature`.
  */
-export const createFeature: (
+export const createFeature = (
   product: string,
   params: Omit<Distilled.CreateProductFeatureRequest, "product">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ProductFeature, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateProductFeature,
-  { method: "POST", path: "/v1/products/{product}/features", ids: ["product"], params: true },
-);
+): Effect.Effect<Distilled.ProductFeature, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateProductFeature,
+    { method: "POST", path: "/v1/products/{product}/features", ids: ["product"] },
+    { ...params, product },
+    options,
+  );
 
 /**
  * Delete a product (`DELETE /v1/products/{id}`): Distilled's
  * `DeleteProduct`.
  */
-export const del: (
+export const del = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedProduct, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.DeleteProduct,
-  { method: "DELETE", path: "/v1/products/{id}", ids: ["id"], params: false },
-);
+): Effect.Effect<Distilled.DeletedProduct, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteProduct,
+    { method: "DELETE", path: "/v1/products/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Remove a feature from a product (`DELETE /v1/products/{product}/features/{id}`): Distilled's
  * `DeleteProductFeature`.
  */
-export const delFeature: (
+export const delFeature = (
   product: string,
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedProductFeature, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteProductFeature, {
-    method: "DELETE",
-    path: "/v1/products/{product}/features/{id}",
-    ids: ["product", "id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedProductFeature, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteProductFeature,
+    { method: "DELETE", path: "/v1/products/{product}/features/{id}", ids: ["product", "id"] },
+    { product, id },
+    options,
+  );
 
 /**
  * List all products (`GET /v1/products`): Distilled's
  * `GetProducts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetProductsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetProductsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetProducts, {
-    method: "GET",
-    path: "/v1/products",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetProductsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProducts,
+    { method: "GET", path: "/v1/products", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all features attached to a product (`GET /v1/products/{product}/features`): Distilled's
  * `GetProductFeatures`.
  */
-export const listFeatures: (
+export const listFeatures = (
   product: string,
   params?: Omit<Distilled.GetProductFeaturesRequest, "product">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetProductFeaturesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetProductFeatures, {
-    method: "GET",
-    path: "/v1/products/{product}/features",
-    ids: ["product"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetProductFeaturesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProductFeatures,
+    { method: "GET", path: "/v1/products/{product}/features", ids: ["product"] },
+    { ...params, product },
+    options,
+  );
 
 /**
  * Retrieve a product (`GET /v1/products/{id}`): Distilled's
  * `GetProduct`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetProductRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Product, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetProduct,
-  { method: "GET", path: "/v1/products/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.Product, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProduct,
+    { method: "GET", path: "/v1/products/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Retrieve a product_feature (`GET /v1/products/{product}/features/{id}`): Distilled's
  * `GetProductFeature`.
  */
-export const retrieveFeature: (
+export const retrieveFeature = (
   product: string,
   id: string,
   params?: Omit<Distilled.GetProductFeatureRequest, "product" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.ProductFeature, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetProductFeature,
-  {
-    method: "GET",
-    path: "/v1/products/{product}/features/{id}",
-    ids: ["product", "id"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.ProductFeature, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProductFeature,
+    { method: "GET", path: "/v1/products/{product}/features/{id}", ids: ["product", "id"] },
+    { ...params, product, id },
+    options,
+  );
 
 /**
  * Search products (`GET /v1/products/search`): Distilled's
  * `GetProductsSearch`.
  */
-export const search: (
+export const search = (
   params: Distilled.GetProductsSearchRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetProductsSearchResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetProductsSearch, {
-    method: "GET",
-    path: "/v1/products/search",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetProductsSearchResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetProductsSearch,
+    { method: "GET", path: "/v1/products/search", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Update a product (`POST /v1/products/{id}`): Distilled's
  * `UpdateProduct`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateProductRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Product, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateProduct,
-  { method: "POST", path: "/v1/products/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.Product, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateProduct,
+    { method: "POST", path: "/v1/products/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

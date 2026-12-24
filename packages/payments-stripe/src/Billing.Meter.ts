@@ -50,93 +50,108 @@ export type {
  * Create a billing meter (`POST /v1/billing/meters`): Distilled's
  * `CreateBillingMeter`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingMeterRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingMeter,
-  { method: "POST", path: "/v1/billing/meters", ids: [], params: true },
-);
+): Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingMeter,
+    { method: "POST", path: "/v1/billing/meters", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Deactivate a billing meter (`POST /v1/billing/meters/{id}/deactivate`): Distilled's
  * `CreateBillingMeterDeactivate`.
  */
-export const deactivate: (
+export const deactivate = (
   id: string,
   params?: Omit<Distilled.CreateBillingMeterDeactivateRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingMeterDeactivate,
-  { method: "POST", path: "/v1/billing/meters/{id}/deactivate", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingMeterDeactivate,
+    { method: "POST", path: "/v1/billing/meters/{id}/deactivate", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * List billing meters (`GET /v1/billing/meters`): Distilled's
  * `GetBillingMeters`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetBillingMetersRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetBillingMetersResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingMeters, {
-    method: "GET",
-    path: "/v1/billing/meters",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetBillingMetersResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingMeters,
+    { method: "GET", path: "/v1/billing/meters", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List billing meter event summaries (`GET /v1/billing/meters/{id}/event_summaries`): Distilled's
  * `GetBillingMeterEventSummaries`.
  */
-export const listEventSummaries: (
+export const listEventSummaries = (
   id: string,
   params: Omit<Distilled.GetBillingMeterEventSummariesRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetBillingMeterEventSummariesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingMeterEventSummaries, {
-    method: "GET",
-    path: "/v1/billing/meters/{id}/event_summaries",
-    ids: ["id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetBillingMeterEventSummariesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingMeterEventSummaries,
+    { method: "GET", path: "/v1/billing/meters/{id}/event_summaries", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Reactivate a billing meter (`POST /v1/billing/meters/{id}/reactivate`): Distilled's
  * `CreateBillingMeterReactivate`.
  */
-export const reactivate: (
+export const reactivate = (
   id: string,
   params?: Omit<Distilled.CreateBillingMeterReactivateRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingMeterReactivate,
-  { method: "POST", path: "/v1/billing/meters/{id}/reactivate", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingMeterReactivate,
+    { method: "POST", path: "/v1/billing/meters/{id}/reactivate", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Retrieve a billing meter (`GET /v1/billing/meters/{id}`): Distilled's
  * `GetBillingMeter`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetBillingMeterRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetBillingMeter,
-  { method: "GET", path: "/v1/billing/meters/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingMeter,
+    { method: "GET", path: "/v1/billing/meters/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Update a billing meter (`POST /v1/billing/meters/{id}`): Distilled's
  * `UpdateBillingMeter`.
  */
-export const update: (
+export const update = (
   id: string,
   params?: Omit<Distilled.UpdateBillingMeterRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateBillingMeter,
-  { method: "POST", path: "/v1/billing/meters/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingMeter, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateBillingMeter,
+    { method: "POST", path: "/v1/billing/meters/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

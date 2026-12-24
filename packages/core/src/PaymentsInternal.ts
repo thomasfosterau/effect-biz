@@ -478,15 +478,15 @@ export type OmitUndefined<T> = {
  *
  * Internal, and exempt from semver: see the module documentation.
  */
-export const omitUndefined = <T extends object>(record: T): OmitUndefined<T> =>
-  // SAFETY: the filter removes exactly the `undefined`-valued keys, which is
-  // what `OmitUndefined<T>` describes.
-  R.fromEntries(
+export function omitUndefined<T extends object>(record: T): OmitUndefined<T>;
+export function omitUndefined<T extends object>(record: T): object {
+  return R.fromEntries(
     Arr.map(
       Arr.filter(Struct.keys(record), (key) => record[key] !== undefined),
       (key): readonly [string, unknown] => [key, record[key]],
     ),
-  ) as OmitUndefined<T>;
+  );
+}
 
 /**
  * Refuse a path id that is not a non-empty string before anything is sent,

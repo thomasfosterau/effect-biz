@@ -48,77 +48,92 @@ export type {
  * Activate a billing alert (`POST /v1/billing/alerts/{id}/activate`): Distilled's
  * `CreateBillingAlertActivate`.
  */
-export const activate: (
+export const activate = (
   id: string,
   params?: Omit<Distilled.CreateBillingAlertActivateRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingAlertActivate,
-  { method: "POST", path: "/v1/billing/alerts/{id}/activate", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingAlertActivate,
+    { method: "POST", path: "/v1/billing/alerts/{id}/activate", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Archive a billing alert (`POST /v1/billing/alerts/{id}/archive`): Distilled's
  * `CreateBillingAlertArchive`.
  */
-export const archive: (
+export const archive = (
   id: string,
   params?: Omit<Distilled.CreateBillingAlertArchiveRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingAlertArchive,
-  { method: "POST", path: "/v1/billing/alerts/{id}/archive", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingAlertArchive,
+    { method: "POST", path: "/v1/billing/alerts/{id}/archive", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * Create a billing alert (`POST /v1/billing/alerts`): Distilled's
  * `CreateBillingAlert`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingAlertRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingAlert,
-  { method: "POST", path: "/v1/billing/alerts", ids: [], params: true },
-);
+): Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingAlert,
+    { method: "POST", path: "/v1/billing/alerts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Deactivate a billing alert (`POST /v1/billing/alerts/{id}/deactivate`): Distilled's
  * `CreateBillingAlertDeactivate`.
  */
-export const deactivate: (
+export const deactivate = (
   id: string,
   params?: Omit<Distilled.CreateBillingAlertDeactivateRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateBillingAlertDeactivate,
-  { method: "POST", path: "/v1/billing/alerts/{id}/deactivate", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingAlertDeactivate,
+    { method: "POST", path: "/v1/billing/alerts/{id}/deactivate", ids: ["id"] },
+    { ...params, id },
+    options,
+  );
 
 /**
  * List billing alerts (`GET /v1/billing/alerts`): Distilled's
  * `GetBillingAlerts`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetBillingAlertsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetBillingAlertsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingAlerts, {
-    method: "GET",
-    path: "/v1/billing/alerts",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetBillingAlertsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingAlerts,
+    { method: "GET", path: "/v1/billing/alerts", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a billing alert (`GET /v1/billing/alerts/{id}`): Distilled's
  * `GetBillingAlert`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   params?: Omit<Distilled.GetBillingAlertRequest, "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetBillingAlert,
-  { method: "GET", path: "/v1/billing/alerts/{id}", ids: ["id"], params: true },
-);
+): Effect.Effect<Distilled.BillingAlert, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingAlert,
+    { method: "GET", path: "/v1/billing/alerts/{id}", ids: ["id"] },
+    { ...params, id },
+    options,
+  );

@@ -51,141 +51,152 @@ export type {
  * Create a card (`POST /v1/issuing/cards`): Distilled's
  * `CreateIssuingCard`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateIssuingCardRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateIssuingCard,
-  { method: "POST", path: "/v1/issuing/cards", ids: [], params: true },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateIssuingCard,
+    { method: "POST", path: "/v1/issuing/cards", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all cards (`GET /v1/issuing/cards`): Distilled's
  * `GetIssuingCards`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetIssuingCardsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetIssuingCardsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetIssuingCards, {
-    method: "GET",
-    path: "/v1/issuing/cards",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetIssuingCardsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingCards,
+    { method: "GET", path: "/v1/issuing/cards", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a card (`GET /v1/issuing/cards/{card}`): Distilled's
  * `GetIssuingCard`.
  */
-export const retrieve: (
+export const retrieve = (
   card: string,
   params?: Omit<Distilled.GetIssuingCardRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetIssuingCard,
-  { method: "GET", path: "/v1/issuing/cards/{card}", ids: ["card"], params: true },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetIssuingCard,
+    { method: "GET", path: "/v1/issuing/cards/{card}", ids: ["card"] },
+    { ...params, card },
+    options,
+  );
 
 /**
  * Deliver a testmode card (`POST /v1/test_helpers/issuing/cards/{card}/shipping/deliver`): Distilled's
  * `CreateTestHelpersIssuingCardShippingDeliver`.
  */
-export const testHelpersShippingDeliver: (
+export const testHelpersShippingDeliver = (
   card: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingCardShippingDeliverRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersIssuingCardShippingDeliver,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/cards/{card}/shipping/deliver",
-    ids: ["card"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingCardShippingDeliver,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/cards/{card}/shipping/deliver",
+      ids: ["card"],
+    },
+    { ...params, card },
+    options,
+  );
 
 /**
  * Fail a testmode card (`POST /v1/test_helpers/issuing/cards/{card}/shipping/fail`): Distilled's
  * `CreateTestHelpersIssuingCardShippingFail`.
  */
-export const testHelpersShippingFail: (
+export const testHelpersShippingFail = (
   card: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingCardShippingFailRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersIssuingCardShippingFail,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/cards/{card}/shipping/fail",
-    ids: ["card"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingCardShippingFail,
+    { method: "POST", path: "/v1/test_helpers/issuing/cards/{card}/shipping/fail", ids: ["card"] },
+    { ...params, card },
+    options,
+  );
 
 /**
  * Return a testmode card (`POST /v1/test_helpers/issuing/cards/{card}/shipping/return`): Distilled's
  * `CreateTestHelpersIssuingCardShippingReturn`.
  */
-export const testHelpersShippingReturn: (
+export const testHelpersShippingReturn = (
   card: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingCardShippingReturnRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersIssuingCardShippingReturn,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/cards/{card}/shipping/return",
-    ids: ["card"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingCardShippingReturn,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/cards/{card}/shipping/return",
+      ids: ["card"],
+    },
+    { ...params, card },
+    options,
+  );
 
 /**
  * Ship a testmode card (`POST /v1/test_helpers/issuing/cards/{card}/shipping/ship`): Distilled's
  * `CreateTestHelpersIssuingCardShippingShip`.
  */
-export const testHelpersShippingShip: (
+export const testHelpersShippingShip = (
   card: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingCardShippingShipRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersIssuingCardShippingShip,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/cards/{card}/shipping/ship",
-    ids: ["card"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingCardShippingShip,
+    { method: "POST", path: "/v1/test_helpers/issuing/cards/{card}/shipping/ship", ids: ["card"] },
+    { ...params, card },
+    options,
+  );
 
 /**
  * Submit a testmode card (`POST /v1/test_helpers/issuing/cards/{card}/shipping/submit`): Distilled's
  * `CreateTestHelpersIssuingCardShippingSubmit`.
  */
-export const testHelpersShippingSubmit: (
+export const testHelpersShippingSubmit = (
   card: string,
   params?: Omit<Distilled.CreateTestHelpersIssuingCardShippingSubmitRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateTestHelpersIssuingCardShippingSubmit,
-  {
-    method: "POST",
-    path: "/v1/test_helpers/issuing/cards/{card}/shipping/submit",
-    ids: ["card"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersIssuingCardShippingSubmit,
+    {
+      method: "POST",
+      path: "/v1/test_helpers/issuing/cards/{card}/shipping/submit",
+      ids: ["card"],
+    },
+    { ...params, card },
+    options,
+  );
 
 /**
  * Update a card (`POST /v1/issuing/cards/{card}`): Distilled's
  * `UpdateIssuingCard`.
  */
-export const update: (
+export const update = (
   card: string,
   params?: Omit<Distilled.UpdateIssuingCardRequest, "card">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateIssuingCard,
-  { method: "POST", path: "/v1/issuing/cards/{card}", ids: ["card"], params: true },
-);
+): Effect.Effect<Distilled.IssuingCard, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateIssuingCard,
+    { method: "POST", path: "/v1/issuing/cards/{card}", ids: ["card"] },
+    { ...params, card },
+    options,
+  );

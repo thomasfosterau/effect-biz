@@ -47,28 +47,28 @@ export type {
  * Create an account token Create an account token with a publishable key and pass it to the Accounts v2 API to create or update an account without its data touching your server. Learn more about [account tokens](https://docs.stripe.com/connect/account-tokens). In live mode, you can only create account tokens with your application's publishable key. In test mode, you can create account tokens with your secret key or publishable key. (`POST /v2/core/account_tokens`): Distilled's
  * `CreateCoreAccountToken`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateCoreAccountTokenRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreAccountToken, {
-    method: "POST",
-    path: "/v2/core/account_tokens",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreAccountToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreAccountToken,
+    { method: "POST", path: "/v2/core/account_tokens", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve an account token Retrieves an Account Token. (`GET /v2/core/account_tokens/{id}`): Distilled's
  * `GetCoreAccountToken`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountToken, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreAccountToken, {
-    method: "GET",
-    path: "/v2/core/account_tokens/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreAccountToken, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreAccountToken,
+    { method: "GET", path: "/v2/core/account_tokens/{id}", ids: ["id"] },
+    { id },
+    options,
+  );

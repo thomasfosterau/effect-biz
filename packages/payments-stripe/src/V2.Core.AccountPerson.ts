@@ -52,79 +52,91 @@ export type {
  * Create a person Create a Person. Adds an individual to an Account's identity. You can set relationship attributes and identity information at creation. (`POST /v2/core/accounts/{account_id}/persons`): Distilled's
  * `CreateCoreAccountPerson`.
  */
-export const create: (
+export const create = (
   account_id: string,
   params?: Omit<Distilled.CreateCoreAccountPersonRequest, "account_id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountPerson, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateCoreAccountPerson, {
-    method: "POST",
-    path: "/v2/core/accounts/{account_id}/persons",
-    ids: ["account_id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreAccountPerson, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCoreAccountPerson,
+    { method: "POST", path: "/v2/core/accounts/{account_id}/persons", ids: ["account_id"] },
+    { ...params, account_id },
+    options,
+  );
 
 /**
  * Delete a person Delete a Person associated with an Account. (`DELETE /v2/core/accounts/{account_id}/persons/{id}`): Distilled's
  * `DeleteCoreAccountPerson`.
  */
-export const del: (
+export const del = (
   account_id: string,
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2DeletedObject, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteCoreAccountPerson, {
-    method: "DELETE",
-    path: "/v2/core/accounts/{account_id}/persons/{id}",
-    ids: ["account_id", "id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2DeletedObject, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteCoreAccountPerson,
+    {
+      method: "DELETE",
+      path: "/v2/core/accounts/{account_id}/persons/{id}",
+      ids: ["account_id", "id"],
+    },
+    { account_id, id },
+    options,
+  );
 
 /**
  * List persons Returns a paginated list of Persons associated with an Account. (`GET /v2/core/accounts/{account_id}/persons`): Distilled's
  * `GetCoreAccountPersons`.
  */
-export const list: (
+export const list = (
   account_id: string,
   params?: Omit<Distilled.GetCoreAccountPersonsRequest, "account_id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetCoreAccountPersonsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreAccountPersons, {
-    method: "GET",
-    path: "/v2/core/accounts/{account_id}/persons",
-    ids: ["account_id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetCoreAccountPersonsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreAccountPersons,
+    { method: "GET", path: "/v2/core/accounts/{account_id}/persons", ids: ["account_id"] },
+    { ...params, account_id },
+    options,
+  );
 
 /**
  * Retrieve a person Retrieves a Person associated with an Account. (`GET /v2/core/accounts/{account_id}/persons/{id}`): Distilled's
  * `GetCoreAccountPerson`.
  */
-export const retrieve: (
+export const retrieve = (
   account_id: string,
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountPerson, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCoreAccountPerson, {
-    method: "GET",
-    path: "/v2/core/accounts/{account_id}/persons/{id}",
-    ids: ["account_id", "id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2CoreAccountPerson, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCoreAccountPerson,
+    {
+      method: "GET",
+      path: "/v2/core/accounts/{account_id}/persons/{id}",
+      ids: ["account_id", "id"],
+    },
+    { account_id, id },
+    options,
+  );
 
 /**
  * Update a person Updates a Person associated with an Account. (`POST /v2/core/accounts/{account_id}/persons/{id}`): Distilled's
  * `UpdateCoreAccountPerson`.
  */
-export const update: (
+export const update = (
   account_id: string,
   id: string,
   params?: Omit<Distilled.UpdateCoreAccountPersonRequest, "account_id" | "id">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2CoreAccountPerson, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateCoreAccountPerson, {
-    method: "POST",
-    path: "/v2/core/accounts/{account_id}/persons/{id}",
-    ids: ["account_id", "id"],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2CoreAccountPerson, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCoreAccountPerson,
+    {
+      method: "POST",
+      path: "/v2/core/accounts/{account_id}/persons/{id}",
+      ids: ["account_id", "id"],
+    },
+    { ...params, account_id, id },
+    options,
+  );

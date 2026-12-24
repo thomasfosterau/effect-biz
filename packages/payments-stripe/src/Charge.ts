@@ -53,114 +53,124 @@ export type {
  * Capture a charge (`POST /v1/charges/{charge}/capture`): Distilled's
  * `CreateChargeCapture`.
  */
-export const capture: (
+export const capture = (
   charge: string,
   params?: Omit<Distilled.CreateChargeCaptureRequest, "charge">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateChargeCapture,
-  { method: "POST", path: "/v1/charges/{charge}/capture", ids: ["charge"], params: true },
-);
+): Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateChargeCapture,
+    { method: "POST", path: "/v1/charges/{charge}/capture", ids: ["charge"] },
+    { ...params, charge },
+    options,
+  );
 
 /**
  * Create a charge (`POST /v1/charges`): Distilled's
  * `CreateCharge`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateChargeRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateCharge,
-  { method: "POST", path: "/v1/charges", ids: [], params: true },
-);
+): Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateCharge,
+    { method: "POST", path: "/v1/charges", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all charges (`GET /v1/charges`): Distilled's
  * `GetCharges`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetChargesRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetChargesResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetCharges, {
-    method: "GET",
-    path: "/v1/charges",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetChargesResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCharges,
+    { method: "GET", path: "/v1/charges", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List all refunds (`GET /v1/charges/{charge}/refunds`): Distilled's
  * `GetChargeRefunds`.
  */
-export const listRefunds: (
+export const listRefunds = (
   charge: string,
   params?: Omit<Distilled.GetChargeRefundsRequest, "charge">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetChargeRefundsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetChargeRefunds, {
-    method: "GET",
-    path: "/v1/charges/{charge}/refunds",
-    ids: ["charge"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetChargeRefundsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetChargeRefunds,
+    { method: "GET", path: "/v1/charges/{charge}/refunds", ids: ["charge"] },
+    { ...params, charge },
+    options,
+  );
 
 /**
  * Retrieve a charge (`GET /v1/charges/{charge}`): Distilled's
  * `GetCharge`.
  */
-export const retrieve: (
+export const retrieve = (
   charge: string,
   params?: Omit<Distilled.GetChargeRequest, "charge">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetCharge,
-  { method: "GET", path: "/v1/charges/{charge}", ids: ["charge"], params: true },
-);
+): Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetCharge,
+    { method: "GET", path: "/v1/charges/{charge}", ids: ["charge"] },
+    { ...params, charge },
+    options,
+  );
 
 /**
  * Retrieves the details of an existing refund. (`GET /v1/charges/{charge}/refunds/{refund}`): Distilled's
  * `GetChargeRefund`.
  */
-export const retrieveRefund: (
+export const retrieveRefund = (
   charge: string,
   refund: string,
   params?: Omit<Distilled.GetChargeRefundRequest, "charge" | "refund">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetChargeRefund,
-  {
-    method: "GET",
-    path: "/v1/charges/{charge}/refunds/{refund}",
-    ids: ["charge", "refund"],
-    params: true,
-  },
-);
+): Effect.Effect<Distilled.Refund, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetChargeRefund,
+    { method: "GET", path: "/v1/charges/{charge}/refunds/{refund}", ids: ["charge", "refund"] },
+    { ...params, charge, refund },
+    options,
+  );
 
 /**
  * Search charges (`GET /v1/charges/search`): Distilled's
  * `GetChargesSearch`.
  */
-export const search: (
+export const search = (
   params: Distilled.GetChargesSearchRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetChargesSearchResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetChargesSearch, {
-    method: "GET",
-    path: "/v1/charges/search",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetChargesSearchResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetChargesSearch,
+    { method: "GET", path: "/v1/charges/search", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Update a charge (`POST /v1/charges/{charge}`): Distilled's
  * `UpdateCharge`.
  */
-export const update: (
+export const update = (
   charge: string,
   params?: Omit<Distilled.UpdateChargeRequest, "charge">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateCharge,
-  { method: "POST", path: "/v1/charges/{charge}", ids: ["charge"], params: true },
-);
+): Effect.Effect<Distilled.Charge, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateCharge,
+    { method: "POST", path: "/v1/charges/{charge}", ids: ["charge"] },
+    { ...params, charge },
+    options,
+  );

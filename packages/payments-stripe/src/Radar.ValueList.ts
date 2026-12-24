@@ -48,66 +48,75 @@ export type {
  * Create a value list (`POST /v1/radar/value_lists`): Distilled's
  * `CreateRadarValueList`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateRadarValueListRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.RadarValueList, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.CreateRadarValueList,
-  { method: "POST", path: "/v1/radar/value_lists", ids: [], params: true },
-);
+): Effect.Effect<Distilled.RadarValueList, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateRadarValueList,
+    { method: "POST", path: "/v1/radar/value_lists", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a value list (`DELETE /v1/radar/value_lists/{value_list}`): Distilled's
  * `DeleteRadarValueList`.
  */
-export const del: (
+export const del = (
   value_list: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedRadarValueList, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteRadarValueList, {
-    method: "DELETE",
-    path: "/v1/radar/value_lists/{value_list}",
-    ids: ["value_list"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedRadarValueList, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteRadarValueList,
+    { method: "DELETE", path: "/v1/radar/value_lists/{value_list}", ids: ["value_list"] },
+    { value_list },
+    options,
+  );
 
 /**
  * List all value lists (`GET /v1/radar/value_lists`): Distilled's
  * `GetRadarValueLists`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetRadarValueListsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetRadarValueListsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetRadarValueLists, {
-    method: "GET",
-    path: "/v1/radar/value_lists",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetRadarValueListsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetRadarValueLists,
+    { method: "GET", path: "/v1/radar/value_lists", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a value list (`GET /v1/radar/value_lists/{value_list}`): Distilled's
  * `GetRadarValueList`.
  */
-export const retrieve: (
+export const retrieve = (
   value_list: string,
   params?: Omit<Distilled.GetRadarValueListRequest, "value_list">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.RadarValueList, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.GetRadarValueList,
-  { method: "GET", path: "/v1/radar/value_lists/{value_list}", ids: ["value_list"], params: true },
-);
+): Effect.Effect<Distilled.RadarValueList, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetRadarValueList,
+    { method: "GET", path: "/v1/radar/value_lists/{value_list}", ids: ["value_list"] },
+    { ...params, value_list },
+    options,
+  );
 
 /**
  * Update a value list (`POST /v1/radar/value_lists/{value_list}`): Distilled's
  * `UpdateRadarValueList`.
  */
-export const update: (
+export const update = (
   value_list: string,
   params?: Omit<Distilled.UpdateRadarValueListRequest, "value_list">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.RadarValueList, PaymentsError, StripeHttp> = /* @__PURE__ */ operation(
-  Distilled.UpdateRadarValueList,
-  { method: "POST", path: "/v1/radar/value_lists/{value_list}", ids: ["value_list"], params: true },
-);
+): Effect.Effect<Distilled.RadarValueList, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateRadarValueList,
+    { method: "POST", path: "/v1/radar/value_lists/{value_list}", ids: ["value_list"] },
+    { ...params, value_list },
+    options,
+  );

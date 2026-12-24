@@ -46,60 +46,68 @@ export type {
  * Create a portal configuration (`POST /v1/billing_portal/configurations`): Distilled's
  * `CreateBillingPortalConfiguration`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateBillingPortalConfigurationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingPortalConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateBillingPortalConfiguration, {
-    method: "POST",
-    path: "/v1/billing_portal/configurations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingPortalConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateBillingPortalConfiguration,
+    { method: "POST", path: "/v1/billing_portal/configurations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * List portal configurations (`GET /v1/billing_portal/configurations`): Distilled's
  * `GetBillingPortalConfigurations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetBillingPortalConfigurationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetBillingPortalConfigurationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingPortalConfigurations, {
-    method: "GET",
-    path: "/v1/billing_portal/configurations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetBillingPortalConfigurationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingPortalConfigurations,
+    { method: "GET", path: "/v1/billing_portal/configurations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a portal configuration (`GET /v1/billing_portal/configurations/{configuration}`): Distilled's
  * `GetBillingPortalConfiguration`.
  */
-export const retrieve: (
+export const retrieve = (
   configuration: string,
   params?: Omit<Distilled.GetBillingPortalConfigurationRequest, "configuration">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingPortalConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetBillingPortalConfiguration, {
-    method: "GET",
-    path: "/v1/billing_portal/configurations/{configuration}",
-    ids: ["configuration"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingPortalConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetBillingPortalConfiguration,
+    {
+      method: "GET",
+      path: "/v1/billing_portal/configurations/{configuration}",
+      ids: ["configuration"],
+    },
+    { ...params, configuration },
+    options,
+  );
 
 /**
  * Update a portal configuration (`POST /v1/billing_portal/configurations/{configuration}`): Distilled's
  * `UpdateBillingPortalConfiguration`.
  */
-export const update: (
+export const update = (
   configuration: string,
   params?: Omit<Distilled.UpdateBillingPortalConfigurationRequest, "configuration">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.BillingPortalConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateBillingPortalConfiguration, {
-    method: "POST",
-    path: "/v1/billing_portal/configurations/{configuration}",
-    ids: ["configuration"],
-    params: true,
-  });
+): Effect.Effect<Distilled.BillingPortalConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateBillingPortalConfiguration,
+    {
+      method: "POST",
+      path: "/v1/billing_portal/configurations/{configuration}",
+      ids: ["configuration"],
+    },
+    { ...params, configuration },
+    options,
+  );

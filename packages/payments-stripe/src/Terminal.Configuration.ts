@@ -50,75 +50,79 @@ export type {
  * Create a Configuration (`POST /v1/terminal/configurations`): Distilled's
  * `CreateTerminalConfiguration`.
  */
-export const create: (
+export const create = (
   params?: Distilled.CreateTerminalConfigurationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.TerminalConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTerminalConfiguration, {
-    method: "POST",
-    path: "/v1/terminal/configurations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.TerminalConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTerminalConfiguration,
+    { method: "POST", path: "/v1/terminal/configurations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Delete a Configuration (`DELETE /v1/terminal/configurations/{configuration}`): Distilled's
  * `DeleteTerminalConfiguration`.
  */
-export const del: (
+export const del = (
   configuration: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.DeletedTerminalConfiguration, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.DeleteTerminalConfiguration, {
-    method: "DELETE",
-    path: "/v1/terminal/configurations/{configuration}",
-    ids: ["configuration"],
-    params: false,
-  });
+): Effect.Effect<Distilled.DeletedTerminalConfiguration, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.DeleteTerminalConfiguration,
+    {
+      method: "DELETE",
+      path: "/v1/terminal/configurations/{configuration}",
+      ids: ["configuration"],
+    },
+    { configuration },
+    options,
+  );
 
 /**
  * List all Configurations (`GET /v1/terminal/configurations`): Distilled's
  * `GetTerminalConfigurations`.
  */
-export const list: (
+export const list = (
   params?: Distilled.GetTerminalConfigurationsRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTerminalConfigurationsResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTerminalConfigurations, {
-    method: "GET",
-    path: "/v1/terminal/configurations",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTerminalConfigurationsResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTerminalConfigurations,
+    { method: "GET", path: "/v1/terminal/configurations", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Configuration (`GET /v1/terminal/configurations/{configuration}`): Distilled's
  * `GetTerminalConfiguration`.
  */
-export const retrieve: (
+export const retrieve = (
   configuration: string,
   params?: Omit<Distilled.GetTerminalConfigurationRequest, "configuration">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.GetTerminalConfigurationResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetTerminalConfiguration, {
-    method: "GET",
-    path: "/v1/terminal/configurations/{configuration}",
-    ids: ["configuration"],
-    params: true,
-  });
+): Effect.Effect<Distilled.GetTerminalConfigurationResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetTerminalConfiguration,
+    { method: "GET", path: "/v1/terminal/configurations/{configuration}", ids: ["configuration"] },
+    { ...params, configuration },
+    options,
+  );
 
 /**
  * Update a Configuration (`POST /v1/terminal/configurations/{configuration}`): Distilled's
  * `UpdateTerminalConfiguration`.
  */
-export const update: (
+export const update = (
   configuration: string,
   params?: Omit<Distilled.UpdateTerminalConfigurationRequest, "configuration">,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.UpdateTerminalConfigurationResponse, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.UpdateTerminalConfiguration, {
-    method: "POST",
-    path: "/v1/terminal/configurations/{configuration}",
-    ids: ["configuration"],
-    params: true,
-  });
+): Effect.Effect<Distilled.UpdateTerminalConfigurationResponse, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.UpdateTerminalConfiguration,
+    { method: "POST", path: "/v1/terminal/configurations/{configuration}", ids: ["configuration"] },
+    { ...params, configuration },
+    options,
+  );

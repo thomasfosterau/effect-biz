@@ -49,58 +49,62 @@ export type {
  * Acknowledge a Recipient Verification Acknowledges an existing RecipientVerification in the `awaiting_acknowledgement` state. (`POST /v2/money_management/recipient_verifications/{id}/acknowledge`): Distilled's
  * `CreateMoneyManagementRecipientVerificationAcknowledge`.
  */
-export const acknowledge: (
+export const acknowledge = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementRecipientVerificationAcknowledge, {
-    method: "POST",
-    path: "/v2/money_management/recipient_verifications/{id}/acknowledge",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementRecipientVerificationAcknowledge,
+    {
+      method: "POST",
+      path: "/v2/money_management/recipient_verifications/{id}/acknowledge",
+      ids: ["id"],
+    },
+    { id },
+    options,
+  );
 
 /**
  * Create a Recipient Verification Creates a RecipientVerification to verify the recipient you intend to send funds to. (`POST /v2/money_management/recipient_verifications`): Distilled's
  * `CreateMoneyManagementRecipientVerification`.
  */
-export const create: (
+export const create = (
   params: Distilled.CreateMoneyManagementRecipientVerificationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateMoneyManagementRecipientVerification, {
-    method: "POST",
-    path: "/v2/money_management/recipient_verifications",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateMoneyManagementRecipientVerification,
+    { method: "POST", path: "/v2/money_management/recipient_verifications", ids: [] },
+    { ...params },
+    options,
+  );
 
 /**
  * Retrieve a Recipient Verification Retrieves the details of an existing RecipientVerification by passing the unique RecipientVerification ID. (`GET /v2/money_management/recipient_verifications/{id}`): Distilled's
  * `GetMoneyManagementRecipientVerification`.
  */
-export const retrieve: (
+export const retrieve = (
   id: string,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.GetMoneyManagementRecipientVerification, {
-    method: "GET",
-    path: "/v2/money_management/recipient_verifications/{id}",
-    ids: ["id"],
-    params: false,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.GetMoneyManagementRecipientVerification,
+    { method: "GET", path: "/v2/money_management/recipient_verifications/{id}", ids: ["id"] },
+    { id },
+    options,
+  );
 
 /**
  * Create a test recipient verification Creates a RecipientVerification with a specified match result for testing purposes in a Sandbox environment. (`POST /v2/test_helpers/money_management/recipient_verifications`): Distilled's
  * `CreateTestHelpersMoneyManagementRecipientVerification`.
  */
-export const testHelpersCreate: (
+export const testHelpersCreate = (
   params: Distilled.CreateTestHelpersMoneyManagementRecipientVerificationRequest,
   options?: RequestOptions,
-) => Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =
-  /* @__PURE__ */ operation(Distilled.CreateTestHelpersMoneyManagementRecipientVerification, {
-    method: "POST",
-    path: "/v2/test_helpers/money_management/recipient_verifications",
-    ids: [],
-    params: true,
-  });
+): Effect.Effect<Distilled.V2MoneyManagementRecipientVerification, PaymentsError, StripeHttp> =>
+  operation(
+    Distilled.CreateTestHelpersMoneyManagementRecipientVerification,
+    { method: "POST", path: "/v2/test_helpers/money_management/recipient_verifications", ids: [] },
+    { ...params },
+    options,
+  );
