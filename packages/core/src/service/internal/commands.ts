@@ -5,6 +5,7 @@ import * as Party from "../../party/Party.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as Match from "effect/Match";
@@ -56,7 +57,7 @@ export class Assign extends Schema.TaggedClass<Assign, { readonly brand: unique 
 
 export class SetStatus extends Schema.TaggedClass<SetStatus, { readonly brand: unique symbol }>()(
   "SetStatus",
-  { status: Ticket.Status },
+  { status: Ticket.Status, at: Schema.DateTimeUtc },
 ) {}
 
 export class LinkArticle extends Schema.TaggedClass<
@@ -100,6 +101,38 @@ const statusAfter = (status: Ticket.Status, by: Ticket.Side): Ticket.Status =>
 /** Whether going from one status to another opens a finished ticket again. */
 const isReopening = (from: Ticket.Status, to: Ticket.Status): boolean =>
   to === "open" && (from === "resolved" || from === "closed");
+
+/** What going from one status to another is on a ticket's timeline, if anything. */
+const milestoneOf = (from: Ticket.Status, to: Ticket.Status): Option.Option<Ticket.Milestone> =>
+  isReopening(from, to)
+    ? Option.some("reopened")
+    : Option.filter(Option.some(to), (status) => status === "resolved" || status === "closed");
+
+/**
+ * The fields a change of status sets. Clocks differ, so a milestone is never
+ * earlier than the last: the timeline finds tickets by `lastMilestoneAt`.
+ */
+const moved = (
+  {
+    status: from,
+    milestones,
+    lastMilestoneAt,
+  }: Pick<Ticket.Ticket, "status" | "milestones" | "lastMilestoneAt">,
+  to: Ticket.Status,
+  now: DateTime.Utc,
+) => {
+  const at = DateTime.max(lastMilestoneAt, now);
+  return {
+    status: to,
+    ...Option.match(from === to ? Option.none() : milestoneOf(from, to), {
+      onNone: () => ({}),
+      onSome: (milestone) => ({
+        milestones: Arr.append(milestones, new Ticket.MilestoneReached({ milestone, at })),
+        lastMilestoneAt: at,
+      }),
+    }),
+  };
+};
 
 /** The verb of each status, as a refusal names it. */
 const verbOf: Readonly<Record<Ticket.Status, string>> = {
@@ -183,7 +216,7 @@ export const aggregate = entity.aggregate
     return Effect.succeed(
       Decision.accept(
         Type.patch(ticket, {
-          status: next,
+          ...moved(ticket.fields, next, at),
           lastMessageAt: at,
           articles: addArticles(ticket.fields.articles, articles, "sent-by-agent", messageId),
         }),
@@ -203,12 +236,14 @@ export const aggregate = entity.aggregate
           ]),
     ),
   )
-  .handles(SetStatus, (ticket, { status: to }, { id }) => {
+  .handles(SetStatus, (ticket, { status: to, at }, { id }) => {
     const { status: from } = ticket.fields;
     if (from === to) return Effect.succeed(Decision.unchanged);
     return Ticket.isOpenTo(from, to)
       ? Effect.succeed(
-          Decision.accept(Type.patch(ticket, { status: to }), [statusEvent(id, from, to)]),
+          Decision.accept(Type.patch(ticket, moved(ticket.fields, to, at)), [
+            statusEvent(id, from, to),
+          ]),
         )
       : Effect.fail(
           new BizError.InvalidTransition({

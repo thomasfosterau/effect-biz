@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
 import * as Party from "../party/Party.js";
@@ -69,3 +70,16 @@ export const Archived = DomainEvent.make("crm.activity.archived", Named);
 
 /** An archived activity was restored. */
 export const Restored = DomainEvent.make("crm.activity.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Logged,
+  Planned,
+  Updated,
+  Completed,
+  Cancelled,
+  Reopened,
+  ReminderDue,
+  Archived,
+  Restored,
+]);

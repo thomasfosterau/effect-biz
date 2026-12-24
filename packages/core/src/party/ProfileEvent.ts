@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Schema from "effect/Schema";
@@ -39,3 +40,15 @@ export const CreditHoldPlaced = DomainEvent.make("party.credit-hold-placed", pay
 
 /** A customer's credit hold with a company was released. */
 export const CreditHoldReleased = DomainEvent.make("party.credit-hold-released", payload);
+
+const touches = ({ partyId }: typeof payload.Type) => [
+  { entityKind: Party.ENTITY, entityId: partyId },
+];
+
+/** Every event of this module, for `AuditTrail.subscriber`: each also in the trail of the party. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(CustomerProfileSet, { touches }),
+  AuditTrail.tracked(SupplierProfileSet, { touches }),
+  AuditTrail.tracked(CreditHoldPlaced, { touches }),
+  AuditTrail.tracked(CreditHoldReleased, { touches }),
+]);

@@ -1,3 +1,4 @@
+import { eventsOf } from "../trail.fixtures.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -17,6 +18,9 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
+import * as ActivityRepository from "@thomasfosterau/effect-biz/crm/ActivityRepository";
+import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
@@ -27,13 +31,13 @@ import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
 import * as Ticket from "../../src/service/Ticket.ts";
 import * as TicketAccess from "../../src/service/TicketAccess.ts";
 import * as TicketEvent from "../../src/service/TicketEvent.ts";
 import * as TicketRepository from "../../src/service/TicketRepository.ts";
+import * as TicketTimeline from "../../src/service/TicketTimeline.ts";
 import * as Tickets from "../../src/service/Tickets.ts";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
 
@@ -44,7 +48,7 @@ export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a
 export const otherTenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000b2");
 
 /** Every event the package records. */
-export const TICKET_EVENTS = R.values(TicketEvent);
+export const TICKET_EVENTS = eventsOf(TicketEvent);
 
 /** An extension of the host's. */
 export const Plan = Extension.make({
@@ -105,6 +109,12 @@ export type Stores =
   | Subscriber.Inbox
   | Outbox.Outbox;
 
+/** The CRM's timeline, over the tickets of the suite and activities in memory. */
+const layerTimeline = Layer.merge(
+  Timeline.layer(Effect.all([TicketTimeline.source], { concurrency: 1 })),
+  Activities.layer,
+).pipe(Layer.provide([ActivityRepository.layerMemory, Authorization.layerPermissive]));
+
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
   Layer.mergeAll(Tickets.layer, CustomerTickets.layer(), Parties.layer).pipe(
@@ -121,6 +131,7 @@ export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =
         EventRecorder.layer,
       ),
     ),
+    (services) => Layer.provideMerge(layerTimeline, services),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provide(Extension.layer([Plan])),
@@ -260,6 +271,8 @@ export const newTicket = Effect.fn("newTicket")(function* () {
     articles: [],
     openedAt: audit.createdAt,
     lastMessageAt: audit.createdAt,
+    milestones: [],
+    lastMilestoneAt: audit.createdAt,
     extensions: {},
     audit,
   });

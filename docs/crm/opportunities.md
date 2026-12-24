@@ -35,6 +35,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
 import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
 import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
@@ -84,6 +85,7 @@ const layer = Layer.merge(Opportunities.layer, Pipelines.layer).pipe(
   Layer.provide([
     OpportunityRepository.layerMemory,
     PipelineRepository.layerMemory,
+    ConsentRepository.layerMemory,
     LeadRepository.layerMemory,
     LeadScoring.layerNone,
     PartyRepository.layerMemory,

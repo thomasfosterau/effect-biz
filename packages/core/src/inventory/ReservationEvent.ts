@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
@@ -79,3 +80,9 @@ export const Fulfilled = DomainEvent.make(
     left: Decimal.Decimal,
   }),
 );
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Changed,
+  Fulfilled,
+]);

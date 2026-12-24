@@ -1,4 +1,5 @@
 /** What the pipeline and opportunity services do, whatever stores them. */
+import { eventsOf } from "../trail.fixtures.ts";
 import { expect } from "vite-plus/test";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
@@ -22,7 +23,6 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
@@ -53,7 +53,7 @@ import {
 import { type Storage, suite } from "./suites.ts";
 
 const events = Effect.map(
-  takeEvents([...R.values(PipelineEvent), ...R.values(OpportunityEvent)]),
+  takeEvents([...eventsOf(PipelineEvent), ...eventsOf(OpportunityEvent)]),
   (found) => Arr.map(found, ({ type }) => type.replace("crm.", "")),
 );
 

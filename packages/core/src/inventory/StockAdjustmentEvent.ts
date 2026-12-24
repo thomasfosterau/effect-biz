@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as DomainEvent from "../DomainEvent.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -58,3 +59,13 @@ export const Rejected = DomainEvent.make("inventory.adjustment.rejected", Named)
 
 /** An adjustment was cancelled. */
 export const Cancelled = DomainEvent.make("inventory.adjustment.cancelled", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Posted,
+  Created,
+  Updated,
+  Submitted,
+  Rejected,
+  Cancelled,
+]);

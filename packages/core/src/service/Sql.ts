@@ -50,6 +50,8 @@ const ticketsIn = (table: string) =>
       articles: columns.json(Schema.Array(Ticket.ArticleLink)),
       openedAt: columns.timestamp,
       lastMessageAt: columns.timestamp,
+      milestones: columns.json(Schema.Array(Ticket.MilestoneReached)),
+      lastMilestoneAt: columns.timestamp,
       extensions: columns.json(Extension.Extensions),
     }),
     filterable: {
@@ -61,6 +63,7 @@ const ticketsIn = (table: string) =>
       status: "text",
       openedAt: "timestamp",
       lastMessageAt: "timestamp",
+      lastMilestoneAt: "timestamp",
     },
     searchable: ["subject"],
   }) as const;
@@ -170,6 +173,22 @@ const createMessages: Migrator.Migration = {
   }),
 };
 
+const addMilestones: Migrator.Migration = {
+  id: "0003_add_ticket_milestones",
+  statements: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const table = yield* Tables.name(TICKETS);
+    const { json, timestamp } = typesOf(sql, yield* Dialect.current);
+    return [
+      sql`ALTER TABLE ${sql(table)} ADD COLUMN milestones ${json} NOT NULL DEFAULT '[]'`,
+      // SQLite adds no column that is NOT NULL without a constant default.
+      sql`ALTER TABLE ${sql(table)} ADD COLUMN last_milestone_at ${timestamp}`,
+      // When a ticket stored before this was resolved is not known.
+      sql`UPDATE ${sql(table)} SET last_milestone_at = opened_at`,
+    ];
+  }),
+};
+
 /**
  * The tables of tickets and their messages, as the module `"service"`. Give
  * it to `Migrator.run` with the SQL module's `Foundation.module`.
@@ -191,13 +210,13 @@ const createMessages: Migrator.Migration = {
  * Effect.runPromise(planned.pipe(Effect.provide(Testing.layerSqlite))).then((steps) =>
  *   console.log(steps.filter((step) => step.module === "service").map((step) => step.id)),
  * );
- * // ["0001_create_tickets", "0002_create_ticket_messages"]
+ * // ["0001_create_tickets", "0002_create_ticket_messages", "0003_add_ticket_milestones"]
  * ```
  */
 export const module: Migrator.Module = {
   name: "service",
   dependsOn: ["core"],
-  migrations: [createTickets, createMessages],
+  migrations: [createTickets, createMessages, addMilestones],
 };
 
 /** The conditions a `TicketQuery` adds to core's `Query`, in SQL: what `TicketRepository.matches` tests. */
@@ -223,6 +242,11 @@ const conditionsOf = (
     return Arr.getSomes([
       Option.map(given(query.requester), (id) => sql`requester_id = ${id}`),
       Option.map(given(query.organisation), (id) => sql`organisation_id = ${id}`),
+      Option.map(given(query.parties), (ids) =>
+        Arr.isReadonlyArrayNonEmpty(ids)
+          ? sql`(${sql.in("requester_id", ids)} OR ${sql.in("organisation_id", ids)})`
+          : sql`1 = 0`,
+      ),
       Option.map(
         given(query.assignee),
         ({ type, id }) => sql`assignee_type = ${type} AND assignee_id = ${id}`,

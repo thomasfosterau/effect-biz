@@ -422,6 +422,12 @@ export const MarketingGroup = Group.make("marketing")
       payload: JsonApi.actionPayload(Consent.GrantInput.fields),
       error: ruleErrors,
     }),
+    Endpoint.collectionAction(ConsentResource, "consent.import", {
+      path: "/parties/:id/import-consent",
+      params: { id: Party.PartyId },
+      payload: JsonApi.actionPayload(Consent.ImportInput.fields),
+      error: commandErrors,
+    }),
     Endpoint.collectionAction(ConsentResource, "consent.unsubscribe", {
       path: "/parties/:id/unsubscribe",
       params: { id: Party.PartyId },
@@ -823,6 +829,11 @@ export const marketingHandlers: JsonApi.HandlersOf<
   "consent.grant": ({ params, payload: { meta } }) =>
     Effect.map(
       Internal.withConsents((consents) => consents.grant(params.id, meta)),
+      (consent) => Handlers.data(consentOf(consent)),
+    ),
+  "consent.import": ({ params, payload: { meta } }) =>
+    Effect.map(
+      Internal.withConsents((consents) => consents.importChanges(params.id, meta)),
       (consent) => Handlers.data(consentOf(consent)),
     ),
   "consent.unsubscribe": ({ params, payload: { meta } }) =>

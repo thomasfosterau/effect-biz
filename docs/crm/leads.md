@@ -7,7 +7,7 @@ A lead is somebody who may become a customer. It is not a [party](../party/parti
 - **Who they are**: a person's name, an organisation's name, an email address and a phone number. One of the four is enough.
 - **Where they came from**: `web-form`, `referral`, `event`, `import`, or a host's own source in kebab case.
 - **How far they have got**: `new`, `contacted` and `qualified` are open; `disqualified` has a reason; `converted` is final.
-- **Every enquiry**, with what they gave each time, up to the latest 50.
+- **Every enquiry**, with what they gave each time, up to the latest 50. The last to agree to marketing on each channel is kept however old it is.
 - **An owner** (a staff account), a **score** from 0 to 100, and the host's own [extension fields](../core/extensions.md).
 
 A lead belongs to the company it was captured for.
@@ -30,6 +30,7 @@ import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Lead from "@thomasfosterau/effect-biz/crm/Lead";
+import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
 import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
 import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
@@ -56,6 +57,7 @@ const model = Authorization.model({
 const layer = Leads.layer.pipe(
   Layer.provideMerge(Parties.layer),
   Layer.provide([
+    ConsentRepository.layerMemory,
     LeadRepository.layerMemory,
     PartyRepository.layerMemory,
     ProfileRepository.layerMemory,
@@ -116,6 +118,24 @@ Effect.runPromise(
 It returns nothing in either case, so a visitor can't find out who is known. Run it as a system principal of the host's (`Auth.System.ref("web-form")`) that may do nothing else. Keeping out spam and limiting how often the form is sent are the host's. Two copies of a form sent at the same moment can become two leads: `findDuplicates` shows each to the other.
 
 `create` is for staff. It looks for nobody, and returns the lead.
+
+### Consent to marketing
+
+A form with a box to tick passes what was agreed to as `marketing`: the `channels`, the `wordingVersion` they read and the `source`. Leave it out when nothing was ticked. The enquiry keeps it with its time.
+
+```ts
+import { Schema } from "effect";
+import * as Lead from "@thomasfosterau/effect-biz/crm/Lead";
+
+const input = Schema.decodeUnknownSync(Lead.CaptureInput)({
+  email: "sam@acme.example",
+  source: "web-form",
+  marketing: { channels: ["email"], wordingVersion: "2026-01", source: "contact-form" },
+});
+console.log(input.marketing?.channels); // ["email"]
+```
+
+A lead has no [consent](consent-and-segments.md) of its own, and is in no segment. Converting it grants the person's (or the organisation's, when there is no person) from every enquiry that agreed, as express consent, dated when the form was sent. If the party has withdrawn since, that stands.
 
 ## Scoring (`./LeadScoring`)
 

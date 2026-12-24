@@ -103,6 +103,7 @@ The [guide](tickets.md) has the customer's side: signed-in customers who see onl
 | `./service/TicketAttachment` | The files sent with messages, and the `Rules` on what a guest, a customer and staff may send. |
 | `./service/TicketEvent` | The domain events the commands record. |
 | `./service/TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it, and the audit trail of messages' files. |
+| `./service/TicketTimeline` | The `TimelineSource` that puts tickets on their parties' timelines. |
 | `./service/TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. |
 | `./service/Sql` | The repositories over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
 | `./service/HttpApi` | Both services over JSON:API, as a staff group and a customer group. Needs `@thomasfosterau/effect-jsonapi`. |

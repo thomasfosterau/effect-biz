@@ -11,16 +11,20 @@ import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Activities from "../../src/crm/Activities.ts";
 import * as Activity from "../../src/crm/Activity.ts";
@@ -169,6 +173,29 @@ const modules = [
   ),
 ];
 
+/** When parties last ordered, as a case sets it with {@link order}. */
+class Orders extends Context.Service<
+  Orders,
+  Ref.Ref<HashMap.HashMap<Party.PartyId, DateTime.Utc>>
+>()("tests/crm/Orders") {}
+
+/** Has a party order now. */
+export const order = Effect.fnUntraced(function* (partyId: Party.PartyId) {
+  const now = yield* DateTime.now;
+  yield* Ref.update(yield* Orders, HashMap.set(partyId, now));
+});
+
+const lastOrders = Layer.effect(
+  LastOrders.LastOrders,
+  Effect.map(Orders, (orders) => ({
+    lastOrderedAt: (partyIds) =>
+      Effect.map(
+        Ref.get(orders),
+        HashMap.filter((_, id) => partyIds.includes(id)),
+      ),
+  })),
+).pipe(Layer.provideMerge(Layer.effect(Orders, Ref.make(HashMap.empty()))));
+
 /** Where a suite keeps its data. */
 export type Stores =
   | LeadRepository.LeadRepository
@@ -196,7 +223,7 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
     Layer.provideMerge(Leads.layer),
     Layer.provideMerge(Parties.layer),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
-    Layer.provideMerge(Layer.merge(EventRecorder.layer, LeadScoring.layer(rules))),
+    Layer.provideMerge(Layer.mergeAll(EventRecorder.layer, LeadScoring.layer(rules), lastOrders)),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provide(Extension.layer([Campaign, Hobby, Loyalty])),

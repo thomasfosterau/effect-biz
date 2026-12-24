@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
@@ -67,3 +68,12 @@ export const Submitted = DomainEvent.make("inventory.stocktake.submitted", Named
 
 /** A stocktake was cancelled. */
 export const Cancelled = DomainEvent.make("inventory.stocktake.cancelled", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Posted,
+  Opened,
+  Updated,
+  Submitted,
+  Cancelled,
+]);

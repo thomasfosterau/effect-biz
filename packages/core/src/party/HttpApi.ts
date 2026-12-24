@@ -135,7 +135,7 @@ const partiesQuery = JsonApiQuery.schema(PartyResource, {
   page: JsonApi.page,
   parameters: {
     ...JsonApi.listParameters,
-    ...Struct.pick(Internal.Holding.fields, ["kind", "role", "tag", "relatedTo", "mergedInto"]),
+    ...Struct.pick(Internal.holding, ["kind", "role", "tag", "relatedTo", "mergedInto"]),
     accountType: Schema.optionalKey(Party.Account.fields.type),
     accountId: Schema.optionalKey(Party.Account.fields.id),
   },
@@ -205,7 +205,7 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.collectionAction(PartyResource, "party.find-duplicates", {
       path: "/parties/find-duplicates",
-      payload: JsonApi.actionPayload(Internal.Draft.fields),
+      payload: JsonApi.actionPayload(Internal.draft),
       success: PartyResource.collection({
         meta: Schema.Struct({
           candidates: Schema.Array(Schema.Struct({ partyId: Party.PartyId, ...Internal.likeness })),

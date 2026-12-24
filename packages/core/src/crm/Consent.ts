@@ -14,6 +14,7 @@
 import * as Audit from "../Audit.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 /** The kind of entity a consent is: what errors and events name. */
 export const ENTITY = "Consent";
@@ -123,6 +124,39 @@ export const GrantInput = Schema.Struct({
 
 /** What granting consent takes. */
 export type GrantInput = typeof GrantInput.Type;
+
+/** A change that was made before, somewhere else: in the system that is being replaced. */
+export const PastChange = Schema.Union([
+  Schema.Struct({
+    /** They agreed. */
+    status: Schema.Literal("granted"),
+    ...Struct.omit(GrantInput.fields, ["channel"]),
+    /** When. */
+    at: Schema.DateTimeUtcFromString,
+  }),
+  Schema.Struct({
+    /** They asked for no more. */
+    status: Schema.Literal("withdrawn"),
+    /** Where they asked. */
+    source: Source,
+    /** When. */
+    at: Schema.DateTimeUtcFromString,
+  }),
+]);
+
+/** A change that was made before, somewhere else. */
+export type PastChange = typeof PastChange.Type;
+
+/** What importing past changes takes. */
+export const ImportInput = Schema.Struct({
+  /** The channel. */
+  channel: Channel,
+  /** The changes, in any order. */
+  changes: Schema.NonEmptyArray(PastChange),
+});
+
+/** What importing past changes takes. */
+export type ImportInput = typeof ImportInput.Type;
 
 /** What unsubscribing takes. */
 export const UnsubscribeInput = Schema.Struct({

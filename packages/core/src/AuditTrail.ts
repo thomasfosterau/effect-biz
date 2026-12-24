@@ -292,6 +292,38 @@ export const tracked = <T extends string, A, I>(
 const isTracked = (event: DomainEvent.Any | Tracked): event is Tracked =>
   P.hasProperty(event, "event");
 
+/**
+ * Every event given, as {@link tracked} makes it: how a module lists the
+ * events it records, which a host then spreads into {@link subscriber}. An
+ * event is worth more than its aggregate's trail when it changed another
+ * record too, or happened to a part of one: a message of a ticket.
+ *
+ * @example
+ * ```ts
+ * import { Schema } from "effect";
+ * import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
+ * import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+ *
+ * const Planted = DomainEvent.make("garden.tree.planted", Schema.Struct({}));
+ * const Grafted = DomainEvent.make(
+ *   "garden.tree.grafted",
+ *   Schema.Struct({ ontoId: Schema.String }),
+ * );
+ *
+ * const auditTrail = AuditTrail.trackedAll([
+ *   Planted,
+ *   AuditTrail.tracked(Grafted, {
+ *     touches: ({ ontoId }) => [{ entityKind: "Tree", entityId: ontoId }],
+ *   }),
+ * ]);
+ * console.log(auditTrail.map(({ event }) => event.type)); // ["garden.tree.planted", "garden.tree.grafted"]
+ * ```
+ */
+export const trackedAll = (
+  events: ReadonlyArray<DomainEvent.Any | Tracked>,
+): ReadonlyArray<Tracked> =>
+  Arr.map(events, (event) => (isTracked(event) ? event : tracked(event)));
+
 /** The name {@link subscriber}'s events are handled under in the inbox. */
 export const subscriberName = "core.audit-trail";
 
@@ -360,7 +392,7 @@ export const subscriber = (
   never,
   AuditTrail | Subscriber.Inbox | UnitOfWork.UnitOfWork
 > => {
-  const all = Arr.map(events, (event) => (isTracked(event) ? event : tracked(event)));
+  const all = trackedAll(events);
   return Subscriber.make(
     subscriberName,
     Arr.dedupeWith(

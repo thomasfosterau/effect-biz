@@ -145,15 +145,19 @@ Give the subscriber every event you want kept. An event given on its own is in t
 
 ```ts skip-type-checking
 AuditTrail.subscriber([
+  ...PartyEvent.auditTrail,
+  ...TicketEvent.auditTrail,
   OrderConfirmed,
-  AuditTrail.tracked(MessagePosted, {
-    touches: ({ ticketId }) => [{ entityKind: "Ticket", entityId: ticketId }],
+  AuditTrail.tracked(CommentPosted, {
+    touches: ({ projectId }) => [{ entityKind: "Project", entityId: projectId }],
   }),
   ...Notes.auditTrail,
   ...Attachments.auditTrail,
   ...Retention.auditTrail,
 ]);
 ```
+
+Every module lists its events as `auditTrail`, one list in each of its `…Event` files: `PartyEvent.auditTrail`, `SalesOrderEvent.auditTrail`. Each event is in the trail of its own record, and in those of the records it changed too, or is a part of. So a merge is in the trail of every party merged, and an internal note in its ticket's. An order is not in its customer's trail: it is about the customer, and changes nothing of theirs. Use `AuditTrail.trackedAll` to list the events of a module of your own. [The example host](../../examples/host/src/Events.ts) keeps them all.
 
 `touches` may be an effect, for an event that does not say what it touched. An event given more than once is in the trails that each of its definitions names, so a module can add to another's: [tickets](../service/tickets.md#files) do for the files on their messages.
 

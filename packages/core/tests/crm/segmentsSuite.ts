@@ -1,4 +1,5 @@
 /** What the segment service does, whatever stores the segments. */
+import { eventsOf } from "../trail.fixtures.ts";
 import { expect } from "vite-plus/test";
 import * as Address from "@thomasfosterau/effect-biz/Address";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -11,7 +12,7 @@ import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepo
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as TestClock from "effect/testing/TestClock";
 import * as Consents from "../../src/crm/Consents.ts";
 import * as Segment from "../../src/crm/Segment.ts";
 import * as SegmentEvent from "../../src/crm/SegmentEvent.ts";
@@ -22,6 +23,7 @@ import {
   company,
   handleAll,
   Loyalty,
+  order,
   organisation,
   otherCompany,
   otherTenant,
@@ -31,7 +33,7 @@ import {
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
-const events = Effect.map(takeEvents(R.values(SegmentEvent)), (found) =>
+const events = Effect.map(takeEvents(eventsOf(SegmentEvent)), (found) =>
   Arr.map(found, ({ type }) => type.replace("crm.segment.", "")),
 );
 
@@ -215,6 +217,52 @@ export const segmentsSuite = <E>(storage: Storage<E>): void =>
           segments.evaluate(saved.id, {}, { cursor: yield* Effect.fromOption(nextCursor) }),
         );
         expect(refused._tag).toBe("ValidationError");
+      }).pipe(as("ana")));
+
+    test("finds who last ordered long enough ago, or lately enough, a page at a time", () =>
+      Effect.gen(function* () {
+        const segments = yield* Segments.Segments;
+        // Party 1 orders first and Party 6 last, a day apart; Party 1 orders again at the end.
+        const ids = yield* Effect.forEach(
+          Arr.range(1, 6),
+          (n) => newParty(`Party ${n}`, { roles: ["customer"] }),
+          { concurrency: 1 },
+        );
+        yield* newParty("Never ordered", { roles: ["customer"] });
+        yield* Effect.forEach(ids, (id) => Effect.andThen(order(id), TestClock.adjust("1 day")), {
+          concurrency: 1,
+        });
+        yield* order(yield* Effect.fromOption(Arr.head(ids)));
+
+        const lapsed = yield* segments.create({
+          name: "Lapsed",
+          criteria: { roles: ["customer"], lastOrdered: { atLeastDaysAgo: 3 } },
+        });
+        expect(yield* pagesOf(lapsed.id, { limit: 2 })).toEqual([
+          ["Party 2", "Party 3"],
+          ["Party 4"],
+        ]);
+        const found = (lastOrdered: Segment.LastOrdered) =>
+          Effect.map(segments.preview({ lastOrdered }), names);
+        expect(yield* found({ atMostDaysAgo: 2 })).toEqual(["Party 1", "Party 5", "Party 6"]);
+        expect(yield* found({ atLeastDaysAgo: 2, atMostDaysAgo: 3 })).toEqual([
+          "Party 4",
+          "Party 5",
+        ]);
+        // It is counted back from now, not from when it was saved.
+        yield* TestClock.adjust("1 day");
+        expect(names(yield* segments.evaluate(lapsed.id))).toEqual([
+          "Party 2",
+          "Party 3",
+          "Party 4",
+          "Party 5",
+        ]);
+        expect(
+          yield* refusalsOf([
+            segments.preview({ lastOrdered: {} }),
+            segments.preview({ lastOrdered: { atLeastDaysAgo: 3, atMostDaysAgo: 2 } }),
+          ]),
+        ).toEqual(["ValidationError", "ValidationError"]);
       }).pipe(as("ana")));
 
     test("stops a page after so many reads, and goes on from there", () =>

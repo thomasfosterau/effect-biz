@@ -16,7 +16,7 @@ The guides have complete examples: [leads](leads.md), [consent and segments](con
 | `./crm/LeadEvent` | The domain events the commands record. |
 | `./crm/LeadSubscriber` | The subscriber that moves a merged party's leads to the party that replaced it. |
 | `./crm/LeadRepository` | The persistence port, its `LeadQuery`, and `layerMemory`. |
-| `./crm/Consents` | The `Consents` service: `grant`, `unsubscribe`, `granted` and `forParty`; its action catalogue and `layer`. |
+| `./crm/Consents` | The `Consents` service: `grant`, `importChanges`, `unsubscribe`, `granted` and `forParty`; its action catalogue and `layer`. |
 | `./crm/Consent` | The `Consent` entity, its channels and its history of changes. |
 | `./crm/Segments` | The `Segments` service: saving dynamic and static segments, and `evaluate`; its action catalogue and `layer`. |
 | `./crm/Segment` | The `Segment` entity, its criteria, and `where` for the host's own fields. |

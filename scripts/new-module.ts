@@ -194,6 +194,7 @@ const eventModule = ({ name, entity }: Spec): string => {
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Schema from "effect/Schema";
 import * as ${entity} from "./${entity}.js";
@@ -209,6 +210,9 @@ import * as ${entity} from "./${entity}.js";
  * \`\`\`
  */
 export const Created = DomainEvent.make("${type}", Schema.Struct({ ${camel(entity)}Id: ${entity}.${entity}Id }));
+
+/** Every event of this module, for \`AuditTrail.subscriber\`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([Created]);
 `;
 };
 

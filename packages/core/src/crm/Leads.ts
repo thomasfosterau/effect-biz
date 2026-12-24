@@ -35,6 +35,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
+import * as Consent from "./Consent.js";
+import * as Writes from "./internal/consentWrites.js";
 import * as Commands from "./internal/leads.js";
 import { authorizing, validated } from "./internal/service.js";
 import * as Lead from "./Lead.js";
@@ -169,6 +171,10 @@ export interface Service {
    * `"prospect"`, a contact with `"contact"`. A stored party is changed in
    * nothing but that relationship. All of it commits at once, or none.
    *
+   * The marketing the lead agreed to becomes the consent of the person (or
+   * of the organisation, when there is none), dated when they agreed: a
+   * stored party that has withdrawn since stays withdrawn.
+   *
    * A lead with no name to give a new party is `crm.lead-needs-name`, and a
    * party given for the wrong side `crm.not-an-organisation` or
    * `crm.not-a-person`. It asks the party service, so for its actions too:
@@ -210,6 +216,7 @@ const enquiryOf = (input: Lead.CaptureInput) =>
         at,
         source: input.source,
         message: Option.fromUndefinedOr(input.message),
+        marketing: Option.fromUndefinedOr(input.marketing),
       }),
   );
 
@@ -251,6 +258,7 @@ const dependencies = Effect.all(
     scoring: Effect.service(LeadScoring.LeadScoring),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
+    consents: Writes.writes,
     ids: Effect.service(Id.IdGenerator),
     registry: Effect.service(Extension.ExtensionRegistry),
     authorizer: Effect.service(Auth.Authorizer.Authorizer),
@@ -264,6 +272,7 @@ const serviceOf = ({
   scoring,
   unitOfWork,
   recorder,
+  consents,
   ids,
   registry,
   authorizer,
@@ -349,7 +358,7 @@ const serviceOf = ({
     extensions: Extension.Extensions,
   ) {
     const enquiry = yield* enquiryOf(input);
-    const enquiries = Arr.takeRight([...lead.enquiries, enquiry], Lead.MAX_ENQUIRIES);
+    const enquiries = Commands.kept([...lead.enquiries, enquiry]);
     const fields = Commands.enquired(lead, {
       ...contactOf(input),
       source: input.source,
@@ -448,6 +457,31 @@ const serviceOf = ({
     );
     const partyId = P.isString(only) ? only : (yield* parties.create(only)).id;
     return { partyId, contactId: Option.none<Party.PartyId>() };
+  });
+
+  /** Records what a lead agreed to as the consent of who it became, as of when they did; the caller opens the transaction. */
+  const recordConsent = Effect.fnUntraced(function* (lead: Lead.Lead, partyId: Party.PartyId) {
+    yield* Effect.forEach(
+      Consent.Channel.literals,
+      (channel) => {
+        const changes = Arr.flatMap(lead.enquiries, ({ marketing, at }) =>
+          Arr.map(
+            Option.toArray(Option.filter(marketing, ({ channels }) => channels.includes(channel))),
+            ({ source, wordingVersion }): Writes.Given => ({
+              status: "granted",
+              basis: Option.some("express"),
+              source,
+              wordingVersion: Option.some(wordingVersion),
+              at,
+            }),
+          ),
+        );
+        return Arr.isReadonlyArrayNonEmpty(changes)
+          ? consents.record(partyId, channel, changes)
+          : Effect.void;
+      },
+      { concurrency: 1, discard: true },
+    );
   });
 
   return {
@@ -561,6 +595,10 @@ const serviceOf = ({
             (each) => !Arr.some([organisation, person], Option.contains<Side>(each)),
           );
           const conversion = new Lead.Conversion({ partyId, contactId, at: yield* DateTime.now });
+          yield* recordConsent(
+            lead,
+            Option.getOrElse(contactId, () => partyId),
+          );
           // At the version its sides were chosen from.
           return yield* execute(
             id,
@@ -577,7 +615,7 @@ const serviceOf = ({
 /**
  * The {@link Leads} service.
  *
- * It needs the lead repository, the party service, core's unit of work and
+ * It needs the lead and consent repositories, the party service, core's unit of work and
  * event recorder, a `LeadScoring` (`LeadScoring.layerNone` for none), the
  * host's extensions (`Extension.layerEmpty` for none) and effect-auth's
  * `Authorizer`.
@@ -597,6 +635,7 @@ const serviceOf = ({
  * import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
  * import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
  * import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+ * import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
  * import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
  * import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
  * import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
@@ -616,6 +655,7 @@ const serviceOf = ({
  * const layer = Leads.layer.pipe(
  *   Layer.provide([LeadRepository.layerMemory, LeadScoring.layerNone, Parties.layer]),
  *   Layer.provide([
+ *     ConsentRepository.layerMemory,
  *     PartyRepository.layerMemory,
  *     ProfileRepository.layerMemory,
  *     UnitOfWork.layerMemory,

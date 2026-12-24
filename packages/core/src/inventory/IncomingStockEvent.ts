@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
@@ -52,3 +53,6 @@ export const payloadOf = (each: IncomingStock.IncomingStock): typeof Named.Type 
  * ```
  */
 export const Changed = DomainEvent.make("inventory.incoming.changed", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([Changed]);

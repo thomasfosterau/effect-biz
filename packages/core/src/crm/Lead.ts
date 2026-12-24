@@ -16,6 +16,7 @@ import * as PersonalData from "../PersonalData.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
+import * as Consent from "./Consent.js";
 
 /** The kind of entity a lead is: what errors, events, extensions and policies name. */
 export const ENTITY = "Lead";
@@ -112,6 +113,19 @@ const contact = {
   phone: Schema.OptionFromNullOr(Phone).pipe(PersonalData.annotate("contact")),
 };
 
+/** Marketing somebody agreed to when they got in touch. */
+export const Marketing = Schema.Struct({
+  /** The channels they ticked. */
+  channels: Schema.NonEmptyArray(Consent.Channel),
+  /** The version of the wording they agreed to, as the host names it. */
+  wordingVersion: Text,
+  /** Where they agreed, as a consent names it. */
+  source: Consent.Source,
+});
+
+/** Marketing somebody agreed to when they got in touch. */
+export type Marketing = typeof Marketing.Type;
+
 /** One time somebody got in touch: what they gave then, which the lead itself may since differ from. */
 export class Enquiry extends Schema.Class<Enquiry, { readonly brand: unique symbol }>(
   "@effect-biz/crm/Lead/Enquiry",
@@ -123,9 +137,11 @@ export class Enquiry extends Schema.Class<Enquiry, { readonly brand: unique symb
   source: Source,
   /** What they wrote. */
   message: Schema.OptionFromNullOr(Text).pipe(PersonalData.annotate("contact")),
+  /** The marketing they agreed to: their consent, once the lead is converted. */
+  marketing: Schema.OptionFromOptionalKey(Marketing),
 }) {}
 
-/** The most enquiries a lead keeps; the oldest go first. */
+/** The most enquiries a lead keeps; the oldest go first, but for the last to agree to marketing on a channel. */
 export const MAX_ENQUIRIES = 50;
 
 /** What a lead became. */
@@ -216,6 +232,8 @@ const captured = {
   source: Source,
   /** What they wrote. */
   message: Schema.optionalKey(Text.pipe(PersonalData.annotate("contact"))),
+  /** The marketing they agreed to: only what they ticked themselves. */
+  marketing: Schema.optionalKey(Marketing),
   /** The host's own fields. */
   extensions: Schema.optionalKey(Extension.Extensions),
 };

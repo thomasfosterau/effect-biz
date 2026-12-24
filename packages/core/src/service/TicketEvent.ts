@@ -9,6 +9,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -123,3 +124,31 @@ export const Repointed = DomainEvent.make(
     organisationId: Schema.OptionFromNullOr(Party.PartyId),
   }),
 );
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: an internal note
+ * also in the trail of its ticket, what opens or answers one in its message's,
+ * and a guest's link in the party's.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Opened, {
+    touches: ({ messageId }) => [{ entityKind: Ticket.MESSAGE_ENTITY, entityId: messageId }],
+  }),
+  Updated,
+  AuditTrail.tracked(Replied, {
+    touches: ({ messageId }) => [{ entityKind: Ticket.MESSAGE_ENTITY, entityId: messageId }],
+  }),
+  AuditTrail.tracked(NoteAdded, {
+    touches: (payload) => [{ entityKind: Ticket.ENTITY, entityId: payload.ticketId }],
+  }),
+  Assigned,
+  StatusChanged,
+  Resolved,
+  Closed,
+  Reopened,
+  ArticleLinked,
+  AuditTrail.tracked(RequesterLinked, {
+    touches: ({ partyId }) => [{ entityKind: Party.ENTITY, entityId: partyId }],
+  }),
+  Repointed,
+]);

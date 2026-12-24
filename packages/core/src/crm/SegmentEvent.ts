@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
@@ -45,3 +46,12 @@ export const Archived = DomainEvent.make("crm.segment.archived", Named);
 
 /** An archived segment was restored. */
 export const Restored = DomainEvent.make("crm.segment.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  MembersChanged,
+  Archived,
+  Restored,
+]);

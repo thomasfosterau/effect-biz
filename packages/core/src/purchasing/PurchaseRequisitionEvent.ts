@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as DomainEvent from "../DomainEvent.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -68,3 +69,16 @@ export const Archived = DomainEvent.make("purchasing.requisition.archived", Name
 
 /** A requisition was restored. */
 export const Restored = DomainEvent.make("purchasing.requisition.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  Submitted,
+  Approved,
+  Rejected,
+  Sourced,
+  Closed,
+  Archived,
+  Restored,
+]);

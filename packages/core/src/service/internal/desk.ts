@@ -270,6 +270,8 @@ export const deskOf = ({
           articles: Commands.addArticles([], viewedArticles, "viewed-before", messageId),
           openedAt: audit.createdAt,
           lastMessageAt: audit.createdAt,
+          milestones: [],
+          lastMilestoneAt: audit.createdAt,
           extensions,
           audit,
         });

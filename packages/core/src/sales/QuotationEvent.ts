@@ -7,6 +7,8 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
+import * as SalesOrder from "./SalesOrder.js";
 import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -77,3 +79,22 @@ export const Archived = DomainEvent.make("sales.quotation.archived", Named);
 
 /** It was restored. */
 export const Restored = DomainEvent.make("sales.quotation.restored", Named);
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: a conversion also
+ * in the trail of the order it became.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  Sent,
+  Accepted,
+  Declined,
+  Expired,
+  Revised,
+  AuditTrail.tracked(Converted, {
+    touches: ({ orderId }) => [{ entityKind: SalesOrder.ENTITY, entityId: orderId }],
+  }),
+  Archived,
+  Restored,
+]);

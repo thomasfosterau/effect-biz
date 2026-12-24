@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -76,3 +77,12 @@ export const Updated = DomainEvent.make("inventory.receipt.updated", Named);
 
 /** A draft of a receipt was cancelled. */
 export const Cancelled = DomainEvent.make("inventory.receipt.cancelled", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Posted,
+  Inspected,
+  Created,
+  Updated,
+  Cancelled,
+]);

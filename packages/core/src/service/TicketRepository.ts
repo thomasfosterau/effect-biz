@@ -38,6 +38,8 @@ export interface TicketQuery extends Query.Query<Ticket.Ticket> {
   readonly requester?: Party.PartyId;
   /** Tickets asked for this organisation. */
   readonly organisation?: Party.PartyId;
+  /** Tickets any of these parties asked for, or that were asked for one of them. */
+  readonly parties?: ReadonlyArray<Party.PartyId>;
   /** Tickets this staff account answers. */
   readonly assignee?: Party.Account;
   /** Tickets a guest with this email address opened, in any case, that nobody has linked. */
@@ -66,6 +68,12 @@ export const matches = (ticket: Ticket.Ticket, query: TicketQuery): boolean =>
   ) &&
   holds(Option.fromUndefinedOr(query.organisation), (id) =>
     Option.contains(ticket.organisationId, id),
+  ) &&
+  holds(Option.fromUndefinedOr(query.parties), (ids) =>
+    Arr.some(
+      Arr.getSomes([Ticket.requesterPartyId(ticket.requester), ticket.organisationId]),
+      (id) => ids.includes(id),
+    ),
   ) &&
   holds(Option.fromUndefinedOr(query.assignee), ({ type, id }) =>
     Option.exists(ticket.assignee, (each) => each.type === type && each.id === id),

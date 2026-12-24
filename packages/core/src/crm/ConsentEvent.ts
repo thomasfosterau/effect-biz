@@ -6,6 +6,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
@@ -32,3 +33,10 @@ export const Changed = DomainEvent.make(
     source: Consent.Source,
   }),
 );
+
+/** Every event of this module, for `AuditTrail.subscriber`: also in the trail of the party. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Changed, {
+    touches: ({ partyId }) => [{ entityKind: Party.ENTITY, entityId: partyId }],
+  }),
+]);

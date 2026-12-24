@@ -20,6 +20,7 @@ import * as Id from "../Id.js";
 import type * as Page from "../Page.js";
 import type * as Query from "../Query.js";
 import * as UnitOfWork from "../UnitOfWork.js";
+import * as LastOrders from "../party/LastOrders.js";
 import * as Parties from "../party/Parties.js";
 import type * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
@@ -142,6 +143,9 @@ export interface Service {
    * Most criteria are checked as the parties are read, and a page reads only
    * so many: it may hold fewer than asked for, or none, and still have a next
    * one. Only a page with no `nextCursor` is the last.
+   *
+   * The `lastOrdered` criterion asks `LastOrders`, and fails with
+   * `Unavailable` when the host has nothing to answer it.
    */
   readonly evaluate: (
     id: Segment.SegmentId,
@@ -174,6 +178,7 @@ const dependencies = Effect.all(
     segments: Effect.service(SegmentRepository.SegmentRepository),
     consents: Effect.service(ConsentRepository.ConsentRepository),
     opportunities: Effect.service(OpportunityRepository.OpportunityRepository),
+    lastOrders: Effect.service(LastOrders.LastOrders),
     parties: Effect.service(PartyRepository.PartyRepository),
     profiles: Effect.service(ProfileRepository.ProfileRepository),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
@@ -190,6 +195,7 @@ const serviceOf = ({
   segments,
   consents,
   opportunities,
+  lastOrders,
   parties,
   profiles,
   unitOfWork,
@@ -199,7 +205,7 @@ const serviceOf = ({
 }: Effect.Success<typeof dependencies>): Service => {
   const authorize = authorizing(authorizer, actions);
   const authorizeParties = authorizing(authorizer, Parties.actions);
-  const evaluate = evaluator({ consents, opportunities, parties, profiles });
+  const evaluate = evaluator({ consents, opportunities, lastOrders, parties, profiles });
 
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);
@@ -342,6 +348,7 @@ const serviceOf = ({
  * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+ * import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
  * import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
  * import * as Party from "@thomasfosterau/effect-biz/party/Party";
  * import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
@@ -370,6 +377,7 @@ const serviceOf = ({
  *     SegmentRepository.layerMemory,
  *     ConsentRepository.layerMemory,
  *     OpportunityRepository.layerMemory,
+ *     LastOrders.layerNone, // or the sales module's `CustomerOrders.layerLastOrders`
  *     PartyRepository.layerMemory,
  *     ProfileRepository.layerMemory,
  *     UnitOfWork.layerMemory,

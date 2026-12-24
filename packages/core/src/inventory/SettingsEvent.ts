@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Tenancy from "../Tenancy.js";
@@ -26,3 +27,6 @@ export const Configured = DomainEvent.make(
   "inventory.settings.configured",
   Schema.Struct({ settingsId: Settings.SettingsId, companyId: Tenancy.CompanyId }),
 );
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([Configured]);

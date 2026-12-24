@@ -7,6 +7,8 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
+import * as Warehouse from "./Warehouse.js";
 import * as Schema from "effect/Schema";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Tenancy from "../Tenancy.js";
@@ -49,3 +51,18 @@ export const Archived = DomainEvent.make("inventory.location.archived", Named);
 
 /** An archived location was restored. */
 export const Restored = DomainEvent.make("inventory.location.restored", Named);
+
+const touches = ({ warehouseId }: typeof Named.Type) => [
+  { entityKind: Warehouse.ENTITY, entityId: warehouseId },
+];
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: each also in the
+ * trail of its warehouse.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Created, { touches }),
+  AuditTrail.tracked(Updated, { touches }),
+  AuditTrail.tracked(Archived, { touches }),
+  AuditTrail.tracked(Restored, { touches }),
+]);

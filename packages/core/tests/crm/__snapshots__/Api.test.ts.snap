@@ -673,6 +673,49 @@ exports[`the contract > is this OpenAPI document 1`] = `
           "extensions": {
             "type": "object",
           },
+          "marketing": {
+            "additionalProperties": false,
+            "properties": {
+              "channels": {
+                "items": {
+                  "enum": [
+                    "email",
+                    "sms",
+                    "phone",
+                    "post",
+                  ],
+                  "type": "string",
+                },
+                "minItems": 1,
+                "prefixItems": [
+                  {
+                    "enum": [
+                      "email",
+                      "sms",
+                      "phone",
+                      "post",
+                    ],
+                    "type": "string",
+                  },
+                ],
+                "type": "array",
+              },
+              "source": {
+                "type": "string",
+              },
+              "wordingVersion": {
+                "minLength": 1,
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "type": "string",
+              },
+            },
+            "required": [
+              "channels",
+              "wordingVersion",
+              "source",
+            ],
+            "type": "object",
+          },
           "message": {
             "minLength": 1,
             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -1042,6 +1085,22 @@ exports[`the contract > is this OpenAPI document 1`] = `
         "required": [
           "errors",
         ],
+        "type": "object",
+      },
+      "LastOrdered": {
+        "additionalProperties": false,
+        "properties": {
+          "atLeastDaysAgo": {
+            "maximum": 36500,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "atMostDaysAgo": {
+            "maximum": 36500,
+            "minimum": 1,
+            "type": "integer",
+          },
+        },
         "type": "object",
       },
       "LeadDocument": {
@@ -2716,6 +2775,49 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             ],
           },
+          "marketing": {
+            "additionalProperties": false,
+            "properties": {
+              "channels": {
+                "items": {
+                  "enum": [
+                    "email",
+                    "sms",
+                    "phone",
+                    "post",
+                  ],
+                  "type": "string",
+                },
+                "minItems": 1,
+                "prefixItems": [
+                  {
+                    "enum": [
+                      "email",
+                      "sms",
+                      "phone",
+                      "post",
+                    ],
+                    "type": "string",
+                  },
+                ],
+                "type": "array",
+              },
+              "source": {
+                "type": "string",
+              },
+              "wordingVersion": {
+                "minLength": 1,
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "type": "string",
+              },
+            },
+            "required": [
+              "channels",
+              "wordingVersion",
+              "source",
+            ],
+            "type": "object",
+          },
           "message": {
             "anyOf": [
               {
@@ -3216,6 +3318,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "Person",
                 ],
                 "type": "string",
+              },
+              "lastOrdered": {
+                "$ref": "#/components/schemas/LastOrdered",
               },
               "locations": {
                 "items": {
@@ -7490,6 +7595,49 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "$ref": "#/components/schemas/Lead_email",
                       },
                       "extensions": {
+                        "type": "object",
+                      },
+                      "marketing": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channels": {
+                            "items": {
+                              "enum": [
+                                "email",
+                                "sms",
+                                "phone",
+                                "post",
+                              ],
+                              "type": "string",
+                            },
+                            "minItems": 1,
+                            "prefixItems": [
+                              {
+                                "enum": [
+                                  "email",
+                                  "sms",
+                                  "phone",
+                                  "post",
+                                ],
+                                "type": "string",
+                              },
+                            ],
+                            "type": "array",
+                          },
+                          "source": {
+                            "type": "string",
+                          },
+                          "wordingVersion": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "channels",
+                          "wordingVersion",
+                          "source",
+                        ],
                         "type": "object",
                       },
                       "message": {
@@ -16214,6 +16362,479 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/parties/{id}/import-consent": {
+      "post": {
+        "operationId": "marketing.consent.import",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "changes": {
+                        "items": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string",
+                                },
+                                "basis": {
+                                  "enum": [
+                                    "express",
+                                    "inferred",
+                                  ],
+                                  "type": "string",
+                                },
+                                "source": {
+                                  "type": "string",
+                                },
+                                "status": {
+                                  "enum": [
+                                    "granted",
+                                  ],
+                                  "type": "string",
+                                },
+                                "wordingVersion": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "status",
+                                "basis",
+                                "source",
+                                "at",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "type": "string",
+                                },
+                                "source": {
+                                  "type": "string",
+                                },
+                                "status": {
+                                  "enum": [
+                                    "withdrawn",
+                                  ],
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "status",
+                                "source",
+                                "at",
+                              ],
+                              "type": "object",
+                            },
+                          ],
+                        },
+                        "minItems": 1,
+                        "prefixItems": [
+                          {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                  },
+                                  "basis": {
+                                    "enum": [
+                                      "express",
+                                      "inferred",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "granted",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  "wordingVersion": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "status",
+                                  "basis",
+                                  "source",
+                                  "at",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "withdrawn",
+                                    ],
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "status",
+                                  "source",
+                                  "at",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                        ],
+                        "type": "array",
+                      },
+                      "channel": {
+                        "enum": [
+                          "email",
+                          "sms",
+                          "phone",
+                          "post",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "channel",
+                      "changes",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "basis": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "express",
+                                    "inferred",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "changes": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_crm_Consent_ChangeEncoded",
+                              },
+                              "type": "array",
+                            },
+                            "channel": {
+                              "enum": [
+                                "email",
+                                "sms",
+                                "phone",
+                                "post",
+                              ],
+                              "type": "string",
+                            },
+                            "partyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "status": {
+                              "enum": [
+                                "granted",
+                                "withdrawn",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "partyId",
+                            "channel",
+                            "status",
+                            "basis",
+                            "changes",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "consents",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "marketing",
+        ],
+      },
+    },
     "/parties/{id}/timeline": {
       "get": {
         "operationId": "activities.timeline.for-party",
@@ -19723,6 +20344,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 ],
                                 "type": "string",
                               },
+                              "lastOrdered": {
+                                "$ref": "#/components/schemas/LastOrdered",
+                              },
                               "locations": {
                                 "items": {
                                   "additionalProperties": false,
@@ -20468,6 +21092,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "Person",
                             ],
                             "type": "string",
+                          },
+                          "lastOrdered": {
+                            "$ref": "#/components/schemas/LastOrdered",
                           },
                           "locations": {
                             "items": {
@@ -21523,6 +22150,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "Person",
                                 ],
                                 "type": "string",
+                              },
+                              "lastOrdered": {
+                                "$ref": "#/components/schemas/LastOrdered",
                               },
                               "locations": {
                                 "items": {

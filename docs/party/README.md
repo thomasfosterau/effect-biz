@@ -75,6 +75,7 @@ The guide is [`docs/party/parties.md`](parties.md).
 | `./party/PartyEvent` | The domain events the commands record. |
 | `./party/PartyRepository` | The persistence port, its `PartyQuery`, and `layerMemory`. |
 | `./party/PartySnapshot` | Who a document was for, as they were when it was raised. |
+| `./party/LastOrders` | The port that says when parties last ordered, which the CRM module's segments ask and the sales module answers. |
 | `./party/TimelineSource` | The port a module contributes to a party's timeline through, which the CRM module shows. |
 | `./party/Duplicate` | How likely two parties are to be one: the scoring behind `findDuplicates`. |
 | `./party/Profiles` | The `Profiles` service: the terms each company sells to or buys from a party on, and its credit hold. |

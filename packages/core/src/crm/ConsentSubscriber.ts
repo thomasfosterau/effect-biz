@@ -7,12 +7,14 @@
  * @module
  */
 
+import * as Actor from "../Actor.js";
 import * as Audit from "../Audit.js";
 import * as EventRecorder from "../EventRecorder.js";
 import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Consent from "./Consent.js";
 import * as ConsentEvent from "./ConsentEvent.js";
@@ -78,22 +80,22 @@ export const absorbMerged: Effect.Effect<
         Arr.map(payload.mergedIds, (each) => Consent.consentIdOf(each, channel)),
       );
       if (!Arr.isReadonlyArrayNonEmpty(merged)) return;
-      const { status, basis, changes } = Arr.reduce(
+      const state = Arr.reduce(
         Arr.tailNonEmpty(merged),
         Commands.stateOfConsent(Arr.headNonEmpty(merged)),
         Commands.combined,
       );
+      const { status, basis } = state;
+      const at = yield* DateTime.now;
+      const { id: by } = yield* Actor.current;
       const id = Consent.consentIdOf(partyId, channel);
       const stored = yield* consents.getMany([id]);
       if (Arr.isReadonlyArrayNonEmpty(stored)) {
-        yield* consents.execute(
-          Commands.aggregate,
-          id,
-          new Commands.Absorb({ status, basis, changes }),
-        );
+        yield* consents.execute(Commands.aggregate, id, new Commands.Absorb({ ...state, at, by }));
         return;
       }
       const audit = yield* Audit.created;
+      const changes = Commands.withMerge(state, { at, by });
       yield* consents.insert(
         new Consent.Consent({ id, partyId, channel, status, basis, changes, audit }),
       );

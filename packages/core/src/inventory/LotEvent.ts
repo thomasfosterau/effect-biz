@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -42,3 +43,9 @@ export const Registered = DomainEvent.make("inventory.lot.registered", Named);
 
 /** What is known of a lot or serial number changed. */
 export const Updated = DomainEvent.make("inventory.lot.updated", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Registered,
+  Updated,
+]);

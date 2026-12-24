@@ -25,7 +25,7 @@ export const ListParties = Api.listRequest({
 const Kind = Schema.Literals(["Organisation", "Person"]);
 
 /** What the parties of a list hold: the conditions of `PartyRepository.PartyQuery`, but those on extensions. */
-export const Holding = Schema.Struct({
+export const holding = {
   kind: Schema.optionalKey(Kind),
   role: Schema.optionalKey(Party.Role),
   tag: Schema.optionalKey(Schema.String),
@@ -35,14 +35,12 @@ export const Holding = Schema.Struct({
   relatedTo: Schema.optionalKey(Party.PartyId),
   account: Schema.optionalKey(Party.Account),
   mergedInto: Schema.optionalKey(Party.PartyId),
-});
-
-export type Holding = typeof Holding.Type;
+};
 
 /** A list of parties, with every condition a caller can write down. */
 export const SearchParties = Schema.Struct({
   ...ListParties.fields,
-  holding: Schema.optionalKey(Holding),
+  holding: Schema.optionalKey(Schema.Struct(holding)),
 });
 
 export type SearchParties = typeof SearchParties.Type;
@@ -62,7 +60,7 @@ export const ListSupplierProfiles = Api.listRequest({
 });
 
 /** What duplicates are looked for by: `Duplicate.Draft`. */
-export const Draft = Schema.Struct({
+export const draft = {
   id: Schema.optionalKey(Party.PartyId),
   details: Party.Details,
   identifiers: Schema.optionalKey(Party.Party.fields.identifiers),
@@ -71,7 +69,7 @@ export const Draft = Schema.Struct({
       Schema.Struct({ kind: Party.ContactKind, value: Party.ContactMechanism.fields.value }),
     ),
   ),
-});
+};
 
 /** Why a party may be the draft's. */
 const Reason = Schema.Literals([
@@ -81,8 +79,6 @@ const Reason = Schema.Literals([
   "phone",
   "email-domain",
 ]) satisfies Schema.Codec<Duplicate.Reason>;
-
-export type Draft = typeof Draft.Type;
 
 /** How likely a party is to be the draft's, and why. */
 export const likeness = {
@@ -108,5 +104,5 @@ export const withProfiles = <A, E extends BizError.BizError, R>(
 ) => Authorization.withCallerPrincipal(Profiles.Profiles.use(call));
 
 /** Runs a list of parties. */
-export const findParties = ({ query, page, holding }: SearchParties) =>
-  withParties((parties) => parties.find({ ...query, ...holding }, page));
+export const findParties = ({ query, page, holding: held }: SearchParties) =>
+  withParties((parties) => parties.find({ ...query, ...held }, page));

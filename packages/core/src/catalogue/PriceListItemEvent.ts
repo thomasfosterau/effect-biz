@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Schema from "effect/Schema";
 import * as PriceList from "./PriceList.js";
@@ -38,3 +39,18 @@ export const Archived = DomainEvent.make("catalogue.price-list-item.archived", N
 
 /** A price list's item was restored. */
 export const Restored = DomainEvent.make("catalogue.price-list-item.restored", Named);
+
+const touches = ({ priceListId }: typeof Named.Type) => [
+  { entityKind: PriceList.ENTITY, entityId: priceListId },
+];
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: each also in the
+ * trail of its price list.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Created, { touches }),
+  AuditTrail.tracked(Updated, { touches }),
+  AuditTrail.tracked(Archived, { touches }),
+  AuditTrail.tracked(Restored, { touches }),
+]);

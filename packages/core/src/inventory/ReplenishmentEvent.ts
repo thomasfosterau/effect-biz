@@ -6,6 +6,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -68,3 +69,13 @@ export const Archived = DomainEvent.make("inventory.replenishment-rule.archived"
 
 /** An archived rule was restored. */
 export const Restored = DomainEvent.make("inventory.replenishment-rule.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Needed,
+  Satisfied,
+  Created,
+  Updated,
+  Archived,
+  Restored,
+]);

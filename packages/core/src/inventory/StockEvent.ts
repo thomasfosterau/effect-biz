@@ -7,6 +7,9 @@
  * @module
  */
 
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
@@ -57,3 +60,14 @@ export const Posted = DomainEvent.make(
     ),
   }),
 );
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: also in the trail
+ * of the document stock moved for.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Posted, {
+    touches: ({ source }) =>
+      Arr.map(Option.toArray(source), ({ kind, id }) => ({ entityKind: kind, entityId: id })),
+  }),
+]);

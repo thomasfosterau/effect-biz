@@ -73,6 +73,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
+import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
 import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
@@ -90,6 +91,7 @@ const LeadsLive = HttpApiBuilder.group(HostApi, "leads", (handlers) =>
 const services = Leads.layer.pipe(
   Layer.provide(Parties.layer),
   Layer.provide([
+    ConsentRepository.layerMemory,
     LeadRepository.layerMemory,
     PartyRepository.layerMemory,
     ProfileRepository.layerMemory,

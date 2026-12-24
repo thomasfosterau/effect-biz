@@ -108,6 +108,11 @@ export const MarketingRpcs = RpcGroup.make(
     success: Consent.Consent,
     error,
   }),
+  Rpc.make("consent.import", {
+    payload: { partyId, input: Consent.ImportInput },
+    success: Consent.Consent,
+    error,
+  }),
   Rpc.make("consent.unsubscribe", {
     payload: { partyId, input: Consent.UnsubscribeInput },
     success: Schema.Array(Consent.Consent),
@@ -370,6 +375,8 @@ export const layerMarketing = MarketingRpcs.toLayer({
     Internal.withConsents((consents) => consents.granted(partyIds, channel)),
   "marketing.consent.grant": (payload) =>
     Internal.withConsents((consents) => consents.grant(payload.partyId, payload.input)),
+  "marketing.consent.import": (payload) =>
+    Internal.withConsents((consents) => consents.importChanges(payload.partyId, payload.input)),
   "marketing.consent.unsubscribe": (payload) =>
     Internal.withConsents((consents) => consents.unsubscribe(payload.partyId, payload.input)),
   "marketing.segment.create": (input) =>

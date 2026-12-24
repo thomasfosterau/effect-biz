@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vite-plus/test";
+import * as Catalogue from "@thomasfosterau/effect-biz/catalogue";
+import * as Crm from "@thomasfosterau/effect-biz/crm";
+import * as Inventory from "@thomasfosterau/effect-biz/inventory";
+import * as PartyModule from "@thomasfosterau/effect-biz/party";
+import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
+import * as Sales from "@thomasfosterau/effect-biz/sales";
+import * as Service from "@thomasfosterau/effect-biz/service";
+import * as Workflow from "@thomasfosterau/effect-biz/workflow";
+import * as Arr from "effect/Array";
+import * as Order from "effect/Order";
+import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
+
+const isEvent = Schema.is(Schema.Struct({ type: Schema.String, payload: Schema.Unknown }));
+
+const isModule = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+
+/** Whether a module gives the audit trail a list of events. */
+const isTracked = Schema.is(
+  Schema.Struct({ auditTrail: Schema.Array(Schema.Struct({ event: Schema.Unknown })) }),
+);
+
+const typesOf = (events: ReadonlyArray<unknown>) =>
+  Arr.sort(
+    Arr.map(Arr.filter(events, isEvent), ({ type }) => type),
+    Order.String,
+  );
+
+const barrels: R.ReadonlyRecord<string, R.ReadonlyRecord<string, object>> = {
+  Catalogue,
+  Crm,
+  Inventory,
+  PartyModule,
+  Purchasing,
+  Sales,
+  Service,
+  Workflow,
+};
+
+describe("every module's audit trail", () => {
+  it.each(R.toEntries(barrels))("lists each event of %s once", (_name, barrel) => {
+    const modules = R.filter(barrel, (_, key) => key.endsWith("Event"));
+    expect(R.size(modules)).toBeGreaterThan(0);
+    const listed = R.map(modules, (module) =>
+      isTracked(module) ? typesOf(Arr.map(module.auditTrail, ({ event }) => event)) : [],
+    );
+    expect(listed).toEqual(
+      R.map(modules, (module) => (isModule(module) ? typesOf(R.values(module)) : [])),
+    );
+  });
+});

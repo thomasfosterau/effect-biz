@@ -7,7 +7,9 @@ import * as Type from "@thomasfosterau/effect-domain/Type";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
+import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Lead from "../Lead.js";
@@ -97,6 +99,22 @@ export const enquired = (lead: Editable, given: Editable): Editable => ({
   source: lead.source,
   extensions: { ...given.extensions, ...lead.extensions },
 });
+
+/** The channels an enquiry agreed to marketing on. */
+const channelsOf = ({ marketing }: Lead.Enquiry) =>
+  Option.match(marketing, { onNone: () => [], onSome: ({ channels }) => channels });
+
+/** The enquiries a lead keeps: the latest, and the last to agree to marketing on each channel. */
+export const kept = (enquiries: ReadonlyArray<Lead.Enquiry>): ReadonlyArray<Lead.Enquiry> => {
+  const [agreeing, spare] = Arr.partition(enquiries, (enquiry, index) => {
+    const later = HashSet.fromIterable(Arr.flatMap(Arr.drop(enquiries, index + 1), channelsOf));
+    return Arr.some(channelsOf(enquiry), (channel) => !HashSet.has(later, channel))
+      ? Result.succeed(enquiry)
+      : Result.fail(enquiry);
+  });
+  const latest = Arr.takeRight(spare, Lead.MAX_ENQUIRIES - agreeing.length);
+  return Arr.filter(enquiries, (each) => agreeing.includes(each) || latest.includes(each));
+};
 
 /** What an update makes of a lead's own fields. */
 export const updated = (lead: Editable, input: Lead.UpdateInput): Editable => ({
