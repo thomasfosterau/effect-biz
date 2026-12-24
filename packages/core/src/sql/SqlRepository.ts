@@ -112,9 +112,15 @@ export interface Options<
   /**
    * More statements to commit in the same batch as each write of an entity's
    * row, after it, given the entity as it will be stored: what keeps a table
-   * derived from the entity in step with it.
+   * derived from the entity in step with it. An effect when building them is
+   * one, as encoding a row is.
    */
-  readonly alongside?: (entity: A, tenantId: Tenancy.TenantId) => ReadonlyArray<Alongside>;
+  readonly alongside?: (
+    entity: A,
+    tenantId: Tenancy.TenantId,
+  ) =>
+    | ReadonlyArray<Alongside>
+    | Effect.Effect<ReadonlyArray<Alongside>, never, SqlClient.SqlClient>;
 }
 
 /** A statement committed with an entity's row (`Options.alongside`). */
@@ -472,15 +478,23 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
               : sql`UPDATE ${sql(table)} SET ${sql.update(encoded, unchanged)}, version = version + 1 WHERE tenant_id = ${tenantId} AND id = ${key} AND version = ${expected} RETURNING id`,
             { conflict: guard },
           );
-          const others = Arr.map(alongside(row, tenantId), ({ statement, rows }) =>
-            rows === undefined
-              ? SqlUnitOfWork.unguarded(statement)
-              : SqlUnitOfWork.guarded(statement, { rows, conflict: guard }),
-          );
-          return Effect.forEach(
-            [write, ...others],
-            (each) => Transaction.stage(SqlUnitOfWork.journal, each),
-            { concurrency: 1, discard: true },
+          const others = alongside(row, tenantId);
+          const built = Effect.isEffect(others)
+            ? Effect.provideService(others, SqlClient.SqlClient, sql)
+            : Effect.succeed(others);
+          return Effect.flatMap(built, (more) =>
+            Effect.forEach(
+              [
+                write,
+                ...Arr.map(more, ({ statement, rows }) =>
+                  rows === undefined
+                    ? SqlUnitOfWork.unguarded(statement)
+                    : SqlUnitOfWork.guarded(statement, { rows, conflict: guard }),
+                ),
+              ],
+              (each) => Transaction.stage(SqlUnitOfWork.journal, each),
+              { concurrency: 1, discard: true },
+            ),
           );
         }),
       transaction: UnitOfWork.once(SqlUnitOfWork.journal, committer.commit),

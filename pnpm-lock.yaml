@@ -221,6 +221,15 @@ catalogs:
     '@thomasfosterau/effect-jsonapi':
       specifier: 0.33.0
       version: 0.33.0
+    '@thomasfosterau/effect-orm':
+      specifier: 0.8.0
+      version: 0.8.0
+    '@thomasfosterau/effect-orm-pg':
+      specifier: 0.8.0
+      version: 0.8.0
+    '@thomasfosterau/effect-orm-sqlite':
+      specifier: 0.8.0
+      version: 0.8.0
     '@types/node':
       specifier: ^26.6.11
       version: 26.6.11
@@ -278,6 +287,9 @@ importers:
       '@thomasfosterau/effect-biz':
         specifier: workspace:*
         version: link:packages/core
+      '@thomasfosterau/effect-biz-orm':
+        specifier: workspace:*
+        version: link:packages/orm
       '@thomasfosterau/effect-biz-stripe':
         specifier: workspace:*
         version: link:packages/stripe
@@ -386,6 +398,49 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
 
+  packages/orm:
+    dependencies:
+      '@thomasfosterau/effect-biz':
+        specifier: workspace:^
+        version: link:../core
+      '@thomasfosterau/effect-domain':
+        specifier: 'catalog:'
+        version: 0.2.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      '@thomasfosterau/effect-orm':
+        specifier: 'catalog:'
+        version: 0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      '@thomasfosterau/effect-orm-pg':
+        specifier: 'catalog:'
+        version: 0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      '@thomasfosterau/effect-orm-sqlite':
+        specifier: 'catalog:'
+        version: 0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)
+    devDependencies:
+      '@effect/language-service':
+        specifier: 'catalog:'
+        version: 0.87.5
+      '@effect/sql-pg':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
+      '@effect/sql-sqlite-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.1)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/coverage-istanbul':
+        specifier: 'catalog:'
+        version: 5.1.1(vitest@5.1.1)
+      effect:
+        specifier: 4.2.1
+        version: 4.2.1
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(yaml@2.9.1))
+
   packages/stripe:
     dependencies:
       '@distilled.cloud/core':
@@ -441,6 +496,9 @@ importers:
       '@thomasfosterau/effect-biz':
         specifier: workspace:*
         version: link:../../packages/core
+      '@thomasfosterau/effect-biz-orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
       '@thomasfosterau/effect-biz-stripe':
         specifier: workspace:*
         version: link:../../packages/stripe
@@ -1243,6 +1301,33 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       effect: 4.2.1
+
+  '@thomasfosterau/effect-orm-pg@0.8.0':
+    resolution: {integrity: sha512-PEzRIB0/54SS9pG2xMUcyl+7BW6TsWKqHQdqXdCaqQidZwwD1hvhvEIEbWym4DQ99SHqRFL6N8iwyVF890eqqw==}
+    peerDependencies:
+      effect: 4.2.1
+
+  '@thomasfosterau/effect-orm-sqlite@0.8.0':
+    resolution: {integrity: sha512-VFXUL+kT5q/ELlHE27lfihglEsqg5+2a3fwXXvpUbL5G+8tiBhLOJHhFh0g41vv4BHmt/zP/lX2Tg3TicL1MEQ==}
+    peerDependencies:
+      '@effect/sql-sqlite-node': ^4.2.1
+      effect: 4.2.1
+      sqlite-vec: '>=0.1.6'
+    peerDependenciesMeta:
+      '@effect/sql-sqlite-node':
+        optional: true
+      sqlite-vec:
+        optional: true
+
+  '@thomasfosterau/effect-orm@0.8.0':
+    resolution: {integrity: sha512-8skUBy4P2j6nU3FL9a/drhO4qDiJtoz7465N/qWzs/ExhENwyvZkErFeydSsMcavF/CZ7dPoTranyRr7noEo/Q==}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node': ^4.2.1
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effect/platform-node':
+        optional: true
 
   '@ts-morph/common@0.29.0':
     resolution: {integrity: sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg==}
@@ -3042,6 +3127,28 @@ snapshots:
     transitivePeerDependencies:
       - '@effect/platform-node'
       - '@thomasfosterau/effect-parse'
+
+  '@thomasfosterau/effect-orm-pg@0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+    dependencies:
+      '@thomasfosterau/effect-orm': 0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      effect: 4.2.1
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
+  '@thomasfosterau/effect-orm-sqlite@0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)':
+    dependencies:
+      '@thomasfosterau/effect-orm': 0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      effect: 4.2.1
+    optionalDependencies:
+      '@effect/sql-sqlite-node': 4.2.1(effect@4.2.1)
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
+  '@thomasfosterau/effect-orm@0.8.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
+    optionalDependencies:
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0)
 
   '@ts-morph/common@0.29.0':
     dependencies:
