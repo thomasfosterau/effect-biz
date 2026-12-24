@@ -1,0 +1,637 @@
+/**
+ * A purchase order: what a company buys of one supplier, what of it arrived,
+ * and what of it was billed.
+ *
+ * Its status follows from the rest of it ({@link statusOf}):
+ *
+ * | Status | Until |
+ * | --- | --- |
+ * | `draft` | it is submitted for approval |
+ * | `submitted` | it is approved, or goes back to a draft |
+ * | `approved` | it is sent |
+ * | `sent` | some of it arrives |
+ * | `partially-received` | all that was not cancelled is accepted |
+ * | `received` | it is closed |
+ * | `closed` | it is reopened |
+ * | `cancelled` | for good |
+ *
+ * See {@link statusOf} for an example.
+ *
+ * @module
+ */
+
+import * as Arr from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Audit from "../Audit.js";
+import * as CalendarDate from "../CalendarDate.js";
+import * as Product from "../catalogue/Product.js";
+import * as SupplierProduct from "../catalogue/SupplierProduct.js";
+import * as Currency from "../Currency.js";
+import * as Decimal from "../Decimal.js";
+import * as Extension from "../Extension.js";
+import * as Id from "../Id.js";
+import * as Money from "../Money.js";
+import * as NumberSequence from "../NumberSequence.js";
+import * as Party from "../party/Party.js";
+import * as PartySnapshot from "../party/PartySnapshot.js";
+import * as Quantity from "../Quantity.js";
+import * as Tenancy from "../Tenancy.js";
+import * as Document from "./Document.js";
+
+/** The entity kind of a purchase order in events, errors, policies and approvals. */
+export const ENTITY = "PurchaseOrder";
+
+/** The kind of document that a company's `NumberSequence` numbers purchase orders by. */
+export const documentType: NumberSequence.DocumentType =
+  NumberSequence.DocumentType.make("purchasing.order");
+
+/** A purchase order's id. */
+export const PurchaseOrderId = Document.PurchaseOrderId;
+
+/** A purchase order's id. */
+export type PurchaseOrderId = typeof PurchaseOrderId.Type;
+
+/** The id of a line of a purchase order. */
+export const LineId = Id.make("PurchaseOrderLineId");
+
+/** The id of a line of a purchase order. */
+export type LineId = typeof LineId.Type;
+
+/** Where an order is in its life. */
+export const Status = Schema.Literals([
+  "draft",
+  "submitted",
+  "approved",
+  "sent",
+  "partially-received",
+  "received",
+  "closed",
+  "cancelled",
+]);
+
+/** Where an order is in its life. */
+export type Status = typeof Status.Type;
+
+/**
+ * How a line arrives: inventory receives `goods`, a supplier ships `dropship`
+ * goods to the customer, and whatever is not kept in stock is received on the
+ * order itself, `direct`.
+ */
+export const Kind = Schema.Literals(["goods", "dropship", "direct"]);
+
+/** How a line arrives. */
+export type Kind = typeof Kind.Type;
+
+/** A line of a purchase order. What arrived and what was billed is in its own unit. */
+export class OrderLine extends Schema.Class<OrderLine, { readonly brand: unique symbol }>(
+  "@effect-biz/purchasing/PurchaseOrder/OrderLine",
+)({
+  /** Its id. */
+  id: LineId,
+  /** How it arrives. */
+  kind: Kind,
+  /** The variant bought; `None` for a line that is only described. */
+  variantId: Schema.OptionFromNullOr(Product.VariantId),
+  /** The variant's product. */
+  productId: Schema.OptionFromNullOr(Product.ProductId),
+  /** The supplier's terms it was priced by. */
+  supplierProductId: Schema.OptionFromNullOr(SupplierProduct.SupplierProductId),
+  /** The supplier's code for it. */
+  supplierSku: Schema.OptionFromNullOr(Schema.String),
+  /** What it is, for the supplier. */
+  description: Document.Text,
+  /** A remark on it for the supplier. */
+  note: Schema.OptionFromNullOr(Document.Text),
+  /** How much of it is ordered; what was cancelled is not in it. */
+  quantity: Quantity.NonNegativeQuantity,
+  /** How much was cancelled. */
+  cancelled: Document.Amount,
+  /** What one of the quantity's unit holds, in the product's base unit. */
+  contents: Schema.OptionFromNullOr(Quantity.Quantity),
+  /** What one of the quantity's unit costs, before the discount. */
+  unitPrice: Document.Price,
+  /** What the supplier takes off. */
+  discount: Schema.OptionFromNullOr(Product.Fraction),
+  /** What the supplier charges to bring it. */
+  freight: Schema.OptionFromNullOr(Document.Price),
+  /** What it comes to, before tax. */
+  total: Money.Money,
+  /** Its tax category, for whoever works out the tax. */
+  taxCategory: Schema.OptionFromNullOr(Document.Text),
+  /** When it is expected. */
+  expectedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+  /** How much arrived and was accepted. */
+  received: Document.Amount,
+  /** How much arrived and waits for an inspection. */
+  held: Document.Amount,
+  /** How much arrived and was rejected. */
+  rejected: Document.Amount,
+  /** How much finance has bills for, less what was credited. */
+  billed: Decimal.Decimal,
+  /** What those bills come to, before tax. */
+  billedAmount: Money.Money,
+  /** The requisition's line it is bought for. */
+  requisition: Schema.OptionFromNullOr(Document.RequisitionLink),
+  /** The sales order's line it is bought for. */
+  sales: Schema.OptionFromNullOr(Document.SalesLink),
+}) {}
+
+/**
+ * What was found of some goods: `accepted`, `held` until somebody inspects
+ * them, or `rejected`, to go back to the supplier.
+ */
+export const Outcome = Schema.Literals(["accepted", "held", "rejected"]);
+
+/** What was found of some goods. */
+export type Outcome = typeof Outcome.Type;
+
+/** Some of a line that arrived. */
+export const ReceivedLine = Schema.Struct({
+  /** The order's line. */
+  lineId: LineId,
+  /** How much, in the line's unit or the product's base unit. */
+  quantity: Document.PositiveQuantity,
+  /** What was found of it. */
+  outcome: Outcome,
+  /** Why it was held or rejected. */
+  reason: Schema.OptionFromNullOr(Document.ReasonCode),
+});
+
+/** Some of a line that arrived. */
+export type ReceivedLine = typeof ReceivedLine.Type;
+
+/**
+ * What a {@link Receipt} says: goods or work `arrived`, the supplier `shipped`
+ * to the customer, or what was held was `inspected`.
+ */
+export const ReceiptKind = Schema.Literals(["arrived", "shipped", "inspected"]);
+
+/** What a receipt says. */
+export type ReceiptKind = typeof ReceiptKind.Type;
+
+/** What arrived of an order at once. */
+export const Receipt = Schema.Struct({
+  /** What it says. */
+  kind: ReceiptKind,
+  /** The reference of who says so, such as a delivery's number. Each counts once. */
+  reference: Document.Text,
+  /** When it was recorded. */
+  at: Schema.DateTimeUtcFromString,
+  /** The id of who recorded it. */
+  by: Schema.String,
+  /** What of each line. */
+  lines: Schema.Array(ReceivedLine),
+});
+
+/** What arrived of an order at once. */
+export type Receipt = typeof Receipt.Type;
+
+/** Some of a line that a supplier billed or credited. */
+export const BilledLine = Schema.Struct({
+  /** The order's line. */
+  lineId: LineId,
+  /** How much, in the line's unit or the product's base unit. */
+  quantity: Quantity.NonNegativeQuantity,
+  /** What it comes to, before tax. */
+  amount: Document.Price,
+});
+
+/** Some of a line that a supplier billed or credited. */
+export type BilledLine = typeof BilledLine.Type;
+
+/** A supplier's bill, or credit note, as finance says. */
+export const Bill = Schema.Struct({
+  /** Which of them it is. */
+  kind: Schema.Literals(["bill", "credit"]),
+  /** Finance's own reference. Each counts once. */
+  reference: Document.Text,
+  /** When it was recorded. */
+  at: Schema.DateTimeUtcFromString,
+  /** What of each line. */
+  lines: Schema.Array(BilledLine),
+});
+
+/** A supplier's bill, or credit note. */
+export type Bill = typeof Bill.Type;
+
+/** One thing that an amendment changed, as text. */
+export const Change = Schema.Struct({
+  /** The line, unless it is of the whole order. */
+  lineId: Schema.OptionFromNullOr(LineId),
+  /** The field, or `line` for a line that is new. */
+  field: Schema.String,
+  /** What it was. */
+  from: Schema.OptionFromNullOr(Schema.String),
+  /** What it is. */
+  to: Schema.OptionFromNullOr(Schema.String),
+});
+
+/** One thing that an amendment changed. */
+export type Change = typeof Change.Type;
+
+/** A change to an order that was sent. */
+export const Amendment = Schema.Struct({
+  /** The order's revision since. The one that was sent first is 1. */
+  revision: Schema.Int,
+  /** When it was made, by whom and why. */
+  made: Document.Mark,
+  /** What changed. */
+  changes: Schema.Array(Change),
+});
+
+/** A change to an order that was sent. */
+export type Amendment = typeof Amendment.Type;
+
+const changeable = {
+  /** A remark on the whole of it for the supplier. */
+  note: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** The supplier's own reference. */
+  supplierReference: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** When it is expected. */
+  expectedOn: Schema.optionalKey(Schema.OptionFromNullOr(CalendarDate.CalendarDate)),
+};
+
+/** What to change of a line: a field left out stays as it is, and `None` unsets one. */
+export const LineUpdate = Schema.Struct({
+  /** How much of it, in the line's unit. */
+  quantity: Schema.optionalKey(Document.PositiveDecimal),
+  /** The price of one of its unit. */
+  unitPrice: Schema.optionalKey(Document.Price),
+  /** What the supplier takes off. */
+  discount: Schema.optionalKey(Schema.OptionFromNullOr(Product.Fraction)),
+  /** What the supplier charges to bring it. */
+  freight: Schema.optionalKey(Schema.OptionFromNullOr(Document.Price)),
+  /** Its tax category. */
+  taxCategory: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** A remark on it for the supplier. */
+  note: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** When it is expected. */
+  expectedOn: Schema.optionalKey(Schema.OptionFromNullOr(CalendarDate.CalendarDate)),
+});
+
+/** What to change of a line. */
+export type LineUpdate = typeof LineUpdate.Type;
+
+/** What an amendment changes of the lines there are. */
+const LineChanges = Schema.Array(Schema.Struct({ lineId: LineId, ...LineUpdate.fields }));
+
+/** An amendment that waits for approval, as it costs more than was approved. */
+export const Proposal = Schema.Struct({
+  ...Document.Submission.fields,
+  /** Why it is made. */
+  reason: Schema.OptionFromNullOr(Document.Text),
+  /** What it changes of the order. */
+  header: Schema.Struct(changeable),
+  /** What it changes of its lines. */
+  lines: LineChanges,
+  /** The lines it adds. */
+  added: Schema.Array(OrderLine),
+  /** What the order would come to. */
+  total: Money.Money,
+});
+
+/** An amendment that waits for approval. */
+export type Proposal = typeof Proposal.Type;
+
+/** An approval that was given. */
+export const Approval = Schema.Struct({
+  /** When. */
+  at: Schema.DateTimeUtcFromString,
+  /** The id of who gave it, or of who submitted an order that needed nobody. */
+  by: Schema.String,
+  /** The most the order may come to without another. */
+  total: Money.Money,
+});
+
+/** An approval that was given. */
+export type Approval = typeof Approval.Type;
+
+/** What the lines of an order come to, before tax. */
+export const Totals = Schema.Struct({
+  /** What the goods and the work cost. */
+  subtotal: Money.Money,
+  /** What bringing them costs. */
+  freight: Money.Money,
+  /** Both. */
+  total: Money.Money,
+});
+
+/** What the lines of an order come to. */
+export type Totals = typeof Totals.Type;
+
+/** A purchase order. */
+export class PurchaseOrder extends Schema.Class<PurchaseOrder, { readonly brand: unique symbol }>(
+  "@effect-biz/purchasing/PurchaseOrder/PurchaseOrder",
+)({
+  /** Its id. */
+  id: PurchaseOrderId,
+  /** The company that buys. */
+  companyId: Tenancy.CompanyId,
+  /** Its number. */
+  number: NumberSequence.DocumentNumber,
+  /** The supplier. */
+  supplierId: Party.PartyId,
+  /** The supplier, as they were. */
+  supplier: PartySnapshot.PartySnapshot,
+  /** The supplier's own reference. */
+  supplierReference: Schema.OptionFromNullOr(Document.Text),
+  /** Where it goes. */
+  deliverTo: Schema.OptionFromNullOr(Document.Destination),
+  /** The customer it goes to, as they were. */
+  shipTo: Schema.OptionFromNullOr(PartySnapshot.PartySnapshot),
+  /** The currency of every price. */
+  currency: Currency.CurrencyCode,
+  /** The day it is priced on. */
+  orderedOn: CalendarDate.CalendarDate,
+  /** When it is expected, where its lines do not say. */
+  expectedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+  /** Finance's code for when it is to be paid. */
+  paymentTerms: Schema.OptionFromNullOr(Document.Text),
+  ...Document.chargedFields,
+  /** A remark on the whole of it for the supplier. */
+  note: Schema.OptionFromNullOr(Document.Text),
+  /** The request for quotation it was awarded in. */
+  rfqId: Schema.OptionFromNullOr(Document.RequestForQuotationId),
+  /** What is bought. */
+  lines: Schema.Array(OrderLine),
+  /** What the lines come to. */
+  totals: Totals,
+  /** Where it is in its life. */
+  status: Status,
+  /** The approval it waits for. */
+  submission: Schema.OptionFromNullOr(Document.Submission),
+  /** The approval it has. */
+  approved: Schema.OptionFromNullOr(Approval),
+  /** When an approver last rejected it, or an amendment to it. */
+  rejected: Schema.OptionFromNullOr(Document.Mark),
+  /** When it was sent to the supplier. */
+  sent: Schema.OptionFromNullOr(Document.Mark),
+  /** When the whole of it was cancelled. */
+  cancelled: Schema.OptionFromNullOr(Document.Mark),
+  /** When it was closed. */
+  closed: Schema.OptionFromNullOr(Document.Mark),
+  /** An amendment that waits for approval. */
+  proposal: Schema.OptionFromNullOr(Proposal),
+  /** What changed since it was sent. */
+  amendments: Schema.Array(Amendment),
+  /** What arrived. */
+  receipts: Schema.Array(Receipt),
+  /** What was billed. */
+  bills: Schema.Array(Bill),
+  /** Whether more of a line was accepted than was billed. */
+  hasUnbilled: Schema.Boolean,
+  /** Extension fields, by namespace. */
+  extensions: Extension.Extensions,
+  /** Who changed it, when, and its version. */
+  audit: Audit.AuditFields,
+}) {}
+
+const isPositive = (amount: BigDecimal.BigDecimal) => BigDecimal.isPositive(amount);
+
+/**
+ * What an order's status is, given the rest of it.
+ *
+ * @example
+ * ```ts
+ * import { DateTime, Option } from "effect";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+ * import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+ *
+ * const none = Option.none();
+ * const sent = Option.some({ at: DateTime.makeUnsafe(0), by: "sam", reason: none });
+ * const line = (received: string) => ({
+ *   quantity: new Quantity.Quantity({
+ *     amount: Decimal.make("10"),
+ *     unit: Quantity.UnitCode.make("EA"),
+ *   }),
+ *   received: Decimal.make(received),
+ *   held: Decimal.make("0"),
+ * });
+ * const statusOf = (received: string) =>
+ *   PurchaseOrder.statusOf({
+ *     lines: [line(received)],
+ *     submission: none,
+ *     approved: none,
+ *     sent,
+ *     cancelled: none,
+ *     closed: none,
+ *   });
+ * console.log(statusOf("0"), statusOf("4"), statusOf("10")); // sent partially-received received
+ * ```
+ */
+export const statusOf = ({
+  lines,
+  submission,
+  approved,
+  sent,
+  cancelled,
+  closed,
+}: Pick<PurchaseOrder, "submission" | "approved" | "sent" | "cancelled" | "closed"> & {
+  readonly lines: ReadonlyArray<Pick<OrderLine, "quantity" | "received" | "held">>;
+}): Status => {
+  if (Option.isSome(cancelled)) return "cancelled";
+  if (Option.isSome(closed)) return "closed";
+  if (Option.isNone(sent)) {
+    if (Option.isSome(approved)) return "approved";
+    return Option.isSome(submission) ? "submitted" : "draft";
+  }
+  if (
+    Arr.every(lines, ({ quantity, received }) =>
+      BigDecimal.isGreaterThanOrEqualTo(received, quantity.amount),
+    )
+  ) {
+    return "received";
+  }
+  return Arr.some(lines, ({ received, held }) => isPositive(received) || isPositive(held))
+    ? "partially-received"
+    : "sent";
+};
+
+/**
+ * A line to add: a variant from the catalogue, or a `description` of something
+ * that is not in it, with its `unitPrice`.
+ *
+ * A variant without a `unitPrice` is bought on the supplier's terms: in their
+ * unit, at least their minimum and in their multiples, at their price.
+ */
+export const LineInput = Schema.Struct({
+  /** The variant bought. */
+  variantId: Schema.optionalKey(Product.VariantId),
+  /** What it is, when it is not in the catalogue. */
+  description: Schema.optionalKey(Document.Text),
+  /** How much of it. */
+  quantity: Document.PositiveQuantity,
+  /** The price of one, in place of the supplier's terms. */
+  unitPrice: Schema.optionalKey(Document.Price),
+  /** What the supplier takes off. */
+  discount: Schema.optionalKey(Product.Fraction),
+  /** What the supplier charges to bring it. */
+  freight: Schema.optionalKey(Document.Price),
+  /** Its tax category: the product's unless given. */
+  taxCategory: Schema.optionalKey(Document.Text),
+  /** A remark on it for the supplier. */
+  note: Schema.optionalKey(Document.Text),
+  /** When it is expected: as the supplier's lead time says unless given. */
+  expectedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** The sales order's line that the supplier ships to the customer for. */
+  sales: Schema.optionalKey(Document.SalesLink),
+}).check(
+  Schema.makeFilter(
+    ({ variantId, description, unitPrice }) => {
+      if ((variantId === undefined) === (description === undefined)) {
+        return "Give a variant or a description, and not both";
+      }
+      return variantId !== undefined || unitPrice !== undefined || "A described line needs a price";
+    },
+    {
+      identifier: "PurchaseLineInput",
+      title: "Line",
+      description: "A variant or a described thing, with a price where no terms give one",
+      expected: "a variant or a described thing with its price",
+    },
+  ),
+);
+
+/** A line to add. */
+export type LineInput = typeof LineInput.Type;
+
+const Lines = Schema.Array(LineInput).check(Schema.isMaxLength(Document.maxLines));
+
+/** What a new order is given, but for its supplier and lines. */
+export const headerFields = {
+  /** The currency: the supplier's, or the company's, unless given. */
+  currency: Schema.optionalKey(Currency.CurrencyCode),
+  /** Where it goes. */
+  deliverTo: Schema.optionalKey(Document.Destination),
+  /** When it is expected, where its lines do not say. */
+  expectedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** The supplier's own reference. */
+  supplierReference: Schema.optionalKey(Document.Text),
+  /** Finance's code for when it is to be paid. */
+  paymentTerms: Schema.optionalKey(Document.Text),
+  /** The department it is for. */
+  department: Schema.optionalKey(Document.Text),
+  /** The cost centre it is charged to. */
+  costCentre: Schema.optionalKey(Document.Text),
+  /** A remark on the whole of it for the supplier. */
+  note: Schema.optionalKey(Document.Text),
+};
+
+/** What a new order is given. */
+export const CreateInput = Schema.Struct({
+  /** The supplier. */
+  supplierId: Party.PartyId,
+  ...headerFields,
+  /** What is bought. */
+  lines: Schema.optionalKey(Lines),
+  /** Extension fields, by namespace. */
+  extensions: Schema.optionalKey(Extension.Extensions),
+});
+
+/** What a new order is given. */
+export type CreateInput = typeof CreateInput.Type;
+
+/** What turning a requisition into orders is given. */
+export const FromRequisitionInput = Schema.Struct({
+  /** The lines to order: all that are not ordered or out for quotation unless given. */
+  lineIds: Schema.optionalKey(
+    Schema.Array(Document.RequisitionLineId).check(Schema.isMinLength(1)),
+  ),
+  /** Who to order them of: each line's own supplier unless given. */
+  supplierId: Schema.optionalKey(Party.PartyId),
+});
+
+/** What turning a requisition into orders is given. */
+export type FromRequisitionInput = typeof FromRequisitionInput.Type;
+
+/** What of a draft can change, besides its lines. `None` unsets a field. */
+export const UpdateInput = Schema.Struct({
+  ...changeable,
+  /** Where it goes. */
+  deliverTo: Schema.optionalKey(Schema.OptionFromNullOr(Document.Destination)),
+  /** Finance's code for when it is to be paid. */
+  paymentTerms: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** The department it is for. */
+  department: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** The cost centre it is charged to. */
+  costCentre: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** Extension fields to set, by namespace. */
+  extensions: Schema.optionalKey(Extension.Extensions),
+});
+
+/** What of a draft can change. */
+export type UpdateInput = typeof UpdateInput.Type;
+
+/** What to change of an order that was sent. */
+export const AmendInput = Schema.Struct({
+  ...changeable,
+  /** What to change of the lines there are. */
+  lines: Schema.optionalKey(LineChanges),
+  /** Lines to add. */
+  addLines: Schema.optionalKey(Lines),
+  /** Why. */
+  reason: Schema.optionalKey(Document.Text),
+});
+
+/** What to change of an order that was sent. */
+export type AmendInput = typeof AmendInput.Type;
+
+/** What to cancel of an order. */
+export const CancelInput = Schema.Struct({
+  /** How much of which lines, in their units: all that has not arrived unless given. */
+  lines: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ lineId: LineId, quantity: Document.PositiveDecimal })).check(
+      Schema.isMinLength(1),
+    ),
+  ),
+  /** Why. */
+  reason: Schema.optionalKey(Document.Text),
+});
+
+/** What to cancel of an order. */
+export type CancelInput = typeof CancelInput.Type;
+
+/** What arrived of an order. */
+export const ReceiveInput = Schema.Struct({
+  /** Whoever says so's own reference, such as a delivery's number. Each counts once. */
+  reference: Document.Text,
+  /** What of each line. */
+  lines: Schema.Array(
+    Schema.Struct({
+      /** The order's line. */
+      lineId: LineId,
+      /** How much, in the line's unit or the product's base unit. */
+      quantity: Document.PositiveQuantity,
+      /** What was found of it: `accepted` unless given. */
+      outcome: Schema.optionalKey(Outcome),
+      /** Why it was held or rejected. */
+      reason: Schema.optionalKey(Document.ReasonCode),
+    }).check(
+      Schema.makeFilter(({ outcome, reason }) => outcome !== "rejected" || reason !== undefined, {
+        identifier: "ReceivedLineInput",
+        title: "Received line",
+        description: "What arrived of a line, with a reason when it was rejected",
+        expected: "a reason for what was rejected",
+      }),
+    ),
+  ).check(Schema.isMinLength(1)),
+});
+
+/** What arrived of an order. */
+export type ReceiveInput = typeof ReceiveInput.Type;
+
+/** What a supplier billed or credited. */
+export const BillInput = Schema.Struct({
+  /** Whether it is a bill or a credit note: a bill unless given. */
+  kind: Schema.optionalKey(Bill.fields.kind),
+  /** Finance's own reference. Each counts once. */
+  reference: Document.Text,
+  /** What of each line. */
+  lines: Schema.Array(BilledLine).check(Schema.isMinLength(1)),
+});
+
+/** What a supplier billed or credited. */
+export type BillInput = typeof BillInput.Type;

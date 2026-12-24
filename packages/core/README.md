@@ -43,6 +43,7 @@ Each is imported by its own path, whole (`@thomasfosterau/effect-biz/party`) or 
 | [`./service`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service/README.md) | Support tickets. |
 | [`./catalogue`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/catalogue/README.md) | Units, products, suppliers' terms and pricing. |
 | [`./sales`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sales/README.md) | Quotations, sales orders, invoicing and returns. |
+| [`./purchasing`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/purchasing/README.md) | Requisitions, requests for quotation, purchase orders, receipts and what bills are matched against, and replenishment. |
 | [`./workflow`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/README.md) | Durable workflows and approvals. |
 
 ## Entry points

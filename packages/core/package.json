@@ -218,6 +218,110 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./purchasing": {
+      "types": "./dist/purchasing/index.d.ts",
+      "default": "./dist/purchasing/index.js"
+    },
+    "./purchasing/Document": {
+      "types": "./dist/purchasing/Document.d.ts",
+      "default": "./dist/purchasing/Document.js"
+    },
+    "./purchasing/DropshipSubscriber": {
+      "types": "./dist/purchasing/DropshipSubscriber.d.ts",
+      "default": "./dist/purchasing/DropshipSubscriber.js"
+    },
+    "./purchasing/HttpApi": {
+      "types": "./dist/purchasing/HttpApi.d.ts",
+      "default": "./dist/purchasing/HttpApi.js"
+    },
+    "./purchasing/MatchData": {
+      "types": "./dist/purchasing/MatchData.d.ts",
+      "default": "./dist/purchasing/MatchData.js"
+    },
+    "./purchasing/PurchaseOrder": {
+      "types": "./dist/purchasing/PurchaseOrder.d.ts",
+      "default": "./dist/purchasing/PurchaseOrder.js"
+    },
+    "./purchasing/PurchaseOrderEvent": {
+      "types": "./dist/purchasing/PurchaseOrderEvent.d.ts",
+      "default": "./dist/purchasing/PurchaseOrderEvent.js"
+    },
+    "./purchasing/PurchaseOrderRepository": {
+      "types": "./dist/purchasing/PurchaseOrderRepository.d.ts",
+      "default": "./dist/purchasing/PurchaseOrderRepository.js"
+    },
+    "./purchasing/PurchaseOrders": {
+      "types": "./dist/purchasing/PurchaseOrders.d.ts",
+      "default": "./dist/purchasing/PurchaseOrders.js"
+    },
+    "./purchasing/PurchaseRequisition": {
+      "types": "./dist/purchasing/PurchaseRequisition.d.ts",
+      "default": "./dist/purchasing/PurchaseRequisition.js"
+    },
+    "./purchasing/PurchaseRequisitionEvent": {
+      "types": "./dist/purchasing/PurchaseRequisitionEvent.d.ts",
+      "default": "./dist/purchasing/PurchaseRequisitionEvent.js"
+    },
+    "./purchasing/PurchaseRequisitionRepository": {
+      "types": "./dist/purchasing/PurchaseRequisitionRepository.d.ts",
+      "default": "./dist/purchasing/PurchaseRequisitionRepository.js"
+    },
+    "./purchasing/PurchaseRequisitions": {
+      "types": "./dist/purchasing/PurchaseRequisitions.d.ts",
+      "default": "./dist/purchasing/PurchaseRequisitions.js"
+    },
+    "./purchasing/PurchasingSubscriber": {
+      "types": "./dist/purchasing/PurchasingSubscriber.d.ts",
+      "default": "./dist/purchasing/PurchasingSubscriber.js"
+    },
+    "./purchasing/Receiving": {
+      "types": "./dist/purchasing/Receiving.d.ts",
+      "default": "./dist/purchasing/Receiving.js"
+    },
+    "./purchasing/Replenishment": {
+      "types": "./dist/purchasing/Replenishment.d.ts",
+      "default": "./dist/purchasing/Replenishment.js"
+    },
+    "./purchasing/ReplenishmentWorkflow": {
+      "types": "./dist/purchasing/ReplenishmentWorkflow.d.ts",
+      "default": "./dist/purchasing/ReplenishmentWorkflow.js"
+    },
+    "./purchasing/RequestForQuotation": {
+      "types": "./dist/purchasing/RequestForQuotation.d.ts",
+      "default": "./dist/purchasing/RequestForQuotation.js"
+    },
+    "./purchasing/RequestForQuotationEvent": {
+      "types": "./dist/purchasing/RequestForQuotationEvent.d.ts",
+      "default": "./dist/purchasing/RequestForQuotationEvent.js"
+    },
+    "./purchasing/RequestForQuotationRepository": {
+      "types": "./dist/purchasing/RequestForQuotationRepository.d.ts",
+      "default": "./dist/purchasing/RequestForQuotationRepository.js"
+    },
+    "./purchasing/RequestsForQuotation": {
+      "types": "./dist/purchasing/RequestsForQuotation.d.ts",
+      "default": "./dist/purchasing/RequestsForQuotation.js"
+    },
+    "./purchasing/Rpc": {
+      "types": "./dist/purchasing/Rpc.d.ts",
+      "default": "./dist/purchasing/Rpc.js"
+    },
+    "./purchasing/Sql": {
+      "types": "./dist/purchasing/Sql.d.ts",
+      "default": "./dist/purchasing/Sql.js"
+    },
+    "./purchasing/Suggestion": {
+      "types": "./dist/purchasing/Suggestion.d.ts",
+      "default": "./dist/purchasing/Suggestion.js"
+    },
+    "./purchasing/SuggestionEvent": {
+      "types": "./dist/purchasing/SuggestionEvent.d.ts",
+      "default": "./dist/purchasing/SuggestionEvent.js"
+    },
+    "./purchasing/SuggestionRepository": {
+      "types": "./dist/purchasing/SuggestionRepository.d.ts",
+      "default": "./dist/purchasing/SuggestionRepository.js"
+    },
     "./catalogue": {
       "types": "./dist/catalogue/index.d.ts",
       "default": "./dist/catalogue/index.js"
