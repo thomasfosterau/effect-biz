@@ -4,12 +4,12 @@
 
 **Not published yet.** The package is `"private": true` until its npm bootstrap and trusted publisher exist; removing `private` (with its first changeset) is the owner's step ([PUBLISHING.md](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/PUBLISHING.md#a-new-package)).
 
-Durable workflows for the effect-biz package family: an engine on the host's own database, and workflows that run for a tenant, start from an event, wait for people and timers, and go on after a restart. Built on `effect/workflow`.
+Durable workflows for the effect-biz package family: an engine on the host's own database, and workflows that run for a tenant, start from an event, wait for people and timers, and go on after a restart. Built on `effect/workflow`. It also has approvals, for the documents of any module.
 
 ## Install
 
 ```sh
-pnpm add effect @thomasfosterau/effect-biz @thomasfosterau/effect-biz-sql @thomasfosterau/effect-biz-workflow
+pnpm add effect @thomasfosterau/effect-auth @thomasfosterau/effect-biz @thomasfosterau/effect-biz-sql @thomasfosterau/effect-biz-workflow
 ```
 
 ## Example
@@ -90,7 +90,7 @@ Effect.runPromise(
 ).then(console.log); // "SO-1042, confirmed by sam"
 ```
 
-The [guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/workflows.md) covers the durable engine, steps that write, and waiting for a person.
+The [guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/workflows.md) covers the durable engine, steps that write, and waiting for a person. [Approvals](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/approvals.md) have their own.
 
 ## Entry points
 
@@ -101,6 +101,15 @@ The [guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflo
 | `./Step` | `once`: a step whose writes commit once, however often it runs. |
 | `./WorkflowScope` | Whose behalf a workflow runs on. |
 | `./Engine` | The durable engine on Postgres or SQLite. |
+| `./Approvals` | Submitting a document for approval, and answering for it. The model is `./ApprovalRequest`. |
+| `./ApprovalPolicies` | Who approves a company's documents. The model is `./ApprovalPolicy`. |
+| `./Delegations` | Who answers for an approver who is away. The model is `./Delegation`. |
+| `./ApprovalWorkflow` | The workflow and subscribers that escalate a step that takes too long. |
+| `./ApprovalEvent` | The events the module that owns a document subscribes to. |
+| `./OrgChart`, `./Account` | The port that says who manages whom, and the accounts it names. |
+| `./ApprovalPolicyRepository`, `./ApprovalRequestRepository`, `./DelegationRepository` | The persistence ports, each with a `layerMemory`. |
+| `./Sql` | Their tables and layers for Postgres, SQLite and D1. |
+| `./HttpApi`, `./Rpc` | The approvals over JSON:API and `effect/rpc`. |
 
 ## Links
 

@@ -42,7 +42,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | [`@thomasfosterau/effect-biz-service`](packages/service) | Support tickets: requests from customers and guests, the conversation about each, and who may see it. Not published yet |
 | [`@thomasfosterau/effect-biz-sql`](packages/sql) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite). Not published yet |
 | [`@thomasfosterau/effect-biz-catalogue`](packages/catalogue) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing. Not published yet |
-| [`@thomasfosterau/effect-biz-workflow`](packages/workflow) | Durable workflows: an engine on the host's own Postgres or SQLite, and workflows that run for a tenant, start from an event and go on after a restart. Not published yet |
+| [`@thomasfosterau/effect-biz-workflow`](packages/workflow) | Durable workflows: an engine on the host's own Postgres or SQLite, and workflows that run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation. Not published yet |
 
 ## Docs
 
