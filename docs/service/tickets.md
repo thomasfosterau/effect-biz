@@ -201,6 +201,12 @@ The form is open to anybody, so limiting its rate and refusing robots are the ho
 - A closed ticket takes no reply from either side until it is reopened, but still takes an internal note.
 - Each command except `addInternalNote` takes the version the caller loaded as an optional last argument, and fails with `ConcurrencyConflict` if the ticket has changed. One that would change nothing writes and records nothing.
 
+## On a party's timeline (`./TicketTimeline`)
+
+Give `TicketTimeline.source` to the CRM module's [timeline](../crm/activities.md), with `Timeline.layer(Effect.all([TicketTimeline.source]))`, and the timelines of a ticket's requester and organisation say when it was opened, resolved, closed and reopened. Each entry has the ticket's number and subject and opens the ticket. No message is an entry, so an internal note never is. Whoever may read the timeline sees the entries, whatever the policies on tickets say.
+
+Tickets keep these times as `milestones`. For a ticket stored before they did, only its opening is known.
+
 ## Files
 
 Every command that writes a message takes `attachments`: `open`, `openAsGuest`, `reply`, `replyAsRequester` and `addInternalNote`, and a customer's `open` and `reply`. A file is sent with its message or not at all, so a guest, who cannot come back to the ticket, sends theirs with the form.

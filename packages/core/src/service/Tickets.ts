@@ -30,6 +30,7 @@ import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -370,7 +371,12 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
     }),
     setStatus: Effect.fn("Tickets.setStatus")(function* (id, raw, version) {
       const status = yield* Desk.validated(Ticket.Status, raw);
-      return yield* change("set-status", id, new Commands.SetStatus({ status }), version);
+      return yield* change(
+        "set-status",
+        id,
+        new Commands.SetStatus({ status, at: yield* DateTime.now }),
+        version,
+      );
     }),
     linkArticle: Effect.fn("Tickets.linkArticle")(function* (id, raw, version) {
       const { article, relation, messageId } = yield* Desk.validated(Ticket.ArticleInput, raw);

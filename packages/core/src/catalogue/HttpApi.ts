@@ -11,7 +11,6 @@
  */
 
 import * as Api from "../Api.js";
-import * as BizError from "../BizError.js";
 import * as Currency from "../Currency.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Page from "../Page.js";
@@ -28,8 +27,6 @@ import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Internal from "./internal/api.js";
@@ -222,16 +219,6 @@ const PriceListDocument = responseOf("PriceListDocument", PriceListResource.docu
 const PriceListItemDocument = responseOf("PriceListItemDocument", PriceListItemResource.document());
 const DiscountRuleDocument = responseOf("DiscountRuleDocument", DiscountRuleResource.document());
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
-/** The payload that creates a resource, with a command's input as its attributes. */
-const createPayload = <const Type extends string, Input extends Schema.Top>(
-  type: Type,
-  attributes: Input,
-) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
-
 /** The payload that updates a resource, with the version it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
   type: Type,
@@ -340,7 +327,7 @@ export const CatalogueGroup = Group.make("catalogue")
   .add(
     Endpoint.create(UnitResource, {
       identifier: "unit.create",
-      payload: createPayload("units", Unit.CreateInput),
+      payload: JsonApi.createPayload("units", Unit.CreateInput),
       idempotency: true,
       error: [...createErrors, JsonApi.AlreadyExists],
     }),
@@ -369,17 +356,17 @@ export const CatalogueGroup = Group.make("catalogue")
     }),
     Endpoint.collectionAction(UnitResource, "unit.all", {
       path: "/units/all",
-      success: actionPayload({ units: Schema.Array(Unit.Definition) }),
+      success: JsonApi.actionPayload({ units: Schema.Array(Unit.Definition) }),
     }),
     Endpoint.collectionAction(UnitResource, "unit.convert", {
       path: "/units/convert",
-      payload: actionPayload(Internal.ConvertRequest.fields),
-      success: actionPayload({ quantity: Quantity.Quantity }),
+      payload: JsonApi.actionPayload(Internal.ConvertRequest.fields),
+      success: JsonApi.actionPayload({ quantity: Quantity.Quantity }),
       error: readErrors,
     }),
     Endpoint.create(CategoryResource, {
       identifier: "category.create",
-      payload: createPayload("product-categories", Category.CreateInput),
+      payload: JsonApi.createPayload("product-categories", Category.CreateInput),
       idempotency: true,
       error: [...createErrors, JsonApi.NotFound],
     }),
@@ -408,7 +395,7 @@ export const CatalogueGroup = Group.make("catalogue")
     }),
     Endpoint.create(AttributeResource, {
       identifier: "attribute.create",
-      payload: createPayload("product-attributes", Attribute.CreateInput),
+      payload: JsonApi.createPayload("product-attributes", Attribute.CreateInput),
       idempotency: true,
       error: createErrors,
     }),
@@ -437,7 +424,7 @@ export const CatalogueGroup = Group.make("catalogue")
     }),
     Endpoint.create(ProductResource, {
       identifier: "product.create",
-      payload: createPayload("products", Product.CreateInput),
+      payload: JsonApi.createPayload("products", Product.CreateInput),
       idempotency: true,
       error: productErrors,
     }),
@@ -460,14 +447,14 @@ export const CatalogueGroup = Group.make("catalogue")
     }),
     Endpoint.action(ProductResource, "product.generate-variants", {
       path: "/products/:id/generate-variants",
-      payload: actionPayload({ ...Product.GenerateInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Product.GenerateInput.fields, version }),
       success: ProductDocument,
       error: productErrors,
     }),
     Endpoint.collectionAction(ProductResource, "product.update-variant", {
       path: "/products/:id/variants/:variantId/update",
       params: { id: Product.ProductId, variantId: Product.VariantId },
-      payload: actionPayload({ ...Product.VariantInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Product.VariantInput.fields, version }),
       success: ProductDocument,
       error: productErrors,
     }),
@@ -497,14 +484,14 @@ export const CatalogueGroup = Group.make("catalogue")
     }),
     Endpoint.collectionAction(ProductResource, "product.explode-kit", {
       path: "/products/explode-kit",
-      payload: actionPayload(Kit.ExplodeRequest.fields),
-      success: actionPayload({ lines: Schema.Array(Kit.Line) }),
+      payload: JsonApi.actionPayload(Kit.ExplodeRequest.fields),
+      success: JsonApi.actionPayload({ lines: Schema.Array(Kit.Line) }),
       error: readErrors,
     }),
     Endpoint.collectionAction(ProductResource, "product.kit-availability", {
       path: "/products/kit-availability",
-      payload: actionPayload(Internal.AvailabilityRequest.fields),
-      success: actionPayload({ available: Internal.Available }),
+      payload: JsonApi.actionPayload(Internal.AvailabilityRequest.fields),
+      success: JsonApi.actionPayload({ available: Internal.Available }),
       error: readErrors,
     }),
   )
@@ -516,7 +503,7 @@ export const SupplierProductGroup = Group.make("supplier-products")
   .add(
     Endpoint.create(SupplierProductResource, {
       identifier: "supplier-product.create",
-      payload: createPayload("supplier-products", SupplierProduct.CreateInput),
+      payload: JsonApi.createPayload("supplier-products", SupplierProduct.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -557,8 +544,8 @@ export const SupplierProductGroup = Group.make("supplier-products")
     }),
     Endpoint.collectionAction(SupplierProductResource, "supplier-product.offers", {
       path: "/supplier-products/offers",
-      payload: actionPayload(SupplierProduct.OfferRequest.fields),
-      success: actionPayload({ offers: Schema.Array(SupplierProduct.Offer) }),
+      payload: JsonApi.actionPayload(SupplierProduct.OfferRequest.fields),
+      success: JsonApi.actionPayload({ offers: Schema.Array(SupplierProduct.Offer) }),
       error: readErrors,
     }),
   )
@@ -570,7 +557,7 @@ export const PricingGroup = Group.make("pricing")
   .add(
     Endpoint.create(PriceListResource, {
       identifier: "price-list.create",
-      payload: createPayload("price-lists", PriceList.CreateInput),
+      payload: JsonApi.createPayload("price-lists", PriceList.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -599,7 +586,7 @@ export const PricingGroup = Group.make("pricing")
     }),
     Endpoint.create(PriceListItemResource, {
       identifier: "price-list-item.create",
-      payload: createPayload("price-list-items", PriceListItem.CreateInput),
+      payload: JsonApi.createPayload("price-list-items", PriceListItem.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -635,7 +622,7 @@ export const PricingGroup = Group.make("pricing")
     }),
     Endpoint.create(DiscountRuleResource, {
       identifier: "discount-rule.create",
-      payload: createPayload("discount-rules", DiscountRule.CreateInput),
+      payload: JsonApi.createPayload("discount-rules", DiscountRule.CreateInput),
       idempotency: true,
       error: createErrors,
     }),
@@ -671,48 +658,13 @@ export const PricingGroup = Group.make("pricing")
     }),
     Endpoint.collectionAction(PriceListResource, "quote", {
       path: "/pricing/quote",
-      payload: actionPayload(Quote.Request.fields),
-      success: actionPayload(Quote.Quote.fields),
+      payload: JsonApi.actionPayload(Quote.Request.fields),
+      success: JsonApi.actionPayload(Quote.Quote.fields),
       error: readErrors,
     }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** Runs an update, unless its document is of another resource than its address. */
-const updateOf = <Id extends string, A, E, R>(
-  params: { readonly id: Id },
-  data: { readonly id: Id },
-  update: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ValidationError, R> =>
-  data.id === params.id
-    ? update
-    : Effect.fail(BizError.invalid(["id"], "Not the id of the resource at this address"));
 
 const unitDocument = Effect.map((unit: Unit.Unit) => Handlers.data(unitOf(unit)));
 const categoryDocument = Effect.map((category: Category.Category) =>
@@ -736,7 +688,7 @@ const discountRuleDocument = Effect.map((discountRule: DiscountRule.DiscountRule
 );
 
 /** The handlers of {@link CatalogueGroup}, over `Units`, `Categories`, `Attributes`, `Products` and `Kits`. */
-export const catalogueHandlers: HandlersOf<
+export const catalogueHandlers: JsonApi.HandlersOf<
   typeof CatalogueGroup,
   | Units.Units
   | Categories.Categories
@@ -753,10 +705,15 @@ export const catalogueHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListUnits, query);
       const page = yield* Internal.withUnits((units) => units.find(request.query, request.page));
-      return collectionOf(page, unitOf, "/units", JsonApiQuery.canonicalPairs(unitsQuery)(query));
+      return JsonApi.collectionOf(
+        page,
+        unitOf,
+        "/units",
+        JsonApiQuery.canonicalPairs(unitsQuery)(query),
+      );
     }),
   "unit.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withUnits((units) => units.update(params.id, data.attributes, data.meta.version)),
@@ -787,7 +744,7 @@ export const catalogueHandlers: HandlersOf<
       const page = yield* Internal.withCategories((categories) =>
         categories.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         categoryOf,
         "/product-categories",
@@ -795,7 +752,7 @@ export const catalogueHandlers: HandlersOf<
       );
     }),
   "category.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withCategories((categories) =>
@@ -822,7 +779,7 @@ export const catalogueHandlers: HandlersOf<
       const page = yield* Internal.withAttributes((attributes) =>
         attributes.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         attributeOf,
         "/product-attributes",
@@ -830,7 +787,7 @@ export const catalogueHandlers: HandlersOf<
       );
     }),
   "attribute.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withAttributes((attributes) =>
@@ -862,7 +819,7 @@ export const catalogueHandlers: HandlersOf<
           ...(query.barcode !== undefined && { barcodes: [query.barcode] }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         productOf,
         "/products",
@@ -875,7 +832,7 @@ export const catalogueHandlers: HandlersOf<
       meta: { nextCursor },
     })),
   "product.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withProducts((products) =>
@@ -924,7 +881,7 @@ export const catalogueHandlers: HandlersOf<
 };
 
 /** The handlers of {@link SupplierProductGroup}, over `SupplierProducts`. */
-export const supplierProductHandlers: HandlersOf<
+export const supplierProductHandlers: JsonApi.HandlersOf<
   typeof SupplierProductGroup,
   SupplierProducts.SupplierProducts | Api.CallerServices
 > = {
@@ -942,7 +899,7 @@ export const supplierProductHandlers: HandlersOf<
       const page = yield* Internal.withSupplierProducts((supplierProducts) =>
         supplierProducts.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         supplierProductOf,
         "/supplier-products",
@@ -950,7 +907,7 @@ export const supplierProductHandlers: HandlersOf<
       );
     }),
   "supplier-product.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withSupplierProducts((supplierProducts) =>
@@ -999,7 +956,7 @@ export const supplierProductHandlers: HandlersOf<
  * console.log(paths["/pricing/quote"]?.post?.operationId); // "pricing.quote"
  * ```
  */
-export const pricingHandlers: HandlersOf<
+export const pricingHandlers: JsonApi.HandlersOf<
   typeof PricingGroup,
   | PriceLists.PriceLists
   | PriceListItems.PriceListItems
@@ -1019,7 +976,7 @@ export const pricingHandlers: HandlersOf<
       const page = yield* Internal.withPriceLists((priceLists) =>
         priceLists.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         priceListOf,
         "/price-lists",
@@ -1027,7 +984,7 @@ export const pricingHandlers: HandlersOf<
       );
     }),
   "price-list.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withPriceLists((priceLists) =>
@@ -1056,7 +1013,7 @@ export const pricingHandlers: HandlersOf<
       const page = yield* Internal.withPriceListItems((priceListItems) =>
         priceListItems.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         priceListItemOf,
         "/price-list-items",
@@ -1064,7 +1021,7 @@ export const pricingHandlers: HandlersOf<
       );
     }),
   "price-list-item.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withPriceListItems((priceListItems) =>
@@ -1093,7 +1050,7 @@ export const pricingHandlers: HandlersOf<
       const page = yield* Internal.withDiscountRules((discountRules) =>
         discountRules.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         discountRuleOf,
         "/discount-rules",
@@ -1101,7 +1058,7 @@ export const pricingHandlers: HandlersOf<
       );
     }),
   "discount-rule.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withDiscountRules((discountRules) =>

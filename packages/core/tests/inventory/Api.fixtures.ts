@@ -1,24 +1,17 @@
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as Api from "@thomasfosterau/effect-biz/Api";
-import * as JsonApi from "@thomasfosterau/effect-biz/JsonApi";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Ref from "effect/Ref";
-import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as Carriers from "../../src/inventory/Carriers.ts";
 import * as InventoryHttpApi from "../../src/inventory/HttpApi.ts";
 import * as InventoryRpc from "../../src/inventory/Rpc.ts";
 import { tenant } from "../catalogue/fixtures.ts";
+import { signInTo, surfaces } from "../host.fixtures.ts";
 import { money, servicesOver, storesMemory } from "./fixtures.ts";
 
 /** A host that serves every part of inventory. */
@@ -30,37 +23,8 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.ShipmentGroup)
   .add(InventoryHttpApi.RuleGroup);
 
-/** Who the next request is from; nobody until a test says. */
-class SignedIn extends Context.Service<SignedIn, Ref.Ref<Option.Option<Api.Caller>>>()(
-  "test/SignedIn",
-) {}
-
-const layerContext = Layer.effect(
-  Api.RequestContext,
-  Effect.map(SignedIn, (signedIn) => ({
-    resolve: () =>
-      Effect.flatMap(
-        Ref.get(signedIn),
-        Option.match({
-          onNone: () => Effect.fail(new Api.Unauthenticated()),
-          onSome: Effect.succeed,
-        }),
-      ),
-  })),
-).pipe(Layer.provideMerge(Layer.effect(SignedIn, Ref.make(Option.none()))));
-
 /** Makes the requests that follow come from a principal of the current company. */
-export const signIn = Effect.fn("signIn")(function* (principal: Auth.Entity.EntityRef) {
-  const signedIn = yield* SignedIn;
-  const { companyId } = yield* Tenancy.CompanyContext;
-  const caller = {
-    tenantId: tenant,
-    companyId,
-    actor: Authorization.toActor(principal),
-    principal,
-  };
-  yield* Ref.set(signedIn, Option.some(caller));
-});
+export const signIn = signInTo(tenant);
 
 /** A user of the host's. */
 export const user = (id: string) => Auth.Entity.ref("User", id);
@@ -109,16 +73,7 @@ export const host = Layer.mergeAll(
   InventoryRpc.layerDocument,
   InventoryRpc.layerShipment,
   InventoryRpc.layerRule,
-).pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      JsonApi.layer,
-      Api.layerRpc,
-      JsonApi.layerIdempotency(Idempotency.memoryStore()),
-    ),
-  ),
-  Layer.provideMerge(Layer.mergeAll(layerContext, services, RpcSerialization.layerJson)),
-);
+).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of inventory. */
 export const rpcs = InventoryRpc.WarehouseRpcs.merge(

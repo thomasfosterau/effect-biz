@@ -9,6 +9,9 @@
  * @module
  */
 
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
 import * as Tenancy from "../Tenancy.js";
@@ -115,3 +118,24 @@ export const Repointed = DomainEvent.make(
     contactId: Schema.OptionFromNullOr(Party.PartyId),
   }),
 );
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: a conversion also
+ * in the trails of the parties it became.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Captured,
+  Enquired,
+  Updated,
+  Assigned,
+  StatusChanged,
+  Disqualified,
+  AuditTrail.tracked(Converted, {
+    touches: ({ partyId, contactId }) =>
+      Arr.map([partyId, ...Option.toArray(contactId)], (entityId) => ({
+        entityKind: Party.ENTITY,
+        entityId,
+      })),
+  }),
+  Repointed,
+]);

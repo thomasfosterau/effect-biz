@@ -2,12 +2,15 @@ import * as BizError from "../../BizError.js";
 import type * as Extension from "../../Extension.js";
 import * as Page from "../../Page.js";
 import type * as Tenancy from "../../Tenancy.js";
+import type * as LastOrders from "../../party/LastOrders.js";
 import * as Party from "../../party/Party.js";
 import type * as PartyRepository from "../../party/PartyRepository.js";
 import * as Profile from "../../party/Profile.js";
 import type * as ProfileRepository from "../../party/ProfileRepository.js";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -89,11 +92,13 @@ interface Batch {
 export const evaluator = ({
   consents,
   opportunities,
+  lastOrders,
   parties,
   profiles,
 }: {
   readonly consents: ConsentRepository.Port;
   readonly opportunities: OpportunityRepository.Port;
+  readonly lastOrders: LastOrders.Port;
   readonly parties: PartyRepository.Port;
   readonly profiles: ProfileRepository.ProfileRepository["Service"];
 }) => {
@@ -135,6 +140,25 @@ export const evaluator = ({
     );
   });
 
+  /** Those of the parties whose last order was so many days ago. */
+  const lastOrderedWithin = Effect.fnUntraced(function* (
+    found: ReadonlyArray<Party.Party>,
+    { atLeastDaysAgo, atMostDaysAgo }: Segment.LastOrdered,
+  ) {
+    const now = yield* DateTime.now;
+    const last = yield* lastOrders.lastOrderedAt(Arr.map(found, ({ id }) => id));
+    return Arr.filter(found, ({ id }) =>
+      Option.exists(
+        HashMap.get(last, id),
+        (at) =>
+          (atLeastDaysAgo === undefined ||
+            DateTime.isLessThanOrEqualTo(at, DateTime.subtract(now, { days: atLeastDaysAgo }))) &&
+          (atMostDaysAgo === undefined ||
+            DateTime.isGreaterThanOrEqualTo(at, DateTime.subtract(now, { days: atMostDaysAgo }))),
+      ),
+    );
+  });
+
   /** Those of the parties who have consented on a channel. */
   const consenting = Effect.fnUntraced(function* (
     found: ReadonlyArray<Party.Party>,
@@ -152,7 +176,15 @@ export const evaluator = ({
   /** How the next parties of a definition after an id are read. */
   const readerOf = Match.type<Segment.Definition>().pipe(
     Match.tag("Dynamic", ({ criteria }) => {
-      const { kind, roles, tags, extensions = [], customerGroups, opportunityStages } = criteria;
+      const {
+        kind,
+        roles,
+        tags,
+        extensions = [],
+        customerGroups,
+        opportunityStages,
+        lastOrdered,
+      } = criteria;
       const role = only(roles);
       const tag = only(tags);
       const query: PartyRepository.PartyQuery = {
@@ -172,9 +204,11 @@ export const evaluator = ({
         const within = Arr.filter(items, isWithin(criteria));
         const grouped =
           customerGroups === undefined ? within : yield* inGroups(within, customerGroups);
+        const staged =
+          opportunityStages === undefined ? grouped : yield* inStages(grouped, opportunityStages);
         const batch: Batch = {
           parties:
-            opportunityStages === undefined ? grouped : yield* inStages(grouped, opportunityStages),
+            lastOrdered === undefined ? staged : yield* lastOrderedWithin(staged, lastOrdered),
           next: Option.andThen(nextCursor, () => Option.map(Arr.last(items), ({ id }) => id)),
         };
         return batch;

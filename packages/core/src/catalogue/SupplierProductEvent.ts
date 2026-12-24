@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
@@ -40,3 +41,11 @@ export const Archived = DomainEvent.make("catalogue.supplier-product.archived", 
 
 /** A supplier's terms for a product were restored. */
 export const Restored = DomainEvent.make("catalogue.supplier-product.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  Archived,
+  Restored,
+]);

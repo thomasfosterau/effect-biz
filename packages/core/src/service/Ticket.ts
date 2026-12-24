@@ -153,6 +153,23 @@ export class ArticleLink extends Schema.Class<ArticleLink, { readonly brand: uni
   messageId: Schema.OptionFromNullOr(TicketMessageId),
 }) {}
 
+/** What a ticket's timeline shows of its status, besides that it was opened. */
+export const Milestone = Schema.Literals(["resolved", "closed", "reopened"]);
+
+/** What a ticket's timeline shows of its status, besides that it was opened. */
+export type Milestone = typeof Milestone.Type;
+
+/** A time a ticket was resolved, closed or reopened. */
+export class MilestoneReached extends Schema.Class<
+  MilestoneReached,
+  { readonly brand: unique symbol }
+>("@effect-biz/service/Ticket/MilestoneReached")({
+  /** Which of them. */
+  milestone: Milestone,
+  /** When. */
+  at: Schema.DateTimeUtcFromString,
+}) {}
+
 /** A customer's request for help. */
 export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol }>(
   "@effect-biz/service/Ticket/Ticket",
@@ -185,6 +202,10 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   openedAt: Schema.DateTimeUtcFromString,
   /** When the customer or staff last wrote to the other. An internal note does not count. */
   lastMessageAt: Schema.DateTimeUtcFromString,
+  /** Each time it was resolved, closed or reopened, the earliest first. */
+  milestones: Schema.Array(MilestoneReached),
+  /** When the last of those was, or when it was opened: it has reached none later. */
+  lastMilestoneAt: Schema.DateTimeUtcFromString,
   /** The host's own fields (`Extension`). */
   extensions: Extension.Extensions,
   /** Who created and last changed it, its version and archive state. */

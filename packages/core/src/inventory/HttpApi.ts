@@ -21,17 +21,13 @@ import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
-import * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
-import type * as Page from "../Page.js";
 import type * as Adjustments from "./Adjustments.js";
 import type * as Arrivals from "./Arrivals.js";
 import * as Carriers from "./Carriers.js";
@@ -417,16 +413,6 @@ const ShipmentDocument = responseOf("ShipmentDocument", ShipmentResource.documen
 const RuleDocument = responseOf("ReplenishmentRuleDocument", RuleResource.document());
 const RuleList = responseOf("ReplenishmentRuleList", RuleResource.collection());
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
-/** The payload that creates a resource, with a command's input as its attributes. */
-const createPayload = <const Type extends string, Input extends Schema.Top>(
-  type: Type,
-  attributes: Input,
-) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
-
 /** The payload that updates a resource, with the version it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
   type: Type,
@@ -592,7 +578,7 @@ export const WarehouseGroup = Group.make("warehouses")
   .add(
     Endpoint.create(WarehouseResource, {
       identifier: "warehouse.create",
-      payload: createPayload("warehouses", Warehouse.CreateInput),
+      payload: JsonApi.createPayload("warehouses", Warehouse.CreateInput),
       idempotency: true,
       error: uniqueErrors,
     }),
@@ -621,7 +607,7 @@ export const WarehouseGroup = Group.make("warehouses")
     }),
     Endpoint.create(LocationResource, {
       identifier: "location.create",
-      payload: createPayload("stock-locations", Location.CreateInput),
+      payload: JsonApi.createPayload("stock-locations", Location.CreateInput),
       idempotency: true,
       error: uniqueErrors,
     }),
@@ -638,7 +624,10 @@ export const WarehouseGroup = Group.make("warehouses")
     }),
     Endpoint.action(LocationResource, "location.move", {
       path: "/stock-locations/:id/move",
-      payload: actionPayload({ parentId: Schema.OptionFromNullOr(Location.LocationId), version }),
+      payload: JsonApi.actionPayload({
+        parentId: Schema.OptionFromNullOr(Location.LocationId),
+        version,
+      }),
       success: LocationDocument,
       error: uniqueErrors,
     }),
@@ -658,7 +647,7 @@ export const WarehouseGroup = Group.make("warehouses")
     Endpoint.collectionAction(SettingsResource, "settings.configure", {
       method: "PATCH",
       path: "/inventory-settings",
-      payload: actionPayload(Settings.ConfigureInput.fields),
+      payload: JsonApi.actionPayload(Settings.ConfigureInput.fields),
       success: SettingsDocument,
       error: ruleErrors,
     }),
@@ -671,15 +660,15 @@ export const StockGroup = Group.make("inventory")
   .add(
     Endpoint.collectionAction(MoveResource, "stock.post", {
       path: "/stock-moves/post",
-      payload: actionPayload(StockMove.PostInput.fields),
+      payload: JsonApi.actionPayload(StockMove.PostInput.fields),
       idempotency: true,
-      success: actionPayload(StockMove.Posting.fields),
+      success: JsonApi.actionPayload(StockMove.Posting.fields),
       error: ruleErrors,
     }),
     Endpoint.collectionAction(MoveResource, "stock.reverse", {
       path: "/stock-moves/reverse",
-      payload: actionPayload(StockMove.ReverseInput.fields),
-      success: actionPayload(StockMove.Posting.fields),
+      payload: JsonApi.actionPayload(StockMove.ReverseInput.fields),
+      success: JsonApi.actionPayload(StockMove.Posting.fields),
       error: ruleErrors,
     }),
     Endpoint.list(MoveResource, {
@@ -694,19 +683,19 @@ export const StockGroup = Group.make("inventory")
     }),
     Endpoint.collectionAction(LevelResource, "stock.availability", {
       path: "/stock-levels/availability",
-      payload: actionPayload(StockLevel.AvailabilityInput.fields),
-      success: actionPayload({ availability: Schema.Array(StockLevel.Availability) }),
+      payload: JsonApi.actionPayload(StockLevel.AvailabilityInput.fields),
+      success: JsonApi.actionPayload({ availability: Schema.Array(StockLevel.Availability) }),
       error: ruleErrors,
     }),
     Endpoint.collectionAction(LevelResource, "stock.as-of", {
       path: "/stock-levels/as-of",
-      payload: actionPayload(StockLevel.AsOfInput.fields),
-      success: actionPayload({ held: Schema.Array(StockLevel.Held) }),
+      payload: JsonApi.actionPayload(StockLevel.AsOfInput.fields),
+      success: JsonApi.actionPayload({ held: Schema.Array(StockLevel.Held) }),
       error: ruleErrors,
     }),
     Endpoint.create(LotResource, {
       identifier: "lot.register",
-      payload: createPayload("stock-lots", Lot.RegisterInput),
+      payload: JsonApi.createPayload("stock-lots", Lot.RegisterInput),
       idempotency: true,
       error: uniqueErrors,
     }),
@@ -723,25 +712,25 @@ export const StockGroup = Group.make("inventory")
     }),
     Endpoint.action(LotResource, "lot.trace", {
       path: "/stock-lots/:id/trace",
-      payload: actionPayload({ direction: Lots.Direction }),
-      success: actionPayload(Lots.Trace.fields),
+      payload: JsonApi.actionPayload({ direction: Lots.Direction }),
+      success: JsonApi.actionPayload(Lots.Trace.fields),
       error: [JsonApi.NotFound, JsonApi.BusinessRuleViolation],
     }),
     Endpoint.collectionAction(ReservationResource, "reservation.request", {
       path: "/stock-reservations/request",
-      payload: actionPayload(Reservation.RequestInput.fields),
+      payload: JsonApi.actionPayload(Reservation.RequestInput.fields),
       success: ReservationList,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(ReservationResource, "reservation.release", {
       path: "/stock-reservations/release",
-      payload: actionPayload(Reservation.ReleaseInput.fields),
+      payload: JsonApi.actionPayload(Reservation.ReleaseInput.fields),
       success: ReservationList,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(ReservationResource, "reservation.allocate", {
       path: "/stock-reservations/allocate",
-      payload: actionPayload(Reservation.AllocateInput.fields),
+      payload: JsonApi.actionPayload(Reservation.AllocateInput.fields),
       success: HttpApiSchema.NoContent,
       error: ruleErrors,
     }),
@@ -753,7 +742,7 @@ export const StockGroup = Group.make("inventory")
     }),
     Endpoint.collectionAction(IncomingResource, "arrival.expect", {
       path: "/incoming-stock/expect",
-      payload: actionPayload(IncomingStock.ExpectInput.fields),
+      payload: JsonApi.actionPayload(IncomingStock.ExpectInput.fields),
       success: IncomingList,
       error: ruleErrors,
     }),
@@ -771,27 +760,27 @@ export const ValuationGroup = Group.make("stock-valuation")
   .add(
     Endpoint.collectionAction(CostResource, "valuation.set-standard", {
       path: "/stock-costs/set-standard",
-      payload: actionPayload(StockCost.StandardInput.fields),
+      payload: JsonApi.actionPayload(StockCost.StandardInput.fields),
       success: CostDocument,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(EntryResource, "valuation.land", {
       path: "/valuation-entries/land",
-      payload: actionPayload(StockCost.LandInput.fields),
+      payload: JsonApi.actionPayload(StockCost.LandInput.fields),
       idempotency: true,
       success: EntryList,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(CostResource, "valuation.revalue", {
       path: "/stock-costs/revalue",
-      payload: actionPayload(StockCost.RevalueInput.fields),
-      success: actionPayload({ revalued: Schema.Int }),
+      payload: JsonApi.actionPayload(StockCost.RevalueInput.fields),
+      success: JsonApi.actionPayload({ revalued: Schema.Int }),
       error: ruleErrors,
     }),
     Endpoint.collectionAction(CostResource, "valuation.report", {
       path: "/stock-costs/report",
-      payload: actionPayload(StockCost.ReportInput.fields),
-      success: actionPayload(StockCost.Report.fields),
+      payload: JsonApi.actionPayload(StockCost.ReportInput.fields),
+      success: JsonApi.actionPayload(StockCost.Report.fields),
       error: ruleErrors,
     }),
     Endpoint.list(EntryResource, {
@@ -813,7 +802,7 @@ export const DocumentGroup = Group.make("stock-documents")
   .add(
     Endpoint.create(ReceiptResource, {
       identifier: "receipt.create",
-      payload: createPayload("stock-receipts", StockReceipt.CreateInput),
+      payload: JsonApi.createPayload("stock-receipts", StockReceipt.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -836,25 +825,25 @@ export const DocumentGroup = Group.make("stock-documents")
     }),
     Endpoint.action(ReceiptResource, "receipt.inspect", {
       path: "/stock-receipts/:id/inspect",
-      payload: actionPayload({ ...StockReceipt.InspectInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...StockReceipt.InspectInput.fields, version }),
       success: ReceiptDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ReceiptResource, "receipt.put-away", {
       path: "/stock-receipts/:id/put-away",
-      payload: actionPayload({ ...StockReceipt.PutAwayInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...StockReceipt.PutAwayInput.fields, version }),
       success: ReceiptDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ReceiptResource, "receipt.cancel", {
       path: "/stock-receipts/:id/cancel",
-      payload: actionPayload({ reason: Schema.optionalKey(StockRecord.Text), version }),
+      payload: JsonApi.actionPayload({ reason: Schema.optionalKey(StockRecord.Text), version }),
       success: ReceiptDocument,
       error: ruleErrors,
     }),
     Endpoint.create(TransferResource, {
       identifier: "transfer.create",
-      payload: createPayload("stock-transfers", StockTransfer.CreateInput),
+      payload: JsonApi.createPayload("stock-transfers", StockTransfer.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -887,7 +876,7 @@ export const DocumentGroup = Group.make("stock-documents")
     }),
     Endpoint.action(TransferResource, "transfer.receive", {
       path: "/stock-transfers/:id/receive",
-      payload: actionPayload({ ...StockTransfer.ReceiveInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...StockTransfer.ReceiveInput.fields, version }),
       success: TransferDocument,
       error: ruleErrors,
     }),
@@ -899,13 +888,13 @@ export const DocumentGroup = Group.make("stock-documents")
     }),
     Endpoint.action(TransferResource, "transfer.cancel", {
       path: "/stock-transfers/:id/cancel",
-      payload: actionPayload({ reason: Schema.optionalKey(StockRecord.Text), version }),
+      payload: JsonApi.actionPayload({ reason: Schema.optionalKey(StockRecord.Text), version }),
       success: TransferDocument,
       error: ruleErrors,
     }),
     Endpoint.create(AdjustmentResource, {
       identifier: "adjustment.create",
-      payload: createPayload("stock-adjustments", StockAdjustment.CreateInput),
+      payload: JsonApi.createPayload("stock-adjustments", StockAdjustment.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -926,7 +915,7 @@ export const DocumentGroup = Group.make("stock-documents")
     }),
     Endpoint.action(AdjustmentResource, "adjustment.submit", {
       path: "/stock-adjustments/:id/submit",
-      payload: actionPayload({ comment: Schema.optionalKey(StockRecord.Text), version }),
+      payload: JsonApi.actionPayload({ comment: Schema.optionalKey(StockRecord.Text), version }),
       success: AdjustmentDocument,
       error: ruleErrors,
     }),
@@ -938,13 +927,13 @@ export const DocumentGroup = Group.make("stock-documents")
     }),
     Endpoint.create(StocktakeResource, {
       identifier: "stocktake.open",
-      payload: createPayload("stocktakes", Stocktake.OpenInput),
+      payload: JsonApi.createPayload("stocktakes", Stocktake.OpenInput),
       idempotency: true,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(StocktakeResource, "stocktake.open-due", {
       path: "/stocktakes/open-due",
-      payload: actionPayload(Stocktake.CycleInput.fields),
+      payload: JsonApi.actionPayload(Stocktake.CycleInput.fields),
       success: StocktakeList,
       error: ruleErrors,
     }),
@@ -956,13 +945,13 @@ export const DocumentGroup = Group.make("stock-documents")
     }),
     Endpoint.action(StocktakeResource, "stocktake.count", {
       path: "/stocktakes/:id/count",
-      payload: actionPayload({ ...Stocktake.CountInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Stocktake.CountInput.fields, version }),
       success: StocktakeDocument,
       error: ruleErrors,
     }),
     Endpoint.action(StocktakeResource, "stocktake.submit", {
       path: "/stocktakes/:id/submit",
-      payload: actionPayload({ ...Internal.submission, version }),
+      payload: JsonApi.actionPayload({ ...Internal.submission, version }),
       success: StocktakeDocument,
       error: ruleErrors,
     }),
@@ -981,7 +970,7 @@ export const ShipmentGroup = Group.make("shipments")
   .add(
     Endpoint.create(ShipmentResource, {
       identifier: "shipment.create",
-      payload: createPayload("shipments", Shipment.CreateInput),
+      payload: JsonApi.createPayload("shipments", Shipment.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -1004,42 +993,42 @@ export const ShipmentGroup = Group.make("shipments")
     }),
     Endpoint.collectionAction(ShipmentResource, "shipment.pick-list", {
       path: "/shipments/pick-list",
-      payload: actionPayload({ ids: Schema.NonEmptyArray(Shipment.ShipmentId) }),
-      success: actionPayload(Shipment.PickList.fields),
+      payload: JsonApi.actionPayload({ ids: Schema.NonEmptyArray(Shipment.ShipmentId) }),
+      success: JsonApi.actionPayload(Shipment.PickList.fields),
       error: ruleErrors,
     }),
     Endpoint.action(ShipmentResource, "shipment.pick", {
       path: "/shipments/:id/pick",
-      payload: actionPayload({ ...Shipment.PickInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Shipment.PickInput.fields, version }),
       success: ShipmentDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ShipmentResource, "shipment.pack", {
       path: "/shipments/:id/pack",
-      payload: actionPayload({ ...Shipment.PackInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Shipment.PackInput.fields, version }),
       success: ShipmentDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ShipmentResource, "shipment.quote", {
       path: "/shipments/:id/quote",
-      success: actionPayload({ quotes: Schema.Array(Carriers.Quote) }),
+      success: JsonApi.actionPayload({ quotes: Schema.Array(Carriers.Quote) }),
       error: [JsonApi.NotFound, JsonApi.BusinessRuleViolation],
     }),
     Endpoint.action(ShipmentResource, "shipment.book", {
       path: "/shipments/:id/book",
-      payload: actionPayload({ ...Shipment.BookInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Shipment.BookInput.fields, version }),
       success: ShipmentDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ShipmentResource, "shipment.ship", {
       path: "/shipments/:id/ship",
-      payload: actionPayload({ ...Shipment.ShipInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Shipment.ShipInput.fields, version }),
       success: ShipmentDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ShipmentResource, "shipment.track", {
       path: "/shipments/:id/track",
-      success: actionPayload(Carriers.Tracking.fields),
+      success: JsonApi.actionPayload(Carriers.Tracking.fields),
       error: [JsonApi.NotFound, JsonApi.BusinessRuleViolation],
     }),
     Endpoint.action(ShipmentResource, "shipment.deliver", {
@@ -1050,13 +1039,13 @@ export const ShipmentGroup = Group.make("shipments")
     }),
     Endpoint.action(ShipmentResource, "shipment.cancel", {
       path: "/shipments/:id/cancel",
-      payload: actionPayload({ reason: Schema.optionalKey(StockRecord.Text), version }),
+      payload: JsonApi.actionPayload({ reason: Schema.optionalKey(StockRecord.Text), version }),
       success: ShipmentDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ShipmentResource, "shipment.delivery-note", {
       path: "/shipments/:id/delivery-note",
-      success: actionPayload(Shipment.DeliveryNote.fields),
+      success: JsonApi.actionPayload(Shipment.DeliveryNote.fields),
       error: [JsonApi.NotFound, JsonApi.BusinessRuleViolation],
     }),
   )
@@ -1068,7 +1057,7 @@ export const RuleGroup = Group.make("replenishment")
   .add(
     Endpoint.create(RuleResource, {
       identifier: "rule.create",
-      payload: createPayload("replenishment-rules", ReplenishmentRule.CreateInput),
+      payload: JsonApi.createPayload("replenishment-rules", ReplenishmentRule.CreateInput),
       idempotency: true,
       error: uniqueErrors,
     }),
@@ -1101,48 +1090,13 @@ export const RuleGroup = Group.make("replenishment")
     }),
     Endpoint.collectionAction(RuleResource, "rule.evaluate", {
       path: "/replenishment-rules/evaluate",
-      payload: actionPayload(ReplenishmentRule.EvaluateInput.fields),
+      payload: JsonApi.actionPayload(ReplenishmentRule.EvaluateInput.fields),
       success: RuleList,
       error: ruleErrors,
     }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** Runs an update, unless its document is of another resource than its address. */
-const updateOf = <Id extends string, A, E, R>(
-  params: { readonly id: Id },
-  data: { readonly id: Id },
-  update: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ValidationError, R> =>
-  data.id === params.id
-    ? update
-    : Effect.fail(BizError.invalid(["id"], "Not the id of the resource at this address"));
 
 const warehouseDocument = Effect.map((each: Warehouse.Warehouse) =>
   Handlers.data(warehouseOf(each)),
@@ -1212,7 +1166,7 @@ const ruleList = Effect.map((all: ReadonlyArray<ReplenishmentRule.ReplenishmentR
  * console.log(paths["/stock-locations/{id}/move"]?.post?.operationId); // "warehouses.location.move"
  * ```
  */
-export const warehouseHandlers: HandlersOf<
+export const warehouseHandlers: JsonApi.HandlersOf<
   typeof WarehouseGroup,
   | Warehouses.Warehouses
   | Locations.Locations
@@ -1229,7 +1183,7 @@ export const warehouseHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListWarehouses, query);
       const page = yield* Internal.findWarehouses(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         warehouseOf,
         "/warehouses",
@@ -1237,7 +1191,7 @@ export const warehouseHandlers: HandlersOf<
       );
     }),
   "warehouse.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withWarehouses((warehouses) =>
@@ -1265,7 +1219,7 @@ export const warehouseHandlers: HandlersOf<
         ...request,
         holding: { ...(query.parentId !== undefined && { parentIds: [query.parentId] }) },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         locationOf,
         "/stock-locations",
@@ -1273,7 +1227,7 @@ export const warehouseHandlers: HandlersOf<
       );
     }),
   "location.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withLocations((locations) =>
@@ -1304,7 +1258,7 @@ export const warehouseHandlers: HandlersOf<
 };
 
 /** The handlers of {@link StockGroup}. */
-export const stockHandlers: HandlersOf<
+export const stockHandlers: JsonApi.HandlersOf<
   typeof StockGroup,
   Stock.Stock | Lots.Lots | Reservations.Reservations | Arrivals.Arrivals | Api.CallerServices
 > = {
@@ -1330,7 +1284,7 @@ export const stockHandlers: HandlersOf<
           ...(query.reversesId !== undefined && { reversesIds: [query.reversesId] }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         moveOf,
         "/stock-moves",
@@ -1344,7 +1298,7 @@ export const stockHandlers: HandlersOf<
         ...request,
         holding: { ...(query.lotId !== undefined && { lotIds: [query.lotId] }) },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         levelOf,
         "/stock-levels",
@@ -1371,7 +1325,7 @@ export const stockHandlers: HandlersOf<
         ...request,
         holding: { ...(query.expiresBy !== undefined && { expiresBy: query.expiresBy }) },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         lotOf,
         "/stock-lots",
@@ -1379,7 +1333,7 @@ export const stockHandlers: HandlersOf<
       );
     }),
   "lot.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withLots((lots) => lots.update(params.id, data.attributes, data.meta.version)),
@@ -1403,7 +1357,7 @@ export const stockHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListReservations, query);
       const page = yield* Internal.findReservations(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         reservationOf,
         "/stock-reservations",
@@ -1416,7 +1370,7 @@ export const stockHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListIncoming, query);
       const page = yield* Internal.findIncoming(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         incomingOf,
         "/incoming-stock",
@@ -1426,7 +1380,7 @@ export const stockHandlers: HandlersOf<
 };
 
 /** The handlers of {@link ValuationGroup}. */
-export const valuationHandlers: HandlersOf<
+export const valuationHandlers: JsonApi.HandlersOf<
   typeof ValuationGroup,
   Valuations.Valuations | Api.CallerServices
 > = {
@@ -1451,7 +1405,7 @@ export const valuationHandlers: HandlersOf<
         ...request,
         holding: { ...(query.moveId !== undefined && { moveIds: [query.moveId] }) },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         entryOf,
         "/valuation-entries",
@@ -1462,7 +1416,7 @@ export const valuationHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListCosts, query);
       const page = yield* Internal.findCosts(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         costOf,
         "/stock-costs",
@@ -1472,7 +1426,7 @@ export const valuationHandlers: HandlersOf<
 };
 
 /** The handlers of {@link DocumentGroup}. */
-export const documentHandlers: HandlersOf<
+export const documentHandlers: JsonApi.HandlersOf<
   typeof DocumentGroup,
   | Receipts.Receipts
   | Transfers.Transfers
@@ -1493,7 +1447,7 @@ export const documentHandlers: HandlersOf<
         ...request,
         holding: { ...(query.originId !== undefined && { originIds: [query.originId] }) },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         receiptOf,
         "/stock-receipts",
@@ -1501,7 +1455,7 @@ export const documentHandlers: HandlersOf<
       );
     }),
   "receipt.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withReceipts((receipts) =>
@@ -1534,7 +1488,7 @@ export const documentHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTransfers, query);
       const page = yield* Internal.findTransfers(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         transferOf,
         "/stock-transfers",
@@ -1542,7 +1496,7 @@ export const documentHandlers: HandlersOf<
       );
     }),
   "transfer.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withTransfers((transfers) =>
@@ -1579,7 +1533,7 @@ export const documentHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListAdjustments, query);
       const page = yield* Internal.findAdjustments(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         adjustmentOf,
         "/stock-adjustments",
@@ -1587,7 +1541,7 @@ export const documentHandlers: HandlersOf<
       );
     }),
   "adjustment.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withAdjustments((adjustments) =>
@@ -1617,7 +1571,7 @@ export const documentHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListStocktakes, query);
       const page = yield* Internal.findStocktakes(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         stocktakeOf,
         "/stocktakes",
@@ -1639,7 +1593,7 @@ export const documentHandlers: HandlersOf<
 };
 
 /** The handlers of {@link ShipmentGroup}. */
-export const shipmentHandlers: HandlersOf<
+export const shipmentHandlers: JsonApi.HandlersOf<
   typeof ShipmentGroup,
   Shipments.Shipments | Api.CallerServices
 > = {
@@ -1656,7 +1610,7 @@ export const shipmentHandlers: HandlersOf<
         ...request,
         holding: { ...(query.documentId !== undefined && { documentIds: [query.documentId] }) },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         shipmentOf,
         "/shipments",
@@ -1664,7 +1618,7 @@ export const shipmentHandlers: HandlersOf<
       );
     }),
   "shipment.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withShipments((shipments) =>
@@ -1722,7 +1676,7 @@ export const shipmentHandlers: HandlersOf<
 };
 
 /** The handlers of {@link RuleGroup}. */
-export const ruleHandlers: HandlersOf<
+export const ruleHandlers: JsonApi.HandlersOf<
   typeof RuleGroup,
   ReplenishmentRules.ReplenishmentRules | Api.CallerServices
 > = {
@@ -1736,7 +1690,7 @@ export const ruleHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListRules, query);
       const page = yield* Internal.findRules(request);
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         ruleOf,
         "/replenishment-rules",
@@ -1744,7 +1698,7 @@ export const ruleHandlers: HandlersOf<
       );
     }),
   "rule.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withReplenishmentRules((rules) =>

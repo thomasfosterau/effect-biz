@@ -108,6 +108,11 @@ export const MarketingRpcs = RpcGroup.make(
     success: Consent.Consent,
     error,
   }),
+  Rpc.make("consent.import", {
+    payload: { partyId, input: Consent.ImportInput },
+    success: Consent.Consent,
+    error,
+  }),
   Rpc.make("consent.unsubscribe", {
     payload: { partyId, input: Consent.UnsubscribeInput },
     success: Schema.Array(Consent.Consent),
@@ -146,7 +151,7 @@ export const MarketingRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("segment.evaluate", {
-    payload: { id: segmentId, options: Internal.EvaluateOptions, page: Internal.PageRequest },
+    payload: { id: segmentId, options: Internal.EvaluateOptions, page: Api.PageRequest },
     success: Api.page(Party.Party),
     error,
   }),
@@ -154,7 +159,7 @@ export const MarketingRpcs = RpcGroup.make(
     payload: {
       criteria: Segment.Criteria,
       options: Internal.EvaluateOptions,
-      page: Internal.PageRequest,
+      page: Api.PageRequest,
     },
     success: Api.page(Party.Party),
     error,
@@ -205,7 +210,7 @@ export const ActivityRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("timeline.for-party", {
-    payload: { partyId, filter: Timeline.Filter, page: Internal.PageRequest },
+    payload: { partyId, filter: Timeline.Filter, page: Api.PageRequest },
     success: Api.page(Timeline.Entry),
     error,
   }),
@@ -259,7 +264,7 @@ export const OpportunityRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("opportunity.find-rotting", {
-    payload: { pipelineId, page: Internal.PageRequest },
+    payload: { pipelineId, page: Api.PageRequest },
     success: Api.page(Opportunity.Opportunity),
     error,
   }),
@@ -370,6 +375,8 @@ export const layerMarketing = MarketingRpcs.toLayer({
     Internal.withConsents((consents) => consents.granted(partyIds, channel)),
   "marketing.consent.grant": (payload) =>
     Internal.withConsents((consents) => consents.grant(payload.partyId, payload.input)),
+  "marketing.consent.import": (payload) =>
+    Internal.withConsents((consents) => consents.importChanges(payload.partyId, payload.input)),
   "marketing.consent.unsubscribe": (payload) =>
     Internal.withConsents((consents) => consents.unsubscribe(payload.partyId, payload.input)),
   "marketing.segment.create": (input) =>

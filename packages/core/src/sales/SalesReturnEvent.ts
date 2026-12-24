@@ -8,6 +8,8 @@
  * @module
  */
 
+import * as Option from "effect/Option";
+import * as AuditTrail from "../AuditTrail.js";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
@@ -115,3 +117,28 @@ export const goodsOf = (each: SalesReturn.SalesReturn, lines: Goods["lines"]): G
   ...payloadOf(each),
   lines: Arr.filter(lines, ({ id }) => Arr.some(each.lines, (line) => line.id === id)),
 });
+
+const touches = ({ orderId }: typeof Named.Type) => [
+  { entityKind: SalesOrder.ENTITY, entityId: orderId },
+];
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: each also in the
+ * trail of the order, and a replacement in the new order's.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Requested, { touches }),
+  AuditTrail.tracked(Approved, { touches }),
+  AuditTrail.tracked(Rejected, { touches }),
+  AuditTrail.tracked(Received, { touches }),
+  AuditTrail.tracked(CreditRequested, { touches }),
+  AuditTrail.tracked(Completed, {
+    touches: (payload) => [
+      ...touches(payload),
+      ...Arr.map(Option.toArray(payload.replacementOrderId), (entityId) => ({
+        entityKind: SalesOrder.ENTITY,
+        entityId,
+      })),
+    ],
+  }),
+]);

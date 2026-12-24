@@ -1,3 +1,4 @@
+import { eventsOf } from "../trail.fixtures.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -20,7 +21,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Parties from "../../src/party/Parties.ts";
@@ -96,7 +96,7 @@ export const takeEvents = Effect.fn("takeEvents")(function* (): Effect.fn.Return
     subscriptions: [
       {
         name: "test",
-        types: [...R.values(PartyEvent), ...R.values(ProfileEvent)].map(({ type }) => type),
+        types: [...eventsOf(PartyEvent), ...eventsOf(ProfileEvent)].map(({ type }) => type),
       },
     ],
     limit: 500,

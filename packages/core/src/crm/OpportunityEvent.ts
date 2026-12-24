@@ -7,6 +7,9 @@
  * @module
  */
 
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
 import * as Money from "../Money.js";
@@ -79,3 +82,21 @@ export const Archived = DomainEvent.make("crm.opportunity.archived", Named);
 
 /** An archived opportunity was restored. */
 export const Restored = DomainEvent.make("crm.opportunity.restored", Named);
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: a new one also in
+ * the trail of the lead it came from.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Created, {
+    touches: ({ leadId }) =>
+      Arr.map(Option.toArray(leadId), (entityId) => ({ entityKind: Lead.ENTITY, entityId })),
+  }),
+  Updated,
+  StageChanged,
+  Won,
+  Lost,
+  Reopened,
+  Archived,
+  Restored,
+]);

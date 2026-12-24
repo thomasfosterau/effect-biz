@@ -49,6 +49,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as ApprovalGate from "../../src/sales/ApprovalGate.ts";
 import * as CreditExposure from "../../src/sales/CreditExposure.ts";
+import * as CustomerOrders from "../../src/sales/CustomerOrders.ts";
 import * as Invoicing from "../../src/sales/Invoicing.ts";
 import type * as Line from "../../src/sales/Line.ts";
 import * as Quotation from "../../src/sales/Quotation.ts";
@@ -203,7 +204,13 @@ export const rates = [
 
 /** The sales services over `stores`, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Layer.mergeAll(Quotations.layer, SalesOrders.layer, Invoicing.layer, SalesReturns.layer).pipe(
+  Layer.mergeAll(
+    Quotations.layer,
+    SalesOrders.layer,
+    Invoicing.layer,
+    SalesReturns.layer,
+    CustomerOrders.layerLastOrders,
+  ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Units.layer,

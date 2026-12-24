@@ -18,18 +18,13 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
-import * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
-import type * as Page from "../Page.js";
 import * as Party from "../party/Party.js";
 import * as Internal from "./internal/api.js";
 import * as Fields from "./internal/fields.js";
@@ -144,16 +139,6 @@ const QuotationDocument = responseOf("QuotationDocument", QuotationResource.docu
 const OrderDocument = responseOf("SalesOrderDocument", OrderResource.document());
 const ReturnDocument = responseOf("SalesReturnDocument", ReturnResource.document());
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
-/** The payload that creates a resource, with a command's input as its attributes. */
-const createPayload = <const Type extends string, Input extends Schema.Top>(
-  type: Type,
-  attributes: Input,
-) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
-
 /** The payload that updates a resource, with the version it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
   type: Type,
@@ -222,7 +207,7 @@ export const QuotationGroup = Group.make("quotations")
   .add(
     Endpoint.create(QuotationResource, {
       identifier: "quotation.create",
-      payload: createPayload("quotations", Quotation.CreateInput),
+      payload: JsonApi.createPayload("quotations", Quotation.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -239,19 +224,19 @@ export const QuotationGroup = Group.make("quotations")
     }),
     Endpoint.action(QuotationResource, "quotation.add-line", {
       path: "/quotations/:id/add-line",
-      payload: actionPayload({ ...Line.LineInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Line.LineInput.fields, version }),
       success: QuotationDocument,
       error: ruleErrors,
     }),
     Endpoint.action(QuotationResource, "quotation.update-line", {
       path: "/quotations/:id/update-line",
-      payload: actionPayload({ lineId: Line.LineId, ...Line.LineUpdate.fields, version }),
+      payload: JsonApi.actionPayload({ lineId: Line.LineId, ...Line.LineUpdate.fields, version }),
       success: QuotationDocument,
       error: ruleErrors,
     }),
     Endpoint.action(QuotationResource, "quotation.remove-line", {
       path: "/quotations/:id/remove-line",
-      payload: actionPayload({ lineId: Line.LineId, version }),
+      payload: JsonApi.actionPayload({ lineId: Line.LineId, version }),
       success: QuotationDocument,
       error: ruleErrors,
     }),
@@ -275,7 +260,7 @@ export const QuotationGroup = Group.make("quotations")
     }),
     Endpoint.action(QuotationResource, "quotation.decline", {
       path: "/quotations/:id/decline",
-      payload: actionPayload({ reason: Schema.optionalKey(Line.Text), version }),
+      payload: JsonApi.actionPayload({ reason: Schema.optionalKey(Line.Text), version }),
       success: QuotationDocument,
       error: ruleErrors,
     }),
@@ -299,7 +284,7 @@ export const QuotationGroup = Group.make("quotations")
     }),
     Endpoint.collectionAction(QuotationResource, "quotation.expire-due", {
       path: "/quotations/expire-due",
-      success: actionPayload({ expired: Schema.Array(Quotation.QuotationId) }),
+      success: JsonApi.actionPayload({ expired: Schema.Array(Quotation.QuotationId) }),
       error: ruleErrors,
     }),
   )
@@ -311,14 +296,14 @@ export const OrderGroup = Group.make("sales-orders")
   .add(
     Endpoint.create(OrderResource, {
       identifier: "sales-order.create",
-      payload: createPayload("sales-orders", SalesOrder.CreateInput),
+      payload: JsonApi.createPayload("sales-orders", SalesOrder.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(OrderResource, "sales-order.create-from-quotation", {
       path: "/quotations/:id/convert-to-order",
       params: { id: Quotation.QuotationId },
-      payload: actionPayload({ ...SalesOrder.FromQuotationInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...SalesOrder.FromQuotationInput.fields, version }),
       idempotency: true,
       success: OrderDocument,
       error: ruleErrors,
@@ -342,19 +327,19 @@ export const OrderGroup = Group.make("sales-orders")
     }),
     Endpoint.action(OrderResource, "sales-order.add-line", {
       path: "/sales-orders/:id/add-line",
-      payload: actionPayload({ ...Line.LineInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Line.LineInput.fields, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.update-line", {
       path: "/sales-orders/:id/update-line",
-      payload: actionPayload({ lineId: Line.LineId, ...Line.LineUpdate.fields, version }),
+      payload: JsonApi.actionPayload({ lineId: Line.LineId, ...Line.LineUpdate.fields, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.remove-line", {
       path: "/sales-orders/:id/remove-line",
-      payload: actionPayload({ lineId: Line.LineId, version }),
+      payload: JsonApi.actionPayload({ lineId: Line.LineId, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
@@ -372,37 +357,37 @@ export const OrderGroup = Group.make("sales-orders")
     }),
     Endpoint.action(OrderResource, "sales-order.place-hold", {
       path: "/sales-orders/:id/place-hold",
-      payload: actionPayload({ reason: Line.Text, version }),
+      payload: JsonApi.actionPayload({ reason: Line.Text, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.release-hold", {
       path: "/sales-orders/:id/release-hold",
-      payload: actionPayload({ holdId: SalesOrder.HoldId, version }),
+      payload: JsonApi.actionPayload({ holdId: SalesOrder.HoldId, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.amend", {
       path: "/sales-orders/:id/amend",
-      payload: actionPayload({ ...SalesOrder.AmendInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...SalesOrder.AmendInput.fields, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.cancel", {
       path: "/sales-orders/:id/cancel",
-      payload: actionPayload({ ...SalesOrder.CancelInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...SalesOrder.CancelInput.fields, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.deliver", {
       path: "/sales-orders/:id/deliver",
-      payload: actionPayload({ lines: Schema.Array(SalesOrder.LineQuantity), version }),
+      payload: JsonApi.actionPayload({ lines: Schema.Array(SalesOrder.LineQuantity), version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "sales-order.record-fulfilment", {
       path: "/sales-orders/:id/record-fulfilment",
-      payload: actionPayload({ movements: Schema.Array(SalesOrder.Movement), version }),
+      payload: JsonApi.actionPayload({ movements: Schema.Array(SalesOrder.Movement), version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
@@ -420,7 +405,7 @@ export const OrderGroup = Group.make("sales-orders")
     }),
     Endpoint.action(OrderResource, "sales-order.record-payment", {
       path: "/sales-orders/:id/record-payment",
-      payload: actionPayload({ status: SalesOrder.PaymentStatus, version }),
+      payload: JsonApi.actionPayload({ status: SalesOrder.PaymentStatus, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
@@ -445,12 +430,12 @@ export const InvoicingGroup = Group.make("sales-invoicing")
   .add(
     Endpoint.action(OrderResource, "invoicing.invoiceable", {
       path: "/sales-orders/:id/invoiceable",
-      success: actionPayload({ charges: Schema.Array(SalesOrder.Charge) }),
+      success: JsonApi.actionPayload({ charges: Schema.Array(SalesOrder.Charge) }),
       error: JsonApi.NotFound,
     }),
     Endpoint.action(OrderResource, "invoicing.request", {
       path: "/sales-orders/:id/request-invoice",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         lines: Schema.optionalKey(Schema.Array(SalesOrder.LineQuantity)),
         version,
       }),
@@ -459,13 +444,13 @@ export const InvoicingGroup = Group.make("sales-invoicing")
     }),
     Endpoint.action(OrderResource, "invoicing.complete-milestone", {
       path: "/sales-orders/:id/complete-milestone",
-      payload: actionPayload({ milestoneId: SalesOrder.MilestoneId, version }),
+      payload: JsonApi.actionPayload({ milestoneId: SalesOrder.MilestoneId, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "invoicing.record-invoiced", {
       path: "/sales-orders/:id/record-invoiced",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         requestId: SalesOrder.InvoiceRequestId,
         reference: Line.Text,
         version,
@@ -475,13 +460,13 @@ export const InvoicingGroup = Group.make("sales-invoicing")
     }),
     Endpoint.action(OrderResource, "invoicing.withdraw", {
       path: "/sales-orders/:id/withdraw-invoice",
-      payload: actionPayload({ requestId: SalesOrder.InvoiceRequestId, version }),
+      payload: JsonApi.actionPayload({ requestId: SalesOrder.InvoiceRequestId, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OrderResource, "invoicing.record-credited", {
       path: "/sales-orders/:id/record-credited",
-      payload: actionPayload({ ...Invoicing.CreditInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Invoicing.CreditInput.fields, version }),
       success: OrderDocument,
       error: ruleErrors,
     }),
@@ -494,7 +479,7 @@ export const ReturnGroup = Group.make("sales-returns")
   .add(
     Endpoint.create(ReturnResource, {
       identifier: "sales-return.request",
-      payload: createPayload("sales-returns", SalesReturn.RequestInput),
+      payload: JsonApi.createPayload("sales-returns", SalesReturn.RequestInput),
       idempotency: true,
       error: ruleErrors,
     }),
@@ -512,60 +497,25 @@ export const ReturnGroup = Group.make("sales-returns")
     }),
     Endpoint.action(ReturnResource, "sales-return.reject", {
       path: "/sales-returns/:id/reject",
-      payload: actionPayload({ reason: Schema.optionalKey(Line.Text), version }),
+      payload: JsonApi.actionPayload({ reason: Schema.optionalKey(Line.Text), version }),
       success: ReturnDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ReturnResource, "sales-return.receive", {
       path: "/sales-returns/:id/receive",
-      payload: actionPayload({ ...SalesReturn.ReceiveInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...SalesReturn.ReceiveInput.fields, version }),
       success: ReturnDocument,
       error: ruleErrors,
     }),
     Endpoint.action(ReturnResource, "sales-return.complete", {
       path: "/sales-returns/:id/complete",
-      payload: actionPayload({ ...SalesReturn.CompleteInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...SalesReturn.CompleteInput.fields, version }),
       success: ReturnDocument,
       error: ruleErrors,
     }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** Runs an update, unless its document is of another resource than its address. */
-const updateOf = <Id extends string, A, E, R>(
-  params: { readonly id: Id },
-  data: { readonly id: Id },
-  update: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ValidationError, R> =>
-  data.id === params.id
-    ? update
-    : Effect.fail(BizError.invalid(["id"], "Not the id of the resource at this address"));
 
 const quotationDocument = Effect.map((quotation: Quotation.Quotation) =>
   Handlers.data(quotationOf(quotation)),
@@ -601,7 +551,7 @@ const returnDocument = Effect.map((each: SalesReturn.SalesReturn) => Handlers.da
  * console.log(paths["/quotations/{id}/accept"]?.post?.operationId); // "quotations.quotation.accept"
  * ```
  */
-export const quotationHandlers: HandlersOf<
+export const quotationHandlers: JsonApi.HandlersOf<
   typeof QuotationGroup,
   Quotations.Quotations | Api.CallerServices
 > = {
@@ -615,7 +565,7 @@ export const quotationHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListQuotations, query);
       const page = yield* Internal.findQuotations({ ...request, holding: Internal.aboutOf(query) });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         quotationOf,
         "/quotations",
@@ -623,7 +573,7 @@ export const quotationHandlers: HandlersOf<
       );
     }),
   "quotation.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withQuotations((quotations) =>
@@ -683,7 +633,7 @@ export const quotationHandlers: HandlersOf<
 };
 
 /** The handlers of {@link OrderGroup}, over `SalesOrders`. */
-export const orderHandlers: HandlersOf<
+export const orderHandlers: JsonApi.HandlersOf<
   typeof OrderGroup,
   SalesOrders.SalesOrders | Api.CallerServices
 > = {
@@ -706,7 +656,7 @@ export const orderHandlers: HandlersOf<
           ...(quotationId !== undefined && { quotationIds: [quotationId] }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         orderOf,
         "/sales-orders",
@@ -717,7 +667,7 @@ export const orderHandlers: HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListOrders, query);
       const page = yield* Internal.findOrderBook({ ...request, holding: Internal.aboutOf(query) });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         entryOf,
         "/order-book-entries",
@@ -725,7 +675,7 @@ export const orderHandlers: HandlersOf<
       );
     }),
   "sales-order.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withOrders((orders) => orders.update(params.id, data.attributes, data.meta.version)),
@@ -790,7 +740,7 @@ export const orderHandlers: HandlersOf<
 };
 
 /** The handlers of {@link InvoicingGroup}, over `Invoicing`. */
-export const invoicingHandlers: HandlersOf<
+export const invoicingHandlers: JsonApi.HandlersOf<
   typeof InvoicingGroup,
   Invoicing.Invoicing | Api.CallerServices
 > = {
@@ -822,7 +772,7 @@ export const invoicingHandlers: HandlersOf<
 };
 
 /** The handlers of {@link ReturnGroup}, over `SalesReturns`. */
-export const returnHandlers: HandlersOf<
+export const returnHandlers: JsonApi.HandlersOf<
   typeof ReturnGroup,
   SalesReturns.SalesReturns | Api.CallerServices
 > = {
@@ -838,7 +788,7 @@ export const returnHandlers: HandlersOf<
       const page = yield* Internal.withReturns((returns) =>
         returns.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         returnOf,
         "/sales-returns",

@@ -7,6 +7,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Schema from "effect/Schema";
@@ -38,3 +39,11 @@ export const Archived = DomainEvent.make("catalogue.price-list.archived", Named)
 
 /** A price list was restored. */
 export const Restored = DomainEvent.make("catalogue.price-list.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  Archived,
+  Restored,
+]);

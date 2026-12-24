@@ -10,6 +10,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
@@ -212,3 +213,24 @@ export const Archived = DomainEvent.make("purchasing.order.archived", Named);
 
 /** An order was restored. */
 export const Restored = DomainEvent.make("purchasing.order.restored", Named);
+
+/** Every event of this module, for `AuditTrail.subscriber`. */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  Submitted,
+  Approved,
+  Rejected,
+  Sent,
+  Amended,
+  Cancelled,
+  Received,
+  Shipped,
+  ReturnRequested,
+  Billed,
+  OverBilled,
+  Closed,
+  Reopened,
+  Archived,
+  Restored,
+]);

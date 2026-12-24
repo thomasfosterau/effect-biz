@@ -183,6 +183,7 @@ Give each company that sells a number sequence for `Quotation.documentType`, `Sa
 | `./sales/SalesReturns` | The `SalesReturns` service: `request`, `approve`, `reject`, `receive` and `complete`; its action catalogue and `layer`. |
 | `./sales/SalesReturn` | The `SalesReturn` entity, its reasons and dispositions, and the commands' inputs. |
 | `./sales/ApprovalGate`, `./sales/CreditExposure`, `./sales/TaxEstimates`, `./sales/SalesSettings` | What the host answers and decides. |
+| `./sales/CustomerOrders` | When customers last ordered, for the party module's `LastOrders` port. |
 | `./sales/SalesSubscriber` | The subscribers that ask for invoices, follow the warehouse, and follow parties and products. |
 | `./sales/QuotationEvent`, `./sales/SalesOrderEvent`, `./sales/SalesReturnEvent` | The domain events the commands record. |
 | `./sales/QuotationRepository`, `./sales/SalesOrderRepository`, `./sales/SalesReturnRepository` | The persistence ports, each with a `layerMemory`. |

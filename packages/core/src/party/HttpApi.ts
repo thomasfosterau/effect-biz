@@ -31,8 +31,7 @@ import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Internal from "./internal/api.js";
@@ -128,10 +127,6 @@ const SupplierProfileDocument = responseOf(
   SupplierProfileResource.document(),
 );
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
 const { version } = JsonApi.VersionPayload.fields.meta.fields;
 
 const partiesQuery = JsonApiQuery.schema(PartyResource, {
@@ -140,7 +135,7 @@ const partiesQuery = JsonApiQuery.schema(PartyResource, {
   page: JsonApi.page,
   parameters: {
     ...JsonApi.listParameters,
-    ...Struct.pick(Internal.Holding.fields, ["kind", "role", "tag", "relatedTo", "mergedInto"]),
+    ...Struct.pick(Internal.holding, ["kind", "role", "tag", "relatedTo", "mergedInto"]),
     accountType: Schema.optionalKey(Party.Account.fields.type),
     accountId: Schema.optionalKey(Party.Account.fields.id),
   },
@@ -187,7 +182,7 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.collectionAction(PartyResource, "party.add-contact", {
       path: "/parties/add-contact",
-      payload: actionPayload(Party.ContactInput.fields),
+      payload: JsonApi.actionPayload(Party.ContactInput.fields),
       success: PartyResource.collection({
         meta: Schema.Struct({ organisationId: Party.PartyId, personId: Party.PartyId }),
       }),
@@ -210,7 +205,7 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.collectionAction(PartyResource, "party.find-duplicates", {
       path: "/parties/find-duplicates",
-      payload: actionPayload(Internal.Draft.fields),
+      payload: JsonApi.actionPayload(Internal.draft),
       success: PartyResource.collection({
         meta: Schema.Struct({
           candidates: Schema.Array(Schema.Struct({ partyId: Party.PartyId, ...Internal.likeness })),
@@ -232,26 +227,26 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.action(PartyResource, "party.add-role", {
       path: "/parties/:id/add-role",
-      payload: actionPayload({ role: Party.Role, version }),
+      payload: JsonApi.actionPayload({ role: Party.Role, version }),
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.remove-role", {
       path: "/parties/:id/remove-role",
-      payload: actionPayload({ role: Party.Role, version }),
+      payload: JsonApi.actionPayload({ role: Party.Role, version }),
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.add-address", {
       path: "/parties/:id/add-address",
-      payload: actionPayload({ ...Party.AddressInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Party.AddressInput.fields, version }),
       idempotency: true,
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.update-address", {
       path: "/parties/:id/update-address",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         addressId: Party.PartyAddressId,
         ...Party.AddressInput.fields,
         version,
@@ -261,20 +256,20 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.action(PartyResource, "party.remove-address", {
       path: "/parties/:id/remove-address",
-      payload: actionPayload({ addressId: Party.PartyAddressId, version }),
+      payload: JsonApi.actionPayload({ addressId: Party.PartyAddressId, version }),
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.add-contact-mechanism", {
       path: "/parties/:id/add-contact-mechanism",
-      payload: actionPayload({ ...Party.ContactMechanismInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Party.ContactMechanismInput.fields, version }),
       idempotency: true,
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.update-contact-mechanism", {
       path: "/parties/:id/update-contact-mechanism",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         contactMechanismId: Party.ContactMechanismId,
         ...Party.ContactMechanismInput.fields,
         version,
@@ -284,31 +279,35 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.action(PartyResource, "party.remove-contact-mechanism", {
       path: "/parties/:id/remove-contact-mechanism",
-      payload: actionPayload({ contactMechanismId: Party.ContactMechanismId, version }),
+      payload: JsonApi.actionPayload({ contactMechanismId: Party.ContactMechanismId, version }),
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.relate", {
       path: "/parties/:id/relate",
-      payload: actionPayload({ ...Party.RelationshipInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Party.RelationshipInput.fields, version }),
       success: PartyDocument,
       error: ruleErrors,
     }),
     Endpoint.action(PartyResource, "party.unrelate", {
       path: "/parties/:id/unrelate",
-      payload: actionPayload({ kind: Party.RelationshipKind, partyId: Party.PartyId, version }),
+      payload: JsonApi.actionPayload({
+        kind: Party.RelationshipKind,
+        partyId: Party.PartyId,
+        version,
+      }),
       success: PartyDocument,
       error: commandErrors,
     }),
     Endpoint.action(PartyResource, "party.link-account", {
       path: "/parties/:id/link-account",
-      payload: actionPayload({ account: Party.Account, version }),
+      payload: JsonApi.actionPayload({ account: Party.Account, version }),
       success: PartyDocument,
       error: uniqueErrors,
     }),
     Endpoint.action(PartyResource, "party.unlink-account", {
       path: "/parties/:id/unlink-account",
-      payload: actionPayload({ account: Party.Account, version }),
+      payload: JsonApi.actionPayload({ account: Party.Account, version }),
       success: PartyDocument,
       error: commandErrors,
     }),
@@ -326,7 +325,7 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.action(PartyResource, "party.merge", {
       path: "/parties/:id/merge",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         mergedIds: Schema.Array(Party.PartyId),
         choices: Schema.optionalKey(Party.MergeChoices),
         version,
@@ -339,7 +338,7 @@ export const PartyGroup = Group.make("parties")
       identifier: "party.snapshot",
       path: "/parties/:id/snapshot",
       query: Schema.Struct(Internal.snapshotOptions),
-      success: actionPayload(PartySnapshot.PartySnapshot.fields),
+      success: JsonApi.actionPayload(PartySnapshot.PartySnapshot.fields),
       error: JsonApi.NotFound,
     }),
     Endpoint.get(CustomerProfileResource, {
@@ -353,7 +352,7 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.action(CustomerProfileResource, "customer-profile.set", {
       path: "/customer-profiles/:id/set",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         ...Profile.CustomerInput.fields,
         version: Schema.optionalKey(Audit.Version),
       }),
@@ -383,7 +382,7 @@ export const PartyGroup = Group.make("parties")
     }),
     Endpoint.action(SupplierProfileResource, "supplier-profile.set", {
       path: "/supplier-profiles/:id/set",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         ...Profile.SupplierInput.fields,
         version: Schema.optionalKey(Audit.Version),
       }),
@@ -393,52 +392,6 @@ export const PartyGroup = Group.make("parties")
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** The account a list names, both halves of it or neither. */
-const accountOf = ({
-  accountType,
-  accountId,
-}: {
-  readonly accountType?: string;
-  readonly accountId?: string;
-}): Effect.Effect<Pick<Internal.Holding, "account">, BizError.ValidationError> => {
-  if (accountType !== undefined && accountId !== undefined) {
-    return Effect.succeed({ account: { type: accountType, id: accountId } });
-  }
-  return accountType === undefined && accountId === undefined
-    ? Effect.succeed({})
-    : Effect.fail(
-        BizError.invalid(
-          [accountType === undefined ? "accountType" : "accountId"],
-          "Give both accountType and accountId",
-        ),
-      );
-};
 
 const ProfileKey = Schema.Tuple([Tenancy.CompanyId, Party.PartyId]);
 
@@ -480,7 +433,7 @@ const supplierDocument = Effect.map((profile: Profile.SupplierProfile) =>
  * console.log(paths["/parties/{id}/merge"]?.post?.operationId); // "parties.party.merge"
  * ```
  */
-export const partyHandlers: HandlersOf<
+export const partyHandlers: JsonApi.HandlersOf<
   typeof PartyGroup,
   Parties.Parties | Profiles.Profiles | Api.CallerServices
 > = {
@@ -499,14 +452,15 @@ export const partyHandlers: HandlersOf<
   "party.list": ({ query }) =>
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListParties, query);
+      const account = yield* JsonApi.pairOf(query, ["accountType", "accountId"]);
       const page = yield* Internal.findParties({
         ...request,
         holding: {
           ...Struct.pick(query, ["kind", "role", "tag", "relatedTo", "mergedInto"]),
-          ...(yield* accountOf(query)),
+          ...(Option.isSome(account) && { account: account.value }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         partyOf,
         "/parties",
@@ -533,11 +487,13 @@ export const partyHandlers: HandlersOf<
       },
     ),
   "party.update": ({ params, payload: { data } }) =>
-    data.id === params.id
-      ? Internal.withParties((parties) =>
-          parties.update(params.id, data.attributes, data.meta.version),
-        ).pipe(partyDocument)
-      : Effect.fail(BizError.invalid(["id"], "Not the id of the party at this address")),
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withParties((parties) =>
+        parties.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(partyDocument),
   "party.add-role": ({ params, payload: { meta } }) =>
     Internal.withParties((parties) => parties.addRole(params.id, meta.role, meta.version)).pipe(
       partyDocument,
@@ -619,7 +575,7 @@ export const partyHandlers: HandlersOf<
       const page = yield* Internal.withProfiles((profiles) =>
         profiles.findCustomerProfiles(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         customerProfileOf,
         "/customer-profiles",
@@ -650,7 +606,7 @@ export const partyHandlers: HandlersOf<
       const page = yield* Internal.withProfiles((profiles) =>
         profiles.findSupplierProfiles(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         supplierProfileOf,
         "/supplier-profiles",

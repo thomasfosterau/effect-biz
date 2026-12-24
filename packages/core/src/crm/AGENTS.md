@@ -15,8 +15,10 @@ Imports only core, the party module, the catalogue's `Product` (for its id), sal
 - **An event carries ids and codes**, never a name, an address or what somebody wrote. Personal fields carry `PersonalData.annotate`.
 - **A lead names no merged party** once `LeadSubscriber.repointMerged` has run. A new party field on `Lead` joins `Repoint`.
 - **`LeadRepository.matches` defines `find`**: a condition added to `LeadQuery` is added there, and to the cases of `packages/core/tests/crm/leadsSuite.ts`.
-- **No consent record means no consent**, and nothing here infers one: not a conversion, a purchase or a role.
-- **A withdrawal wins**: over inferred consent, and over any other party's when they are merged. A consent's `changes` only grow.
+- **No consent record means no consent**, and nothing here infers one: not a conversion, a purchase or a role. A conversion records only what the lead agreed to on a form, with the time it was sent.
+- **A withdrawal wins**: over inferred consent, and over any other party's when they are merged. A consent's `changes` only grow, stay in the order they were made, and decide its status whatever order they were recorded in: every write goes through `internal/consentWrites.ts`.
+- **Only `importChanges` takes a time from its caller**, under its own action, and never a future one.
+- **When a party last ordered is asked of the party module's `LastOrders`**, never of sales. With nothing to answer it, the evaluation fails.
 - **`Segments.evaluate` returns nobody archived, merged, or without the consent required.** A criterion added to `Segment.Criteria` is checked in `internal/evaluate.ts` and joins the cases of `packages/core/tests/crm/segmentsSuite.ts`.
 - **A static segment names no merged party** once `SegmentSubscriber.repointMerged` has run, unless it is archived.
 - **The timeline imports no module.** Another module's entries come through the party module's `TimelineSource`. Its order is total (time, source, id), and a cursor names the last entry shown: a change to either keeps the paging cases of `packages/core/tests/crm/activitiesSuite.ts`.

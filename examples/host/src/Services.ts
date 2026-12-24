@@ -62,6 +62,7 @@ import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishm
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
 import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
+import * as CustomerOrders from "@thomasfosterau/effect-biz/sales/CustomerOrders";
 import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
@@ -71,8 +72,10 @@ import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
 import * as TaxEstimates from "@thomasfosterau/effect-biz/sales/TaxEstimates";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
+import * as TicketTimeline from "@thomasfosterau/effect-biz/service/TicketTimeline";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
+import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
@@ -92,6 +95,7 @@ import * as SalesApprovals from "./SalesApprovals.ts";
 const stores = Layer.mergeAll(
   SqlOutbox.layer(),
   SqlAttachments.layer,
+  SqlAuditTrail.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
   PartySql.layer,
   CatalogueSql.layer,
@@ -143,6 +147,8 @@ const foundation = Layer.mergeAll(
   CatalogueLink.layerUsage,
   CatalogueLink.layerCosts,
   SalesLink.layerShippingAddresses,
+  // What segments ask of sales.
+  CustomerOrders.layerLastOrders,
 ).pipe(
   Layer.provideMerge(EventRecorder.layer),
   Layer.provideMerge(stores),
@@ -171,7 +177,7 @@ export const layer = Layer.mergeAll(
   Consents.layer,
   Segments.layer,
   Activities.layer,
-  Timeline.layer(Effect.succeed([])),
+  Timeline.layer(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Pipelines.layer,
   Opportunities.layer.pipe(Layer.provideMerge(Leads.layer)),
   Tickets.layer,

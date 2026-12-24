@@ -16,7 +16,6 @@
  */
 
 import * as Api from "../Api.js";
-import * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Page from "../Page.js";
@@ -33,8 +32,6 @@ import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
-import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
-import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -212,16 +209,6 @@ const ActivityDocument = responseOf("ActivityDocument", ActivityResource.documen
 const PipelineDocument = responseOf("PipelineDocument", PipelineResource.document());
 const OpportunityDocument = responseOf("OpportunityDocument", OpportunityResource.document());
 
-/** An action's payload: its input, in the document's `meta`. */
-const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
-  Schema.Struct({ meta: Schema.Struct(input) });
-
-/** The payload that creates a resource, with a command's input as its attributes. */
-const createPayload = <const Type extends string, Input extends Schema.Top>(
-  type: Type,
-  attributes: Input,
-) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
-
 /** The payload that updates a resource, with the version it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
   type: Type,
@@ -328,7 +315,7 @@ export const LeadGroup = Group.make("leads")
   .add(
     Endpoint.create(LeadResource, {
       identifier: "lead.create",
-      payload: createPayload("leads", Lead.CreateInput),
+      payload: JsonApi.createPayload("leads", Lead.CreateInput),
       idempotency: true,
       error: createErrors,
     }),
@@ -366,7 +353,7 @@ export const LeadGroup = Group.make("leads")
     }),
     Endpoint.action(LeadResource, "lead.assign", {
       path: "/leads/:id/assign",
-      payload: actionPayload({ owner: Party.Account, version }),
+      payload: JsonApi.actionPayload({ owner: Party.Account, version }),
       success: LeadDocument,
       error: commandErrors,
     }),
@@ -378,19 +365,19 @@ export const LeadGroup = Group.make("leads")
     }),
     Endpoint.action(LeadResource, "lead.set-status", {
       path: "/leads/:id/set-status",
-      payload: actionPayload({ status: Lead.OpenStatus, version }),
+      payload: JsonApi.actionPayload({ status: Lead.OpenStatus, version }),
       success: LeadDocument,
       error: commandErrors,
     }),
     Endpoint.action(LeadResource, "lead.disqualify", {
       path: "/leads/:id/disqualify",
-      payload: actionPayload({ reason: Lead.DisqualifiedReason, version }),
+      payload: JsonApi.actionPayload({ reason: Lead.DisqualifiedReason, version }),
       success: LeadDocument,
       error: commandErrors,
     }),
     Endpoint.action(LeadResource, "lead.convert", {
       path: "/leads/:id/convert",
-      payload: actionPayload({ ...Lead.ConvertInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Lead.ConvertInput.fields, version }),
       idempotency: true,
       success: LeadDocument,
       error: ruleErrors,
@@ -404,7 +391,7 @@ export const LeadFormGroup = Group.make("lead-forms")
   .add(
     Endpoint.collectionAction(LeadResource, "lead.capture", {
       path: "/leads/capture",
-      payload: actionPayload(Lead.CaptureInput.fields),
+      payload: JsonApi.actionPayload(Lead.CaptureInput.fields),
       success: HttpApiSchema.NoContent,
       error: createErrors,
     }),
@@ -423,28 +410,34 @@ export const MarketingGroup = Group.make("marketing")
     }),
     Endpoint.collectionAction(ConsentResource, "consent.granted", {
       path: "/consents/granted",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         partyIds: Schema.Array(Party.PartyId),
         channel: Consent.Channel,
       }),
-      success: actionPayload({ partyIds: Schema.Array(Party.PartyId) }),
+      success: JsonApi.actionPayload({ partyIds: Schema.Array(Party.PartyId) }),
     }),
     Endpoint.collectionAction(ConsentResource, "consent.grant", {
       path: "/parties/:id/grant-consent",
       params: { id: Party.PartyId },
-      payload: actionPayload(Consent.GrantInput.fields),
+      payload: JsonApi.actionPayload(Consent.GrantInput.fields),
       error: ruleErrors,
+    }),
+    Endpoint.collectionAction(ConsentResource, "consent.import", {
+      path: "/parties/:id/import-consent",
+      params: { id: Party.PartyId },
+      payload: JsonApi.actionPayload(Consent.ImportInput.fields),
+      error: commandErrors,
     }),
     Endpoint.collectionAction(ConsentResource, "consent.unsubscribe", {
       path: "/parties/:id/unsubscribe",
       params: { id: Party.PartyId },
-      payload: actionPayload(Consent.UnsubscribeInput.fields),
+      payload: JsonApi.actionPayload(Consent.UnsubscribeInput.fields),
       success: ConsentResource.collection(),
       error: commandErrors,
     }),
     Endpoint.create(SegmentResource, {
       identifier: "segment.create",
-      payload: createPayload("segments", Segment.CreateInput),
+      payload: JsonApi.createPayload("segments", Segment.CreateInput),
       idempotency: true,
       error: createErrors,
     }),
@@ -461,13 +454,13 @@ export const MarketingGroup = Group.make("marketing")
     }),
     Endpoint.action(SegmentResource, "segment.add-members", {
       path: "/segments/:id/add-members",
-      payload: actionPayload({ partyIds: Segment.Members, version }),
+      payload: JsonApi.actionPayload({ partyIds: Segment.Members, version }),
       success: SegmentDocument,
       error: ruleErrors,
     }),
     Endpoint.action(SegmentResource, "segment.remove-members", {
       path: "/segments/:id/remove-members",
-      payload: actionPayload({ partyIds: Segment.Members, version }),
+      payload: JsonApi.actionPayload({ partyIds: Segment.Members, version }),
       success: SegmentDocument,
       error: ruleErrors,
     }),
@@ -492,10 +485,10 @@ export const MarketingGroup = Group.make("marketing")
     }),
     Endpoint.collectionAction(PartiesHttpApi.PartyResource, "segment.preview", {
       path: "/segments/preview",
-      payload: actionPayload({
+      payload: JsonApi.actionPayload({
         criteria: Segment.Criteria,
         options: Schema.optionalKey(Internal.EvaluateOptions),
-        page: Schema.optionalKey(Internal.PageRequest),
+        page: Schema.optionalKey(Api.PageRequest),
       }),
       success: PartiesHttpApi.PartyResource.collection({ meta: SearchMeta }),
       error: JsonApi.ValidationError,
@@ -518,14 +511,14 @@ export const ActivityGroup = Group.make("activities")
   .add(
     Endpoint.collectionAction(ActivityResource, "activity.log", {
       path: "/activities/log",
-      payload: actionPayload(Activity.LogInput.fields),
+      payload: JsonApi.actionPayload(Activity.LogInput.fields),
       idempotency: true,
       success: ActivityDocument,
       error: [JsonApi.NotFound, ...createErrors],
     }),
     Endpoint.collectionAction(ActivityResource, "activity.plan", {
       path: "/activities/plan",
-      payload: actionPayload(Activity.PlanInput.fields),
+      payload: JsonApi.actionPayload(Activity.PlanInput.fields),
       idempotency: true,
       success: ActivityDocument,
       error: [JsonApi.NotFound, ...createErrors],
@@ -543,7 +536,7 @@ export const ActivityGroup = Group.make("activities")
     }),
     Endpoint.action(ActivityResource, "activity.complete", {
       path: "/activities/:id/complete",
-      payload: actionPayload({ ...Activity.CompleteInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Activity.CompleteInput.fields, version }),
       success: ActivityDocument,
       error: commandErrors,
     }),
@@ -587,7 +580,7 @@ export const OpportunityGroup = Group.make("opportunities")
   .add(
     Endpoint.create(PipelineResource, {
       identifier: "pipeline.create",
-      payload: createPayload("pipelines", Pipeline.CreateInput),
+      payload: JsonApi.createPayload("pipelines", Pipeline.CreateInput),
       idempotency: true,
       error: createErrors,
     }),
@@ -616,14 +609,14 @@ export const OpportunityGroup = Group.make("opportunities")
     }),
     Endpoint.create(OpportunityResource, {
       identifier: "opportunity.create",
-      payload: createPayload("opportunities", Opportunity.CreateInput),
+      payload: JsonApi.createPayload("opportunities", Opportunity.CreateInput),
       idempotency: true,
       error: ruleErrors,
     }),
     Endpoint.collectionAction(OpportunityResource, "opportunity.convert-lead", {
       path: "/leads/:id/convert-to-opportunity",
       params: { id: Lead.LeadId },
-      payload: actionPayload({ ...Opportunity.ConvertInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Opportunity.ConvertInput.fields, version }),
       idempotency: true,
       success: OpportunityDocument,
       error: ruleErrors,
@@ -657,19 +650,19 @@ export const OpportunityGroup = Group.make("opportunities")
     }),
     Endpoint.action(OpportunityResource, "opportunity.move", {
       path: "/opportunities/:id/move",
-      payload: actionPayload({ ...Opportunity.MoveInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Opportunity.MoveInput.fields, version }),
       success: OpportunityDocument,
       error: ruleErrors,
     }),
     Endpoint.action(OpportunityResource, "opportunity.win", {
       path: "/opportunities/:id/win",
-      payload: actionPayload({ ...Opportunity.CloseInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Opportunity.CloseInput.fields, version }),
       success: OpportunityDocument,
       error: commandErrors,
     }),
     Endpoint.action(OpportunityResource, "opportunity.lose", {
       path: "/opportunities/:id/lose",
-      payload: actionPayload({ ...Opportunity.CloseInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Opportunity.CloseInput.fields, version }),
       success: OpportunityDocument,
       error: commandErrors,
     }),
@@ -693,81 +686,19 @@ export const OpportunityGroup = Group.make("opportunities")
     }),
     Endpoint.collectionAction(OpportunityResource, "opportunity.forecast", {
       path: "/opportunities/forecast",
-      payload: actionPayload(Forecast.ForecastInput.fields),
-      success: actionPayload(Forecast.Forecast.fields),
+      payload: JsonApi.actionPayload(Forecast.ForecastInput.fields),
+      success: JsonApi.actionPayload(Forecast.Forecast.fields),
       error: [JsonApi.NotFound, JsonApi.ValidationError],
     }),
     Endpoint.collectionAction(OpportunityResource, "opportunity.metrics", {
       path: "/opportunities/metrics",
-      payload: actionPayload(Forecast.MetricsInput.fields),
-      success: actionPayload(Forecast.Metrics.fields),
+      payload: JsonApi.actionPayload(Forecast.MetricsInput.fields),
+      success: JsonApi.actionPayload(Forecast.Metrics.fields),
       error: [JsonApi.NotFound, JsonApi.ValidationError],
     }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
-
-/** A handler for every endpoint of a group, with the services they need beside the request. */
-type HandlersOf<Group extends HttpApiGroup.Constraint, R> = {
-  readonly [
-    Name in HttpApiGroup.Endpoints<Group>["identifier"]
-  ]: HttpApiEndpoint.HandlerWithIdentifier<
-    HttpApiGroup.Endpoints<Group>,
-    Name,
-    HttpApiEndpoint.MiddlewareError<
-      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
-    >,
-    R
-  >;
-};
-
-/** A page's resources as a collection document, with its links. */
-const collectionOf = <A, R extends Parameters<typeof Handlers.collection>[0][number]>(
-  page: Page.Page<A>,
-  resourceOf: (item: A) => R,
-  path: string,
-  query: ReadonlyArray<JsonApiQuery.Pair>,
-) =>
-  Handlers.collection(Arr.map(page.items, resourceOf), {
-    links: JsonApi.pageLinks(path, page, query),
-  });
-
-/** The page a list asks for. */
-const pageOf = ({
-  page: { size, cursor } = {},
-}: {
-  readonly page?: { readonly cursor?: Page.Cursor; readonly size?: number };
-}): Internal.PageRequest => ({
-  ...(size !== undefined && { limit: size }),
-  ...(cursor !== undefined && { cursor }),
-});
-
-/** What two parameters that mean something only together name, or a refusal of the one missing. */
-const both = <First extends string, Second extends string>(
-  query: { readonly [K in First | Second]?: string },
-  [first, second]: readonly [type: First, id: Second],
-): Effect.Effect<Option.Option<Party.Account>, BizError.ValidationError> =>
-  Option.match(Option.fromUndefinedOr(query[first]), {
-    onNone: () =>
-      query[second] === undefined
-        ? Effect.succeedNone
-        : Effect.fail(BizError.invalid([first], `Give ${first} with ${second}`)),
-    onSome: (type) =>
-      Option.match(Option.fromUndefinedOr(query[second]), {
-        onNone: () => Effect.fail(BizError.invalid([second], `Give ${second} with ${first}`)),
-        onSome: (id) => Effect.succeedSome({ type, id }),
-      }),
-  });
-
-/** Runs an update, unless its document is of another resource than its address. */
-const updateOf = <Id extends string, A, E, R>(
-  params: { readonly id: Id },
-  data: { readonly id: Id },
-  update: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | BizError.ValidationError, R> =>
-  data.id === params.id
-    ? update
-    : Effect.fail(BizError.invalid(["id"], "Not the id of the resource at this address"));
 
 const leadDocument = Effect.map((lead: Lead.Lead) => Handlers.data(leadOf(lead)));
 const segmentDocument = Effect.map((segment: Segment.Segment) => Handlers.data(segmentOf(segment)));
@@ -808,72 +739,80 @@ const opportunityDocument = Effect.map((opportunity: Opportunity.Opportunity) =>
  * console.log(paths["/leads/{id}/convert"]?.post?.operationId); // "leads.lead.convert"
  * ```
  */
-export const leadHandlers: HandlersOf<typeof LeadGroup, Leads.Leads | Api.CallerServices> = {
-  "lead.create": ({ payload }) =>
-    Internal.withLeads((leads) => leads.create(payload.data.attributes)).pipe(leadDocument),
-  "lead.get": ({ params }) =>
-    Internal.withLeads((leads) => leads.get(params.id)).pipe(leadDocument),
-  "lead.list": ({ query }) =>
-    Effect.gen(function* () {
-      const request = yield* JsonApi.toListRequest(Internal.ListLeads, query);
-      const owner = yield* both(query, ["ownerType", "ownerId"]);
-      const page = yield* Internal.findLeads({
-        ...request,
-        holding: {
-          ...(Option.isSome(owner) && { owner: owner.value }),
-          ...(query.partyId !== undefined && { party: query.partyId }),
-        },
-      });
-      return collectionOf(page, leadOf, "/leads", JsonApiQuery.canonicalPairs(leadsQuery)(query));
-    }),
-  "lead.search": ({ payload }) =>
-    Effect.map(Internal.findLeads(payload.meta), ({ items, nextCursor }) =>
-      Handlers.collection(Arr.map(items, leadOf), { meta: { nextCursor } }),
-    ),
-  "lead.find-duplicates": ({ params }) =>
-    Effect.map(
-      Internal.withLeads((leads) => leads.findDuplicates(params.id)),
-      (found) => {
-        const parties = Arr.map(found.parties, Internal.candidateOf);
-        return Handlers.collection(Arr.map(found.leads, leadOf), { meta: { parties } });
-      },
-    ),
-  "lead.update": ({ params, payload: { data } }) =>
-    updateOf(
-      params,
-      data,
-      Internal.withLeads((leads) => leads.update(params.id, data.attributes, data.meta.version)),
-    ).pipe(leadDocument),
-  "lead.rescore": ({ params }) =>
-    Internal.withLeads((leads) => leads.rescore(params.id)).pipe(leadDocument),
-  "lead.assign": ({ params, payload: { meta } }) =>
-    Internal.withLeads((leads) => leads.assign(params.id, meta.owner, meta.version)).pipe(
-      leadDocument,
-    ),
-  "lead.unassign": ({ params, payload: { meta } }) =>
-    Internal.withLeads((leads) => leads.unassign(params.id, meta.version)).pipe(leadDocument),
-  "lead.set-status": ({ params, payload: { meta } }) =>
-    Internal.withLeads((leads) => leads.setStatus(params.id, meta.status, meta.version)).pipe(
-      leadDocument,
-    ),
-  "lead.disqualify": ({ params, payload: { meta } }) =>
-    Internal.withLeads((leads) => leads.disqualify(params.id, meta.reason, meta.version)).pipe(
-      leadDocument,
-    ),
-  "lead.convert": ({ params, payload: { meta } }) =>
-    Internal.withLeads((leads) =>
-      leads.convert(params.id, Struct.omit(meta, ["version"]), meta.version),
-    ).pipe(leadDocument),
-};
-
-/** The handler of {@link LeadFormGroup}, over `Leads`. */
-export const leadFormHandlers: HandlersOf<typeof LeadFormGroup, Leads.Leads | Api.CallerServices> =
+export const leadHandlers: JsonApi.HandlersOf<typeof LeadGroup, Leads.Leads | Api.CallerServices> =
   {
-    "lead.capture": ({ payload }) => Internal.withLeads((leads) => leads.capture(payload.meta)),
+    "lead.create": ({ payload }) =>
+      Internal.withLeads((leads) => leads.create(payload.data.attributes)).pipe(leadDocument),
+    "lead.get": ({ params }) =>
+      Internal.withLeads((leads) => leads.get(params.id)).pipe(leadDocument),
+    "lead.list": ({ query }) =>
+      Effect.gen(function* () {
+        const request = yield* JsonApi.toListRequest(Internal.ListLeads, query);
+        const owner = yield* JsonApi.pairOf(query, ["ownerType", "ownerId"]);
+        const page = yield* Internal.findLeads({
+          ...request,
+          holding: {
+            ...(Option.isSome(owner) && { owner: owner.value }),
+            ...(query.partyId !== undefined && { party: query.partyId }),
+          },
+        });
+        return JsonApi.collectionOf(
+          page,
+          leadOf,
+          "/leads",
+          JsonApiQuery.canonicalPairs(leadsQuery)(query),
+        );
+      }),
+    "lead.search": ({ payload }) =>
+      Effect.map(Internal.findLeads(payload.meta), ({ items, nextCursor }) =>
+        Handlers.collection(Arr.map(items, leadOf), { meta: { nextCursor } }),
+      ),
+    "lead.find-duplicates": ({ params }) =>
+      Effect.map(
+        Internal.withLeads((leads) => leads.findDuplicates(params.id)),
+        (found) => {
+          const parties = Arr.map(found.parties, Internal.candidateOf);
+          return Handlers.collection(Arr.map(found.leads, leadOf), { meta: { parties } });
+        },
+      ),
+    "lead.update": ({ params, payload: { data } }) =>
+      JsonApi.updateOf(
+        params,
+        data,
+        Internal.withLeads((leads) => leads.update(params.id, data.attributes, data.meta.version)),
+      ).pipe(leadDocument),
+    "lead.rescore": ({ params }) =>
+      Internal.withLeads((leads) => leads.rescore(params.id)).pipe(leadDocument),
+    "lead.assign": ({ params, payload: { meta } }) =>
+      Internal.withLeads((leads) => leads.assign(params.id, meta.owner, meta.version)).pipe(
+        leadDocument,
+      ),
+    "lead.unassign": ({ params, payload: { meta } }) =>
+      Internal.withLeads((leads) => leads.unassign(params.id, meta.version)).pipe(leadDocument),
+    "lead.set-status": ({ params, payload: { meta } }) =>
+      Internal.withLeads((leads) => leads.setStatus(params.id, meta.status, meta.version)).pipe(
+        leadDocument,
+      ),
+    "lead.disqualify": ({ params, payload: { meta } }) =>
+      Internal.withLeads((leads) => leads.disqualify(params.id, meta.reason, meta.version)).pipe(
+        leadDocument,
+      ),
+    "lead.convert": ({ params, payload: { meta } }) =>
+      Internal.withLeads((leads) =>
+        leads.convert(params.id, Struct.omit(meta, ["version"]), meta.version),
+      ).pipe(leadDocument),
   };
 
+/** The handler of {@link LeadFormGroup}, over `Leads`. */
+export const leadFormHandlers: JsonApi.HandlersOf<
+  typeof LeadFormGroup,
+  Leads.Leads | Api.CallerServices
+> = {
+  "lead.capture": ({ payload }) => Internal.withLeads((leads) => leads.capture(payload.meta)),
+};
+
 /** The handlers of {@link MarketingGroup}, over `Consents` and `Segments`. */
-export const marketingHandlers: HandlersOf<
+export const marketingHandlers: JsonApi.HandlersOf<
   typeof MarketingGroup,
   Consents.Consents | Segments.Segments | Api.CallerServices
 > = {
@@ -890,6 +829,11 @@ export const marketingHandlers: HandlersOf<
   "consent.grant": ({ params, payload: { meta } }) =>
     Effect.map(
       Internal.withConsents((consents) => consents.grant(params.id, meta)),
+      (consent) => Handlers.data(consentOf(consent)),
+    ),
+  "consent.import": ({ params, payload: { meta } }) =>
+    Effect.map(
+      Internal.withConsents((consents) => consents.importChanges(params.id, meta)),
       (consent) => Handlers.data(consentOf(consent)),
     ),
   "consent.unsubscribe": ({ params, payload: { meta } }) =>
@@ -909,7 +853,7 @@ export const marketingHandlers: HandlersOf<
       const page = yield* Internal.withSegments((segments) =>
         segments.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         segmentOf,
         "/segments",
@@ -917,7 +861,7 @@ export const marketingHandlers: HandlersOf<
       );
     }),
   "segment.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withSegments((segments) =>
@@ -943,10 +887,10 @@ export const marketingHandlers: HandlersOf<
   "segment.evaluate": ({ params, query }) =>
     Effect.map(
       Internal.withSegments((segments) =>
-        segments.evaluate(params.id, Struct.pick(query, ["consent"]), pageOf(query)),
+        segments.evaluate(params.id, Struct.pick(query, ["consent"]), JsonApi.pageRequestOf(query)),
       ),
       (page) =>
-        collectionOf(
+        JsonApi.collectionOf(
           page,
           PartiesHttpApi.partyOf,
           `/segments/${params.id}/parties`,
@@ -962,7 +906,7 @@ export const marketingHandlers: HandlersOf<
 };
 
 /** The handlers of {@link ActivityGroup}, over `Activities` and `Timeline`. */
-export const activityHandlers: HandlersOf<
+export const activityHandlers: JsonApi.HandlersOf<
   typeof ActivityGroup,
   Activities.Activities | Timeline.Timeline | Api.CallerServices
 > = {
@@ -976,8 +920,8 @@ export const activityHandlers: HandlersOf<
     Effect.gen(function* () {
       const { partyId, dueBefore, relatedSystem } = query;
       const request = yield* JsonApi.toListRequest(Internal.ListActivitiesOverHttp, query);
-      const assignee = yield* both(query, ["assigneeType", "assigneeId"]);
-      const record = yield* both(query, ["relatedType", "relatedId"]);
+      const assignee = yield* JsonApi.pairOf(query, ["assigneeType", "assigneeId"]);
+      const record = yield* JsonApi.pairOf(query, ["relatedType", "relatedId"]);
       const page = yield* Internal.findActivities({
         query: Internal.withActivityType(request.query),
         page: request.page,
@@ -993,7 +937,7 @@ export const activityHandlers: HandlersOf<
           ...(dueBefore !== undefined && { dueBefore }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         activityOf,
         "/activities",
@@ -1003,7 +947,7 @@ export const activityHandlers: HandlersOf<
   "activity.update": ({ params, payload: { data } }) => {
     const { activityType, ...rest } = data.attributes;
     const input = { ...rest, ...(activityType !== undefined && { type: activityType }) };
-    return updateOf(
+    return JsonApi.updateOf(
       params,
       data,
       Internal.withActivities((activities) =>
@@ -1037,11 +981,11 @@ export const activityHandlers: HandlersOf<
         timeline.forParty(
           params.id,
           query.entryType === undefined ? {} : { types: [query.entryType] },
-          pageOf(query),
+          JsonApi.pageRequestOf(query),
         ),
       ),
       (page) =>
-        collectionOf(
+        JsonApi.collectionOf(
           page,
           entryOf,
           `/parties/${params.id}/timeline`,
@@ -1051,7 +995,7 @@ export const activityHandlers: HandlersOf<
 };
 
 /** The handlers of {@link OpportunityGroup}, over `Pipelines` and `Opportunities`. */
-export const opportunityHandlers: HandlersOf<
+export const opportunityHandlers: JsonApi.HandlersOf<
   typeof OpportunityGroup,
   Pipelines.Pipelines | Opportunities.Opportunities | Api.CallerServices
 > = {
@@ -1067,7 +1011,7 @@ export const opportunityHandlers: HandlersOf<
       const page = yield* Internal.withPipelines((pipelines) =>
         pipelines.find(request.query, request.page),
       );
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         pipelineOf,
         "/pipelines",
@@ -1075,7 +1019,7 @@ export const opportunityHandlers: HandlersOf<
       );
     }),
   "pipeline.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withPipelines((pipelines) =>
@@ -1109,7 +1053,7 @@ export const opportunityHandlers: HandlersOf<
     Effect.gen(function* () {
       const { closingFrom: from, closingTo: to } = query;
       const request = yield* JsonApi.toListRequest(Internal.ListOpportunities, query);
-      const owner = yield* both(query, ["ownerType", "ownerId"]);
+      const owner = yield* JsonApi.pairOf(query, ["ownerType", "ownerId"]);
       const page = yield* Internal.findOpportunities({
         ...request,
         holding: {
@@ -1119,7 +1063,7 @@ export const opportunityHandlers: HandlersOf<
           }),
         },
       });
-      return collectionOf(
+      return JsonApi.collectionOf(
         page,
         opportunityOf,
         "/opportunities",
@@ -1133,10 +1077,10 @@ export const opportunityHandlers: HandlersOf<
   "opportunity.find-rotting": ({ params, query }) =>
     Effect.map(
       Internal.withOpportunities((opportunities) =>
-        opportunities.findRotting(params.id, pageOf(query)),
+        opportunities.findRotting(params.id, JsonApi.pageRequestOf(query)),
       ),
       (page) =>
-        collectionOf(
+        JsonApi.collectionOf(
           page,
           opportunityOf,
           `/pipelines/${params.id}/rotting-opportunities`,
@@ -1144,7 +1088,7 @@ export const opportunityHandlers: HandlersOf<
         ),
     ),
   "opportunity.update": ({ params, payload: { data } }) =>
-    updateOf(
+    JsonApi.updateOf(
       params,
       data,
       Internal.withOpportunities((opportunities) =>

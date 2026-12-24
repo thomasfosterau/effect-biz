@@ -6,6 +6,7 @@
  */
 
 export * as Duplicate from "./Duplicate.js";
+export * as LastOrders from "./LastOrders.js";
 export * as Parties from "./Parties.js";
 export * as Party from "./Party.js";
 export * as PartyAccess from "./PartyAccess.js";

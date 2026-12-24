@@ -1,4 +1,5 @@
 /** What the activity and timeline services do, whatever stores the activities. */
+import { eventsOf } from "../trail.fixtures.ts";
 import { expect } from "vite-plus/test";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Id from "@thomasfosterau/effect-biz/Id";
@@ -10,7 +11,6 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 import * as Activities from "../../src/crm/Activities.ts";
@@ -31,7 +31,7 @@ import {
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
-const events = Effect.map(takeEvents(R.values(ActivityEvent)), (found) =>
+const events = Effect.map(takeEvents(eventsOf(ActivityEvent)), (found) =>
   Arr.map(found, ({ type }) => type.replace("crm.activity.", "")),
 );
 

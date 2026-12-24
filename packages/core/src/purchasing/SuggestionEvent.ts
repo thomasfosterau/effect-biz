@@ -7,6 +7,11 @@
  * @module
  */
 
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as AuditTrail from "../AuditTrail.js";
+import * as PurchaseOrder from "./PurchaseOrder.js";
+import * as PurchaseRequisition from "./PurchaseRequisition.js";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -57,3 +62,25 @@ export const Accepted = DomainEvent.make(
 
 /** A suggestion was dismissed. */
 export const Dismissed = DomainEvent.make("purchasing.suggestion.dismissed", Named);
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: an accepted one
+ * also in the trail of the order or requisition it is on.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  AuditTrail.tracked(Accepted, {
+    touches: ({ orderId, requisitionId }) => [
+      ...Arr.map(Option.toArray(orderId), (entityId) => ({
+        entityKind: PurchaseOrder.ENTITY,
+        entityId,
+      })),
+      ...Arr.map(Option.toArray(requisitionId), (entityId) => ({
+        entityKind: PurchaseRequisition.ENTITY,
+        entityId,
+      })),
+    ],
+  }),
+  Dismissed,
+]);

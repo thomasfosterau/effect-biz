@@ -11,11 +11,8 @@
  * @module
  */
 
-import * as Actor from "../Actor.js";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
-import type * as BizError from "../BizError.js";
-import * as EventRecorder from "../EventRecorder.js";
+import * as BizError from "../BizError.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import type * as Parties from "../party/Parties.js";
 import * as Party from "../party/Party.js";
@@ -28,13 +25,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Consent from "./Consent.js";
-import * as ConsentEvent from "./ConsentEvent.js";
 import * as ConsentRepository from "./ConsentRepository.js";
-import * as Commands from "./internal/consents.js";
+import * as Writes from "./internal/consentWrites.js";
 import { authorizing, validated } from "./internal/service.js";
 
 /** The verbs of {@link actions}. */
-export type Verb = "read" | "list" | "grant" | "unsubscribe";
+export type Verb = "read" | "list" | "grant" | "import" | "unsubscribe";
 
 /**
  * The actions this service authorises, for the host's `AuthorizationModel`.
@@ -44,7 +40,7 @@ export type Verb = "read" | "list" | "grant" | "unsubscribe";
 export const actions: Authorization.Catalogue<"consent", Verb> = Authorization.catalogue({
   resource: "consent",
   entityType: Party.ENTITY,
-  verbs: ["read", "list", "grant", "unsubscribe"],
+  verbs: ["read", "list", "grant", "import", "unsubscribe"],
 });
 
 /** The consent service's shape. A party merged into another is its survivor throughout. */
@@ -84,6 +80,17 @@ export interface Service {
     Parties.CallContext
   >;
   /**
+   * Records changes made before, such as those the last system kept, with
+   * the times given: none in the future. The party's consent is then what all
+   * of its changes come to, in the order they were made, so an old grant
+   * leaves a later withdrawal standing. One already recorded is not added
+   * again, so an import may be run again.
+   */
+  readonly importChanges: (
+    partyId: Party.PartyId,
+    input: Consent.ImportInput,
+  ) => Effect.Effect<Consent.Consent, Parties.CommandError, Parties.CallContext>;
+  /**
    * Records that the party wants no more marketing, on the channels given or
    * on all of them, whether or not they had agreed to it.
    */
@@ -102,12 +109,32 @@ export class Consents extends Context.Service<Consents, Service>()(
   "@effect-biz/crm/Consents/Consents",
 ) {}
 
+const withdrawn = (source: Consent.Source, at: DateTime.Utc): Writes.Given => ({
+  status: "withdrawn",
+  basis: Option.none(),
+  source,
+  wordingVersion: Option.none(),
+  at,
+});
+
+/** A change made before, as the consent keeps it. */
+const pastChange = (change: Consent.PastChange): Writes.Given =>
+  change.status === "withdrawn"
+    ? withdrawn(change.source, change.at)
+    : {
+        status: "granted",
+        basis: Option.some(change.basis),
+        source: change.source,
+        wordingVersion: Option.fromUndefinedOr(change.wordingVersion),
+        at: change.at,
+      };
+
 const dependencies = Effect.all(
   {
     consents: Effect.service(ConsentRepository.ConsentRepository),
     parties: Effect.service(PartyRepository.PartyRepository),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    recorder: Effect.service(EventRecorder.EventRecorder),
+    writes: Writes.writes,
     authorizer: Effect.service(Auth.Authorizer.Authorizer),
   },
   { concurrency: 1 },
@@ -117,7 +144,7 @@ const serviceOf = ({
   consents,
   parties,
   unitOfWork,
-  recorder,
+  writes,
   authorizer,
 }: Effect.Success<typeof dependencies>): Service => {
   const authorize = authorizing(authorizer, actions);
@@ -126,41 +153,8 @@ const serviceOf = ({
   const survivor = (id: Party.PartyId) =>
     Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id);
 
-  /** Applies a change to the party's consent on a channel, creating it when there is none; the caller opens the transaction. */
-  const apply = Effect.fnUntraced(function* (
-    partyId: Party.PartyId,
-    channel: Consent.Channel,
-    given: Pick<Consent.Change, "status" | "basis" | "source" | "wordingVersion">,
-  ) {
-    const id = Consent.consentIdOf(partyId, channel);
-    const { id: by } = yield* Actor.current;
-    const change = new Consent.Change({ ...given, at: yield* DateTime.now, by });
-    const stored = yield* consents.getMany([id]);
-    if (Arr.isReadonlyArrayNonEmpty(stored)) {
-      return yield* consents.execute(Commands.aggregate, id, new Commands.Apply({ change }));
-    }
-    const consent = new Consent.Consent({
-      id,
-      partyId,
-      channel,
-      ...Commands.stateOf([change]),
-      audit: yield* Audit.created,
-    });
-    yield* consents.insert(consent);
-    const { status, basis, source } = change;
-    yield* recorder.record(
-      ConsentEvent.Changed.of({
-        aggregate: { kind: Consent.ENTITY, id, version: consent.audit.version },
-        payload: { partyId, channel, status, basis, source },
-      }),
-    );
-    return consent;
-  });
-
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    UnitOfWork.within(unitOfWork, effect).pipe(
-      Effect.provideService(EventRecorder.EventRecorder, recorder),
-    );
+    UnitOfWork.within(unitOfWork, effect);
 
   return {
     forParty: Effect.fn("Consents.forParty")(function* (id) {
@@ -185,14 +179,34 @@ const serviceOf = ({
       yield* authorize("grant", id);
       return yield* transact(
         Effect.flatMap(survivor(id), (partyId) =>
-          apply(partyId, channel, {
-            status: "granted",
-            basis: Option.some(basis),
-            source,
-            wordingVersion: Option.fromUndefinedOr(wordingVersion),
-          }),
+          Effect.flatMap(DateTime.now, (at) =>
+            writes.apply(partyId, channel, {
+              status: "granted",
+              basis: Option.some(basis),
+              source,
+              wordingVersion: Option.fromUndefinedOr(wordingVersion),
+              at,
+            }),
+          ),
         ),
       ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+    }),
+    importChanges: Effect.fn("Consents.importChanges")(function* (id, raw) {
+      const { channel, changes } = yield* validated(Consent.ImportInput, raw);
+      yield* authorize("import", id);
+      const now = yield* DateTime.now;
+      const future = Arr.findFirstIndex(changes, ({ at }) => DateTime.isGreaterThan(at, now));
+      if (Option.isSome(future)) {
+        return yield* BizError.invalid(
+          ["changes", future.value, "at"],
+          "Expected a time that has passed",
+        );
+      }
+      return yield* transact(
+        Effect.flatMap(survivor(id), (partyId) =>
+          writes.record(partyId, channel, Arr.map(changes, pastChange)),
+        ),
+      ).pipe(Effect.catchTags({ AlreadyExists: Effect.die, BusinessRuleViolation: Effect.die }));
     }),
     unsubscribe: Effect.fn("Consents.unsubscribe")(function* (id, raw) {
       const input = yield* validated(Consent.UnsubscribeInput, raw);
@@ -203,12 +217,9 @@ const serviceOf = ({
           Effect.forEach(
             channels,
             (channel) =>
-              apply(partyId, channel, {
-                status: "withdrawn",
-                basis: Option.none(),
-                source: input.source,
-                wordingVersion: Option.none(),
-              }),
+              Effect.flatMap(DateTime.now, (at) =>
+                writes.apply(partyId, channel, withdrawn(input.source, at)),
+              ),
             { concurrency: 1 },
           ),
         ),

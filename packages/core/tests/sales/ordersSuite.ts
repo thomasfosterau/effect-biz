@@ -1,14 +1,17 @@
 /** What sales orders do, whatever stores their data. */
 import { expect } from "vite-plus/test";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
+import * as TestClock from "effect/testing/TestClock";
 import type * as Line from "../../src/sales/Line.ts";
 import * as QuotationEvent from "../../src/sales/QuotationEvent.ts";
 import * as Quotations from "../../src/sales/Quotations.ts";
@@ -458,6 +461,38 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           "fulfilled",
           "closed",
           "reopened",
+        ]);
+      }));
+
+    test("say when customers last ordered, but for drafts and what was cancelled", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug } = yield* newShop();
+        const [other, browsing] = [yield* newCustomer("Other"), yield* newCustomer("Browsing")];
+        const lines = [lineFor(mug)];
+        yield* newOrder(lines, customerId);
+        yield* TestClock.adjust("1 day");
+        const last = yield* newOrder(lines, customerId);
+        const over = yield* newOrder([hoursOf("1")], other);
+        yield* TestClock.adjust("1 day");
+        const cancelled = yield* newOrder(lines, customerId);
+        yield* orders.cancel(cancelled.id, { reason: "Changed their mind" });
+        yield* orders.create({ customerId: browsing, lines });
+        yield* orders.deliver(
+          over.id,
+          Arr.map(over.lines, ({ id }) => ({ lineId: id, quantity: decimal("1") })),
+        );
+        yield* orders.close(over.id);
+        yield* orders.archive(over.id);
+
+        const found = yield* LastOrders.LastOrders.use((port) =>
+          port.lastOrderedAt([customerId, other, browsing]),
+        );
+        const latest = Option.map(last.confirmed, (mark) => mark.at);
+        expect(Arr.map([customerId, other, browsing], (id) => HashMap.get(found, id))).toEqual([
+          latest,
+          latest,
+          Option.none(),
         ]);
       }));
 

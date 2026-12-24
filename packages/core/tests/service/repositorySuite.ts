@@ -60,6 +60,8 @@ const managed = eq("organisation", acme);
 const queries: ReadonlyArray<readonly [string, TicketRepository.TicketQuery, number]> = [
   ["requester", { requester: sam }, 2],
   ["organisation", { organisation: acme }, 2],
+  ["a party on either side", { parties: [acme, sam] }, 3],
+  ["none of no parties", { parties: [] }, 0],
   ["assignee, by type and id", { assignee: { type: "User", id: "bo" } }, 1],
   ["guest email, in any case, once unlinked", { guestEmail: " PAT@example.com " }, 1],
   ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, 6],

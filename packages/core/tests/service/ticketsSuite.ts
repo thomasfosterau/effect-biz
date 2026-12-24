@@ -6,10 +6,14 @@ import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
+import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
+import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import type * as Layer from "effect/Layer";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -715,6 +719,95 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         expect(rest.nextCursor).toEqual(Option.none());
         expect(subjects(yield* page({ latest: "opened" }))).toEqual(["Three", "Two"]);
         expect(subjects(yield* page({ status: ["waiting-on-customer"] }))).toEqual(["One"]);
+      }).pipe(withCompany, as("ana")));
+
+    test("puts a party's tickets on its timeline among its activities, and no note", () =>
+      Effect.gen(function* () {
+        const tickets = yield* Tickets.Tickets;
+        const parties = yield* Parties.Parties;
+        const activities = yield* Activities.Activities;
+        const sam = yield* newPerson("Sam");
+        const twin = yield* newPerson("Samuel");
+        const acme = yield* newOrganisation("Acme Pty Ltd");
+        const open = (subject: string, requesterId = sam) =>
+          tickets.open({
+            ...request,
+            subject,
+            requesterId,
+            organisationId: acme,
+            channel: "web",
+          });
+        const later = TestClock.adjust("1 hour");
+        const call = (subject: string) =>
+          Effect.flatMap(DateTime.now, (occurredAt) =>
+            activities.log({ type: "call", subject, occurredAt, partyIds: [sam, acme] }),
+          );
+
+        const long = yield* open("Long", twin);
+        yield* later;
+        yield* call("First call");
+        const short = yield* open("Short");
+        yield* later;
+        yield* tickets.setStatus(short.id, "resolved");
+        yield* later;
+        yield* tickets.addInternalNote(short.id, { body: "A secret." });
+        yield* tickets.setStatus(short.id, "closed");
+        yield* tickets.setStatus(long.id, "waiting-on-customer");
+        yield* later;
+        yield* call("Second call");
+        yield* later;
+        yield* tickets.setStatus(long.id, "resolved");
+        yield* later;
+        yield* tickets.replyAsRequester(long.id, { body: "Still broken." });
+        yield* parties.merge(sam, [twin]);
+
+        const timeline = yield* Timeline.Timeline;
+        const all = [
+          "Ticket T-0001 reopened",
+          "Ticket T-0001 resolved",
+          "Second call",
+          "Ticket T-0002 closed",
+          "Ticket T-0002 resolved",
+          "First call",
+          "Ticket T-0002 opened",
+          "Ticket T-0001 opened",
+        ];
+        const pagesOf = (
+          id: Party.PartyId,
+          page: Page.Request,
+        ): Effect.Effect<
+          ReadonlyArray<Timeline.Entry>,
+          Effect.Error<ReturnType<Timeline.Service["forParty"]>>,
+          Parties.CallContext
+        > =>
+          Effect.flatMap(timeline.forParty(id, {}, page), ({ items, nextCursor }) =>
+            Option.match(nextCursor, {
+              onNone: () => Effect.succeed(items),
+              onSome: (cursor) =>
+                Effect.map(pagesOf(id, { ...page, cursor }), Arr.prependAll(items)),
+            }),
+          );
+        const read = yield* Effect.forEach(
+          Arr.cartesian([sam, acme], [1, 2, 3, 50]),
+          ([id, limit]) => pagesOf(id, { limit }),
+          { concurrency: 1 },
+        );
+        expect(
+          Arr.map(
+            read,
+            Arr.map(({ title }) => title),
+          ),
+        ).toEqual(Arr.map(read, () => all));
+        expect(read[0]?.[0]).toMatchObject({
+          type: "service.ticket-reopened",
+          source: "service",
+          detail: Option.some("Long"),
+          record: Option.some({ type: "Ticket", id: long.id }),
+        });
+        const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(read);
+        expect(text).not.toMatch(/secret/);
+        const closed = yield* timeline.forParty(sam, { types: ["service.ticket-closed"] });
+        expect(closed.items.map(({ title }) => title)).toEqual(["Ticket T-0002 closed"]);
       }).pipe(withCompany, as("ana")));
 
     test("never returns an internal note, or who among staff answered", () =>

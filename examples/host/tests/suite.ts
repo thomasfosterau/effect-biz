@@ -3,10 +3,11 @@ import { expect } from "vite-plus/test";
 import type * as Vitest from "@effect/vitest";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import type * as Auth from "@thomasfosterau/effect-auth";
+import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -24,7 +25,7 @@ import * as Seed from "../src/Seed.ts";
 
 /** The host with its demo data, on a port of its own. It still needs a database. */
 export const host = Layer.effectDiscard(Seed.run).pipe(
-  Layer.provide(Host.layer({ pollInterval: "50 millis" })),
+  Layer.provideMerge(Host.layer({ pollInterval: "50 millis" })),
   Layer.provide(Layer.succeed(Access.Directory, Demo.accounts)),
   Layer.provideMerge(NodeHttpServer.layerTest),
   Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
@@ -147,6 +148,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(Arr.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",
       );
+
+      // The relay kept a trail of what happened to the quotation.
+      const trail = yield* AuditTrail.AuditTrail;
+      const happened = yield* Tenancy.withTenant(
+        trail.of({ entityKind: "Quotation", entityId: quotation.id }),
+        Demo.tenantId,
+      );
+      expect(Arr.map(happened.items, ({ type }) => type)).toEqual([
+        "sales.quotation.created",
+        "sales.quotation.sent",
+        "sales.quotation.accepted",
+        "sales.quotation.converted",
+      ]);
     }),
   );
 

@@ -954,6 +954,10 @@
       "types": "./dist/party/HttpApi.d.ts",
       "default": "./dist/party/HttpApi.js"
     },
+    "./party/LastOrders": {
+      "types": "./dist/party/LastOrders.d.ts",
+      "default": "./dist/party/LastOrders.js"
+    },
     "./party/Parties": {
       "types": "./dist/party/Parties.d.ts",
       "default": "./dist/party/Parties.js"
@@ -1017,6 +1021,10 @@
     "./sales/CreditExposure": {
       "types": "./dist/sales/CreditExposure.d.ts",
       "default": "./dist/sales/CreditExposure.js"
+    },
+    "./sales/CustomerOrders": {
+      "types": "./dist/sales/CustomerOrders.d.ts",
+      "default": "./dist/sales/CustomerOrders.js"
     },
     "./sales/HttpApi": {
       "types": "./dist/sales/HttpApi.d.ts",
@@ -1141,6 +1149,10 @@
     "./service/TicketSubscriber": {
       "types": "./dist/service/TicketSubscriber.d.ts",
       "default": "./dist/service/TicketSubscriber.js"
+    },
+    "./service/TicketTimeline": {
+      "types": "./dist/service/TicketTimeline.d.ts",
+      "default": "./dist/service/TicketTimeline.js"
     },
     "./service/Tickets": {
       "types": "./dist/service/Tickets.d.ts",

@@ -3,6 +3,7 @@ import { expect } from "vite-plus/test";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
@@ -29,6 +30,16 @@ const express: Consent.GrantInput = {
   source: "checkout",
   wordingVersion: "2026-01",
 };
+
+const agreed = {
+  status: "granted",
+  basis: "express",
+  source: "old-system",
+  wordingVersion: "2020-01",
+} as const;
+
+/** So many days after the test's clock starts. */
+const day = (days: number) => DateTime.makeUnsafe(days * 24 * 60 * 60 * 1000);
 
 const inferred: Consent.GrantInput = {
   channel: "email",
@@ -157,12 +168,81 @@ export const consentsSuite = <E>(storage: Storage<E>): void =>
         expect(Arr.map(email?.changes ?? [], ({ source }) => source)).toEqual([
           "phone-call",
           "checkout",
+          "party-merge",
         ]);
         // Post stays as it was, so it says nothing.
         expect(yield* events).toMatchObject([
           { channel: "email", status: "withdrawn", source: "party-merge" },
           { channel: "sms", status: "granted", source: "party-merge" },
         ]);
+      }).pipe(as("ana")));
+
+    test("imports past changes in the order they were made, whatever order they come in", () =>
+      Effect.gen(function* () {
+        yield* TestClock.adjust("100 days");
+        const consents = yield* Consents.Consents;
+        const id = yield* newParty("Acme");
+        const granted = { ...agreed, at: day(10) };
+        const withdrew = { status: "withdrawn", source: "old-system", at: day(20) } as const;
+        const imported = yield* consents.importChanges(id, {
+          channel: "email",
+          changes: [withdrew, granted],
+        });
+        expect(imported.status).toBe("withdrawn");
+        expect(Arr.map(imported.changes, ({ at, status }) => [at, status])).toEqual([
+          [day(10), "granted"],
+          [day(20), "withdrawn"],
+        ]);
+        expect(yield* consents.granted([id], "email")).toEqual([]);
+
+        // The same import again changes nothing, whoever runs it.
+        const again = yield* consents.importChanges(id, { channel: "email", changes: [granted] });
+        expect(again.audit.version).toBe(1);
+        // Inferred consent is kept as evidence, and ends no withdrawal.
+        const membership = {
+          status: "granted",
+          basis: "inferred",
+          source: "membership",
+          at: day(30),
+        } as const;
+        const kept = yield* consents.importChanges(id, {
+          channel: "email",
+          changes: [membership],
+        });
+        expect([kept.status, kept.changes.length]).toEqual(["withdrawn", 3]);
+        // They said yes again before the import: that does.
+        const renewed = yield* consents.importChanges(id, {
+          channel: "email",
+          changes: [{ ...agreed, at: day(40) }],
+        });
+        expect([renewed.status, Option.getOrNull(renewed.basis)]).toEqual(["granted", "express"]);
+        expect(yield* events).toMatchObject([{ status: "withdrawn" }, { status: "granted" }]);
+      }).pipe(as("ana")));
+
+    test("leaves a withdrawal standing when an older grant is imported, a merge's too", () =>
+      Effect.gen(function* () {
+        yield* TestClock.adjust("100 days");
+        const consents = yield* Consents.Consents;
+        const parties = yield* Parties.Parties;
+        const id = yield* newParty("Acme");
+        const merged = yield* newParty("Acme again");
+        const changes: Consent.ImportInput["changes"] = [{ ...agreed, at: day(50) }];
+        yield* consents.unsubscribe(id, { source: "phone-call", channels: ["sms"] });
+        const sms = yield* consents.importChanges(id, { channel: "sms", changes });
+        expect([sms.status, sms.changes.length]).toEqual(["withdrawn", 2]);
+
+        yield* consents.importChanges(id, { channel: "email", changes });
+        yield* consents.importChanges(merged, {
+          channel: "email",
+          changes: [{ status: "withdrawn", source: "old-system", at: day(5) }],
+        });
+        yield* parties.merge(id, [merged]);
+        yield* handleAll(yield* ConsentSubscriber.absorbMerged);
+        const email = yield* consents.importChanges(id, {
+          channel: "email",
+          changes: [{ ...agreed, at: day(60) }],
+        });
+        expect(email.status).toBe("withdrawn");
       }).pipe(as("ana")));
 
     test("records against the party that replaced the one named", () =>
@@ -184,15 +264,23 @@ export const consentsSuite = <E>(storage: Storage<E>): void =>
           consents.unsubscribe(id, { source: "phone-call" }).pipe(as("lee")),
           consents.forParty(id).pipe(as("lee")),
           consents.granted([id], "email").pipe(as("lee")),
+          consents
+            .importChanges(id, { channel: "email", changes: [{ ...agreed, at: day(0) }] })
+            .pipe(as("lee")),
           consents.grant(id, express).pipe(as("ana", otherTenant)),
           consents.grant(id, { ...express, source: "The Checkout" }).pipe(as("ana")),
+          consents
+            .importChanges(id, { channel: "email", changes: [{ ...agreed, at: day(1) }] })
+            .pipe(as("ana")),
         ]);
         expect(refusals).toEqual([
           "Forbidden",
           "Forbidden",
           "Forbidden",
           "Forbidden",
+          "Forbidden",
           "NotFound",
+          "ValidationError",
           "ValidationError",
         ]);
       }));

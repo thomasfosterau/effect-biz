@@ -69,7 +69,7 @@ export const PartyRpcs = RpcGroup.make(
   partyCommand("party.archive", {}),
   partyCommand("party.restore", {}),
   Rpc.make("party.find-duplicates", {
-    payload: Internal.Draft,
+    payload: Internal.draft,
     success: Schema.Array(Schema.Struct({ party: Party.Party, ...Internal.likeness })),
     error,
   }),

@@ -9,6 +9,7 @@ import * as Eq from "effect/Equal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Consent from "../Consent.js";
 import * as ConsentEvent from "../ConsentEvent.js";
 
@@ -23,6 +24,12 @@ export class Apply extends Schema.TaggedClass<Apply, { readonly brand: unique sy
   { change: Schema.toType(Consent.Change) },
 ) {}
 
+/** Adds changes made at other times than now. */
+export class Record extends Schema.TaggedClass<Record, { readonly brand: unique symbol }>()(
+  "RecordConsentChanges",
+  { changes: Schema.NonEmptyArray(Schema.toType(Consent.Change)) },
+) {}
+
 /** Takes in the changes of a party merged into this one: a withdrawal by either stands. */
 export class Absorb extends Schema.TaggedClass<Absorb, { readonly brand: unique symbol }>()(
   "AbsorbConsent",
@@ -30,6 +37,8 @@ export class Absorb extends Schema.TaggedClass<Absorb, { readonly brand: unique 
     status: Consent.Status,
     basis: Schema.Option(Consent.Basis),
     changes: Schema.Array(Schema.toType(Consent.Change)),
+    at: Schema.DateTimeUtc,
+    by: Schema.String,
   },
 ) {}
 
@@ -46,10 +55,34 @@ export const stateOfConsent = ({ status, basis, changes }: Consent.Consent): Sta
   changes,
 });
 
-const byTime = O.mapInput(DateTime.Order, ({ at }: Consent.Change) => at);
+/** By time, and a withdrawal after a grant made at the same moment. */
+const byTime = O.combine(
+  O.mapInput(DateTime.Order, ({ at }: Consent.Change) => at),
+  O.mapInput(O.String, ({ status }: Consent.Change) => status),
+);
+
+/** Whether two changes are one: whoever recorded it. */
+const isSameChange = (left: Consent.Change, right: Consent.Change): boolean =>
+  Eq.equals(Struct.omit(left, ["by"]), Struct.omit(right, ["by"]));
+
+/** The change of some, oldest first, that a party's consent rests on: inferred consent neither ends a withdrawal nor weakens express consent. */
+const decidingOf = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>): Consent.Change =>
+  Arr.reduce(Arr.tailNonEmpty(changes), Arr.headNonEmpty(changes), (current, next) =>
+    Option.contains(next.basis, "inferred") && !Option.contains(current.basis, "inferred")
+      ? current
+      : next,
+  );
+
+/** What is left of some changes, in the order they were made and each once, with the one they rest on. */
+export const recorded = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>) => {
+  const ordered = Arr.sort(Arr.dedupeWith(changes, isSameChange), byTime);
+  const deciding = decidingOf(ordered);
+  const { status, basis } = deciding;
+  return { state: { status, basis, changes: ordered }, deciding };
+};
 
 /** The state a party's own changes, oldest first, leave it in. */
-export const stateOf = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>): State => {
+const stateOf = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>): State => {
   const { status, basis } = Arr.lastNonEmpty(changes);
   return { status, basis, changes };
 };
@@ -82,6 +115,29 @@ const isRepeated = (current: State, { status, basis, wordingVersion }: Consent.C
   );
 };
 
+/**
+ * A state's changes, and the withdrawal a merge left it with when its last
+ * change does not say so: whatever was agreed before the merge does not end it.
+ */
+export const withMerge = (
+  state: State,
+  { at, by }: Pick<Consent.Change, "at" | "by">,
+): State["changes"] =>
+  state.status === "withdrawn" &&
+  Option.exists(Arr.last(state.changes), ({ status }) => status === "granted")
+    ? Arr.append(
+        state.changes,
+        new Consent.Change({
+          status: "withdrawn",
+          basis: Option.none(),
+          source: MERGE_SOURCE,
+          wordingVersion: Option.none(),
+          at,
+          by,
+        }),
+      )
+    : state.changes;
+
 /** A consent's aggregate, deciding every command of `./Consents`. */
 export const aggregate = entity.aggregate
   .handles(Apply, (consent, { change }) => {
@@ -106,10 +162,38 @@ export const aggregate = entity.aggregate
           ]),
         );
   })
+  .handles(Record, (consent, { changes }) => {
+    const { partyId, channel, status, basis } = consent.fields;
+    // A merge recorded before it left a change of its own is taken to have been just after the last one.
+    const stored = Option.match(Arr.last(consent.fields.changes), {
+      onNone: () => consent.fields.changes,
+      onSome: (last) => withMerge(consent.fields, last),
+    });
+    const { state, deciding } = recorded(Arr.appendAll(stored, changes));
+    if (state.changes.length === stored.length) return Effect.succeed(Decision.unchanged);
+    const isSame = state.status === status && Eq.equals(state.basis, basis);
+    return Effect.succeed(
+      Decision.accept(
+        Type.patch(consent, state),
+        isSame
+          ? []
+          : [
+              ConsentEvent.Changed.happened({
+                partyId,
+                channel,
+                status: state.status,
+                basis: state.basis,
+                source: deciding.source,
+              }),
+            ],
+      ),
+    );
+  })
   .handles(Absorb, (consent, absorbed) => {
     const { partyId, channel, status, basis } = consent.fields;
-    const next = combined(consent.fields, absorbed);
-    if (Eq.equals(next.changes, consent.fields.changes)) return Effect.succeed(Decision.unchanged);
+    const both = combined(consent.fields, absorbed);
+    if (Eq.equals(both.changes, consent.fields.changes)) return Effect.succeed(Decision.unchanged);
+    const next = { ...both, changes: withMerge(both, absorbed) };
     const isSame = next.status === status && Eq.equals(next.basis, basis);
     return Effect.succeed(
       Decision.accept(

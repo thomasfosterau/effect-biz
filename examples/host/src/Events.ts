@@ -2,6 +2,47 @@
  * What happens after a command: the relay that hands each stored event to the
  * modules that follow it, and the durable workflows.
  */
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
+import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
+import * as AttributeEvent from "@thomasfosterau/effect-biz/catalogue/AttributeEvent";
+import * as CategoryEvent from "@thomasfosterau/effect-biz/catalogue/CategoryEvent";
+import * as DiscountRuleEvent from "@thomasfosterau/effect-biz/catalogue/DiscountRuleEvent";
+import * as PriceListEvent from "@thomasfosterau/effect-biz/catalogue/PriceListEvent";
+import * as PriceListItemEvent from "@thomasfosterau/effect-biz/catalogue/PriceListItemEvent";
+import * as ProductEvent from "@thomasfosterau/effect-biz/catalogue/ProductEvent";
+import * as SupplierProductEvent from "@thomasfosterau/effect-biz/catalogue/SupplierProductEvent";
+import * as UnitEvent from "@thomasfosterau/effect-biz/catalogue/UnitEvent";
+import * as ActivityEvent from "@thomasfosterau/effect-biz/crm/ActivityEvent";
+import * as ConsentEvent from "@thomasfosterau/effect-biz/crm/ConsentEvent";
+import * as LeadEvent from "@thomasfosterau/effect-biz/crm/LeadEvent";
+import * as OpportunityEvent from "@thomasfosterau/effect-biz/crm/OpportunityEvent";
+import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
+import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
+import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
+import * as LocationEvent from "@thomasfosterau/effect-biz/inventory/LocationEvent";
+import * as LotEvent from "@thomasfosterau/effect-biz/inventory/LotEvent";
+import * as ReplenishmentEvent from "@thomasfosterau/effect-biz/inventory/ReplenishmentEvent";
+import * as ReservationEvent from "@thomasfosterau/effect-biz/inventory/ReservationEvent";
+import * as SettingsEvent from "@thomasfosterau/effect-biz/inventory/SettingsEvent";
+import * as ShipmentEvent from "@thomasfosterau/effect-biz/inventory/ShipmentEvent";
+import * as StockAdjustmentEvent from "@thomasfosterau/effect-biz/inventory/StockAdjustmentEvent";
+import * as StockEvent from "@thomasfosterau/effect-biz/inventory/StockEvent";
+import * as StockReceiptEvent from "@thomasfosterau/effect-biz/inventory/StockReceiptEvent";
+import * as StockTransferEvent from "@thomasfosterau/effect-biz/inventory/StockTransferEvent";
+import * as StocktakeEvent from "@thomasfosterau/effect-biz/inventory/StocktakeEvent";
+import * as ValuationEvent from "@thomasfosterau/effect-biz/inventory/ValuationEvent";
+import * as WarehouseEvent from "@thomasfosterau/effect-biz/inventory/WarehouseEvent";
+import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
+import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
+import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
+import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
+import * as SuggestionEvent from "@thomasfosterau/effect-biz/purchasing/SuggestionEvent";
+import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
+import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
+import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
+import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as AudienceSubscriber from "@thomasfosterau/effect-biz/catalogue/AudienceSubscriber";
 import * as SupplierProductSubscriber from "@thomasfosterau/effect-biz/catalogue/SupplierProductSubscriber";
@@ -22,6 +63,55 @@ import * as Engine from "@thomasfosterau/effect-biz/workflow/Engine";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+
+/** What the audit trail keeps: everything that happens to the records of every module. */
+const trailed = Arr.flatten([
+  AttributeEvent.auditTrail,
+  CategoryEvent.auditTrail,
+  DiscountRuleEvent.auditTrail,
+  PriceListEvent.auditTrail,
+  PriceListItemEvent.auditTrail,
+  ProductEvent.auditTrail,
+  SupplierProductEvent.auditTrail,
+  UnitEvent.auditTrail,
+  ActivityEvent.auditTrail,
+  ConsentEvent.auditTrail,
+  LeadEvent.auditTrail,
+  OpportunityEvent.auditTrail,
+  PipelineEvent.auditTrail,
+  SegmentEvent.auditTrail,
+  IncomingStockEvent.auditTrail,
+  LocationEvent.auditTrail,
+  LotEvent.auditTrail,
+  ReplenishmentEvent.auditTrail,
+  ReservationEvent.auditTrail,
+  SettingsEvent.auditTrail,
+  ShipmentEvent.auditTrail,
+  StockAdjustmentEvent.auditTrail,
+  StockEvent.auditTrail,
+  StockReceiptEvent.auditTrail,
+  StockTransferEvent.auditTrail,
+  StocktakeEvent.auditTrail,
+  ValuationEvent.auditTrail,
+  WarehouseEvent.auditTrail,
+  PartyEvent.auditTrail,
+  ProfileEvent.auditTrail,
+  PurchaseOrderEvent.auditTrail,
+  PurchaseRequisitionEvent.auditTrail,
+  RequestForQuotationEvent.auditTrail,
+  SuggestionEvent.auditTrail,
+  QuotationEvent.auditTrail,
+  SalesOrderEvent.auditTrail,
+  SalesReturnEvent.auditTrail,
+  TicketEvent.auditTrail,
+  ApprovalEvent.auditTrail,
+  Attachments.auditTrail,
+]);
+
+/** Keeps the trail. A file on a ticket's message is in the ticket's trail too. */
+const auditTrail = Effect.flatMap(TicketSubscriber.attachmentTrail, (ofTickets) =>
+  AuditTrail.subscriber([...trailed, ...ofTickets]),
+);
 
 const own = Effect.all(
   [
@@ -58,6 +148,7 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
+    auditTrail,
   ],
   { concurrency: 1 },
 );

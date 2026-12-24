@@ -1,4 +1,5 @@
 /** What the lead service does, whatever stores the leads. */
+import { eventsOf } from "../trail.fixtures.ts";
 import { expect } from "vite-plus/test";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -13,6 +14,7 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
+import * as Consents from "../../src/crm/Consents.ts";
 import * as Lead from "../../src/crm/Lead.ts";
 import * as LeadEvent from "../../src/crm/LeadEvent.ts";
 import * as LeadRepository from "../../src/crm/LeadRepository.ts";
@@ -34,7 +36,7 @@ import {
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
-const events = Effect.map(takeEvents(R.values(LeadEvent)), (found) =>
+const events = Effect.map(takeEvents(eventsOf(LeadEvent)), (found) =>
   Arr.map(found, ({ type }) => type.replace("crm.lead.", "")),
 );
 
@@ -344,7 +346,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
         yield* leads.capture({ ...enquiry, message: "Hello?" });
         yield* leads.update(id, { phone: Option.some("0400 000 000"), extensions });
         yield* leads.convert(id);
-        const recorded = yield* takeEvents(R.values(LeadEvent));
+        const recorded = yield* takeEvents(eventsOf(LeadEvent));
         expect(recorded).toHaveLength(4);
         const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(recorded);
         expect(text).toContain("spring");
@@ -353,6 +355,80 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
   });
 
   suite("Converting leads", storage, (test) => {
+    test("carries over the marketing a form agreed to, dated when it was sent", () =>
+      Effect.gen(function* () {
+        const leads = yield* Leads.Leads;
+        const consents = yield* Consents.Consents;
+        yield* TestClock.adjust("1 day");
+        const sent = yield* DateTime.now;
+        const marketing = {
+          channels: ["email", "sms"],
+          wordingVersion: "2026-01",
+          source: "web-form",
+        } as const;
+        yield* leads.capture({ ...enquiry, marketing });
+        yield* TestClock.adjust("1 day");
+        yield* leads.capture({ ...enquiry, message: "Any news?" });
+        const lead = yield* Effect.fromOption(Arr.head((yield* leads.find({})).items));
+        yield* TestClock.adjust("1 day");
+        const { partyId, contactId } = yield* conversionOf(yield* leads.convert(lead.id));
+        const agreed = yield* consents.forParty(yield* Effect.fromOption(contactId));
+        expect(agreed).toMatchObject(
+          Arr.map(marketing.channels, (channel) => ({
+            channel,
+            status: "granted",
+            changes: [
+              { at: sent, source: "web-form", wordingVersion: Option.some("2026-01"), by: "ana" },
+            ],
+          })),
+        );
+        expect(yield* consents.forParty(partyId)).toEqual([]);
+      }).pipe(as("ana")));
+
+    test("leaves a stored party that has unsubscribed since the form was sent so", () =>
+      Effect.gen(function* () {
+        const leads = yield* Leads.Leads;
+        const parties = yield* Parties.Parties;
+        const consents = yield* Consents.Consents;
+        const { id } = yield* parties.create({ details: person("Sam", "Lee") });
+        const lead = yield* leads.create({
+          person: { givenName: "Sam", familyName: "Lee" },
+          source: "event",
+          marketing: { channels: ["email"], wordingVersion: "2026-01", source: "event" },
+        });
+        yield* TestClock.adjust("1 day");
+        yield* consents.unsubscribe(id, { source: "phone-call", channels: ["email"] });
+        yield* leads.convert(lead.id, { contact: id });
+        const [email] = yield* consents.forParty(id);
+        expect(email?.status).toBe("withdrawn");
+        expect(Arr.map(email?.changes ?? [], ({ source }) => source)).toEqual([
+          "event",
+          "phone-call",
+        ]);
+      }).pipe(as("ana")));
+
+    test("keeps the enquiry that agreed to marketing, however many follow it", () =>
+      Effect.gen(function* () {
+        const leads = yield* Leads.Leads;
+        const marketing = {
+          channels: ["email"],
+          wordingVersion: "2026-01",
+          source: "web-form",
+        } as const;
+        yield* leads.capture({ ...enquiry, message: "First", marketing });
+        yield* Effect.forEach(
+          Arr.range(1, Lead.MAX_ENQUIRIES),
+          (each) => leads.capture({ ...enquiry, message: `Again ${each}` }),
+          { concurrency: 1 },
+        );
+        const lead = yield* Effect.fromOption(Arr.head((yield* leads.find({})).items));
+        expect(lead.enquiries).toHaveLength(Lead.MAX_ENQUIRIES);
+        expect(Arr.map(Arr.take(lead.enquiries, 2), ({ message }) => message)).toEqual([
+          Option.some("First"),
+          Option.some("Again 2"),
+        ]);
+      }).pipe(as("ana")));
+
     test("creates the organisation and its contact when neither is known", () =>
       Effect.gen(function* () {
         const leads = yield* Leads.Leads;
@@ -373,7 +449,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
           contactMechanisms: [{ value: "sam@acme.example" }],
           relationships: [{ kind: "contact-of", partyId }],
         });
-        const [, event] = yield* takeEvents(R.values(LeadEvent));
+        const [, event] = yield* takeEvents(eventsOf(LeadEvent));
         expect(event).toMatchObject({
           type: "crm.lead.converted",
           payload: { leadId: id, partyId, createdIds: [partyId, contact.id] },
@@ -414,7 +490,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
           contactId: Option.some(stored.person.id),
         });
         expect(yield* allParties()).toEqual([stored.person, stored.organisation]);
-        const [, event] = yield* takeEvents(R.values(LeadEvent));
+        const [, event] = yield* takeEvents(eventsOf(LeadEvent));
         expect(event).toMatchObject({ payload: { createdIds: [] } });
       }).pipe(as("ana")));
 

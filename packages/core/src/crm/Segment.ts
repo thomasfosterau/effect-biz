@@ -92,6 +92,34 @@ export const OpportunityStages = Schema.Struct({
 /** Stages of a pipeline. */
 export type OpportunityStages = typeof OpportunityStages.Type;
 
+/** A number of whole days, one or more. */
+const Days = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 36_500 }));
+
+/** How long ago a party last ordered, counted back from when the segment is evaluated. */
+export const LastOrdered = Schema.Struct({
+  /** So many days ago or longer: `365` for those who have not ordered for a year. */
+  atLeastDaysAgo: Schema.optionalKey(Days),
+  /** So many days ago or less: `30` for those who ordered this month. */
+  atMostDaysAgo: Schema.optionalKey(Days),
+}).check(
+  Schema.makeFilter(
+    ({ atLeastDaysAgo, atMostDaysAgo }) =>
+      atLeastDaysAgo === undefined
+        ? atMostDaysAgo !== undefined
+        : atMostDaysAgo === undefined || atLeastDaysAgo <= atMostDaysAgo,
+    {
+      identifier: "LastOrdered",
+      title: "Last ordered",
+      description: "At least one bound, the one furthest back no nearer than the other",
+      expected:
+        "at least one of atLeastDaysAgo and atMostDaysAgo, the first no more than the second",
+    },
+  ),
+);
+
+/** How long ago a party last ordered. */
+export type LastOrdered = typeof LastOrdered.Type;
+
 /**
  * What the parties of a dynamic segment have in common. Every criterion
  * given must hold; one that lists values holds for any of them. With none,
@@ -110,6 +138,8 @@ export const Criteria = Schema.Struct({
   customerGroups: Schema.optionalKey(CustomerGroups),
   /** They are the buyer or the contact of an open opportunity in one of these stages. */
   opportunityStages: Schema.optionalKey(OpportunityStages),
+  /** They last ordered this long ago. One that never ordered is in no such segment. */
+  lastOrdered: Schema.optionalKey(LastOrdered),
   /** They have these values of the host's own fields: each made by {@link where}. */
   extensions: Schema.optionalKey(Schema.NonEmptyArray(ExtensionCriterion)),
 });

@@ -1,11 +1,11 @@
 /** What the unit, category, attribute and product services do, whatever stores their data. */
+import { eventsOf } from "../trail.fixtures.ts";
 import { expect } from "vite-plus/test";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import * as R from "effect/Record";
 import * as Attributes from "../../src/catalogue/Attributes.ts";
 import * as Categories from "../../src/catalogue/Categories.ts";
 import type * as Product from "../../src/catalogue/Product.ts";
@@ -77,7 +77,7 @@ export const productsSuite = <E>(storage: Storage<E>): void => {
         expect(show(metres)).toBe("91.44 MTR");
         expect(Arr.some(yield* units.all, ({ code }) => code === bolt.code)).toBe(false);
         expect((yield* units.all).length).toBe(Unit.standard.length);
-        expect(yield* takeEvents(R.values(UnitEvent))).toEqual(["unit.created", "unit.archived"]);
+        expect(yield* takeEvents(eventsOf(UnitEvent))).toEqual(["unit.created", "unit.archived"]);
       }).pipe(as("ana")));
 
     test("refuses a code that is taken, by a standard unit too, but not by another tenant's", () =>
@@ -339,7 +339,7 @@ export const productsSuite = <E>(storage: Storage<E>): void => {
         yield* products.activate(id);
         yield* products.archive(id);
         yield* products.restore(id);
-        expect(yield* takeEvents(R.values(ProductEvent))).toEqual([
+        expect(yield* takeEvents(eventsOf(ProductEvent))).toEqual([
           "product.created",
           "product.activated",
           "product.discontinued",

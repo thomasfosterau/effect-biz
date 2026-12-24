@@ -23,6 +23,7 @@
 import * as ApiError from "@thomasfosterau/effect-jsonapi/ApiError";
 import * as Document from "@thomasfosterau/effect-jsonapi/Document";
 import type * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
+import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiMiddleware from "@thomasfosterau/effect-jsonapi/Middleware";
@@ -30,6 +31,8 @@ import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
+import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
+import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -412,6 +415,16 @@ export const updatePayload = <Data extends Schema.Struct.Fields>(resource: {
     }),
   });
 
+/** The payload of an action: its input, in the document's `meta`. */
+export const actionPayload = <Fields extends Schema.Struct.Fields>(input: Fields) =>
+  Schema.Struct({ meta: Schema.Struct(input) });
+
+/** The payload that creates a resource, with a command's input as its attributes. */
+export const createPayload = <const Type extends string, Input extends Schema.Top>(
+  type: Type,
+  attributes: Input,
+) => Schema.Struct({ data: Schema.Struct({ type: Schema.Literal(type), attributes }) });
+
 /** A list endpoint's `page`: `page[cursor]` and `page[size]`, which core caps at `Page.maxLimit`. */
 export const page = {
   /** The previous page's cursor. */
@@ -581,3 +594,72 @@ export const pageLinks = (
     }),
   });
 };
+
+/**
+ * A handler for every endpoint of a group, by its identifier, with the
+ * services they need beside the request. Annotate a module's exported record
+ * of handlers with it: inferred, the emitted declarations grow very large.
+ */
+export type HandlersOf<Group extends HttpApiGroup.Constraint, Services> = {
+  readonly [
+    Name in HttpApiGroup.Endpoints<Group>["identifier"]
+  ]: HttpApiEndpoint.HandlerWithIdentifier<
+    HttpApiGroup.Endpoints<Group>,
+    Name,
+    HttpApiEndpoint.MiddlewareError<
+      HttpApiEndpoint.WithIdentifier<HttpApiGroup.Endpoints<Group>, Name>
+    >,
+    Services
+  >;
+};
+
+/** A page's items as a collection document of their resources, with its {@link pageLinks}. */
+export const collectionOf = <A, Data extends Parameters<typeof Handlers.collection>[0][number]>(
+  found: Page.Page<A>,
+  resourceOf: (item: A) => Data,
+  path: string,
+  query: ReadonlyArray<JsonApiQuery.Pair>,
+) =>
+  Handlers.collection(Arr.map(found.items, resourceOf), { links: pageLinks(path, found, query) });
+
+/** The page a list's {@link page} parameters ask for, for a list that takes no {@link toListRequest}. */
+export const pageRequestOf = ({
+  page: { size, cursor } = {},
+}: Pick<ListQuery, "page">): Api.PageRequest => ({
+  ...(size !== undefined && { limit: size }),
+  ...(cursor !== undefined && { cursor }),
+});
+
+/**
+ * What two parameters that mean something only together name, such as an
+ * account by its type and its id: `None` without either, and a
+ * `BizError.ValidationError` of the one that is missing.
+ */
+export const pairOf = <First extends string, Second extends string>(
+  query: { readonly [K in First | Second]?: string },
+  [first, second]: readonly [type: First, id: Second],
+): Effect.Effect<
+  Option.Option<{ readonly type: string; readonly id: string }>,
+  BizError.ValidationError
+> =>
+  Option.match(Option.fromUndefinedOr(query[first]), {
+    onNone: () =>
+      query[second] === undefined
+        ? Effect.succeedNone
+        : Effect.fail(BizError.invalid([first], `Give ${first} with ${second}`)),
+    onSome: (type) =>
+      Option.match(Option.fromUndefinedOr(query[second]), {
+        onNone: () => Effect.fail(BizError.invalid([second], `Give ${second} with ${first}`)),
+        onSome: (id) => Effect.succeedSome({ type, id }),
+      }),
+  });
+
+/** Runs an update, unless its document is of another resource than its address. */
+export const updateOf = <Id extends string, A, E, R>(
+  params: { readonly id: Id },
+  data: { readonly id: Id },
+  update: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E | BizError.ValidationError, R> =>
+  data.id === params.id
+    ? update
+    : Effect.fail(BizError.invalid(["id"], "Not the id of the resource at this address"));

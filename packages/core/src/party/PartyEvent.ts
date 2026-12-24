@@ -10,6 +10,8 @@
  * @module
  */
 
+import * as Arr from "effect/Array";
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
 import * as Schema from "effect/Schema";
@@ -149,3 +151,34 @@ export const Merged = DomainEvent.make(
     extensions: Extension.Extensions,
   }),
 );
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: a merge also in the
+ * trails of the parties merged away, a relationship in the other party's.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  RoleAdded,
+  RoleRemoved,
+  AddressAdded,
+  AddressUpdated,
+  AddressRemoved,
+  ContactMechanismAdded,
+  ContactMechanismUpdated,
+  ContactMechanismRemoved,
+  AuditTrail.tracked(Related, {
+    touches: ({ relatedId }) => [{ entityKind: Party.ENTITY, entityId: relatedId }],
+  }),
+  AuditTrail.tracked(Unrelated, {
+    touches: ({ relatedId }) => [{ entityKind: Party.ENTITY, entityId: relatedId }],
+  }),
+  AccountLinked,
+  AccountUnlinked,
+  Archived,
+  Restored,
+  AuditTrail.tracked(Merged, {
+    touches: ({ mergedIds }) =>
+      Arr.map(mergedIds, (entityId) => ({ entityKind: Party.ENTITY, entityId })),
+  }),
+]);

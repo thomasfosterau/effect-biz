@@ -7,6 +7,8 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
+import * as PurchaseOrder from "./PurchaseOrder.js";
 import * as Schema from "effect/Schema";
 import * as DomainEvent from "../DomainEvent.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -75,3 +77,20 @@ export const Archived = DomainEvent.make("purchasing.rfq.archived", Named);
 
 /** A request was restored. */
 export const Restored = DomainEvent.make("purchasing.rfq.restored", Named);
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: an award also in
+ * the trail of the order it became.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Created,
+  Updated,
+  Sent,
+  Quoted,
+  AuditTrail.tracked(Awarded, {
+    touches: ({ orderId }) => [{ entityKind: PurchaseOrder.ENTITY, entityId: orderId }],
+  }),
+  Closed,
+  Archived,
+  Restored,
+]);

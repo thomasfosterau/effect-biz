@@ -8,7 +8,6 @@ import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as EntityRef from "../../EntityRef.js";
-import * as Page from "../../Page.js";
 import * as Tenancy from "../../Tenancy.js";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -17,14 +16,6 @@ import * as ApprovalPolicies from "../ApprovalPolicies.js";
 import * as ApprovalRequest from "../ApprovalRequest.js";
 import * as Approvals from "../Approvals.js";
 import * as Delegations from "../Delegations.js";
-
-/** The page of a list with nothing to filter by. */
-export const PageRequest = Schema.Struct({
-  limit: Schema.optionalKey(Schema.Int),
-  cursor: Schema.optionalKey(Page.Cursor),
-});
-
-export type PageRequest = typeof PageRequest.Type;
 
 /** What a list of policies may be filtered by. */
 export const ListPolicies = Api.listRequest({

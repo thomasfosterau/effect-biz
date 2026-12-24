@@ -11,6 +11,7 @@
  * @module
  */
 
+import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as EntityRef from "../EntityRef.js";
 import * as Tenancy from "../Tenancy.js";
@@ -120,3 +121,26 @@ export const Delegated = DomainEvent.make("approval.delegation.created", NamedDe
 
 /** A delegation was ended. */
 export const DelegationEnded = DomainEvent.make("approval.delegation.ended", NamedDelegation);
+
+const touches = ({ document }: { readonly document: EntityRef.EntityRef }) => [document];
+
+/**
+ * Every event of this module, for `AuditTrail.subscriber`: a request's also in
+ * the trail of its document.
+ */
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  AuditTrail.tracked(Requested, { touches }),
+  AuditTrail.tracked(Given, { touches }),
+  AuditTrail.tracked(StepApproved, { touches }),
+  AuditTrail.tracked(Approved, { touches }),
+  AuditTrail.tracked(Rejected, { touches }),
+  AuditTrail.tracked(Withdrawn, { touches }),
+  AuditTrail.tracked(Escalated, { touches }),
+  AuditTrail.tracked(Reassigned, { touches }),
+  PolicyCreated,
+  PolicyUpdated,
+  PolicyArchived,
+  PolicyRestored,
+  Delegated,
+  DelegationEnded,
+]);

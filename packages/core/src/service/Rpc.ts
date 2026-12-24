@@ -97,13 +97,13 @@ export const StaffRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("message.list", {
-    payload: { ticketId: id, page: Internal.PageRequest },
+    payload: { ticketId: id, page: Api.PageRequest },
     success: Api.page(Ticket.MessageWithAttachments),
     error,
   }),
   attachmentGet,
 )
-  .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("tickets.")
   .middleware(Api.RpcContext);
 
@@ -115,7 +115,7 @@ const CustomerList = Schema.Struct({
     search: Schema.optionalKey(Schema.String),
     latest: Schema.optionalKey(Internal.Latest),
   }),
-  page: Internal.PageRequest,
+  page: Api.PageRequest,
 });
 
 /** Every command and query of `CustomerTickets`, and a guest's form. */
@@ -142,13 +142,13 @@ export const CustomerRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("message.list", {
-    payload: { ticketId: id, page: Internal.PageRequest },
+    payload: { ticketId: id, page: Api.PageRequest },
     success: Api.page(CustomerTickets.CustomerMessage),
     error,
   }),
   attachmentGet,
 )
-  .annotateRpcs(Rpc.ParseOptions, Internal.requestOptions)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("customer-tickets.")
   .middleware(Api.RpcContext);
 
