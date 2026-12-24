@@ -61,6 +61,25 @@ export const make = <const K extends string>(kind: BrandKey<K>): IdSchema<K> =>
   Schema.String.check(Schema.isUUID(7), Schema.isLowercased()).pipe(Schema.brand<K>(kind));
 
 /**
+ * Declares the id schema of an entity that a provider keeps: whatever text
+ * the provider names it by, branded with `kind`. Nobody but the provider
+ * reads anything into one, and one it does not know is `NotFound`.
+ *
+ * @example
+ * ```ts
+ * import * as Schema from "effect/Schema";
+ * import * as Id from "@thomasfosterau/effect-biz/Id";
+ *
+ * const AccountId = Id.opaque("AccountId");
+ *
+ * console.log(Schema.is(AccountId)("acct_1")); // true
+ * console.log(Schema.is(AccountId)("")); // false
+ * ```
+ */
+export const opaque = <const K extends string>(kind: BrandKey<K>): IdSchema<K> =>
+  Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(255)).pipe(Schema.brand<K>(kind));
+
+/**
  * The service every id comes from: `next` yields a fresh lower-case UUIDv7
  * string. Provide {@link layer} in an application, {@link layerSequential}
  * in a test, or a host's own.

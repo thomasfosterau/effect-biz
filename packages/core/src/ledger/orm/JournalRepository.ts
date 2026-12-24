@@ -18,40 +18,52 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import type * as BizError from "../BizError.js";
-import type * as CalendarDate from "../CalendarDate.js";
-import type * as Currency from "../Currency.js";
-import * as Entity from "../Entity.js";
-import { claiming } from "../internal/claiming.js";
-import { findIn, holds, isAmong, type PortOf } from "../internal/service.js";
-import * as Memory from "../Memory.js";
-import type * as Page from "../Page.js";
-import type * as Query from "../Query.js";
-import type * as Repository from "../Repository.js";
-import type * as Tenancy from "../Tenancy.js";
-import type * as Account from "./Account.js";
-import { nothing, plus, type Sums, sumsOf } from "./internal/entries.js";
-import * as Journal from "./Journal.js";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import * as Audit from "../../Audit.js";
+import * as Id from "../../Id.js";
+import type * as BizError from "../../BizError.js";
+import type * as CalendarDate from "../../CalendarDate.js";
+import type * as Currency from "../../Currency.js";
+import * as Entity from "../../Entity.js";
+import { claiming } from "../../internal/claiming.js";
+import { findIn, holds, isAmong, type PortOf } from "../../internal/service.js";
+import * as Memory from "../../Memory.js";
+import type * as Page from "../../Page.js";
+import type * as CoreQuery from "../../Query.js";
+import type * as Repository from "../../Repository.js";
+import type * as Tenancy from "../../Tenancy.js";
+import type * as Account from "../Account.js";
+import { nothing, plus, type Sums, sumsOf } from "../Rules.js";
+import * as Journal from "../Journal.js";
+
+/** The id of a journal that is stored here: a UUIDv7, which is one of the ledger's opaque ids. */
+export const RowId = Id.make("JournalId");
+
+/** A journal as it is stored: with who changed it and when, which the ledger's own does not say. */
+export class Row extends Schema.Class<Row, { readonly brand: unique symbol }>(
+  "@effect-biz/ledger/orm/JournalRepository/Row",
+)({
+  ...Struct.omit(Journal.Journal.fields, ["revision"]),
+  /** Its id. */
+  id: RowId,
+  /** Who changed it, when, and its version. */
+  audit: Audit.AuditFields,
+}) {}
 
 /** Journals as an effect-domain type and aggregate, for the layers that store them. */
-export const entity = Entity.make(Journal.ENTITY, Journal.Journal);
+export const entity = Entity.make(Journal.ENTITY, Row);
 
-/** Which journals to find: those that meet every condition given. */
-export interface JournalQuery extends Query.Query<Journal.Journal> {
-  /** They are posted, to one of these accounts. */
-  readonly accountIds?: ReadonlyArray<string>;
-  /** A module recorded them by one of these keys. */
-  readonly keys?: ReadonlyArray<string>;
-  /** A module recorded them for the document with one of these ids. */
-  readonly sourceIds?: ReadonlyArray<string>;
-  /** They take back one of these journals. */
-  readonly reversesIds?: ReadonlyArray<string>;
-}
+/** Which journals to find, of any company: see the ledger's `JournalQuery`. */
+export interface Query
+  extends
+    CoreQuery.Query<Row>,
+    Pick<Journal.JournalQuery, "accountIds" | "keys" | "sourceIds" | "reversesIds"> {}
 
 const given = Option.fromUndefinedOr;
 
 /** Whether a journal meets the conditions that a `Query` does not have. */
-export const matches = (row: Journal.Journal, query: JournalQuery): boolean =>
+export const matches = (row: Row, query: Query): boolean =>
   holds(
     given(query.accountIds),
     (ids) =>
@@ -89,9 +101,9 @@ export interface Port extends Omit<
 > {
   /** One page of the tenant's that match. */
   readonly find: (
-    query: JournalQuery,
+    query: Query,
     request?: Page.Request,
-  ) => ReturnType<Repository.Port<Journal.Journal, Journal.JournalId>["find"]>;
+  ) => ReturnType<Repository.Port<Row, Journal.JournalId>["find"]>;
   /** What the posted journals come to in each account they are posted to. */
   readonly totals: (
     query: TotalsQuery,
@@ -100,17 +112,17 @@ export interface Port extends Omit<
 
 /** The persistence port for journals, scoped to the current tenant. */
 export class JournalRepository extends Context.Service<JournalRepository, Port>()(
-  "@effect-biz/ledger/JournalRepository/JournalRepository",
+  "@effect-biz/ledger/orm/JournalRepository/JournalRepository",
 ) {}
 
 /** A module records a thing once, and a journal is taken back once. */
-const keysOf = ({ companyId, key, reversesId }: Journal.Journal): ReadonlyArray<string> => [
+const keysOf = ({ companyId, key, reversesId }: Row): ReadonlyArray<string> => [
   ...Option.toArray(Option.map(key, (each) => `${companyId}/key/${each}`)),
   ...Option.toArray(Option.map(reversesId, (each) => `${companyId}/reverses/${each}`)),
 ];
 
 const totalsOf = (
-  journals: Iterable<Journal.Journal>,
+  journals: Iterable<Row>,
   { companyId, accountIds, from, to }: TotalsQuery,
 ): ReadonlyArray<Total> => {
   const counted = Arr.filter(
@@ -151,7 +163,7 @@ const totalsOf = (
  * @example
  * ```ts
  * import { Effect } from "effect";
- * import * as JournalRepository from "@thomasfosterau/effect-biz/ledger/JournalRepository";
+ * import * as JournalRepository from "@thomasfosterau/effect-biz/ledger/orm/JournalRepository";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  *
  * const program = Effect.gen(function* () {
@@ -169,7 +181,7 @@ const totalsOf = (
 export const layerMemory: Layer.Layer<JournalRepository> = Layer.effect(
   JournalRepository,
   Effect.gen(function* () {
-    const store = yield* Memory.makeStore<Journal.JournalId, Journal.Journal>();
+    const store = yield* Memory.makeStore<Journal.JournalId, Row>();
     const repository = Memory.repository(store, entity);
     return JournalRepository.of({
       ...repository,

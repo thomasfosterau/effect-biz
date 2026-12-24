@@ -28,7 +28,9 @@ const Named = Schema.Struct({
 });
 
 /** What every event says of a journal. */
-export const payloadOf = (each: Journal.Journal): typeof Named.Type => ({
+export const payloadOf = (
+  each: Pick<Journal.Journal, "id" | "companyId" | "date" | "source" | "reversesId">,
+): typeof Named.Type => ({
   journalId: each.id,
   companyId: each.companyId,
   date: each.date,

@@ -17,19 +17,18 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
-import * as Currency from "../Currency.js";
-import * as Dialect from "../sql/Dialect.js";
-import { conditions, when } from "../sql/internal/conditions.js";
-import * as SqlFailure from "../sql/internal/sqlFailure.js";
-import type * as Migrator from "../sql/Migrator.js";
-import * as SqlRepository from "../sql/SqlRepository.js";
-import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
-import * as Tenancy from "../Tenancy.js";
-import * as Account from "./Account.js";
+import * as Currency from "../../Currency.js";
+import * as Dialect from "../../sql/Dialect.js";
+import { conditions, when } from "../../sql/internal/conditions.js";
+import * as SqlFailure from "../../sql/internal/sqlFailure.js";
+import type * as Migrator from "../../sql/Migrator.js";
+import * as SqlRepository from "../../sql/SqlRepository.js";
+import type * as SqlUnitOfWork from "../../sql/SqlUnitOfWork.js";
+import * as Tenancy from "../../Tenancy.js";
+import * as Account from "../Account.js";
 import * as AccountRepository from "./AccountRepository.js";
-import { sumsOf } from "./internal/entries.js";
+import { sumsOf } from "../Rules.js";
 import * as Internal from "./internal/tables.js";
-import type * as Journal from "./Journal.js";
 import * as JournalRepository from "./JournalRepository.js";
 
 /**
@@ -58,7 +57,7 @@ const Posting = Schema.Struct({
 
 const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Posting)));
 
-const postingsOf = ({ status, lines }: Journal.Journal): ReadonlyArray<typeof Posting.Type> =>
+const postingsOf = ({ status, lines }: JournalRepository.Row): ReadonlyArray<typeof Posting.Type> =>
   status === "posted"
     ? Arr.map(HashMap.toEntries(sumsOf(lines)), ([accountId, sums]) => ({ accountId, ...sums }))
     : [];
@@ -156,8 +155,8 @@ const journals = Layer.effect(
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as JournalRepository from "@thomasfosterau/effect-biz/ledger/JournalRepository";
- * import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/Sql";
+ * import * as JournalRepository from "@thomasfosterau/effect-biz/ledger/orm/JournalRepository";
+ * import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/orm/Sql";
  * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
  * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
  * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";

@@ -7,7 +7,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
 import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
-import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/Sql";
+import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/orm/Sql";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";

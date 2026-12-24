@@ -2,9 +2,11 @@
 
 The general ledger: each company's chart of accounts, its journals, and what they come to.
 
-People write journals as drafts and post them. The modules that sell, buy and keep stock record theirs through the same service. Either way the debits are equal to the credits, and what is posted never changes.
+People write journals as drafts and post them, and the modules that sell, buy and keep stock record theirs. Either way the debits are equal to the credits, and what is posted never changes.
 
-It needs only core. Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
+This is the ledger as an idea. An application is written against its services, and a [provider](../core/providers.md) keeps the books: each company may have its own.
+
+Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 > [!NOTE]
 > Closing a period or a year, tax, invoices, bills and the financial statements are not built yet, and no other module of effect-biz posts here yet.
@@ -30,19 +32,17 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as AccountRepository from "@thomasfosterau/effect-biz/ledger/AccountRepository";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
-import * as JournalRepository from "@thomasfosterau/effect-biz/ledger/JournalRepository";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
+import * as Ledger from "@thomasfosterau/effect-biz/ledger/orm/Ledger";
 
 const AUD = Currency.make("AUD");
 const aud = (amount: string) => Money.make(Decimal.make(amount), AUD);
 const today = CalendarDate.CalendarDate.make("2026-07-01");
 
 const keep = Effect.gen(function* () {
-  const companyId = yield* Tenancy.currentCompany;
   const accounts = yield* Accounts.Accounts;
   const journals = yield* Journals.Journals;
   const balances = yield* Balances.Balances;
@@ -60,7 +60,7 @@ const keep = Effect.gen(function* () {
   });
   const { number } = yield* journals.post(draft.id);
 
-  const { rows } = yield* balances.trialBalance({ companyId, asAt: today });
+  const { rows } = yield* balances.trialBalance({ asAt: today });
   const lines = rows.map(
     ({ name, debit, credit }) =>
       `${name} ${BigDecimal.format(debit.amount)}/${BigDecimal.format(credit.amount)}`,
@@ -89,7 +89,8 @@ const program = Effect.gen(function* () {
   return yield* Tenancy.withCompany(keep, companyId);
 });
 
-const layer = Layer.mergeAll(Accounts.layer, Journals.layer, Balances.layer).pipe(
+// The provider, here one that keeps the ledger in memory.
+const layer = Ledger.layer.pipe(
   Layer.provide([
     ExchangeRate.layer([]), // the rates of amounts in another currency
     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
@@ -97,8 +98,7 @@ const layer = Layer.mergeAll(Accounts.layer, Journals.layer, Balances.layer).pip
   ]),
   Layer.provideMerge(
     Layer.mergeAll(
-      AccountRepository.layerMemory,
-      JournalRepository.layerMemory,
+      Ledger.layerMemory,
       NumberSequence.layerMemory.pipe(Layer.provideMerge(Company.layerMemory)),
     ),
   ),
@@ -122,15 +122,16 @@ Effect.runPromise(
 An account has a code that is its own within the company, whatever its case, and a `kind`: asset, liability, equity, income or expense.
 
 - **A group** (`isGroup`) holds other accounts of its kind, to any depth, and takes no postings.
-- **A control account** (`isControl`) is one that a module keeps, such as what customers owe. Only `Journals.record` posts to it, so that it always agrees with that module.
+- **A control account** (`isControl`) is one that a module keeps, such as what customers owe. Only `JournalRecorder` posts to it, so that it always agrees with that module.
 - **For good.** Its kind, and whether it is a group, are fixed when it is made. Everything else can change.
+- **Groups** are `Unsupported` where the provider has none.
 - **Archiving** needs an account that comes to nothing, or a group with nothing active in it. What was posted stays in the reports.
 
 effect-biz ships no chart: make the accounts your company needs when you set it up.
 
 ## Journals (`./ledger/Journals`)
 
-A draft may be unfinished. `post` checks it, numbers it and puts it in the ledger. It is refused with a `BusinessRuleViolation` when:
+A draft may be unfinished. `post` checks it and puts it in the ledger, with a number if the provider gives them. It is refused with a `BusinessRuleViolation` when:
 
 | Code | When |
 | --- | --- |
@@ -144,31 +145,29 @@ A posted journal is never changed or cancelled. `reverse` posts its opposite, on
 
 **Other currencies.** The ledger is in the company's base currency. A line in another is converted at the `rate` it names, or that of the host's `ExchangeRates` for the journal's day, and keeps the amount and the rate as its `original`. Give `base` to say what a line comes to instead, for the cent that rounding leaves over.
 
-## Recording from a module
+## Recording from a module (`./ledger/JournalRecorder`)
 
-A module posts what happened with `record`, in its own unit of work, so that its document and the journal are stored together or not at all:
+A module posts what happened with `record`, from a subscriber to its own event:
 
 ```ts
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
-import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 
 interface Sold {
   readonly id: string;
-  readonly companyId: Tenancy.CompanyId;
   readonly on: CalendarDate.CalendarDate;
   readonly total: Money.Money;
 }
 
 export const recordSale = (
-  { id, companyId, on, total }: Sold,
+  { id, on, total }: Sold,
   accounts: { readonly receivable: Account.AccountId; readonly sales: Account.AccountId },
 ) =>
-  Journals.Journals.use((journals) =>
-    journals.record({
-      companyId,
+  JournalRecorder.JournalRecorder.use((recorder) =>
+    recorder.record({
       key: `sale/${id}`,
       source: { entityKind: "Sale", entityId: id },
       date: on,
@@ -184,24 +183,41 @@ console.log(Journals.actions.action("record")); // "journal:record"
 ```
 
 - **Once.** The `key` names what is recorded. Recording it again gives the journal there is, so an event that is delivered twice posts once.
-- **Taken back by the module.** `retract` posts the opposite, under a key of its own. `reverse` refuses such a journal (`ledger.recorded-by-module`).
-- **One journal in a unit of work**, as each takes a number: put everything a document comes to in one.
-- **Who may.** Whoever the command runs as needs `journal:record`. Neither is served over HTTP or RPC.
+- **Afterwards, not together.** The journal is not stored with your document: it follows it. Until it has, the document is real and the ledger does not have it yet.
+- **Taken back by the module.** `retract` posts the opposite, under a key of its own. `reverse` refuses such a journal (`ledger.recorded-by-module`). When events arrive out of order there may be nothing to take back yet: that is `NotFound`, and the event is delivered again.
+- **Who may.** Whoever the subscriber runs as needs `journal:record`. It is not served over HTTP or RPC.
 
 ## Balances (`./ledger/Balances`)
 
-Both are added up from what was posted, and nothing is stored, so they are never out of step.
+Both are of the current company, and are added up from what was posted.
 
 - **`trialBalance`** gives what each account came to at the end of a day, on the side it has more on, and the two totals, which are equal. Accounts that come to nothing are left out.
 - **`activity`** gives what was posted to one account over some days, a page at a time, with its balance before and after. A balance is less than zero when there is more on the credit side.
 
-## Storing it in a database (`./ledger/Sql`)
+## Writing a provider
 
-`Sql.layer` provides both repositories over Postgres, SQLite or Cloudflare D1, in place of their `layerMemory`. Create the tables with the SQL module's [migrator](../sql/migrations.md):
+Write each service's `Implementation` and pass it to the service's `make` ([Providers](../core/providers.md)). `./ledger/Rules` has the rules above as functions, if you keep the ledger yourself. Then run the contract over your layers:
+
+```ts
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Testing from "@thomasfosterau/effect-biz/ledger/Testing";
+
+const cases = Testing.contract({
+  // Somebody whom your policies allow nothing.
+  denied: Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "nobody")),
+});
+
+// Run each for a new company, as somebody who may do everything.
+console.log(cases.every(({ name }) => name.length > 0)); // true
+```
+
+## A provider that stores it (`./ledger/orm`)
+
+`Ledger.layer` provides every service over two repositories. `Ledger.layerMemory` keeps them in memory, and `Sql.layer` in Postgres, SQLite or Cloudflare D1. It numbers journals by the company's `NumberSequence` for `Journal.documentType`, one in each unit of work, and its revisions are the versions of rows. Create the tables with the SQL module's [migrator](../sql/migrations.md):
 
 ```ts
 import { Effect, Layer } from "effect";
-import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/Sql";
+import * as LedgerSql from "@thomasfosterau/effect-biz/ledger/orm/Sql";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
@@ -247,7 +263,8 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 
 [The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
 
-- **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something stored need `meta.version`.
+- **For one company.** Every request is for the caller's company.
+- **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something need the `meta.revision` that it was read at, or `null` where there is none ([Revisions](../core/providers.md#revisions-revision)).
 - **Reports** are `POST /ledger-accounts/trial-balance` and `POST /ledger-accounts/{id}/activity`.
 - **Finding journals** takes `accountId`, `sourceId` and `reversesId` beside `filter`. RPC's `holding` takes several of each.
 - **Retries.** Whatever makes something new takes an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
@@ -256,9 +273,11 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 
 | Subpath | Purpose |
 | --- | --- |
-| `./ledger/Accounts`, `./ledger/Journals`, `./ledger/Balances` | The services, each with its action catalogue (`actions`) and its `layer`. |
-| `./ledger/Account`, `./ledger/Journal`, `./ledger/Balance` | The entities, the commands' inputs and the reports. |
-| `./ledger/AccountEvent`, `./ledger/JournalEvent` | What the commands record, and their `auditTrail` lists for `AuditTrail.subscriber`. |
-| `./ledger/AccountRepository`, `./ledger/JournalRepository` | The persistence ports, each with a `layerMemory`. |
-| `./ledger/Sql` | The repositories over a database: `module` and `layer`. |
+| `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances` | The services, each with its `make` for a provider. All but the recorder have an action catalogue (`actions`); it uses that of `Journals`. |
+| `./ledger/Account`, `./ledger/Journal`, `./ledger/Balance` | The entities, the commands' inputs, the queries and the reports. |
+| `./ledger/AccountEvent`, `./ledger/JournalEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./ledger/Rules` | What is true of every ledger, for a provider that keeps one itself. |
+| `./ledger/Testing` | The `contract` that every provider passes. |
 | `./ledger/HttpApi`, `./ledger/Rpc` | The services over JSON:API and RPC. |
+| `./ledger/orm/Ledger`, `./ledger/orm/Sql` | The provider that stores the ledger, and its database. |
+| `./ledger/orm/AccountRepository`, `./ledger/orm/JournalRepository` | That provider's persistence ports. |

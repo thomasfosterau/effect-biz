@@ -19,6 +19,8 @@ console.log(Effect.runSync(program.pipe(Effect.provide(Id.layerSequential)))); /
 
 An identifier from another system (a host application's user id, a sales channel's order number) is never reused as an effect-biz id; it is stored beside the entity as an external reference.
 
+What a [provider](providers.md) keeps is the exception: its ids are the provider's own. Declare such a kind with `Id.opaque`, which takes any text that is not empty.
+
 ## Errors (`./BizError`)
 
 Every module fails with the same small set of `Schema.TaggedError`s, so a host handles them once. `BizError.BizError` is the schema of the union (for RPC), `isRetryable` says whether repeating the command may succeed, and `httpStatus` is the status an API answers with:
@@ -33,6 +35,7 @@ Every module fails with the same small set of `Schema.TaggedError`s, so a host h
 | `Forbidden` | the principal may not perform the action on the resource; `trace` (an `Option`) names the policies that denied ([Authorization](authorization.md)) | 403 | no |
 | `BusinessRuleViolation` | a business rule is broken; `code` is namespaced (`sales.credit-limit-exceeded`) | 422 | no |
 | `Unavailable` | a port or integration is down or not configured | 503 | yes |
+| `Unsupported` | the provider of a service does not do what was asked (see [Providers](providers.md)) | 501 | no |
 
 `BizError.decodeUnknown(schema)` decodes a command's input and fails with a `ValidationError` (built by `fromSchemaError`) instead of a `SchemaError`.
 

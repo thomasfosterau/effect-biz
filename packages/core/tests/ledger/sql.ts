@@ -9,9 +9,10 @@ import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWor
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
-import * as LedgerSql from "../../src/ledger/Sql.ts";
+import * as LedgerSql from "../../src/ledger/orm/Sql.ts";
 import { accountsSuite } from "./accountsSuite.ts";
 import { balancesSuite } from "./balancesSuite.ts";
+import { contractSuite } from "./contractSuite.ts";
 import { journalsSuite } from "./journalsSuite.ts";
 import type { Storage } from "./suites.ts";
 
@@ -34,6 +35,7 @@ export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
 
 /** Every suite of the module, over one storage. */
 export const everySuite = <E>(storage: Storage<E>): void => {
+  contractSuite(storage);
   accountsSuite(storage);
   journalsSuite(storage);
   balancesSuite(storage);

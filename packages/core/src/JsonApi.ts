@@ -189,6 +189,16 @@ export const Unavailable = documented(BizError.Unavailable, {
 /** The error {@link Unavailable} encodes: `BizError.Unavailable`. */
 export type Unavailable = typeof Unavailable.Type;
 
+/** `BizError.Unsupported` as a 501 document. */
+export const Unsupported = documented(BizError.Unsupported, {
+  tag: "Unsupported",
+  status: 501,
+  title: "Not supported",
+});
+
+/** The error {@link Unsupported} encodes: `BizError.Unsupported`. */
+export type Unsupported = typeof Unsupported.Type;
+
 /** `Api.Unauthenticated` as a 401 document. */
 export const Unauthenticated = documented(Api.Unauthenticated, {
   tag: "Unauthenticated",

@@ -1,5 +1,4 @@
 import { expect } from "vite-plus/test";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -8,18 +7,9 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Balances from "../../src/ledger/Balances.ts";
-import * as Journals from "../../src/ledger/Journals.ts";
+import * as JournalRecorder from "../../src/ledger/JournalRecorder.ts";
 import { between as within } from "../../../../tests/properties.ts";
-import {
-  asLee,
-  balancesAt,
-  between,
-  day,
-  inCompany,
-  newChart,
-  posted,
-  refusalOf,
-} from "./fixtures.ts";
+import { balancesAt, between, day, inCompany, newChart, posted } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
 const show = ({ amount }: Money.Money) => BigDecimal.format(amount);
@@ -53,9 +43,8 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
 
     test("its sides are equal after any postings and reversals, on every day", () =>
       Effect.gen(function* () {
-        const journals = yield* Journals.Journals;
+        const recorder = yield* JournalRecorder.JournalRecorder;
         const { bank, receivable, sales, rent } = yield* newChart();
-        const companyId = yield* Tenancy.currentCompany;
         const chart = [bank, receivable, sales, rent] as const;
         const steps = yield* Arbitrary.sampleEffect(Step, { count: 25, seed: 42 });
         const standing = Arr.filter(steps, ({ isReversed }) => !isReversed);
@@ -74,16 +63,14 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
             const amount = BigDecimal.format(BigDecimal.make(BigInt(step.cents), 2));
             const date = day(`2026-01-${`${step.day}`.padStart(2, "0")}`);
             const key = `step/${index}`;
-            yield* journals.record({
-              companyId,
+            yield* recorder.record({
               key,
               date,
               description: "Step",
               lines: between(debit, credit, amount),
             });
             if (step.isReversed) {
-              yield* journals.retract({
-                companyId,
+              yield* recorder.retract({
                 key: `${key}/back`,
                 retracts: key,
                 date: day("2026-01-31"),
@@ -127,14 +114,10 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
         expect([show(ever.opening), show(ever.closing)]).toEqual(["0", "82"]);
       }));
 
-    test("a company's ledger is its own, for whoever may read it", () =>
+    test("a company's ledger is its own", () =>
       Effect.gen(function* () {
-        const balances = yield* Balances.Balances;
-        const companyId = yield* Tenancy.currentCompany;
         const { bank, sales } = yield* newChart();
         yield* posted(day("2026-01-05"), between(bank, sales, "10"));
         expect(yield* inCompany(balancesAt(day("2026-01-05")))).toEqual([]);
-        expect(yield* refusalOf(asLee(balances.trialBalance({ companyId })))).toBe("Forbidden");
-        expect(yield* refusalOf(asLee(balances.activity(bank.id)))).toBe("Forbidden");
       }));
   });

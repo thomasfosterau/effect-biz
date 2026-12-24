@@ -1,10 +1,11 @@
 import { expect } from "vite-plus/test";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Account from "../../src/ledger/Account.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
 import {
-  asLee,
   atOnce,
   between,
   day,
@@ -75,11 +76,31 @@ export const accountsSuite = <E>(storage: Storage<E>): void =>
         yield* accounts.archive(group.id);
       }));
 
-    test("it does what the caller may do", () =>
+    test("another company's accounts are not there, nor is an id from elsewhere", () =>
       Effect.gen(function* () {
         const accounts = yield* Accounts.Accounts;
-        const { bank } = yield* newChart();
-        expect(yield* refusalOf(asLee(accounts.get(bank.id)))).toBe("Forbidden");
-        expect(yield* refusalOf(asLee(accounts.archive(bank.id)))).toBe("Forbidden");
+        const journals = yield* Journals.Journals;
+        const { bank, sales } = yield* newChart();
+        const { id } = yield* posted(day("2026-01-05"), between(bank, sales, "10"));
+        const refusals = yield* inCompany(
+          Effect.all(
+            [
+              refusalOf(accounts.get(bank.id)),
+              refusalOf(accounts.update(bank.id, { name: "Theirs" })),
+              refusalOf(accounts.archive(bank.id)),
+              refusalOf(journals.get(id)),
+              refusalOf(journals.reverse(id)),
+            ],
+            { concurrency: 1 },
+          ),
+        );
+        expect(Arr.dedupe(refusals)).toEqual(["NotFound"]);
+        expect((yield* inCompany(accounts.find({}))).items).toEqual([]);
+        expect((yield* inCompany(journals.find({}))).items).toEqual([]);
+        const elsewhere = Account.AccountId.make("acct_1");
+        expect((yield* journals.find({ accountIds: [elsewhere] })).items).toEqual([]);
+        expect(yield* refusalOf(newAccount("9", "asset", { parentId: elsewhere }))).toBe(
+          "ledger.unknown-account",
+        );
       }));
   });

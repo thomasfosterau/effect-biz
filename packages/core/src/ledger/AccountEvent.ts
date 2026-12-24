@@ -18,7 +18,10 @@ const Named = Schema.Struct({
 });
 
 /** What every event says of an account. */
-export const payloadOf = ({ id, companyId }: Account.Account): typeof Named.Type => ({
+export const payloadOf = ({
+  id,
+  companyId,
+}: Pick<Account.Account, "id" | "companyId">): typeof Named.Type => ({
   accountId: id,
   companyId,
 });

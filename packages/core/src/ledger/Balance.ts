@@ -67,8 +67,6 @@ export type TrialBalance = typeof TrialBalance.Type;
 
 /** Which trial balance is wanted. */
 export const TrialBalanceInput = Schema.Struct({
-  /** The company. */
-  companyId: Tenancy.CompanyId,
   /** The last day that counts: today, where the company is, unless given. */
   asAt: Schema.optionalKey(CalendarDate.CalendarDate),
 });

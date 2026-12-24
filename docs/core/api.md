@@ -225,6 +225,7 @@ A handler fails with the `BizError` its service raised, and a typed client on ei
 | `InvalidTransition`                                 | 409    | `invalid_transition`      |
 | `ValidationError`                                   | 422    | `validation_error`        |
 | `BusinessRuleViolation`                             | 422    | `business_rule_violation` |
+| `Unsupported`                                       | 501    | `unsupported`             |
 | `Unavailable`                                       | 503    | `unavailable`             |
 
 The error's fields are in `meta`, so a broken rule's own code is `meta.code`. A `ValidationError` has one error object per issue, with a `source.pointer` to the attribute; `InvalidQuery` has a `source.parameter` instead. `Forbidden` leaves out its `trace` on both surfaces, because policy ids are the host's own.

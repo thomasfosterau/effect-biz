@@ -178,6 +178,10 @@
       "types": "./dist/PersonalData.d.ts",
       "default": "./dist/PersonalData.js"
     },
+    "./Provider": {
+      "types": "./dist/Provider.d.ts",
+      "default": "./dist/Provider.js"
+    },
     "./Quantity": {
       "types": "./dist/Quantity.d.ts",
       "default": "./dist/Quantity.js"
@@ -197,6 +201,10 @@
     "./Retention": {
       "types": "./dist/Retention.d.ts",
       "default": "./dist/Retention.js"
+    },
+    "./Revision": {
+      "types": "./dist/Revision.d.ts",
+      "default": "./dist/Revision.js"
     },
     "./Rounding": {
       "types": "./dist/Rounding.d.ts",
@@ -518,10 +526,6 @@
       "types": "./dist/ledger/AccountEvent.d.ts",
       "default": "./dist/ledger/AccountEvent.js"
     },
-    "./ledger/AccountRepository": {
-      "types": "./dist/ledger/AccountRepository.d.ts",
-      "default": "./dist/ledger/AccountRepository.js"
-    },
     "./ledger/Accounts": {
       "types": "./dist/ledger/Accounts.d.ts",
       "default": "./dist/ledger/Accounts.js"
@@ -546,9 +550,9 @@
       "types": "./dist/ledger/JournalEvent.d.ts",
       "default": "./dist/ledger/JournalEvent.js"
     },
-    "./ledger/JournalRepository": {
-      "types": "./dist/ledger/JournalRepository.d.ts",
-      "default": "./dist/ledger/JournalRepository.js"
+    "./ledger/JournalRecorder": {
+      "types": "./dist/ledger/JournalRecorder.d.ts",
+      "default": "./dist/ledger/JournalRecorder.js"
     },
     "./ledger/Journals": {
       "types": "./dist/ledger/Journals.d.ts",
@@ -558,9 +562,29 @@
       "types": "./dist/ledger/Rpc.d.ts",
       "default": "./dist/ledger/Rpc.js"
     },
-    "./ledger/Sql": {
-      "types": "./dist/ledger/Sql.d.ts",
-      "default": "./dist/ledger/Sql.js"
+    "./ledger/Rules": {
+      "types": "./dist/ledger/Rules.d.ts",
+      "default": "./dist/ledger/Rules.js"
+    },
+    "./ledger/Testing": {
+      "types": "./dist/ledger/Testing.d.ts",
+      "default": "./dist/ledger/Testing.js"
+    },
+    "./ledger/orm/AccountRepository": {
+      "types": "./dist/ledger/orm/AccountRepository.d.ts",
+      "default": "./dist/ledger/orm/AccountRepository.js"
+    },
+    "./ledger/orm/JournalRepository": {
+      "types": "./dist/ledger/orm/JournalRepository.d.ts",
+      "default": "./dist/ledger/orm/JournalRepository.js"
+    },
+    "./ledger/orm/Ledger": {
+      "types": "./dist/ledger/orm/Ledger.d.ts",
+      "default": "./dist/ledger/orm/Ledger.js"
+    },
+    "./ledger/orm/Sql": {
+      "types": "./dist/ledger/orm/Sql.d.ts",
+      "default": "./dist/ledger/orm/Sql.js"
     },
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",

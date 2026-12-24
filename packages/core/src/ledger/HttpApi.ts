@@ -1,7 +1,7 @@
 /**
  * The ledger over JSON:API: the chart of accounts, the journals, and what
- * they come to. What only modules may do, `Journals.record` and `retract`,
- * is not served.
+ * they come to, for the current company. What only modules may do,
+ * `JournalRecorder`, is not served.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -20,6 +20,7 @@ import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
@@ -37,24 +38,31 @@ const range = Filter.able(["gt", "gte", "lt", "lte"]);
 
 const { fields: accountFields } = Account.Account;
 
+const { revision } = accountFields;
+
+/** The state a resource was read at; `null` where the provider does not compare them. */
+const RevisionMeta = Schema.Struct({ revision });
+
+/** The payload of an action that changes a resource: the revision it was read at, from its `meta`. */
+const RevisionPayload = Schema.Struct({ meta: RevisionMeta });
+
 const AccountResource = Resource.make("ledger-accounts", {
   id: Account.AccountId,
   attributes: {
-    ...Struct.omit(accountFields, ["id", "audit"]),
-    companyId: accountFields.companyId.pipe(equality),
+    ...Struct.omit(accountFields, ["id", "revision"]),
     code: accountFields.code.pipe(equality),
     kind: accountFields.kind.pipe(equality),
     isGroup: accountFields.isGroup.pipe(equality),
     isControl: accountFields.isControl.pipe(equality),
   },
-  meta: JsonApi.Meta,
+  meta: RevisionMeta,
 });
 
 const accountOf = (each: Account.Account) => ({
   type: "ledger-accounts" as const,
   id: each.id,
-  attributes: Struct.omit(each, ["id", "audit"]),
-  meta: JsonApi.metaOf(each),
+  attributes: Struct.omit(each, ["id", "revision"]),
+  meta: Struct.pick(each, ["revision"]),
 });
 
 const { fields: journalFields } = Journal.Journal;
@@ -62,19 +70,18 @@ const { fields: journalFields } = Journal.Journal;
 const JournalResource = Resource.make("journals", {
   id: Journal.JournalId,
   attributes: {
-    ...Struct.omit(journalFields, ["id", "audit"]),
-    companyId: journalFields.companyId.pipe(equality),
+    ...Struct.omit(journalFields, ["id", "revision"]),
     status: journalFields.status.pipe(equality),
     date: journalFields.date.pipe(range),
   },
-  meta: JsonApi.Meta,
+  meta: RevisionMeta,
 });
 
 const journalOf = (each: Journal.Journal) => ({
   type: "journals" as const,
   id: each.id,
-  attributes: Struct.omit(each, ["id", "audit"]),
-  meta: JsonApi.metaOf(each),
+  attributes: Struct.omit(each, ["id", "revision"]),
+  meta: Struct.pick(each, ["revision"]),
 });
 
 /**
@@ -88,7 +95,7 @@ const responseOf = <Document extends Schema.Top>(identifier: string, document: D
 const AccountDocument = responseOf("LedgerAccountDocument", AccountResource.document());
 const JournalDocument = responseOf("JournalDocument", JournalResource.document());
 
-/** The payload that updates a resource, with the version it was read at. */
+/** The payload that updates a resource, with the revision it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
   type: Type,
   id: Id,
@@ -99,11 +106,9 @@ const updatePayload = <const Type extends string, Id extends Schema.Top, Input e
       type: Schema.Literal(type),
       id,
       attributes,
-      meta: JsonApi.VersionPayload.fields.meta,
+      meta: RevisionMeta,
     }),
   });
-
-const { version } = JsonApi.VersionPayload.fields.meta.fields;
 
 const { archivedState } = JsonApi.listParameters;
 
@@ -133,19 +138,24 @@ const ruleErrors = [
   JsonApi.ConcurrencyConflict,
   JsonApi.InvalidTransition,
   JsonApi.BusinessRuleViolation,
+  JsonApi.Unsupported,
 ] as const;
 
 /** What a command that takes a code is refused with. */
 const uniqueErrors = [...ruleErrors, JsonApi.AlreadyExists] as const;
+
+/** What a list is refused with. */
+const listErrors = [JsonApi.InvalidQuery, JsonApi.Unsupported] as const;
 
 /** What a report is refused with. */
 const reportErrors = [
   JsonApi.NotFound,
   JsonApi.ValidationError,
   JsonApi.BusinessRuleViolation,
+  JsonApi.Unsupported,
 ] as const;
 
-/** The commands and queries of `Accounts` and `Balances`, and those of `Journals` that people use. */
+/** The commands and queries of `Accounts` and `Balances`, and `Journals`. */
 export const LedgerGroup = Group.make("ledger")
   .add(
     Endpoint.create(AccountResource, {
@@ -158,7 +168,7 @@ export const LedgerGroup = Group.make("ledger")
     Endpoint.list(AccountResource, {
       identifier: "account.list",
       query: accountsQuery,
-      error: JsonApi.InvalidQuery,
+      error: listErrors,
     }),
     Endpoint.update(AccountResource, {
       identifier: "account.update",
@@ -167,15 +177,15 @@ export const LedgerGroup = Group.make("ledger")
     }),
     Endpoint.action(AccountResource, "account.archive", {
       path: "/ledger-accounts/:id/archive",
-      payload: JsonApi.VersionPayload,
+      payload: RevisionPayload,
       success: AccountDocument,
       error: ruleErrors,
     }),
     Endpoint.action(AccountResource, "account.restore", {
       path: "/ledger-accounts/:id/restore",
-      payload: JsonApi.VersionPayload,
+      payload: RevisionPayload,
       success: AccountDocument,
-      error: ruleErrors,
+      error: uniqueErrors,
     }),
     Endpoint.action(AccountResource, "account.activity", {
       path: "/ledger-accounts/:id/activity",
@@ -199,7 +209,7 @@ export const LedgerGroup = Group.make("ledger")
     Endpoint.list(JournalResource, {
       identifier: "journal.list",
       query: journalsQuery,
-      error: JsonApi.InvalidQuery,
+      error: listErrors,
     }),
     Endpoint.update(JournalResource, {
       identifier: "journal.update",
@@ -208,19 +218,19 @@ export const LedgerGroup = Group.make("ledger")
     }),
     Endpoint.action(JournalResource, "journal.post", {
       path: "/journals/:id/post",
-      payload: JsonApi.VersionPayload,
+      payload: RevisionPayload,
       success: JournalDocument,
       error: ruleErrors,
     }),
     Endpoint.action(JournalResource, "journal.cancel", {
       path: "/journals/:id/cancel",
-      payload: JsonApi.VersionPayload,
+      payload: RevisionPayload,
       success: JournalDocument,
       error: ruleErrors,
     }),
     Endpoint.action(JournalResource, "journal.reverse", {
       path: "/journals/:id/reverse",
-      payload: JsonApi.actionPayload({ ...Journal.ReverseInput.fields, version }),
+      payload: JsonApi.actionPayload({ ...Journal.ReverseInput.fields, revision }),
       idempotency: true,
       success: JournalDocument,
       error: ruleErrors,
@@ -228,6 +238,10 @@ export const LedgerGroup = Group.make("ledger")
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
+
+/** The revision a payload was sent with. */
+const at = ({ meta }: { readonly meta: typeof RevisionMeta.Type }) =>
+  Option.getOrUndefined(meta.revision);
 
 const accountDocument = Effect.map((each: Account.Account) => Handlers.data(accountOf(each)));
 const journalDocument = Effect.map((each: Journal.Journal) => Handlers.data(journalOf(each)));
@@ -279,16 +293,14 @@ export const ledgerHandlers: JsonApi.HandlersOf<
     JsonApi.updateOf(
       params,
       data,
-      Internal.withAccounts((accounts) =>
-        accounts.update(params.id, data.attributes, data.meta.version),
-      ),
+      Internal.withAccounts((accounts) => accounts.update(params.id, data.attributes, at(data))),
     ).pipe(accountDocument),
   "account.archive": ({ params, payload: { meta } }) =>
-    Internal.withAccounts((accounts) => accounts.archive(params.id, meta.version)).pipe(
+    Internal.withAccounts((accounts) => accounts.archive(params.id, at({ meta }))).pipe(
       accountDocument,
     ),
   "account.restore": ({ params, payload: { meta } }) =>
-    Internal.withAccounts((accounts) => accounts.restore(params.id, meta.version)).pipe(
+    Internal.withAccounts((accounts) => accounts.restore(params.id, at({ meta }))).pipe(
       accountDocument,
     ),
   "account.activity": ({ params, payload: { meta } }) =>
@@ -329,20 +341,18 @@ export const ledgerHandlers: JsonApi.HandlersOf<
     JsonApi.updateOf(
       params,
       data,
-      Internal.withJournals((journals) =>
-        journals.update(params.id, data.attributes, data.meta.version),
-      ),
+      Internal.withJournals((journals) => journals.update(params.id, data.attributes, at(data))),
     ).pipe(journalDocument),
   "journal.post": ({ params, payload: { meta } }) =>
-    Internal.withJournals((journals) => journals.post(params.id, meta.version)).pipe(
+    Internal.withJournals((journals) => journals.post(params.id, at({ meta }))).pipe(
       journalDocument,
     ),
   "journal.cancel": ({ params, payload: { meta } }) =>
-    Internal.withJournals((journals) => journals.cancel(params.id, meta.version)).pipe(
+    Internal.withJournals((journals) => journals.cancel(params.id, at({ meta }))).pipe(
       journalDocument,
     ),
   "journal.reverse": ({ params, payload: { meta } }) =>
     Internal.withJournals((journals) =>
-      journals.reverse(params.id, Struct.omit(meta, ["version"]), meta.version),
+      journals.reverse(params.id, Struct.omit(meta, ["revision"]), at({ meta })),
     ).pipe(journalDocument),
 };

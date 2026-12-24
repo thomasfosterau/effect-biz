@@ -6,15 +6,13 @@
  */
 
 import * as Effect from "effect/Effect";
-import * as EntityRef from "../../EntityRef.js";
-import type * as Column from "../../sql/Column.js";
-import { writer } from "../../sql/internal/writer.js";
-import type * as Migrator from "../../sql/Migrator.js";
-import * as SqlRepository from "../../sql/SqlRepository.js";
-import * as Tables from "../../sql/Tables.js";
-import * as Account from "../Account.js";
+import * as EntityRef from "../../../EntityRef.js";
+import type * as Column from "../../../sql/Column.js";
+import { writer } from "../../../sql/internal/writer.js";
+import type * as Migrator from "../../../sql/Migrator.js";
+import * as SqlRepository from "../../../sql/SqlRepository.js";
+import * as Tables from "../../../sql/Tables.js";
 import * as AccountRepository from "../AccountRepository.js";
-import * as Journal from "../Journal.js";
 import * as JournalRepository from "../JournalRepository.js";
 
 /** The tables' names in the host's database. */
@@ -27,7 +25,7 @@ export const names = Effect.all(
   { concurrency: 1 },
 );
 
-const account = Account.Account.fields;
+const account = AccountRepository.Row.fields;
 
 /** How accounts are stored in `table`. */
 export const accountOptions = (table: string) =>
@@ -55,7 +53,7 @@ export const accountOptions = (table: string) =>
     searchable: ["code", "name"],
   }) as const;
 
-const journal = Journal.Journal.fields;
+const journal = JournalRepository.Row.fields;
 
 /** How journals are stored in `table`. */
 export const journalOptions = (table: string) =>

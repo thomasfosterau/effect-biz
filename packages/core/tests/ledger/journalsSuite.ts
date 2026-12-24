@@ -1,5 +1,4 @@
 import { expect } from "vite-plus/test";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -7,13 +6,13 @@ import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import type * as Journal from "../../src/ledger/Journal.ts";
+import * as JournalRecorder from "../../src/ledger/JournalRecorder.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import {
   amountOf,
-  asLee,
   atOnce,
   AUD,
   balancesAt,
@@ -38,9 +37,8 @@ const invoiced = Effect.fnUntraced(function* (
   key: string,
   lines: ReadonlyArray<Journal.LineInput>,
 ) {
-  const journals = yield* Journals.Journals;
-  return yield* journals.record({
-    companyId: yield* Tenancy.currentCompany,
+  const recorder = yield* JournalRecorder.JournalRecorder;
+  return yield* recorder.record({
     key,
     source: { entityKind: "Invoice", entityId: key },
     date: today,
@@ -58,9 +56,9 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
         const draft = yield* journals.create({ date: today, description: "Rent", lines: [] });
         expect(draft.number).toEqual(Option.none());
         expect(yield* refusalOf(journals.post(draft.id))).toBe("ledger.no-lines");
-        yield* journals.update(draft.id, { lines: between(rent, bank, "50") });
+        const ready = yield* journals.update(draft.id, { lines: between(rent, bank, "50") });
         expect(yield* balancesAt(today)).toEqual([]);
-        const stored = yield* journals.post(draft.id, 2);
+        const stored = yield* journals.post(draft.id, Option.getOrUndefined(ready.revision));
         expect(stored.number).toEqual(Option.some("J-0001"));
         expect(yield* journals.get(draft.id)).toEqual(stored);
         const tooLate = [
@@ -215,12 +213,12 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
     test("a module takes back what it recorded, and nobody else does", () =>
       Effect.gen(function* () {
         const journals = yield* Journals.Journals;
-        const companyId = yield* Tenancy.currentCompany;
+        const recorder = yield* JournalRecorder.JournalRecorder;
         const { receivable, sales } = yield* newChart();
         const { id, source } = yield* invoiced("invoice/1", between(receivable, sales, "10"));
         expect(yield* refusalOf(journals.reverse(id))).toBe("ledger.recorded-by-module");
         const retract = (key: string, retracts: string) =>
-          journals.retract({ companyId, key, retracts, date: today });
+          recorder.retract({ key, retracts, date: today });
         expect(yield* refusalOf(retract("void/2", "invoice/2"))).toBe("NotFound");
         const back = yield* retract("void/1", "invoice/1");
         expect(back).toMatchObject({ reversesId: Option.some(id), source });
@@ -243,27 +241,5 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
         expect((yield* journals.find({ keys: ["invoice/1"] })).items).toEqual([]);
         const { number } = yield* UnitOfWork.within(unitOfWork, record);
         expect(number).toEqual(Option.some("J-0001"));
-      }));
-
-    test("it does what the caller may do", () =>
-      Effect.gen(function* () {
-        const journals = yield* Journals.Journals;
-        const { bank, sales, receivable } = yield* newChart();
-        const lines = between(bank, sales, "10");
-        const { id } = yield* journals.create({ description: "Draft", lines });
-        const refusals = yield* Effect.all(
-          [
-            refusalOf(asLee(journals.create({ description: "Draft", lines }))),
-            refusalOf(asLee(journals.update(id, {}))),
-            refusalOf(asLee(journals.post(id))),
-            refusalOf(asLee(journals.cancel(id))),
-            refusalOf(asLee(journals.reverse(id))),
-            refusalOf(asLee(journals.get(id))),
-            refusalOf(asLee(journals.find({}))),
-            refusalOf(asLee(invoiced("invoice/1", between(receivable, sales, "10")))),
-          ],
-          { concurrency: 1 },
-        );
-        expect(Arr.dedupe(refusals)).toEqual(["Forbidden"]);
       }));
   });

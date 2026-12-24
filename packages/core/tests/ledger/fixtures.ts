@@ -7,18 +7,18 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 import * as Account from "../../src/ledger/Account.ts";
-import * as AccountRepository from "../../src/ledger/AccountRepository.ts";
+import type * as AccountRepository from "../../src/ledger/orm/AccountRepository.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
 import * as Journal from "../../src/ledger/Journal.ts";
-import * as JournalRepository from "../../src/ledger/JournalRepository.ts";
+import type * as JournalRepository from "../../src/ledger/orm/JournalRepository.ts";
+import * as Ledger from "../../src/ledger/orm/Ledger.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
 import { money } from "../catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
@@ -53,7 +53,7 @@ export type Stores =
 
 /** The ledger services over `stores`, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Layer.mergeAll(Accounts.layer, Journals.layer, Balances.layer).pipe(
+  Ledger.layer.pipe(
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provide(ExchangeRate.layer(Sales.rates)),
     Layer.provideMerge(EventRecorder.layer),
@@ -66,8 +66,7 @@ export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
 
 /** Everything in memory. */
 export const storesMemory = Layer.mergeAll(
-  AccountRepository.layerMemory,
-  JournalRepository.layerMemory,
+  Ledger.layerMemory,
   NumberSequence.layerMemory,
   Outbox.layerMemory,
 ).pipe(Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)));
@@ -116,10 +115,7 @@ export const posted = Effect.fnUntraced(function* (
 /** The trial balance as at a day: each account's code, and what it has, less than zero for a credit. */
 export const balancesAt = Effect.fnUntraced(function* (asAt: Journal.Journal["date"]) {
   const balances = yield* Balances.Balances;
-  const { rows, debit, credit } = yield* balances.trialBalance({
-    companyId: yield* Tenancy.currentCompany,
-    asAt,
-  });
+  const { rows, debit, credit } = yield* balances.trialBalance({ asAt });
   if (!BigDecimal.equals(debit.amount, credit.amount)) {
     return yield* Effect.die("The two sides of the trial balance are not equal");
   }

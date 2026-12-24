@@ -341,7 +341,7 @@ layer(NodeFileSystem.layer)("the effect-auth boundary", (it) => {
 
   // The domain modules authorise their commands, so they need the peer. The root
   // entry reaches none of them (fallow's `foundation` zone).
-  it.effect("is crossed by ./Authorization alone in the foundation, so the peer is optional", () =>
+  it.effect("is crossed by two files that the root entry leaves out, so the peer is optional", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const entries = yield* fs.readDirectory(src.pathname, { recursive: true });
@@ -354,7 +354,11 @@ layer(NodeFileSystem.layer)("the effect-auth boundary", (it) => {
           ),
         { concurrency: "unbounded" },
       );
-      expect(importers).toEqual(["Authorization.ts"]);
+      expect(importers.toSorted()).toEqual(["Authorization.ts", "Provider.ts"]);
+      const root = yield* fs.readFileString(new URL("index.ts", src).pathname);
+      expect(
+        Arr.filter(importers, (file) => root.includes(`"./${file.replace(".ts", ".js")}"`)),
+      ).toEqual([]);
     }),
   );
 });

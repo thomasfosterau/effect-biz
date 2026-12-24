@@ -13,7 +13,6 @@
 
 import * as BigDecimal from "effect/BigDecimal";
 import * as Schema from "effect/Schema";
-import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Currency from "../Currency.js";
 import * as EntityRef from "../EntityRef.js";
@@ -21,21 +20,23 @@ import * as ExchangeRate from "../ExchangeRate.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
+import type * as Query from "../Query.js";
+import * as Revision from "../Revision.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Account from "./Account.js";
 
 /** The entity kind of a journal in events, errors and policies. */
 export const ENTITY = "Journal";
 
-/** The kind of document that a company's `NumberSequence` numbers journals by, as they are posted. */
+/** The kind of document that a journal is, for a provider that numbers them by a `NumberSequence`. */
 export const documentType: NumberSequence.DocumentType =
   NumberSequence.DocumentType.make("ledger.journal");
 
 /** The most lines a journal has. */
 export const maxLines = 1000;
 
-/** A journal's id. */
-export const JournalId = Id.make("JournalId");
+/** A journal's id, as the ledger's provider names it. */
+export const JournalId = Id.opaque("JournalId");
 
 /** A journal's id. */
 export type JournalId = typeof JournalId.Type;
@@ -119,7 +120,7 @@ export class Journal extends Schema.Class<Journal, { readonly brand: unique symb
   id: JournalId,
   /** The company whose ledger it is in. */
   companyId: Tenancy.CompanyId,
-  /** Its number, once it is posted. */
+  /** Its number, once it is posted, if the provider numbers them. */
   number: Schema.OptionFromNullOr(NumberSequence.DocumentNumber),
   /** Where it is in its life. */
   status: Status,
@@ -139,9 +140,21 @@ export class Journal extends Schema.Class<Journal, { readonly brand: unique symb
   reversesId: Schema.OptionFromNullOr(JournalId),
   /** When it was posted. */
   postedAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
-  /** Who changed it, when, and its version. */
-  audit: Audit.AuditFields,
+  /** The state it was read at, if the provider compares them. */
+  revision: Schema.OptionFromNullOr(Revision.Revision),
 }) {}
+
+/** Which of a company's journals to find: those that meet every condition given. */
+export interface JournalQuery extends Query.Query<Omit<Journal, "id" | "companyId">> {
+  /** They are posted, to one of these accounts. */
+  readonly accountIds?: ReadonlyArray<Account.AccountId>;
+  /** A module recorded them by one of these keys. */
+  readonly keys?: ReadonlyArray<Key>;
+  /** A module recorded them for the document with one of these ids. */
+  readonly sourceIds?: ReadonlyArray<string>;
+  /** They take back one of these journals. */
+  readonly reversesIds?: ReadonlyArray<JournalId>;
+}
 
 /** One line of a journal, as a command gives it. */
 export const LineInput = Schema.Struct({
@@ -210,8 +223,6 @@ export type ReverseInput = typeof ReverseInput.Type;
 
 /** What a module records in a company's ledger. */
 export const RecordInput = Schema.Struct({
-  /** The company. */
-  companyId: Tenancy.CompanyId,
   /** What it records. The ledger has one journal for each key of a company. */
   key: Key,
   /** The document it is for. */
@@ -229,8 +240,6 @@ export type RecordInput = typeof RecordInput.Type;
 
 /** What a module takes back of what it recorded. */
 export const RetractInput = Schema.Struct({
-  /** The company. */
-  companyId: Tenancy.CompanyId,
   /** What it records by taking it back. */
   key: Key,
   /** The key of the journal to take back. */

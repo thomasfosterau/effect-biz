@@ -14,15 +14,16 @@ import * as Arr from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Audit from "../Audit.js";
 import * as Id from "../Id.js";
+import type * as Query from "../Query.js";
+import * as Revision from "../Revision.js";
 import * as Tenancy from "../Tenancy.js";
 
 /** The entity kind of an account in events, errors and policies. */
 export const ENTITY = "LedgerAccount";
 
-/** An account's id. */
-export const AccountId = Id.make("LedgerAccountId");
+/** An account's id, as the ledger's provider names it. */
+export const AccountId = Id.opaque("LedgerAccountId");
 
 /** An account's id. */
 export type AccountId = typeof AccountId.Type;
@@ -87,9 +88,14 @@ export class Account extends Schema.Class<Account, { readonly brand: unique symb
   isControl: Schema.Boolean,
   /** What it is for. */
   description: Schema.OptionFromNullOr(Text),
-  /** Who changed it, when, and its version. */
-  audit: Audit.AuditFields,
+  /** Whether it is archived: nothing posts to it, and it changes no more until it is restored. */
+  isArchived: Schema.Boolean,
+  /** The state it was read at, if the provider compares them. */
+  revision: Schema.OptionFromNullOr(Revision.Revision),
 }) {}
+
+/** Which of a company's accounts to find; archived ones only when `archived` asks for them. */
+export type AccountQuery = Query.Query<Omit<Account, "id" | "companyId" | "isArchived">>;
 
 /** What a new account is made of. */
 export const CreateInput = Schema.Struct({

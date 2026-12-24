@@ -5,7 +5,7 @@
  * is imported by its own path.
  *
  * Each module is also its own subpath. `./Authorization` (optional effect-auth
- * peer), `./JsonApi` (optional effect-jsonapi peer), `./Testing` and
+ * peer), `./JsonApi` (optional effect-jsonapi peer), `./Provider` (effect-auth too), `./Testing` and
  * `./PaymentsInternal` are subpath-only.
  * See {@link name} for an example.
  *
@@ -62,6 +62,7 @@ export * as Query from "./Query.js";
 export * as Rate from "./Rate.js";
 export * as Repository from "./Repository.js";
 export * as Retention from "./Retention.js";
+export * as Revision from "./Revision.js";
 export * as Rounding from "./Rounding.js";
 export * as Subscriber from "./Subscriber.js";
 export * as Tenancy from "./Tenancy.js";

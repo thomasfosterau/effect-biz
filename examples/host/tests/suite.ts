@@ -11,7 +11,6 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -197,9 +196,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
   it.effect("keeps a journal in one company's ledger", () =>
     Effect.gen(function* () {
       const { ledger } = yield* as(Demo.lee);
-      const { data: accounts } = yield* ledger["account.list"]({
-        query: { filter: Filter.eq("companyId", Demo.australia) },
-      });
+      const { data: accounts } = yield* ledger["account.list"]({ query: {} });
       const line = (code: string, side: "debit" | "credit") =>
         Effect.map(
           Effect.fromOption(Arr.findFirst(accounts, ({ attributes }) => attributes.code === code)),
@@ -221,15 +218,18 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       });
       const { data: posted } = yield* ledger["journal.post"]({
         params: { id: draft.id },
-        ...about(1),
+        payload: { meta: { revision: draft.meta?.revision ?? Option.none() } },
       });
       expect(posted.attributes.number).toEqual(Option.some("J-0001"));
 
       const debitOf = (companyId: Tenancy.CompanyId) =>
-        Effect.map(
-          ledger["account.trial-balance"]({ payload: { meta: { companyId, asAt: date } } }),
-          ({ meta }) => BigDecimal.format(meta.debit.amount),
-        );
+        Effect.gen(function* () {
+          const { ledger: theirs } = yield* as(Demo.ana, companyId);
+          const { meta } = yield* theirs["account.trial-balance"]({
+            payload: { meta: { asAt: date } },
+          });
+          return BigDecimal.format(meta.debit.amount);
+        });
       expect(yield* debitOf(Demo.australia)).toBe("5000");
       expect(yield* debitOf(Demo.newZealand)).toBe("0");
     }),

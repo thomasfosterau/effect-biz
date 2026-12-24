@@ -2,40 +2,29 @@
  * The account service: a company's chart of accounts.
  *
  * Accounts are a tree of groups, each of one kind. An account is archived
- * once nothing is left in it.
+ * once nothing is left in it. Every call is for the current company, and
+ * another's account is `NotFound`.
+ *
+ * A provider keeps the accounts, and makes the service with {@link make}.
  *
  * See {@link Accounts} for an example.
  *
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Str from "effect/String";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
-import * as BizError from "../BizError.js";
-import * as Company from "../Company.js";
-import {
-  type CallContext,
-  type CommandError,
-  type Crud,
-  crud,
-  patched,
-  toolkit,
-  type Verb,
-  verbs,
-} from "../internal/crud.js";
-import { everyPage, refuseIf, validated } from "../internal/service.js";
-import * as Tenancy from "../Tenancy.js";
+import type * as BizError from "../BizError.js";
+import { type Verb, verbs } from "../internal/crud.js";
+import { comparing } from "../internal/providing.js";
+import { authorizing, validated } from "../internal/service.js";
+import type * as Page from "../Page.js";
+import type * as Provider from "../Provider.js";
+import type * as Revision from "../Revision.js";
 import * as Account from "./Account.js";
-import * as AccountEvent from "./AccountEvent.js";
-import * as AccountRepository from "./AccountRepository.js";
-import { violation } from "./internal/entries.js";
-import * as JournalRepository from "./JournalRepository.js";
+import type { LedgerContext, LedgerError, ReadError } from "./internal/calling.js";
 
 /** What a caller may do with accounts. */
 export type { Verb };
@@ -48,30 +37,51 @@ export const actions: Authorization.Catalogue<"ledger-account", Verb> = Authoriz
 });
 
 /** What a command on an account fails with. */
-export type ChangeError = CommandError | BizError.AlreadyExists | BizError.BusinessRuleViolation;
+export type ChangeError = LedgerError | BizError.AlreadyExists;
 
 /** What a command on an account gives. */
-type Changed = Effect.Effect<Account.Account, ChangeError, CallContext>;
+type Changed = Effect.Effect<Account.Account, ChangeError, LedgerContext>;
 
-/** The account service's shape. */
-export interface Service extends Omit<Crud<Account.Account, Account.AccountId>, "archive"> {
+/**
+ * The account service's shape. Each command takes the revision that the
+ * account was read at, and is a `ConcurrencyConflict` if it changed since.
+ */
+export interface Service {
   /**
    * Creates an account of the current company. A code that another of the
-   * company's has is `AlreadyExists`.
+   * company's has is `AlreadyExists`, and a group is `Unsupported` where the
+   * provider has none.
    */
-  readonly create: (
-    input: Account.CreateInput,
-  ) => Effect.Effect<Account.Account, ChangeError, CallContext | Tenancy.CompanyContext>;
+  readonly create: (input: Account.CreateInput) => Changed;
   /** Changes an account, but neither its kind nor whether it is a group. */
-  readonly update: (id: Account.AccountId, input: Account.UpdateInput, version?: number) => Changed;
+  readonly update: (
+    id: Account.AccountId,
+    input: Account.UpdateInput,
+    revision?: Revision.Revision,
+  ) => Changed;
   /**
    * Archives an account that comes to nothing, or a group with nothing active
    * in it. What was posted to it stays, and stays in the reports.
    */
   readonly archive: (
     id: Account.AccountId,
-    version?: number,
-  ) => Effect.Effect<Account.Account, CommandError | BizError.BusinessRuleViolation, CallContext>;
+    revision?: Revision.Revision,
+  ) => Effect.Effect<Account.Account, LedgerError, LedgerContext>;
+  /** Restores an archived one. */
+  readonly restore: (id: Account.AccountId, revision?: Revision.Revision) => Changed;
+  /** The account with this id, archived or not. */
+  readonly get: (
+    id: Account.AccountId,
+  ) => Effect.Effect<Account.Account, ReadError | BizError.NotFound, LedgerContext>;
+  /** One page of the company's that match. */
+  readonly find: (
+    query: Account.AccountQuery,
+    request?: Page.Request,
+  ) => Effect.Effect<
+    Page.Page<Account.Account>,
+    ReadError | BizError.ValidationError | BizError.Unsupported,
+    LedgerContext
+  >;
 }
 
 /**
@@ -90,152 +100,45 @@ export class Accounts extends Context.Service<Accounts, Service>()(
   "@effect-biz/ledger/Accounts/Accounts",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    repository: AccountRepository.AccountRepository,
-    journals: JournalRepository.JournalRepository,
-    companies: Company.CompanyRepository,
-    tools: toolkit,
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Accounts}. */
+export type Implementation = Provider.Implementation<Service>;
 
-const serviceOf = ({
-  repository,
-  journals,
-  companies,
-  tools,
-}: Effect.Success<typeof dependencies>): Service => {
-  const { authorize, transact, insert, change, generate, ...common } = crud(tools, {
-    entity: Account.ENTITY,
-    actions,
-    repository,
-    events: AccountEvent,
-    payload: AccountEvent.payloadOf,
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    const compare = comparing("Accounts", provider);
+    return {
+      create: Effect.fn("Accounts.create")(function* (raw) {
+        const input = yield* validated(Account.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
+      }),
+      update: Effect.fn("Accounts.update")(function* (id, raw, revision) {
+        const input = yield* validated(Account.UpdateInput, raw);
+        yield* authorize("update", id);
+        yield* compare(revision);
+        return yield* provider.update(id, input, revision);
+      }),
+      archive: Effect.fn("Accounts.archive")(function* (id, revision) {
+        yield* authorize("archive", id);
+        yield* compare(revision);
+        return yield* provider.archive(id, revision);
+      }),
+      restore: Effect.fn("Accounts.restore")(function* (id, revision) {
+        yield* authorize("restore", id);
+        yield* compare(revision);
+        return yield* provider.restore(id, revision);
+      }),
+      get: Effect.fn("Accounts.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Accounts.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+    };
   });
-
-  const allOf = (companyId: Tenancy.CompanyId) =>
-    everyPage((page) => repository.find({ eq: { companyId }, archived: "include" }, page)).pipe(
-      Effect.catchTag("ValidationError", Effect.die),
-    );
-
-  /** Refuses what no account of the company may be. */
-  const check = Effect.fnUntraced(function* ({
-    id,
-    companyId,
-    code,
-    kind,
-    parentId,
-  }: Account.Account) {
-    const all = yield* allOf(companyId);
-    const isTaken = Arr.some(
-      all,
-      (each) => each.id !== id && Str.toLowerCase(each.code) === Str.toLowerCase(code),
-    );
-    yield* refuseIf(
-      isTaken,
-      () => new BizError.AlreadyExists({ entity: Account.ENTITY, key: code }),
-    );
-    if (Option.isNone(parentId)) return;
-    const details = { accountId: id, parentId: parentId.value };
-    const parent = yield* Effect.fromOption(
-      Arr.findFirst(all, (each) => each.id === parentId.value),
-      () => violation("unknown-account", "The company has no such account", details),
-    );
-    yield* refuseIf(!parent.isGroup, () =>
-      violation("not-a-group", "An account is only in a group", details),
-    );
-    yield* refuseIf(Audit.isArchived(parent), () =>
-      violation("account-archived", "Nothing is put in an archived group", details),
-    );
-    yield* refuseIf(parent.kind !== kind, () =>
-      violation("other-kind", "An account is of the kind of its group", details),
-    );
-    yield* refuseIf(Account.isWithin(all, parent.id, id), () =>
-      violation("account-within-itself", "A group is not within itself", details),
-    );
-  });
-
-  return {
-    ...common,
-    create: Effect.fn("Accounts.create")(function* (raw) {
-      const input = yield* validated(Account.CreateInput, raw);
-      yield* authorize("create", "*");
-      const companyId = yield* Tenancy.currentCompany;
-      const id = yield* generate(Account.AccountId);
-      return yield* transact(
-        Effect.gen(function* () {
-          yield* companies.get(companyId);
-          const { isGroup = false, isControl = false } = input;
-          yield* refuseIf(isGroup && isControl, () =>
-            violation("group-is-not-control", "Nothing posts to a group, so no module keeps it"),
-          );
-          const account = new Account.Account({
-            id,
-            companyId,
-            code: input.code,
-            name: input.name,
-            kind: input.kind,
-            parentId: Option.fromUndefinedOr(input.parentId),
-            isGroup,
-            isControl,
-            description: Option.fromUndefinedOr(input.description),
-            audit: yield* Audit.created,
-          });
-          yield* check(account);
-          return yield* insert(account);
-        }),
-      );
-    }),
-    update: Effect.fn("Accounts.update")(function* (id, raw, version) {
-      const input = yield* validated(Account.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* change(
-        id,
-        Option.fromUndefinedOr(version),
-        Effect.fnUntraced(function* (account) {
-          const next = new Account.Account(patched(account, input));
-          yield* refuseIf(next.isGroup && next.isControl, () =>
-            violation("group-is-not-control", "Nothing posts to a group, so no module keeps it"),
-          );
-          yield* check(next);
-          return next;
-        }),
-      );
-    }),
-    archive: Effect.fn("Accounts.archive")(function* (id, version) {
-      yield* authorize("archive", id);
-      return yield* transact(
-        Effect.gen(function* () {
-          const { companyId } = yield* repository.get(id);
-          const all = yield* allOf(companyId);
-          const hasMembers = Arr.some(
-            all,
-            (each) => Option.contains(each.parentId, id) && !Audit.isArchived(each),
-          );
-          yield* refuseIf(hasMembers, () =>
-            violation("group-not-empty", "There are accounts in the group still", {
-              accountId: id,
-            }),
-          );
-          const totals = yield* journals.totals({ companyId, accountIds: [id] });
-          yield* refuseIf(
-            Arr.some(totals, ({ debit, credit }) => debit !== credit),
-            () =>
-              violation("account-has-balance", "There is something left in the account", {
-                accountId: id,
-              }),
-          );
-          return yield* common.archive(id, version);
-        }),
-      );
-    }),
-  };
-};
-
-/** The {@link Accounts} service's layer. */
-export const layer: Layer.Layer<
-  Accounts,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Accounts, Effect.map(dependencies, serviceOf));

@@ -21,7 +21,6 @@ const { fields: accountFields } = Account.Account;
 /** What a list of accounts may be filtered and sorted by. */
 export const ListAccounts = Api.listRequest({
   filter: {
-    companyId: accountFields.companyId,
     code: accountFields.code,
     kind: accountFields.kind,
     isGroup: accountFields.isGroup,
@@ -35,7 +34,7 @@ const { fields: journalFields } = Journal.Journal;
 
 /** What a list of journals may be filtered and sorted by. */
 export const ListJournals = Api.listRequest({
-  filter: { companyId: journalFields.companyId, status: journalFields.status },
+  filter: { status: journalFields.status },
   range: { date: journalFields.date },
   sort: ["date"],
 });

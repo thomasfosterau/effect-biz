@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Revision from "@thomasfosterau/effect-biz/Revision";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as OpenApi from "effect/http-api/OpenApi";
@@ -13,14 +13,17 @@ import { clients, host, HostApi, signIn } from "./Api.fixtures.ts";
 import { amountOf, between, day, inCompany, newChart } from "./fixtures.ts";
 
 const headers = {};
-const at = (version: number) => ({ payload: { meta: { version } } });
+const meta = (revision: string) => ({
+  revision: Option.some(Revision.Revision.make(revision)),
+});
+const at = (revision: string) => ({ payload: { meta: meta(revision) } });
 const date = day("2026-01-05");
 
 interface Answer {
-  readonly data: { readonly meta?: { readonly version: number } };
+  readonly data: { readonly meta?: { readonly revision: Option.Option<string> } };
 }
-const versionsOf = (steps: ReadonlyArray<Answer>) =>
-  Arr.map(steps, ({ data }) => data.meta?.version);
+const revisionsOf = (steps: ReadonlyArray<Answer>) =>
+  Arr.map(steps, ({ data }) => Option.getOrUndefined(data.meta?.revision ?? Option.none()));
 
 describe("the contract", () => {
   test("offers the same commands on both surfaces, and recording on neither", () => {
@@ -75,17 +78,17 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
                 type: "ledger-accounts",
                 id: data.id,
                 attributes: { name: "Everyday" },
-                meta: { version: 1 },
+                meta: meta("1"),
               },
             },
           }),
-          ledger["account.archive"]({ params, ...at(2) }),
-          ledger["account.restore"]({ params, ...at(3) }),
+          ledger["account.archive"]({ params, ...at("2") }),
+          ledger["account.restore"]({ params, ...at("3") }),
           ledger["account.get"]({ params, query: {} }),
         ],
         { concurrency: 1 },
       );
-      expect(versionsOf(steps)).toEqual([2, 3, 4, 4]);
+      expect(revisionsOf(steps)).toEqual(["2", "3", "4", "4"]);
       const found = yield* ledger["account.list"]({
         query: { filter: Filter.eq("kind", "asset") },
       });
@@ -97,7 +100,6 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
     Effect.gen(function* () {
       yield* signIn("ana");
       const { ledger } = (yield* clients).http;
-      const companyId = yield* Tenancy.currentCompany;
       const { bank, sales } = yield* newChart();
       const create = (description: string) =>
         ledger["journal.create"]({
@@ -115,24 +117,24 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
                 type: "journals",
                 id: data.id,
                 attributes: { lines: between(bank, sales, "10") },
-                meta: { version: 1 },
+                meta: meta("1"),
               },
             },
           }),
-          ledger["journal.post"]({ params, ...at(2) }),
+          ledger["journal.post"]({ params, ...at("2") }),
           ledger["journal.get"]({ params, query: {} }),
         ],
         { concurrency: 1 },
       );
-      expect(versionsOf(steps)).toEqual([2, 3, 3]);
+      expect(revisionsOf(steps)).toEqual(["2", "3", "3"]);
       const { meta: trial } = yield* ledger["account.trial-balance"]({
-        payload: { meta: { companyId, asAt: date } },
+        payload: { meta: { asAt: date } },
       });
       expect([amountOf(trial.debit), amountOf(trial.credit)]).toEqual(["10", "10"]);
       const back = yield* ledger["journal.reverse"]({
         headers,
         params,
-        payload: { meta: { date, version: 3 } },
+        payload: { meta: { date, ...meta("3") } },
       });
       expect(back.data.attributes.reversesId).toEqual(Option.some(data.id));
       const { meta: activity } = yield* ledger["account.activity"]({
@@ -152,7 +154,7 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       const other = yield* create("Not needed");
       const cancelled = yield* ledger["journal.cancel"]({
         params: { id: other.data.id },
-        ...at(1),
+        ...at("1"),
       });
       expect(cancelled.data.attributes.status).toBe("cancelled");
     }).pipe(inCompany),
@@ -162,7 +164,6 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
     Effect.gen(function* () {
       yield* signIn("ana");
       const { rpc } = yield* clients;
-      const companyId = yield* Tenancy.currentCompany;
       const { sales } = yield* newChart();
       const bank = yield* rpc["ledger.account.create"]({
         code: "101",
@@ -172,14 +173,20 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       const { id } = bank;
       const steps = yield* Effect.all(
         [
-          rpc["ledger.account.update"]({ id, input: { name: "Everyday" }, version: 1 }),
-          rpc["ledger.account.archive"]({ id, version: 2 }),
-          rpc["ledger.account.restore"]({ id, version: 3 }),
+          rpc["ledger.account.update"]({
+            id,
+            input: { name: "Everyday" },
+            revision: Revision.Revision.make("1"),
+          }),
+          rpc["ledger.account.archive"]({ id, revision: Revision.Revision.make("2") }),
+          rpc["ledger.account.restore"]({ id, revision: Revision.Revision.make("3") }),
           rpc["ledger.account.get"]({ id }),
         ],
         { concurrency: 1 },
       );
-      expect(Arr.map(steps, ({ audit }) => audit.version)).toEqual([2, 3, 4, 4]);
+      expect(Arr.map(steps, ({ revision }) => revision)).toEqual(
+        Arr.map(["2", "3", "4", "4"], Option.some),
+      );
       const accounts = yield* rpc["ledger.account.list"]({
         query: { eq: { code: "101" } },
         page: {},
@@ -189,12 +196,16 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       yield* rpc["ledger.journal.update"]({
         id: draft.id,
         input: { lines: between(bank, sales, "10") },
-        version: 1,
+        revision: Revision.Revision.make("1"),
       });
-      yield* rpc["ledger.journal.post"]({ id: draft.id, version: 2 });
-      const trial = yield* rpc["ledger.account.trial-balance"]({ companyId, asAt: date });
+      yield* rpc["ledger.journal.post"]({ id: draft.id, revision: Revision.Revision.make("2") });
+      const trial = yield* rpc["ledger.account.trial-balance"]({ asAt: date });
       expect(amountOf(trial.debit)).toBe("10");
-      yield* rpc["ledger.journal.reverse"]({ id: draft.id, input: { date }, version: 3 });
+      yield* rpc["ledger.journal.reverse"]({
+        id: draft.id,
+        input: { date },
+        revision: Revision.Revision.make("3"),
+      });
       const activity = yield* rpc["ledger.account.activity"]({ id });
       expect([activity.entries.length, amountOf(activity.closing)]).toEqual([2, "0"]);
       const { items } = yield* rpc["ledger.journal.list"]({
@@ -205,7 +216,10 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       expect(items).toHaveLength(2);
       expect((yield* rpc["ledger.journal.get"]({ id: draft.id })).status).toBe("posted");
       const other = yield* rpc["ledger.journal.create"]({ description: "Not needed", lines: [] });
-      const cancelled = yield* rpc["ledger.journal.cancel"]({ id: other.id, version: 1 });
+      const cancelled = yield* rpc["ledger.journal.cancel"]({
+        id: other.id,
+        revision: Revision.Revision.make("1"),
+      });
       expect(cancelled.status).toBe("cancelled");
       yield* signIn("lee");
       expect((yield* Effect.flip(rpc["ledger.account.get"]({ id })))._tag).toBe("Forbidden");
