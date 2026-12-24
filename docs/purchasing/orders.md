@@ -1,0 +1,67 @@
+# Purchase orders
+
+An order is what the company agrees to buy of one supplier. The [module's example](README.md#example) takes one from a requisition to its receipt.
+
+## Lines and prices
+
+A variant without a price is bought on the [supplier's terms](../catalogue/suppliers.md): in their unit, at least their smallest quantity, in their multiples, at their price for that much. Asking for 30 nibs of a supplier who sells dozens orders 3 dozen. A line may have a price of its own instead, a discount and freight.
+
+Amounts are before tax. Whoever records the bill works out the tax.
+
+A line's `kind` says how it arrives:
+
+| Kind       | How it arrives                                                         |
+| ---------- | ---------------------------------------------------------------------- |
+| `goods`    | In the warehouse.                                                      |
+| `dropship` | The supplier ships it to the customer.                                 |
+| `direct`   | On the order itself: work that was done, or what is not kept in stock. |
+
+## Status
+
+The status follows from what happened, and nothing sets it:
+
+| Status               | When                                            |
+| -------------------- | ----------------------------------------------- |
+| `draft`              | It can still change.                            |
+| `submitted`          | It waits for approval.                          |
+| `approved`           | It may be sent.                                 |
+| `sent`               | Nothing has arrived.                            |
+| `partially-received` | Some of it has, or is held for inspection.      |
+| `received`           | All that is still ordered was accepted.         |
+| `closed`             | Staff closed it. `reopen` undoes that.          |
+| `cancelled`          | All of it was cancelled, with nothing received. |
+
+## Approving and sending
+
+`submit` asks for approval as a [requisition](requisitions.md#approval) does, by the policy for `PurchaseOrder.ENTITY`. It refuses an order that is smaller than the supplier takes (`purchasing.below-minimum-order`), and goods without a destination (`purchasing.no-destination`). An order that is rejected is a draft again, and its `rejected` says when.
+
+`send` keeps the supplier's details as they are that day, and records `purchasing.order.sent`. The host sends the order on that event.
+
+## Changing and cancelling
+
+`amend` changes an order that was sent, and records what changed, by whom and why, in `amendments`. When it comes to more than was approved, it waits as the order's `proposal` until that is approved too. Until then the order stays as it was sent, and `revise` drops the proposal.
+
+`cancel` cancels some quantities, or whatever has not arrived. Neither goes below what arrived (`purchasing.already-received`).
+
+An order can be closed once all of it is received. Cancel the rest first of one that the supplier will not complete.
+
+## From the supplier to the customer
+
+A sales order's `dropship` lines are bought here, with two subscribers of `./purchasing/DropshipSubscriber`:
+
+1. `requestDropships` drafts a requisition when the sales order is confirmed, for the best supplier and the customer's address.
+2. Staff submit it and order it as any other. What is ordered must be exactly what was sold (`purchasing.not-sold-exactly`).
+3. `Receiving.confirmShipment` records that the supplier shipped it.
+4. `shipDropships` tells the sales order, whose line is then shipped.
+
+A change to the sales order after step 1 does not change what is bought. Staff take it to the supplier.
+
+## Events
+
+| Event | Who acts on it |
+| --- | --- |
+| `purchasing.order.sent`, `.amended`, `.cancelled` | Whoever tells the supplier, and whoever expects the goods. |
+| `purchasing.order.received`, `.shipped`, `.return-requested`, `.billed`, `.over-billed` | Stock and finance: see [receipts and bills](receiving.md#events). |
+| `purchasing.order.created`, `.updated`, `.submitted`, `.approved`, `.rejected`, `.closed`, `.reopened`, `.archived`, `.restored` | Whoever wants to know. |
+
+An event has no name or address: it carries ids, and its subscriber reads the order.

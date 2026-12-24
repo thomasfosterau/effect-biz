@@ -51,6 +51,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./catalogue`](docs/catalogue/README.md) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing |
 | [`./sales`](docs/sales/README.md) | Sales: quotations, sales orders with credit checks and holds, what of them is fulfilled and invoiced, and returns |
 | [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation |
+| [`./purchasing`](docs/purchasing/README.md) | Purchasing: requisitions, requests for quotation, purchase orders, receipts and what they are matched against, and replenishment |
 
 ## Docs
 

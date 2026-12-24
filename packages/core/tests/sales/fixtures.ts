@@ -86,7 +86,8 @@ const host = Layer.effect(
   ),
 );
 
-const ports = Layer.mergeAll(
+/** What the host answers sales with. */
+export const ports = Layer.mergeAll(
   Layer.effect(
     ApprovalGate.ApprovalGate,
     Effect.map(Host, ({ approval }) =>
@@ -190,7 +191,7 @@ export type Stores =
   | SalesReturnRepository.SalesReturnRepository;
 
 /** One and a half Australian dollars to the US dollar, always. */
-const rates = [
+export const rates = [
   new ExchangeRate.ExchangeRate({
     from: Currency.make("USD"),
     to: AUD,
@@ -255,8 +256,15 @@ export const asIn =
 
 const pattern = (prefix: string) => NumberSequence.Pattern.make(`${prefix}-{#}`);
 
+/** The documents of sales that a company numbers, each with its prefix. */
+export const numbered: ReadonlyArray<readonly [string, NumberSequence.DocumentType]> = [
+  ["Q", Quotation.documentType],
+  ["SO", SalesOrder.documentType],
+  ["R", SalesReturn.documentType],
+];
+
 /** A company that numbers its documents, and sells what a case adds. */
-const newCompany = Effect.fnUntraced(function* () {
+const newCompany = Effect.fnUntraced(function* (documents: typeof numbered) {
   const { id } = yield* Company.create({
     legalName: "Example Pty Ltd",
     tradingName: Option.none(),
@@ -269,11 +277,7 @@ const newCompany = Effect.fnUntraced(function* () {
     rounding: new Rounding.RoundingPolicy({ mode: "half-from-zero", scale: 2 }),
   }).pipe(Effect.provideService(Identifier.IdentifierSchemes, Identifier.makeSchemes([])));
   yield* Effect.forEach(
-    [
-      ["Q", Quotation.documentType],
-      ["SO", SalesOrder.documentType],
-      ["R", SalesReturn.documentType],
-    ] as const,
+    documents,
     ([prefix, documentType]) =>
       NumberSequence.define({ companyId: id, documentType, pattern: pattern(prefix) }),
     { concurrency: 1, discard: true },
@@ -281,11 +285,16 @@ const newCompany = Effect.fnUntraced(function* () {
   return id;
 });
 
+/** Runs a case as Ana, for a new company that numbers these documents. */
+export const inCompanyWith =
+  (documents: typeof numbered) =>
+  <A, E, R>(self: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(newCompany(documents), (id) => asIn("ana", id)(self)).pipe(
+      asIn("ana", Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1")),
+    );
+
 /** Runs a case as Ana, for a new company. */
-export const inCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
-  Effect.flatMap(newCompany(), (id) => asIn("ana", id)(self)).pipe(
-    asIn("ana", Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1")),
-  );
+export const inCompany = inCompanyWith(numbered);
 
 /** Runs part of a case as Lee, who may not set a price. */
 export const asLee = <A, E, R>(self: Effect.Effect<A, E, R>) =>
