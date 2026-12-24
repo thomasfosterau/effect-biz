@@ -22,7 +22,6 @@ import * as TicketAccess from "../TicketAccess.js";
 import * as TicketEvent from "../TicketEvent.js";
 import * as TicketRepository from "../TicketRepository.js";
 import * as Commands from "./commands.js";
-import { survivorOf } from "./survivor.js";
 
 /** What every call runs under. */
 export type CallContext =
@@ -127,14 +126,14 @@ export const deskOf = ({
       GuestRequester: (each) => Effect.succeed(each),
       PartyRequester: ({ partyId, guest }) =>
         Effect.map(
-          survivorOf(parties, partyId),
+          PartyRepository.survivorOf(parties, partyId),
           ({ id }) => new Ticket.PartyRequester({ partyId: id, guest }),
         ),
     });
 
   /** The organisation a ticket is for, which exists and is one. */
   const settleOrganisation = (id: Party.PartyId) =>
-    Effect.flatMap(survivorOf(parties, id), (party) =>
+    Effect.flatMap(PartyRepository.survivorOf(parties, id), (party) =>
       Party.isOrganisation(party)
         ? Effect.succeed(party.id)
         : Effect.fail(

@@ -12,6 +12,7 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@thomasfosterau/effect-biz": "workspace:*",
+    "@thomasfosterau/effect-biz-crm": "workspace:*",
     "@thomasfosterau/effect-biz-party": "workspace:*",
     "@thomasfosterau/effect-biz-payments-stripe": "workspace:*",
     "@thomasfosterau/effect-biz-service": "workspace:*",

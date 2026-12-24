@@ -21,6 +21,7 @@ const effectTsgo: typeof recommended = {
 const packages = [
   "@thomasfosterau/effect-biz",
   "@thomasfosterau/effect-biz-party",
+  "@thomasfosterau/effect-biz-crm",
   "@thomasfosterau/effect-biz-payments-stripe",
   "@thomasfosterau/effect-biz-service",
   "@thomasfosterau/effect-biz-sql",

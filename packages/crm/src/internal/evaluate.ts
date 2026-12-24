@@ -1,0 +1,229 @@
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Page from "@thomasfosterau/effect-biz/Page";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Party from "@thomasfosterau/effect-biz-party/Party";
+import type * as PartyRepository from "@thomasfosterau/effect-biz-party/PartyRepository";
+import * as Profile from "@thomasfosterau/effect-biz-party/Profile";
+import type * as ProfileRepository from "@thomasfosterau/effect-biz-party/ProfileRepository";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as HashSet from "effect/HashSet";
+import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Consent from "../Consent.js";
+import type * as ConsentRepository from "../ConsentRepository.js";
+import type * as OpportunityRepository from "../OpportunityRepository.js";
+import * as Segment from "../Segment.js";
+import { everyPage } from "./pages.js";
+
+/** The most batches of parties one page reads. */
+const maxBatches = 10;
+
+/** The fewest parties a batch reads, so that a small page of a rare segment is not many reads. */
+const minBatch = 200;
+
+/** What a cursor of a segment's page says it is sorted by. */
+const SORT = "segment";
+
+const isPartyId = Schema.is(Party.PartyId);
+
+/** What a read of the stores fails with. */
+type ReadError = BizError.Unavailable | BizError.ValidationError;
+
+const cursorOf = (id: Party.PartyId): Page.Cursor =>
+  Page.encodeCursor({ sort: SORT, keys: [], id });
+
+/** The party id a request's page starts after. */
+const startOf = Effect.fnUntraced(function* ({ cursor }: Page.Request) {
+  if (cursor === undefined) return Option.none<Party.PartyId>();
+  const { id } = yield* Effect.fromResult(Page.decodeCursor(cursor, SORT));
+  return isPartyId(id)
+    ? Option.some(id)
+    : yield* BizError.invalid(["cursor"], "Not a cursor for this query");
+});
+
+/** A stored condition as a repository takes it: it reads the namespace and the fields alone. */
+const conditionOf = ({ namespace, fields }: Segment.ExtensionCriterion): Extension.Condition => ({
+  extension: { entity: Party.ENTITY, namespace, codec: Schema.Json },
+  fields,
+});
+
+/** The criteria that need nothing but the party, and that its query may only narrow. */
+const isWithin =
+  ({ roles, tags, locations }: Segment.Criteria) =>
+  (party: Party.Party): boolean =>
+    (roles === undefined || Arr.some(roles, (role) => party.roles.includes(role))) &&
+    (tags === undefined || Arr.some(tags, (tag) => party.tags.includes(tag))) &&
+    (locations === undefined ||
+      Arr.some(party.addresses, ({ address }) =>
+        Arr.some(
+          locations,
+          ({ country, subdivision }) =>
+            address.country === country &&
+            (subdivision === undefined || Option.contains(address.subdivision, subdivision)),
+        ),
+      ));
+
+/** The only value of a criterion, which the query can look for. */
+const only = <A>(values: ReadonlyArray<A> = []) =>
+  values.length === 1 ? Option.getOrUndefined(Arr.head(values)) : undefined;
+
+/** The parties that these records are about. */
+const about = (
+  parties: ReadonlyArray<Party.Party>,
+  records: ReadonlyArray<{ readonly partyId: Party.PartyId }>,
+) => {
+  const ids = HashSet.fromIterable(Arr.map(records, ({ partyId }) => partyId));
+  return Arr.filter(parties, ({ id }) => HashSet.has(ids, id));
+};
+
+/** Some of the parties a segment may hold, and the last id read when there may be more. */
+interface Batch {
+  readonly parties: ReadonlyArray<Party.Party>;
+  readonly next: Option.Option<Party.PartyId>;
+}
+
+/** Reads a page of the parties a definition holds who have consented on every channel given. */
+export const evaluator = ({
+  consents,
+  opportunities,
+  parties,
+  profiles,
+}: {
+  readonly consents: ConsentRepository.Port;
+  readonly opportunities: OpportunityRepository.Port;
+  readonly parties: PartyRepository.Port;
+  readonly profiles: ProfileRepository.ProfileRepository["Service"];
+}) => {
+  /** Those of the parties in one of a company's customer groups. */
+  const inGroups = Effect.fnUntraced(function* (
+    found: ReadonlyArray<Party.Party>,
+    { companyId, groups }: Segment.CustomerGroups,
+  ) {
+    const held = yield* profiles.customers.getMany(
+      Arr.map(found, ({ id }) => Profile.profileIdOf(companyId, id)),
+    );
+    return about(
+      found,
+      Arr.filter(
+        held,
+        ({ group, audit }) =>
+          Option.isNone(audit.archivedAt) && Option.exists(group, (each) => groups.includes(each)),
+      ),
+    );
+  });
+
+  /** Those of the parties with an open opportunity in one of a pipeline's stages. */
+  const inStages = Effect.fnUntraced(function* (
+    found: ReadonlyArray<Party.Party>,
+    { pipelineId, stageIds }: Segment.OpportunityStages,
+  ) {
+    const partyIds = Arr.map(found, ({ id }) => id);
+    const held = yield* everyPage((request) =>
+      opportunities.find(
+        { partyIds, eq: { status: "open", pipelineId }, in: { stageId: stageIds } },
+        request,
+      ),
+    );
+    return about(
+      found,
+      Arr.flatMap(held, ({ partyId, contactId }) =>
+        Arr.map([partyId, ...Option.toArray(contactId)], (id) => ({ partyId: id })),
+      ),
+    );
+  });
+
+  /** Those of the parties who have consented on a channel. */
+  const consenting = Effect.fnUntraced(function* (
+    found: ReadonlyArray<Party.Party>,
+    channel: Consent.Channel,
+  ) {
+    const held = yield* consents.getMany(
+      Arr.map(found, ({ id }) => Consent.consentIdOf(id, channel)),
+    );
+    return about(
+      found,
+      Arr.filter(held, ({ status }) => status === "granted"),
+    );
+  });
+
+  /** How the next parties of a definition after an id are read. */
+  const readerOf = Match.type<Segment.Definition>().pipe(
+    Match.tag("Dynamic", ({ criteria }) => {
+      const { kind, roles, tags, extensions = [], customerGroups, opportunityStages } = criteria;
+      const role = only(roles);
+      const tag = only(tags);
+      const query: PartyRepository.PartyQuery = {
+        ...(kind !== undefined && { kind }),
+        ...(role !== undefined && { role }),
+        ...(tag !== undefined && { tag }),
+        extensions: Arr.map(extensions, conditionOf),
+      };
+      return Effect.fnUntraced(function* (after: Option.Option<Party.PartyId>, limit: number) {
+        const { items, nextCursor } = yield* parties.find(
+          Option.match(after, {
+            onNone: () => query,
+            onSome: (gt) => ({ ...query, range: { id: { gt } } }),
+          }),
+          { limit },
+        );
+        const within = Arr.filter(items, isWithin(criteria));
+        const grouped =
+          customerGroups === undefined ? within : yield* inGroups(within, customerGroups);
+        const batch: Batch = {
+          parties:
+            opportunityStages === undefined ? grouped : yield* inStages(grouped, opportunityStages),
+          next: Option.andThen(nextCursor, () => Option.map(Arr.last(items), ({ id }) => id)),
+        };
+        return batch;
+      });
+    }),
+    Match.tag("Static", ({ partyIds }) =>
+      Effect.fnUntraced(function* (after: Option.Option<Party.PartyId>, limit: number) {
+        const rest = Arr.filter(partyIds, (id) => !Option.exists(after, (last) => id <= last));
+        const ids = Arr.take(rest, limit);
+        const found = yield* parties.getMany(ids);
+        const batch: Batch = {
+          parties: Arr.filter(
+            found,
+            ({ mergedInto, audit }) => Option.isNone(mergedInto) && Option.isNone(audit.archivedAt),
+          ),
+          next: rest.length > ids.length ? Arr.last(ids) : Option.none(),
+        };
+        return batch;
+      }),
+    ),
+    Match.exhaustive,
+  );
+
+  return Effect.fnUntraced(function* (
+    definition: Segment.Definition,
+    channels: ReadonlyArray<Consent.Channel>,
+    request: Page.Request = {},
+  ) {
+    const limit = yield* Effect.fromResult(Page.limitOf(request));
+    const start = yield* startOf(request);
+    const read = readerOf(definition);
+    const size = Math.max(limit, minBatch);
+
+    const collect = Effect.fnUntraced(function* (
+      after: Option.Option<Party.PartyId>,
+      taken: ReadonlyArray<Party.Party>,
+      batches: number,
+    ): Effect.fn.Return<Page.Page<Party.Party>, ReadError, Tenancy.TenantContext> {
+      const batch = yield* read(after, size);
+      const consented = yield* Effect.reduce(channels, () => batch.parties, consenting);
+      const items = Arr.appendAll(taken, consented);
+      if (items.length > limit) {
+        const kept = Arr.take(items, limit);
+        return { items: kept, nextCursor: Option.map(Arr.last(kept), ({ id }) => cursorOf(id)) };
+      }
+      return Option.isSome(batch.next) && items.length < limit && batches > 1
+        ? yield* collect(batch.next, items, batches - 1)
+        : { items, nextCursor: Option.map(batch.next, cursorOf) };
+    });
+    return yield* collect(start, [], maxBatches);
+  });
+};

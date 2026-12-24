@@ -36,6 +36,11 @@ const partyCommand = <const Tag extends string, Fields extends Schema.Struct.Fie
 /** Every command and query of `Parties` and `Profiles`. */
 export const PartyRpcs = RpcGroup.make(
   Rpc.make("party.create", { payload: Party.CreateInput, success: Party.Party, error }),
+  Rpc.make("party.add-contact", {
+    payload: Party.ContactInput,
+    success: Schema.Struct({ organisation: Party.Party, person: Party.Party }),
+    error,
+  }),
   Rpc.make("party.get", { payload: { id }, success: Party.Party, error }),
   Rpc.make("party.list", {
     payload: Internal.SearchParties,
@@ -144,6 +149,8 @@ export const PartyRpcs = RpcGroup.make(
  */
 export const layer = PartyRpcs.toLayer({
   "parties.party.create": (input) => Internal.withParties((parties) => parties.create(input)),
+  "parties.party.add-contact": (input) =>
+    Internal.withParties((parties) => parties.addContact(input)),
   "parties.party.get": (payload) => Internal.withParties((parties) => parties.get(payload.id)),
   "parties.party.list": Internal.findParties,
   "parties.party.update": (payload) =>

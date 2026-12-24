@@ -11,12 +11,14 @@
  * @module
  */
 
+import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Memory from "@thomasfosterau/effect-biz/Memory";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -134,6 +136,23 @@ export interface Port
 export class PartyRepository extends Context.Service<PartyRepository, Port>()(
   "@effect-biz-party/PartyRepository/PartyRepository",
 ) {}
+
+/**
+ * The party with this id, or the one it ended up merged into, however many
+ * merges ago: the id a module stores, and moves its own data to on
+ * `party.merged`. It checks no policy; `Parties.get` does the same for a
+ * caller.
+ */
+export const survivorOf = (
+  parties: Port,
+  id: Party.PartyId,
+): Effect.Effect<Party.Party, BizError.NotFound | BizError.Unavailable, Tenancy.TenantContext> =>
+  Effect.flatMap(parties.get(id), (party) =>
+    Option.match(party.mergedInto, {
+      onNone: () => Effect.succeed(party),
+      onSome: (next) => survivorOf(parties, next),
+    }),
+  );
 
 /** A party as an effect-domain type and aggregate, for the layers that store it. */
 export const entity = Commands.entity;

@@ -340,6 +340,73 @@ export const partiesSuite = (store: Store): void =>
       }).pipe(as("ana")),
     );
 
+    it.effect("makes a person a contact of an organisation, creating both or neither", () =>
+      Effect.gen(function* () {
+        const parties = yield* Parties.Parties;
+        const made = yield* parties.addContact({
+          person: { details: person("Sam", "Lee"), roles: ["contact"] },
+          organisation: { ...acme, identifiers: [taxNumber("123456")] },
+          title: "Buyer",
+        });
+        expect(yield* parties.get(made.person.id)).toEqual(made.person);
+        expect(made.person.relationships).toMatchObject([
+          { kind: "contact-of", partyId: made.organisation.id, title: Option.some("Buyer") },
+        ]);
+        yield* takeEvents();
+
+        // The organisation's identifier is taken, so the person is not stored either.
+        const taken = yield* Effect.flip(
+          parties.addContact({
+            person: { details: person("Kim", "Ng") },
+            organisation: { ...acme, identifiers: [taxNumber("123456")] },
+          }),
+        );
+        expect(taken).toMatchObject({ _tag: "AlreadyExists", key: "AU.TEST" });
+        const shared = [taxNumber("777777")];
+        const both = yield* Effect.flip(
+          parties.addContact({
+            person: { details: person("Kim", "Ng"), identifiers: shared },
+            organisation: { ...acme, identifiers: shared },
+          }),
+        );
+        expect(both).toMatchObject({ _tag: "AlreadyExists", key: "AU.TEST" });
+        expect((yield* parties.find({})).items).toHaveLength(2);
+        expect(yield* takeEvents()).toEqual([]);
+      }).pipe(as("ana")),
+    );
+
+    it.effect("relates stored parties as contacts, keeping what is known of one already", () =>
+      Effect.gen(function* () {
+        const parties = yield* Parties.Parties;
+        const { id: organisationId } = yield* parties.create(acme);
+        const { person: sam } = yield* parties.addContact({
+          person: { details: person("Sam", "Lee") },
+          organisation: organisationId,
+          title: "Buyer",
+        });
+        const again = yield* parties.addContact({ person: sam.id, organisation: organisationId });
+        expect(again.person).toEqual(sam);
+        const promoted = yield* parties.addContact({
+          person: sam.id,
+          organisation: organisationId,
+          title: "Director",
+        });
+        expect(promoted.person.relationships).toMatchObject([{ title: Option.some("Director") }]);
+        const codeOf = (input: Party.ContactInput) =>
+          parties.addContact(input).pipe(
+            Effect.as("none"),
+            Effect.catchTag("BusinessRuleViolation", ({ code }) => Effect.succeed(code)),
+          );
+        expect(yield* codeOf({ person: acme, organisation: organisationId })).toBe(
+          "party.contact-not-person",
+        );
+        expect(yield* codeOf({ person: sam.id, organisation: sam.id })).toBe(
+          "party.contact-not-organisation",
+        );
+        expect((yield* parties.find({})).items).toHaveLength(2);
+      }).pipe(as("ana")),
+    );
+
     it.effect("sets and removes extensions without touching the others", () =>
       Effect.gen(function* () {
         const parties = yield* Parties.Parties;
@@ -458,6 +525,7 @@ export const partiesPolicySuite = (store: Store): void =>
             const { id } = party;
             const denied = {
               create: Effect.asVoid(parties.create(acme)),
+              addContact: Effect.asVoid(parties.addContact({ person: acme, organisation: id })),
               find: Effect.asVoid(parties.find({})),
               update: Effect.asVoid(parties.update(id, { tags: ["x"] })),
               addRole: Effect.asVoid(parties.addRole(id, "customer")),

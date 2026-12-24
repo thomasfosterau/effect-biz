@@ -4396,6 +4396,606 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/parties/add-contact": {
+      "post": {
+        "operationId": "parties.party.add-contact",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "organisation": {
+                        "anyOf": [
+                          {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "addresses": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "address": {
+                                      "$ref": "#/components/schemas/_effect-biz_Address_AddressEncoded",
+                                    },
+                                    "label": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "makeDefault": {
+                                      "type": "boolean",
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "billing",
+                                        "shipping",
+                                        "registered",
+                                        "postal",
+                                      ],
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "address",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "contactMechanisms": {
+                                "items": {
+                                  "$ref": "#/components/schemas/ContactValue",
+                                },
+                                "type": "array",
+                              },
+                              "details": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz-party_Party_OrganisationEncoded",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz-party_Party_PersonEncoded",
+                                  },
+                                ],
+                              },
+                              "displayName": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "extensions": {
+                                "type": "object",
+                              },
+                              "identifiers": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_Identifier_IdentifierEncoded",
+                                },
+                                "type": "array",
+                              },
+                              "roles": {
+                                "items": {
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "tags": {
+                                "items": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "details",
+                            ],
+                            "type": "object",
+                          },
+                        ],
+                      },
+                      "person": {
+                        "anyOf": [
+                          {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "addresses": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "address": {
+                                      "$ref": "#/components/schemas/_effect-biz_Address_AddressEncoded",
+                                    },
+                                    "label": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "makeDefault": {
+                                      "type": "boolean",
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "billing",
+                                        "shipping",
+                                        "registered",
+                                        "postal",
+                                      ],
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "address",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "contactMechanisms": {
+                                "items": {
+                                  "$ref": "#/components/schemas/ContactValue",
+                                },
+                                "type": "array",
+                              },
+                              "details": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz-party_Party_OrganisationEncoded",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz-party_Party_PersonEncoded",
+                                  },
+                                ],
+                              },
+                              "displayName": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "extensions": {
+                                "type": "object",
+                              },
+                              "identifiers": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_Identifier_IdentifierEncoded",
+                                },
+                                "type": "array",
+                              },
+                              "roles": {
+                                "items": {
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "tags": {
+                                "items": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "details",
+                            ],
+                            "type": "object",
+                          },
+                        ],
+                      },
+                      "role": {
+                        "type": "string",
+                      },
+                      "title": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "person",
+                      "organisation",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json;profile="https://thomasfosterau.github.io/effect-jsonapi/profiles/idempotency/v1"": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accounts": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "addresses": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz-party_Party_PartyAddressEncoded",
+                                },
+                                "type": "array",
+                              },
+                              "contactMechanisms": {
+                                "items": {
+                                  "$ref": "#/components/schemas/ContactValue_1",
+                                },
+                                "type": "array",
+                              },
+                              "details": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz-party_Party_OrganisationEncoded",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz-party_Party_PersonEncoded",
+                                  },
+                                ],
+                              },
+                              "displayName": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "extensions": {
+                                "type": "object",
+                              },
+                              "identifiers": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_Identifier_IdentifierEncoded",
+                                },
+                                "type": "array",
+                              },
+                              "mergedInto": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "relatedParties": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz-party_Party_RelationshipEncoded",
+                                },
+                                "type": "array",
+                              },
+                              "roles": {
+                                "items": {
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "tags": {
+                                "items": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "details",
+                              "roles",
+                              "identifiers",
+                              "addresses",
+                              "contactMechanisms",
+                              "accounts",
+                              "tags",
+                              "extensions",
+                              "mergedInto",
+                              "displayName",
+                              "relatedParties",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "parties",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "organisationId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "personId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "organisationId",
+                        "personId",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/AlreadyExistsDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | AlreadyExists | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "parties",
+        ],
+      },
+    },
     "/parties/find-duplicates": {
       "post": {
         "operationId": "parties.party.find-duplicates",

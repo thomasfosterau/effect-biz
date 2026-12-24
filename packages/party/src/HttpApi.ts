@@ -46,7 +46,8 @@ const equality = Filter.able(["eq", "in"]);
 
 const partyFields = Party.Party.fields;
 
-const PartyResource = Resource.make("parties", {
+/** A party as a `parties` resource, for another module that answers with parties too. */
+export const PartyResource = Resource.make("parties", {
   id: Party.PartyId,
   attributes: {
     ...Struct.omit(partyFields, ["id", "audit", "displayName", "relationships"]),
@@ -57,8 +58,9 @@ const PartyResource = Resource.make("parties", {
   meta: JsonApi.Meta,
 });
 
-const partyOf = (party: Party.Party) => ({
-  type: "parties" as const,
+/** A party, as the {@link PartyResource} a handler answers with. */
+export const partyOf = (party: Party.Party): typeof PartyResource.Type => ({
+  type: "parties",
   id: party.id,
   attributes: {
     ...Struct.omit(party, ["id", "audit", "relationships"]),
@@ -182,6 +184,15 @@ export const PartyGroup = Group.make("parties")
       }),
       idempotency: true,
       error: [JsonApi.ValidationError, JsonApi.AlreadyExists, JsonApi.ConcurrencyConflict],
+    }),
+    Endpoint.collectionAction(PartyResource, "party.add-contact", {
+      path: "/parties/add-contact",
+      payload: actionPayload(Party.ContactInput.fields),
+      success: PartyResource.collection({
+        meta: Schema.Struct({ organisationId: Party.PartyId, personId: Party.PartyId }),
+      }),
+      idempotency: true,
+      error: uniqueErrors,
     }),
     Endpoint.get(PartyResource, { identifier: "party.get", error: JsonApi.NotFound }),
     Endpoint.list(PartyResource, {
@@ -475,6 +486,14 @@ export const partyHandlers: HandlersOf<
 > = {
   "party.create": ({ payload }) =>
     Internal.withParties((parties) => parties.create(payload.data.attributes)).pipe(partyDocument),
+  "party.add-contact": ({ payload }) =>
+    Effect.map(
+      Internal.withParties((parties) => parties.addContact(payload.meta)),
+      ({ organisation, person }) =>
+        Handlers.collection([partyOf(organisation), partyOf(person)], {
+          meta: { organisationId: organisation.id, personId: person.id },
+        }),
+    ),
   "party.get": ({ params }) =>
     Internal.withParties((parties) => parties.get(params.id)).pipe(partyDocument),
   "party.list": ({ query }) =>
