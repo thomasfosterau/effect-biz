@@ -4,7 +4,7 @@ Customer relationships: leads and what they become, consent to marketing, segmen
 
 ## Boundary
 
-Imports only core, the party package, effect-domain and effect-auth (a required peer: the services authorise their own commands). Never sales, inventory or the catalogue. Spam filtering, rate limits and sending email are the host's.
+Imports only core, the party package, the SQL package (from `./Sql` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (a required peer: the services authorise their own commands). Never sales, inventory or the catalogue. Spam filtering, rate limits and sending email are the host's.
 
 ## Invariants
 
@@ -22,7 +22,11 @@ Imports only core, the party package, effect-domain and effect-auth (a required 
 - **A static segment names no merged party** once `SegmentSubscriber.repointMerged` has run, unless it is archived.
 - **The timeline imports no module.** Another module's entries come through the party package's `TimelineSource`. Its order is total (time, source, id), and a cursor names the last entry shown: a change to either keeps the paging cases of `tests/activitiesSuite.ts`.
 - **`Activity.at` is settled by the commands** (`Activity.settledAt`), never set by a caller.
-- **`ActivityRepository.matches` and `OpportunityRepository.matches` define `find`**, as for leads.
+- **`ActivityRepository.matches` and `OpportunityRepository.matches` define `find`**, as for leads. `./Sql` must agree with each: a condition is added to both.
+- **A lead's and an activity's lookups are written with the row**, in one transaction (`crm_lookups`). A field they are found by that no column holds joins `lookupsOfLead` or `lookupsOfActivity`.
+- **The tables change only by a new migration** in `./Sql`'s `module`, never by an edit to one that has been released. Their columns are in `src/internal/tables.ts`.
+- **Nothing that names or reaches a person is a URL parameter**: a search by it is a `POST …/search`.
+- **A website's form has its own API groups** (`LeadFormGroup`, `LeadFormRpcs`), which answer with nothing. A command added to a service is added to both `./HttpApi` and `./Rpc`, which stay out of the root.
 - **A pipeline's stages are retired, never removed**: opportunities and their history name them.
 - **An open opportunity has what its stage requires** when it enters the stage and after each update. A stage that comes to require more changes nothing already in it.
 - **A forecast is exact and never adds two currencies.** It rounds nothing; `tests/opportunitiesSuite.ts` holds the hand-computed fixture.

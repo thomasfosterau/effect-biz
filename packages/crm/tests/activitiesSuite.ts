@@ -224,12 +224,13 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
     test("raises each reminder once, when it is due and still wanted", () =>
       Effect.gen(function* () {
         const activities = yield* Activities.Activities;
-        yield* TestClock.setTime(DateTime.toEpochMillis(hour(0)));
+        const start = yield* DateTime.now;
+        const after = (hours: number) => DateTime.add(start, { hours });
         const plan = (subject: string, remindAt: DateTime.Utc) =>
-          activities.plan({ type: "task", subject, remindAt, dueAt: hour(9), assignee: lee });
-        const due = yield* plan("Due", hour(1));
-        yield* plan("Later", hour(3));
-        const cancelled = yield* plan("Cancelled", hour(1));
+          activities.plan({ type: "task", subject, remindAt, dueAt: after(9), assignee: lee });
+        const due = yield* plan("Due", after(1));
+        yield* plan("Later", after(3));
+        const cancelled = yield* plan("Cancelled", after(1));
         yield* activities.cancel(cancelled.id);
 
         expect(yield* activities.raiseReminders).toBe(0);

@@ -81,6 +81,10 @@
       "types": "./dist/Forecast.d.ts",
       "default": "./dist/Forecast.js"
     },
+    "./HttpApi": {
+      "types": "./dist/HttpApi.d.ts",
+      "default": "./dist/HttpApi.js"
+    },
     "./Lead": {
       "types": "./dist/Lead.d.ts",
       "default": "./dist/Lead.js"
@@ -141,6 +145,10 @@
       "types": "./dist/Pipelines.d.ts",
       "default": "./dist/Pipelines.js"
     },
+    "./Rpc": {
+      "types": "./dist/Rpc.d.ts",
+      "default": "./dist/Rpc.js"
+    },
     "./Segment": {
       "types": "./dist/Segment.d.ts",
       "default": "./dist/Segment.js"
@@ -161,6 +169,10 @@
       "types": "./dist/Segments.d.ts",
       "default": "./dist/Segments.js"
     },
+    "./Sql": {
+      "types": "./dist/Sql.d.ts",
+      "default": "./dist/Sql.js"
+    },
     "./Timeline": {
       "types": "./dist/Timeline.d.ts",
       "default": "./dist/Timeline.js"
@@ -172,12 +184,16 @@
   "dependencies": {
     "@thomasfosterau/effect-biz": "workspace:^",
     "@thomasfosterau/effect-biz-party": "workspace:^",
+    "@thomasfosterau/effect-biz-sql": "workspace:^",
     "@thomasfosterau/effect-domain": "catalog:"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
+    "@thomasfosterau/effect-jsonapi": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "effect": "catalog:",
@@ -185,6 +201,12 @@
   },
   "peerDependencies": {
     "@thomasfosterau/effect-auth": "catalog:peers",
+    "@thomasfosterau/effect-jsonapi": "catalog:peers",
     "effect": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@thomasfosterau/effect-jsonapi": {
+      "optional": true
+    }
   }
 }

@@ -49,3 +49,4 @@ export * as SegmentRepository from "./SegmentRepository.js";
 export * as SegmentSubscriber from "./SegmentSubscriber.js";
 export * as Segments from "./Segments.js";
 export * as Timeline from "./Timeline.js";
+export * as Sql from "./Sql.js";

@@ -46,7 +46,8 @@ const equality = Filter.able(["eq", "in"]);
 
 const partyFields = Party.Party.fields;
 
-const PartyResource = Resource.make("parties", {
+/** A party as a `parties` resource, for another module that answers with parties too. */
+export const PartyResource = Resource.make("parties", {
   id: Party.PartyId,
   attributes: {
     ...Struct.omit(partyFields, ["id", "audit", "displayName", "relationships"]),
@@ -57,8 +58,9 @@ const PartyResource = Resource.make("parties", {
   meta: JsonApi.Meta,
 });
 
-const partyOf = (party: Party.Party) => ({
-  type: "parties" as const,
+/** A party, as the {@link PartyResource} a handler answers with. */
+export const partyOf = (party: Party.Party): typeof PartyResource.Type => ({
+  type: "parties",
   id: party.id,
   attributes: {
     ...Struct.omit(party, ["id", "audit", "relationships"]),

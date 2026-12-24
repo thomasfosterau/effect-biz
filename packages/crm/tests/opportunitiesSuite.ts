@@ -434,7 +434,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         const { pipeline, stages } = yield* newPipeline();
         const [qualified, proposal, negotiation] = stages;
         const partyId = yield* newParty("Acme");
-        yield* TestClock.setTime(DateTime.toEpochMillis(hour(0)));
+        const from = yield* DateTime.now;
         const open = (value: Money.Money) =>
           opportunities.create({ name: "Chairs", pipelineId: pipeline.id, partyId, value });
         const won = yield* open(aud("1000"));
@@ -453,7 +453,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
 
         const metrics = yield* opportunities.metrics({
           pipelineId: pipeline.id,
-          from: hour(0),
+          from,
           to: later.openedAt,
         });
         expect(metrics).toMatchObject({ opened: 4, open: 2, won: 1, lost: 1 });

@@ -13,7 +13,13 @@
     "vite.package.ts"
   ],
   "ignoreDependencies": ["@effect/docgen", "@typescript/native", "effect"],
-  "ignoreExports": [{ "file": "packages/core/src/payments/*.ts", "exports": ["*"] }],
+  "ignoreExports": [
+    { "file": "packages/core/src/payments/*.ts", "exports": ["*"] },
+    {
+      "file": "packages/crm/src/internal/*.ts",
+      "exports": ["Command", "Reopen", "Repoint", "Update", "aggregate", "entity", "named"]
+    }
+  ],
   "rules": {
     "unused-files": "error",
     "unused-exports": "error",

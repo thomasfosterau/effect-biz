@@ -14,7 +14,7 @@ pnpm add effect @thomasfosterau/effect-biz @thomasfosterau/effect-biz-party @tho
 
 `effect` (`^4.2.0`) and `@thomasfosterau/effect-auth` (`>=0.13.0 <0.21.0`) are peers. Every command and read is authorised by effect-auth's `Authorizer`.
 
-The guides have complete examples: [leads](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/leads.md), [consent and segments](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/consent-and-segments.md), [activities and the timeline](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/activities.md), [pipelines and opportunities](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/opportunities.md).
+The guides have complete examples: [leads](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/leads.md), [consent and segments](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/consent-and-segments.md), [activities and the timeline](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/activities.md), [pipelines and opportunities](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/opportunities.md), [storage and web APIs](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/storage-and-apis.md).
 
 ## Entry points
 
@@ -41,6 +41,9 @@ The guides have complete examples: [leads](https://github.com/thomasfosterau/eff
 | `./ActivityEvent`, `./ConsentEvent`, `./OpportunityEvent`, `./PipelineEvent`, `./SegmentEvent` | The domain events their commands record. |
 | `./ActivitySubscriber`, `./ConsentSubscriber`, `./OpportunitySubscriber`, `./SegmentSubscriber` | The subscribers that follow a merge of parties, a lead's conversion, and activities about an opportunity. |
 | `./ActivityRepository`, `./ConsentRepository`, `./OpportunityRepository`, `./PipelineRepository`, `./SegmentRepository` | The persistence ports, each with a `layerMemory`. |
+| `./Sql` | Every repository over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
+| `./HttpApi` | The services over JSON:API, a group for each part. Needs `@thomasfosterau/effect-jsonapi`. |
+| `./Rpc` | The services over `effect/rpc`, a group for each part. |
 
 ## Links
 
