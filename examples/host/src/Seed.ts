@@ -24,6 +24,7 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
@@ -31,6 +32,7 @@ import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt
 import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
 import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransfer";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
@@ -345,11 +347,27 @@ const chart = [
   { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
   { code: "1200", name: "Stock", kind: "asset", isControl: true },
   { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
+  { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
+  { code: "2200", name: "Freight and duty, not billed", kind: "liability", isControl: true },
   { code: "3000", name: "Share capital", kind: "equity" },
   { code: "3100", name: "Retained earnings", kind: "equity" },
   { code: "4000", name: "Sales", kind: "income" },
   { code: "5000", name: "Cost of sales", kind: "expense" },
+  { code: "5100", name: "Stock adjustments", kind: "expense" },
+  { code: "5200", name: "Cost variances", kind: "expense" },
   { code: "6000", name: "Rent", kind: "expense" },
+] as const;
+
+/** Which of them inventory posts to. Nothing here makes things, or sells to a company of its own. */
+const mapped = [
+  [LedgerLink.purposes.stock, "1200"],
+  [LedgerLink.purposes.goodsReceived, "2100"],
+  [LedgerLink.purposes.landedCost, "2200"],
+  [LedgerLink.purposes.costOfGoodsSold, "5000"],
+  [LedgerLink.purposes.adjustment, "5100"],
+  [LedgerLink.purposes.scrap, "5100"],
+  [LedgerLink.purposes.revaluation, "5100"],
+  [LedgerLink.purposes.variance, "5200"],
 ] as const;
 
 const addChart = Effect.fnUntraced(function* () {
@@ -357,9 +375,20 @@ const addChart = Effect.fnUntraced(function* () {
   const added = yield* Effect.forEach(chart, (account) => accounts.create(account), {
     concurrency: 1,
   });
+  const idOf = (code: string) =>
+    Effect.map(
+      Effect.fromOption(Arr.findFirst(added, (account) => account.code === code)),
+      ({ id }) => id,
+    );
   // Where closing a year takes its profit or loss.
-  const { id } = yield* Effect.fromOption(Arr.findFirst(added, ({ code }) => code === "3100"));
-  yield* Periods.Periods.use((periods) => periods.configure({ retainedEarningsId: id }));
+  const retainedEarningsId = yield* idOf("3100");
+  yield* Periods.Periods.use((periods) => periods.configure({ retainedEarningsId }));
+  const rules = yield* Effect.forEach(
+    mapped,
+    ([purpose, code]) => Effect.map(idOf(code), (accountId) => ({ purpose, accountId })),
+    { concurrency: 1 },
+  );
+  yield* AccountMappings.AccountMappings.use((mappings) => mappings.set({ rules }));
 });
 
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
@@ -373,8 +402,8 @@ const add = Effect.fn("Seed.add")(function* () {
     businesses,
     (business) =>
       setUp(business, products, parties).pipe(
-        Effect.andThen(stock(business, products)),
         Effect.andThen(addChart()),
+        Effect.andThen(stock(business, products)),
         Tenancy.withCompany(business.id),
       ),
     { concurrency: 1, discard: true },

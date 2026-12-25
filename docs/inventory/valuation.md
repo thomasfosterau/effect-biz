@@ -38,4 +38,4 @@ The settings change first, then each variant by itself, which is valued the old 
 
 ## Events
 
-`inventory.valuation.posted` has each posting's entries, with the `accountCategory` of the product, for whoever keeps the books. `inventory.valuation.method-changed` says that a method did.
+`inventory.valuation.posted` has each posting's entries, with the `accountCategory` of the product, for whoever keeps the books: [`LedgerLink`](ledger.md) posts them to effect-biz's ledger. `inventory.valuation.method-changed` says that a method did.

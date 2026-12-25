@@ -30,6 +30,7 @@ import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -209,6 +210,7 @@ const { eq, inScope, permit } = Auth.Policy;
 const role = (name: Account["roles"][number]) => Auth.Entity.ref("Role", name);
 const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
+const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 
 const policies = [
   permit({ id: "admins-do-everything", principal: inScope(role("admin")) }),
@@ -228,6 +230,15 @@ const policies = [
     principal: inScope(role("staff")),
     action: action(AccountMappings.actions.action("read")),
   }),
+  // The subscriber that posts what stock is worth.
+  ...Arr.map(
+    [
+      Stock.actions.action("read"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `stock-posts-${id}`, principal: stockPoster, action: action(id) }),
+  ),
   // The website's forms, which anybody fills in.
   permit({
     id: "website-captures-leads",

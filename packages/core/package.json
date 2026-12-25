@@ -266,6 +266,10 @@
       "types": "./dist/inventory/InventorySettings.d.ts",
       "default": "./dist/inventory/InventorySettings.js"
     },
+    "./inventory/LedgerLink": {
+      "types": "./dist/inventory/LedgerLink.d.ts",
+      "default": "./dist/inventory/LedgerLink.js"
+    },
     "./inventory/Location": {
       "types": "./dist/inventory/Location.d.ts",
       "default": "./dist/inventory/Location.js"

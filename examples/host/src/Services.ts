@@ -38,6 +38,7 @@ import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
@@ -117,9 +118,8 @@ const answers = Layer.mergeAll(
   // No module keeps what customers owe or tax yet.
   CreditExposure.layerNone,
   TaxEstimates.layerNone,
-  // No module posts to the ledger yet: name the subscribers that do, and what they post for, once one does.
-  WaitingPostings.layerNone,
-  PostingNeeds.layer([]),
+  // What the modules that post to the ledger need accounts for.
+  PostingNeeds.layer(LedgerLink.needs),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({
@@ -141,6 +141,8 @@ const foundation = Layer.mergeAll(
   SalesLink.layerShippingAddresses,
   // What segments ask of sales.
   CustomerOrders.layerLastOrders,
+  // No period closes on what the subscribers that post to the ledger have not posted yet.
+  Layer.unwrap(Effect.map(LedgerLink.poster, (poster) => WaitingPostings.layer([poster]))),
 ).pipe(
   Layer.provideMerge(EventRecorder.layer),
   Layer.provideMerge(stores),

@@ -54,7 +54,10 @@ export const batch = SqlUnitOfWork.layerBatch().pipe(
 );
 
 /** Everything that inventory reads and writes in tables of the database, created as a host creates them. */
-export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
+export const storesIn = <E>(
+  database: Layer.Layer<Services, E>,
+  more: Parameters<typeof Migrator.run>[0] = [],
+) =>
   Layer.mergeAll(
     PurchasingSql.layer,
     WorkflowSql.layer,
@@ -65,7 +68,7 @@ export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
     SqlOutbox.layer(),
   ).pipe(
     Layer.provideMerge(SqlCompanies.layer),
-    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
+    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([...modules, ...more])))),
     Layer.provideMerge(database),
   );
 

@@ -169,11 +169,12 @@ export type Stores =
 
 /**
  * The purchasing services over `stores`, with everything beneath them exposed,
- * where Ana may also do what `more` names.
+ * where Ana may also do what `more` names, and the policies of `others` hold.
  */
 export const servicesWith = <Others, E>(
   stores: Layer.Layer<Stores | Others, E>,
   more: typeof catalogues,
+  others: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [],
 ) =>
   Layer.mergeAll(
     PurchaseRequisitions.layer,
@@ -203,9 +204,9 @@ export const servicesWith = <Others, E>(
     Layer.provideMerge(
       Layer.orDie(
         Auth.Authorizer.Authorizer.layer({
-          policies: policiesFor([...catalogues, ...more]),
+          policies: [...policiesFor([...catalogues, ...more]), ...others],
           model: Authorization.model({
-            principals: ["User"],
+            principals: ["User", Auth.System.entityType],
             catalogues: [...catalogues, ...more],
           }),
         }),

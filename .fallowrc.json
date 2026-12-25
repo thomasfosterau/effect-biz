@@ -76,7 +76,7 @@
       { "from": "ledger", "allow": ["foundation"] },
       {
         "from": "inventory",
-        "allow": ["catalogue", "foundation", "party", "workflow"]
+        "allow": ["catalogue", "foundation", "ledger", "party", "workflow"]
       },
       { "from": "party", "allow": ["foundation", "sql"] },
       {
