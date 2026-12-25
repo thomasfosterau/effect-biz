@@ -55,6 +55,7 @@ export const customerTerms = (input: Profile.CustomerInput) => ({
   shouldShipComplete: Option.fromUndefinedOr(input.shouldShipComplete),
   invoicing: Option.fromUndefinedOr(input.invoicing),
   paymentTerms: Option.fromUndefinedOr(input.paymentTerms),
+  taxTreatment: Option.fromUndefinedOr(input.taxTreatment),
 });
 
 /** A supplier input as the profile's fields. */
@@ -65,6 +66,7 @@ export const supplierTerms = (input: Profile.SupplierInput) => ({
   remittanceAddressId: Option.fromUndefinedOr(input.remittanceAddressId),
   category: Option.fromUndefinedOr(input.category),
   paymentTerms: Option.fromUndefinedOr(input.paymentTerms),
+  taxTreatment: Option.fromUndefinedOr(input.taxTreatment),
 });
 
 /** What a profile's events carry. */

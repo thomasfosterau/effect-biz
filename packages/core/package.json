@@ -230,6 +230,58 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./tax": {
+      "types": "./dist/tax/index.d.ts",
+      "default": "./dist/tax/index.js"
+    },
+    "./tax/Calculation": {
+      "types": "./dist/tax/Calculation.d.ts",
+      "default": "./dist/tax/Calculation.js"
+    },
+    "./tax/HttpApi": {
+      "types": "./dist/tax/HttpApi.d.ts",
+      "default": "./dist/tax/HttpApi.js"
+    },
+    "./tax/Rpc": {
+      "types": "./dist/tax/Rpc.d.ts",
+      "default": "./dist/tax/Rpc.js"
+    },
+    "./tax/SalesTax": {
+      "types": "./dist/tax/SalesTax.d.ts",
+      "default": "./dist/tax/SalesTax.js"
+    },
+    "./tax/Settings": {
+      "types": "./dist/tax/Settings.d.ts",
+      "default": "./dist/tax/Settings.js"
+    },
+    "./tax/SettingsEvent": {
+      "types": "./dist/tax/SettingsEvent.d.ts",
+      "default": "./dist/tax/SettingsEvent.js"
+    },
+    "./tax/TaxAccounts": {
+      "types": "./dist/tax/TaxAccounts.d.ts",
+      "default": "./dist/tax/TaxAccounts.js"
+    },
+    "./tax/TaxCode": {
+      "types": "./dist/tax/TaxCode.d.ts",
+      "default": "./dist/tax/TaxCode.js"
+    },
+    "./tax/TaxCodeEvent": {
+      "types": "./dist/tax/TaxCodeEvent.d.ts",
+      "default": "./dist/tax/TaxCodeEvent.js"
+    },
+    "./tax/TaxCodes": {
+      "types": "./dist/tax/TaxCodes.d.ts",
+      "default": "./dist/tax/TaxCodes.js"
+    },
+    "./tax/TaxSettings": {
+      "types": "./dist/tax/TaxSettings.d.ts",
+      "default": "./dist/tax/TaxSettings.js"
+    },
+    "./tax/Taxes": {
+      "types": "./dist/tax/Taxes.d.ts",
+      "default": "./dist/tax/Taxes.js"
+    },
     "./payment-terms": {
       "types": "./dist/payment-terms/index.d.ts",
       "default": "./dist/payment-terms/index.js"

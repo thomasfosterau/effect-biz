@@ -209,7 +209,7 @@ console.log(AccountMappings.actions.action("change")); // "account-mapping:chang
 ```
 
 - **Conditions** are on what a module knows of what it posts, and all of them have to hold. A rule with none is for the rest.
-- **The closest rule wins.** The conditions count in this order: `payItem`, `expenseCategory`, `productCategory`, `department`, `warehouse`, `documentType`. Of two rules that match, the one with a condition on the first of these that the other has none on is taken. `resolve` gives that rule and those it `passedOver`.
+- **The closest rule wins.** The conditions count in this order: `taxCode`, `payItem`, `expenseCategory`, `productCategory`, `department`, `warehouse`, `documentType`. Of two rules that match, the one with a condition on the first of these that the other has none on is taken. `resolve` gives that rule and those it `passedOver`.
 - **Nothing is guessed.** Without a rule, `resolve` fails with `ledger.account-mapping-missing`, which names the purpose and the facts. The module's event is dead-lettered with it: set the rule, and [post it after all](#when-a-posting-does-not-arrive).
 - **Before you go live,** `readiness` says what is missing or wrong for each purpose of a module, or of all: each needs a rule with no conditions, and an account that takes postings and is of the right kind. A purpose that is optional may have no rules.
 - **A rule changes what is posted from then on.** What is posted already stays where it is, so move the balance with a journal. On a control account that is the module's to do, as people do not post there: map a new account before the first posting, or once the old one is at zero.

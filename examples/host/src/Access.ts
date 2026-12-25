@@ -62,6 +62,9 @@ import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
+import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
+import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
+import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
@@ -200,6 +203,8 @@ const model = Authorization.model({
     ...everyday,
     AccountMappings.actions,
     Periods.actions,
+    TaxCodes.actions,
+    TaxSettings.actions,
     ApprovalPolicies.actions,
     Authorization.company,
   ],
@@ -215,6 +220,14 @@ const role = (name: Account["roles"][number]) => Auth.Entity.ref("Role", name);
 const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
+const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
+
+/** What working out tax reads. */
+const taxReads = [
+  TaxCodes.actions.action("read"),
+  TaxCodes.actions.action("list"),
+  TaxSettings.actions.action("read"),
+];
 
 const policies = [
   permit({ id: "admins-do-everything", principal: inScope(role("admin")) }),
@@ -234,6 +247,14 @@ const policies = [
     principal: inScope(role("staff")),
     action: action(AccountMappings.actions.action("read")),
   }),
+  // And how the company taxes what it sells and buys.
+  ...Arr.map(taxReads, (id) =>
+    permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
+  ),
+  // What shows the tax on quotations and orders.
+  ...Arr.map([...taxReads, Profiles.customerActions.action("read")], (id) =>
+    permit({ id: `tax-estimate-${id}`, principal: taxEstimator, action: action(id) }),
+  ),
   // The subscriber that posts what stock is worth.
   ...Arr.map(
     [

@@ -117,6 +117,13 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const { data: confirmed } = yield* orders["sales-order.confirm"]({ ...order, ...about(1) });
       expect(confirmed.attributes).toMatchObject({ number: "SO-0001", status: "confirmed" });
 
+      // It shows the tax that the company's rules give: 10% of what it comes to.
+      const { total, tax, payable } = confirmed.attributes.totals;
+      const amounts = Arr.map([total, ...Option.toArray(tax), payable], ({ amount }) =>
+        BigDecimal.format(amount),
+      );
+      expect(amounts).toEqual(["1380", "138", "1518"]);
+
       // It is to be paid as the customer's profile says, in the terms that finance keeps.
       const code = yield* Effect.fromOption(confirmed.attributes.paymentTerms);
       const { meta } = yield* lee["payment-terms"]["terms.schedule"]({

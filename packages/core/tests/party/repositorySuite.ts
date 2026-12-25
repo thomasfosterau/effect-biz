@@ -60,6 +60,7 @@ const customers = {
         shouldShipComplete: Option.some(false),
         invoicing: Option.some("on-delivery"),
         paymentTerms: Option.none(),
+        taxTreatment: Option.some("export"),
       }),
   ),
   change: (each: Profile.CustomerProfile) =>
@@ -81,6 +82,7 @@ const suppliers = {
         remittanceAddressId: Option.none(),
         category: Option.none(),
         paymentTerms: Option.some("NET30"),
+        taxTreatment: Option.none(),
       }),
   ),
   change: (each: Profile.SupplierProfile) =>

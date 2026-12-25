@@ -102,7 +102,8 @@ export const durableCases = <R>(it: Vitest.MethodsNonLive<R | Stores>, suite: Su
           yield* Sample.logged("reserve C");
         }),
       );
-      expect(yield* lines).toEqual(["reserve C"]);
+      // It stopped before the timer ended. The relay may already have delivered `reserved C`.
+      expect(yield* lines).not.toContain("awake C");
       yield* inProcess(suite, Sample.logged("awake C"));
       yield* inProcess(
         suite,

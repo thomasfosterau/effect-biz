@@ -50,6 +50,9 @@ import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
+import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
+import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
 import * as Arr from "effect/Array";
@@ -78,6 +81,7 @@ const businesses = [
     city: "Sydney",
     postcode: "2000",
     price: "aud",
+    tax: { from: "2000-07-01", percentage: "10" },
   },
   {
     id: Demo.newZealand,
@@ -90,6 +94,7 @@ const businesses = [
     city: "Auckland",
     postcode: "1010",
     price: "nzd",
+    tax: { from: "2010-10-01", percentage: "15" },
   },
 ] as const;
 
@@ -349,6 +354,43 @@ const setUp = Effect.fnUntraced(function* (
   });
 });
 
+/** The tax on what the company sells and buys. Check your own country's rules: this is an example. */
+const addTax = Effect.fnUntraced(function* ({ tax }: Business) {
+  const codes = yield* TaxCodes.TaxCodes;
+  const rates = [
+    { from: CalendarDate.CalendarDate.make(tax.from), percentage: percent(tax.percentage) },
+  ];
+  const collected = yield* codes.create({
+    code: "GST",
+    name: "GST on sales",
+    use: "sales",
+    kind: "taxable",
+    rates,
+  });
+  const exports = yield* codes.create({
+    code: "EXPORT",
+    name: "Exports",
+    use: "sales",
+    kind: "zero-rated",
+  });
+  const paid = yield* codes.create({
+    code: "GST-PAID",
+    name: "GST on purchases",
+    use: "purchases",
+    kind: "taxable",
+    rates,
+  });
+  yield* TaxSettings.TaxSettings.use((settings) =>
+    settings.configure({
+      rules: [
+        { use: "sales", taxCodeId: collected.id },
+        { use: "sales", treatment: "export", taxCodeId: exports.id },
+        { use: "purchases", taxCodeId: paid.id },
+      ],
+    }),
+  );
+});
+
 /** The company's warehouse, how its stock is valued, and what is in it to begin with. */
 const stock = Effect.fnUntraced(function* (
   { currency, country, city, postcode }: Business,
@@ -384,9 +426,11 @@ const chart = [
   { code: "1000", name: "Bank", kind: "asset" },
   { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
   { code: "1200", name: "Stock", kind: "asset", isControl: true },
+  { code: "1300", name: "GST paid", kind: "asset", isControl: true },
   { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
   { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
   { code: "2200", name: "Freight and duty, not billed", kind: "liability", isControl: true },
+  { code: "2300", name: "GST collected", kind: "liability", isControl: true },
   { code: "3000", name: "Share capital", kind: "equity" },
   { code: "3100", name: "Retained earnings", kind: "equity" },
   { code: "4000", name: "Sales", kind: "income" },
@@ -396,7 +440,7 @@ const chart = [
   { code: "6000", name: "Rent", kind: "expense" },
 ] as const;
 
-/** Which of them inventory posts to. Nothing here makes things, or sells to a company of its own. */
+/** Which of them the modules post to. Nothing here makes things, or sells to a company of its own. */
 const mapped = [
   [LedgerLink.purposes.stock, "1200"],
   [LedgerLink.purposes.goodsReceived, "2100"],
@@ -406,6 +450,8 @@ const mapped = [
   [LedgerLink.purposes.scrap, "5100"],
   [LedgerLink.purposes.revaluation, "5100"],
   [LedgerLink.purposes.variance, "5200"],
+  [TaxAccounts.purposes.collected, "2300"],
+  [TaxAccounts.purposes.paid, "1300"],
 ] as const;
 
 const addChart = Effect.fnUntraced(function* () {
@@ -442,6 +488,7 @@ const add = Effect.fn("Seed.add")(function* () {
     (business) =>
       setUp(business, products, parties).pipe(
         Effect.andThen(addChart()),
+        Effect.andThen(addTax(business)),
         Effect.andThen(stock(business, products)),
         Tenancy.withCompany(business.id),
       ),

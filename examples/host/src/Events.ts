@@ -39,6 +39,8 @@ import * as AccountMappingEvent from "@thomasfosterau/effect-biz/ledger/AccountM
 import * as JournalEvent from "@thomasfosterau/effect-biz/ledger/JournalEvent";
 import * as PeriodEvent from "@thomasfosterau/effect-biz/ledger/PeriodEvent";
 import * as PaymentTermEvent from "@thomasfosterau/effect-biz/payment-terms/PaymentTermEvent";
+import * as TaxSettingsEvent from "@thomasfosterau/effect-biz/tax/SettingsEvent";
+import * as TaxCodeEvent from "@thomasfosterau/effect-biz/tax/TaxCodeEvent";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
@@ -108,6 +110,8 @@ const trailed = Arr.flatten([
   PeriodEvent.auditTrail,
   PartyEvent.auditTrail,
   PaymentTermEvent.auditTrail,
+  TaxCodeEvent.auditTrail,
+  TaxSettingsEvent.auditTrail,
   ProfileEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,

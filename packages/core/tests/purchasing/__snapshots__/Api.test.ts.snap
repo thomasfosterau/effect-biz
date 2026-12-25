@@ -1349,6 +1349,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "paymentTerms": {
                     "anyOf": [
                       {
+                        "maxLength": 50,
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
@@ -2396,6 +2397,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "paymentTerms": {
                       "anyOf": [
                         {
+                          "maxLength": 50,
                           "minLength": 1,
                           "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                           "type": "string",
@@ -6763,6 +6765,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "paymentTerms": {
                                 "anyOf": [
                                   {
+                                    "maxLength": 50,
                                     "minLength": 1,
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
@@ -7589,6 +7592,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "type": "string",
                           },
                           "paymentTerms": {
+                            "maxLength": 50,
                             "minLength": 1,
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                             "type": "string",
@@ -8073,6 +8077,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "paymentTerms": {
                               "anyOf": [
                                 {
+                                  "maxLength": 50,
                                   "minLength": 1,
                                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                   "type": "string",
@@ -9264,6 +9269,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "paymentTerms": {
                               "anyOf": [
                                 {
+                                  "maxLength": 50,
                                   "minLength": 1,
                                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                   "type": "string",
@@ -10121,6 +10127,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "paymentTerms": {
                             "anyOf": [
                               {
+                                "maxLength": 50,
                                 "minLength": 1,
                                 "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                 "type": "string",
@@ -10630,6 +10637,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "paymentTerms": {
                               "anyOf": [
                                 {
+                                  "maxLength": 50,
                                   "minLength": 1,
                                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                   "type": "string",

@@ -56,6 +56,8 @@ const value = Schema.optionalKey(
  * each says what one of them has to be.
  */
 export const Facts = Schema.Struct({
+  /** A tax code, by its `code`. */
+  taxCode: value,
   /** A pay item, by its id or code. */
   payItem: value,
   /** A category of expenses. */
@@ -78,6 +80,7 @@ export type Facts = typeof Facts.Type;
  * with a condition on the first of these that only one of them has wins.
  */
 export const precedence: ReadonlyArray<keyof Facts> = [
+  "taxCode",
   "payItem",
   "expenseCategory",
   "productCategory",

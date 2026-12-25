@@ -32,6 +32,7 @@ import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
 import * as PartySnapshot from "../party/PartySnapshot.js";
+import * as PaymentTerm from "../payment-terms/PaymentTerm.js";
 import * as Quantity from "../Quantity.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
@@ -348,8 +349,8 @@ export class PurchaseOrder extends Schema.Class<PurchaseOrder, { readonly brand:
   orderedOn: CalendarDate.CalendarDate,
   /** When it is expected, where its lines do not say. */
   expectedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
-  /** Finance's code for when it is to be paid. */
-  paymentTerms: Schema.OptionFromNullOr(Document.Text),
+  /** The code of the payment terms that say when it is to be paid. */
+  paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
   ...Document.chargedFields,
   /** A remark on the whole of it for the supplier. */
   note: Schema.OptionFromNullOr(Document.Text),
@@ -511,8 +512,8 @@ export const headerFields = {
   expectedOn: Schema.optionalKey(CalendarDate.CalendarDate),
   /** The supplier's own reference. */
   supplierReference: Schema.optionalKey(Document.Text),
-  /** Finance's code for when it is to be paid. */
-  paymentTerms: Schema.optionalKey(Document.Text),
+  /** The code of the payment terms that say when it is to be paid: the supplier's unless given. */
+  paymentTerms: Schema.optionalKey(PaymentTerm.Code),
   /** The department it is for. */
   department: Schema.optionalKey(Document.Text),
   /** The cost centre it is charged to. */
@@ -553,8 +554,8 @@ export const UpdateInput = Schema.Struct({
   ...changeable,
   /** Where it goes. */
   deliverTo: Schema.optionalKey(Schema.OptionFromNullOr(Document.Destination)),
-  /** Finance's code for when it is to be paid. */
-  paymentTerms: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** The code of the payment terms that say when it is to be paid. */
+  paymentTerms: Schema.optionalKey(Schema.OptionFromNullOr(PaymentTerm.Code)),
   /** The department it is for. */
   department: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
   /** The cost centre it is charged to. */

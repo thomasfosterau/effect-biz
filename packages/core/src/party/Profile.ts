@@ -115,6 +115,8 @@ export class CustomerProfile extends Schema.Class<
   invoicing: Schema.OptionFromNullOr(InvoicingPolicy),
   /** The code of the payment terms that its documents name unless given others: `"NET30"`. */
   paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
+  /** How it is taxed when that is not as others are, for the company's tax rules to name: `"export"`. */
+  taxTreatment: Schema.OptionFromNullOr(Text),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -142,6 +144,8 @@ export class SupplierProfile extends Schema.Class<
   category: Schema.OptionFromNullOr(Text),
   /** The code of the payment terms that its documents name unless given others: `"NET30"`. */
   paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
+  /** How it is taxed when that is not as others are, for the company's tax rules to name: `"export"`. */
+  taxTreatment: Schema.OptionFromNullOr(Text),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -166,6 +170,8 @@ export const CustomerInput = Schema.Struct({
   invoicing: Schema.optionalKey(InvoicingPolicy),
   /** The code of the payment terms that its documents name unless given others. */
   paymentTerms: Schema.optionalKey(PaymentTerm.Code),
+  /** How it is taxed when that is not as others are, for the company's tax rules to name. */
+  taxTreatment: Schema.optionalKey(Text),
 });
 
 /** All of a customer profile's terms. */
@@ -185,6 +191,8 @@ export const SupplierInput = Schema.Struct({
   category: Schema.optionalKey(Text),
   /** The code of the payment terms that its documents name unless given others. */
   paymentTerms: Schema.optionalKey(PaymentTerm.Code),
+  /** How it is taxed when that is not as others are, for the company's tax rules to name. */
+  taxTreatment: Schema.optionalKey(Text),
 });
 
 /** All of a supplier profile's terms. */

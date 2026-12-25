@@ -55,6 +55,7 @@
       { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
       { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
+      { "name": "tax", "patterns": ["packages/core/src/tax/**"] },
       {
         "name": "foundation",
         "patterns": [
@@ -78,6 +79,7 @@
       { "from": "foundation", "allow": [] },
       { "from": "ledger", "allow": ["foundation"] },
       { "from": "payment-terms", "allow": ["foundation"] },
+      { "from": "tax", "allow": ["foundation", "ledger", "party", "sales"] },
       {
         "from": "inventory",
         "allow": ["catalogue", "foundation", "ledger", "party", "workflow"]
@@ -85,7 +87,7 @@
       { "from": "party", "allow": ["foundation", "payment-terms", "sql"] },
       {
         "from": "purchasing",
-        "allow": ["catalogue", "foundation", "party", "workflow"]
+        "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
       },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms", "sql"] },
       { "from": "service", "allow": ["foundation", "party", "sql"] },
@@ -93,6 +95,7 @@
       {
         "from": "orm",
         "allow": [
+          "tax",
           "payment-terms",
           "exchange-rates",
           "catalogue",

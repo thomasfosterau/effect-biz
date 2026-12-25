@@ -553,6 +553,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "taxTreatment": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                 },
                 "required": [
                   "companyId",
@@ -567,6 +579,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "shouldShipComplete",
                   "invoicing",
                   "paymentTerms",
+                  "taxTreatment",
                 ],
                 "type": "object",
               },
@@ -1579,6 +1592,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "taxTreatment": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                 },
                 "required": [
                   "companyId",
@@ -1589,6 +1614,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "remittanceAddressId",
                   "category",
                   "paymentTerms",
+                  "taxTreatment",
                 ],
                 "type": "object",
               },
@@ -2507,6 +2533,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "taxTreatment": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                             },
                             "required": [
                               "companyId",
@@ -2521,6 +2559,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "shouldShipComplete",
                               "invoicing",
                               "paymentTerms",
+                              "taxTreatment",
                             ],
                             "type": "object",
                           },
@@ -2885,6 +2924,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "taxTreatment": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                           },
                           "required": [
                             "companyId",
@@ -2899,6 +2950,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "shouldShipComplete",
                             "invoicing",
                             "paymentTerms",
+                            "taxTreatment",
                           ],
                           "type": "object",
                         },
@@ -3499,6 +3551,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                       "shouldShipComplete": {
                         "type": "boolean",
+                      },
+                      "taxTreatment": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
                       },
                       "version": {
                         "maximum": 9007199254740991,
@@ -10117,6 +10174,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "taxTreatment": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                             },
                             "required": [
                               "companyId",
@@ -10127,6 +10196,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "remittanceAddressId",
                               "category",
                               "paymentTerms",
+                              "taxTreatment",
                             ],
                             "type": "object",
                           },
@@ -10439,6 +10509,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "taxTreatment": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                           },
                           "required": [
                             "companyId",
@@ -10449,6 +10531,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "remittanceAddressId",
                             "category",
                             "paymentTerms",
+                            "taxTreatment",
                           ],
                           "type": "object",
                         },
@@ -10704,6 +10787,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         ],
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "taxTreatment": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
                       "version": {

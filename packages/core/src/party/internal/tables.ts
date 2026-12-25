@@ -64,6 +64,7 @@ export const customerOptions = (table: string) =>
       shouldShipComplete: columns.nullable(columns.boolean),
       invoicing: customer.invoicing,
       paymentTerms: customer.paymentTerms,
+      taxTreatment: customer.taxTreatment,
     }),
     // `group` is a reserved word.
     columns: { group: "customer_group" },
@@ -84,6 +85,7 @@ export const supplierOptions = (table: string) =>
       remittanceAddressId: supplier.remittanceAddressId,
       category: supplier.category,
       paymentTerms: supplier.paymentTerms,
+      taxTreatment: supplier.taxTreatment,
     }),
     filterable: { companyId: "id", partyId: "id" },
   }) as const;
@@ -221,10 +223,23 @@ const addPaymentTerms: Migrator.Migration = {
   }),
 };
 
+const addTaxTreatment: Migrator.Migration = {
+  id: "0005_add_tax_treatment",
+  statements: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const { customers, suppliers } = yield* names;
+    return [
+      sql`ALTER TABLE ${sql(customers)} ADD COLUMN tax_treatment text`,
+      sql`ALTER TABLE ${sql(suppliers)} ADD COLUMN tax_treatment text`,
+    ];
+  }),
+};
+
 /** The migrations of `Sql.module`, in order. */
 export const migrations: ReadonlyArray<Migrator.Migration> = [
   createParties,
   createProfiles,
   addOrderTerms,
   addPaymentTerms,
+  addTaxTreatment,
 ];

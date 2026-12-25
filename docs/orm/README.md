@@ -11,6 +11,7 @@ The modules whose storage is here:
 - [purchasing](purchasing.md)
 - [exchange rates](exchange-rates.md)
 - [payment terms](payment-terms.md)
+- [tax](tax.md)
 
 ## A module
 

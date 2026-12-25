@@ -9,6 +9,7 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms";
 import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
 import * as Sales from "@thomasfosterau/effect-biz/sales";
 import * as Service from "@thomasfosterau/effect-biz/service";
+import * as Tax from "@thomasfosterau/effect-biz/tax";
 import * as Workflow from "@thomasfosterau/effect-biz/workflow";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
@@ -41,6 +42,7 @@ const barrels: R.ReadonlyRecord<string, R.ReadonlyRecord<string, object>> = {
   Purchasing,
   Sales,
   Service,
+  Tax,
   Workflow,
 };
 

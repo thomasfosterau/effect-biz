@@ -11,7 +11,7 @@ A line sells a variant from the catalogue, or something it does not have, which 
 - **A price set by hand** needs a reason, and the `override-price` action beside the command's own. It stays when the rest is priced again, until it is unset.
 - **A discount on the whole document** is a percentage or an amount, with a reason. It also needs `override-price`, and is shared over the lines so that they add up to the total.
 - **A low price** needs approval: one further below the listed price than `SalesSettings.largestDiscount`, or one of a variant that no list prices. `line.approval` shows it, and `send` asks the `ApprovalGate`. While that answers `"pending"`, `send` is refused with `sales.approval-pending`; call it again once the approval is given.
-- **Tax** is the host's estimate, for show. Lines carry their `taxCategory`, and the invoice's tax is worked out by whoever raises it.
+- **Tax** is an estimate, for show, by [the company's tax codes](../tax/README.md#quotations-and-orders) or the host's own. Lines carry their `taxCategory`, and the invoice's tax is worked out by whoever raises it.
 
 `totals` has the amounts in the document's currency, and in the company's own at the day's exchange rate.
 
