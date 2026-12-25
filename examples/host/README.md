@@ -78,7 +78,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles.
-- **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a customer owes, what tax is due, who manages whom, or what a carrier charges.
+- **Ports.** Exchange rates are entered by hand: fill `RateSource`, with [the Reserve Bank of Australia's](../../docs/au/README.md) or your own, to import them. Nothing answers what a customer owes, what tax is due, who manages whom, or what a carrier charges.
 
 Of finance, only the [ledger](../../docs/ledger/README.md), [exchange rates](../../docs/exchange-rates/README.md) and [payment terms](../../docs/payment-terms/README.md) are built yet, kept in this host's database by [`@thomasfosterau/effect-biz-orm`](../../docs/orm/README.md): nothing raises the invoice that an order's shipment asks for. What stock is worth is posted to the accounts that [Seed.ts](src/Seed.ts) maps, by [`LedgerLink`](../../docs/inventory/ledger.md). No module serves payments either: see the [payments guide](../../docs/core/payments.md).
 

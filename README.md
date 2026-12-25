@@ -59,6 +59,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, and the trial balance |
 | [`./exchange-rates`](docs/exchange-rates/README.md) | Exchange rates: what a tenant converted at and who said so, entered by hand or imported from a published source, for pricing and finance |
 | [`./payment-terms`](docs/payment-terms/README.md) | Payment terms: when a document is due, in how many instalments, and what paying early takes off |
+| [`./au`](docs/au/README.md) | Australia: what is particular to it, behind the other modules' ports. The Reserve Bank's daily exchange rates |
 
 ## Docs
 

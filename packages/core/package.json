@@ -230,6 +230,14 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./au": {
+      "types": "./dist/au/index.d.ts",
+      "default": "./dist/au/index.js"
+    },
+    "./au/ReserveBank": {
+      "types": "./dist/au/ReserveBank.d.ts",
+      "default": "./dist/au/ReserveBank.js"
+    },
     "./payment-terms": {
       "types": "./dist/payment-terms/index.d.ts",
       "default": "./dist/payment-terms/index.js"

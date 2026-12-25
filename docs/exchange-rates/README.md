@@ -44,7 +44,7 @@ A `RateEntry` never changes. Entering a rate for the same currencies and day aga
 
 `import` asks the host's `RateSource` for the rates published for one day, and enters those it had not said before. Importing a day again changes nothing, unless the source has changed what it says. A rate that somebody corrected by hand stays corrected.
 
-A `RateSource` gives a day's rates, and none for a day without any. `RateSource.layerNone` is for a tenant that enters its rates by hand: `import` is then `Unsupported`. Nothing imports on a timer, so schedule it.
+A `RateSource` gives a day's rates, and none for a day without any. `RateSource.layerNone` is for a tenant that enters its rates by hand: `import` is then `Unsupported`. Nothing imports on a timer, so schedule it. [`au/ReserveBank`](../au/README.md#exchange-rates-aureservebank) is one, of the Reserve Bank of Australia's rates.
 
 ```ts
 import { Effect, Layer } from "effect";

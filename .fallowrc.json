@@ -48,6 +48,7 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "au", "patterns": ["packages/core/src/au/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
@@ -72,6 +73,7 @@
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
     ],
     "rules": [
+      { "from": "au", "allow": ["exchange-rates", "foundation"] },
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
