@@ -38,7 +38,9 @@ import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
+import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -115,8 +117,9 @@ const answers = Layer.mergeAll(
   // No module keeps what customers owe or tax yet.
   CreditExposure.layerNone,
   TaxEstimates.layerNone,
-  // No module posts to the ledger yet: name the subscribers that do, once one does.
+  // No module posts to the ledger yet: name the subscribers that do, and what they post for, once one does.
   WaitingPostings.layerNone,
+  PostingNeeds.layer([]),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({
@@ -183,7 +186,7 @@ export const layer = Layer.mergeAll(
   Receiving.layer,
   Replenishment.layer,
   Inventory.layer,
-  Ledger.layer,
+  AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer)),
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),
   Layer.provideMerge(shared),

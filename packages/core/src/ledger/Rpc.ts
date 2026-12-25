@@ -1,7 +1,8 @@
 /**
  * The ledger over `effect/rpc`: the chart of accounts, the journals, what
- * they come to, and which periods are closed, for the current company. What
- * only modules may do, `JournalRecorder`, is not served.
+ * they come to, which periods are closed, and which accounts modules post to,
+ * for the current company. What only modules may do, `JournalRecorder`, is not
+ * served.
  *
  * See {@link layer} for an example.
  *
@@ -14,6 +15,7 @@ import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Revision from "../Revision.js";
 import * as Account from "./Account.js";
+import * as AccountMapping from "./AccountMapping.js";
 import * as Balance from "./Balance.js";
 import * as Internal from "./internal/api.js";
 import * as Journal from "./Journal.js";
@@ -30,7 +32,18 @@ const booksCommand = <const Name extends string, Input extends Schema.Top>(
   input: Input,
 ) => Rpc.make(name, { payload: { input, revision: readAt }, success: Period.Books, error });
 
-/** The commands and queries of `Accounts` and `Balances`, `Journals` and `Periods`. */
+/** A command on the company's account mapping. */
+const mappingCommand = <const Name extends string, Input extends Schema.Top>(
+  name: Name,
+  input: Input,
+) =>
+  Rpc.make(name, {
+    payload: { input, revision: readAt },
+    success: AccountMapping.AccountMapping,
+    error,
+  });
+
+/** The commands and queries of `Accounts`, `AccountMappings`, `Balances`, `Journals` and `Periods`. */
 export const LedgerRpcs = RpcGroup.make(
   Rpc.make("account.create", { payload: Account.CreateInput, success: Account.Account, error }),
   Rpc.make("account.get", {
@@ -117,6 +130,19 @@ export const LedgerRpcs = RpcGroup.make(
   booksCommand("books.unlock", Period.OnwardInput),
   booksCommand("books.close-year", Period.EndsOnInput),
   booksCommand("books.reopen-year", Period.EndsOnInput),
+  Rpc.make("mapping.get", { success: AccountMapping.AccountMapping, error }),
+  mappingCommand("mapping.set", AccountMapping.SetInput),
+  mappingCommand("mapping.remove", AccountMapping.RemoveInput),
+  Rpc.make("mapping.resolve", {
+    payload: AccountMapping.ResolveInput,
+    success: AccountMapping.Resolution,
+    error,
+  }),
+  Rpc.make("mapping.readiness", {
+    payload: AccountMapping.ReadinessInput,
+    success: AccountMapping.Readiness,
+    error,
+  }),
 )
   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("ledger.")
@@ -184,4 +210,12 @@ export const layer = LedgerRpcs.toLayer({
     Internal.withPeriods((periods) => periods.closeYear(input, revision)),
   "ledger.books.reopen-year": ({ input, revision }) =>
     Internal.withPeriods((periods) => periods.reopenYear(input, revision)),
+  "ledger.mapping.get": () => Internal.withMappings((mappings) => mappings.mapping),
+  "ledger.mapping.set": ({ input, revision }) =>
+    Internal.withMappings((mappings) => mappings.set(input, revision)),
+  "ledger.mapping.remove": ({ input, revision }) =>
+    Internal.withMappings((mappings) => mappings.remove(input, revision)),
+  "ledger.mapping.resolve": (input) => Internal.withMappings((mappings) => mappings.resolve(input)),
+  "ledger.mapping.readiness": (input) =>
+    Internal.withMappings((mappings) => mappings.readiness(input)),
 });

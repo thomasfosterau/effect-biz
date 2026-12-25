@@ -450,6 +450,18 @@
       "types": "./dist/ledger/AccountEvent.d.ts",
       "default": "./dist/ledger/AccountEvent.js"
     },
+    "./ledger/AccountMapping": {
+      "types": "./dist/ledger/AccountMapping.d.ts",
+      "default": "./dist/ledger/AccountMapping.js"
+    },
+    "./ledger/AccountMappingEvent": {
+      "types": "./dist/ledger/AccountMappingEvent.d.ts",
+      "default": "./dist/ledger/AccountMappingEvent.js"
+    },
+    "./ledger/AccountMappings": {
+      "types": "./dist/ledger/AccountMappings.d.ts",
+      "default": "./dist/ledger/AccountMappings.js"
+    },
     "./ledger/Accounts": {
       "types": "./dist/ledger/Accounts.d.ts",
       "default": "./dist/ledger/Accounts.js"
@@ -497,6 +509,10 @@
     "./ledger/Periods": {
       "types": "./dist/ledger/Periods.d.ts",
       "default": "./dist/ledger/Periods.js"
+    },
+    "./ledger/PostingNeeds": {
+      "types": "./dist/ledger/PostingNeeds.d.ts",
+      "default": "./dist/ledger/PostingNeeds.js"
     },
     "./ledger/Providers": {
       "types": "./dist/ledger/Providers.d.ts",

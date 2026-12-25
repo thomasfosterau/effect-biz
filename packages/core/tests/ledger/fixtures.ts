@@ -13,12 +13,15 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import type * as Account from "../../src/ledger/Account.ts";
+import * as AccountMapping from "../../src/ledger/AccountMapping.ts";
+import * as AccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
 import * as Journal from "../../src/ledger/Journal.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
 import type * as Period from "../../src/ledger/Period.ts";
 import * as Periods from "../../src/ledger/Periods.ts";
+import * as PostingNeeds from "../../src/ledger/PostingNeeds.ts";
 import * as WaitingPostings from "../../src/ledger/WaitingPostings.ts";
 import { money } from "../catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
@@ -26,7 +29,13 @@ import * as Sales from "../sales/fixtures.ts";
 export { day } from "../catalogue/fixtures.ts";
 export { amountOf, asKim, asLee } from "../sales/fixtures.ts";
 
-const catalogues = [Accounts.actions, Journals.actions, Balances.actions, Periods.actions];
+const catalogues = [
+  Accounts.actions,
+  AccountMappings.actions,
+  Journals.actions,
+  Balances.actions,
+  Periods.actions,
+];
 
 const { eq, isType } = Auth.Policy;
 
@@ -46,6 +55,15 @@ const policies = [
     principal: eq(Auth.Entity.ref("User", "kim")),
     action: eq(Auth.Entity.ref("Action", Periods.actions.action("post-closed"))),
   }),
+];
+
+/** What the test's module, a shop, posts to accounts for. */
+export const takings = AccountMapping.Purpose.make("shop.takings");
+export const wrapping = AccountMapping.Purpose.make("shop.wrapping");
+
+const needs: ReadonlyArray<AccountMapping.Need> = [
+  { module: "shop", purpose: takings, kinds: ["income"], isOptional: false },
+  { module: "shop", purpose: wrapping, kinds: ["expense"], isOptional: true },
 ];
 
 const model = Authorization.model({ principals: ["User"], catalogues });
@@ -74,6 +92,7 @@ export const host = Layer.mergeAll(
   EventRecorder.layer,
   NumberSequence.layerMemory,
   waitingPostings,
+  PostingNeeds.layer(needs),
 ).pipe(
   Layer.provideMerge(Outbox.layerMemory),
   Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)),

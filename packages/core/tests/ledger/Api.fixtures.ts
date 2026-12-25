@@ -11,7 +11,7 @@ import * as LedgerRpc from "../../src/ledger/Rpc.ts";
 import { tenant } from "../catalogue/fixtures.ts";
 import { signInTo, surfaces } from "../host.fixtures.ts";
 import * as Fixtures from "./fixtures.ts";
-import { layerMemory } from "./provider.ts";
+import { layerMappings, layerMemory } from "./provider.ts";
 
 /** A host that serves the ledger. */
 export const HostApi = HttpApi.make("host").add(LedgerHttpApi.LedgerGroup);
@@ -19,7 +19,10 @@ export const HostApi = HttpApi.make("host").add(LedgerHttpApi.LedgerGroup);
 /** Makes the requests that follow come from a user of the current company. */
 export const signIn = (id: string) => signInTo(tenant)(Auth.Entity.ref("User", id));
 
-const services = layerMemory().pipe(Layer.provideMerge(Fixtures.host));
+const services = layerMappings.pipe(
+  Layer.provideMerge(layerMemory()),
+  Layer.provideMerge(Fixtures.host),
+);
 
 /** The ledger services over both surfaces, in memory. */
 export const host = Layer.mergeAll(

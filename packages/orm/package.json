@@ -76,6 +76,10 @@
       "types": "./dist/inventory/SalesLink.d.ts",
       "default": "./dist/inventory/SalesLink.js"
     },
+    "./ledger/AccountMappings": {
+      "types": "./dist/ledger/AccountMappings.d.ts",
+      "default": "./dist/ledger/AccountMappings.js"
+    },
     "./ledger/Ledger": {
       "types": "./dist/ledger/Ledger.d.ts",
       "default": "./dist/ledger/Ledger.js"

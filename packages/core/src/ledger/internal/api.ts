@@ -11,6 +11,7 @@ import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as Account from "../Account.js";
+import * as AccountMappings from "../AccountMappings.js";
 import * as Accounts from "../Accounts.js";
 import * as Balances from "../Balances.js";
 import * as Journal from "../Journal.js";
@@ -74,6 +75,11 @@ export const withBalances = <A, E extends BizError.BizError, R>(
 export const withPeriods = <A, E extends BizError.BizError, R>(
   call: (periods: Periods.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Periods.Periods.use(call));
+
+/** Runs a call of `AccountMappings` as the caller. */
+export const withMappings = <A, E extends BizError.BizError, R>(
+  call: (mappings: AccountMappings.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(AccountMappings.AccountMappings.use(call));
 
 /** Runs a list of accounts. */
 export const findAccounts = ({ query, page }: typeof ListAccounts.Type) =>

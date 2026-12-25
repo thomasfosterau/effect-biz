@@ -10,7 +10,7 @@ import * as R from "effect/Record";
 import { describe, expect, it as test } from "vite-plus/test";
 import * as LedgerRpc from "../../src/ledger/Rpc.ts";
 import { clients, host, HostApi, signIn } from "./Api.fixtures.ts";
-import { amountOf, between, day, inCompany, newAccount, newChart } from "./fixtures.ts";
+import { amountOf, between, day, inCompany, newAccount, newChart, takings } from "./fixtures.ts";
 
 const headers = {};
 const meta = (revision: string) => ({
@@ -59,6 +59,11 @@ describe("the contract", () => {
         "ledger.journal.post",
         "ledger.journal.reverse",
         "ledger.journal.update",
+        "ledger.mapping.get",
+        "ledger.mapping.readiness",
+        "ledger.mapping.remove",
+        "ledger.mapping.resolve",
+        "ledger.mapping.set",
       ]
     `);
   });
@@ -296,6 +301,47 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       expect(yield* rpc["ledger.books.waiting"]({ to })).toEqual(waiting.postings);
       yield* signIn("lee");
       expect((yield* Effect.flip(rpc["ledger.books.get"]()))._tag).toBe("Forbidden");
+    }).pipe(inCompany),
+  );
+
+  it.effect("serves the account mapping over HTTP and RPC alike", () =>
+    Effect.gen(function* () {
+      yield* signIn("ana");
+      const { http, rpc } = yield* clients;
+      const { ledger } = http;
+      const { sales } = yield* newChart();
+      const when = { department: "bar" };
+      const rule = { purpose: takings, when, accountId: sales.id };
+      const readAt = (revision: string) => ({ revision: Revision.Revision.make(revision) });
+      const overHttp = yield* Effect.all(
+        [
+          ledger["mapping.set"]({ payload: { meta: { rules: [rule], ...meta("1") } } }),
+          ledger["mapping.remove"]({
+            payload: { meta: { rules: [{ purpose: takings, when }], ...meta("2") } },
+          }),
+        ],
+        { concurrency: 1 },
+      );
+      expect(revisionsOf(overHttp)).toEqual(["2", "3"]);
+      yield* rpc["ledger.mapping.set"]({
+        input: { rules: [rule, { purpose: takings, accountId: sales.id }] },
+        ...readAt("3"),
+      });
+      const mapping = yield* rpc["ledger.mapping.remove"]({
+        input: { rules: [{ purpose: takings }] },
+        ...readAt("4"),
+      });
+      expect(mapping.rules).toEqual([rule]);
+      const listed = yield* ledger["mapping.get"]({ query: {} });
+      expect(Arr.map(listed.data, ({ attributes }) => attributes.rules)).toEqual([[rule]]);
+      expect(yield* rpc["ledger.mapping.get"]()).toEqual(mapping);
+      const asked = { purpose: takings, facts: { department: "bar" } };
+      const { meta: resolved } = yield* ledger["mapping.resolve"]({ payload: { meta: asked } });
+      expect(resolved.accountId).toBe(sales.id);
+      expect(yield* rpc["ledger.mapping.resolve"](asked)).toEqual(resolved);
+      const { meta: readiness } = yield* ledger["mapping.readiness"]({ payload: { meta: {} } });
+      expect(readiness.isReady).toBe(false);
+      expect(yield* rpc["ledger.mapping.readiness"]({})).toEqual(readiness);
     }).pipe(inCompany),
   );
 });

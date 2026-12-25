@@ -1,7 +1,7 @@
 /**
  * The ledger over JSON:API: the chart of accounts, the journals, what they
- * come to, and which periods are closed, for the current company. What only
- * modules may do, `JournalRecorder`, is not served.
+ * come to, which periods are closed, and which accounts modules post to, for
+ * the current company. What only modules may do, `JournalRecorder`, is not served.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -26,6 +26,8 @@ import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Account from "./Account.js";
+import * as AccountMapping from "./AccountMapping.js";
+import type * as AccountMappings from "./AccountMappings.js";
 import type * as Accounts from "./Accounts.js";
 import * as Balance from "./Balance.js";
 import type * as Balances from "./Balances.js";
@@ -102,6 +104,22 @@ const booksOf = (each: Period.Books) => ({
   meta: Struct.pick(each, ["revision"]),
 });
 
+const { fields: mappingFields } = AccountMapping.AccountMapping;
+
+/** Which accounts the company's modules post to, as a list of one. */
+const MappingResource = Resource.make("account-mappings", {
+  id: mappingFields.companyId,
+  attributes: Struct.omit(mappingFields, ["companyId", "revision"]),
+  meta: RevisionMeta,
+});
+
+const mappingOf = (each: AccountMapping.AccountMapping) => ({
+  type: "account-mappings" as const,
+  id: each.companyId,
+  attributes: Struct.omit(each, ["companyId", "revision"]),
+  meta: Struct.pick(each, ["revision"]),
+});
+
 /**
  * What an action answers with, named so that the OpenAPI document describes it
  * once. An endpoint serves a list of responses as they are given, and would
@@ -113,6 +131,7 @@ const responseOf = <Document extends Schema.Top>(identifier: string, document: D
 const AccountDocument = responseOf("LedgerAccountDocument", AccountResource.document());
 const JournalDocument = responseOf("JournalDocument", JournalResource.document());
 const BooksDocument = responseOf("LedgerBooksDocument", BooksResource.document());
+const MappingDocument = responseOf("AccountMappingDocument", MappingResource.document());
 
 /** The payload that updates a resource, with the revision it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
@@ -186,7 +205,19 @@ const booksCommand = <const Name extends string, const Fields extends Schema.Str
     error: ruleErrors,
   });
 
-/** The commands and queries of `Accounts` and `Balances`, `Journals` and `Periods`. */
+/** A command on the company's account mapping. */
+const mappingCommand = <const Name extends string, const Fields extends Schema.Struct.Fields>(
+  name: Name,
+  fields: Fields,
+) =>
+  Endpoint.collectionAction(MappingResource, `mapping.${name}`, {
+    path: `/account-mappings/${name}`,
+    payload: JsonApi.actionPayload({ ...fields, revision }),
+    success: MappingDocument,
+    error: ruleErrors,
+  });
+
+/** The commands and queries of `Accounts`, `AccountMappings`, `Balances`, `Journals` and `Periods`. */
 export const LedgerGroup = Group.make("ledger")
   .add(
     Endpoint.create(AccountResource, {
@@ -286,6 +317,21 @@ export const LedgerGroup = Group.make("ledger")
     booksCommand("unlock", Period.OnwardInput.fields),
     booksCommand("close-year", Period.EndsOnInput.fields),
     booksCommand("reopen-year", Period.EndsOnInput.fields),
+    Endpoint.list(MappingResource, { identifier: "mapping.get", error: ruleErrors }),
+    mappingCommand("set", AccountMapping.SetInput.fields),
+    mappingCommand("remove", AccountMapping.RemoveInput.fields),
+    Endpoint.collectionAction(MappingResource, "mapping.resolve", {
+      path: "/account-mappings/resolve",
+      payload: JsonApi.actionPayload(AccountMapping.ResolveInput.fields),
+      success: JsonApi.actionPayload(AccountMapping.Resolution.fields),
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(MappingResource, "mapping.readiness", {
+      path: "/account-mappings/readiness",
+      payload: JsonApi.actionPayload(AccountMapping.ReadinessInput.fields),
+      success: JsonApi.actionPayload(AccountMapping.Readiness.fields),
+      error: ruleErrors,
+    }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -297,6 +343,9 @@ const at = ({ meta }: { readonly meta: typeof RevisionMeta.Type }) =>
 const accountDocument = Effect.map((each: Account.Account) => Handlers.data(accountOf(each)));
 const journalDocument = Effect.map((each: Journal.Journal) => Handlers.data(journalOf(each)));
 const booksDocument = Effect.map((each: Period.Books) => Handlers.data(booksOf(each)));
+const mappingDocument = Effect.map((each: AccountMapping.AccountMapping) =>
+  Handlers.data(mappingOf(each)),
+);
 
 /**
  * The handlers of {@link LedgerGroup}. The host implements the group in its
@@ -322,7 +371,12 @@ const booksDocument = Effect.map((each: Period.Books) => Handlers.data(booksOf(e
  */
 export const ledgerHandlers: JsonApi.HandlersOf<
   typeof LedgerGroup,
-  Accounts.Accounts | Journals.Journals | Balances.Balances | Periods.Periods | Api.CallerServices
+  | Accounts.Accounts
+  | AccountMappings.AccountMappings
+  | Journals.Journals
+  | Balances.Balances
+  | Periods.Periods
+  | Api.CallerServices
 > = {
   "account.create": ({ payload }) =>
     Internal.withAccounts((accounts) => accounts.create(payload.data.attributes)).pipe(
@@ -450,4 +504,27 @@ export const ledgerHandlers: JsonApi.HandlersOf<
     Internal.withPeriods((periods) =>
       periods.reopenYear(Struct.omit(meta, ["revision"]), at({ meta })),
     ).pipe(booksDocument),
+  "mapping.get": () =>
+    Effect.map(
+      Internal.withMappings((mappings) => mappings.mapping),
+      (mapping) => Handlers.collection([mappingOf(mapping)]),
+    ),
+  "mapping.set": ({ payload: { meta } }) =>
+    Internal.withMappings((mappings) =>
+      mappings.set(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(mappingDocument),
+  "mapping.remove": ({ payload: { meta } }) =>
+    Internal.withMappings((mappings) =>
+      mappings.remove(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(mappingDocument),
+  "mapping.resolve": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withMappings((mappings) => mappings.resolve(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "mapping.readiness": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withMappings((mappings) => mappings.readiness(meta)),
+      (answer) => ({ meta: answer }),
+    ),
 };
