@@ -20,7 +20,7 @@ import * as Str from "effect/String";
 const USAGE = 'usage: node scripts/new-module.ts <name> "<description>" [--entity <Entity>]';
 const SCOPE = "@thomasfosterau/effect-biz";
 /** Directories of core, or of its guides, that are no domain module. */
-const RESERVED = /^(core|internal|payments|stripe)$/;
+const RESERVED = /^(core|internal|orm|payments|stripe)$/;
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 /** What the module is made from. */

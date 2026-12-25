@@ -18,7 +18,11 @@ const effectTsgo: typeof recommended = {
 };
 
 /** Every published package, in dependency order. A new package adds itself here. */
-const packages = ["@thomasfosterau/effect-biz", "@thomasfosterau/effect-biz-stripe"];
+const packages = [
+  "@thomasfosterau/effect-biz",
+  "@thomasfosterau/effect-biz-orm",
+  "@thomasfosterau/effect-biz-stripe",
+];
 
 export default defineConfig({
   // Staged-file checks run by `vp staged` (pre-commit): format WITH fixes,
@@ -194,6 +198,17 @@ export default defineConfig({
         ],
         // `effect/casting-awareness` fires on every `as`: it is held at `error`
         // and these same files, each cast with its reason above, are exempt.
+        rules: {
+          "typescript/no-unsafe-type-assertion": "off",
+          "effect/casting-awareness": "off",
+        },
+      },
+      // 3 sites, each with a `// SAFETY:` comment, where effect-orm's column
+      // types say less than the code beside them knows: mapping a record of
+      // builders keeps each field's type, and a table's rows are what the
+      // entity's schema encodes to.
+      {
+        files: ["packages/orm/src/Tables.ts", "packages/orm/src/Repository.ts"],
         rules: {
           "typescript/no-unsafe-type-assertion": "off",
           "effect/casting-awareness": "off",

@@ -1210,6 +1210,10 @@
       "types": "./dist/sql/SqlUnitOfWork.d.ts",
       "default": "./dist/sql/SqlUnitOfWork.js"
     },
+    "./sql/StorageInternal": {
+      "types": "./dist/sql/StorageInternal.d.ts",
+      "default": "./dist/sql/StorageInternal.js"
+    },
     "./sql/Tables": {
       "types": "./dist/sql/Tables.d.ts",
       "default": "./dist/sql/Tables.js"

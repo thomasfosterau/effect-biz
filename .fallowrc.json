@@ -60,6 +60,7 @@
           "packages/core/src/payments/**"
         ]
       },
+      { "name": "orm", "patterns": ["packages/orm/src/**"] },
       { "name": "party", "patterns": ["packages/core/src/party/**"] },
       { "name": "sales", "patterns": ["packages/core/src/sales/**"] },
       { "name": "service", "patterns": ["packages/core/src/service/**"] },
@@ -83,6 +84,7 @@
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "sql"] },
       { "from": "service", "allow": ["foundation", "party", "sql"] },
       { "from": "sql", "allow": ["foundation"] },
+      { "from": "orm", "allow": ["foundation", "sql"] },
       { "from": "stripe", "allow": ["foundation"] },
       { "from": "workflow", "allow": ["foundation", "sql"] }
     ]

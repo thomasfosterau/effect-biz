@@ -19,6 +19,7 @@
     "@effect/tsgo": "catalog:",
     "@enfect/oxlint": "catalog:",
     "@thomasfosterau/effect-biz": "workspace:*",
+    "@thomasfosterau/effect-biz-orm": "workspace:*",
     "@thomasfosterau/effect-biz-stripe": "workspace:*",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",

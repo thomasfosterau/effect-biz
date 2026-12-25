@@ -14,6 +14,8 @@
         "../../packages/core/dist/*.d.ts",
         "../../packages/core/dist/*/index.d.ts"
       ],
+      "@thomasfosterau/effect-biz-orm": ["../../packages/orm/dist/index.d.ts"],
+      "@thomasfosterau/effect-biz-orm/*": ["../../packages/orm/dist/*.d.ts"],
       "@thomasfosterau/effect-biz-stripe": ["../../packages/stripe/dist/index.d.ts"],
       "@thomasfosterau/effect-biz-stripe/*": ["../../packages/stripe/dist/*.d.ts"]
     }

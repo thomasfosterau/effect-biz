@@ -42,6 +42,11 @@ catalog:
   # `effect-ext` stays in the range `effect-domain` depends on, or two copies install.
   "@thomasfosterau/effect-domain": ^0.2.0
   "@thomasfosterau/effect-ext": ^0.13.0
+  # Exact while pre-1.0, and one version of the three: a migration's checksum is of
+  # the SQL they render, which the orm package's tests pin.
+  "@thomasfosterau/effect-orm": 0.8.0
+  "@thomasfosterau/effect-orm-pg": 0.8.0
+  "@thomasfosterau/effect-orm-sqlite": 0.8.0
   "@types/node": ^26.6.11
   "@vitest/coverage-istanbul": 5.1.1
   effect: 4.2.1
@@ -77,6 +82,10 @@ catalogs:
     # Optional: only the sql module's testing subpaths import them.
     "@effect/sql-pg": ^4.0.0
     "@effect/sql-sqlite-node": ^4.0.0
+
+  # What effect-orm itself asks for, which is above core's floor.
+  effect-orm:
+    effect: ^4.2.1
 
 overrides:
   # `effect` must be a singleton: two copies break Context / Layer / Schema identity.

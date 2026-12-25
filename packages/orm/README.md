@@ -1,0 +1,51 @@
+# @thomasfosterau/effect-biz-orm
+
+**Disclaimer:** This is an experiment. Don't use it in production.
+
+Stores the records of [`@thomasfosterau/effect-biz`](https://www.npmjs.com/package/@thomasfosterau/effect-biz) in your own database, Postgres, SQLite or Cloudflare D1, on [effect-orm](https://www.npmjs.com/package/@thomasfosterau/effect-orm). effect-biz defines the services; this package is one provider of them.
+
+Today it holds the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The modules' own storage is still in effect-biz and moves here one module at a time.
+
+## Install
+
+```bash
+pnpm add @thomasfosterau/effect-biz @thomasfosterau/effect-biz-orm effect
+```
+
+`effect` is a peer (`^4.2.1`). Not on npm yet: its first release comes with the first module it stores.
+
+## Example
+
+Declare a table, and get its name and columns as the host's database has them:
+
+```typescript
+import { Effect, Schema } from "effect";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
+import * as Table from "@thomasfosterau/effect-orm/Table";
+
+const tables = Tables.make((declare) =>
+  declare.entity("notes", Id.make("NoteId"), { body: declare.text(Schema.String) }),
+);
+
+Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.layerSqlite))).then(
+  console.log,
+); // "effect_biz_notes"
+```
+
+## Modules
+
+| Module | What it does |
+| --- | --- |
+| `./Tables` | Declares a module's tables and indexes, for the dialect and under the names the host chose |
+| `./Columns` | The column types, each stored as effect-biz's SQL layers store it |
+| `./Migrations` | The migrations between declared versions, for core's `Migrator` |
+| `./Repository` | An entity's repository, from its table |
+| `./Statements` | effect-orm queries as statements to commit, inserts of many rows, reads and exact sums |
+
+See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
+
+## License
+
+MIT © Thomas Foster
