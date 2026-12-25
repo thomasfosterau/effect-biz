@@ -12,7 +12,7 @@ import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountM
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
+import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
 import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
 import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
@@ -73,7 +73,7 @@ const modules = [
   ServiceSql.module,
   WorkflowSql.module,
   SalesSql.module,
-  PurchasingSql.module,
+  Purchasing.module,
   Inventory.module,
   Ledger.module,
   AccountMappings.module,

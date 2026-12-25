@@ -26,16 +26,16 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as SalesOrderRepository from "@thomasfosterau/effect-biz/sales/SalesOrderRepository";
+import type * as SalesOrderRepository from "@thomasfosterau/effect-biz/sales/SalesOrderRepository";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
-import * as QuotationRepository from "@thomasfosterau/effect-biz/sales/QuotationRepository";
+import type * as QuotationRepository from "@thomasfosterau/effect-biz/sales/QuotationRepository";
 import type * as Account from "@thomasfosterau/effect-biz/workflow/Account";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
-import * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz/workflow/ApprovalPolicyRepository";
-import * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/workflow/ApprovalRequestRepository";
+import type * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz/workflow/ApprovalPolicyRepository";
+import type * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/workflow/ApprovalRequestRepository";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
-import * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
+import type * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -44,20 +44,20 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
-import * as PurchaseOrderRepository from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderRepository";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
-import * as PurchaseRequisitionRepository from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionRepository";
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
-import * as PurchasingSubscriber from "@thomasfosterau/effect-biz/purchasing/PurchasingSubscriber";
+import * as PurchasingSubscriber from "../../src/purchasing/PurchasingSubscriber.ts";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
-import * as RequestForQuotationRepository from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationRepository";
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
-import * as SuggestionRepository from "@thomasfosterau/effect-biz/purchasing/SuggestionRepository";
-import * as Catalogue from "../catalogue/fixtures.ts";
-import * as Sales from "../sales/fixtures.ts";
+import * as Purchasing from "../../src/purchasing/Purchasing.ts";
+import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as SqlClient from "effect/sql/SqlClient";
+import * as Catalogue from "../../../core/tests/catalogue/fixtures.ts";
+import * as Sales from "../../../core/tests/sales/fixtures.ts";
 
 export {
   AUD,
@@ -69,8 +69,8 @@ export {
   quantity,
   show,
   unit,
-} from "../catalogue/fixtures.ts";
-export { amountOf, handleAll, refusalOf, takeEvents } from "../sales/fixtures.ts";
+} from "../../../core/tests/catalogue/fixtures.ts";
+export { amountOf, handleAll, refusalOf, takeEvents } from "../../../core/tests/sales/fixtures.ts";
 const { AUD, decimal, money } = Catalogue;
 
 /** An extension of the host's. */
@@ -162,10 +162,9 @@ export type Stores =
   | ApprovalPolicyRepository.ApprovalPolicyRepository
   | ApprovalRequestRepository.ApprovalRequestRepository
   | DelegationRepository.DelegationRepository
-  | PurchaseRequisitionRepository.PurchaseRequisitionRepository
-  | PurchaseOrderRepository.PurchaseOrderRepository
-  | RequestForQuotationRepository.RequestForQuotationRepository
-  | SuggestionRepository.SuggestionRepository;
+  | SqlClient.SqlClient
+  | Dialect.Dialect
+  | SqlUnitOfWork.Committer;
 
 /**
  * The purchasing services over `stores`, with everything beneath them exposed,
@@ -176,14 +175,7 @@ export const servicesWith = <Others, E>(
   more: typeof catalogues,
   others: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [],
 ) =>
-  Layer.mergeAll(
-    PurchaseRequisitions.layer,
-    PurchaseOrders.layer,
-    Receiving.layer,
-    RequestsForQuotation.layer,
-    Replenishment.layer,
-    SalesOrders.layer,
-  ).pipe(
+  Layer.mergeAll(Purchasing.layer, SalesOrders.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Units.layer,
@@ -230,20 +222,6 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
 
 /** What {@link servicesOver} gives. */
 export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
-
-/** Everything in memory. */
-export const storesMemory = Layer.mergeAll(
-  PurchaseRequisitionRepository.layerMemory,
-  PurchaseOrderRepository.layerMemory,
-  RequestForQuotationRepository.layerMemory,
-  SuggestionRepository.layerMemory,
-  ApprovalPolicyRepository.layerMemory,
-  ApprovalRequestRepository.layerMemory,
-  DelegationRepository.layerMemory,
-  QuotationRepository.layerMemory,
-  SalesOrderRepository.layerMemory,
-  NumberSequence.layerMemory,
-).pipe(Layer.provideMerge(Layer.merge(Company.layerMemory, Catalogue.storesMemory)));
 
 /** The documents that are numbered, with the letters their numbers begin with. */
 export const documents: typeof Sales.numbered = [

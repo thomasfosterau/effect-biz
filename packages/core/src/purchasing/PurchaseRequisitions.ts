@@ -4,8 +4,8 @@
  *
  * Who approves one is the company's approval policy for
  * `PurchaseRequisition`, by its estimated total, its department and cost
- * centre, and the categories of what it asks for. `./PurchasingSubscriber`
- * takes the decision back to it. An approved one is bought through
+ * centre, and the categories of what it asks for. The provider's
+ * subscriber takes the decision back to it. An approved one is bought through
  * `./PurchaseOrders`, or priced first through `./RequestsForQuotation`.
  *
  * See {@link PurchaseRequisitions} for an example.
@@ -13,31 +13,17 @@
  * @module
  */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Actor from "../Actor.js";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import * as DomainEvent from "../DomainEvent.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
 import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
-import * as Asking from "./internal/asking.js";
 import * as Document from "./Document.js";
-import * as Requisitions from "./internal/requisitions.js";
-import { authorizing, expecting, happened, validated } from "../internal/service.js";
-import { violation } from "./internal/service.js";
-import { approving } from "../workflow/internal/asking.js";
-import * as Writing from "./internal/writing.js";
 import * as PurchaseRequisition from "./PurchaseRequisition.js";
-import * as PurchaseRequisitionEvent from "./PurchaseRequisitionEvent.js";
-import type * as PurchaseRequisitionRepository from "./PurchaseRequisitionRepository.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 const verbs = [
   "create",
@@ -98,7 +84,7 @@ export interface Service {
   >;
   /** One page of the tenant's that match. */
   readonly find: (
-    query: PurchaseRequisitionRepository.PurchaseRequisitionQuery,
+    query: PurchaseRequisition.PurchaseRequisitionQuery,
     request?: Page.Request,
   ) => Effect.Effect<
     Page.Page<PurchaseRequisition.PurchaseRequisition>,
@@ -155,274 +141,73 @@ export class PurchaseRequisitions extends Context.Service<PurchaseRequisitions, 
   "@effect-biz/purchasing/PurchaseRequisitions/PurchaseRequisitions",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    changing: Writing.changing,
-    asking: Asking.makeAsking,
-    approvals: approving,
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/**
+ * What a provider writes of {@link PurchaseRequisitions}. It keeps the caller's permission in
+ * its signature, as it asks for approval in the caller's name.
+ */
+export type Implementation = Service;
 
-const lineOf = (
-  { lines }: PurchaseRequisition.PurchaseRequisition,
-  id: PurchaseRequisition.LineId,
-) =>
-  Effect.fromOption(
-    Arr.findFirst(lines, (line) => line.id === id),
-    () => new BizError.NotFound({ entity: "RequisitionLine", id }),
-  );
-
-const inState = (
-  requisition: PurchaseRequisition.PurchaseRequisition,
-  allowed: ReadonlyArray<PurchaseRequisition.Status>,
-  command: string,
-) => expecting(PurchaseRequisition.ENTITY, requisition, allowed, command);
-
-const serviceOf = ({
-  changing: {
-    requisitions: repository,
-    requisitionStore: store,
-    companies,
-    unitOfWork,
-    changeRequisition: change,
-  },
-  asking: { drafting, registry, open, destinationIn, survivorIn, linesOf },
-  approvals,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  const edit = <E, R>(
-    load: ReturnType<typeof store.load>,
-    command: string,
-    changesOf: (
-      current: PurchaseRequisition.PurchaseRequisition,
-      company: Parameters<Parameters<typeof change>[1]>[1],
-    ) => Effect.Effect<Partial<PurchaseRequisition.PurchaseRequisition>, E, R>,
-  ) =>
-    change(load, (current, company) =>
-      Effect.gen(function* () {
-        yield* inState(current, ["draft"], command);
-        const changes = yield* changesOf(current, company);
-        const total = Requisitions.estimateOf(
-          { currency: current.currency, lines: changes.lines ?? current.lines },
-          company.rounding.mode,
-        );
-        return Requisitions.changedRequisition(
-          current,
-          { ...changes, total },
-          PurchaseRequisitionEvent.Updated,
-        );
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      create: Effect.fn("PurchaseRequisitions.create")(function* (raw) {
+        const input = yield* validated(PurchaseRequisition.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
       }),
-    );
-
-  const setArchived = (verb: "archive" | "restore") =>
-    Effect.fnUntraced(function* (id: Id, version?: number) {
-      yield* authorize(verb, id);
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const current = yield* store.load(id, version);
-          yield* inState(current, ["draft", "rejected", "closed"], verb);
-          const stored = yield* repository[verb](id, current.audit.version);
-          const event =
-            verb === "archive"
-              ? PurchaseRequisitionEvent.Archived
-              : PurchaseRequisitionEvent.Restored;
-          yield* store
-            .record(stored, [happened(event, PurchaseRequisitionEvent.payloadOf(stored))])
-            .pipe(Tenancy.withCompany(stored.companyId));
-          return stored;
-        }),
-      );
-    });
-
-  return {
-    create: Effect.fn("PurchaseRequisitions.create")(function* (raw) {
-      const input = yield* validated(PurchaseRequisition.CreateInput, raw);
-      yield* authorize("create", "*");
-      const id = yield* drafting.generate(PurchaseRequisition.PurchaseRequisitionId);
-      const companyId = yield* Tenancy.currentCompany;
-      const { kind, id: actorId } = yield* Actor.current;
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.flatMap(companies.get(companyId), (company) =>
-          open(company, id, new DomainEvent.ActorRef({ kind, id: actorId }), input),
-        ),
-      );
-    }),
-    get: Effect.fn("PurchaseRequisitions.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* repository.get(id);
-    }),
-    find: Effect.fn("PurchaseRequisitions.find")(function* (query, request) {
-      yield* authorize("list", "*");
-      yield* registry.checkConditions(PurchaseRequisition.ENTITY, query.extensions);
-      return yield* repository.find(query, request);
-    }),
-    update: Effect.fn("PurchaseRequisitions.update")(function* (id, raw, version) {
-      const { deliverTo, requestedForId, extensions, ...rest } = yield* validated(
-        PurchaseRequisition.UpdateInput,
-        raw,
-      );
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "update", (current) =>
-        Effect.gen(function* () {
-          const given = yield* registry.validate(PurchaseRequisition.ENTITY, extensions ?? {});
-          return {
-            ...rest,
-            extensions: { ...current.extensions, ...given },
-            ...(deliverTo !== undefined && { deliverTo: yield* destinationIn(deliverTo) }),
-            ...(requestedForId !== undefined && {
-              requestedForId: yield* survivorIn(requestedForId),
-            }),
-          };
-        }),
-      );
-    }),
-    addLine: Effect.fn("PurchaseRequisitions.addLine")(function* (id, raw, version) {
-      const input = yield* validated(PurchaseRequisition.LineInput, raw);
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "add-line", (current, company) =>
-        Effect.map(linesOf(company, current.currency, [input]), (added) => ({
-          lines: [...current.lines, ...added],
-        })),
-      );
-    }),
-    updateLine: Effect.fn("PurchaseRequisitions.updateLine")(function* (id, lineId, raw, version) {
-      const { deliverTo, supplierId, description, ...rest } = yield* validated(
-        PurchaseRequisition.LineUpdate,
-        raw,
-      );
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "update-line", (current) =>
-        Effect.gen(function* () {
-          const line = yield* lineOf(current, lineId);
-          if (description !== undefined && Option.isSome(line.variantId)) {
-            return yield* BizError.invalid(["description"], "The catalogue says what it is");
-          }
-          yield* Asking.checkCurrency(current.currency, rest.estimatedPrice ?? Option.none());
-          const next: PurchaseRequisition.RequisitionLine = {
-            ...line,
-            ...rest,
-            ...(description !== undefined && { description }),
-            ...(deliverTo !== undefined && { deliverTo: yield* destinationIn(deliverTo) }),
-            ...(supplierId !== undefined && { supplierId: yield* survivorIn(supplierId) }),
-          };
-          return { lines: Arr.map(current.lines, (each) => (each.id === lineId ? next : each)) };
-        }),
-      );
-    }),
-    removeLine: Effect.fn("PurchaseRequisitions.removeLine")(function* (id, lineId, version) {
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "remove-line", (current) =>
-        Effect.as(lineOf(current, lineId), {
-          lines: Arr.filter(current.lines, (each) => each.id !== lineId),
-        }),
-      );
-    }),
-    submit: Effect.fn("PurchaseRequisitions.submit")(function* (id, comment, version) {
-      yield* authorize("submit", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* inState(current, ["draft"], "submit");
-          if (!Arr.isReadonlyArrayNonEmpty(current.lines)) {
-            return yield* violation("no-lines", "There is nothing on it");
-          }
-          const unknown = Arr.findFirst(current.lines, ({ estimatedPrice }) =>
-            Option.isNone(estimatedPrice),
-          );
-          if (Option.isSome(unknown)) {
-            return yield* violation("no-estimate", "Say what each line is expected to cost", {
-              lineId: unknown.value.id,
-            });
-          }
-          const submission = yield* approvals.ask(
-            PurchaseRequisition.ENTITY,
-            id,
-            {
-              amount: current.total,
-              ...Writing.chargedTo(current),
-              categories: Arr.dedupe(
-                Arr.flatMap(current.lines, ({ categoryId }) => Option.toArray(categoryId)),
-              ),
-            },
-            comment,
-          );
-          if (Option.isNone(submission)) {
-            const approved = Option.some({ ...(yield* Audit.stamp), reason: Option.none() });
-            return Requisitions.changedRequisition(
-              current,
-              { approved },
-              PurchaseRequisitionEvent.Approved,
-            );
-          }
-          const next = Requisitions.settledRequisition(current, { submission });
-          return {
-            next,
-            events: [
-              happened(PurchaseRequisitionEvent.Submitted, {
-                ...PurchaseRequisitionEvent.payloadOf(next),
-                requestId: submission.value.requestId,
-              }),
-            ],
-          };
-        }),
-      );
-    }),
-    revise: Effect.fn("PurchaseRequisitions.revise")(function* (id, version) {
-      yield* authorize("update", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* inState(current, ["submitted", "approved", "rejected"], "revise");
-          if (!Arr.every(current.lines, Requisitions.isLoose)) {
-            return yield* violation(
-              "already-sourced",
-              "Some of it is on an order or out for quotation",
-            );
-          }
-          yield* approvals.withdraw(current.submission);
-          return Requisitions.changedRequisition(
-            current,
-            { submission: Option.none(), approved: Option.none(), rejected: Option.none() },
-            PurchaseRequisitionEvent.Updated,
-          );
-        }),
-      );
-    }),
-    close: Effect.fn("PurchaseRequisitions.close")(function* (id, raw, version) {
-      const reason = raw === undefined ? undefined : yield* validated(Document.Text, raw);
-      yield* authorize("close", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* inState(
-            current,
-            ["draft", "submitted", "approved", "rejected", "sourced"],
-            "close",
-          );
-          yield* approvals.withdraw(current.submission);
-          const closed = Option.some({
-            ...(yield* Audit.stamp),
-            reason: Option.fromUndefinedOr(reason),
-          });
-          return Requisitions.changedRequisition(
-            current,
-            { closed, submission: Option.none() },
-            PurchaseRequisitionEvent.Closed,
-          );
-        }),
-      );
-    }),
-    archive: Effect.fn("PurchaseRequisitions.archive")(setArchived("archive")),
-    restore: Effect.fn("PurchaseRequisitions.restore")(setArchived("restore")),
-  };
-};
-
-/** The {@link PurchaseRequisitions} service's layer. */
-export const layer: Layer.Layer<
-  PurchaseRequisitions,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(PurchaseRequisitions, Effect.map(dependencies, serviceOf));
+      get: Effect.fn("PurchaseRequisitions.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("PurchaseRequisitions.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+      update: Effect.fn("PurchaseRequisitions.update")(function* (id, raw, version) {
+        const input = yield* validated(PurchaseRequisition.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      addLine: Effect.fn("PurchaseRequisitions.addLine")(function* (id, raw, version) {
+        const input = yield* validated(PurchaseRequisition.LineInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.addLine(id, input, version);
+      }),
+      updateLine: Effect.fn("PurchaseRequisitions.updateLine")(
+        function* (id, lineId, raw, version) {
+          const input = yield* validated(PurchaseRequisition.LineUpdate, raw);
+          yield* authorize("update", id);
+          return yield* provider.updateLine(id, lineId, input, version);
+        },
+      ),
+      removeLine: Effect.fn("PurchaseRequisitions.removeLine")(function* (id, lineId, version) {
+        yield* authorize("update", id);
+        return yield* provider.removeLine(id, lineId, version);
+      }),
+      submit: Effect.fn("PurchaseRequisitions.submit")(function* (id, comment, version) {
+        yield* authorize("submit", id);
+        return yield* provider.submit(id, comment, version);
+      }),
+      revise: Effect.fn("PurchaseRequisitions.revise")(function* (id, version) {
+        yield* authorize("update", id);
+        return yield* provider.revise(id, version);
+      }),
+      close: Effect.fn("PurchaseRequisitions.close")(function* (id, raw, version) {
+        const reason = raw === undefined ? undefined : yield* validated(Document.Text, raw);
+        yield* authorize("close", id);
+        return yield* provider.close(id, reason, version);
+      }),
+      archive: Effect.fn("PurchaseRequisitions.archive")(function* (id, version) {
+        yield* authorize("archive", id);
+        return yield* provider.archive(id, version);
+      }),
+      restore: Effect.fn("PurchaseRequisitions.restore")(function* (id, version) {
+        yield* authorize("restore", id);
+        return yield* provider.restore(id, version);
+      }),
+    };
+  });

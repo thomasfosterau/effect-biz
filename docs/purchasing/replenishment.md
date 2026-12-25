@@ -27,20 +27,7 @@ Each order commits by itself. When one fails, those before it stay: call again w
 
 `ReplenishmentWorkflow.Replenish` asks the host's `ReplenishmentNeeds` what is needed, and suggests what to order. The same `run` of a company is one execution, however often it is started, and it goes on after a restart.
 
-```ts
-import { Effect, Layer } from "effect";
-import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
-
-// Your own stock, in place of this.
-const needs = Layer.succeed(ReplenishmentWorkflow.ReplenishmentNeeds, {
-  needs: () => Effect.succeed([]),
-});
-
-// Give it the engine and the repositories, beside your other workflows.
-export const planning = ReplenishmentWorkflow.layer.pipe(Layer.provide(needs));
-
-console.log(ReplenishmentWorkflow.Replenish.name); // purchasing.replenish
-```
+The provider runs it: `ReplenishmentRunner.layer` of `@thomasfosterau/effect-biz-orm` ([example](../orm/purchasing.md#planning-runs)).
 
 Start it from an event of your scheduler with `WorkflowSubscriber.start`, naming the run after the day. To suggest as soon as something runs low, make a subscriber with `PurchasingSubscriber.recordNeeds` instead.
 

@@ -1,27 +1,26 @@
 /** Writes new requisitions: what the service, the subscribers and replenishment share. */
 
+import * as Drafting from "./drafting.js";
+import { PurchasingStores } from "./stores.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
+import type * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import { documents, happened, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
+import type * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
+import { Requisitions, fine } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
+import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Audit from "../../Audit.js";
-import * as BizError from "../../BizError.js";
-import type * as Company from "../../Company.js";
-import type * as Currency from "../../Currency.js";
-import * as Decimal from "../../Decimal.js";
-import type * as DomainEvent from "../../DomainEvent.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as Extension from "../../Extension.js";
-import * as Money from "../../Money.js";
-import * as NumberSequence from "../../NumberSequence.js";
-import type * as Party from "../../party/Party.js";
-import type * as Document from "../Document.js";
-import * as PurchaseRequisition from "../PurchaseRequisition.js";
-import * as PurchaseRequisitionEvent from "../PurchaseRequisitionEvent.js";
-import * as PurchaseRequisitionRepository from "../PurchaseRequisitionRepository.js";
-import { fine } from "./amounts.js";
-import * as Drafting from "./drafting.js";
-import * as Requisitions from "./requisitions.js";
-import { documents, happened, todayAt } from "../../internal/service.js";
 
 /** Refuses an estimate in another currency than the requisition's. */
 export const checkCurrency = (
@@ -36,7 +35,7 @@ export const checkCurrency = (
 export const makeAsking = Effect.map(
   Effect.all(
     {
-      repository: PurchaseRequisitionRepository.PurchaseRequisitionRepository,
+      repository: PurchasingStores.from("requisitions"),
       recorder: EventRecorder.EventRecorder,
       drafting: Drafting.makeDrafting,
       numbers: NumberSequence.NumberSequences,

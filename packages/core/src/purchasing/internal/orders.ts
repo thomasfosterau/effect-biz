@@ -13,6 +13,7 @@ import type * as DomainEvent from "../../DomainEvent.js";
 import * as Money from "../../Money.js";
 import * as Quantity from "../../Quantity.js";
 import type * as Rounding from "../../Rounding.js";
+import type * as Document from "../Document.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import * as PurchaseOrderEvent from "../PurchaseOrderEvent.js";
 import { atLeastZero, fine, lineTotal, totalOf } from "./amounts.js";
@@ -25,6 +26,14 @@ type Line = PurchaseOrder.OrderLine;
 type Refusal = BizError.NotFound | BizError.BusinessRuleViolation | BizError.ValidationError;
 
 const { isGreaterThan, isLessThan, subtract, sum } = BigDecimal;
+
+/** A line to draft: as a command gives it, or as another document asks for it. */
+export type Wanted = PurchaseOrder.LineInput & {
+  /** What one costs when the supplier's terms don't say. */
+  readonly fallbackPrice?: Money.Money;
+  /** The requisition's line it is for. */
+  readonly requisition?: Document.RequisitionLink;
+};
 
 /** The statuses of an order that a supplier has and is not over. */
 export const active = ["sent", "partially-received", "received"] as const;

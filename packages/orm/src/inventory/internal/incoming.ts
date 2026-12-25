@@ -1,7 +1,7 @@
 /** Keeps what is on its way to warehouses, in a book's unit of work. */
 
 import { type Book, rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -19,7 +19,7 @@ import * as Option from "effect/Option";
 export const arrivalKeeping = Effect.map(
   Effect.all(
     {
-      repository: Stores.from("incoming"),
+      repository: InventoryStores.from("incoming"),
       recorder: EventRecorder.EventRecorder,
     },
     { concurrency: 1 },

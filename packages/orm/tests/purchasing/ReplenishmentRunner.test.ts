@@ -2,20 +2,18 @@ import { layer } from "@effect/vitest";
 import { expect } from "vite-plus/test";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as WorkflowEngine from "effect/workflow/WorkflowEngine";
-import * as Replenishment from "../../src/purchasing/Replenishment.ts";
-import * as ReplenishmentWorkflow from "../../src/purchasing/ReplenishmentWorkflow.ts";
-import { tenant } from "../catalogue/fixtures.ts";
-import { engine } from "../workflow/sql.ts";
-import { inCompany, newRange, quantity, servicesOver, show, storesMemory } from "./fixtures.ts";
-import { storesIn } from "./sql.ts";
+import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
+import * as ReplenishmentRunner from "../../src/purchasing/ReplenishmentRunner.ts";
+import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
+import { tenant } from "../../../core/tests/catalogue/fixtures.ts";
+import { engine } from "../../../core/tests/workflow/sql.ts";
+import { inCompany, newRange, quantity, servicesOver, show } from "./fixtures.ts";
+import { sqlite, storesIn } from "./sql.ts";
 
 /** Runs the plan of a day twice, and that of the next once, and gives what is then suggested. */
 const plans = Effect.fn("plans")(function* () {
@@ -45,7 +43,7 @@ const plans = Effect.fn("plans")(function* () {
         ];
       }),
   });
-  const host = ReplenishmentWorkflow.layer.pipe(
+  const host = ReplenishmentRunner.layer.pipe(
     Layer.provide(Layer.succeed(ReplenishmentWorkflow.ReplenishmentNeeds, needs)),
   );
   yield* Layer.build(host);
@@ -60,15 +58,6 @@ const suggested = [[["1970-01-01", "1 EA"]], [["1970-01-02", "2 EA"]]];
 
 const live = { buildPerTest: true, excludeTestServices: true };
 
-const inMemory = WorkflowEngine.layerMemory.pipe(Layer.provideMerge(servicesOver(storesMemory)));
-
-layer(inMemory, live)("planning in memory", (it) => {
-  it.effect("suggests once for each run", () =>
-    Effect.map(inCompany(plans()), (found) => expect(found).toEqual(suggested)),
-  );
-});
-
-const sqlite = SqlUnitOfWork.layer().pipe(Layer.provideMerge(Testing.layerSqlite));
 const onSqlite = engine.pipe(
   Layer.provideMerge(servicesOver(storesIn(sqlite))),
   Layer.provideMerge(sqlite),

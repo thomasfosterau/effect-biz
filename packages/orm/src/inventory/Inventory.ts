@@ -55,7 +55,7 @@ import { settings } from "./internal/settings.js";
 import { shipments } from "./internal/shipments.js";
 import { stock } from "./internal/stock.js";
 import { stocktakes } from "./internal/stocktakes.js";
-import * as Stores from "./internal/stores.js";
+import { InventoryStores } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 import { transfers } from "./internal/transfers.js";
 import { valuations } from "./internal/valuations.js";
@@ -145,4 +145,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Transfers.Transfers, Effect.flatMap(transfers, Transfers.make)),
   Layer.effect(Valuations.Valuations, Effect.flatMap(valuations, Valuations.make)),
   Layer.effect(Warehouses.Warehouses, Effect.flatMap(warehouses, Warehouses.make)),
-).pipe(Layer.provide(Stores.layer));
+).pipe(Layer.provide(InventoryStores.layer));

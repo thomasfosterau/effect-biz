@@ -7,12 +7,12 @@ import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type * as MatchData from "../../src/purchasing/MatchData.ts";
-import * as PurchaseOrder from "../../src/purchasing/PurchaseOrder.ts";
-import * as PurchaseOrderEvent from "../../src/purchasing/PurchaseOrderEvent.ts";
-import * as PurchaseOrders from "../../src/purchasing/PurchaseOrders.ts";
+import type * as MatchData from "@thomasfosterau/effect-biz/purchasing/MatchData";
+import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as PurchasingSubscriber from "../../src/purchasing/PurchasingSubscriber.ts";
-import * as Receiving from "../../src/purchasing/Receiving.ts";
+import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import {
   as,
   at,

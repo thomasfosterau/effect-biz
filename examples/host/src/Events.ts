@@ -61,8 +61,8 @@ import * as SegmentSubscriber from "@thomasfosterau/effect-biz/crm/SegmentSubscr
 import * as InventorySubscriber from "@thomasfosterau/effect-biz-orm/inventory/InventorySubscriber";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
-import * as DropshipSubscriber from "@thomasfosterau/effect-biz/purchasing/DropshipSubscriber";
-import * as PurchasingSubscriber from "@thomasfosterau/effect-biz/purchasing/PurchasingSubscriber";
+import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
+import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
 import * as TicketSubscriber from "@thomasfosterau/effect-biz/service/TicketSubscriber";
 import * as ApprovalWorkflow from "@thomasfosterau/effect-biz/workflow/ApprovalWorkflow";

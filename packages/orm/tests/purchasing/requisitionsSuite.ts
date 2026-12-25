@@ -4,8 +4,8 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as PurchaseRequisitionEvent from "../../src/purchasing/PurchaseRequisitionEvent.ts";
-import * as PurchaseRequisitions from "../../src/purchasing/PurchaseRequisitions.ts";
+import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
+import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
 import {
   as,
   at,

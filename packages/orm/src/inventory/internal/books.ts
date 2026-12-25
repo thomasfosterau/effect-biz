@@ -7,7 +7,7 @@
  */
 
 import { shelfFor } from "./shelf.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -100,15 +100,15 @@ const dependencies = Effect.all(
     companies: Company.CompanyRepository,
     products: ProductRepository.ProductRepository,
     units: UnitRepository.UnitRepository,
-    warehouses: Stores.from("warehouses"),
-    locations: Stores.from("locations"),
-    settings: Stores.from("settings"),
-    lots: Stores.from("lots"),
-    levels: Stores.from("levels"),
-    moves: Stores.from("moves"),
-    costs: Stores.from("costs"),
-    entries: Stores.from("entries"),
-    reservations: Stores.from("reservations"),
+    warehouses: InventoryStores.from("warehouses"),
+    locations: InventoryStores.from("locations"),
+    settings: InventoryStores.from("settings"),
+    lots: InventoryStores.from("lots"),
+    levels: InventoryStores.from("levels"),
+    moves: InventoryStores.from("moves"),
+    costs: InventoryStores.from("costs"),
+    entries: InventoryStores.from("entries"),
+    reservations: InventoryStores.from("reservations"),
     rates: ExchangeRate.ExchangeRates,
     recorder: EventRecorder.EventRecorder,
     ids: Id.IdGenerator,
@@ -121,7 +121,7 @@ const dependencies = Effect.all(
 type Dependencies = Effect.Success<typeof dependencies>;
 
 /** What the company says of its stock; what is refused when it has said nothing. */
-const rulesIn = (settings: Stores.Repositories["settings"], companyId: Tenancy.CompanyId) =>
+const rulesIn = (settings: InventoryStores["Service"]["settings"], companyId: Tenancy.CompanyId) =>
   Effect.map(
     rowsOf((page) => settings.find({ eq: { companyId } }, page)),
     (rows): Settings.Rules => Option.getOrElse(Arr.head(rows), () => Settings.unset),

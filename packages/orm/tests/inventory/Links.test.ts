@@ -28,7 +28,7 @@ import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/Re
 import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
-import * as Purchasing from "../../../core/tests/purchasing/fixtures.ts";
+import * as Purchasing from "../purchasing/fixtures.ts";
 import * as Sales from "../../../core/tests/sales/fixtures.ts";
 import {
   amountOf,

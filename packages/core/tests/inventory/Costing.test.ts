@@ -12,7 +12,7 @@ import * as Costing from "../../src/inventory/internal/costing.ts";
 import * as StockCost from "../../src/inventory/StockCost.ts";
 import type * as Settings from "../../src/inventory/Settings.ts";
 import { between, counterexample } from "../../../../tests/properties.ts";
-import { decimal as amount } from "../purchasing/fixtures.ts";
+import { decimal as amount } from "../catalogue/fixtures.ts";
 
 const cents = new Rounding.RoundingPolicy({ mode: "half-even", scale: 2 });
 const round: Costing.Round = (value) => Rounding.round(value, cents);

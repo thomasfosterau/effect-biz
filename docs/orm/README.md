@@ -4,7 +4,13 @@ How a module's storage is written in `@thomasfosterau/effect-biz-orm`: declare i
 
 It runs beside the storage that is still in core, on the same [migrator](../sql/migrations.md), [unit of work](../sql/repositories-and-unit-of-work.md) and [table names](../sql/migrations.md#table-names), so one command may write to both in one commit.
 
-The modules whose storage is here: [the ledger](ledger.md), [inventory](inventory.md), [exchange rates](exchange-rates.md) and [payment terms](payment-terms.md).
+The modules whose storage is here:
+
+- [the ledger](ledger.md)
+- [inventory](inventory.md)
+- [purchasing](purchasing.md)
+- [exchange rates](exchange-rates.md)
+- [payment terms](payment-terms.md)
 
 ## A module
 

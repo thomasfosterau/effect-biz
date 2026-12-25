@@ -4,7 +4,7 @@
 
 Stores the records of [`@thomasfosterau/effect-biz`](https://www.npmjs.com/package/@thomasfosterau/effect-biz) in your own database, Postgres, SQLite or Cloudflare D1, on [effect-orm](https://www.npmjs.com/package/@thomasfosterau/effect-orm). effect-biz defines the services; this package is one provider of them.
 
-It holds the ledger and inventory, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
+It holds the ledger, inventory and purchasing, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
 
 ## Install
 
@@ -47,6 +47,8 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./inventory/Inventory` | [Inventory](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/inventory.md): its services, and the migrations of its tables |
 | `./inventory/InventorySubscriber`, `./inventory/SalesLink`, `./inventory/PurchasingLink`, `./inventory/CatalogueLink` | What joins inventory to approvals and to the other modules |
 | `./ledger/AccountMappings` | [Which accounts modules post to](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md#the-account-mapping): the service, and the migration of its table |
+| `./purchasing/Purchasing` | [Purchasing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/purchasing.md): its services, and the migrations of its tables |
+| `./purchasing/PurchasingSubscriber`, `./purchasing/DropshipSubscriber`, `./purchasing/ReplenishmentRunner` | What joins purchasing to approvals, parties and sales, and the workflow of a planning run |
 | `./exchange-rates/ExchangeRates` | [Exchange rates](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/exchange-rates.md): its services, and the migrations of its tables |
 | `./payment-terms/PaymentTerms` | [Payment terms](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payment-terms.md): its services, and the migrations of its tables |
 

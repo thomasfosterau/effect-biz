@@ -13,7 +13,7 @@ import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
 import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Purchasing from "../../../core/tests/purchasing/fixtures.ts";
+import * as Purchasing from "../purchasing/fixtures.ts";
 import {
   amountOf,
   decimal,

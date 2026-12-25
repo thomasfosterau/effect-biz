@@ -19,7 +19,7 @@ import * as StockRecord from "../../src/inventory/StockRecord.ts";
 import * as Stocktake from "../../src/inventory/Stocktake.ts";
 import { sampleOf } from "../provider.fixtures.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
-import { day, decimal } from "../purchasing/fixtures.ts";
+import { day, decimal } from "../catalogue/fixtures.ts";
 
 const idOf = (last: string) => `0190a6e4-1c2d-7abc-8def-${last.padStart(12, "0")}`;
 const shelf = (last: string) => Location.LocationId.make(idOf(last));

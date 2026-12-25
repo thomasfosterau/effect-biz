@@ -11,12 +11,12 @@ import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Schema from "effect/Schema";
-import * as PurchaseOrders from "../../src/purchasing/PurchaseOrders.ts";
-import * as PurchaseRequisitions from "../../src/purchasing/PurchaseRequisitions.ts";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
 import * as PurchasingSubscriber from "../../src/purchasing/PurchasingSubscriber.ts";
-import * as Replenishment from "../../src/purchasing/Replenishment.ts";
-import * as RequestsForQuotation from "../../src/purchasing/RequestsForQuotation.ts";
-import * as Suggestion from "../../src/purchasing/Suggestion.ts";
+import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
+import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
+import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import {
   as,
   at,

@@ -1,38 +1,32 @@
 /** Writes requisitions and orders together: what the module's services and subscribers share. */
 
+import * as Drafting from "./drafting.js";
+import { PurchasingStores } from "./stores.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import { changer, documents, happened, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
+import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
+import { Orders, Requisitions } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
+import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as Result from "effect/Result";
-import * as Audit from "../../Audit.js";
-import * as Company from "../../Company.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as Extension from "../../Extension.js";
-import * as NumberSequence from "../../NumberSequence.js";
-import * as Parties from "../../party/Parties.js";
-import type * as Party from "../../party/Party.js";
-import * as UnitOfWork from "../../UnitOfWork.js";
-import type * as ApprovalRequest from "../../workflow/ApprovalRequest.js";
-import * as Document from "../Document.js";
-import * as PurchaseOrder from "../PurchaseOrder.js";
-import * as PurchaseOrderEvent from "../PurchaseOrderEvent.js";
-import * as PurchaseOrderRepository from "../PurchaseOrderRepository.js";
-import * as PurchaseRequisition from "../PurchaseRequisition.js";
-import * as PurchaseRequisitionEvent from "../PurchaseRequisitionEvent.js";
-import * as PurchaseRequisitionRepository from "../PurchaseRequisitionRepository.js";
-import * as Drafting from "./drafting.js";
-import * as Orders from "./orders.js";
-import * as Requisitions from "./requisitions.js";
-import { changer, type Decided, documents, happened, todayAt } from "../../internal/service.js";
 
 /** What changes stored requisitions and orders, for services and subscribers alike. */
 export const changing = Effect.map(
   Effect.all(
     {
-      orders: PurchaseOrderRepository.PurchaseOrderRepository,
-      requisitions: PurchaseRequisitionRepository.PurchaseRequisitionRepository,
+      orders: PurchasingStores.from("orders"),
+      requisitions: PurchasingStores.from("requisitions"),
       recorder: EventRecorder.EventRecorder,
       companies: Company.CompanyRepository,
       unitOfWork: UnitOfWork.UnitOfWork,
@@ -91,123 +85,11 @@ export const chargedTo = ({
   ...(Option.isSome(costCentre) && { costCentre: costCentre.value }),
 });
 
-/** How an approval ended. */
-export interface Verdict {
-  readonly requestId: ApprovalRequest.RequestId;
-  readonly outcome: "approved" | "rejected" | "withdrawn";
-}
-
-const isFor = (
-  waiting: Option.Option<Pick<Document.Submission, "requestId">>,
-  { requestId }: Verdict,
-) => Option.exists(waiting, (each) => each.requestId === requestId);
-
-/** A requisition once an approval ended, if it waits for that one. */
-export const settleRequisition = (
-  requisition: PurchaseRequisition.PurchaseRequisition,
-  verdict: Verdict,
-  stamp: Audit.Stamp,
-): Decided<PurchaseRequisition.PurchaseRequisition> => {
-  if (!isFor(requisition.submission, verdict)) return { next: requisition, events: [] };
-  const submission = Option.none();
-  const mark = Option.some({ ...stamp, reason: Option.none() });
-  return Match.value(verdict.outcome).pipe(
-    Match.when("approved", () =>
-      Requisitions.changedRequisition(
-        requisition,
-        { submission, approved: mark },
-        PurchaseRequisitionEvent.Approved,
-      ),
-    ),
-    Match.when("rejected", () =>
-      Requisitions.changedRequisition(
-        requisition,
-        { submission, rejected: mark },
-        PurchaseRequisitionEvent.Rejected,
-      ),
-    ),
-    Match.when("withdrawn", () =>
-      Requisitions.changedRequisition(
-        requisition,
-        { submission },
-        PurchaseRequisitionEvent.Updated,
-      ),
-    ),
-    Match.exhaustive,
-  );
-};
-
-/** An order with an amendment that needs no approval, or has it. */
-export const applied = (
-  order: PurchaseOrder.PurchaseOrder,
-  amending: Orders.Amending,
-  { rounding }: Company.Company,
-  stamp: Audit.Stamp,
-) =>
-  Result.map(Orders.amendedOrder(order, amending, rounding.mode), (next) =>
-    Orders.amended(
-      order,
-      Orders.settled(next, {
-        proposal: Option.none(),
-        // What was approved for more still is.
-        approved: Option.map(order.approved, (approval) =>
-          BigDecimal.isGreaterThan(next.totals.total.amount, approval.total.amount)
-            ? { ...stamp, total: next.totals.total }
-            : approval,
-        ),
-      }),
-      stamp,
-      amending.reason,
-    ),
-  );
-
-/** An order once an approval ended, if it or an amendment to it waits for that one. */
-export const settleOrder = (
-  order: PurchaseOrder.PurchaseOrder,
-  verdict: Verdict,
-  stamp: Audit.Stamp,
-  company: Company.Company,
-): Decided<PurchaseOrder.PurchaseOrder> => {
-  const rejected = Option.some({ ...stamp, reason: Option.none() });
-  if (isFor(order.submission, verdict)) {
-    const submission = Option.none();
-    return Match.value(verdict.outcome).pipe(
-      Match.when("approved", () =>
-        Orders.named(
-          order,
-          { submission, approved: Option.some({ ...stamp, total: order.totals.total }) },
-          PurchaseOrderEvent.Approved,
-        ),
-      ),
-      Match.when("rejected", () =>
-        Orders.named(order, { submission, rejected }, PurchaseOrderEvent.Rejected),
-      ),
-      Match.when("withdrawn", () =>
-        Orders.named(order, { submission }, PurchaseOrderEvent.Updated),
-      ),
-      Match.exhaustive,
-    );
-  }
-  if (Option.isNone(order.proposal) || !isFor(order.proposal, verdict)) {
-    return { next: order, events: [] };
-  }
-  const dropped = { proposal: Option.none() };
-  if (verdict.outcome === "withdrawn") {
-    return Orders.named(order, dropped, PurchaseOrderEvent.Updated);
-  }
-  // Goods that came in the meantime may be more than the amendment leaves.
-  const decided =
-    verdict.outcome === "approved"
-      ? Result.getSuccess(applied(order, order.proposal.value, company, stamp))
-      : Option.none();
-  return Option.getOrElse(decided, () => Orders.named(order, dropped, PurchaseOrderEvent.Rejected));
-};
-
 /** What a new order is drafted from. */
 export interface Opening {
   readonly supplierId: Party.PartyId;
   readonly input: Omit<PurchaseOrder.CreateInput, "supplierId" | "lines">;
-  readonly wanted: ReadonlyArray<Drafting.Wanted>;
+  readonly wanted: ReadonlyArray<Orders.Wanted>;
   readonly rfqId?: typeof Document.RequestForQuotationId.Type;
 }
 

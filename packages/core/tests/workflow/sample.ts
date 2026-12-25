@@ -17,10 +17,10 @@ import * as DurableClock from "effect/workflow/DurableClock";
 import * as DurableDeferred from "effect/workflow/DurableDeferred";
 import * as Workflow from "effect/workflow/Workflow";
 import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
-import * as Step from "../../src/workflow/Step.ts";
-import * as TenantWorkflow from "../../src/workflow/TenantWorkflow.ts";
-import * as WorkflowScope from "../../src/workflow/WorkflowScope.ts";
-import * as WorkflowSubscriber from "../../src/workflow/WorkflowSubscriber.ts";
+import * as Step from "@thomasfosterau/effect-biz/workflow/Step";
+import * as TenantWorkflow from "@thomasfosterau/effect-biz/workflow/TenantWorkflow";
+import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
+import * as WorkflowSubscriber from "@thomasfosterau/effect-biz/workflow/WorkflowSubscriber";
 
 const Empty = Schema.Struct({});
 

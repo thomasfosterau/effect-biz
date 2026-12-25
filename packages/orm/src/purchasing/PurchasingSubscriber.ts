@@ -10,47 +10,49 @@
  * @module
  */
 
+import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
+import * as Suggesting from "./internal/suggesting.js";
+import * as Writing from "./internal/writing.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
+import * as SupplierProductEvent from "@thomasfosterau/effect-biz/catalogue/SupplierProductEvent";
+import * as SupplierProductRepository from "@thomasfosterau/effect-biz/catalogue/SupplierProductRepository";
+import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
+import { everyPage, expecting, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
+import type * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
+import {
+  Approving,
+  Orders,
+  netPriceOf,
+} from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
+import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
+import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as Audit from "../Audit.js";
-import * as SupplierProduct from "../catalogue/SupplierProduct.js";
-import * as SupplierProductEvent from "../catalogue/SupplierProductEvent.js";
-import * as SupplierProductRepository from "../catalogue/SupplierProductRepository.js";
-import type * as DomainEvent from "../DomainEvent.js";
-import * as EventRecorder from "../EventRecorder.js";
-import type * as Party from "../party/Party.js";
-import * as PartyEvent from "../party/PartyEvent.js";
-import * as PartyRepository from "../party/PartyRepository.js";
-import * as PartySnapshot from "../party/PartySnapshot.js";
-import * as Subscriber from "../Subscriber.js";
-import type * as Tenancy from "../Tenancy.js";
-import * as ApprovalEvent from "../workflow/ApprovalEvent.js";
-import type * as Document from "./Document.js";
-import { netPriceOf } from "./internal/amounts.js";
-import { fieldsOf } from "../internal/copying.js";
-import * as Orders from "./internal/orders.js";
-import { everyPage, expecting } from "../internal/service.js";
-import * as Suggesting from "./internal/suggesting.js";
-import * as Writing from "./internal/writing.js";
-import * as PurchaseOrder from "./PurchaseOrder.js";
-import * as PurchaseOrderEvent from "./PurchaseOrderEvent.js";
-import * as PurchaseOrderRepository from "./PurchaseOrderRepository.js";
-import * as PurchaseRequisition from "./PurchaseRequisition.js";
-import * as PurchaseRequisitionRepository from "./PurchaseRequisitionRepository.js";
-import * as RequestForQuotation from "./RequestForQuotation.js";
-import * as RequestForQuotationRepository from "./RequestForQuotationRepository.js";
-import * as Suggestion from "./Suggestion.js";
-import * as SuggestionRepository from "./SuggestionRepository.js";
 
 /** What changing an order or a requisition needs. */
-type ChangingServices = Effect.Services<typeof Writing.changing>;
+type ChangingServices = WithoutPurchasing<Effect.Services<typeof Writing.changing>>;
+
+/** What the stores need. */
+type StoresServices = WithoutPurchasing<never>;
 
 /** What making suggestions needs. */
-type SuggestingServices = Effect.Services<typeof Suggesting.makeSuggesting>;
+type SuggestingServices = WithoutPurchasing<Effect.Services<typeof Suggesting.makeSuggesting>>;
 
 const outcomes = {
   "approval.approved": "approved",
@@ -80,7 +82,8 @@ export const applyDecisions: Effect.Effect<
         Match.when(PurchaseOrder.ENTITY, () =>
           changeOrder(
             orderStore.load(PurchaseOrder.PurchaseOrderId.make(document.entityId)),
-            (order, company) => Effect.succeed(Writing.settleOrder(order, verdict, stamp, company)),
+            (order, company) =>
+              Effect.succeed(Approving.settleOrder(order, verdict, stamp, company)),
           ),
         ),
         Match.when(PurchaseRequisition.ENTITY, () =>
@@ -88,13 +91,14 @@ export const applyDecisions: Effect.Effect<
             requisitionStore.load(
               PurchaseRequisition.PurchaseRequisitionId.make(document.entityId),
             ),
-            (requisition) => Effect.succeed(Writing.settleRequisition(requisition, verdict, stamp)),
+            (requisition) =>
+              Effect.succeed(Approving.settleRequisition(requisition, verdict, stamp)),
           ),
         ),
         Match.orElse(() => Effect.void),
       );
     }),
-);
+).pipe(PurchasingStores.provide);
 
 /** What came of an order, as an event of another module says. */
 export interface Receipt extends PurchaseOrder.ReceiveInput {
@@ -119,7 +123,7 @@ const recordable = [...Orders.active, "closed"] as const;
  * import { Schema } from "effect";
  * import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
  * import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
- * import * as PurchasingSubscriber from "@thomasfosterau/effect-biz/purchasing/PurchasingSubscriber";
+ * import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
  *
  * const Received = DomainEvent.make(
  *   "warehouse.received",
@@ -161,7 +165,7 @@ export const recordReceipts = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  );
+  ).pipe(PurchasingStores.provide);
 
 /** A bill or a credit note for an order, as an event of another module says. */
 export interface Bill extends PurchaseOrder.BillInput {
@@ -194,7 +198,7 @@ export const recordBills = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  );
+  ).pipe(PurchasingStores.provide);
 
 /** What a company needs, as an event of another module says. */
 export interface Needs extends Suggestion.SuggestInput {
@@ -210,7 +214,7 @@ export interface Needs extends Suggestion.SuggestInput {
  * ```ts
  * import { Schema } from "effect";
  * import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
- * import * as PurchasingSubscriber from "@thomasfosterau/effect-biz/purchasing/PurchasingSubscriber";
+ * import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
  * import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  *
@@ -241,7 +245,7 @@ export const recordNeeds = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  );
+  ).pipe(PurchasingStores.provide);
 
 const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.OrderLine) =>
   Eq.equals(left.supplierProductId, right.supplierProductId);
@@ -255,7 +259,7 @@ export const recordLastPrices: Effect.Effect<
   Subscriber.Subscriber,
   never,
   Subscriber.Requirements<
-    | PurchaseOrderRepository.PurchaseOrderRepository
+    | StoresServices
     | SupplierProductRepository.SupplierProductRepository
     | EventRecorder.EventRecorder
   >
@@ -264,7 +268,7 @@ export const recordLastPrices: Effect.Effect<
   [PurchaseOrderEvent.Sent],
   ({ payload: { orderId } }) =>
     Effect.gen(function* () {
-      const orders = yield* PurchaseOrderRepository.PurchaseOrderRepository;
+      const orders = yield* PurchasingStores.from("orders");
       const terms = yield* SupplierProductRepository.SupplierProductRepository;
       const recorder = yield* EventRecorder.EventRecorder;
       const { lines, orderedOn: on } = yield* orders.get(orderId);
@@ -299,7 +303,7 @@ export const recordLastPrices: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-);
+).pipe(PurchasingStores.provide);
 
 /** The documents that a list of reads finds, each once. */
 const naming = <A extends { readonly id: string }, E, R>(
@@ -319,22 +323,16 @@ const naming = <A extends { readonly id: string }, E, R>(
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    | PurchaseOrderRepository.PurchaseOrderRepository
-    | PurchaseRequisitionRepository.PurchaseRequisitionRepository
-    | RequestForQuotationRepository.RequestForQuotationRepository
-    | SuggestionRepository.SuggestionRepository
-    | PartyRepository.PartyRepository
-  >
+  Subscriber.Requirements<StoresServices | PartyRepository.PartyRepository>
 > = Subscriber.make(
   "purchasing.repoint-merged-parties",
   [PartyEvent.Merged],
   ({ payload: { partyId, mergedIds } }) =>
     Effect.gen(function* () {
-      const orders = yield* PurchaseOrderRepository.PurchaseOrderRepository;
-      const requisitions = yield* PurchaseRequisitionRepository.PurchaseRequisitionRepository;
-      const requests = yield* RequestForQuotationRepository.RequestForQuotationRepository;
-      const suggestions = yield* SuggestionRepository.SuggestionRepository;
+      const orders = yield* PurchasingStores.from("orders");
+      const requisitions = yield* PurchasingStores.from("requisitions");
+      const requests = yield* PurchasingStores.from("requests");
+      const suggestions = yield* PurchasingStores.from("suggestions");
       const parties = yield* PartyRepository.PartyRepository;
       const { id: survivorId } = yield* PartyRepository.survivorOf(parties, partyId);
       const moved = (id: Party.PartyId) => (Arr.contains(mergedIds, id) ? survivorId : id);
@@ -414,4 +412,4 @@ export const repointMerged: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-);
+).pipe(PurchasingStores.provide);

@@ -20,10 +20,6 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
@@ -37,8 +33,13 @@ import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
 import * as PartySnapshot from "../party/PartySnapshot.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
+import * as Arr from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a purchase order in events, errors, policies and approvals. */
 export const ENTITY = "PurchaseOrder";
@@ -635,3 +636,13 @@ export const BillInput = Schema.Struct({
 
 /** What a supplier billed or credited. */
 export type BillInput = typeof BillInput.Type;
+
+/** Which orders to find: those that meet every condition given. */
+export interface PurchaseOrderQuery extends Query.Query<PurchaseOrder> {
+  /** A line is bought for any of these requisitions. */
+  readonly requisitionIds?: ReadonlyArray<string>;
+  /** A line is bought for any of these sales orders. */
+  readonly salesOrderIds?: ReadonlyArray<string>;
+  /** It goes to any of these customers. */
+  readonly customerIds?: ReadonlyArray<string>;
+}

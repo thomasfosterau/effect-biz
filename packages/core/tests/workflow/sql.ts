@@ -2,13 +2,13 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import type * as SqlClient from "effect/sql/SqlClient";
-import * as ApprovalSql from "../../src/workflow/Sql.ts";
+import * as ApprovalSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Engine from "../../src/workflow/Engine.ts";
+import * as Engine from "@thomasfosterau/effect-biz/workflow/Engine";
 import * as Sample from "./sample.ts";
 
 /** The engine, looking often enough for a test. */

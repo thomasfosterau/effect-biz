@@ -2,7 +2,7 @@
  * The workflow of a planning run: asks the host what a company needs, and
  * suggests what to order for it, once for each run.
  *
- * A host starts it as often as it plans, from its own schedule, or from an
+ * What runs it comes with the provider of purchasing. A host starts it as often as it plans, from its own schedule, or from an
  * event with `WorkflowSubscriber.start`.
  *
  * See {@link Replenish} for an example.
@@ -11,17 +11,11 @@
  */
 
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import type * as Layer from "effect/Layer";
+import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
 import type * as BizError from "../BizError.js";
-import type * as Subscriber from "../Subscriber.js";
 import * as Tenancy from "../Tenancy.js";
-import type * as UnitOfWork from "../UnitOfWork.js";
-import * as Step from "../workflow/Step.js";
 import * as TenantWorkflow from "../workflow/TenantWorkflow.js";
-import * as Suggesting from "./internal/suggesting.js";
 import * as Suggestion from "./Suggestion.js";
 
 /** The port that knows what a company needs: inventory's reorder points, or a plan. */
@@ -58,30 +52,3 @@ export const Replenish = TenantWorkflow.make("purchasing.replenish", {
   },
   idempotencyKey: ({ companyId, run, source }) => `${companyId}/${source}/${run}`,
 });
-
-/** Runs {@link Replenish} on the current engine. */
-export const layer: Layer.Layer<
-  never,
-  never,
-  | WorkflowEngine.WorkflowEngine
-  | ReplenishmentNeeds
-  | UnitOfWork.UnitOfWork
-  | Subscriber.Inbox
-  | Effect.Services<typeof Suggesting.makeSuggesting>
-> = TenantWorkflow.toLayer(Replenish, ({ companyId, run, source }) =>
-  Step.once({
-    name: "suggest",
-    execute: Effect.gen(function* () {
-      const { needs } = yield* ReplenishmentNeeds;
-      const { suggest } = yield* Suggesting.makeSuggesting;
-      yield* suggest(companyId, { run, source, needs: yield* needs(companyId, source) });
-    }).pipe(
-      Effect.catchTags({
-        BusinessRuleViolation: Effect.die,
-        InvalidTransition: Effect.die,
-        NotFound: Effect.die,
-        ValidationError: Effect.die,
-      }),
-    ),
-  }),
-);

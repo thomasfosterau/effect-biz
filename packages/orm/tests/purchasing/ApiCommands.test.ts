@@ -5,7 +5,7 @@ import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import type * as PurchaseOrder from "../../src/purchasing/PurchaseOrder.ts";
+import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import { clients, host, signIn, user } from "./Api.fixtures.ts";
 import {
   at,

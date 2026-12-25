@@ -1,22 +1,27 @@
 /** Writes replenishment suggestions: what the service, the subscribers and the workflow share. */
 
+import * as Drafting from "./drafting.js";
+import { PurchasingStores } from "./stores.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import {
+  documents,
+  everyPage,
+  fieldsOf,
+  happened,
+  todayAt,
+} from "@thomasfosterau/effect-biz/ProviderInternal";
+import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
+import * as SuggestionEvent from "@thomasfosterau/effect-biz/purchasing/SuggestionEvent";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Audit from "../../Audit.js";
-import * as CalendarDate from "../../CalendarDate.js";
-import * as Currency from "../../Currency.js";
-import * as Company from "../../Company.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as Money from "../../Money.js";
-import * as Rounding from "../../Rounding.js";
-import * as Tenancy from "../../Tenancy.js";
-import * as Suggestion from "../Suggestion.js";
-import * as SuggestionEvent from "../SuggestionEvent.js";
-import * as SuggestionRepository from "../SuggestionRepository.js";
-import { fieldsOf } from "../../internal/copying.js";
-import * as Drafting from "./drafting.js";
-import { documents, everyPage, happened, todayAt } from "../../internal/service.js";
 
 type What = Pick<Suggestion.Need, "variantId" | "warehouseId">;
 
@@ -27,7 +32,7 @@ const isSameNeed = (left: What, right: What) =>
 export const makeSuggesting = Effect.map(
   Effect.all(
     {
-      repository: SuggestionRepository.SuggestionRepository,
+      repository: PurchasingStores.from("suggestions"),
       recorder: EventRecorder.EventRecorder,
       companies: Company.CompanyRepository,
       drafting: Drafting.makeDrafting,

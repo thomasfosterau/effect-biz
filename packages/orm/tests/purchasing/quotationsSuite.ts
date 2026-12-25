@@ -6,10 +6,10 @@ import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as PurchaseRequisitions from "../../src/purchasing/PurchaseRequisitions.ts";
-import type * as RequestForQuotation from "../../src/purchasing/RequestForQuotation.ts";
-import * as RequestForQuotationEvent from "../../src/purchasing/RequestForQuotationEvent.ts";
-import * as RequestsForQuotation from "../../src/purchasing/RequestsForQuotation.ts";
+import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
+import type * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
+import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
+import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
 import {
   as,
   at,

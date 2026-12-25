@@ -3,7 +3,7 @@
 import { allocator } from "./allocating.js";
 import { type Book, type Line, rowsOf } from "./books.js";
 import { filing, placeIn, placeOutside } from "./filing.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import { productsOf } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
@@ -34,7 +34,7 @@ import * as O from "effect/Order";
 const dependencies = Effect.all(
   {
     filing,
-    repository: Stores.from("shipments"),
+    repository: InventoryStores.from("shipments"),
     addresses: Effect.service(ShippingAddresses.ShippingAddresses),
     carriers: Effect.service(Carriers.Carriers),
   },

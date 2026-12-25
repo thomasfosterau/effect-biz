@@ -2,7 +2,7 @@
 
 import { availabilityReader } from "./availability.js";
 import { rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Company from "@thomasfosterau/effect-biz/Company";
@@ -41,7 +41,7 @@ const atOnce = 50;
 export const replenishing = Effect.map(
   Effect.all(
     {
-      rules: Stores.from("rules"),
+      rules: InventoryStores.from("rules"),
       companies: Effect.service(Company.CompanyRepository),
       recorder: Effect.service(EventRecorder.EventRecorder),
       ids: Effect.service(Id.IdGenerator),

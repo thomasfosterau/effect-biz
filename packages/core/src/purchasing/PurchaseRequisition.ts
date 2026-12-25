@@ -18,9 +18,6 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Category from "../catalogue/Category.js";
@@ -31,8 +28,12 @@ import * as Extension from "../Extension.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a requisition in events, errors, policies and approvals. */
 export const ENTITY = "PurchaseRequisition";
@@ -293,3 +294,11 @@ export const UpdateInput = Schema.Struct({
 
 /** What of a draft can change. */
 export type UpdateInput = typeof UpdateInput.Type;
+
+/** Which requisitions to find: those that meet every condition given. */
+export interface PurchaseRequisitionQuery extends Query.Query<PurchaseRequisition> {
+  /** Any of these asked. */
+  readonly requesterIds?: ReadonlyArray<string>;
+  /** Any of these needs it, supplies a line, or receives one. */
+  readonly partyIds?: ReadonlyArray<string>;
+}

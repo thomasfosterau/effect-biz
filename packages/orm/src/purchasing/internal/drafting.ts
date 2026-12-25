@@ -1,45 +1,39 @@
 /** Works out the lines of new documents: what a supplier sells, in which unit and for how much. */
 
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
+import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
+import * as SupplierProductRepository from "@thomasfosterau/effect-biz/catalogue/SupplierProductRepository";
+import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
+import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
+import type * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
+import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
+import {
+  fine,
+  lineTotal,
+  Orders,
+  violation,
+} from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
+import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
-import * as Audit from "../../Audit.js";
-import * as BizError from "../../BizError.js";
-import * as CalendarDate from "../../CalendarDate.js";
-import type * as Product from "../../catalogue/Product.js";
-import * as ProductRepository from "../../catalogue/ProductRepository.js";
-import * as SupplierProduct from "../../catalogue/SupplierProduct.js";
-import * as SupplierProductRepository from "../../catalogue/SupplierProductRepository.js";
-import * as Unit from "../../catalogue/Unit.js";
-import * as UnitRepository from "../../catalogue/UnitRepository.js";
-import type * as Company from "../../Company.js";
-import type * as Currency from "../../Currency.js";
-import * as Decimal from "../../Decimal.js";
-import * as Id from "../../Id.js";
-import * as Money from "../../Money.js";
-import type * as Party from "../../party/Party.js";
-import * as PartyRepository from "../../party/PartyRepository.js";
-import * as Profile from "../../party/Profile.js";
-import * as ProfileRepository from "../../party/ProfileRepository.js";
-import * as Quantity from "../../Quantity.js";
-import * as Document from "../Document.js";
-import * as PurchaseOrder from "../PurchaseOrder.js";
-import { fine, lineTotal } from "./amounts.js";
-import { fieldsOf } from "../../internal/copying.js";
-import { checkCurrency } from "./orders.js";
-import { everyPage } from "../../internal/service.js";
-import { violation } from "./service.js";
-
-/** A line to draft: as a command gives it, or as another document asks for it. */
-export type Wanted = PurchaseOrder.LineInput & {
-  /** What one costs when the supplier's terms don't say. */
-  readonly fallbackPrice?: Money.Money;
-  /** The requisition's line it is for. */
-  readonly requisition?: Document.RequisitionLink;
-};
 
 /** What of an order its lines depend on. */
 export type Header = Pick<
@@ -168,7 +162,7 @@ const firstOffer = (
 const checkExact = (
   catalogue: Catalogue,
   product: Product.Product,
-  { quantity: wanted }: Wanted,
+  { quantity: wanted }: Orders.Wanted,
   { quantity, contents }: Bought,
 ) =>
   Result.flatMap(contentsOf(catalogue, product, wanted.unit, Option.none()), (each) => {
@@ -302,7 +296,7 @@ export const makeDrafting = Effect.map(
       catalogue: Catalogue,
       supplier: Supplier,
       { currency, orderedOn: on }: Header,
-      wanted: Wanted & { readonly variantId: Product.VariantId },
+      wanted: Orders.Wanted & { readonly variantId: Product.VariantId },
       product: Product.Product,
     ) {
       const { variantId, quantity, fallbackPrice } = wanted;
@@ -365,11 +359,11 @@ export const makeDrafting = Effect.map(
       catalogue: Catalogue,
       supplier: Supplier,
       header: Header,
-      wanted: Wanted,
+      wanted: Orders.Wanted,
     ) {
       const { variantId, unitPrice, freight } = wanted;
       const sales = Option.fromUndefinedOr(wanted.sales);
-      yield* Effect.fromResult(checkCurrency(header, [unitPrice, freight]));
+      yield* Effect.fromResult(Orders.checkCurrency(header, [unitPrice, freight]));
       const product =
         variantId === undefined
           ? Option.none<Product.Product>()
@@ -452,7 +446,7 @@ export const makeDrafting = Effect.map(
         company: Company.Company,
         supplier: Supplier,
         header: Header,
-        wanted: ReadonlyArray<Wanted>,
+        wanted: ReadonlyArray<Orders.Wanted>,
       ) {
         const catalogue = yield* catalogueOf(
           Arr.flatMap(wanted, ({ variantId }) => (variantId === undefined ? [] : [variantId])),

@@ -18,7 +18,7 @@ import * as RequestForQuotation from "../RequestForQuotation.js";
 import * as RequestForQuotationEvent from "../RequestForQuotationEvent.js";
 import { fine, totalOf } from "./amounts.js";
 import { fieldsOf } from "../../internal/copying.js";
-import type { Wanted } from "./drafting.js";
+import type { Wanted } from "./orders.js";
 import { type Decided, happened } from "../../internal/service.js";
 import { violation } from "./service.js";
 
@@ -41,7 +41,7 @@ export const changedRequest = (
 };
 
 /** The line of a request with this id. */
-export const lineOf = (
+export const requestLineOf = (
   { lines }: Pick<Rfq, "lines">,
   id: RequestForQuotation.LineId,
 ): Result.Result<Line, BizError.NotFound> =>
@@ -153,7 +153,9 @@ export const quoted = (
         violation("not-invited", "The supplier was not asked", { supplierId }),
       );
     }
-    const lines = yield* Result.all(Arr.map(quotes, ({ lineId }) => lineOf(request, lineId)));
+    const lines = yield* Result.all(
+      Arr.map(quotes, ({ lineId }) => requestLineOf(request, lineId)),
+    );
     if (Arr.some(lines, ({ award }) => Option.isSome(award))) {
       return yield* Result.fail(
         violation("already-awarded", "A line of it is on an order already"),
@@ -198,7 +200,7 @@ export const winnersOf = (
     const won = yield* Result.all(
       Arr.map(wanted, ({ lineId, quoteId }) =>
         Result.gen(function* () {
-          const line = yield* lineOf(request, lineId);
+          const line = yield* requestLineOf(request, lineId);
           const quote = yield* Result.fromOption(
             Arr.findFirst(request.quotes, (each) => each.id === quoteId && each.lineId === lineId),
             () => new BizError.NotFound({ entity: "SupplierQuote", id: quoteId }),

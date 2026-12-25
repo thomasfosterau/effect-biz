@@ -9,14 +9,14 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as DropshipSubscriber from "../../src/purchasing/DropshipSubscriber.ts";
-import type * as Document from "../../src/purchasing/Document.ts";
-import type * as PurchaseOrder from "../../src/purchasing/PurchaseOrder.ts";
-import * as PurchaseOrderEvent from "../../src/purchasing/PurchaseOrderEvent.ts";
-import * as PurchaseOrders from "../../src/purchasing/PurchaseOrders.ts";
-import * as PurchaseRequisitions from "../../src/purchasing/PurchaseRequisitions.ts";
+import type * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
+import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
 import * as PurchasingSubscriber from "../../src/purchasing/PurchasingSubscriber.ts";
-import * as Receiving from "../../src/purchasing/Receiving.ts";
-import { newCustomer, newList } from "../sales/fixtures.ts";
+import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
+import { newCustomer, newList } from "../../../core/tests/sales/fixtures.ts";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import {
   amountOf,

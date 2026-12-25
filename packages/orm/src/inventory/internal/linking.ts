@@ -1,7 +1,7 @@
 /** What the links to sales and purchasing share: which warehouse a document of theirs means. */
 
 import { rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
@@ -17,7 +17,7 @@ export const warehouseNamed = (name: string): Option.Option<Location.WarehouseId
  * What finds the warehouse a document ships from: the one it names, or the
  * company's only one. None, with a warning, when that does not say which.
  */
-export const warehouseFinder = Effect.map(Stores.from("warehouses"), (warehouses) =>
+export const warehouseFinder = Effect.map(InventoryStores.from("warehouses"), (warehouses) =>
   Effect.fnUntraced(function* (
     companyId: Tenancy.CompanyId,
     name: Option.Option<string>,

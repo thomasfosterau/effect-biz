@@ -1,7 +1,7 @@
 /** Adds up what warehouses have, for whoever asks: services, rules and the catalogue. */
 
 import { rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -31,10 +31,10 @@ const sumOf = <A>(rows: ReadonlyArray<A>, amountOf: (row: A) => BigDecimal.BigDe
 export const availabilityReader = Effect.map(
   Effect.all(
     {
-      levels: Stores.from("levels"),
-      locations: Stores.from("locations"),
-      reservations: Stores.from("reservations"),
-      incoming: Stores.from("incoming"),
+      levels: InventoryStores.from("levels"),
+      locations: InventoryStores.from("locations"),
+      reservations: InventoryStores.from("reservations"),
+      incoming: InventoryStores.from("incoming"),
     },
     { concurrency: 1 },
   ),

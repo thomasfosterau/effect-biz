@@ -10,17 +10,18 @@
  * @module
  */
 
+import * as Asking from "./internal/asking.js";
+import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Company from "../Company.js";
-import * as SalesOrderEvent from "../sales/SalesOrderEvent.js";
-import * as SalesSubscriber from "../sales/SalesSubscriber.js";
-import * as Subscriber from "../Subscriber.js";
-import * as Tenancy from "../Tenancy.js";
-import * as Asking from "./internal/asking.js";
-import * as PurchaseOrderEvent from "./PurchaseOrderEvent.js";
-import * as PurchaseRequisition from "./PurchaseRequisition.js";
 
 /**
  * Drafts a requisition for the lines of a sales order that a supplier is to
@@ -31,7 +32,9 @@ import * as PurchaseRequisition from "./PurchaseRequisition.js";
 export const requestDropships: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Effect.Services<typeof Asking.makeAsking> | Company.CompanyRepository>
+  Subscriber.Requirements<
+    WithoutPurchasing<Effect.Services<typeof Asking.makeAsking>> | Company.CompanyRepository
+  >
 > = Subscriber.make(
   "purchasing.request-dropships",
   [SalesOrderEvent.DropshipRequested],
@@ -58,7 +61,7 @@ export const requestDropships: Effect.Effect<
         })
         .pipe(Tenancy.withCompany(companyId));
     }),
-);
+).pipe(PurchasingStores.provide);
 
 /**
  * Says on the sales order what a supplier shipped of it
