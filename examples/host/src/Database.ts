@@ -14,8 +14,8 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/Paym
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
-import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
 import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -71,7 +71,7 @@ const modules = [
   PartySql.module,
   CatalogueSql.module,
   CrmSql.module,
-  ServiceSql.module,
+  Service.module,
   WorkflowSql.module,
   SalesSql.module,
   Purchasing.module,

@@ -7,19 +7,21 @@
  * @module
  */
 
-import type * as BizError from "../BizError.js";
-import * as Page from "../Page.js";
-import type * as Tenancy from "../Tenancy.js";
-import * as TimelineSource from "../party/TimelineSource.js";
+import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Page from "@thomasfosterau/effect-biz/Page";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
-import * as Ticket from "./Ticket.js";
-import * as TicketRepository from "./TicketRepository.js";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import { TicketStores, type WithoutTickets } from "./internal/stores.js";
 
 const NAME = "service";
+
+type Tickets = Effect.Success<ReturnType<typeof TicketStores.from<"tickets">>>;
 
 /** What a ticket shows on its parties' timelines: never what was written on it but its subject. */
 const entriesOf = (ticket: Ticket.Ticket): ReadonlyArray<TimelineSource.TimelineEntry> =>
@@ -40,7 +42,7 @@ const entriesOf = (ticket: Ticket.Ticket): ReadonlyArray<TimelineSource.Timeline
   );
 
 const read = (
-  tickets: TicketRepository.Port,
+  tickets: Tickets,
   request: TimelineSource.Request,
 ): Effect.Effect<
   ReadonlyArray<TimelineSource.TimelineEntry>,
@@ -99,32 +101,19 @@ const read = (
  * @example
  * ```ts
  * import { Effect } from "effect";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as Party from "@thomasfosterau/effect-biz/party/Party";
- * import * as TicketRepository from "@thomasfosterau/effect-biz/service/TicketRepository";
- * import * as TicketTimeline from "@thomasfosterau/effect-biz/service/TicketTimeline";
+ * import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
  *
- * // Give it to the CRM module's `Timeline.layer(Effect.all([TicketTimeline.source]))`.
- * const program = Effect.gen(function* () {
- *   const tickets = yield* TicketTimeline.source;
- *   const partyId = Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac");
- *   return yield* tickets.read({ partyIds: [partyId], limit: 10 });
- * });
+ * // Give it to the CRM's layer, whose timeline shows it with the activities.
+ * export const sources = Effect.all([TicketTimeline.source], { concurrency: 1 });
  *
- * const entries = Effect.runSync(
- *   program.pipe(
- *     Effect.provide(TicketRepository.layerMemory),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *   ),
- * );
- * console.log(entries); // []
+ * console.log(Effect.isEffect(sources)); // true
  * ```
  */
 export const source: Effect.Effect<
   TimelineSource.TimelineSource,
   never,
-  TicketRepository.TicketRepository
-> = Effect.map(Effect.service(TicketRepository.TicketRepository), (tickets) => ({
+  WithoutTickets<never>
+> = Effect.map(TicketStores.from("tickets"), (tickets): TimelineSource.TimelineSource => ({
   name: NAME,
   read: (request) => read(tickets, request),
-}));
+})).pipe(TicketStores.provide);

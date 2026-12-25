@@ -58,13 +58,3 @@ export const binding: Auth.ReadScope.Binding = {
     priority: "Text",
   },
 };
-
-/** Whether a scope compiled against {@link binding} admits a ticket. */
-export const admits = (scope: Auth.ReadScope.ReadScope, ticket: Ticket.Ticket): boolean =>
-  Auth.ReadScope.matches(scope, {
-    requester: Option.getOrNull(Ticket.requesterPartyId(ticket.requester)),
-    organisation: Option.getOrNull(ticket.organisationId),
-    status: ticket.status,
-    channel: ticket.channel,
-    priority: ticket.priority,
-  });

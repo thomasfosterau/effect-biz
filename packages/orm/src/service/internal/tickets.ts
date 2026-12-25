@@ -1,0 +1,155 @@
+/** What `Tickets` does, over the stores. */
+
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
+import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import * as Desk from "./desk.js";
+
+/** What `Tickets` calls. */
+export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Implementation => {
+  const {
+    stores: { tickets: repository, messages },
+    parties,
+    registry,
+  } = dependencies;
+  const desk = Desk.deskOf(dependencies);
+
+  /** One command that no business rule refuses, in its own transaction. */
+  const change = (id: Ticket.TicketId, command: Commands.Command, version?: number) =>
+    desk
+      .transact(desk.execute(id, command, version))
+      .pipe(Effect.catchTag("BusinessRuleViolation", Effect.die));
+
+  /** Links a ticket to a party of the tenant. */
+  const link = (id: Ticket.TicketId, partyId: Party.PartyId, version?: number) =>
+    desk.transact(
+      Effect.flatMap(PartyRepository.survivorOf(parties, partyId), (party) =>
+        desk.execute(id, new Commands.LinkRequester({ partyId: party.id }), version),
+      ),
+    );
+
+  return {
+    open: (input) =>
+      desk.open({
+        requester: new Ticket.PartyRequester({
+          partyId: input.requesterId,
+          guest: Option.none(),
+        }),
+        organisationId: Option.fromUndefinedOr(input.organisationId),
+        subject: input.subject,
+        message: input.message,
+        category: Option.fromUndefinedOr(input.category),
+        channel: input.channel,
+        priority: input.priority ?? "normal",
+        viewedArticles: input.viewedArticles ?? [],
+        extensions: input.extensions ?? {},
+        attachments: input.attachments ?? [],
+      }),
+    openAsGuest: (input) =>
+      Effect.map(
+        desk.open({
+          requester: new Ticket.GuestRequester({
+            guest: new Ticket.GuestContact({
+              email: input.email,
+              name: Option.fromUndefinedOr(input.name),
+            }),
+          }),
+          organisationId: Option.none(),
+          subject: input.subject,
+          message: input.message,
+          category: Option.fromUndefinedOr(input.category),
+          channel: input.channel ?? "web",
+          priority: "normal",
+          viewedArticles: input.viewedArticles ?? [],
+          extensions: input.extensions ?? {},
+          attachments: input.attachments ?? [],
+        }),
+        ({ id, number }) => new Tickets.Receipt({ ticketId: id, number }),
+      ),
+    get: (id) => repository.get(id),
+    find: Effect.fnUntraced(function* (query, request) {
+      yield* registry.checkConditions(Ticket.ENTITY, query.extensions);
+      return yield* repository.find(query, request);
+    }),
+    messages: Effect.fnUntraced(function* (id, request) {
+      yield* repository.get(id);
+      return yield* desk.listMessages({ eq: { ticketId: id } }, request);
+    }),
+    attachment: (id, attachmentId) => desk.download(id, attachmentId, () => true),
+    update: Effect.fnUntraced(function* (id, input, version) {
+      const extensions = yield* registry.validate(Ticket.ENTITY, input.extensions ?? {});
+      const command = new Commands.Update({
+        input: { ...input, extensions },
+        publishable: registry.publishable(Ticket.ENTITY, extensions),
+      });
+      return yield* change(id, command, version);
+    }),
+    reply: Effect.fnUntraced(function* (id, input, version) {
+      const account = yield* Effect.service(Auth.Authorizer.CurrentPrincipal);
+      return yield* desk.reply(id, input, () => new Ticket.Staff({ account }), version);
+    }),
+    replyAsRequester: (id, input, version) =>
+      desk.reply(
+        id,
+        input,
+        ({ requester }) => new Ticket.Customer({ partyId: Ticket.requesterPartyId(requester) }),
+        version,
+      ),
+    addInternalNote: (id, input) => desk.addNote(id, input),
+    assign: (id, assignee, version) =>
+      change(id, new Commands.Assign({ assignee: Option.some(assignee) }), version),
+    unassign: (id, version) =>
+      change(id, new Commands.Assign({ assignee: Option.none() }), version),
+    setStatus: (id, status, version) =>
+      Effect.flatMap(DateTime.now, (at) =>
+        change(id, new Commands.SetStatus({ status, at }), version),
+      ),
+    linkArticle: Effect.fnUntraced(function* (id, { article, relation, messageId }, version) {
+      if (messageId !== undefined) {
+        const message = yield* messages.get(messageId);
+        if (message.ticketId !== id) {
+          return yield* new BizError.NotFound({ entity: Ticket.MESSAGE_ENTITY, id: messageId });
+        }
+        if (message.visibility === "internal") {
+          return yield* new BizError.BusinessRuleViolation({
+            code: "service.article-on-note",
+            reason: "The customer sees a ticket's articles, so none belongs to an internal note",
+          });
+        }
+      }
+      const added = new Ticket.ArticleLink({
+        article,
+        relation,
+        messageId: Option.fromUndefinedOr(messageId),
+      });
+      return yield* desk.transact(
+        desk.execute(id, new Commands.LinkArticle({ link: added }), version),
+      );
+    }),
+    suggestRequesters: Effect.fnUntraced(function* (id) {
+      const { requester } = yield* repository.get(id);
+      return yield* Match.valueTags(requester, {
+        PartyRequester: () => Effect.succeed([]),
+        GuestRequester: ({ guest }) =>
+          Effect.map(parties.find({ email: guest.email }), ({ items }) =>
+            Arr.map(items, (party) => party.id),
+          ),
+      });
+    }),
+    linkRequester: link,
+    linkVerifiedGuest: Effect.fnUntraced(function* (guestEmail, partyId) {
+      const opened = yield* everyPage((page) => repository.find({ guestEmail }, page));
+      return yield* Effect.forEach(opened, ({ id }) => link(id, partyId), { concurrency: 1 });
+    }),
+  };
+});

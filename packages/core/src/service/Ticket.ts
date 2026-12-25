@@ -16,8 +16,10 @@ import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as PersonalData from "../PersonalData.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Party from "../party/Party.js";
+import type * as Auth from "@thomasfosterau/effect-auth";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -417,3 +419,23 @@ const transitions: Readonly<Record<Status, ReadonlyArray<Status>>> = {
  * ```
  */
 export const isOpenTo = (from: Status, to: Status): boolean => transitions[from].includes(to);
+
+/**
+ * A query over tickets: core's `Query` (`eq: { number }`, `eq: { status }`),
+ * whose `search` matches the subject, and conditions on who a ticket
+ * concerns. All must hold.
+ */
+export interface TicketQuery extends Query.Query<Ticket> {
+  /** Tickets this party asked for. */
+  readonly requester?: Party.PartyId;
+  /** Tickets asked for this organisation. */
+  readonly organisation?: Party.PartyId;
+  /** Tickets any of these parties asked for, or that were asked for one of them. */
+  readonly parties?: ReadonlyArray<Party.PartyId>;
+  /** Tickets this staff account answers. */
+  readonly assignee?: Party.Account;
+  /** Tickets a guest with this email address opened, in any case, that nobody has linked. */
+  readonly guestEmail?: string;
+  /** Only the tickets this read scope admits: how a customer's list is kept to their own. */
+  readonly visibleTo?: Auth.ReadScope.ReadScope;
+}

@@ -1,36 +1,17 @@
 import { expect } from "vite-plus/test";
-import { it, layer } from "@effect/vitest";
+import { layer } from "@effect/vitest";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
-import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
-import * as Parties from "../../src/party/Parties.ts";
-import * as PartyEvent from "../../src/party/PartyEvent.ts";
-import * as Ticket from "../../src/service/Ticket.ts";
-import * as TicketEvent from "../../src/service/TicketEvent.ts";
-import * as Tickets from "../../src/service/Tickets.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
+import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
+import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
-import { as, newPerson, request, servicesOver, storesMemory, withCompany } from "./fixtures.ts";
-import { ticketsSuite } from "./ticketsSuite.ts";
-
-ticketsSuite({ name: "in memory", stores: storesMemory });
-
-it("marks what a customer wrote, and how to reach a guest, as personal data", () => {
-  const personal = R.filter(
-    {
-      subject: Ticket.Ticket.fields.subject,
-      requester: Ticket.Ticket.fields.requester,
-      body: Ticket.TicketMessage.fields.body,
-      email: Ticket.GuestContact.fields.email,
-      name: Ticket.GuestContact.fields.name,
-    },
-    (schema) => !PersonalData.isPersonal(schema),
-  );
-  expect(R.keys(personal)).toEqual([]);
-});
+import { as, newPerson, request, servicesOver, withCompany } from "./fixtures.ts";
+import { sqlite, storesIn } from "./sql.ts";
 
 /** The types of the events in a record's trail. */
 const trailOf = Effect.fnUntraced(function* (entityKind: string, entityId: string) {
@@ -39,7 +20,7 @@ const trailOf = Effect.fnUntraced(function* (entityKind: string, entityId: strin
   return items.map(({ type }) => type);
 });
 
-layer(Layer.merge(servicesOver(storesMemory), AuditTrail.layerMemory), { buildPerTest: true })(
+layer(Layer.merge(servicesOver(storesIn(sqlite)), AuditTrail.layerMemory), { buildPerTest: true })(
   "the audit trail of a ticket",
   (it) => {
     it.effect("has its messages, and a merge is in the trail of both parties", () =>

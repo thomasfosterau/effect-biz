@@ -12,6 +12,7 @@ The modules whose storage is here:
 - [exchange rates](exchange-rates.md)
 - [payment terms](payment-terms.md)
 - [tax](tax.md)
+- [support tickets](service.md)
 
 ## A module
 

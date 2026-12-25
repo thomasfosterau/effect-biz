@@ -1,6 +1,8 @@
 /**
- * Who may see a ticket: the actions this module authorises, a resolver that
- * lets a policy read a ticket, and ready-made policies for customers.
+ * Who may see a ticket: the actions this module authorises, and ready-made
+ * policies for customers. A policy may read a ticket's `requester` and
+ * `organisation` (parties), `assignee`, `status`, `channel` and `priority`,
+ * through the resolver that the ticket's provider supplies.
  *
  * The policies grant a customer the tickets they asked for, and an
  * organisation's manager all of that organisation's. They read what the party
@@ -13,15 +15,9 @@
  */
 
 import * as Authorization from "../Authorization.js";
-import * as Tenancy from "../Tenancy.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Scope from "./internal/scope.js";
 import * as Ticket from "./Ticket.js";
-import * as TicketRepository from "./TicketRepository.js";
 
 /** The verbs of {@link actions}: staff's and the host's own, then those a customer is granted. */
 export type Verb =
@@ -45,9 +41,9 @@ export type Verb =
 /**
  * The actions `./Tickets` and `./CustomerTickets` authorise, for the host's
  * `AuthorizationModel`. The `customer-` ones are `./CustomerTickets`'; grant
- * a customer no other, since `ticket:read` shows internal notes. All but two
- * are on the ticket (`Ticket::"<id>"`, the new one's for those that open
- * it): `ticket:list` and `ticket:link-verified-guest` are on `Ticket::"*"`.
+ * a customer no other, since `ticket:read` shows internal notes. They are on
+ * the ticket (`Ticket::"<id>"`), but for those that open one, `ticket:list`
+ * and `ticket:link-verified-guest`, which are on `Ticket::"*"`.
  */
 export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.catalogue({
   resource: "ticket",
@@ -102,7 +98,7 @@ const isManager = and(
  * an organisation reads all that were asked for it. Nothing here is for
  * staff: their access is the host's to write.
  *
- * Give the same list to the `Authorizer` and to `CustomerTickets.layer`,
+ * Give the same list to the `Authorizer` and to `CustomerTickets.make`,
  * which compiles it into the filter of a customer's list.
  *
  * @example
@@ -120,39 +116,3 @@ export const policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [
   permit("requester-replies", "customer-reply", isRequester),
   permit("manager-reads", "customer-read", isManager),
 ];
-
-const isTicketId = Schema.is(Ticket.TicketId);
-
-/** The tenant a decision is made under. effect-auth's resolver declares no requirements, so its absence is a failure. */
-const currentTenant = Effect.flatMap(Effect.serviceOption(Tenancy.TenantContext), (context) =>
-  Effect.fromOption(
-    context,
-    () => new Auth.Errors.AuthError({ message: "A ticket is resolved under a tenant" }),
-  ),
-);
-
-/**
- * An effect-auth resolver for tickets, for `Authorization.composeResolvers`:
- * `{ Ticket: yield* TicketAccess.resolver }`. A policy may read a ticket's
- * `requester` and `organisation` (parties), `assignee`, `status`, `channel`
- * and `priority`.
- */
-export const resolver: Effect.Effect<
-  Authorization.Resolver,
-  never,
-  TicketRepository.TicketRepository
-> = Effect.map(Effect.service(TicketRepository.TicketRepository), (tickets) => ({
-  resolve: Effect.fn("TicketAccess.resolve")(function* (refs) {
-    const tenant = yield* currentTenant;
-    // `Ticket::"*"`, which a list is authorised on, is no ticket.
-    const ids = Arr.getSomes(Arr.map(refs, ({ id }) => Option.liftPredicate(id, isTicketId)));
-    const found = yield* tickets.getMany(ids).pipe(
-      Effect.provideService(Tenancy.TenantContext, tenant),
-      Effect.mapError(
-        () =>
-          new Auth.Errors.AuthError({ message: "The tickets could not be read to resolve one" }),
-      ),
-    );
-    return Arr.map(found, Scope.entityOf);
-  }),
-}));

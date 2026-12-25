@@ -94,7 +94,7 @@ const documents = [
  * import { Effect, Layer } from "effect";
  * import * as TicketAttachment from "@thomasfosterau/effect-biz/service/TicketAttachment";
  *
- * // Guests send no files. Give this to `Tickets.layer` and `CustomerTickets.layer()`.
+ * // Guests send no files. Give this to the layer of whoever provides the tickets.
  * const noGuestFiles = Layer.effect(
  *   TicketAttachment.Rules,
  *   Effect.map(TicketAttachment.Rules, (rules) => ({
@@ -143,7 +143,7 @@ const essenceOf = (contentType: string): string =>
  */
 export const check = (
   { maxFiles, maxBytes, contentTypes }: Rule,
-  uploads: ReadonlyArray<Upload>,
+  uploads: ReadonlyArray<Upload> = [],
 ): Effect.Effect<void, BizError.ValidationError> => {
   const bytes = Arr.reduce(uploads, 0, (total, { content }) => total + content.byteLength);
   const issues = [

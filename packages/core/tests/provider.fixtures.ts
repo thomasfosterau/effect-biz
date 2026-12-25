@@ -113,7 +113,8 @@ export interface Surfaces<
  * Calls everything on both surfaces with a request that its schema allows,
  * where the provider answers with something the schema of the answer allows.
  * Gives the methods the provider was asked for, or why the call failed, by the
- * operation's name.
+ * operation's name. An endpoint that no RPC shares its name with, such as a
+ * file's download, is left out.
  */
 export const callEverything = Effect.fnUntraced(function* <
   ApiId extends string,
@@ -148,11 +149,20 @@ export const callEverything = Effect.fnUntraced(function* <
       endpoints.push([group.identifier, endpoint]);
     },
   });
-  const http = yield* Effect.forEach(
-    endpoints,
-    Effect.fnUntraced(function* ([group, endpoint]) {
+  const shared = Arr.getSomes(
+    Arr.map(endpoints, ([group, endpoint]) => {
       const tag = `${group}.${endpoint.identifier}`;
-      const { successSchema } = yield* Effect.fromNullishOr(rpcs.requests.get(tag));
+      return Option.map(Option.fromUndefinedOr(rpcs.requests.get(tag)), ({ successSchema }) => ({
+        tag,
+        group,
+        endpoint,
+        successSchema,
+      }));
+    }),
+  );
+  const http = yield* Effect.forEach(
+    shared,
+    Effect.fnUntraced(function* ({ tag, group, endpoint, successSchema }) {
       const call: Call = Reflect.get(Reflect.get(clients.http, group), endpoint.identifier);
       return [tag, yield* outcomeOf(successSchema, call(yield* requestOf(endpoint)))] as const;
     }),

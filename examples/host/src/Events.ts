@@ -66,7 +66,7 @@ import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
-import * as TicketSubscriber from "@thomasfosterau/effect-biz/service/TicketSubscriber";
+import * as TicketSubscriber from "@thomasfosterau/effect-biz-orm/service/TicketSubscriber";
 import * as ApprovalWorkflow from "@thomasfosterau/effect-biz/workflow/ApprovalWorkflow";
 import * as Engine from "@thomasfosterau/effect-biz/workflow/Engine";
 import * as Arr from "effect/Array";

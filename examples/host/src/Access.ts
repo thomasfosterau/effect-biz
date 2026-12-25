@@ -68,6 +68,7 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -290,7 +291,7 @@ const layerResolvers = Layer.unwrap(
     );
     return Authorization.layerResolvers({
       User: yield* PartyAccess.resolver(roles),
-      Ticket: yield* TicketAccess.resolver,
+      Ticket: yield* Service.resolver,
     });
   }),
 );

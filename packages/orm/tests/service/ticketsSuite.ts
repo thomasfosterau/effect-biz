@@ -1,4 +1,4 @@
-/** What the ticket services do, whatever stores the tickets: run in memory, on SQLite, on D1's batch commit and on Postgres. */
+/** What the ticket services do, whatever stores the tickets: run on SQLite, on D1's batch commit and on Postgres. */
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
@@ -18,9 +18,9 @@ import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
-import * as Ticket from "../../src/service/Ticket.ts";
-import * as Tickets from "../../src/service/Tickets.ts";
+import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import {
   as,
   asForm,

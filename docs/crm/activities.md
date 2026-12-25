@@ -29,7 +29,7 @@ An email is logged by whoever has it: this module reads no mailbox.
 `forParty` returns what happened with a party, the latest first. It reads:
 
 - the activities with the party that are done, as entries of type `crm.<type>`: `crm.call`;
-- every `TimelineSource` the host gives its layer, such as the service module's [`TicketTimeline.source`](../service/tickets.md#on-a-partys-timeline-tickettimeline).
+- every `TimelineSource` the host gives its layer, such as the one for [support tickets](../orm/service.md#on-a-partys-timeline).
 
 ```ts
 import { DateTime, Effect, Layer, Option } from "effect";

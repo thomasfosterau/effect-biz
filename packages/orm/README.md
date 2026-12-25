@@ -52,6 +52,8 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./exchange-rates/ExchangeRates` | [Exchange rates](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/exchange-rates.md): its services, and the migrations of its tables |
 | `./payment-terms/PaymentTerms` | [Payment terms](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payment-terms.md): its services, and the migrations of its tables |
 | `./tax/Tax` | [Tax](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/tax.md): its services, and the migrations of its tables |
+| `./service/Service` | [Support tickets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/service.md): their services, and the migrations of their tables |
+| `./service/TicketSubscriber`, `./service/TicketTimeline` | What joins tickets to merged parties, to the audit trail and to the CRM's timeline |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

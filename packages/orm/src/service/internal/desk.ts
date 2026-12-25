@@ -1,16 +1,16 @@
-import * as Actor from "../../Actor.js";
-import * as Attachments from "../../Attachments.js";
-import * as Audit from "../../Audit.js";
-import * as Authorization from "../../Authorization.js";
-import * as BizError from "../../BizError.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as Extension from "../../Extension.js";
-import * as Id from "../../Id.js";
-import * as NumberSequence from "../../NumberSequence.js";
-import * as Tenancy from "../../Tenancy.js";
-import * as UnitOfWork from "../../UnitOfWork.js";
-import * as Party from "../../party/Party.js";
-import * as PartyRepository from "../../party/PartyRepository.js";
+/** What `Tickets` and `CustomerTickets` do alike to a ticket, over the stores. */
+
+import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -19,45 +19,31 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
-import * as Ticket from "../Ticket.js";
-import * as TicketAccess from "../TicketAccess.js";
-import * as TicketAttachment from "../TicketAttachment.js";
-import * as TicketEvent from "../TicketEvent.js";
-import * as TicketRepository from "../TicketRepository.js";
-import * as Commands from "./commands.js";
-
-/** What every call runs under. */
-export type CallContext =
-  | Tenancy.TenantContext
-  | Actor.CurrentActor
-  | Auth.Authorizer.CurrentPrincipal;
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketAttachment from "@thomasfosterau/effect-biz/service/TicketAttachment";
+import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
+import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import { TicketStores } from "./stores.js";
 
 /** The services both ticket services are built from. */
 export const dependencies = Effect.all(
   {
-    tickets: Effect.service(TicketRepository.TicketRepository),
-    messages: Effect.service(TicketRepository.MessageRepository),
+    stores: Effect.service(TicketStores),
     parties: Effect.service(PartyRepository.PartyRepository),
     numbers: Effect.service(NumberSequence.NumberSequences),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
     ids: Effect.service(Id.IdGenerator),
     registry: Effect.service(Extension.ExtensionRegistry),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
     attachments: Effect.service(Attachments.Attachments),
-    rules: Effect.service(TicketAttachment.Rules),
   },
   { concurrency: 1 },
 );
 
 type Dependencies = Effect.Success<typeof dependencies>;
 
-/** The services {@link dependencies} reads. */
-export type Requirements = Effect.Services<typeof dependencies>;
-
 /** A ticket to open, its requester known. */
 interface Opening {
-  readonly id: Ticket.TicketId;
   readonly requester: Ticket.Requester;
   readonly organisationId: Option.Option<Party.PartyId>;
   readonly subject: string;
@@ -95,36 +81,19 @@ const withFiles = (
     ),
   });
 
-/** Checks a command's input against its schema, for a caller the types did not hold. */
-export const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>
-  BizError.decodeUnknown(Schema.toType(schema))(input);
-
-/** What both services do to a ticket once it is authorised. */
+/** What both services do to a ticket. */
 export const deskOf = ({
-  tickets,
-  messages,
+  stores: { tickets, messages },
   parties,
   numbers,
   unitOfWork,
   recorder,
   ids,
   registry,
-  authorizer,
   attachments,
-  rules,
 }: Dependencies) => {
   const generate = <K extends string>(schema: Id.IdSchema<K>) =>
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
-
-  const authorize = (verb: TicketAccess.Verb, id: string) =>
-    Effect.provideService(
-      Authorization.authorize(
-        TicketAccess.actions.action(verb),
-        Auth.Entity.ref(Ticket.ENTITY, id),
-      ),
-      Auth.Authorizer.Authorizer,
-      authorizer,
-    );
 
   /** Runs a ticket's own command; the caller opens the transaction. */
   const execute = (id: Ticket.TicketId, command: Commands.Command, version?: number) =>
@@ -146,12 +115,6 @@ export const deskOf = ({
     yield* messages.insert(message).pipe(Effect.catchTag("AlreadyExists", Effect.die));
     return message;
   });
-
-  /** Refuses the files a sender may not give. */
-  const checkFiles = (
-    sender: keyof typeof rules,
-    uploads: ReadonlyArray<TicketAttachment.Upload> = [],
-  ) => TicketAttachment.check(rules[sender], uploads);
 
   /**
    * Stores the files of a message that the open transaction writes. Their
@@ -189,8 +152,7 @@ export const deskOf = ({
 
   /**
    * A file on one of a ticket's messages that `isSeen` admits. Any other is
-   * `NotFound`, whether or not there is one. The caller has authorised
-   * reading the ticket.
+   * `NotFound`, whether or not there is one.
    */
   const download = Effect.fn("TicketDesk.download")(function* (
     ticketId: Ticket.TicketId,
@@ -241,7 +203,8 @@ export const deskOf = ({
 
   const open = Effect.fn("TicketDesk.open")(function* (opening: Opening) {
     const extensions = yield* registry.validate(Ticket.ENTITY, opening.extensions);
-    const { id, viewedArticles } = opening;
+    const { viewedArticles } = opening;
+    const id = yield* generate(Ticket.TicketId);
     const messageId = yield* generate(Ticket.TicketMessageId);
     return yield* transact(
       Effect.gen(function* () {
@@ -369,11 +332,8 @@ export const deskOf = ({
   });
 
   return {
-    generate,
-    authorize,
     execute,
     transact,
-    checkFiles,
     open,
     reply,
     addNote,

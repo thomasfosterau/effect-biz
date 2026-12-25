@@ -1,4 +1,4 @@
-/** The repository contract, and that `find` agrees with `TicketRepository.matches`, whatever stores the tickets. */
+/** The repository contract, and each condition of a `TicketQuery`, on every database. */
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
@@ -11,14 +11,15 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Struct from "effect/Struct";
-import * as Ticket from "../../src/service/Ticket.ts";
-import * as TicketRepository from "../../src/service/TicketRepository.ts";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import { TicketStores } from "../../src/service/internal/stores.ts";
 import { newTicket, otherTenant, tenant } from "./fixtures.ts";
 import type { Storage } from "./ticketsSuite.ts";
 
 const contract = Testing.repositoryContract({
-  repository: Effect.service(TicketRepository.TicketRepository),
+  repository: TicketStores.from("tickets"),
   make: newTicket(),
   change: (ticket) =>
     new Ticket.Ticket({ ...Struct.omit(ticket, ["subject"]), subject: "Renamed" }),
@@ -56,21 +57,25 @@ const eq = (attribute: string, value: string): Auth.ReadScope.Predicate => ({
 const own = eq("requester", sam);
 const managed = eq("organisation", acme);
 
-/** Each query, by what it exercises, and how many of the variants meet it. */
-const queries: ReadonlyArray<readonly [string, TicketRepository.TicketQuery, number]> = [
-  ["requester", { requester: sam }, 2],
-  ["organisation", { organisation: acme }, 2],
-  ["a party on either side", { parties: [acme, sam] }, 3],
-  ["none of no parties", { parties: [] }, 0],
-  ["assignee, by type and id", { assignee: { type: "User", id: "bo" } }, 1],
-  ["guest email, in any case, once unlinked", { guestEmail: " PAT@example.com " }, 1],
-  ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, 6],
-  ["nothing visible", { visibleTo: Auth.ReadScope.deny }, 0],
-  ["own or managed", { visibleTo: scopeOf({ _tag: "Or", predicates: [own, managed] }) }, 3],
-  ["not own, a guest's included", { visibleTo: scopeOf({ _tag: "Not", predicate: own }) }, 4],
-  ["a guest's", { visibleTo: scopeOf({ _tag: "IsNull", attribute: "requester" }) }, 1],
-  ["an id that is no UUID", { visibleTo: scopeOf(eq("organisation", "acme")) }, 0],
-  ["an attribute there is no column for", { visibleTo: scopeOf(eq("assignee", "bo")) }, 0],
+/** Each query, by what it exercises, and which of the variants meet it. */
+const queries: ReadonlyArray<readonly [string, Ticket.TicketQuery, ReadonlyArray<number>]> = [
+  ["requester", { requester: sam }, [0, 1]],
+  ["organisation", { organisation: acme }, [0, 2]],
+  ["a party on either side", { parties: [acme, sam] }, [0, 1, 2]],
+  ["none of no parties", { parties: [] }, []],
+  ["assignee, by type and id", { assignee: { type: "User", id: "bo" } }, [4]],
+  ["guest email, in any case, once unlinked", { guestEmail: " PAT@example.com " }, [3]],
+  ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, [0, 1, 2, 3, 4, 5]],
+  ["nothing visible", { visibleTo: Auth.ReadScope.deny }, []],
+  ["own or managed", { visibleTo: scopeOf({ _tag: "Or", predicates: [own, managed] }) }, [0, 1, 2]],
+  [
+    "not own, a guest's included",
+    { visibleTo: scopeOf({ _tag: "Not", predicate: own }) },
+    [2, 3, 4, 5],
+  ],
+  ["a guest's", { visibleTo: scopeOf({ _tag: "IsNull", attribute: "requester" }) }, [3]],
+  ["an id that is no UUID", { visibleTo: scopeOf(eq("organisation", "acme")) }, []],
+  ["an attribute there is no column for", { visibleTo: scopeOf(eq("assignee", "bo")) }, []],
   [
     "a scope with core's conditions",
     {
@@ -78,7 +83,7 @@ const queries: ReadonlyArray<readonly [string, TicketRepository.TicketQuery, num
       eq: { status: "open" },
       sort: [{ field: "lastMessageAt", direction: "desc" }],
     },
-    2,
+    [0, 2],
   ],
 ];
 
@@ -88,16 +93,19 @@ export const repositorySuite = <E>({
   stores,
   guard = () => Effect.void,
 }: Storage<E>): void => {
-  const services = Layer.merge(stores, Id.layerSequential);
+  const services = TicketStores.layer.pipe(
+    Layer.provideMerge(stores),
+    Layer.merge(Id.layerSequential),
+  );
   layer(services, { buildPerTest: true })(`the ticket repository ${name}`, (it) => {
     Arr.forEach(contract, (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
 
-    it.effect("finds what TicketRepository.matches does, a page at a time", (ctx) =>
+    it.effect("finds what each condition admits, a page at a time", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);
-        const tickets = yield* TicketRepository.TicketRepository;
+        const tickets = yield* TicketStores.from("tickets");
         const seed = Effect.forEach(
           variants,
           (variant) =>
@@ -115,9 +123,10 @@ export const repositorySuite = <E>({
         // The database gives back every field as it was written.
         expect(yield* tickets.getMany(Arr.map(stored, ({ id }) => id))).toEqual(stored);
 
+        const positions = Arr.map(stored, ({ id }) => id);
         yield* Effect.forEach(
           queries,
-          ([label, query, count]) =>
+          ([label, query, expected]) =>
             Effect.gen(function* () {
               const first = yield* tickets.find(query, { limit: 1 });
               const rest = yield* Option.match(first.nextCursor, {
@@ -126,11 +135,8 @@ export const repositorySuite = <E>({
                   Effect.map(tickets.find(query, { cursor }), ({ items }) => items),
               });
               const found = [...first.items, ...rest];
-              expect(found, label).toHaveLength(count);
-              expect(
-                Arr.every(found, (ticket) => TicketRepository.matches(ticket, query)),
-                label,
-              ).toBe(true);
+              const which = Arr.map(found, ({ id }) => positions.indexOf(id));
+              expect(Arr.sort(which, Order.Number), label).toEqual(expected);
             }),
           { concurrency: 1, discard: true },
         );

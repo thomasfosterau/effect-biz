@@ -1,4 +1,4 @@
-import { eventsOf } from "../trail.fixtures.ts";
+import { eventsOf } from "../../../core/tests/trail.fixtures.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -32,13 +32,14 @@ import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
-import * as Ticket from "../../src/service/Ticket.ts";
-import * as TicketAccess from "../../src/service/TicketAccess.ts";
-import * as TicketEvent from "../../src/service/TicketEvent.ts";
-import * as TicketRepository from "../../src/service/TicketRepository.ts";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
+import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
+import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as SqlClient from "effect/sql/SqlClient";
+import * as Service from "../../src/service/Service.ts";
 import * as TicketTimeline from "../../src/service/TicketTimeline.ts";
-import * as Tickets from "../../src/service/Tickets.ts";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
 
 /** The tenant most cases run under. */
@@ -92,15 +93,18 @@ const model = Authorization.model({
 const resolvers = Layer.effect(
   Auth.Authorizer.EntityResolver,
   Effect.map(
-    Effect.all({ User: PartyAccess.resolver(), Ticket: TicketAccess.resolver }, { concurrency: 1 }),
+    Effect.all({ User: PartyAccess.resolver(), Ticket: Service.resolver }, { concurrency: 1 }),
     Authorization.composeResolvers,
   ),
 );
 
-/** Where a suite keeps its data: tickets, and core's own services beneath them. */
+/** Where a suite keeps its data: the database of the tickets, and core's own services beneath them. */
 export type Stores =
-  | TicketRepository.TicketRepository
-  | TicketRepository.MessageRepository
+  | SqlClient.SqlClient
+  | Dialect.Dialect
+  | SqlUnitOfWork.Committer
+  | PartyRepository.PartyRepository
+  | ProfileRepository.ProfileRepository
   | Attachments.AttachmentRepository
   | NumberSequence.NumberSequences
   | NumberSequence.SequenceDefinitions
@@ -117,36 +121,19 @@ const layerTimeline = Layer.merge(
 
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
-  Layer.mergeAll(Tickets.layer, CustomerTickets.layer(), Parties.layer).pipe(
+  Layer.merge(Service.layer(), Parties.layer).pipe(
     Layer.provideMerge(Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory))),
     Layer.provideMerge(
       Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })).pipe(
         Layer.provideMerge(resolvers),
       ),
     ),
-    Layer.provideMerge(
-      Layer.mergeAll(
-        PartyRepository.layerMemory,
-        ProfileRepository.layerMemory,
-        EventRecorder.layer,
-      ),
-    ),
+    Layer.provideMerge(EventRecorder.layer),
     (services) => Layer.provideMerge(layerTimeline, services),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provide(Extension.layer([Plan])),
   );
-
-/** Everything in memory. */
-export const storesMemory = Layer.mergeAll(
-  TicketRepository.layerMemory,
-  Attachments.layerRepositoryMemory,
-  NumberSequence.layerMemory,
-  Subscriber.layerInboxMemory,
-).pipe(
-  Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)),
-  Layer.provideMerge(Outbox.layerMemory),
-);
 
 /** Runs an effect as a principal of a tenant. */
 export const asPrincipal =

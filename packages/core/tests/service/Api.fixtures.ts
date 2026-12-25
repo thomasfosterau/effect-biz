@@ -1,5 +1,10 @@
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
+import type * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import * as TicketsHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
+import * as TicketsRpc from "@thomasfosterau/effect-biz/service/Rpc";
+import type * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -8,10 +13,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as RpcTest from "effect/rpc/RpcTest";
-import * as TicketsHttpApi from "../../src/service/HttpApi.ts";
-import * as TicketsRpc from "../../src/service/Rpc.ts";
 import { sendRpcTo, SignedIn, signInTo, surfaces } from "../host.fixtures.ts";
-import { servicesOver, storesMemory, tenant } from "./fixtures.ts";
+
+/** The tenant most cases run under. */
+export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
 
 /** A host that serves staff and customers. */
 export const HostApi = HttpApi.make("host")
@@ -36,21 +41,22 @@ export const user = (id: string) => Auth.Entity.ref("User", id);
 /** The host's contact form. */
 export const form = Auth.System.ref("contact-form");
 
-const services = servicesOver(storesMemory);
-
-/** The ticket services over both surfaces, in memory. */
-export const host = Layer.mergeAll(
+/** The ticket services over both surfaces. */
+export const hostOver = <A, E>(
+  services: Layer.Layer<Tickets.Tickets | CustomerTickets.CustomerTickets | A, E>,
+) =>
   Layer.mergeAll(
-    HttpApiBuilder.group(HostApi, "tickets", (handlers) =>
-      handlers.handleAll(TicketsHttpApi.staffHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "customer-tickets", (handlers) =>
-      handlers.handleAll(TicketsHttpApi.customerHandlers),
-    ),
-  ).pipe(HttpRouter.provideRequest(services)),
-  TicketsRpc.layerStaff,
-  TicketsRpc.layerCustomer,
-).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
+    Layer.mergeAll(
+      HttpApiBuilder.group(HostApi, "tickets", (handlers) =>
+        handlers.handleAll(TicketsHttpApi.staffHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "customer-tickets", (handlers) =>
+        handlers.handleAll(TicketsHttpApi.customerHandlers),
+      ),
+    ).pipe(HttpRouter.provideRequest(services)),
+    TicketsRpc.layerStaff,
+    TicketsRpc.layerCustomer,
+  ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** A typed client of each group, on each surface. */
 export const clients = Effect.all(
