@@ -180,6 +180,43 @@ A provider may be down, or refuse a posting: an account is archived, say, or its
 - **To see what waits**, or was refused, ask `Outbox.undelivered` about the subscribers that post, and keep those whose `envelope.companyId` is the company's.
 - **To post it after all**, put right what was wrong and give it to `Outbox.redeliver`. If the provider had it already, the key gives the journal there is.
 
+## Which accounts modules post to (`./ledger/AccountMappings`)
+
+A module knows what it posts for, and a company which of its accounts that is. `AccountMappings` keeps the rules between the two: a `purpose` that the module names, such as `inventory.stock`, and the account for it.
+
+```ts
+import { Effect } from "effect";
+import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as AccountMapping from "@thomasfosterau/effect-biz/ledger/AccountMapping";
+import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
+
+const purpose = AccountMapping.Purpose.make("inventory.stock");
+
+export const mapStock = (stock: Account.AccountId, cellar: Account.AccountId) =>
+  Effect.gen(function* () {
+    const mappings = yield* AccountMappings.AccountMappings;
+    yield* mappings.set({
+      rules: [
+        { purpose, accountId: stock },
+        { purpose, when: { productCategory: "wine" }, accountId: cellar },
+      ],
+    });
+    // What the module asks at each posting: the cellar, with the rule that says so.
+    return yield* mappings.resolve({ purpose, facts: { productCategory: "wine" } });
+  });
+
+console.log(AccountMappings.actions.action("change")); // "account-mapping:change"
+```
+
+- **Conditions** are on what a module knows of what it posts, and all of them have to hold. A rule with none is for the rest.
+- **The closest rule wins.** The conditions count in this order: `payItem`, `expenseCategory`, `productCategory`, `department`, `warehouse`, `documentType`. Of two rules that match, the one with a condition on the first of these that the other has none on is taken. `resolve` gives that rule and those it `passedOver`.
+- **Nothing is guessed.** Without a rule, `resolve` fails with `ledger.account-mapping-missing`, which names the purpose and the facts. The module's event is dead-lettered with it: set the rule, and [post it after all](#when-a-posting-does-not-arrive).
+- **Before you go live,** `readiness` says what is missing or wrong for each purpose of a module, or of all: each needs a rule with no conditions, and an account that takes postings and is of the right kind. A purpose that is optional may have no rules.
+- **A rule changes what is posted from then on.** What is posted already stays where it is, so move the balance with a journal. On a control account that is the module's to do, as people do not post there: map a new account before the first posting, or once the old one is at zero.
+- **It is effect-biz's own**, whoever keeps the ledger: a company whose books are elsewhere maps to its accounts there.
+
+The host lists what its modules post for with `PostingNeeds.layer`. Each module that posts has its list.
+
 ## Periods and years (`./ledger/Periods`)
 
 A company's fiscal year begins on its `fiscalYearStart`, and its periods are the months of that year. They close in order, so what is closed is every day up to one:
@@ -273,6 +310,8 @@ const cases = Testing.contract({
 console.log(cases.every(({ name }) => name.length > 0)); // true
 ```
 
+`AccountMappings` is apart from the ledger, and one provider will do for every company. effect-biz-orm has it; one of your own passes `Testing.mappingContract`.
+
 ## Web APIs (`./ledger/HttpApi` and `./ledger/Rpc`)
 
 The services are served over [JSON:API and RPC](../core/api.md): `LedgerGroup` with `ledgerHandlers`, and `LedgerRpcs` with `layer`, whose names begin with `ledger.`. `./ledger/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
@@ -297,6 +336,7 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 - **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something need the `meta.revision` that it was read at, or `null` where there is none ([Revisions](../core/providers.md#revisions-revision)).
 - **Reports** are `POST /ledger-accounts/trial-balance` and `POST /ledger-accounts/{id}/activity`.
 - **Periods** are under `/ledger-books`: a list of one, with `POST /ledger-books/close`, `/close-year`, `/waiting` and so on.
+- **The account mapping** is under `/account-mappings`: a list of one, with `POST /account-mappings/set`, `/remove`, `/resolve` and `/readiness`.
 - **Finding journals** takes `accountId`, `sourceId` and `reversesId` beside `filter`. RPC's `holding` takes several of each.
 - **Retries.** Whatever makes something new takes an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
 
@@ -305,10 +345,12 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 | Subpath | Purpose |
 | --- | --- |
 | `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances`, `./ledger/Periods` | The services, each with its `make` for a provider. All but the recorder have an action catalogue (`actions`); it uses that of `Journals`. |
-| `./ledger/Account`, `./ledger/Journal`, `./ledger/Balance`, `./ledger/Period` | The entities, the commands' inputs, the queries and the reports. |
-| `./ledger/AccountEvent`, `./ledger/JournalEvent`, `./ledger/PeriodEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./ledger/AccountMappings` | Which accounts modules post to: the service, with its `make` and its `actions`. |
+| `./ledger/PostingNeeds` | What modules post to accounts for, which the host answers. |
+| `./ledger/Account`, `./ledger/AccountMapping`, `./ledger/Journal`, `./ledger/Balance`, `./ledger/Period` | The entities, the commands' inputs, the queries and the reports. |
+| `./ledger/AccountEvent`, `./ledger/AccountMappingEvent`, `./ledger/JournalEvent`, `./ledger/PeriodEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
 | `./ledger/Providers` | The services over several providers, each company with its own. |
 | `./ledger/WaitingPostings` | What modules are still to post, which the host answers. |
 | `./ledger/Rules`, `./ledger/Closing` | What is true of every ledger, and of closing one, for a provider that keeps one itself. |
-| `./ledger/Testing` | The `contract` that every provider passes. |
+| `./ledger/Testing` | The `contract` that every provider passes, and the `mappingContract` of one that keeps the account mapping. |
 | `./ledger/HttpApi`, `./ledger/Rpc` | The services over JSON:API and RPC. |

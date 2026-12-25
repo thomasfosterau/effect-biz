@@ -9,11 +9,13 @@ import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWor
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import * as AccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
 import { accountsSuite } from "./accountsSuite.ts";
 import { balancesSuite } from "./balancesSuite.ts";
 import { contractSuite } from "./contractSuite.ts";
 import { journalsSuite } from "./journalsSuite.ts";
+import { mappingsSuite } from "./mappingsSuite.ts";
 import { periodsSuite } from "./periodsSuite.ts";
 import type { Storage } from "./suites.ts";
 
@@ -29,7 +31,9 @@ export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
   Layer.merge(SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(
-      Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, Ledger.module]))),
+      Layer.effectDiscard(
+        Effect.orDie(Migrator.run([Foundation.module, Ledger.module, AccountMappings.module])),
+      ),
     ),
     Layer.provideMerge(database),
   );
@@ -41,4 +45,5 @@ export const everySuite = <E>(storage: Storage<E>): void => {
   journalsSuite(storage);
   balancesSuite(storage);
   periodsSuite(storage);
+  mappingsSuite(storage);
 };

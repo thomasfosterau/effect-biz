@@ -25,7 +25,9 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Closing asks `WaitingPostings` first**, in `Periods.make`, so no provider can leave that out. The host answers it.
 - **Keys that begin with `ledger/`** are for the ledger's own journals; `JournalRecorder` refuses them.
 - **An account's kind, and whether it is a group, are fixed.**
-- **A command added to `Accounts`, `Journals`, `Balances` or `Periods` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
+- **The account mapping is effect-biz's, not the ledger's**: `AccountMappings` is not among `Providers.Services`, and is one document of a company. A module names its purposes and lists them as `PostingNeeds`; it never falls back to an account of its own choice.
+- **`AccountMapping.precedence` never changes order**: which account a rule gives would change with it. A new fact may go anywhere in it.
+- **A command added to `Accounts`, `AccountMappings`, `Journals`, `Balances` or `Periods` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
 ## Tests
 
@@ -42,4 +44,5 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Books** — what of a company's ledger is closed, and what it chose about that.
 - **Period** — a month of a **fiscal year**. It is open, **closed** (only for those allowed) or **locked** (for nobody).
 - **Closing journal** — the one that takes a year's income and expense to **retained earnings**. Its source is a `FiscalYear`.
+- **Purpose** — what a module posts to an account for, such as `inventory.stock`. A **rule** of the **account mapping** gives its account, under conditions on the **facts** of what is posted.
 - **Trial balance** — what every account comes to at the end of a day.

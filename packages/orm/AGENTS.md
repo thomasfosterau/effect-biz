@@ -24,7 +24,8 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **No account that was posted to is deleted.**
 - **One journal is numbered in a unit of work.**
 - **A row's id is a UUIDv7**, and any other id is not looked up: Postgres would refuse it.
-- **`./ledger/Ledger` is all that is public.** The repositories are internal, and the tests run on SQLite rather than in memory.
+- **The account mapping is a migrations module of its own**, so that a company can have it without the ledger's tables. An account's id in it is in JSON, never a `uuid` column: another provider's is no UUID.
+- **`./ledger/Ledger` and `./ledger/AccountMappings` are all that is public.** The repositories are internal, and the tests run on SQLite rather than in memory.
 
 ### Inventory (`src/inventory/`)
 

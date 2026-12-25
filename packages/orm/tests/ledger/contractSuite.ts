@@ -5,8 +5,11 @@ import { type Storage, suite } from "./suites.ts";
 
 /** What any provider of a ledger is tested with. */
 export const contractSuite = <E>(storage: Storage<E>): void =>
-  suite("The contract", storage, (test) =>
+  suite("The contract", storage, (test) => {
     Arr.forEach(Testing.contract({ denied: asLee, clerk: asKim }), ({ name, run }) =>
       test(name, () => run),
-    ),
-  );
+    );
+    Arr.forEach(Testing.mappingContract({ denied: asLee }), ({ name, run }) =>
+      test(name, () => run),
+    );
+  });

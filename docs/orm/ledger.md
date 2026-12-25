@@ -117,6 +117,24 @@ Effect.runPromise(
 
 Run the migrations with those of the host's other modules, before anything uses the ledger ([Migrations](../sql/migrations.md)).
 
+## The account mapping
+
+`@thomasfosterau/effect-biz-orm/ledger/AccountMappings` stores [which accounts modules post to](../ledger/README.md#which-accounts-modules-post-to-ledgeraccountmappings). It has a `module` and a `layer` of its own, as it is also for companies whose ledger is elsewhere: give it the `Accounts` of whichever they have.
+
+```ts
+import { Layer } from "effect";
+import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
+import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
+import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
+
+export const ledger = AccountMappings.layer.pipe(
+  Layer.provideMerge(Ledger.layer),
+  Layer.provide(PostingNeeds.layer([])), // what your modules post for
+);
+
+console.log([Ledger.module.name, AccountMappings.module.name].join()); // ledger,ledger-mappings
+```
+
 ## How it is kept
 
 - **Numbers** come from the company's `NumberSequence` for `Journal.documentType`. One journal is numbered in each unit of work.
@@ -133,5 +151,6 @@ Run the migrations with those of the host's other modules, before anything uses 
 | `ledger_journals` | One row for each journal, with its lines as JSON. |
 | `ledger_postings` | One row for each account in a posted journal, in minor units. Balances are added up from these. |
 | `ledger_books` | One row for each company, from its first posting on, with what it has closed and chosen. |
+| `ledger_account_mappings` | One row for each company that maps accounts, with its rules as JSON. |
 
 Indexes make a code, a number and a key each one thing's alone within a company, and a journal taken back only once.

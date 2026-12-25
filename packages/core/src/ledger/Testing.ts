@@ -29,6 +29,8 @@ import {
 import * as Money from "../Money.js";
 import * as Revision from "../Revision.js";
 import * as Account from "./Account.js";
+import * as AccountMapping from "./AccountMapping.js";
+import * as AccountMappings from "./AccountMappings.js";
 import * as Accounts from "./Accounts.js";
 import * as Balances from "./Balances.js";
 import type { LedgerContext } from "./internal/calling.js";
@@ -678,3 +680,109 @@ export const contract = ({
     run: Effect.mapError(body(setting), (error) => failureOf(name, error)),
   }));
 };
+
+/** What a case of an account mapping runs with. */
+export type MappingNeeds = AccountMappings.AccountMappings | Accounts.Accounts | LedgerContext;
+
+/** The account that each rule of a mapping gives, by what it is for. */
+const rulesOf = ({ rules }: AccountMapping.AccountMapping) =>
+  Arr.map(rules, ({ purpose, when, accountId }) =>
+    Arr.join(
+      [purpose, ...Option.toArray(Option.fromUndefinedOr(when.productCategory)), accountId],
+      " ",
+    ),
+  ).toSorted();
+
+const purpose = AccountMapping.Purpose.make("contract.goods");
+const when = { productCategory: "wine" };
+
+const mappingCases: ReadonlyArray<
+  readonly [string, (denied: Options["denied"]) => Effect.Effect<void, Failure, MappingNeeds>]
+> = [
+  [
+    "a mapping has no rules until some are set, and keeps those that are",
+    Effect.fnUntraced(function* () {
+      const mappings = yield* AccountMappings.AccountMappings;
+      const { bank, owed } = yield* chart;
+      yield* ensure(
+        Arr.isReadonlyArrayEmpty((yield* mappings.mapping).rules),
+        "a new company has no rules",
+      );
+      yield* breaks(mappings.resolve({ purpose }), "account-mapping-missing", "no rule");
+      yield* mappings.set({ rules: [{ purpose, accountId: bank.id }] });
+      yield* mappings.set({ rules: [{ purpose, when, accountId: bank.id }] });
+      const set = yield* mappings.set({ rules: [{ purpose, when, accountId: owed.id }] });
+      const expected = [`${purpose} ${bank.id}`, `${purpose} wine ${owed.id}`].toSorted();
+      yield* same(rulesOf(set), expected, "a rule takes the place of the one it is like");
+      yield* same(rulesOf(yield* mappings.mapping), expected, "they are read back");
+      const { accountId } = yield* mappings.resolve({ purpose, facts: when });
+      yield* ensure(accountId === owed.id, "resolve gives the account of the closer rule");
+      const left = yield* mappings.remove({ rules: [{ purpose, when }] });
+      yield* same(rulesOf(left), [`${purpose} ${bank.id}`], "remove takes one away");
+    }),
+  ],
+  [
+    "a mapping never changes from an old revision",
+    Effect.fnUntraced(function* () {
+      const mappings = yield* AccountMappings.AccountMappings;
+      const { bank, owed } = yield* chart;
+      const none = yield* mappings.mapping;
+      const one = yield* mappings.set({ rules: [{ purpose, accountId: bank.id }] });
+      yield* staleRefused(none, one, (revision) =>
+        mappings.set({ rules: [{ purpose, accountId: owed.id }] }, revision),
+      );
+      const two = yield* mappings.set({ rules: [{ purpose, when, accountId: owed.id }] });
+      yield* staleRefused(one, two, (revision) =>
+        mappings.remove({ rules: [{ purpose }] }, revision),
+      );
+      yield* same(rulesOf(yield* mappings.mapping), rulesOf(two), "what was refused is not done");
+    }),
+  ],
+  [
+    "somebody who may do nothing is refused a mapping",
+    Effect.fnUntraced(function* (denied) {
+      const mappings = yield* AccountMappings.AccountMappings;
+      const { bank } = yield* chart;
+      const calls: ReadonlyArray<
+        readonly [string, Effect.Effect<unknown, BizError.BizError, LedgerContext>]
+      > = [
+        ["AccountMappings.mapping", mappings.mapping],
+        ["AccountMappings.set", mappings.set({ rules: [{ purpose, accountId: bank.id }] })],
+        ["AccountMappings.remove", mappings.remove({ rules: [{ purpose }] })],
+        ["AccountMappings.resolve", mappings.resolve({ purpose })],
+        ["AccountMappings.readiness", mappings.readiness()],
+      ];
+      yield* Effect.forEach(calls, ([name, call]) => failsWith(denied(call), "Forbidden", name), {
+        concurrency: 1,
+        discard: true,
+      });
+      yield* ensure(
+        Arr.isReadonlyArrayEmpty((yield* mappings.mapping).rules),
+        "what was refused is not done",
+      );
+    }),
+  ],
+];
+
+/**
+ * The cases that every provider of `AccountMappings` passes, over any ledger's
+ * accounts. Run each as the cases of {@link contract}.
+ *
+ * @example
+ * ```ts
+ * import * as Auth from "@thomasfosterau/effect-auth";
+ * import * as Testing from "@thomasfosterau/effect-biz/ledger/Testing";
+ *
+ * const cases = Testing.mappingContract({
+ *   denied: Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "nobody")),
+ * });
+ * console.log(cases.length); // 3
+ * ```
+ */
+export const mappingContract = ({
+  denied,
+}: Pick<Options, "denied">): ReadonlyArray<Case<MappingNeeds>> =>
+  Arr.map(mappingCases, ([name, body]) => ({
+    name,
+    run: Effect.mapError(body(denied), (error) => failureOf(name, error)),
+  }));

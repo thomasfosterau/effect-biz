@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as AccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
 import { sqlOf, writing } from "../migrating.ts";
 
@@ -94,6 +95,29 @@ layer(writing("sqlite"))("the ledger's migrations on SQLite and D1", (it) => {
       `);
     }),
   );
+
+  it.effect("do not change for the account mapping", () =>
+    Effect.gen(function* () {
+      expect(yield* sqlOf(AccountMappings.module)).toMatchInlineSnapshot(`
+        [
+          [
+            "CREATE TABLE "effect_biz_ledger_account_mappings" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "rules" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+          ],
+        ]
+      `);
+    }),
+  );
 });
 
 layer(writing("postgres"))("the ledger's migrations on Postgres", (it) => {
@@ -172,6 +196,29 @@ layer(writing("postgres"))("the ledger's migrations on Postgres", (it) => {
           "late_postings" text NOT NULL,
           "retained_earnings_id" uuid,
           "closed_years" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+          ],
+        ]
+      `);
+    }),
+  );
+
+  it.effect("do not change for the account mapping", () =>
+    Effect.gen(function* () {
+      expect(yield* sqlOf(AccountMappings.module)).toMatchInlineSnapshot(`
+        [
+          [
+            "CREATE TABLE "effect_biz_ledger_account_mappings" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "rules" jsonb NOT NULL,
           "version" integer NOT NULL,
           "created_at" timestamptz NOT NULL,
           "created_by" text NOT NULL,

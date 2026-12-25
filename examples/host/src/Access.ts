@@ -41,6 +41,7 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
@@ -190,7 +191,13 @@ const everyday = [
 /** Every action there is, so that a policy that misspells one stops the host from starting. */
 const model = Authorization.model({
   principals: ["User", Auth.System.entityType],
-  catalogues: [...everyday, Periods.actions, ApprovalPolicies.actions, Authorization.company],
+  catalogues: [
+    ...everyday,
+    AccountMappings.actions,
+    Periods.actions,
+    ApprovalPolicies.actions,
+    Authorization.company,
+  ],
   entities: {
     User: { ...PartyAccess.declaration, memberOf: ["Role"] },
     Role: {},
@@ -214,6 +221,12 @@ const policies = [
     id: "staff-read-periods",
     principal: inScope(role("staff")),
     action: action(Periods.actions.action("read")),
+  }),
+  // So do they which accounts the modules post to. Changing that is for admins too.
+  permit({
+    id: "staff-read-account-mappings",
+    principal: inScope(role("staff")),
+    action: action(AccountMappings.actions.action("read")),
   }),
   // The website's forms, which anybody fills in.
   permit({

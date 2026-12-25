@@ -23,6 +23,8 @@ import * as O from "effect/Order";
 import * as Ref from "effect/Ref";
 import type * as Result from "effect/Result";
 import * as Account from "../../src/ledger/Account.ts";
+import * as AccountMapping from "../../src/ledger/AccountMapping.ts";
+import * as AccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
 import * as Closing from "../../src/ledger/Closing.ts";
@@ -564,3 +566,41 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
 
 /** The ledger's services, in memory. */
 export const layerMemory = (options: Options = { isLesser: false }) => Layer.unwrap(make(options));
+
+/** The account mapping, in memory. */
+export const layerMappings = Layer.effect(
+  AccountMappings.AccountMappings,
+  Effect.gen(function* () {
+    const all = yield* Ref.make(HashMap.empty<Tenancy.CompanyId, AccountMapping.AccountMapping>());
+    const mapping = Effect.zipWith(Tenancy.currentCompany, Ref.get(all), (companyId, each) =>
+      Option.getOrElse(
+        HashMap.get(each, companyId),
+        () => new AccountMapping.AccountMapping({ companyId, rules: [], revision: firstRevision }),
+      ),
+    );
+    return yield* AccountMappings.make({
+      comparesRevisions: true,
+      mapping,
+      change: Effect.fnUntraced(function* (decide, revision) {
+        const before = yield* mapping;
+        yield* refuseIf(
+          revision !== undefined && !Option.contains(before.revision, revision),
+          () =>
+            new BizError.ConcurrencyConflict({
+              entity: AccountMapping.ENTITY,
+              id: before.companyId,
+              expected: `${revision}`,
+              actual: Option.getOrElse(before.revision, () => "none"),
+            }),
+        );
+        const next = new AccountMapping.AccountMapping({
+          companyId: before.companyId,
+          rules: yield* Effect.fromResult(decide(before.rules)),
+          revision: after(before),
+        });
+        yield* Ref.update(all, HashMap.set(next.companyId, next));
+        return next;
+      }),
+    });
+  }),
+);

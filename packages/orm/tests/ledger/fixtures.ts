@@ -9,11 +9,14 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as AccountMapping from "@thomasfosterau/effect-biz/ledger/AccountMapping";
+import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
+import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
@@ -32,6 +35,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
+import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
 
 export const decimal = Decimal.make;
@@ -49,7 +53,13 @@ export const refusalOf = <A, E extends BizError.BizError, R>(call: Effect.Effect
     onFailure: (error: BizError.BizError) => ("code" in error ? error.code : error._tag),
   });
 
-const catalogues = [Accounts.actions, Journals.actions, Balances.actions, Periods.actions];
+const catalogues = [
+  Accounts.actions,
+  AccountMappings.actions,
+  Journals.actions,
+  Balances.actions,
+  Periods.actions,
+];
 
 const { eq, isType } = Auth.Policy;
 
@@ -69,6 +79,15 @@ const policies = [
     principal: eq(Auth.Entity.ref("User", "kim")),
     action: eq(Auth.Entity.ref("Action", Periods.actions.action("post-closed"))),
   }),
+];
+
+/** What the test's module, a shop, posts to accounts for. */
+export const takings = AccountMapping.Purpose.make("shop.takings");
+export const wrapping = AccountMapping.Purpose.make("shop.wrapping");
+
+const needs: ReadonlyArray<AccountMapping.Need> = [
+  { module: "shop", purpose: takings, kinds: ["income"], isOptional: false },
+  { module: "shop", purpose: wrapping, kinds: ["expense"], isOptional: true },
 ];
 
 const model = Authorization.model({ principals: ["User"], catalogues });
@@ -97,9 +116,16 @@ export type Stores =
 
 /** The ledger services over `stores`, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Ledger.layer.pipe(
+  SqlAccountMappings.layer.pipe(
+    Layer.provideMerge(Ledger.layer),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
-    Layer.provide(Layer.merge(ExchangeRate.layer(rates), WaitingPostings.layerNone)),
+    Layer.provide(
+      Layer.mergeAll(
+        ExchangeRate.layer(rates),
+        WaitingPostings.layerNone,
+        PostingNeeds.layer(needs),
+      ),
+    ),
     Layer.provideMerge(EventRecorder.layer),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),

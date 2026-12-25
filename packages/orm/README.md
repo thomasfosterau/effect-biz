@@ -46,6 +46,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./ledger/Ledger` | The [ledger](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md): its services, and the migrations of its tables |
 | `./inventory/Inventory` | [Inventory](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/inventory.md): its services, and the migrations of its tables |
 | `./inventory/InventorySubscriber`, `./inventory/SalesLink`, `./inventory/PurchasingLink`, `./inventory/CatalogueLink` | What joins inventory to approvals and to the other modules |
+| `./ledger/AccountMappings` | [Which accounts modules post to](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md#the-account-mapping): the service, and the migration of its table |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 
