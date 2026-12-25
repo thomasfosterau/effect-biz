@@ -159,6 +159,20 @@ const Dead = Schema.Array(
   }),
 );
 
+const waitingRows = ({ nullable, timestamp }: Column.Columns) =>
+  Schema.Array(
+    Schema.Struct({
+      sequence: Rows.Integer,
+      subscriber: Schema.String,
+      status: Schema.Literals(["pending", "failed", "dead"]),
+      attempts: Rows.Integer,
+      retry_at: nullable(timestamp),
+      error_tag: nullable(Schema.String),
+      error_message: nullable(Schema.String),
+      envelope: DomainEvent.EnvelopeFromJson,
+    }),
+  );
+
 /** Runs a statement and decodes its rows: a database failure is raised, an undecodable row a defect. */
 const read = <A, I>(
   schema: Schema.Codec<A, I>,
@@ -187,6 +201,14 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
   const settle = (claim: Outbox.Claim, set: Statement.Fragment) =>
     sql`UPDATE ${sql(deliveries)} SET ${set}, lease_owner = NULL, lease_until = NULL
       WHERE sequence = ${claim.sequence} AND subscriber = ${claim.subscriber} AND lease_owner = ${claim.owner}`.pipe(
+      Effect.asVoid,
+      Effect.catchTag("SqlError", SqlFailure.raise),
+    );
+
+  /** Changes a delivery that is dead, and leaves any other as it is. */
+  const changeDead = ({ sequence, subscriber }: Outbox.DeliveryRef, set: Statement.Fragment) =>
+    sql`UPDATE ${sql(deliveries)} SET ${set}
+      WHERE sequence = ${sequence} AND subscriber = ${subscriber} AND status = 'dead'`.pipe(
       Effect.asVoid,
       Effect.catchTag("SqlError", SqlFailure.raise),
     );
@@ -283,6 +305,46 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
           }),
       ),
     ),
+
+    undelivered: (subscriptions) =>
+      Effect.gen(function* () {
+        const tenantId = yield* Tenancy.currentTenant;
+        const subscribed = yield* subscriptionsTable(subscriptions);
+        const rows = yield* read(
+          waitingRows(columns),
+          sql`WITH ${subscribed}
+            SELECT o.sequence, s.name AS subscriber, COALESCE(d.status, 'pending') AS status,
+              COALESCE(d.attempts, 0) AS attempts, d.retry_at, d.error_tag, d.error_message, o.envelope
+            FROM ${sql(outbox)} AS o
+            JOIN subscriptions AS s ON s.type = o.type
+            LEFT JOIN ${sql(deliveries)} AS d ON d.sequence = o.sequence AND d.subscriber = s.name
+            WHERE o.tenant_id = ${tenantId}
+              AND (d.sequence IS NULL OR d.status IN ('pending', 'failed', 'dead'))
+            ORDER BY o.sequence, s.name`,
+        );
+        return Arr.map(
+          rows,
+          ({ retry_at, error_tag, error_message, ...row }) =>
+            new Outbox.Undelivered({
+              ...row,
+              retryAt: retry_at,
+              error: Option.map(
+                Option.all({ tag: error_tag, message: error_message }),
+                (error) => new Outbox.DeliveryError(error),
+              ),
+            }),
+        );
+      }).pipe(Effect.provideContext(services)),
+
+    redeliver: (dead) => changeDead(dead, sql`status = 'pending', attempts = 0, retry_at = NULL`),
+
+    discard: (dead) => changeDead(dead, sql`status = 'discarded'`),
+
+    forget: (subscriber) =>
+      sql`DELETE FROM ${sql(deliveries)} WHERE subscriber = ${subscriber}`.pipe(
+        Effect.asVoid,
+        Effect.catchTag("SqlError", SqlFailure.raise),
+      ),
   });
 });
 
@@ -404,7 +466,7 @@ export interface PurgeOptions {
 
 /**
  * Deletes, in one batch, each event older than `olderThan` that every one of
- * `subscriptions` has handled, and each inbox entry as old whose event is
+ * `subscriptions` has handled or had discarded, and each inbox entry as old whose event is
  * gone. An event with a delivery that is dead or not finished is kept,
  * whichever subscriber it is for. Run it on a schedule: a claim reads every
  * event the outbox holds, so the retention sets what polling costs. A
@@ -434,7 +496,7 @@ export const purge = (
           DELETE FROM ${sql(outbox)} WHERE occurred_at < ${before}
             AND NOT EXISTS (
               SELECT 1 FROM ${sql(deliveries)} AS d
-              WHERE d.sequence = ${sql(outbox)}.sequence AND d.status <> 'dispatched'
+              WHERE d.sequence = ${sql(outbox)}.sequence AND d.status NOT IN ('dispatched', 'discarded')
             )
             AND NOT EXISTS (
               SELECT 1 FROM subscriptions AS s

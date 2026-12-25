@@ -13,6 +13,7 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **A service is the provider's interface.** Its signature names nothing of how a ledger is kept: no version, no audit fields, no unit of work.
 - **`make` validates and authorises**, and a provider does neither.
 - **Every call is for the current company.** Another's account or journal is `NotFound`.
+- **`./Providers` passes each call to the current company's provider**, and adds nothing to it. It takes finished services, and stores no choice: that is the host's. A new service of a ledger, or a new method, is added there too.
 - **Ids and revisions are opaque**, and only the provider that gave one reads anything into it.
 - **A rule that is true of every ledger is in `./Rules`** as a pure function, and is a case of the contract in `./Testing`. The contract tests nothing that a provider may do its own way.
 - **An event carries ids, dates and codes**, never an amount, a name or what somebody wrote.
@@ -25,7 +26,7 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 
 ## Tests
 
-`tests/ledger/provider.ts` is a small ledger in memory, written on nothing but what the module offers. The contract runs on it whole, and on it with less that it can do.
+`tests/ledger/provider.ts` is a small ledger in memory, written on nothing but what the module offers. The contract runs on it whole, on it with less that it can do, and on each as the choice of a company.
 
 ## Terms
 

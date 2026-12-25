@@ -340,6 +340,10 @@ const failingOutbox = Layer.effect(
       markDispatched: () => Effect.void,
       markFailed: () => Effect.void,
       deadLetters: Effect.succeed([]),
+      undelivered: () => Effect.succeed([]),
+      redeliver: () => Effect.void,
+      discard: () => Effect.void,
+      forget: () => Effect.void,
     }),
   ),
 ).pipe(Layer.provideMerge(Layer.effect(Claims, Ref.make(0))));

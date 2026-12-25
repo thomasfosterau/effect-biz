@@ -13,4 +13,5 @@ export * as Journal from "./Journal.js";
 export * as JournalEvent from "./JournalEvent.js";
 export * as JournalRecorder from "./JournalRecorder.js";
 export * as Journals from "./Journals.js";
+export * as Providers from "./Providers.js";
 export * as Rules from "./Rules.js";

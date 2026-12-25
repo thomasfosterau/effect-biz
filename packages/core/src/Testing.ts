@@ -984,6 +984,83 @@ const eventCases = <
       );
     }),
   ],
+  [
+    "what a subscriber has still to handle is listed, and a dead letter is sent again or discarded",
+    Effect.fnUntraced(function* ({ other }) {
+      const outbox = yield* Outbox.Outbox;
+      const log = yield* Ref.make<ReadonlyArray<string>>([]);
+      const isDown = yield* Ref.make(true);
+      const { handle, ...subscription } = yield* logging("contract.revived", log);
+      const revived: Subscriber.Subscriber = {
+        ...subscription,
+        handle: (envelope) =>
+          Effect.flatMap(Ref.get(isDown), (down) =>
+            down
+              ? Effect.fail(new Outbox.DeliveryError({ tag: "Unavailable", message: "down" }))
+              : handle(envelope),
+          ),
+      };
+      const dispatcher = yield* Dispatcher.make([revived], contractDispatch);
+      /** Each event it has still to handle: its aggregate, status, attempts and last error. */
+      const listed = Effect.map(outbox.undelivered([revived]), (all) =>
+        Arr.map(all, ({ envelope, status, attempts, error }) =>
+          [
+            envelope.aggregate.id,
+            status,
+            attempts,
+            ...Arr.map(Option.toArray(error), ({ tag }) => tag),
+          ].join(" "),
+        ).join(),
+      );
+      yield* recordStep("again", 1);
+      yield* recordStep("never", 1);
+      yield* ensure((yield* listed) === "again pending 0,never pending 0", "new events wait");
+      yield* dispatcher.drain;
+      yield* ensure(
+        (yield* listed) === "again dead 3 Unavailable,never dead 3 Unavailable",
+        "what was given up on is listed with its last error",
+      );
+      const elsewhere = Tenancy.withTenant(listed, other);
+      yield* ensure((yield* elsewhere) === "", "another tenant's events are not listed");
+
+      yield* Ref.set(isDown, false);
+      const dead = yield* deadFor("contract.revived");
+      const lettersOf = (aggregate: string) =>
+        Arr.filter(dead, ({ envelope }) => envelope.aggregate.id === aggregate);
+      yield* Effect.forEach(lettersOf("again"), outbox.redeliver, {
+        concurrency: 1,
+        discard: true,
+      });
+      yield* Effect.forEach(lettersOf("never"), outbox.discard, { concurrency: 1, discard: true });
+      yield* ensure(
+        (yield* listed) === "again pending 0 Unavailable",
+        "what is sent again waits with all its attempts, and what is discarded is settled",
+      );
+      yield* dispatcher.drain;
+      yield* Effect.forEach(dead, outbox.redeliver, { concurrency: 1, discard: true });
+      yield* dispatcher.drain;
+      yield* ensure(
+        (yield* Ref.get(log)).join() === "again:1",
+        "only the one that was sent again is handled, and once",
+      );
+      yield* ensure((yield* listed) === "", "nothing is left to handle");
+      yield* ensure(
+        Arr.isReadonlyArrayEmpty(yield* deadFor("contract.revived")),
+        "nothing is dead",
+      );
+
+      yield* outbox.forget("contract.revived");
+      yield* ensure(
+        (yield* listed) === "again pending 0,never pending 0",
+        "nothing is known of a forgotten subscriber",
+      );
+      yield* dispatcher.drain;
+      yield* ensure(
+        (yield* Ref.get(log)).join() === "again:1,never:1",
+        "its inbox still keeps it from handling an event twice",
+      );
+    }),
+  ],
 ];
 
 /**
@@ -993,7 +1070,9 @@ const eventCases = <
  * subscriber; a failing subscriber blocks no other, is retried, and is
  * dead-lettered with the failure's tag and message after its last attempt;
  * and each subscriber gets an aggregate's events in the order recorded,
- * while an aggregate waiting for a retry holds back no other. The subject is
+ * while an aggregate waiting for a retry holds back no other; what a
+ * subscriber has still to handle is listed, and a dead letter is sent again
+ * or discarded. The subject is
  * a repository subject the cases write through; provide with it the
  * `Outbox`, `Subscriber.Inbox`, `UnitOfWork` and `EventRecorder` under
  * test. Like {@link unitOfWorkContract}, each case runs under a tenant of
@@ -1051,7 +1130,7 @@ const eventCases = <
  * const program = Effect.forEach(cases, (contractCase) => Effect.provide(contractCase.run, layer()), {
  *   concurrency: 1,
  * });
- * Effect.runPromise(program).then(() => console.log(cases.length)); // 4
+ * Effect.runPromise(program).then(() => console.log(cases.length)); // 5
  * ```
  */
 export const eventsContract = <
