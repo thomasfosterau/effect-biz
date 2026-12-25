@@ -155,22 +155,26 @@ export const resolve = (
   return Arr.last(Arr.sort(candidates, byDay));
 };
 
+/** What {@link resolve} gives, or the `core.no-exchange-rate` that {@link ExchangeRates} refuses with. */
+export const answer = (
+  rates: ReadonlyArray<ExchangeRate>,
+  request: Request,
+): Result.Result<ExchangeRate, BizError.BusinessRuleViolation> =>
+  Result.fromOption(
+    resolve(rates, request),
+    () =>
+      new BizError.BusinessRuleViolation({
+        code: "core.no-exchange-rate",
+        reason: `There is no rate from ${request.from} to ${request.to} by ${request.on}`,
+        details: Option.some({ from: request.from, to: request.to, on: request.on }),
+      }),
+  );
+
 /** The port over the rates given, for tests and for a host that sets its own. */
 export const layer = (rates: ReadonlyArray<ExchangeRate>): Layer.Layer<ExchangeRates> =>
   Layer.succeed(
     ExchangeRates,
-    ExchangeRates.of({
-      rate: (request) =>
-        Effect.fromOption(
-          resolve(rates, request),
-          () =>
-            new BizError.BusinessRuleViolation({
-              code: "core.no-exchange-rate",
-              reason: `There is no rate from ${request.from} to ${request.to} by ${request.on}`,
-              details: Option.some({ from: request.from, to: request.to, on: request.on }),
-            }),
-        ),
-    }),
+    ExchangeRates.of({ rate: (request) => Effect.fromResult(answer(rates, request)) }),
   );
 
 /**

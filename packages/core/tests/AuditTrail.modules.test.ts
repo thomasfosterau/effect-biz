@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Catalogue from "@thomasfosterau/effect-biz/catalogue";
 import * as Crm from "@thomasfosterau/effect-biz/crm";
+import * as ExchangeRates from "@thomasfosterau/effect-biz/exchange-rates";
 import * as Inventory from "@thomasfosterau/effect-biz/inventory";
 import * as Ledger from "@thomasfosterau/effect-biz/ledger";
 import * as PartyModule from "@thomasfosterau/effect-biz/party";
+import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms";
 import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
 import * as Sales from "@thomasfosterau/effect-biz/sales";
 import * as Service from "@thomasfosterau/effect-biz/service";
@@ -31,9 +33,11 @@ const typesOf = (events: ReadonlyArray<unknown>) =>
 const barrels: R.ReadonlyRecord<string, R.ReadonlyRecord<string, object>> = {
   Catalogue,
   Crm,
+  ExchangeRates,
   Inventory,
   Ledger,
   PartyModule,
+  PaymentTerms,
   Purchasing,
   Sales,
   Service,

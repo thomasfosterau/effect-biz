@@ -1,9 +1,11 @@
 /** Every module's JSON:API groups in one API. */
 import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
 import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
+import * as ExchangeRatesHttpApi from "@thomasfosterau/effect-biz/exchange-rates/HttpApi";
 import * as InventoryHttpApi from "@thomasfosterau/effect-biz/inventory/HttpApi";
 import * as LedgerHttpApi from "@thomasfosterau/effect-biz/ledger/HttpApi";
 import * as PartyHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
+import * as PaymentTermsHttpApi from "@thomasfosterau/effect-biz/payment-terms/HttpApi";
 import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
 import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
 import * as ServiceHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
@@ -42,6 +44,8 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.ShipmentGroup)
   .add(InventoryHttpApi.RuleGroup)
   .add(LedgerHttpApi.LedgerGroup)
+  .add(ExchangeRatesHttpApi.RateGroup)
+  .add(PaymentTermsHttpApi.TermsGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
   .annotate(OpenApi.Title, "effect-biz example host");
 
@@ -125,6 +129,12 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "ledger", (handlers) =>
     handlers.handleAll(LedgerHttpApi.ledgerHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "exchange-rates", (handlers) =>
+    handlers.handleAll(ExchangeRatesHttpApi.rateHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "payment-terms", (handlers) =>
+    handlers.handleAll(PaymentTermsHttpApi.termsHandlers),
   ),
   HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
     handlers.handleAll(WorkflowHttpApi.approvalHandlers),

@@ -1211,6 +1211,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "pricedOn": {
                     "$ref": "#/components/schemas/CalendarDate_1",
                   },
@@ -1361,6 +1374,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "isTaxInclusive",
                   "pricedOn",
                   "channel",
+                  "paymentTerms",
                   "discount",
                   "totals",
                   "steps",
@@ -2212,6 +2226,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "pricedOn": {
                     "$ref": "#/components/schemas/CalendarDate_3",
                   },
@@ -2373,6 +2400,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "isTaxInclusive",
                   "pricedOn",
                   "channel",
+                  "paymentTerms",
                   "discount",
                   "totals",
                   "steps",
@@ -5115,6 +5143,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "paymentTerms": {
+                                "anyOf": [
+                                  {
+                                    "maxLength": 50,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "pricedOn": {
                                 "$ref": "#/components/schemas/CalendarDate_1",
                               },
@@ -5265,6 +5306,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "isTaxInclusive",
                               "pricedOn",
                               "channel",
+                              "paymentTerms",
                               "discount",
                               "totals",
                               "steps",
@@ -5619,6 +5661,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                             "type": "string",
                           },
+                          "paymentTerms": {
+                            "maxLength": 50,
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
                           "salesRepId": {
                             "allOf": [
                               {
@@ -5894,6 +5942,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "pricedOn": {
                               "$ref": "#/components/schemas/CalendarDate_1",
                             },
@@ -6044,6 +6105,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "isTaxInclusive",
                             "pricedOn",
                             "channel",
+                            "paymentTerms",
                             "discount",
                             "totals",
                             "steps",
@@ -6690,6 +6752,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "pricedOn": {
                               "$ref": "#/components/schemas/CalendarDate_1",
                             },
@@ -6840,6 +6915,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "isTaxInclusive",
                             "pricedOn",
                             "channel",
+                            "paymentTerms",
                             "discount",
                             "totals",
                             "steps",
@@ -7210,6 +7286,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               },
                             ],
                           },
+                          "paymentTerms": {
+                            "anyOf": [
+                              {
+                                "maxLength": 50,
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "salesRepId": {
                             "anyOf": [
                               {
@@ -7522,6 +7611,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "pricedOn": {
                               "$ref": "#/components/schemas/CalendarDate_1",
                             },
@@ -7672,6 +7774,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "isTaxInclusive",
                             "pricedOn",
                             "channel",
+                            "paymentTerms",
                             "discount",
                             "totals",
                             "steps",
@@ -10839,6 +10942,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "paymentTerms": {
+                                "anyOf": [
+                                  {
+                                    "maxLength": 50,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "pricedOn": {
                                 "$ref": "#/components/schemas/CalendarDate_3",
                               },
@@ -11000,6 +11116,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "isTaxInclusive",
                               "pricedOn",
                               "channel",
+                              "paymentTerms",
                               "discount",
                               "totals",
                               "steps",
@@ -11403,6 +11520,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             ],
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "paymentTerms": {
+                            "maxLength": 50,
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                             "type": "string",
                           },
                           "requestedOn": {
@@ -12182,6 +12305,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "pricedOn": {
                               "$ref": "#/components/schemas/CalendarDate_3",
                             },
@@ -12343,6 +12479,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "isTaxInclusive",
                             "pricedOn",
                             "channel",
+                            "paymentTerms",
                             "discount",
                             "totals",
                             "steps",
@@ -13340,6 +13477,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "pricedOn": {
                               "$ref": "#/components/schemas/CalendarDate_3",
                             },
@@ -13501,6 +13651,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "isTaxInclusive",
                             "pricedOn",
                             "channel",
+                            "paymentTerms",
                             "discount",
                             "totals",
                             "steps",
@@ -13922,6 +14073,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 ],
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "paymentTerms": {
+                            "anyOf": [
+                              {
+                                "maxLength": 50,
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                 "type": "string",
                               },
                               {
@@ -14757,6 +14921,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "pricedOn": {
                               "$ref": "#/components/schemas/CalendarDate_3",
                             },
@@ -14918,6 +15095,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "isTaxInclusive",
                             "pricedOn",
                             "channel",
+                            "paymentTerms",
                             "discount",
                             "totals",
                             "steps",

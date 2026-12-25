@@ -167,5 +167,5 @@ Effect.runPromise(
 ## What the host gives
 
 - `ProductCosts`: what a product costs. `ProductCosts.layerSuppliers` takes it from the [supplier](suppliers.md) to turn to first; `ProductCosts.layerNone` has none.
-- `ExchangeRates`: `ExchangeRate.layer([])` when there is one currency.
+- `ExchangeRates`: `ExchangeRate.layer([])` when there is one currency, or the rates kept by [exchange rates](../exchange-rates/README.md).
 - `AudienceSubscriber.repointMerged`, on the host's dispatcher: it names the survivor in the lists and rules for customers that were merged.

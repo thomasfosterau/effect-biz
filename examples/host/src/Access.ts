@@ -30,6 +30,7 @@ import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
@@ -47,6 +48,7 @@ import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
+import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -185,6 +187,8 @@ const everyday = [
   Accounts.actions,
   Journals.actions,
   Balances.actions,
+  RateEntries.actions,
+  PaymentTerms.actions,
   Approvals.actions,
   Delegations.actions,
 ];

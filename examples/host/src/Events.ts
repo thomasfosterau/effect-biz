@@ -33,10 +33,12 @@ import * as StockTransferEvent from "@thomasfosterau/effect-biz/inventory/StockT
 import * as StocktakeEvent from "@thomasfosterau/effect-biz/inventory/StocktakeEvent";
 import * as ValuationEvent from "@thomasfosterau/effect-biz/inventory/ValuationEvent";
 import * as WarehouseEvent from "@thomasfosterau/effect-biz/inventory/WarehouseEvent";
+import * as RateEntryEvent from "@thomasfosterau/effect-biz/exchange-rates/RateEntryEvent";
 import * as AccountEvent from "@thomasfosterau/effect-biz/ledger/AccountEvent";
 import * as AccountMappingEvent from "@thomasfosterau/effect-biz/ledger/AccountMappingEvent";
 import * as JournalEvent from "@thomasfosterau/effect-biz/ledger/JournalEvent";
 import * as PeriodEvent from "@thomasfosterau/effect-biz/ledger/PeriodEvent";
+import * as PaymentTermEvent from "@thomasfosterau/effect-biz/payment-terms/PaymentTermEvent";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
@@ -88,6 +90,7 @@ const trailed = Arr.flatten([
   IncomingStockEvent.auditTrail,
   LocationEvent.auditTrail,
   LotEvent.auditTrail,
+  RateEntryEvent.auditTrail,
   ReplenishmentEvent.auditTrail,
   ReservationEvent.auditTrail,
   SettingsEvent.auditTrail,
@@ -104,6 +107,7 @@ const trailed = Arr.flatten([
   JournalEvent.auditTrail,
   PeriodEvent.auditTrail,
   PartyEvent.auditTrail,
+  PaymentTermEvent.auditTrail,
   ProfileEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,

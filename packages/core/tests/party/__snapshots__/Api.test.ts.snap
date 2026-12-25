@@ -496,6 +496,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                     "type": "string",
                   },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "salesRepId": {
                     "anyOf": [
                       {
@@ -553,6 +566,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "group",
                   "shouldShipComplete",
                   "invoicing",
+                  "paymentTerms",
                 ],
                 "type": "object",
               },
@@ -1535,6 +1549,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                     "type": "string",
                   },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "remittanceAddressId": {
                     "anyOf": [
                       {
@@ -1561,6 +1588,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "minimumOrder",
                   "remittanceAddressId",
                   "category",
+                  "paymentTerms",
                 ],
                 "type": "object",
               },
@@ -2422,6 +2450,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
                               },
+                              "paymentTerms": {
+                                "anyOf": [
+                                  {
+                                    "maxLength": 50,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "salesRepId": {
                                 "anyOf": [
                                   {
@@ -2479,6 +2520,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "group",
                               "shouldShipComplete",
                               "invoicing",
+                              "paymentTerms",
                             ],
                             "type": "object",
                           },
@@ -2786,6 +2828,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "salesRepId": {
                               "anyOf": [
                                 {
@@ -2843,6 +2898,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "group",
                             "shouldShipComplete",
                             "invoicing",
+                            "paymentTerms",
                           ],
                           "type": "object",
                         },
@@ -3413,6 +3469,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "milestone",
                           "manual",
                         ],
+                        "type": "string",
+                      },
+                      "paymentTerms": {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
                       "salesRepId": {
@@ -10025,6 +10087,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
                               },
+                              "paymentTerms": {
+                                "anyOf": [
+                                  {
+                                    "maxLength": 50,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "remittanceAddressId": {
                                 "anyOf": [
                                   {
@@ -10051,6 +10126,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "minimumOrder",
                               "remittanceAddressId",
                               "category",
+                              "paymentTerms",
                             ],
                             "type": "object",
                           },
@@ -10333,6 +10409,19 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "paymentTerms": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "remittanceAddressId": {
                               "anyOf": [
                                 {
@@ -10359,6 +10448,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "minimumOrder",
                             "remittanceAddressId",
                             "category",
+                            "paymentTerms",
                           ],
                           "type": "object",
                         },
@@ -10599,6 +10689,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                       "minimumOrder": {
                         "$ref": "#/components/schemas/NonNegativeMoneyEncoded",
+                      },
+                      "paymentTerms": {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
                       },
                       "remittanceAddressId": {
                         "allOf": [

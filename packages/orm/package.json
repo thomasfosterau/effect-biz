@@ -56,6 +56,14 @@
       "types": "./dist/Tables.d.ts",
       "default": "./dist/Tables.js"
     },
+    "./payment-terms/PaymentTerms": {
+      "types": "./dist/payment-terms/PaymentTerms.d.ts",
+      "default": "./dist/payment-terms/PaymentTerms.js"
+    },
+    "./exchange-rates/ExchangeRates": {
+      "types": "./dist/exchange-rates/ExchangeRates.d.ts",
+      "default": "./dist/exchange-rates/ExchangeRates.js"
+    },
     "./inventory/CatalogueLink": {
       "types": "./dist/inventory/CatalogueLink.d.ts",
       "default": "./dist/inventory/CatalogueLink.js"

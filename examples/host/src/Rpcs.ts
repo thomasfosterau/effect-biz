@@ -1,9 +1,11 @@
 /** Every module's RPCs in one group: the same handlers as over HTTP. */
 import * as CatalogueRpc from "@thomasfosterau/effect-biz/catalogue/Rpc";
 import * as CrmRpc from "@thomasfosterau/effect-biz/crm/Rpc";
+import * as ExchangeRatesRpc from "@thomasfosterau/effect-biz/exchange-rates/Rpc";
 import * as InventoryRpc from "@thomasfosterau/effect-biz/inventory/Rpc";
 import * as LedgerRpc from "@thomasfosterau/effect-biz/ledger/Rpc";
 import * as PartyRpc from "@thomasfosterau/effect-biz/party/Rpc";
+import * as PaymentTermsRpc from "@thomasfosterau/effect-biz/payment-terms/Rpc";
 import * as PurchasingRpc from "@thomasfosterau/effect-biz/purchasing/Rpc";
 import * as SalesRpc from "@thomasfosterau/effect-biz/sales/Rpc";
 import * as ServiceRpc from "@thomasfosterau/effect-biz/service/Rpc";
@@ -38,6 +40,8 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   InventoryRpc.ShipmentRpcs,
   InventoryRpc.RuleRpcs,
   LedgerRpc.LedgerRpcs,
+  ExchangeRatesRpc.RateRpcs,
+  PaymentTermsRpc.TermsRpcs,
   WorkflowRpc.ApprovalRpcs,
 );
 
@@ -70,5 +74,7 @@ export const layerHandlers = Layer.mergeAll(
   InventoryRpc.layerShipment,
   InventoryRpc.layerRule,
   LedgerRpc.layer,
+  ExchangeRatesRpc.layer,
+  PaymentTermsRpc.layer,
   WorkflowRpc.layer,
 );

@@ -63,6 +63,7 @@ export const customerOptions = (table: string) =>
       group: customer.group,
       shouldShipComplete: columns.nullable(columns.boolean),
       invoicing: customer.invoicing,
+      paymentTerms: customer.paymentTerms,
     }),
     // `group` is a reserved word.
     columns: { group: "customer_group" },
@@ -82,6 +83,7 @@ export const supplierOptions = (table: string) =>
       minimumOrder: columns.nullable(columns.json(Money.Money)),
       remittanceAddressId: supplier.remittanceAddressId,
       category: supplier.category,
+      paymentTerms: supplier.paymentTerms,
     }),
     filterable: { companyId: "id", partyId: "id" },
   }) as const;
@@ -207,9 +209,22 @@ const addOrderTerms: Migrator.Migration = {
   }),
 };
 
+const addPaymentTerms: Migrator.Migration = {
+  id: "0004_add_payment_terms",
+  statements: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const { customers, suppliers } = yield* names;
+    return [
+      sql`ALTER TABLE ${sql(customers)} ADD COLUMN payment_terms text`,
+      sql`ALTER TABLE ${sql(suppliers)} ADD COLUMN payment_terms text`,
+    ];
+  }),
+};
+
 /** The migrations of `Sql.module`, in order. */
 export const migrations: ReadonlyArray<Migrator.Migration> = [
   createParties,
   createProfiles,
   addOrderTerms,
+  addPaymentTerms,
 ];

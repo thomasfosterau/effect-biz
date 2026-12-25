@@ -167,27 +167,32 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(partsOf(Option.fromUndefinedOr(dropped))).toEqual([["dropship", [true, "4", "EA"]]]);
       }));
 
-    test("take how they ship and are invoiced from the customer unless they say", () =>
+    test("take how they ship, are invoiced and are paid from the customer unless they say", () =>
       Effect.gen(function* () {
         const orders = yield* SalesOrders.SalesOrders;
         const customerId = yield* newCustomer("Choosy Pty Ltd", {
           shouldShipComplete: true,
           invoicing: "on-delivery",
+          paymentTerms: "NET30",
         });
         const asked = yield* orders.create({ customerId });
         const told = yield* orders.create({
           customerId,
           shouldShipComplete: false,
           invoicing: "manual",
+          paymentTerms: "20TH",
         });
+        const cleared = yield* orders.update(asked.id, { paymentTerms: Option.none() });
         expect(
-          Arr.map([asked, told], ({ shouldShipComplete, invoicing }) => [
+          Arr.map([asked, told, cleared], ({ shouldShipComplete, invoicing, paymentTerms }) => [
             shouldShipComplete,
             invoicing,
+            Option.getOrElse(paymentTerms, () => "none"),
           ]),
         ).toEqual([
-          [true, "on-delivery"],
-          [false, "manual"],
+          [true, "on-delivery", "NET30"],
+          [false, "manual", "20TH"],
+          [true, "on-delivery", "none"],
         ]);
       }));
 

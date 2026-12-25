@@ -50,8 +50,10 @@
     "zones": [
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
+      { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
       { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
       { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
+      { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
       {
         "name": "foundation",
@@ -72,23 +74,27 @@
     "rules": [
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
+      { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "ledger", "allow": ["foundation"] },
+      { "from": "payment-terms", "allow": ["foundation"] },
       {
         "from": "inventory",
         "allow": ["catalogue", "foundation", "ledger", "party", "workflow"]
       },
-      { "from": "party", "allow": ["foundation", "sql"] },
+      { "from": "party", "allow": ["foundation", "payment-terms", "sql"] },
       {
         "from": "purchasing",
         "allow": ["catalogue", "foundation", "party", "sales", "sql", "workflow"]
       },
-      { "from": "sales", "allow": ["catalogue", "foundation", "party", "sql"] },
+      { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms", "sql"] },
       { "from": "service", "allow": ["foundation", "party", "sql"] },
       { "from": "sql", "allow": ["foundation"] },
       {
         "from": "orm",
         "allow": [
+          "payment-terms",
+          "exchange-rates",
           "catalogue",
           "foundation",
           "inventory",

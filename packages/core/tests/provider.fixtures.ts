@@ -54,7 +54,9 @@ export const implementationOf = <Implementation extends object>(
 /** Something that a schema allows, the same in each run. */
 export const sampleOf = <A>(schema: Schema.Schema<A>): Effect.Effect<A> =>
   Effect.flatMap(
-    Effect.orDie(Arbitrary.sampleEffect(Arbitrary.schema(schema), { count: 1, seed: 7 })),
+    Effect.orDie(
+      Arbitrary.sampleEffect(Arbitrary.schema(schema), { count: 1, seed: 7, maxDiscards: 10_000 }),
+    ),
     (samples) => Effect.orDie(Effect.fromOption(Arr.head(samples))),
   );
 

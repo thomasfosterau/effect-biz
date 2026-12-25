@@ -4,7 +4,7 @@ Sales: quotations, sales orders, what of them is fulfilled and invoiced, and ret
 
 ## Boundary
 
-Imports only core, the party and catalogue modules, the SQL module (from `./Sql` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a subscriber the host makes (`SalesSubscriber.recordFulfilment`, `recordReceipts`). It raises no invoice and works out no tax.
+Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), the SQL module (from `./Sql` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a subscriber the host makes (`SalesSubscriber.recordFulfilment`, `recordReceipts`). It raises no invoice and works out no tax.
 
 ## Invariants
 
