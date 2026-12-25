@@ -49,7 +49,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 
 Run `vp run ci`, or the gates one at a time:
 
-1. `vp check`
+1. `vp check`, and `vp run changesets:check`
 2. `vp run check`
 3. `vp run --filter './packages/*' test:coverage`, and `vp run --filter './examples/*' test:unit`
 4. `vp run -r build`
@@ -61,7 +61,7 @@ Say in the PR body which gates couldn't run. CI ([ci.yml](../.github/workflows/c
 
 ## Changesets
 
-Every change to a published package's behaviour carries a changeset (`vp exec changeset`); docs-, CI- and tooling-only changes need none. A doc-comment change that reaches the emitted `.d.ts` is a `patch`. All packages version together (one `fixed` group). Never version or publish by hand: the Release workflow opens the "Version Packages" PR, the owner merges it, and the workflow builds, publishes and tags in separate jobs. `vp run release:dry-run` shows what it would publish ([PUBLISHING.md](PUBLISHING.md)).
+Every change to a published package's behaviour carries a changeset (`vp exec changeset`); docs-, CI- and tooling-only changes need none. A doc-comment change that reaches the emitted `.d.ts` is a `patch`. Name only published packages: a private one, such as `effect-biz-orm`, carries no changeset, and `vp run changesets:check` fails on one that does. All packages version together (one `fixed` group). Never version or publish by hand: the Release workflow opens the "Version Packages" PR, the owner merges it, and the workflow builds, publishes and tags in separate jobs. `vp run release:dry-run` shows what it would publish ([PUBLISHING.md](PUBLISHING.md)).
 
 ## Dependencies
 

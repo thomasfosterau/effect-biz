@@ -359,7 +359,7 @@ export default defineConfig({
       // Every CI gate in order, fail-fast; ci.yml runs exactly this.
       ci: {
         command:
-          "vp check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run --filter './examples/*' test:unit && vp run -r build && vp run docgen && vp run new-module:check && pnpm audit --audit-level high",
+          "vp check && vp run changesets:check && vp run --concurrency-limit 2 check && vp run --filter './packages/*' test:coverage && vp run --filter './examples/*' test:unit && vp run -r build && vp run docgen && vp run new-module:check && pnpm audit --audit-level high",
         cache: false,
       },
       // The `latest` CI leg: only what runs on Node, so the Node-independent
@@ -390,6 +390,11 @@ export default defineConfig({
       docgen: {
         command: "echo 'docgen: every example compiled and ran'",
         dependsOn: packages.map((name) => `${name}#docgen`),
+        cache: false,
+      },
+      // Finds a changeset that would stop the Release workflow, before it is merged.
+      "changesets:check": {
+        command: "node scripts/changesets.check.ts",
         cache: false,
       },
       // Runs scripts/new-module.ts in a copy of the workspace and the gates
