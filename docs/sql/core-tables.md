@@ -19,7 +19,7 @@ What events, subscribers and the dispatcher do is in [core's guide](../core/even
 
 - **An event commits with its command.** `append` is an `INSERT` in the command's batch. An event is delivered after a crash because it is in the database, and the inbox entry that marks it handled is in the subscriber's own batch, so its effects happen once.
 - **Any number of relays may run.** A claim is one statement. It leases each due delivery to the relay with an upsert, which checks again that the delivery is due, so two relays that find the same one do not both get it. There are no row locks to hold while a handler runs. A relay that dies loses its leases when they run out.
-- **Run `SqlOutbox.purge` on a schedule**, such as daily. It deletes the events older than `olderThan` that every subscriber you list has handled, and their inbox entries. An event with a dead or unfinished delivery stays. A subscriber you add later does not get the events already deleted.
+- **Run `SqlOutbox.purge` on a schedule**, such as daily. It deletes the events older than `olderThan` that every subscriber you list has handled, and their inbox entries. An event with a dead or unfinished delivery stays, until it is [handled, discarded or its subscriber forgotten](../core/events.md#what-was-not-handled). A subscriber you add later does not get the events already deleted.
 - **A claim reads every event the outbox holds**, so the retention sets what polling costs. With 100,000 events, each handled by two subscribers, a claim that found nothing took about 0.2 seconds on Postgres 16 and 0.1 on SQLite, on a small cloud machine.
 
 ```ts skip-type-checking

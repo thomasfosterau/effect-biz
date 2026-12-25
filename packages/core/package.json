@@ -562,6 +562,10 @@
       "types": "./dist/ledger/Journals.d.ts",
       "default": "./dist/ledger/Journals.js"
     },
+    "./ledger/Providers": {
+      "types": "./dist/ledger/Providers.d.ts",
+      "default": "./dist/ledger/Providers.js"
+    },
     "./ledger/Rpc": {
       "types": "./dist/ledger/Rpc.d.ts",
       "default": "./dist/ledger/Rpc.js"

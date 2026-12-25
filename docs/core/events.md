@@ -6,7 +6,7 @@ How a module says what happened, and how other modules react: **typed domain eve
 | --- | --- |
 | `./DomainEvent` | `make` / `evolve` (defining an event and its versions), the `Envelope`, `CurrentCorrelation`, `withCorrelation`, `causedBy`. |
 | `./EventRecorder` | `record`: the one way a command records an event, inside its unit of work. |
-| `./Outbox` | The `Outbox` port (`append`, `claimBatch`, `markDispatched`, `markFailed`, `deadLetters`) and `layerMemory`. |
+| `./Outbox` | The `Outbox` port (`append`, `claimBatch`, `markDispatched`, `markFailed`, `deadLetters`, `undelivered`, `redeliver`, `discard`, `forget`) and `layerMemory`. |
 | `./Subscriber` | `make` (a named, idempotent handler) and the `Inbox` port with `layerInboxMemory`. |
 | `./Dispatcher` | The relay: `make`, `runOnce`, `drain`, `layer` (a scoped relay fiber) and `layerOnDemand`. |
 | `./Testing` | `eventsContract`, the suite every outbox, inbox and unit of work runs. |
@@ -60,10 +60,20 @@ The dispatcher claims outbox deliveries and runs them through their subscribers.
 - **Deliveries, not entries.** Each (entry, subscriber) pair is a delivery with its own status (`pending`, `dispatched`, `failed` awaiting a retry, `dead`), attempt count and lease, so a failing subscriber never holds back another.
 - **Leases, not locks.** D1 has no row locks and no `SKIP LOCKED`. `claimBatch` atomically takes due deliveries whose lease is absent or expired and leases them to the claiming dispatcher for `leaseFor` (30 seconds by default), counting an attempt. A dispatcher that dies mid-delivery loses nothing: its lease expires and the delivery is claimed again.
 - **Ordering per aggregate.** For each subscriber, a claim takes only the first unsettled delivery of each aggregate, and skips the aggregate while that one is leased or waiting for its retry. An aggregate's later event never reaches a subscriber before the earlier one is dispatched or dead-lettered; other aggregates proceed meanwhile, `concurrency` (8 by default) deliveries at a time.
-- **Retry, then dead-letter.** A failed delivery is due again after the `backoff` schedule's delay for that attempt (exponential from 1 second by default), read from `Clock`, so `TestClock` drives it in tests. On its last attempt (`maxAttempts`, 5 by default) it is dead-lettered with the failure's tag and message (a defect as `Defect` and its error's name only); then the aggregate's later events flow again. `Outbox.deadLetters` lists them.
+- **Retry, then dead-letter.** A failed delivery is due again after the `backoff` schedule's delay for that attempt (exponential from 1 second by default), read from `Clock`, so `TestClock` drives it in tests. On its last attempt (`maxAttempts`, 5 by default) it is dead-lettered with the failure's tag and message (a defect as `Defect` and its error's name only); then the aggregate's later events flow again. See [what was not handled](#what-was-not-handled).
 - **Running it.** `Dispatcher.layer(subscribers, options)` forks a relay fiber into the layer's scope that drains every `pollInterval` (1 second), and at each element of the `wake` stream, when it is given one. `Dispatcher.layerOnDemand` runs none: a host that drives dispatch from a cron or queue trigger calls `Dispatcher.runOnce` (one batch) or `Dispatcher.drain` (batches until one claims nothing), as tests do.
 
 A subscriber registered later is delivered every entry the outbox still holds.
+
+### What was not handled
+
+- **`Outbox.undelivered(subscriptions)`** lists the current tenant's events that these subscribers have still to handle, each with its status, attempts and last error: those that wait, and those that are dead. A `Subscriber` is a subscription, so pass those that you run.
+- **`Outbox.deadLetters`** lists the dead ones of every tenant and subscriber.
+- **`Outbox.redeliver(deadLetter)`** makes a dead one due again, with all its attempts. Later events of its aggregate may have been handled by then, so a subscriber that is sent one again must not rely on their order.
+- **`Outbox.discard(deadLetter)`** settles it without its being handled.
+- **`Outbox.forget(subscriber)`** drops the deliveries of a subscriber that you no longer run. An event is kept for as long as one of its deliveries is dead or unfinished, so a purge waits for this or for `discard`.
+
+They act on any tenant's deliveries, and authorise nothing: do that before you offer them to an operator.
 
 ## Example
 
@@ -198,4 +208,4 @@ In an application, provide `Dispatcher.layer(Effect.all([reserve, audit], { conc
 
 ## The contract suite
 
-`Testing.eventsContract(subject)` takes a repository subject (`repository`, `make`, `change`) and checks, against the provided `Outbox`, `Subscriber.Inbox`, `UnitOfWork` and `EventRecorder`: recording is atomic with the state change; a redelivered event, including one delivered twice at once, is handled once per subscriber; a failing subscriber blocks no other, is retried and dead-lettered; and each subscriber gets an aggregate's events in order while an aggregate waiting for a retry holds back no other. Run it on a live clock, with a fresh store, outbox and inbox per case.
+`Testing.eventsContract(subject)` takes a repository subject (`repository`, `make`, `change`) and checks, against the provided `Outbox`, `Subscriber.Inbox`, `UnitOfWork` and `EventRecorder`: recording is atomic with the state change; a redelivered event, including one delivered twice at once, is handled once per subscriber; a failing subscriber blocks no other, is retried and dead-lettered; and each subscriber gets an aggregate's events in order while an aggregate waiting for a retry holds back no other; and what is still to be handled is listed, sent again or discarded. Run it on a live clock, with a fresh store, outbox and inbox per case.

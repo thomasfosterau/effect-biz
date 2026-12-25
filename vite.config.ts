@@ -214,6 +214,14 @@ export default defineConfig({
           "effect/casting-awareness": "off",
         },
       },
+      // Each provider of a ledger has errors and needs of its own. The public
+      // signature adds them up; the body, over any registry, cannot name them.
+      {
+        files: ["packages/core/src/ledger/Providers.ts"],
+        rules: {
+          "effecttsgo/any-unknown-in-error-context": "off",
+        },
+      },
       // The SDK-based `Webhook.constructEvent*` wrappers take the SDK's own
       // `string | Buffer` payload, and their suite must hand them a `Buffer`
       // (2 sites); `node:buffer` is refused in tests too, so the global is the

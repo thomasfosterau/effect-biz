@@ -207,9 +207,14 @@ export const foundationSuite = ({
         // The dead letter and the event not yet delivered are kept.
         expect([yield* countOf("outbox"), yield* countOf("inbox")]).toEqual([2, 0]);
         const outbox = yield* Outbox.Outbox;
-        expect(Arr.map(yield* outbox.deadLetters, (dead) => dead.subscriber)).toEqual(["broken"]);
+        const dead = yield* outbox.deadLetters;
+        expect(Arr.map(dead, ({ subscriber }) => subscriber)).toEqual(["broken"]);
         yield* dispatcher.drain;
         expect(yield* Ref.get(log)).toEqual(["healthy a:1", "healthy a:2"]);
+        yield* Effect.forEach(dead, outbox.discard, { concurrency: 1, discard: true });
+        yield* Effect.sleep("5 millis");
+        yield* purge(0);
+        expect([yield* countOf("outbox"), yield* countOf("outbox_deliveries")]).toEqual([0, 0]);
       }).pipe(asTenant),
     );
   });

@@ -60,6 +60,43 @@ It says nothing of who keeps the ledger. The host provides that:
 
 - **In your own database.** `@thomasfosterau/effect-biz-orm` stores it in Postgres, SQLite or Cloudflare D1. [Its guide](../orm/ledger.md) runs this same program.
 - **Somewhere else.** Write a provider of your own: see [Writing a provider](#writing-a-provider).
+- **Both.** [Each company chooses](#a-provider-for-each-company-ledgerproviders).
+
+## A provider for each company (`./ledger/Providers`)
+
+`Providers.layer` provides the same services over several providers, and passes each call to the current company's:
+
+```ts
+import { Effect, type Layer } from "effect";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Providers from "@thomasfosterau/effect-biz/ledger/Providers";
+
+// Your own setting, wherever you keep it.
+const chosen = new Map([
+  ["0190a6e4-1c2d-7abc-8def-0000000000c1", "database" as const],
+  ["0190a6e4-1c2d-7abc-8def-0000000000c2", "xero" as const],
+]);
+
+export const eachToItsOwn = <E1, R1, E2, R2>(
+  database: Layer.Layer<Providers.Services, E1, R1>, // such as effect-biz-orm's `Ledger.layer`
+  xero: Layer.Layer<Providers.Services, E2, R2>, // such as one that you wrote
+) =>
+  Providers.layer({
+    providers: { database, xero },
+    choose: Effect.flatMap(Tenancy.currentCompany, (companyId) =>
+      Effect.fromNullishOr(chosen.get(companyId)).pipe(
+        Effect.mapError(() => new BizError.Unavailable({ service: "Ledger" })),
+      ),
+    ),
+  });
+
+console.log(chosen.size); // 2
+```
+
+- **The setting is yours.** effect-biz stores no choice. `choose` runs at every call, for the current tenant and company, so make it cheap.
+- **A company that has not chosen** has no ledger: fail with `Unavailable`. What a module posts for it [waits](#when-a-posting-does-not-arrive).
+- **Changing it moves nothing.** The accounts, the journals and the keys of what was recorded stay where they are. Once something is posted, a change is a migration: stop posting, let what waits arrive, move the books, and only then change the setting. A posting that is tried again at another provider is posted there too.
 
 ## The chart of accounts (`./ledger/Accounts`)
 
@@ -131,6 +168,15 @@ console.log(Journals.actions.action("record")); // "journal:record"
 - **Taken back by the module.** `retract` posts the opposite, under a key of its own. `reverse` refuses such a journal (`ledger.recorded-by-module`). When events arrive out of order there may be nothing to take back yet: that is `NotFound`, and the event is delivered again.
 - **Who may.** Whoever the subscriber runs as needs `journal:record`. It is not served over HTTP or RPC.
 
+### When a posting does not arrive
+
+A provider may be down, or refuse a posting: an account is archived, say. The event then stays in the [outbox](../core/events.md#what-was-not-handled), and nothing is lost or posted twice.
+
+- **An outage** is tried again. Five attempts take about 15 seconds, so give a dispatcher that posts to a system over a network a higher `maxAttempts`.
+- **A refusal** fails each time, and the event is dead-lettered with the error's tag and message.
+- **To see what waits**, or was refused, ask `Outbox.undelivered` about the subscribers that post, and keep those whose `envelope.companyId` is the company's.
+- **To post it after all**, put right what was wrong and give it to `Outbox.redeliver`. If the provider had it already, the key gives the journal there is.
+
 ## Balances (`./ledger/Balances`)
 
 Both are of the current company, and are added up from what was posted.
@@ -188,6 +234,7 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 | `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances` | The services, each with its `make` for a provider. All but the recorder have an action catalogue (`actions`); it uses that of `Journals`. |
 | `./ledger/Account`, `./ledger/Journal`, `./ledger/Balance` | The entities, the commands' inputs, the queries and the reports. |
 | `./ledger/AccountEvent`, `./ledger/JournalEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./ledger/Providers` | The services over several providers, each company with its own. |
 | `./ledger/Rules` | What is true of every ledger, for a provider that keeps one itself. |
 | `./ledger/Testing` | The `contract` that every provider passes. |
 | `./ledger/HttpApi`, `./ledger/Rpc` | The services over JSON:API and RPC. |

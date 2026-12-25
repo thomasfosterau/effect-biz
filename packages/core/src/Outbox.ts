@@ -51,11 +51,20 @@ import * as Schema from "effect/Schema";
 import * as TxRef from "effect/TxRef";
 import type * as BizError from "./BizError.js";
 import * as DomainEvent from "./DomainEvent.js";
-import type * as Tenancy from "./Tenancy.js";
+import * as Tenancy from "./Tenancy.js";
 import * as UnitOfWork from "./UnitOfWork.js";
 
-/** The state of one delivery: due, done, waiting for a retry, or given up. */
-export const DeliveryStatus = Schema.Literals(["pending", "dispatched", "failed", "dead"]);
+/**
+ * The state of one delivery: due, done, waiting for a retry, given up, or
+ * settled by an operator without being handled.
+ */
+export const DeliveryStatus = Schema.Literals([
+  "pending",
+  "dispatched",
+  "failed",
+  "dead",
+  "discarded",
+]);
 
 /** One of the delivery states. */
 export type DeliveryStatus = typeof DeliveryStatus.Type;
@@ -131,6 +140,32 @@ export class DeadLetter extends Schema.Class<DeadLetter, { readonly brand: uniqu
   envelope: DomainEvent.Envelope,
 }) {}
 
+/**
+ * An event that a subscriber has still to handle: one that waits, or one that
+ * was given up on (`dead`).
+ */
+export class Undelivered extends Schema.Class<Undelivered, { readonly brand: unique symbol }>(
+  "@effect-biz/Outbox/Undelivered",
+)({
+  /** The entry's position in the outbox. */
+  sequence: Schema.Int,
+  /** The subscriber that has not handled it. */
+  subscriber: Schema.NonEmptyString,
+  /** Whether it is due, waits for a retry or was given up on. */
+  status: DeliveryStatus.pick(["pending", "failed", "dead"]),
+  /** How many times it was claimed. */
+  attempts: Schema.Int,
+  /** When it is due again, if it failed. */
+  retryAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
+  /** The last failure, once it has failed. */
+  error: Schema.OptionFromNullOr(DeliveryError),
+  /** The recorded event. */
+  envelope: DomainEvent.Envelope,
+}) {}
+
+/** Which delivery is meant: a {@link DeadLetter}, or an {@link Undelivered}. */
+export type DeliveryRef = Pick<Delivery, "sequence" | "subscriber">;
+
 /** A subscriber as a claim sees it: its name and the event types it handles. */
 export interface Subscription {
   /** The subscriber's name, unique within the dispatcher. */
@@ -183,6 +218,33 @@ export class Outbox extends Context.Service<
     ) => Effect.Effect<void, BizError.Unavailable>;
     /** The dead deliveries, oldest entry first. */
     readonly deadLetters: Effect.Effect<ReadonlyArray<DeadLetter>, BizError.Unavailable>;
+    /**
+     * The current tenant's events that these subscribers have still to
+     * handle, oldest first: those that wait, for the first time or for a
+     * retry, and those that are dead. An event that a subscriber is handling
+     * right now is among them.
+     */
+    readonly undelivered: (
+      subscriptions: ReadonlyArray<Subscription>,
+    ) => Effect.Effect<ReadonlyArray<Undelivered>, BizError.Unavailable, Tenancy.TenantContext>;
+    /**
+     * Makes a dead delivery due again now, with all its attempts, and keeps
+     * its last error. Later events of its aggregate may have been handled
+     * since, so this one then comes after them. Does nothing to a delivery
+     * that is not dead.
+     */
+    readonly redeliver: (delivery: DeliveryRef) => Effect.Effect<void, BizError.Unavailable>;
+    /**
+     * Settles a dead delivery without its being handled, so that the event is
+     * no longer kept for it. Does nothing to a delivery that is not dead.
+     */
+    readonly discard: (delivery: DeliveryRef) => Effect.Effect<void, BizError.Unavailable>;
+    /**
+     * Drops every delivery to a subscriber that the host no longer runs, so
+     * that no event is kept for it. One that is still run is sent every event
+     * that the outbox holds again; its inbox keeps it from handling one twice.
+     */
+    readonly forget: (subscriber: string) => Effect.Effect<void, BizError.Unavailable>;
   }
 >()("@effect-biz/Outbox/Outbox") {}
 
@@ -222,7 +284,7 @@ const deliveryOf = (state: State, sequence: number, subscriber: string): Deliver
   );
 
 const isSettled = (delivery: Delivery): boolean =>
-  delivery.status === "dispatched" || delivery.status === "dead";
+  delivery.status !== "pending" && delivery.status !== "failed";
 
 const notAfter = (at: Option.Option<DateTime.Utc>, now: DateTime.Utc): boolean =>
   Option.match(at, {
@@ -381,6 +443,50 @@ const deadIn = (state: State): ReadonlyArray<DeadLetter> => {
   );
 };
 
+const byName = Arr.sortBy(Order.mapInput(Order.String, ({ name }: Subscription) => name));
+
+/** What the subscribers have still to handle of a tenant's events, oldest entry first. */
+const undeliveredIn = (
+  state: State,
+  tenantId: Tenancy.TenantId,
+  subscriptions: ReadonlyArray<Subscription>,
+): ReadonlyArray<Undelivered> =>
+  Arr.flatMap(
+    Arr.filter(state.entries, ({ envelope }) => envelope.tenantId === tenantId),
+    ({ sequence, envelope }) =>
+      Arr.flatMap(
+        byName(Arr.filter(subscriptions, ({ types }) => types.includes(envelope.type))),
+        ({ name }) => {
+          const { status, attempts, retryAt, lastError } = deliveryOf(state, sequence, name);
+          return status === "dispatched" || status === "discarded"
+            ? []
+            : [
+                new Undelivered({
+                  sequence,
+                  subscriber: name,
+                  status,
+                  attempts,
+                  retryAt,
+                  error: lastError,
+                  envelope,
+                }),
+              ];
+        },
+      ),
+  );
+
+/** Changes a delivery that is dead, and leaves any other as it is. */
+const changingDead = (
+  state: State,
+  { sequence, subscriber }: DeliveryRef,
+  changed: (delivery: Delivery) => Delivery,
+): State => ({
+  entries: state.entries,
+  deliveries: HashMap.modify(state.deliveries, deliveryKey(sequence, subscriber), (delivery) =>
+    delivery.status === "dead" ? changed(delivery) : delivery,
+  ),
+});
+
 /** An empty in-memory outbox. */
 export const makeMemory: Effect.Effect<Outbox["Service"]> = Effect.map(
   TxRef.make<State>({ entries: [], deliveries: HashMap.empty() }),
@@ -420,6 +526,39 @@ export const makeMemory: Effect.Effect<Outbox["Service"]> = Effect.map(
           ),
         ),
       deadLetters: Effect.map(TxRef.get(state), deadIn),
+      undelivered: (subscriptions) =>
+        Effect.zipWith(Tenancy.currentTenant, TxRef.get(state), (tenantId, current) =>
+          undeliveredIn(current, tenantId, subscriptions),
+        ),
+      redeliver: (dead) =>
+        TxRef.update(state, (current) =>
+          changingDead(
+            current,
+            dead,
+            (delivery) =>
+              new Delivery({
+                sequence: delivery.sequence,
+                subscriber: delivery.subscriber,
+                status: "pending",
+                attempts: 0,
+                leaseOwner: Option.none(),
+                leaseUntil: Option.none(),
+                retryAt: Option.none(),
+                lastError: delivery.lastError,
+              }),
+          ),
+        ),
+      discard: (dead) =>
+        TxRef.update(state, (current) =>
+          changingDead(current, dead, (delivery) =>
+            released(delivery, "discarded", Option.none(), delivery.lastError),
+          ),
+        ),
+      forget: (subscriber) =>
+        TxRef.update(state, ({ entries, deliveries }) => ({
+          entries,
+          deliveries: HashMap.filter(deliveries, (delivery) => delivery.subscriber !== subscriber),
+        })),
     }),
 );
 

@@ -28,7 +28,7 @@ export const layer = Layer.effect(
 console.log(Layer.isLayer(layer)); // true
 ```
 
-- **For one company.** Every call is for the current company (`Tenancy.CompanyContext`), so that a host can give each company a provider of its own.
+- **For one company.** Every call is for the current company (`Tenancy.CompanyContext`), so that a host can give each company a provider of its own ([`./ledger/Providers`](../ledger/README.md#a-provider-for-each-company-ledgerproviders)).
 - **Ids are the provider's** (`Id.opaque`). One it does not know is `NotFound`.
 - **What it cannot do** is `BizError.Unsupported`, for part of a service. A provider that has nothing for a whole service leaves its layer out, and an application that needs it does not compile.
 - **Nothing is stored together.** A provider may be on the other side of a network, so a command of one module and a call of another's provider are never one transaction. Call a provider from a subscriber to your own event, with a key that makes a repeat harmless.
