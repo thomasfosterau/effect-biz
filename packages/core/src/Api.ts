@@ -73,6 +73,7 @@ export const Errors = Schema.Union([
   Forbidden,
   BizError.BusinessRuleViolation,
   BizError.Unavailable,
+  BizError.Unsupported,
 ]);
 
 /** Any error of the shared channel. */

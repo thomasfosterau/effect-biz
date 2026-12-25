@@ -1,19 +1,35 @@
-/** What every service of this module is built with. */
+/** What the services of a module's plain entities are built with. */
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "../../Authorization.js";
-import type * as Audit from "../../Audit.js";
-import * as BizError from "../../BizError.js";
-import type * as DomainEvent from "../../DomainEvent.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as Id from "../../Id.js";
-import type * as Page from "../../Page.js";
-import type * as Query from "../../Query.js";
-import type * as Repository from "../../Repository.js";
-import type * as Parties from "../../party/Parties.js";
-import * as UnitOfWork from "../../UnitOfWork.js";
+import type * as Actor from "../Actor.js";
+import * as Authorization from "../Authorization.js";
+import type * as Audit from "../Audit.js";
+import * as BizError from "../BizError.js";
+import type * as DomainEvent from "../DomainEvent.js";
+import * as EventRecorder from "../EventRecorder.js";
+import * as Id from "../Id.js";
+import type * as Page from "../Page.js";
+import type * as Query from "../Query.js";
+import type * as Repository from "../Repository.js";
+import type * as Tenancy from "../Tenancy.js";
+import * as UnitOfWork from "../UnitOfWork.js";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as Option from "effect/Option";
+
+/** What every call runs under: the tenant, the actor its audit fields name, and the principal it is authorised as. */
+export type CallContext =
+  | Tenancy.TenantContext
+  | Actor.CurrentActor
+  | Auth.Authorizer.CurrentPrincipal;
+
+/** What any command on a stored entity fails with. */
+export type CommandError =
+  | BizError.Forbidden
+  | BizError.Unavailable
+  | BizError.ValidationError
+  | BizError.NotFound
+  | BizError.ConcurrencyConflict
+  | BizError.InvalidTransition;
 
 /** The verbs of every service here. */
 export const verbs = ["create", "read", "list", "update", "archive", "restore"] as const;
@@ -154,11 +170,7 @@ export interface Crud<A extends Audit.Audited, K extends string, Q = Query.Query
   /** The one with this id, archived or not. */
   readonly get: (
     id: K,
-  ) => Effect.Effect<
-    A,
-    BizError.Forbidden | BizError.Unavailable | BizError.NotFound,
-    Parties.CallContext
-  >;
+  ) => Effect.Effect<A, BizError.Forbidden | BizError.Unavailable | BizError.NotFound, CallContext>;
   /** One page of the tenant's that match. */
   readonly find: (
     query: Q,
@@ -166,18 +178,12 @@ export interface Crud<A extends Audit.Audited, K extends string, Q = Query.Query
   ) => Effect.Effect<
     Page.Page<A>,
     BizError.Forbidden | BizError.Unavailable | BizError.ValidationError,
-    Parties.CallContext
+    CallContext
   >;
   /** Archives it: nothing new uses it, and it changes no more until it is restored. */
-  readonly archive: (
-    id: K,
-    version?: number,
-  ) => Effect.Effect<A, Parties.CommandError, Parties.CallContext>;
+  readonly archive: (id: K, version?: number) => Effect.Effect<A, CommandError, CallContext>;
   /** Restores an archived one. */
-  readonly restore: (
-    id: K,
-    version?: number,
-  ) => Effect.Effect<A, Parties.CommandError, Parties.CallContext>;
+  readonly restore: (id: K, version?: number) => Effect.Effect<A, CommandError, CallContext>;
 }
 
 /** An entity's fields, with those a command gave in place of its own. */

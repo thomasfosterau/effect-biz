@@ -1,0 +1,21 @@
+import { layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
+import * as Layer from "effect/Layer";
+import * as Testing from "../../src/ledger/Testing.ts";
+import { asLee, host, inCompany } from "./fixtures.ts";
+import { layerMemory } from "./provider.ts";
+
+const providers = [
+  { name: "that does everything", isLesser: false },
+  { name: "that can do less", isLesser: true },
+];
+
+Arr.forEach(providers, ({ name, isLesser }) =>
+  layer(layerMemory({ isLesser }).pipe(Layer.provideMerge(host)), { buildPerTest: true })(
+    `The contract, on a provider ${name}`,
+    (it) =>
+      Arr.forEach(Testing.contract({ denied: asLee }), (each) =>
+        it.effect(each.name, () => inCompany(each.run)),
+      ),
+  ),
+);

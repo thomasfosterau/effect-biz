@@ -10,6 +10,7 @@
     "@effect/sql-sqlite-node": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
     "@thomasfosterau/effect-biz": "workspace:*",
+    "@thomasfosterau/effect-biz-orm": "workspace:*",
     "@thomasfosterau/effect-jsonapi": "catalog:",
     "effect": "catalog:"
   },

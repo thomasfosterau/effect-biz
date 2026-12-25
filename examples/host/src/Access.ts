@@ -41,6 +41,9 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
+import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -176,6 +179,9 @@ const everyday = [
   Stocktakes.actions,
   Shipments.actions,
   ReplenishmentRules.actions,
+  Accounts.actions,
+  Journals.actions,
+  Balances.actions,
   Approvals.actions,
   Delegations.actions,
 ];

@@ -13,7 +13,7 @@ import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Effect from "effect/Effect";
 import { everyPage } from "../internal/service.js";
-import { patched } from "./internal/service.js";
+import { patched } from "../internal/crud.js";
 import * as ProductEvent from "./ProductEvent.js";
 import * as SupplierProduct from "./SupplierProduct.js";
 import * as SupplierProductEvent from "./SupplierProductEvent.js";

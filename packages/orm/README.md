@@ -4,7 +4,7 @@
 
 Stores the records of [`@thomasfosterau/effect-biz`](https://www.npmjs.com/package/@thomasfosterau/effect-biz) in your own database, Postgres, SQLite or Cloudflare D1, on [effect-orm](https://www.npmjs.com/package/@thomasfosterau/effect-orm). effect-biz defines the services; this package is one provider of them.
 
-Today it holds the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The modules' own storage is still in effect-biz and moves here one module at a time.
+It holds the ledger, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
 
 ## Install
 
@@ -12,7 +12,7 @@ Today it holds the base that storage is built on: tables declared once, and the 
 pnpm add @thomasfosterau/effect-biz @thomasfosterau/effect-biz-orm effect
 ```
 
-`effect` is a peer (`^4.2.1`). Not on npm yet: its first release comes with the first module it stores.
+`effect` is a peer (`^4.2.1`). The ledger also needs `@thomasfosterau/effect-auth`, an optional peer. Not on npm yet.
 
 ## Example
 
@@ -43,6 +43,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./Migrations` | The migrations between declared versions, for core's `Migrator` |
 | `./Repository` | An entity's repository, from its table |
 | `./Statements` | effect-orm queries as statements to commit, inserts of many rows, reads and exact sums |
+| `./ledger/Ledger` | The [ledger](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md): its services, and the migrations of its tables |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

@@ -1,0 +1,147 @@
+/** What the ledger keeps, and the tables it is in, declared once. */
+
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Constraint from "@thomasfosterau/effect-orm/Constraint";
+import { lower } from "@thomasfosterau/effect-orm/Functions";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import * as Migrations from "../../Migrations.js";
+import * as Tables from "../../Tables.js";
+
+/** The id of an account that is stored here: a UUIDv7, which is one of the ledger's opaque ids. */
+export const AccountRowId = Id.make("LedgerAccountId");
+
+/** An account as it is stored: with who changed it and when, which the ledger's own does not say. */
+export class AccountRow extends Schema.Class<AccountRow, { readonly brand: unique symbol }>(
+  "@effect-biz/orm/ledger/AccountRow",
+)({
+  ...Struct.omit(Account.Account.fields, ["isArchived", "revision"]),
+  id: AccountRowId,
+  audit: Audit.AuditFields,
+}) {}
+
+/** Accounts as an effect-domain type and aggregate. */
+export const accountEntity = Entity.make(Account.ENTITY, AccountRow);
+
+/** The id of a journal that is stored here: a UUIDv7, which is one of the ledger's opaque ids. */
+export const JournalRowId = Id.make("JournalId");
+
+/** A journal as it is stored: with who changed it and when, which the ledger's own does not say. */
+export class JournalRow extends Schema.Class<JournalRow, { readonly brand: unique symbol }>(
+  "@effect-biz/orm/ledger/JournalRow",
+)({
+  ...Struct.omit(Journal.Journal.fields, ["revision"]),
+  id: JournalRowId,
+  audit: Audit.AuditFields,
+}) {}
+
+/** Journals as an effect-domain type and aggregate. */
+export const journalEntity = Entity.make(Journal.ENTITY, JournalRow);
+
+const account = Account.Account.fields;
+const journal = Journal.Journal.fields;
+
+/** The tables as they are now, for the repositories. */
+export const tables = Tables.make((declare) => {
+  const accounts = declare.entity("ledger_accounts", AccountRowId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    code: declare.text(Account.Code),
+    name: declare.text(account.name),
+    kind: declare.text(Account.Kind),
+    parentId: declare.id(Account.AccountId).nullable(),
+    isGroup: declare.boolean(),
+    isControl: declare.boolean(),
+    description: declare.text(Schema.String).nullable(),
+  });
+  const journals = declare.entity("ledger_journals", JournalRowId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    number: declare.text(NumberSequence.DocumentNumber).named("document_number").nullable(),
+    status: declare.text(Journal.Status),
+    date: declare.text(CalendarDate.CalendarDate).named("accounting_date"),
+    description: declare.text(journal.description),
+    currency: declare.text(Currency.CurrencyCode),
+    lines: declare.json(journal.lines),
+    source: declare.json(EntityRef.EntityRef).nullable(),
+    key: declare.text(Journal.Key).named("record_key").nullable(),
+    reversesId: declare.id(Journal.JournalId).nullable(),
+    postedAt: declare.timestamp().nullable(),
+  });
+  // What each posted journal comes to in each of its accounts, in whole minor units.
+  const postings = declare.table(
+    "ledger_postings",
+    {
+      tenantId: declare.id(Tenancy.TenantId),
+      companyId: declare.id(Tenancy.CompanyId),
+      journalId: declare.id(Journal.JournalId),
+      accountId: declare.id(Account.AccountId),
+      date: declare.text(CalendarDate.CalendarDate).named("accounting_date"),
+      currency: declare.text(Currency.CurrencyCode),
+      debit: declare.wholeNumber(),
+      credit: declare.wholeNumber(),
+    },
+    (each) => [Constraint.primaryKey({ columns: [each.tenantId, each.journalId, each.accountId] })],
+  );
+  return {
+    accounts,
+    journals,
+    postings,
+    indexes: [
+      ...declare.findIndexes(accounts, {}),
+      declare.index(
+        accounts,
+        "code_key",
+        [accounts.tenantId, accounts.companyId, lower(accounts.code)],
+        { unique: true },
+      ),
+      ...declare.findIndexes(journals, { status: "text", date: "text" }),
+      declare.index(
+        journals,
+        "document_number_key",
+        [journals.tenantId, journals.companyId, journals.number],
+        { unique: true },
+      ),
+      declare.index(
+        journals,
+        "record_key_key",
+        [journals.tenantId, journals.companyId, journals.key],
+        { unique: true },
+      ),
+      declare.index(journals, "reverses_id_key", [journals.tenantId, journals.reversesId], {
+        unique: true,
+      }),
+      declare.index(postings, "account_idx", [
+        postings.tenantId,
+        postings.companyId,
+        postings.accountId,
+        postings.date,
+      ]),
+    ],
+  };
+});
+
+/** The migrations that make them. */
+export const module = Migrations.make({
+  name: "ledger",
+  dependsOn: ["core"],
+  versions: [
+    {
+      id: "0001_create_ledger",
+      declared: Effect.map(tables, ({ accounts, journals, postings, indexes }) => [
+        accounts,
+        journals,
+        postings,
+        ...indexes,
+      ]),
+    },
+  ],
+});

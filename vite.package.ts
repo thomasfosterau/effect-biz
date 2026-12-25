@@ -140,7 +140,12 @@ const hasPostgresSuites = (url: string): boolean =>
  * (`docs/party`).
  */
 const guidesOf = (url: string): ReadonlyArray<string> =>
-  [packageDirName(url), ...sourceDirectories(url)]
+  [
+    packageDirName(url),
+    // A directory with no barrel is not a module: what a package of storage
+    // has of one is in that package's own guides.
+    ...sourceDirectories(url).filter((name) => existsSync(new URL(`./src/${name}/index.ts`, url))),
+  ]
     .map((name) => `docs/${name}`)
     .filter((directory) => existsSync(new URL(`../../${directory}/`, url)));
 

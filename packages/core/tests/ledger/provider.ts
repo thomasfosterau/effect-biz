@@ -1,0 +1,439 @@
+/**
+ * A ledger in memory, written on nothing but what the module offers a provider.
+ * It does what the contract asks for and no more: no other currencies, no
+ * events, and no transactions.
+ */
+
+import type * as Page from "@thomasfosterau/effect-biz/Page";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as Query from "@thomasfosterau/effect-biz/Query";
+import * as Revision from "@thomasfosterau/effect-biz/Revision";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as O from "effect/Order";
+import * as Ref from "effect/Ref";
+import * as Account from "../../src/ledger/Account.ts";
+import * as Accounts from "../../src/ledger/Accounts.ts";
+import * as Balances from "../../src/ledger/Balances.ts";
+import * as Journal from "../../src/ledger/Journal.ts";
+import * as JournalRecorder from "../../src/ledger/JournalRecorder.ts";
+import * as Journals from "../../src/ledger/Journals.ts";
+import * as Rules from "../../src/ledger/Rules.ts";
+import { expecting, fieldsOf, patched, refuseIf } from "../../src/ProviderInternal.ts";
+import { AUD } from "../catalogue/fixtures.ts";
+
+type Kept = Account.Account | Journal.Journal;
+
+/** What a provider may leave out. */
+interface Options {
+  /** It has no groups, and does not compare revisions. */
+  readonly isLesser: boolean;
+}
+
+const today = CalendarDate.CalendarDate.make("2026-01-31");
+const firstRevision = Option.some(Revision.Revision.make("1"));
+
+/** The revision after one: they count up. */
+const after = ({ revision }: Kept) =>
+  Option.map(revision, (each) => Revision.Revision.make(`${Number(each) + 1}`));
+
+/** What `Query.run` needs, beside the fields it asks about. */
+const auditOf = (isArchived: boolean) =>
+  new Audit.AuditFields({
+    createdAt: DateTime.makeUnsafe(0),
+    createdBy: "test",
+    updatedAt: DateTime.makeUnsafe(0),
+    updatedBy: "test",
+    version: 1,
+    archivedAt: isArchived ? Option.some(DateTime.makeUnsafe(0)) : Option.none(),
+  });
+
+/** What a query looks at of an account, and the account itself. */
+type AccountRow = Account.Account & Audit.Audited & { readonly account: Account.Account };
+
+/** What a query looks at of a journal, and the journal itself. */
+type JournalRow = Journal.Journal & Audit.Audited & { readonly journal: Journal.Journal };
+
+/** The order that a query asks for, as one of its rows. */
+const sortOf = <A>(sort: ReadonlyArray<Query.Sort<A>> = []) =>
+  Arr.map(sort, ({ field, direction = "asc" }) => ({ field, direction }));
+
+/** The things of one kind that a ledger keeps. */
+const shelf = Effect.fnUntraced(function* <A extends Kept>(entity: string) {
+  const all = yield* Ref.make<ReadonlyArray<A>>([]);
+  /** The company's. */
+  const list = Effect.flatMap(Tenancy.currentCompany, (companyId) =>
+    Effect.map(
+      Ref.get(all),
+      Arr.filter((each) => each.companyId === companyId),
+    ),
+  );
+  return {
+    list,
+    load: (id: A["id"], revision?: Revision.Revision) =>
+      Effect.flatMap(list, (each) =>
+        Effect.fromOption(
+          Arr.findFirst(each, (one) => one.id === id),
+          () => new BizError.NotFound({ entity, id }),
+        ),
+      ).pipe(
+        Effect.tap((found) =>
+          refuseIf(
+            revision !== undefined && !Option.contains(found.revision, revision),
+            () =>
+              new BizError.ConcurrencyConflict({
+                entity,
+                id,
+                expected: `${revision}`,
+                actual: Option.getOrElse(found.revision, () => "none"),
+              }),
+          ),
+        ),
+      ),
+    nextId: Effect.map(Ref.get(all), ({ length }) => `${entity}-${length + 1}`),
+    add: (next: A) => Effect.as(Ref.update(all, Arr.append(next)), next),
+    save: (next: A) =>
+      Effect.as(
+        Ref.update(
+          all,
+          Arr.map((each) => (each.id === next.id ? next : each)),
+        ),
+        next,
+      ),
+  };
+});
+
+const priced = ({ accountId, side, amount, memo }: Journal.LineInput): Journal.Line => ({
+  accountId,
+  side,
+  amount,
+  original: Option.none(),
+  memo: Option.fromUndefinedOr(memo),
+});
+
+const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
+  const accounts = yield* shelf<Account.Account>(Account.ENTITY);
+  const journals = yield* shelf<Journal.Journal>(Journal.ENTITY);
+  const comparesRevisions = !isLesser;
+
+  const accountOf = (each: Account.Account) =>
+    isLesser ? new Account.Account({ ...fieldsOf(each), revision: Option.none() }) : each;
+  const journalOf = (each: Journal.Journal) =>
+    isLesser ? new Journal.Journal({ ...fieldsOf(each), revision: Option.none() }) : each;
+
+  const saveAccount = (from: Account.Account, change: Partial<Account.Account>) =>
+    Effect.map(
+      accounts.save(new Account.Account({ ...fieldsOf(from), ...change, revision: after(from) })),
+      accountOf,
+    );
+  const saveJournal = (from: Journal.Journal, change: Partial<Journal.Journal>) =>
+    Effect.map(
+      journals.save(new Journal.Journal({ ...fieldsOf(from), ...change, revision: after(from) })),
+      journalOf,
+    );
+
+  const check = (account: Rules.Placed) =>
+    Effect.flatMap(accounts.list, (all) => Effect.fromResult(Rules.checkAccount(account, all)));
+
+  const posted = Effect.map(
+    journals.list,
+    Arr.filter(({ status }) => status === "posted"),
+  );
+
+  /** What was posted to each account. */
+  const sums = (isCounted: (journal: Journal.Journal) => boolean) =>
+    Effect.map(posted, (all) =>
+      Rules.sumsOf(Arr.flatMap(Arr.filter(all, isCounted), (each: Journal.Journal) => each.lines)),
+    );
+  const sumIn = (id: Account.AccountId, isCounted: (journal: Journal.Journal) => boolean) =>
+    Effect.map(sums(isCounted), (all) =>
+      Option.getOrElse(HashMap.get(all, id), () => Rules.nothing),
+    );
+
+  const checkLines = Effect.fnUntraced(function* (
+    lines: ReadonlyArray<Journal.Line>,
+    by: "person" | "module",
+  ) {
+    yield* Effect.fromResult(Rules.checkBalance(lines));
+    yield* Effect.fromResult(Rules.checkAccounts(lines, yield* accounts.list, by));
+  });
+
+  const write = Effect.fnUntraced(function* (
+    entry: Pick<Journal.Journal, "date" | "description" | "lines"> & Partial<Journal.Journal>,
+  ) {
+    return yield* journals.add(
+      new Journal.Journal({
+        id: Journal.JournalId.make(yield* journals.nextId),
+        companyId: yield* Tenancy.currentCompany,
+        number: Option.none(),
+        status: "draft",
+        currency: AUD,
+        source: Option.none(),
+        key: Option.none(),
+        reversesId: Option.none(),
+        postedAt: Option.none(),
+        revision: firstRevision,
+        ...entry,
+      }),
+    );
+  });
+
+  const takeBack = Effect.fnUntraced(function* (
+    journal: Journal.Journal,
+    entry: Pick<Journal.Journal, "date"> & Partial<Journal.Journal>,
+  ) {
+    const isReversed = Arr.some(yield* journals.list, ({ reversesId }) =>
+      Option.contains(reversesId, journal.id),
+    );
+    yield* Effect.fromResult(Rules.checkReversal(journal, { on: entry.date, isReversed }));
+    return yield* write({
+      status: "posted",
+      description: journal.description,
+      lines: Rules.opposite(journal.lines),
+      reversesId: Option.some(journal.id),
+      ...entry,
+    });
+  });
+
+  const recorded = (key: Journal.Key) =>
+    Effect.map(
+      journals.list,
+      Arr.findFirst((each) => Option.contains(each.key, key)),
+    );
+
+  const findJournals = Effect.fnUntraced(function* (
+    { accountIds, keys, sourceIds, reversesIds, ...query }: Journal.JournalQuery,
+    request?: Page.Request,
+  ) {
+    /** Whether a journal has one of the values asked for, if any are. */
+    const isOneOf = <V>(has: ReadonlyArray<V>, wanted?: ReadonlyArray<V>) =>
+      wanted === undefined || Arr.some(wanted, (each) => has.includes(each));
+    const rows = Arr.filter(
+      yield* journals.list,
+      ({ status, lines, key, source, reversesId }) =>
+        (accountIds === undefined || status === "posted") &&
+        isOneOf(
+          Arr.map(lines, ({ accountId }) => accountId),
+          accountIds,
+        ) &&
+        isOneOf(Option.toArray(key), keys) &&
+        isOneOf(
+          Arr.map(Option.toArray(source), ({ entityId }) => entityId),
+          sourceIds,
+        ) &&
+        isOneOf(Option.toArray(reversesId), reversesIds),
+    );
+    const page = yield* Effect.fromResult(
+      Query.run<JournalRow>(
+        Arr.map(rows, (journal) => ({ ...fieldsOf(journal), audit: auditOf(false), journal })),
+        { ...query, sort: sortOf(query.sort) },
+        request,
+      ),
+    );
+    return { ...page, items: Arr.map(page.items, ({ journal }) => journalOf(journal)) };
+  });
+
+  return Layer.mergeAll(
+    Layer.effect(
+      Accounts.Accounts,
+      Accounts.make({
+        comparesRevisions,
+        create: Effect.fnUntraced(function* (input) {
+          yield* refuseIf(
+            isLesser && input.isGroup === true,
+            () => new BizError.Unsupported({ service: "Lesser", feature: "groups" }),
+          );
+          const next = new Account.Account({
+            id: Account.AccountId.make(yield* accounts.nextId),
+            companyId: yield* Tenancy.currentCompany,
+            code: input.code,
+            name: input.name,
+            kind: input.kind,
+            parentId: Option.fromUndefinedOr(input.parentId),
+            isGroup: input.isGroup ?? false,
+            isControl: input.isControl ?? false,
+            description: Option.fromUndefinedOr(input.description),
+            isArchived: false,
+            revision: firstRevision,
+          });
+          yield* check(next);
+          return accountOf(yield* accounts.add(next));
+        }),
+        update: Effect.fnUntraced(function* (id, input, revision) {
+          const account = yield* accounts.load(id, revision);
+          const next = patched(account, input);
+          yield* check(next);
+          return yield* saveAccount(account, next);
+        }),
+        archive: Effect.fnUntraced(function* (id, revision) {
+          const account = yield* accounts.load(id, revision);
+          const sum = yield* sumIn(id, () => true);
+          yield* Effect.fromResult(Rules.checkArchiving(account, yield* accounts.list, sum));
+          return yield* saveAccount(account, { isArchived: true });
+        }),
+        restore: Effect.fnUntraced(function* (id, revision) {
+          const account = yield* accounts.load(id, revision);
+          yield* check(account);
+          return yield* saveAccount(account, { isArchived: false });
+        }),
+        get: (id) =>
+          Effect.map(accounts.load(id), accountOf).pipe(
+            Effect.catchTag("ConcurrencyConflict", Effect.die),
+          ),
+        find: Effect.fnUntraced(function* (query, request) {
+          const rows = Arr.map(yield* accounts.list, (account) => ({
+            ...fieldsOf(account),
+            audit: auditOf(account.isArchived),
+            account,
+          }));
+          const page = yield* Effect.fromResult(
+            Query.run<AccountRow>(rows, { ...query, sort: sortOf(query.sort) }, request),
+          );
+          return { ...page, items: Arr.map(page.items, ({ account }) => accountOf(account)) };
+        }),
+      }),
+    ),
+    Layer.effect(
+      Journals.Journals,
+      Journals.make({
+        comparesRevisions,
+        create: ({ date = today, description, lines }) =>
+          Effect.map(write({ date, description, lines: Arr.map(lines, priced) }), journalOf),
+        update: Effect.fnUntraced(function* (id, { lines, ...input }, revision) {
+          const journal = yield* journals.load(id, revision);
+          yield* expecting(Journal.ENTITY, journal, ["draft"], "update");
+          return yield* saveJournal(journal, {
+            ...input,
+            ...(lines !== undefined && { lines: Arr.map(lines, priced) }),
+          });
+        }),
+        post: Effect.fnUntraced(function* (id, revision) {
+          const journal = yield* journals.load(id, revision);
+          yield* expecting(Journal.ENTITY, journal, ["draft"], "post");
+          yield* checkLines(journal.lines, "person");
+          return yield* saveJournal(journal, { status: "posted" });
+        }),
+        cancel: Effect.fnUntraced(function* (id, revision) {
+          const journal = yield* journals.load(id, revision);
+          yield* expecting(Journal.ENTITY, journal, ["draft"], "cancel");
+          return yield* saveJournal(journal, { status: "cancelled" });
+        }),
+        reverse: Effect.fnUntraced(function* (id, { date = today, ...input } = {}, revision) {
+          const journal = yield* journals.load(id, revision);
+          yield* expecting(Journal.ENTITY, journal, ["posted"], "reverse");
+          yield* refuseIf(Option.isSome(journal.key), () =>
+            Rules.violation("recorded-by-module", "The module that recorded it takes it back"),
+          );
+          return journalOf(yield* takeBack(journal, { date, ...input }));
+        }),
+        get: (id) =>
+          Effect.map(journals.load(id), journalOf).pipe(
+            Effect.catchTag("ConcurrencyConflict", Effect.die),
+          ),
+        find: findJournals,
+      }),
+    ),
+    Layer.effect(
+      JournalRecorder.JournalRecorder,
+      JournalRecorder.make({
+        record: Effect.fnUntraced(function* ({ key, date, description, ...input }) {
+          const before = yield* recorded(key);
+          if (Option.isSome(before)) return journalOf(before.value);
+          const lines = Arr.map(input.lines, priced);
+          yield* checkLines(lines, "module");
+          return journalOf(
+            yield* write({
+              status: "posted",
+              date,
+              description,
+              lines,
+              key: Option.some(key),
+              source: Option.fromUndefinedOr(input.source),
+            }),
+          );
+        }),
+        retract: Effect.fnUntraced(function* ({ key, retracts, date }) {
+          const before = yield* recorded(key);
+          if (Option.isSome(before)) return journalOf(before.value);
+          const journal = yield* Effect.fromOption(
+            yield* recorded(retracts),
+            () => new BizError.NotFound({ entity: Journal.ENTITY, id: retracts }),
+          );
+          return journalOf(yield* takeBack(journal, { date, key: Option.some(key) }));
+        }),
+      }),
+    ),
+    Layer.effect(
+      Balances.Balances,
+      Balances.make({
+        trialBalance: Effect.fnUntraced(function* ({ asAt = today } = {}) {
+          const all = yield* sums(({ date }) => date <= asAt);
+          const byCode = Arr.sortBy(O.mapInput(O.String, ({ code }: Account.Account) => code));
+          const rows = Arr.flatMap(byCode(yield* accounts.list), ({ id, code, name, kind }) => {
+            const { debit, credit } = Rules.net(
+              Option.getOrElse(HashMap.get(all, id), () => Rules.nothing),
+            );
+            return debit === credit ? [] : [{ accountId: id, code, name, kind, debit, credit }];
+          });
+          const { debit, credit } = Arr.reduce(rows, Rules.nothing, Rules.plus);
+          return {
+            companyId: yield* Tenancy.currentCompany,
+            asAt,
+            rows: Arr.map(rows, (row) => ({
+              ...row,
+              debit: Money.fromMinorUnits(row.debit, AUD),
+              credit: Money.fromMinorUnits(row.credit, AUD),
+            })),
+            debit: Money.fromMinorUnits(debit, AUD),
+            credit: Money.fromMinorUnits(credit, AUD),
+          };
+        }),
+        activity: Effect.fnUntraced(function* (accountId, input = {}) {
+          yield* accounts.load(accountId).pipe(Effect.catchTag("ConcurrencyConflict", Effect.die));
+          const { from = CalendarDate.CalendarDate.make("0001-01-01"), limit, cursor } = input;
+          const { to = CalendarDate.CalendarDate.make("9999-12-31") } = input;
+          const page = yield* findJournals(
+            {
+              accountIds: [accountId],
+              range: { date: { gte: from, lte: to } },
+              sort: [{ field: "date" }],
+            },
+            { ...(limit !== undefined && { limit }), ...(cursor !== undefined && { cursor }) },
+          );
+          return {
+            accountId,
+            opening: Rules.balanceOf(yield* sumIn(accountId, ({ date }) => date < from), AUD),
+            closing: Rules.balanceOf(yield* sumIn(accountId, ({ date }) => date <= to), AUD),
+            entries: Arr.map(page.items, ({ id, lines, number, date, description, source }) => {
+              const { debit, credit } = Option.getOrElse(
+                HashMap.get(Rules.sumsOf(lines), accountId),
+                () => Rules.nothing,
+              );
+              return {
+                journalId: id,
+                number,
+                date,
+                description,
+                source,
+                debit: Money.fromMinorUnits(debit, AUD),
+                credit: Money.fromMinorUnits(credit, AUD),
+              };
+            }),
+            nextCursor: page.nextCursor,
+          };
+        }),
+      }),
+    ),
+  );
+});
+
+/** The ledger's services, in memory. */
+export const layerMemory = (options: Options = { isLesser: false }) => Layer.unwrap(make(options));

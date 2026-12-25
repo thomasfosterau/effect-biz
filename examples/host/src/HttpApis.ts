@@ -2,6 +2,7 @@
 import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
 import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
 import * as InventoryHttpApi from "@thomasfosterau/effect-biz/inventory/HttpApi";
+import * as LedgerHttpApi from "@thomasfosterau/effect-biz/ledger/HttpApi";
 import * as PartyHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
 import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
 import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
@@ -40,6 +41,7 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.DocumentGroup)
   .add(InventoryHttpApi.ShipmentGroup)
   .add(InventoryHttpApi.RuleGroup)
+  .add(LedgerHttpApi.LedgerGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
   .annotate(OpenApi.Title, "effect-biz example host");
 
@@ -120,6 +122,9 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
     handlers.handleAll(InventoryHttpApi.ruleHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "ledger", (handlers) =>
+    handlers.handleAll(LedgerHttpApi.ledgerHandlers),
   ),
   HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
     handlers.handleAll(WorkflowHttpApi.approvalHandlers),

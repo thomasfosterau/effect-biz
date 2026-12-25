@@ -25,7 +25,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { unitsIn } from "./internal/reads.js";
 import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 import type * as Product from "./Product.js";
 import * as ProductRepository from "./ProductRepository.js";
 import * as Unit from "./Unit.js";

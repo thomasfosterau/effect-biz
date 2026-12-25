@@ -5,6 +5,9 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -15,6 +18,7 @@ import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as References from "effect/References";
 import * as Schedule from "effect/Schedule";
 import * as Access from "../src/Access.ts";
@@ -185,6 +189,49 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       });
       const { data: sent } = yield* send;
       expect(sent.attributes.status).toBe("sent");
+    }),
+  );
+
+  // Each company has books of its own, although one tenant has both.
+  it.effect("keeps a journal in one company's ledger", () =>
+    Effect.gen(function* () {
+      const { ledger } = yield* as(Demo.lee);
+      const { data: accounts } = yield* ledger["account.list"]({ query: {} });
+      const line = (code: string, side: "debit" | "credit") =>
+        Effect.map(
+          Effect.fromOption(Arr.findFirst(accounts, ({ attributes }) => attributes.code === code)),
+          ({ id }) => ({
+            accountId: id,
+            side,
+            amount: Money.make(Decimal.make("5000"), Currency.make("AUD")),
+          }),
+        );
+      const lines = yield* Effect.all([line("1000", "debit"), line("3000", "credit")], {
+        concurrency: 1,
+      });
+      const date = CalendarDate.CalendarDate.make("2026-07-01");
+      const { data: draft } = yield* ledger["journal.create"]({
+        headers,
+        payload: {
+          data: { type: "journals", attributes: { date, description: "Shares issued", lines } },
+        },
+      });
+      const { data: posted } = yield* ledger["journal.post"]({
+        params: { id: draft.id },
+        payload: { meta: { revision: draft.meta?.revision ?? Option.none() } },
+      });
+      expect(posted.attributes.number).toEqual(Option.some("J-0001"));
+
+      const debitOf = (companyId: Tenancy.CompanyId) =>
+        Effect.gen(function* () {
+          const { ledger: theirs } = yield* as(Demo.ana, companyId);
+          const { meta } = yield* theirs["account.trial-balance"]({
+            payload: { meta: { asAt: date } },
+          });
+          return BigDecimal.format(meta.debit.amount);
+        });
+      expect(yield* debitOf(Demo.australia)).toBe("5000");
+      expect(yield* debitOf(Demo.newZealand)).toBe("0");
     }),
   );
 };

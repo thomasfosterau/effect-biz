@@ -24,7 +24,7 @@ import * as DiscountRule from "./DiscountRule.js";
 import * as DiscountRuleEvent from "./DiscountRuleEvent.js";
 import * as DiscountRuleRepository from "./DiscountRuleRepository.js";
 import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "./internal/service.js";
+import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
 import * as Validity from "./Validity.js";
 
 /** The actions this service authorises, on `DiscountRule::"<id>"` or `DiscountRule::"*"`, for the host's `AuthorizationModel`. */

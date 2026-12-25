@@ -52,6 +52,7 @@ import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
+import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -207,6 +208,7 @@ export const layer = Layer.mergeAll(
   Stocktakes.layer,
   Shipments.layer,
   ReplenishmentRules.layer,
+  Ledger.layer,
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),
   Layer.provideMerge(shared),

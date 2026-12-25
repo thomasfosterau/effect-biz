@@ -84,6 +84,12 @@ const cases: ReadonlyArray<readonly [BizError.BizError, number, boolean, string]
     "sales.credit-limit-exceeded: The order exceeds the customer's credit limit",
   ],
   [
+    new BizError.Unsupported({ service: "Accounts", feature: "revisions" }),
+    501,
+    false,
+    "Accounts does not support revisions",
+  ],
+  [
     new BizError.Unavailable({ service: "ExchangeRates" }),
     503,
     true,

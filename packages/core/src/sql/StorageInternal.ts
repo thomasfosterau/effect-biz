@@ -7,6 +7,12 @@
  */
 
 export {
+  /** The conditions that a `Query` does not have, over the current database. */
+  conditions,
+  /** A condition that may not be given, as SQL. */
+  when,
+} from "./internal/conditions.js";
+export {
   /** Fails with `BizError.Unavailable` for a `SqlError` that is an outage, and dies with any other. */
   raise,
 } from "./internal/sqlFailure.js";

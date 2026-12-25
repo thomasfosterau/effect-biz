@@ -129,10 +129,10 @@ export class ConcurrencyConflict extends Schema.TaggedError<
   entity: Schema.String,
   /** The entity's id. */
   id: Schema.String,
-  /** The version the command loaded and expected to replace. */
-  expected: Schema.Int,
-  /** The version the store holds now. */
-  actual: Schema.Int,
+  /** The version or the revision that the command expected to replace. */
+  expected: Schema.Union([Schema.Int, Schema.String]),
+  /** The one that is stored now. */
+  actual: Schema.Union([Schema.Int, Schema.String]),
 }) {
   /** A message built from the entity and both versions. */
   override get message(): string {
@@ -264,6 +264,26 @@ export class Unavailable extends Schema.TaggedError<
   }
 }
 
+/**
+ * Raised when the provider of a service cannot do what a command asks, as
+ * providers differ: one has no groups of accounts, say. It fails the same way
+ * again.
+ */
+export class Unsupported extends Schema.TaggedError<
+  Unsupported,
+  { readonly brand: unique symbol }
+>()("Unsupported", {
+  /** The service or the provider, e.g. `"Accounts"`. */
+  service: Schema.String,
+  /** What it does not do, e.g. `"revisions"`. */
+  feature: Schema.String,
+}) {
+  /** A message built from the service and the feature. */
+  override get message(): string {
+    return `${this.service} does not support ${this.feature}`;
+  }
+}
+
 /** The schema of the shared error channel: any one of its errors. */
 export const BizError = Schema.Union([
   NotFound,
@@ -274,6 +294,7 @@ export const BizError = Schema.Union([
   Forbidden,
   BusinessRuleViolation,
   Unavailable,
+  Unsupported,
 ]);
 
 /** Any error of the shared channel. */
@@ -294,6 +315,7 @@ export const isRetryable = (error: BizError): boolean =>
     Forbidden: () => false,
     BusinessRuleViolation: () => false,
     Unavailable: () => true,
+    Unsupported: () => false,
   });
 
 /**
@@ -301,9 +323,10 @@ export const isRetryable = (error: BizError): boolean =>
  * {@link NotFound}, `409` for {@link AlreadyExists},
  * {@link ConcurrencyConflict} and {@link InvalidTransition}, `422` for
  * {@link ValidationError} and {@link BusinessRuleViolation}, `403` for
- * {@link Forbidden} and `503` for {@link Unavailable}.
+ * {@link Forbidden}, `503` for {@link Unavailable} and `501` for
+ * {@link Unsupported}.
  */
-export const httpStatus = (error: BizError): 403 | 404 | 409 | 422 | 503 =>
+export const httpStatus = (error: BizError): 403 | 404 | 409 | 422 | 501 | 503 =>
   Match.valueTags(error, {
     NotFound: () => 404 as const,
     AlreadyExists: () => 409 as const,
@@ -313,6 +336,7 @@ export const httpStatus = (error: BizError): 403 | 404 | 409 | 422 | 503 =>
     Forbidden: () => 403 as const,
     BusinessRuleViolation: () => 422 as const,
     Unavailable: () => 503 as const,
+    Unsupported: () => 501 as const,
   });
 
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1();

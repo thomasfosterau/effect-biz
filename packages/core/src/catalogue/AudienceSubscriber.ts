@@ -19,7 +19,7 @@ import * as DiscountRule from "./DiscountRule.js";
 import * as DiscountRuleEvent from "./DiscountRuleEvent.js";
 import * as DiscountRuleRepository from "./DiscountRuleRepository.js";
 import { everyPage } from "../internal/service.js";
-import { patched } from "./internal/service.js";
+import { patched } from "../internal/crud.js";
 import * as PriceList from "./PriceList.js";
 import * as PriceListEvent from "./PriceListEvent.js";
 import * as PriceListRepository from "./PriceListRepository.js";

@@ -24,7 +24,7 @@ import * as ProductRepository from "../catalogue/ProductRepository.js";
 import * as HashMap from "effect/HashMap";
 import * as Decimal from "../Decimal.js";
 import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit } from "../catalogue/internal/service.js";
+import { type Crud, crud, patched, toolkit } from "../internal/crud.js";
 import { refuseIf } from "../internal/service.js";
 import type * as Parties from "../party/Parties.js";
 import * as Tenancy from "../Tenancy.js";

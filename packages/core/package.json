@@ -178,6 +178,14 @@
       "types": "./dist/PersonalData.d.ts",
       "default": "./dist/PersonalData.js"
     },
+    "./Provider": {
+      "types": "./dist/Provider.d.ts",
+      "default": "./dist/Provider.js"
+    },
+    "./ProviderInternal": {
+      "types": "./dist/ProviderInternal.d.ts",
+      "default": "./dist/ProviderInternal.js"
+    },
     "./Quantity": {
       "types": "./dist/Quantity.d.ts",
       "default": "./dist/Quantity.js"
@@ -197,6 +205,10 @@
     "./Retention": {
       "types": "./dist/Retention.d.ts",
       "default": "./dist/Retention.js"
+    },
+    "./Revision": {
+      "types": "./dist/Revision.d.ts",
+      "default": "./dist/Revision.js"
     },
     "./Rounding": {
       "types": "./dist/Rounding.d.ts",
@@ -505,6 +517,62 @@
     "./inventory/Warehouses": {
       "types": "./dist/inventory/Warehouses.d.ts",
       "default": "./dist/inventory/Warehouses.js"
+    },
+    "./ledger": {
+      "types": "./dist/ledger/index.d.ts",
+      "default": "./dist/ledger/index.js"
+    },
+    "./ledger/Account": {
+      "types": "./dist/ledger/Account.d.ts",
+      "default": "./dist/ledger/Account.js"
+    },
+    "./ledger/AccountEvent": {
+      "types": "./dist/ledger/AccountEvent.d.ts",
+      "default": "./dist/ledger/AccountEvent.js"
+    },
+    "./ledger/Accounts": {
+      "types": "./dist/ledger/Accounts.d.ts",
+      "default": "./dist/ledger/Accounts.js"
+    },
+    "./ledger/Balance": {
+      "types": "./dist/ledger/Balance.d.ts",
+      "default": "./dist/ledger/Balance.js"
+    },
+    "./ledger/Balances": {
+      "types": "./dist/ledger/Balances.d.ts",
+      "default": "./dist/ledger/Balances.js"
+    },
+    "./ledger/HttpApi": {
+      "types": "./dist/ledger/HttpApi.d.ts",
+      "default": "./dist/ledger/HttpApi.js"
+    },
+    "./ledger/Journal": {
+      "types": "./dist/ledger/Journal.d.ts",
+      "default": "./dist/ledger/Journal.js"
+    },
+    "./ledger/JournalEvent": {
+      "types": "./dist/ledger/JournalEvent.d.ts",
+      "default": "./dist/ledger/JournalEvent.js"
+    },
+    "./ledger/JournalRecorder": {
+      "types": "./dist/ledger/JournalRecorder.d.ts",
+      "default": "./dist/ledger/JournalRecorder.js"
+    },
+    "./ledger/Journals": {
+      "types": "./dist/ledger/Journals.d.ts",
+      "default": "./dist/ledger/Journals.js"
+    },
+    "./ledger/Rpc": {
+      "types": "./dist/ledger/Rpc.d.ts",
+      "default": "./dist/ledger/Rpc.js"
+    },
+    "./ledger/Rules": {
+      "types": "./dist/ledger/Rules.d.ts",
+      "default": "./dist/ledger/Rules.js"
+    },
+    "./ledger/Testing": {
+      "types": "./dist/ledger/Testing.d.ts",
+      "default": "./dist/ledger/Testing.js"
     },
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",

@@ -58,6 +58,14 @@ import * as Dispatcher from "./Dispatcher.js";
 import * as DomainEvent from "./DomainEvent.js";
 import type * as EntityRef from "./EntityRef.js";
 import * as EventRecorder from "./EventRecorder.js";
+import {
+  type Case,
+  ensure,
+  type Failure,
+  failsWith,
+  failureOf,
+  Unmet,
+} from "./internal/contract.js";
 import type * as Id from "./Id.js";
 import * as Identifier from "./Identifier.js";
 import * as Notes from "./Notes.js";
@@ -71,29 +79,7 @@ import * as Subscriber from "./Subscriber.js";
 import * as Tenancy from "./Tenancy.js";
 import * as UnitOfWork from "./UnitOfWork.js";
 
-/** Raised when an implementation breaks a rule of the repository contract. */
-export class ContractFailure extends Schema.TaggedError<
-  ContractFailure,
-  { readonly brand: unique symbol }
->()("ContractFailure", {
-  /** The case that failed. */
-  case: Schema.String,
-  /** The rule it broke, and how. */
-  reason: Schema.String,
-}) {
-  /** A message built from the case and the reason. */
-  override get message(): string {
-    return `${this.case}: ${this.reason}`;
-  }
-}
-
-/** One case of the contract: a name for the test runner and the effect that checks it. */
-export interface Case<R> {
-  /** What the case checks. */
-  readonly name: string;
-  /** Succeeds when the implementation keeps the rule; fails with a {@link ContractFailure}. */
-  readonly run: Effect.Effect<void, ContractFailure, R>;
-}
+export { type Case, ContractFailure } from "./internal/contract.js";
 
 /** The implementation under test, and how to make and change its entities. */
 export interface Subject<
@@ -112,33 +98,6 @@ export interface Subject<
   /** A change to an entity for `update`: its fields edited, its id and audit kept. */
   readonly change: (entity: A) => A;
 }
-
-/** A broken rule, before the case's name is known. */
-class Unmet extends Schema.TaggedError<Unmet, { readonly brand: unique symbol }>()("Unmet", {
-  reason: Schema.String,
-}) {}
-
-const ensure = (condition: boolean, reason: string): Effect.Effect<void, Unmet> =>
-  condition ? Effect.void : Effect.fail(new Unmet({ reason }));
-
-/** Succeeds with the error when `self` fails with the tag `tag`; anything else is {@link Unmet}. */
-const failsWith = <A, E extends { readonly _tag: string }, R, const T extends E["_tag"]>(
-  self: Effect.Effect<A, E, R>,
-  tag: T,
-  rule: string,
-): Effect.Effect<Extract<E, { readonly _tag: T }>, Unmet, R> =>
-  Effect.matchEffect(self, {
-    onSuccess: () => Effect.fail(new Unmet({ reason: `${rule}: it succeeded` })),
-    onFailure: (error) =>
-      isTag(error, tag)
-        ? Effect.succeed(error)
-        : Effect.fail(new Unmet({ reason: `${rule}: it failed with ${error._tag}` })),
-  });
-
-const isTag = <E extends { readonly _tag: string }, const T extends string>(
-  error: E,
-  tag: T,
-): error is Extract<E, { readonly _tag: T }> => P.isTagged(error, tag);
 
 const idsOf = (entities: ReadonlyArray<Audit.Audited>): ReadonlyArray<string> =>
   Arr.map(entities, (entity) => entity.id);
@@ -167,9 +126,6 @@ interface Context<I extends string, A extends Audit.Audited & { readonly id: I }
 type Body<I extends string, A extends Audit.Audited & { readonly id: I }, R> = (
   context: Context<I, A, R>,
 ) => Effect.Effect<void, Failure, R | Repository.WriteContext>;
-
-/** What a case body may fail with: a broken rule, or a repository error it did not expect. */
-type Failure = Unmet | BizError.BizError;
 
 /** Makes and inserts a fresh entity. */
 const inserted = <I extends string, A extends Audit.Audited & { readonly id: I }, R>({
@@ -389,13 +345,6 @@ const cases = <I extends string, A extends Audit.Audited & { readonly id: I }, R
 
 /** A case's requirements: the subject's, less the tenant and actor each case provides. */
 export type Provided<R> = Exclude<Exclude<R, Tenancy.TenantContext>, Actor.CurrentActor>;
-
-/** The case's failure: its own rule broken, or an error it did not expect. */
-const failureOf = (name: string, error: Failure): ContractFailure =>
-  new ContractFailure({
-    case: name,
-    reason: Schema.is(Unmet)(error) ? error.reason : `unexpected ${error._tag}: ${error.message}`,
-  });
 
 /**
  * The runnable cases of `bodies`: the case at `index` runs under the tenants
