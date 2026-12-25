@@ -647,7 +647,42 @@ const workCases = <
     }),
   ],
   [
-    "a conflict the command itself fails with is returned, not retried",
+    "a command that another one overtakes between its read and its write is retried and succeeds",
+    Effect.fnUntraced(function* (context) {
+      const entity = yield* Effect.tap(context.subject.make, context.port.insert);
+      const bump = Effect.flatMap(context.port.get(entity.id), (loaded) =>
+        context.port.update(context.subject.change(loaded)),
+      );
+      const runs = yield* Ref.make(0);
+      const hasRead = yield* Deferred.make<void>();
+      const isOvertaken = yield* Deferred.make<void>();
+      yield* Effect.all(
+        [
+          UnitOfWork.transaction(
+            Effect.gen(function* () {
+              yield* Ref.update(runs, (n) => n + 1);
+              const loaded = yield* context.port.get(entity.id);
+              yield* Deferred.succeed(hasRead, undefined);
+              yield* Deferred.await(isOvertaken);
+              yield* context.port.update(context.subject.change(loaded));
+            }),
+          ),
+          Deferred.await(hasRead).pipe(
+            Effect.andThen(bump),
+            Effect.andThen(Deferred.succeed(isOvertaken, undefined)),
+          ),
+        ],
+        { concurrency: "unbounded" },
+      );
+      yield* ensure((yield* Ref.get(runs)) === 2, "the overtaken command runs again, once");
+      yield* ensure(
+        (yield* context.port.get(entity.id)).audit.version === 3,
+        "both writes are stored, one after the other",
+      );
+    }),
+  ],
+  [
+    "the conflict of a stale version the command was given is returned, not retried",
     Effect.fnUntraced(function* (context) {
       const entity = yield* Effect.tap(context.subject.make, context.port.insert);
       yield* context.port.update(context.subject.change(entity));
@@ -671,8 +706,9 @@ const workCases = <
  * The unit-of-work contract's cases for a subject: a command's writes to an
  * aggregate store and an event log commit as one batch, or (on failure,
  * interruption, or in a nested transaction that the outer one aborts) not
- * at all; a commit conflict is retried from load, a bounded number of times;
- * a conflict the command itself raises is not. Like
+ * at all; a commit conflict is retried from load, a bounded number of times,
+ * and so is a command overtaken between its read and its write; the conflict
+ * of a stale version the command was given is not. Like
  * {@link repositoryContract}, each case runs under a tenant of its own and
  * the actor `system:repository-contract`; give each a fresh store and log.
  * The retry cases sleep between attempts, so run them on a live clock.

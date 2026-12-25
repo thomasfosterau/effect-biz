@@ -89,8 +89,8 @@ export const mappingsSuite = <E>(storage: Storage<E>): void =>
             rules: [{ purpose: takings, when: { department }, accountId: sales.id }],
           });
         // The first of these inserts the company's row, and the second updates it.
-        yield* afterFirstRead(set("bar"), set("kitchen"));
-        yield* afterFirstRead(set("cellar"), set("garden"));
+        yield* TestClock.withLive(afterFirstRead(set("bar"), set("kitchen")));
+        yield* TestClock.withLive(afterFirstRead(set("cellar"), set("garden")));
         expect((yield* mappings.mapping).rules).toHaveLength(4);
       }));
   });

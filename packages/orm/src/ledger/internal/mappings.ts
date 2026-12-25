@@ -60,8 +60,6 @@ const unchanged = Revision.Revision.make("0");
 /** The revision of a mapping's first rules. */
 const first = Revision.Revision.make("1");
 
-const isConflict = Schema.is(BizError.ConcurrencyConflict);
-
 const conflict = (id: Tenancy.CompanyId, expected: Revision.Revision, actual: Revision.Revision) =>
   Effect.fail(
     new BizError.ConcurrencyConflict({ entity: AccountMapping.ENTITY, id, expected, actual }),
@@ -86,10 +84,16 @@ export const make = Effect.fnUntraced(function* () {
   const recorder = yield* EventRecorder.EventRecorder;
   const store = documents(AccountMapping.ENTITY, repository, recorder);
 
+  // That there is no row is noted as a read too, so that `insert`'s conflict has the command retried.
   const load = (companyId: Tenancy.CompanyId) =>
     repository.get(companyId).pipe(
       Effect.asSome,
-      Effect.catchTag("NotFound", () => Effect.succeedNone),
+      Effect.catchTag("NotFound", () =>
+        Effect.as(
+          UnitOfWork.noteReads(AccountMapping.ENTITY, [{ id: companyId, version: unchanged }]),
+          Option.none(),
+        ),
+      ),
     );
 
   /** Stores a company's first rules, unless another change stored some since they were read. */
@@ -134,15 +138,7 @@ export const make = Effect.fnUntraced(function* () {
       });
       return yield* UnitOfWork.within(
         unitOfWork,
-        Effect.andThen(
-          companies.get(companyId),
-          // The repository reads the row again before it stages a write. A change that lands
-          // between the two reads fails the command itself, which the unit of work never retries.
-          Effect.retry(changed, {
-            times: 4,
-            while: (failure) => expected === undefined && isConflict(failure),
-          }),
-        ),
+        Effect.andThen(companies.get(companyId), changed),
       );
     }),
   };

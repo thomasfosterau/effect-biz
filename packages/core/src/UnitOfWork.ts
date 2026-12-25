@@ -12,7 +12,9 @@
  * commit (another command committed first) aborts the whole batch with
  * nothing applied, and the command is retried from its load step with
  * bounded exponential backoff, ending in `ConcurrencyConflict` after the
- * last attempt. A command that fails, or is interrupted, before its commit
+ * last attempt. A command that finds out before its commit that it was
+ * overtaken (a repository refuses to replace a version that the command read)
+ * is retried in the same way. A command that fails, or is interrupted, before its commit
  * leaves every store untouched: its staged writes are dropped. A store that
  * cannot be reached at commit fails the command with `Unavailable`, which is
  * not retried: whether that batch applied may be unknown.
@@ -39,9 +41,14 @@
 
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import { TransientFailure } from "@thomasfosterau/effect-domain/Errors";
+import * as Arr from "effect/Array";
 import type * as Duration from "effect/Duration";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as BizError from "./BizError.js";
@@ -223,6 +230,42 @@ export const once = <W>(
     attempts: 1,
   });
 
+/** A version of an entity: its name, id and version. */
+type Version = readonly [entity: string, id: string, version: number | string];
+
+/** The versions that the running attempt of a command has read; none outside a unit of work. */
+const Reads = Context.Reference<Option.Option<Ref.Ref<HashSet.HashSet<Version>>>>(
+  "@effect-biz/UnitOfWork/Reads",
+  { defaultValue: Option.none },
+);
+
+/**
+ * Notes that the open transaction, if any, read these rows of an entity. A
+ * repository calls it for what its reads return, so that a command which
+ * another one overtakes before its write is retried: a `ConcurrencyConflict`
+ * that expected a version noted here comes of what the command read, while
+ * any other names a version that the command was given, which no retry helps.
+ */
+export const noteReads = (
+  entity: string,
+  rows: ReadonlyArray<{ readonly id: string; readonly version: number | string }>,
+): Effect.Effect<void> =>
+  Effect.flatMap(
+    Effect.service(Reads),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: (reads) =>
+        Ref.update(
+          reads,
+          HashSet.union(
+            HashSet.fromIterable(
+              Arr.map(rows, ({ id, version }) => [entity, id, version] as const),
+            ),
+          ),
+        ),
+    }),
+  );
+
 /** How a unit of work retries a command whose commit conflicted. */
 export interface Options {
   /** How many times the command runs at most, the first included. Default 5. */
@@ -231,15 +274,28 @@ export interface Options {
   readonly backoff?: Duration.Input;
 }
 
+/** Whether a command failed because another one replaced a version that it read. */
+const isOvertaken = <E>(
+  reads: Ref.Ref<HashSet.HashSet<Version>>,
+  { error }: CommandFailed<E>,
+): Effect.Effect<boolean> => {
+  // `within` wraps the command's failure before the unit of work does.
+  if (error instanceof CommandFailed) return isOvertaken(reads, error);
+  return isConflict(error)
+    ? Effect.map(Ref.get(reads), HashSet.has<Version>([error.entity, error.id, error.expected]))
+    : Effect.succeed(false);
+};
+
 /**
  * A unit of work over `journal`: its `atomically` opens a fresh
  * buffer, runs the command with it, and hands the staged writes to `commit`,
  * which must apply all of them or none and fail with `ConcurrencyConflict`
  * when a guard does not hold, or `Unavailable` when the store cannot be
- * reached. The commit is uninterruptible. Only a
- * conflicting commit is retried, never a failure of the command itself (a
- * `ConcurrencyConflict` the command raises, such as a stale version it was
- * given, is returned as it is). After the last attempt it fails with
+ * reached. The commit is uninterruptible. A conflicting commit is retried, and
+ * so is a command that fails with the conflict of a version it read itself
+ * ({@link noteReads}), as another command overtook it. No other failure of the
+ * command is: the conflict of a stale version it was given is returned as it
+ * is. After the last attempt it fails with
  * effect-domain's `TransientFailure`, its cause the conflict, which
  * {@link transaction} and {@link within} return as the conflict itself.
  */
@@ -253,14 +309,27 @@ export const make = <W>(
     Schedule.upTo({ times: Math.max(0, (options.attempts ?? 5) - 1) }),
   );
   const single = once(journal, commit);
-  return UnitOfWork.of({
-    atomically: (effect) =>
-      single.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))).pipe(
+  const retried = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(Ref.make(HashSet.empty<Version>()), (reads) =>
+      Ref.set(reads, HashSet.empty()).pipe(
+        Effect.andThen(
+          single.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))),
+        ),
+        Effect.provideService(Reads, Option.some(reads)),
         Effect.retry({
           schedule,
-          while: (failure) => !isCommandFailed(failure) && isConflict(failure.cause),
+          while: (failure) =>
+            isCommandFailed(failure)
+              ? isOvertaken(reads, failure)
+              : Effect.succeed(isConflict(failure.cause)),
         }),
         Effect.mapError((failure) => (isCommandFailed(failure) ? failure.error : failure)),
+      ),
+    );
+  return UnitOfWork.of({
+    atomically: (effect) =>
+      Effect.flatMap(Effect.service(journal.current), (open) =>
+        Option.isSome(open) ? single.atomically(effect) : retried(effect),
       ),
   });
 };

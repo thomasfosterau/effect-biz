@@ -267,21 +267,28 @@ export const repository = <
   store: Store<I, A>,
   entity: Entity.Entity<A, I, T, Event>,
   options: Options<A> = {},
-): Repository.Port<A, I> & Entity.Repository<A, I, T, Event> => ({
-  ...Entity.repository(entity, storageOf(store, entity.name)),
-  get: (id) =>
-    Effect.flatMap(rows(store), (current) =>
-      Effect.fromOption(
-        HashMap.get(current, id),
-        () => new BizError.NotFound({ entity: entity.name, id }),
-      ),
-    ),
-  getMany: (ids) =>
-    Effect.map(rows(store), (current) =>
-      Arr.getSomes(Arr.map(Arr.dedupe(Arr.fromIterable(ids)), (id) => HashMap.get(current, id))),
-    ),
-  find: (query, request) =>
-    Effect.flatMap(rows(store), (current) =>
-      Effect.fromResult(Query.run(HashMap.values(current), query, request, options)),
-    ),
-});
+): Repository.Port<A, I> & Entity.Repository<A, I, T, Event> => {
+  const note = (read: ReadonlyArray<A>) =>
+    UnitOfWork.noteReads(
+      entity.name,
+      Arr.map(read, (row) => ({ id: entity.keyOf(row), version: row.audit.version })),
+    );
+  return {
+    ...Entity.repository(entity, storageOf(store, entity.name)),
+    get: (id) =>
+      Effect.flatMap(rows(store), (current) =>
+        Effect.fromOption(
+          HashMap.get(current, id),
+          () => new BizError.NotFound({ entity: entity.name, id }),
+        ),
+      ).pipe(Effect.tap((row) => note([row]))),
+    getMany: (ids) =>
+      Effect.map(rows(store), (current) =>
+        Arr.getSomes(Arr.map(Arr.dedupe(Arr.fromIterable(ids)), (id) => HashMap.get(current, id))),
+      ).pipe(Effect.tap(note)),
+    find: (query, request) =>
+      Effect.flatMap(rows(store), (current) =>
+        Effect.fromResult(Query.run(HashMap.values(current), query, request, options)),
+      ).pipe(Effect.tap(({ items }) => note(items))),
+  };
+};

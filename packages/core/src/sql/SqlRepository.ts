@@ -500,12 +500,21 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       transaction: UnitOfWork.once(SqlUnitOfWork.journal, committer.commit),
     });
 
+    const note = (rows: ReadonlyArray<A>) =>
+      UnitOfWork.noteReads(
+        entity.name,
+        Arr.map(rows, ({ id, audit }) => ({ id, version: audit.version })),
+      );
+
     const findWhere: Conditional<A>["findWhere"] = (query, request, conditions) =>
       Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
         Effect.flatMap(
           Internal.select(spec, tenantId, query, request, conditions),
           ({ statement, limit }) =>
-            Effect.map(rowsOf(statement), (rows) => Query.pageOf(query, limit, rows)),
+            rowsOf(statement).pipe(
+              Effect.map((rows) => Query.pageOf(query, limit, rows)),
+              Effect.tap(({ items }) => note(items)),
+            ),
         ),
       );
 
@@ -515,7 +524,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
         Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
           Effect.flatMap(load(tenantId, id), (stored) =>
             Effect.fromOption(stored, () => new BizError.NotFound({ entity: entity.name, id })),
-          ),
+          ).pipe(Effect.tap((row) => note([row]))),
         ),
       getMany: (ids) =>
         Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
@@ -531,7 +540,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
                   );
                   return Arr.getSomes(Arr.map(wanted, (id) => HashMap.get(byId, id)));
                 },
-              )
+              ).pipe(Effect.tap(note))
             : Effect.succeed([]);
         }),
       find: (query, request = {}) => findWhere(query, request, []),
