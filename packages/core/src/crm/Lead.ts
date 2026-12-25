@@ -9,6 +9,7 @@
  * @module
  */
 
+import type * as Query from "../Query.js";
 import * as Audit from "../Audit.js";
 import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
@@ -318,3 +319,21 @@ export const isOpenTo = (from: Status, to: OpenStatus): boolean => transitions[f
 /** Whether a lead is still being worked: neither converted nor given up. */
 export const isOpen: (lead: { readonly status: Status }) => boolean = ({ status }) =>
   Schema.is(OpenStatus)(status);
+
+/**
+ * A query over leads: core's `Query` (`eq: { status }`, `sort` by `score`),
+ * whose `search` matches the names of the person and the organisation, and
+ * conditions of its own. All must hold.
+ */
+export interface LeadQuery extends Query.Query<Lead> {
+  /** Leads with this email address, in any case. */
+  readonly email?: string;
+  /** Leads with this phone number, compared by `PartyRepository.phoneKey`. */
+  readonly phone?: string;
+  /** Leads this staff account follows up. */
+  readonly owner?: Party.Account;
+  /** Leads that became this party, as the customer or as the contact. */
+  readonly party?: Party.PartyId;
+  /** Only leads still being worked, or only those that are not. */
+  readonly isOpen?: boolean;
+}

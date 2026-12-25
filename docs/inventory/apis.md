@@ -32,7 +32,7 @@ export const ShipmentsLive = HttpApiBuilder.group(HostApi, "shipments", (handler
 console.log("/shipments/{id}/pick" in OpenApi.fromApi(HostApi).paths); // true
 ```
 
-[The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **Commands** are `POST /shipments/{id}/ship`, `POST /stock-receipts/{id}/post` and so on, with their input in `meta`. Those that change something stored need `meta.version`.
 - **Posting and asking** are on their collections: `POST /stock-moves/post`, `POST /stock-levels/availability`, `POST /stock-costs/report`.

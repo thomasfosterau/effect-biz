@@ -74,7 +74,7 @@
     ],
     "rules": [
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
-      { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
+      { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "ledger", "allow": ["foundation"] },
@@ -99,6 +99,7 @@
           "payment-terms",
           "exchange-rates",
           "catalogue",
+          "crm",
           "foundation",
           "inventory",
           "ledger",

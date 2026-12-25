@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing and support tickets. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets and the CRM. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -54,6 +54,16 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`internal/stores.ts` is not provided to the host**: `Service.layer`, `Service.resolver`, the subscribers and the timeline build it for themselves, over the same database.
 - **`TicketTimeline` loads the CRM module's port**, so it is a subpath of its own.
 
+### The CRM (`src/crm/`)
+
+- **A conversion commits as one**: the parties and the lead's change are in one unit of work, at the version the parties were chosen from. `Opportunities.convertLead` is one with it, and uses the ids `Leads.convert` returns: a read inside a unit of work does not see its writes.
+- **Every write of a consent goes through `internal/consentWrites.ts`**, which keeps its changes in the order they were made.
+- **A record names no merged party** once the subscribers' `repointMerged` have run, but for an archived static segment.
+- **A lead's and an activity's lookups are written with the row**, in one transaction (`crm_lookups`). A field they are found by that no column holds joins `lookupsOfLead` or `lookupsOfActivity` in `internal/stores.ts`.
+- **A condition of `LeadQuery`, `ActivityQuery` or `OpportunityQuery` is a case of its suite in `tests/crm/`**, and a list that a screen shows has an index.
+- **`OpportunitySubscriber.winAccepted` changes no opportunity that is closed.** It loads sales' events, which nothing else here does.
+- **`internal/stores.ts` is not provided to the host**: `Crm.layer`, `Crm.layerTimeline` and the subscribers build it for themselves, over the same database.
+
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/` and `tests/service/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/` and `tests/crm/` for those modules, over the fixtures of core's tests for the modules beneath it.

@@ -18,7 +18,7 @@ There is one consent for each [party](../party/parties.md) and channel: `email`,
 - **An inferred grant never replaces an express one**, and the same grant again changes nothing.
 - **A consent is what its changes come to in the order they were made**, not the order they were recorded. Importing an old grant leaves a later withdrawal standing, and importing the same change again adds nothing.
 - **A converted [lead](leads.md#consent-to-marketing) brings the consent it gave on a form**, dated when the form was sent.
-- **Merging parties keeps every "no".** `ConsentSubscriber.absorbMerged` adds the merged parties' consents to the survivor's. If any of them had withdrawn, the survivor has too, and a change with the source `party-merge` says so where the changes alone would not.
+- **Merging parties keeps every "no".** The merged parties' consents are added to the survivor's. If any of them had withdrawn, the survivor has too, and a change with the source `party-merge` says so where the changes alone would not.
 
 Each change records `crm.consent.changed`, for a host that keeps a mailing list elsewhere.
 
@@ -55,33 +55,18 @@ Every criterion given must hold, and one with several values holds for any of th
 | `lastOrdered` | last ordered `atLeastDaysAgo`, `atMostDaysAgo` or both, counted back from the evaluation; one that never ordered is not in it |
 | `extensions` | has these values of the host's own [fields](../core/extensions.md): `Segment.where` makes one from an extension's `where` |
 
-`lastOrdered` is answered by the party module's `LastOrders` port. Give `Segments.layer` the sales module's `CustomerOrders.layerLastOrders`, which counts from when the latest order not cancelled was confirmed, or an answer of your own if your orders are elsewhere. With `LastOrders.layerNone`, a segment with this criterion fails with `Unavailable`, rather than coming back empty.
+`lastOrdered` is answered by the party module's `LastOrders` port. In your own database, give [the CRM's layer](../orm/crm.md) the sales module's `CustomerOrders.layerLastOrders`, which counts from when the latest order not cancelled was confirmed, or an answer of your own if your orders are elsewhere. With `LastOrders.layerNone`, a segment with this criterion fails with `Unavailable`, rather than coming back empty.
 
 `requiresConsent` names a channel the parties must have agreed to, whoever evaluates the segment. An evaluation can ask for one more. Neither archived parties nor those merged into another are ever returned. `preview` evaluates criteria that are not saved.
 
 ```ts
-import { Effect, Layer } from "effect";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
+import { Effect } from "effect";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
 import * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
-import * as OpportunityRepository from "@thomasfosterau/effect-biz/crm/OpportunityRepository";
-import * as SegmentRepository from "@thomasfosterau/effect-biz/crm/SegmentRepository";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 
-const program = Effect.gen(function* () {
+export const newsletterReaders = Effect.gen(function* () {
   const parties = yield* Parties.Parties;
   const consents = yield* Consents.Consents;
   const segments = yield* Segments.Segments;
@@ -109,31 +94,8 @@ const program = Effect.gen(function* () {
   return items.map(({ displayName }) => displayName);
 });
 
-const layer = Layer.mergeAll(Segments.layer, Consents.layer, Parties.layer).pipe(
-  Layer.provide([
-    SegmentRepository.layerMemory,
-    ConsentRepository.layerMemory,
-    OpportunityRepository.layerMemory,
-    LastOrders.layerNone, // or the sales module's `CustomerOrders.layerLastOrders`
-    PartyRepository.layerMemory,
-    ProfileRepository.layerMemory,
-    UnitOfWork.layerMemory,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    Localisation.layerDefault,
-    Extension.layerEmpty,
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provide(Id.layer),
-);
-
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.System.provide("example"),
-  ),
-).then(console.log); // ["Acme Pty Ltd"]
+// Gives ["Acme Pty Ltd"].
+console.log(Effect.isEffect(newsletterReaders)); // true
 ```
 
 ### Reading every page
@@ -142,5 +104,5 @@ A page reads a limited number of parties, so one of a segment few parties match 
 
 ## What the host runs and allows
 
-- **Subscribers**: `ConsentSubscriber.absorbMerged` and `SegmentSubscriber.repointMerged`, on its [dispatcher](../core/events.md). A withdrawal made by a merged party reaches the survivor only once the first has run, so run the dispatcher before a mailing.
+- **Subscribers**, on its [dispatcher](../core/events.md): in your own database, [`ConsentSubscriber.absorbMerged` and `SegmentSubscriber.repointMerged`](../orm/crm.md#subscribers). A withdrawal made by a merged party reaches the survivor only once the first has run, so run the dispatcher before a mailing.
 - **Policies**: `Consents.actions` are on the party (`Party::"<id>"`), so a policy can let people change their own; `consent:list` is on `Party::"*"`. Grant `consent:import` to whoever moves the data only: it records consent with a time of their choosing. `Segments.actions` are on the segment. Evaluating one takes `party:list` too, since it returns parties.

@@ -31,7 +31,7 @@ export const ReceivingLive = HttpApiBuilder.group(HostApi, "purchase-receiving",
 console.log("/purchase-orders/{id}/receive" in OpenApi.fromApi(HostApi).paths); // true
 ```
 
-[The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **Commands** are `POST /purchase-orders/{id}/send`, `POST /purchase-requisitions/{id}/submit` and so on, with their input in `meta`. Most of those that change something stored need `meta.version`.
 - **From requisition to orders** is `POST /purchase-requisitions/{id}/convert-to-orders`, in the orders' group. It answers with several.

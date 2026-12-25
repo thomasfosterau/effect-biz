@@ -9,6 +9,8 @@
  * @module
  */
 
+import type * as DateTime from "effect/DateTime";
+import type * as Query from "../Query.js";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Extension from "../Extension.js";
@@ -277,3 +279,35 @@ export const CloseInput = Schema.Struct({
 
 /** What winning or losing an opportunity takes. */
 export type CloseInput = typeof CloseInput.Type;
+
+/** Days, both included. */
+export interface Period {
+  /** The first day. */
+  readonly from?: CalendarDate.CalendarDate;
+  /** The last day. */
+  readonly to?: CalendarDate.CalendarDate;
+}
+
+/** Opportunities of a stage that nothing has happened to since a time. */
+export interface Inactive {
+  /** The stage. */
+  readonly stageId: Pipeline.StageId;
+  /** Their last activity was before this. */
+  readonly before: DateTime.Utc;
+}
+
+/**
+ * A query over opportunities: core's `Query` (`eq: { status, pipelineId }`,
+ * `in: { stageId }`), whose `search` matches the name, and conditions of its
+ * own. All must hold.
+ */
+export interface OpportunityQuery extends Query.Query<Opportunity> {
+  /** Opportunities with any of these parties, as the buyer or as the contact. */
+  readonly partyIds?: ReadonlyArray<Party.PartyId>;
+  /** Opportunities any of these staff accounts work. */
+  readonly owners?: ReadonlyArray<Party.Account>;
+  /** Opportunities expected to close within this period; one with no day is not. */
+  readonly closing?: Period;
+  /** Opportunities any of these describes. */
+  readonly inactive?: ReadonlyArray<Inactive>;
+}

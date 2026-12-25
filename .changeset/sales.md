@@ -6,4 +6,4 @@ Add the sales module, `./sales`. `Quotations` writes, prices, sends, revises and
 
 A `CustomerProfile` gains `shouldShipComplete` and `invoicing`, how a customer's orders ship and are invoiced unless they say otherwise. Both can be left out of `setCustomerProfile`; code that constructs a `CustomerProfile` itself must give them. `./party/Sql` has a migration for them.
 
-CRM opportunities work with it. An opportunity has the products it is about (`productIds`), which a stage may require, and `OpportunitySubscriber.winAccepted` wins one when the customer accepts a quotation that names it. Code that constructs an `Opportunity` itself must give `productIds`. `./crm/Sql` has a migration for them.
+CRM opportunities work with it. An opportunity has the products it is about (`productIds`), which a stage may require. Code that constructs an `Opportunity` itself must give `productIds`.

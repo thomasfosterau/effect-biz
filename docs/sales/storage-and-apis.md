@@ -78,7 +78,7 @@ export const OrdersLive = HttpApiBuilder.group(HostApi, "sales-orders", (handler
 console.log("/quotations/{id}/convert-to-order" in OpenApi.fromApi(HostApi).paths); // true
 ```
 
-[The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **Commands** are `POST /quotations/{id}/send`, `POST /sales-orders/{id}/confirm` and so on, with their input in `meta`. One that changes something stored needs `meta.version`.
 - **From quotation to order** is `POST /quotations/{id}/convert-to-order`, in the orders' group.

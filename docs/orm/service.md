@@ -275,10 +275,10 @@ console.log(Effect.isEffect(subscribers)); // true
 
 ```ts
 import { Effect, Layer } from "effect";
-import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
 
-export const timeline = Timeline.layer(Effect.all([TicketTimeline.source]));
+export const timeline = Crm.layerTimeline(Effect.all([TicketTimeline.source]));
 
 console.log(Layer.isLayer(timeline)); // true
 ```

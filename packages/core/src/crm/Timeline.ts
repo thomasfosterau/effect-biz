@@ -21,15 +21,14 @@ import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
-import * as ActivityRepository from "./ActivityRepository.js";
-import { activitySource, NAME } from "./internal/activitySource.js";
-import { everyPage } from "./internal/pages.js";
-import { authorizing, validated } from "./internal/service.js";
+import { authorizing, everyPage, validated } from "../internal/service.js";
+
+/** The name of the source that a provider of the CRM gives of its activities, and the prefix of its entries' types. */
+export const NAME = "crm";
 
 /** The most entries on a page, whatever a request asks for. */
 export const maxEntries = 100;
@@ -95,15 +94,6 @@ export class Timeline extends Context.Service<Timeline, Service>()(
   "@effect-biz/crm/Timeline/Timeline",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    activities: Effect.service(ActivityRepository.ActivityRepository),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
-
 /** What a cursor of a timeline's page says it is sorted by. */
 const SORT = "timeline";
 
@@ -141,11 +131,16 @@ const startOf = Effect.fnUntraced(function* ({ cursor }: Page.Request) {
 });
 
 const serviceOf = (
-  { activities, parties, authorizer }: Effect.Success<typeof dependencies>,
-  given: ReadonlyArray<TimelineSource.TimelineSource>,
+  {
+    parties,
+    authorizer,
+  }: {
+    readonly parties: PartyRepository.Port;
+    readonly authorizer: Auth.Authorizer.Authorizer["Service"];
+  },
+  sources: ReadonlyArray<TimelineSource.TimelineSource>,
 ): Service => {
   const authorize = authorizing(authorizer, actions);
-  const sources = Arr.prepend(given, activitySource(activities));
 
   /** The parties merged into this one, however many merges ago. */
   const mergedInto = (
@@ -221,104 +216,23 @@ const serviceOf = (
 };
 
 /**
- * The {@link Timeline} service, over the sources of the host's modules and
- * this module's activities. Two sources of one name, or one called `"crm"`,
- * are a defect when the layer is built.
- *
- * @example
- * ```ts
- * import { DateTime, Effect, Layer, Option } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
- * import * as Extension from "@thomasfosterau/effect-biz/Extension";
- * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
- * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
- * import * as Party from "@thomasfosterau/effect-biz/party/Party";
- * import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
- * import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
- * import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
- * import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
- * import * as ActivityRepository from "@thomasfosterau/effect-biz/crm/ActivityRepository";
- * import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
- *
- * // A module of the host's own: a real one reads its store.
- * const orders = TimelineSource.fromEntries("sales", () =>
- *   Effect.succeed([
- *     new TimelineSource.TimelineEntry({
- *       id: "SO-1042",
- *       type: "sales.order-confirmed",
- *       at: DateTime.makeUnsafe("2026-03-02T01:00:00Z"),
- *       title: "Order SO-1042 confirmed",
- *       detail: Option.none(),
- *       record: Option.some({ type: "Order", id: "SO-1042" }),
- *     }),
- *   ]),
- * );
- *
- * const program = Effect.gen(function* () {
- *   const parties = yield* Parties.Parties;
- *   const activities = yield* Activities.Activities;
- *   const timeline = yield* Timeline.Timeline;
- *   const details = new Party.Organisation({ legalName: "Acme Pty Ltd", tradingNames: [] });
- *   const { id } = yield* parties.create({ details });
- *   yield* activities.log({
- *     type: "call",
- *     subject: "Asked about delivery",
- *     occurredAt: DateTime.makeUnsafe("2026-03-01T01:00:00Z"),
- *     partyIds: [id],
- *   });
- *   const { items } = yield* timeline.forParty(id);
- *   return items.map(({ type, title }) => `${type}: ${title}`);
- * });
- *
- * const layer = Layer.mergeAll(
- *   Timeline.layer(Effect.succeed([orders])),
- *   Activities.layer,
- *   Parties.layer,
- * ).pipe(
- *   Layer.provide([
- *     ActivityRepository.layerMemory,
- *     PartyRepository.layerMemory,
- *     ProfileRepository.layerMemory,
- *     UnitOfWork.layerMemory,
- *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
- *     Localisation.layerDefault,
- *     Extension.layerEmpty,
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- *   Layer.provide(Id.layer),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *     Authorization.withActor(),
- *     Auth.System.provide("example"),
- *   ),
- * ).then(console.log);
- * // ["sales.order-confirmed: Order SO-1042 confirmed", "crm.call: Asked about delivery"]
- * ```
+ * The service over the sources of a host's modules, which it puts in one
+ * order. The CRM's own provider gives its activities as the source
+ * {@link NAME}. Two sources of one name are a defect.
  */
-export const layer = <E, R>(
-  sources: Effect.Effect<ReadonlyArray<TimelineSource.TimelineSource>, E, R>,
-): Layer.Layer<Timeline, E, R | Effect.Services<typeof dependencies>> =>
-  Layer.effect(
-    Timeline,
-    Effect.gen(function* () {
-      const given = yield* sources;
-      const names = Arr.append(
-        Arr.map(given, ({ name }) => name),
-        NAME,
-      );
-      if (Arr.dedupe(names).length < names.length) {
-        return yield* Effect.die(`Two timeline sources share a name: ${names.join(", ")}`);
-      }
-      return serviceOf(yield* dependencies, given);
-    }),
-  );
+export const make = (
+  sources: ReadonlyArray<TimelineSource.TimelineSource>,
+): Effect.Effect<Service, never, PartyRepository.PartyRepository | Auth.Authorizer.Authorizer> =>
+  Effect.gen(function* () {
+    const names = Arr.map(sources, ({ name }) => name);
+    if (Arr.dedupe(names).length < names.length) {
+      return yield* Effect.die(`Two timeline sources share a name: ${names.join(", ")}`);
+    }
+    return serviceOf(
+      {
+        parties: yield* Effect.service(PartyRepository.PartyRepository),
+        authorizer: yield* Effect.service(Auth.Authorizer.Authorizer),
+      },
+      sources,
+    );
+  });

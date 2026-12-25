@@ -85,7 +85,8 @@ export interface Declare extends Columns.Columns {
   ) => TableOf<N, B>;
   /**
    * The table of an entity, for `Repository.make`: `id`, `tenant_id`, a
-   * column for each of its fields, and the audit columns.
+   * column for each of its fields, and the audit columns. Give `id` a column
+   * among them when it is no UUID.
    */
   readonly entity: <const N extends string, A extends string, const B extends Builders>(
     name: N,

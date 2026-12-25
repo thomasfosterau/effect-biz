@@ -11,23 +11,19 @@
  * @module
  */
 
+import type * as Provider from "../Provider.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import * as UnitOfWork from "../UnitOfWork.js";
 import type * as Parties from "../party/Parties.js";
 import * as Party from "../party/Party.js";
-import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Consent from "./Consent.js";
-import * as ConsentRepository from "./ConsentRepository.js";
-import * as Writes from "./internal/consentWrites.js";
-import { authorizing, validated } from "./internal/service.js";
+import { authorizing, validated } from "../internal/service.js";
 
 /** The verbs of {@link actions}. */
 export type Verb = "read" | "list" | "grant" | "import" | "unsubscribe";
@@ -109,189 +105,53 @@ export class Consents extends Context.Service<Consents, Service>()(
   "@effect-biz/crm/Consents/Consents",
 ) {}
 
-const withdrawn = (source: Consent.Source, at: DateTime.Utc): Writes.Given => ({
-  status: "withdrawn",
-  basis: Option.none(),
-  source,
-  wordingVersion: Option.none(),
-  at,
-});
-
-/** A change made before, as the consent keeps it. */
-const pastChange = (change: Consent.PastChange): Writes.Given =>
-  change.status === "withdrawn"
-    ? withdrawn(change.source, change.at)
-    : {
-        status: "granted",
-        basis: Option.some(change.basis),
-        source: change.source,
-        wordingVersion: Option.fromUndefinedOr(change.wordingVersion),
-        at: change.at,
-      };
-
-const dependencies = Effect.all(
-  {
-    consents: Effect.service(ConsentRepository.ConsentRepository),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    writes: Writes.writes,
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
-
-const serviceOf = ({
-  consents,
-  parties,
-  unitOfWork,
-  writes,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  /** The party to record against. */
-  const survivor = (id: Party.PartyId) =>
-    Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id);
-
-  const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    UnitOfWork.within(unitOfWork, effect);
-
-  return {
-    forParty: Effect.fn("Consents.forParty")(function* (id) {
-      yield* authorize("read", id);
-      const partyId = yield* survivor(id);
-      return yield* consents.getMany(
-        Arr.map(Consent.Channel.literals, (channel) => Consent.consentIdOf(partyId, channel)),
-      );
-    }),
-    granted: Effect.fn("Consents.granted")(function* (partyIds, channel) {
-      yield* authorize("list", "*");
-      const found = yield* consents.getMany(
-        Arr.map(partyIds, (partyId) => Consent.consentIdOf(partyId, channel)),
-      );
-      return Arr.map(
-        Arr.filter(found, ({ status }) => status === "granted"),
-        ({ partyId }) => partyId,
-      );
-    }),
-    grant: Effect.fn("Consents.grant")(function* (id, raw) {
-      const { channel, basis, source, wordingVersion } = yield* validated(Consent.GrantInput, raw);
-      yield* authorize("grant", id);
-      return yield* transact(
-        Effect.flatMap(survivor(id), (partyId) =>
-          Effect.flatMap(DateTime.now, (at) =>
-            writes.apply(partyId, channel, {
-              status: "granted",
-              basis: Option.some(basis),
-              source,
-              wordingVersion: Option.fromUndefinedOr(wordingVersion),
-              at,
-            }),
-          ),
-        ),
-      ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
-    }),
-    importChanges: Effect.fn("Consents.importChanges")(function* (id, raw) {
-      const { channel, changes } = yield* validated(Consent.ImportInput, raw);
-      yield* authorize("import", id);
-      const now = yield* DateTime.now;
-      const future = Arr.findFirstIndex(changes, ({ at }) => DateTime.isGreaterThan(at, now));
-      if (Option.isSome(future)) {
-        return yield* BizError.invalid(
-          ["changes", future.value, "at"],
-          "Expected a time that has passed",
-        );
-      }
-      return yield* transact(
-        Effect.flatMap(survivor(id), (partyId) =>
-          writes.record(partyId, channel, Arr.map(changes, pastChange)),
-        ),
-      ).pipe(Effect.catchTags({ AlreadyExists: Effect.die, BusinessRuleViolation: Effect.die }));
-    }),
-    unsubscribe: Effect.fn("Consents.unsubscribe")(function* (id, raw) {
-      const input = yield* validated(Consent.UnsubscribeInput, raw);
-      yield* authorize("unsubscribe", id);
-      const channels = Arr.dedupe(input.channels ?? Consent.Channel.literals);
-      return yield* transact(
-        Effect.flatMap(survivor(id), (partyId) =>
-          Effect.forEach(
-            channels,
-            (channel) =>
-              Effect.flatMap(DateTime.now, (at) =>
-                writes.apply(partyId, channel, withdrawn(input.source, at)),
-              ),
-            { concurrency: 1 },
-          ),
-        ),
-      ).pipe(Effect.catchTags({ AlreadyExists: Effect.die, BusinessRuleViolation: Effect.die }));
-    }),
-  };
-};
+/**
+ * What a provider writes of the service: its methods, called only by those who may, with input that was checked.
+ */
+export type Implementation = Provider.Methods<Service>;
 
 /**
- * The {@link Consents} service.
- *
- * @example
- * ```ts
- * import { Effect, Layer } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
- * import * as Extension from "@thomasfosterau/effect-biz/Extension";
- * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
- * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
- * import * as Party from "@thomasfosterau/effect-biz/party/Party";
- * import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
- * import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
- * import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
- * import * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
- *
- * const program = Effect.gen(function* () {
- *   const parties = yield* Parties.Parties;
- *   const consents = yield* Consents.Consents;
- *   const details = new Party.Organisation({ legalName: "Acme Pty Ltd", tradingNames: [] });
- *   const { id } = yield* parties.create({ details });
- *   yield* consents.grant(id, {
- *     channel: "email",
- *     basis: "express",
- *     source: "checkout",
- *     wordingVersion: "2026-01",
- *   });
- *   const before = yield* consents.granted([id], "email");
- *   yield* consents.unsubscribe(id, { source: "unsubscribe-link" });
- *   return [before.length, (yield* consents.granted([id], "email")).length];
- * });
- *
- * const layer = Layer.merge(Consents.layer, Parties.layer).pipe(
- *   Layer.provide([
- *     ConsentRepository.layerMemory,
- *     PartyRepository.layerMemory,
- *     ProfileRepository.layerMemory,
- *     UnitOfWork.layerMemory,
- *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
- *     Localisation.layerDefault,
- *     Extension.layerEmpty,
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- *   Layer.provide(Id.layer),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *     Authorization.withActor(),
- *     Auth.System.provide("example"),
- *   ),
- * ).then(console.log); // [1, 0]
- * ```
+ * The service over a provider, which validates each input and asks the
+ * `Authorizer` before it calls it.
  */
-export const layer: Layer.Layer<
-  Consents,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Consents, Effect.map(dependencies, serviceOf));
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      forParty: Effect.fn("Consents.forParty")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.forParty(id);
+      }),
+      granted: Effect.fn("Consents.granted")(function* (partyIds, channel) {
+        yield* authorize("list", "*");
+        return yield* provider.granted(partyIds, channel);
+      }),
+      grant: Effect.fn("Consents.grant")(function* (id, raw) {
+        const input = yield* validated(Consent.GrantInput, raw);
+        yield* authorize("grant", id);
+        return yield* provider.grant(id, input);
+      }),
+      importChanges: Effect.fn("Consents.importChanges")(function* (id, raw) {
+        const input = yield* validated(Consent.ImportInput, raw);
+        yield* authorize("import", id);
+        const now = yield* DateTime.now;
+        const future = Arr.findFirstIndex(input.changes, ({ at }) =>
+          DateTime.isGreaterThan(at, now),
+        );
+        if (Option.isSome(future)) {
+          return yield* BizError.invalid(
+            ["changes", future.value, "at"],
+            "Expected a time that has passed",
+          );
+        }
+        return yield* provider.importChanges(id, input);
+      }),
+      unsubscribe: Effect.fn("Consents.unsubscribe")(function* (id, raw) {
+        const input = yield* validated(Consent.UnsubscribeInput, raw);
+        yield* authorize("unsubscribe", id);
+        return yield* provider.unsubscribe(id, input);
+      }),
+    };
+  });

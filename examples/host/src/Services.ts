@@ -21,15 +21,8 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
-import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
-import * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
-import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
-import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
-import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
-import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
-import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
-import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
@@ -86,7 +79,6 @@ const stores = Layer.mergeAll(
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
   PartySql.layer,
   CatalogueSql.layer,
-  CrmSql.layer,
   WorkflowSql.layer,
   SalesSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
@@ -159,12 +151,8 @@ export const layer = Layer.mergeAll(
   PriceLists.layer,
   PriceListItems.layer,
   DiscountRules.layer,
-  Consents.layer,
-  Segments.layer,
-  Activities.layer,
-  Timeline.layer(Effect.all([TicketTimeline.source], { concurrency: 1 })),
-  Pipelines.layer,
-  Opportunities.layer.pipe(Layer.provideMerge(Leads.layer)),
+  Crm.layer,
+  Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Service.layer(),
   ApprovalPolicies.layer,
   Delegations.layer,

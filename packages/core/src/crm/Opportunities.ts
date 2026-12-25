@@ -11,38 +11,19 @@
  * @module
  */
 
-import * as Actor from "../Actor.js";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import * as EventRecorder from "../EventRecorder.js";
-import * as Extension from "../Extension.js";
-import * as Id from "../Id.js";
 import type * as Page from "../Page.js";
 import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
 import type * as Parties from "../party/Parties.js";
-import type * as Party from "../party/Party.js";
-import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Struct from "effect/Struct";
 import * as Forecast from "./Forecast.js";
-import * as Commands from "./internal/opportunities.js";
-import { everyPage } from "./internal/pages.js";
-import { authorizing, validated } from "./internal/service.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Lead from "./Lead.js";
-import * as Leads from "./Leads.js";
 import * as Opportunity from "./Opportunity.js";
-import * as OpportunityEvent from "./OpportunityEvent.js";
-import * as OpportunityRepository from "./OpportunityRepository.js";
 import * as Pipeline from "./Pipeline.js";
-import * as PipelineRepository from "./PipelineRepository.js";
 
 /** The verbs of {@link actions}. */
 export type Verb =
@@ -103,7 +84,7 @@ export interface Service {
   ) => Effect.Effect<Opportunity.Opportunity, ReadError, Parties.CallContext>;
   /** One page of the opportunities that match. */
   readonly find: (
-    query: OpportunityRepository.OpportunityQuery,
+    query: Opportunity.OpportunityQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<Opportunity.Opportunity>, FindError, Parties.CallContext>;
   /** One page of a pipeline's open opportunities that have gone without activity for longer than their stage allows. */
@@ -181,428 +162,85 @@ export class Opportunities extends Context.Service<Opportunities, Service>()(
   "@effect-biz/crm/Opportunities/Opportunities",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    opportunities: Effect.service(OpportunityRepository.OpportunityRepository),
-    pipelines: Effect.service(PipelineRepository.PipelineRepository),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    leads: Effect.service(Leads.Leads),
-    unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    recorder: Effect.service(EventRecorder.EventRecorder),
-    registry: Effect.service(Extension.ExtensionRegistry),
-    ids: Effect.service(Id.IdGenerator),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
-
-/** Who an opportunity is with, and where it came from, its parties settled. */
-type With = Pick<Opportunity.Opportunity, "partyId" | "contactId" | "leadId">;
-
-/** One of a pipeline's stages, or a refusal of the id. */
-const stageIn = (pipeline: Pipeline.Pipeline, id: Pipeline.StageId) =>
-  Effect.fromOption(Pipeline.stageOf(pipeline, id), () =>
-    BizError.invalid(["stageId"], "Not a stage of the opportunity's pipeline"),
-  );
-
-const serviceOf = ({
-  opportunities,
-  pipelines,
-  parties,
-  leads,
-  unitOfWork,
-  recorder,
-  registry,
-  ids,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    UnitOfWork.within(unitOfWork, effect);
-
-  const survivor = (id: Party.PartyId) =>
-    Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id);
-
-  /** Runs an opportunity's own command; the caller has authorised it and opens the transaction. */
-  const execute = (id: Opportunity.OpportunityId, command: Commands.Command, version?: number) =>
-    opportunities
-      .execute(Commands.aggregate, id, command, version)
-      .pipe(
-        Effect.provideService(EventRecorder.EventRecorder, recorder),
-        Effect.catchTag("AlreadyExists", Effect.die),
-      );
-
-  /** The current company's pipeline that a new opportunity goes in, and the stage it starts in. */
-  const startOf = Effect.fnUntraced(function* ({
-    pipelineId,
-    stageId,
-  }: Pick<Opportunity.CreateInput, "pipelineId" | "stageId">) {
-    const companyId = yield* Tenancy.currentCompany;
-    const pipeline = yield* pipelines.get(pipelineId);
-    if (pipeline.companyId !== companyId) {
-      return yield* BizError.invalid(["pipelineId"], "Not a pipeline of the current company");
-    }
-    if (Audit.isArchived(pipeline)) {
-      return yield* new BizError.BusinessRuleViolation({
-        code: "crm.pipeline-archived",
-        reason: "An archived pipeline takes no more opportunities",
-      });
-    }
-    const first = Arr.findFirst(pipeline.stages, ({ isRetired }) => !isRetired);
-    const stage = yield* stageIn(
-      pipeline,
-      stageId ?? Option.getOrElse(first, () => Arr.headNonEmpty(pipeline.stages)).id,
-    );
-    yield* Commands.checkOpen(stage);
-    return stage;
-  });
-
-  /** Stores an opportunity and records its event; the caller opens the transaction. */
-  const open = Effect.fnUntraced(function* (
-    id: Opportunity.OpportunityId,
-    input: Omit<Opportunity.CreateInput, "partyId" | "contactId">,
-    stage: Pipeline.Stage,
-    extensions: Extension.Extensions,
-    party: With,
-  ) {
-    const audit = yield* Audit.created;
-    const { id: by } = yield* Actor.current;
-    const at = audit.createdAt;
-    const opportunity = new Opportunity.Opportunity({
-      ...party,
-      id,
-      companyId: yield* Tenancy.currentCompany,
-      name: input.name,
-      owner: Option.fromUndefinedOr(input.owner),
-      pipelineId: input.pipelineId,
-      stageId: stage.id,
-      value: Option.fromUndefinedOr(input.value),
-      closeOn: Option.fromUndefinedOr(input.closeOn),
-      probability: Option.fromUndefinedOr(input.probability),
-      competitors: input.competitors ?? [],
-      productIds: Arr.dedupe(input.productIds ?? []),
-      status: "open",
-      closing: Option.none(),
-      history: [new Opportunity.StageEntry({ stageId: stage.id, at, by })],
-      openedAt: at,
-      lastActivityAt: at,
-      extensions,
-      audit,
-    });
-    yield* Commands.checkRequired(opportunity, stage);
-    yield* opportunities.insert(opportunity).pipe(Effect.catchTag("AlreadyExists", Effect.die));
-    yield* recorder.record(
-      OpportunityEvent.Created.of({
-        aggregate: { kind: Opportunity.ENTITY, id, version: audit.version },
-        payload: {
-          ...Commands.named(id, opportunity),
-          leadId: party.leadId,
-          owner: opportunity.owner,
-          extensions: registry.publishable(Opportunity.ENTITY, extensions),
-        },
-      }),
-    );
-    return opportunity;
-  });
-
-  /** Changes an opportunity against its pipeline as it is now, at the version the pipeline was read for. */
-  const change = Effect.fnUntraced(function* (
-    id: Opportunity.OpportunityId,
-    { stageId, ...input }: Opportunity.UpdateInput & { readonly stageId?: Pipeline.StageId },
-    version?: number,
-  ) {
-    yield* authorize("update", id);
-    const { extensions, contactId, ...rest } = input;
-    const checked =
-      extensions === undefined
-        ? {}
-        : { extensions: yield* registry.validate(Opportunity.ENTITY, extensions) };
-    return yield* transact(
-      Effect.gen(function* () {
-        const current = yield* opportunities.get(id);
-        const stage = yield* stageIn(
-          yield* pipelines.get(current.pipelineId),
-          stageId ?? current.stageId,
-        );
-        const settled =
-          contactId === undefined
-            ? {}
-            : {
-                contactId: Option.isSome(contactId)
-                  ? Option.some(yield* survivor(contactId.value))
-                  : contactId,
-              };
-        const { id: by } = yield* Actor.current;
-        const command = new Commands.Change({
-          input: { ...rest, ...checked, ...settled },
-          stage,
-          at: yield* DateTime.now,
-          by,
-        });
-        return yield* execute(id, command, version ?? current.audit.version);
-      }),
-    );
-  });
-
-  /** A command that closes or reopens, which no business rule refuses. */
-  const close = (id: Opportunity.OpportunityId, command: Commands.Command, version?: number) =>
-    Effect.andThen(authorize("close", id), transact(execute(id, command, version))).pipe(
-      Effect.catchTag("BusinessRuleViolation", Effect.die),
-    );
-
-  const end = Effect.fnUntraced(function* (
-    status: "won" | "lost",
-    id: Opportunity.OpportunityId,
-    raw: Opportunity.CloseInput,
-    version?: number,
-  ) {
-    const { reason, note } = yield* validated(Opportunity.CloseInput, raw);
-    const closing = new Opportunity.Closing({
-      at: yield* DateTime.now,
-      reason: Option.fromUndefinedOr(reason),
-      note: Option.fromUndefinedOr(note),
-    });
-    return yield* close(id, new Commands.Close({ status, closing }), version);
-  });
-
-  const setArchived = Effect.fnUntraced(function* (
-    verb: "archive" | "restore",
-    id: Opportunity.OpportunityId,
-    version?: number,
-  ) {
-    yield* authorize(verb, id);
-    return yield* transact(
-      Effect.gen(function* () {
-        const current = version ?? (yield* opportunities.get(id)).audit.version;
-        const opportunity = yield* opportunities[verb](id, current);
-        const event = verb === "archive" ? OpportunityEvent.Archived : OpportunityEvent.Restored;
-        yield* recorder.record(
-          event.of({
-            aggregate: { kind: Opportunity.ENTITY, id, version: opportunity.audit.version },
-            payload: Commands.named(id, opportunity),
-          }),
-        );
-        return opportunity;
-      }),
-    );
-  });
-
-  const newId = Effect.provideService(Id.generate(Opportunity.OpportunityId), Id.IdGenerator, ids);
-
-  return {
-    create: Effect.fn("Opportunities.create")(function* (raw) {
-      const input = yield* validated(Opportunity.CreateInput, raw);
-      const id = yield* newId;
-      yield* authorize("create", id);
-      const extensions = yield* registry.validate(Opportunity.ENTITY, input.extensions ?? {});
-      return yield* transact(
-        Effect.gen(function* () {
-          const stage = yield* startOf(input);
-          return yield* open(id, input, stage, extensions, {
-            partyId: yield* survivor(input.partyId),
-            contactId:
-              input.contactId === undefined
-                ? Option.none()
-                : Option.some(yield* survivor(input.contactId)),
-            leadId: Option.none(),
-          });
-        }),
-      );
-    }),
-    convertLead: Effect.fn("Opportunities.convertLead")(function* (leadId, raw, version) {
-      const input = yield* validated(Opportunity.ConvertInput, raw);
-      const id = yield* newId;
-      yield* authorize("create", id);
-      const extensions = yield* registry.validate(Opportunity.ENTITY, input.extensions ?? {});
-      return yield* transact(
-        Effect.gen(function* () {
-          const stage = yield* startOf(input);
-          const lead = yield* leads.convert(leadId, input.convertTo, version);
-          const { partyId, contactId } = yield* Effect.orDie(Effect.fromOption(lead.conversion));
-          const opportunity = yield* open(id, input, stage, extensions, {
-            partyId,
-            contactId,
-            leadId: Option.some(leadId),
-          });
-          return { lead, opportunity };
-        }),
-      );
-    }),
-    get: Effect.fn("Opportunities.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* opportunities.get(id);
-    }),
-    find: Effect.fn("Opportunities.find")(function* (query, request) {
-      yield* authorize("list", "*");
-      yield* registry.checkConditions(Opportunity.ENTITY, query.extensions);
-      return yield* opportunities.find(query, request);
-    }),
-    findRotting: Effect.fn("Opportunities.findRotting")(function* (pipelineId, request) {
-      yield* authorize("list", "*");
-      const { stages } = yield* pipelines.get(pipelineId);
-      const now = yield* DateTime.now;
-      const inactive = Arr.flatMap(stages, ({ id: stageId, rotsAfterDays }) =>
-        Option.toArray(
-          Option.map(rotsAfterDays, (days) => ({
-            stageId,
-            before: DateTime.subtract(now, { days }),
-          })),
-        ),
-      );
-      return yield* opportunities.find({ eq: { status: "open", pipelineId }, inactive }, request);
-    }),
-    update: Effect.fn("Opportunities.update")(function* (id, raw, version) {
-      return yield* change(id, yield* validated(Opportunity.UpdateInput, raw), version);
-    }),
-    move: Effect.fn("Opportunities.move")(function* (id, raw, version) {
-      return yield* change(id, yield* validated(Opportunity.MoveInput, raw), version);
-    }),
-    win: Effect.fn("Opportunities.win")(function* (id, raw = {}, version) {
-      return yield* end("won", id, raw, version);
-    }),
-    lose: Effect.fn("Opportunities.lose")(function* (id, raw = {}, version) {
-      return yield* end("lost", id, raw, version);
-    }),
-    reopen: Effect.fn("Opportunities.reopen")(function* (id, version) {
-      return yield* close(id, new Commands.Reopen({ at: yield* DateTime.now }), version);
-    }),
-    archive: Effect.fn("Opportunities.archive")(function* (id, version) {
-      return yield* setArchived("archive", id, version);
-    }),
-    restore: Effect.fn("Opportunities.restore")(function* (id, version) {
-      return yield* setArchived("restore", id, version);
-    }),
-    forecast: Effect.fn("Opportunities.forecast")(function* (raw) {
-      const input = yield* validated(Forecast.ForecastInput, raw);
-      yield* authorize("forecast", "*");
-      const { pipelineId } = input;
-      const pipeline = yield* pipelines.get(pipelineId);
-      const closing = Struct.pick(input, ["from", "to"]);
-      const found = yield* everyPage((request) =>
-        opportunities.find(
-          {
-            eq: { status: "open", pipelineId },
-            ...(input.owners !== undefined && { owners: input.owners }),
-            ...(Arr.isReadonlyArrayNonEmpty(Struct.keys(closing)) && { closing }),
-          },
-          request,
-        ),
-      );
-      return Forecast.forecastOf(pipeline, found);
-    }),
-    metrics: Effect.fn("Opportunities.metrics")(function* (raw) {
-      const { pipelineId, owners, from, to } = yield* validated(Forecast.MetricsInput, raw);
-      yield* authorize("forecast", "*");
-      const pipeline = yield* pipelines.get(pipelineId);
-      const openedAt = {
-        ...(from !== undefined && { gte: from }),
-        ...(to !== undefined && { lt: to }),
-      };
-      const found = yield* everyPage((request) =>
-        opportunities.find(
-          {
-            eq: { pipelineId },
-            range: { openedAt },
-            ...(owners !== undefined && { owners }),
-          },
-          request,
-        ),
-      );
-      return Forecast.metricsOf(pipeline, found);
-    }),
-  };
-};
+/**
+ * What a provider writes of the service. It is called only by those who may, with input
+ * that was checked, and converts a lead as the caller.
+ */
+export type Implementation = Service;
 
 /**
- * The {@link Opportunities} service.
- *
- * @example
- * ```ts
- * import { BigDecimal, Effect, Layer } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as Currency from "@thomasfosterau/effect-biz/Currency";
- * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
- * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
- * import * as Extension from "@thomasfosterau/effect-biz/Extension";
- * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
- * import * as Money from "@thomasfosterau/effect-biz/Money";
- * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
- * import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
- * import * as Party from "@thomasfosterau/effect-biz/party/Party";
- * import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
- * import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
- * import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
- * import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
- * import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
- * import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
- * import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
- * import * as OpportunityRepository from "@thomasfosterau/effect-biz/crm/OpportunityRepository";
- * import * as PipelineRepository from "@thomasfosterau/effect-biz/crm/PipelineRepository";
- * import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
- *
- * const program = Effect.gen(function* () {
- *   const parties = yield* Parties.Parties;
- *   const pipelines = yield* Pipelines.Pipelines;
- *   const opportunities = yield* Opportunities.Opportunities;
- *   const probability = new Percentage.Percentage({ value: Decimal.make("60") });
- *   const pipeline = yield* pipelines.create({
- *     name: "New business",
- *     stages: [{ name: "Proposal", probability }],
- *   });
- *   const details = new Party.Organisation({ legalName: "Acme Pty Ltd", tradingNames: [] });
- *   const party = yield* parties.create({ details });
- *   yield* opportunities.create({
- *     name: "Forty chairs",
- *     pipelineId: pipeline.id,
- *     partyId: party.id,
- *     value: Money.make(Decimal.make("5000"), Currency.make("AUD")),
- *   });
- *   const { totals } = yield* opportunities.forecast({ pipelineId: pipeline.id });
- *   return totals.map(({ total, weighted }) => [
- *     BigDecimal.format(total.amount),
- *     BigDecimal.format(weighted.amount),
- *   ]);
- * });
- *
- * const layer = Layer.merge(Opportunities.layer, Pipelines.layer).pipe(
- *   Layer.provide(Leads.layer),
- *   Layer.provideMerge(Parties.layer),
- *   Layer.provide([
- *     OpportunityRepository.layerMemory,
- *     PipelineRepository.layerMemory,
- *     ConsentRepository.layerMemory,
- *     LeadRepository.layerMemory,
- *     LeadScoring.layerNone,
- *     PartyRepository.layerMemory,
- *     ProfileRepository.layerMemory,
- *     UnitOfWork.layerMemory,
- *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
- *     Localisation.layerDefault,
- *     Extension.layerEmpty,
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- *   Layer.provide(Id.layer),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *     Authorization.withActor(),
- *     Auth.System.provide("example"),
- *   ),
- * ).then(console.log); // [["5000", "3000"]]
- * ```
+ * The service over a provider, which validates each input and asks the
+ * `Authorizer` before it calls it.
  */
-export const layer: Layer.Layer<
-  Opportunities,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Opportunities, Effect.map(dependencies, serviceOf));
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      create: Effect.fn("Opportunities.create")(function* (raw) {
+        const input = yield* validated(Opportunity.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
+      }),
+      convertLead: Effect.fn("Opportunities.convertLead")(function* (leadId, raw, version) {
+        const input = yield* validated(Opportunity.ConvertInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.convertLead(leadId, input, version);
+      }),
+      get: Effect.fn("Opportunities.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Opportunities.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+      findRotting: Effect.fn("Opportunities.findRotting")(function* (pipelineId, request) {
+        yield* authorize("list", "*");
+        return yield* provider.findRotting(pipelineId, request);
+      }),
+      update: Effect.fn("Opportunities.update")(function* (id, raw, version) {
+        const input = yield* validated(Opportunity.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      move: Effect.fn("Opportunities.move")(function* (id, raw, version) {
+        const input = yield* validated(Opportunity.MoveInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.move(id, input, version);
+      }),
+      win: Effect.fn("Opportunities.win")(function* (id, raw = {}, version) {
+        const input = yield* validated(Opportunity.CloseInput, raw);
+        yield* authorize("close", id);
+        return yield* provider.win(id, input, version);
+      }),
+      lose: Effect.fn("Opportunities.lose")(function* (id, raw = {}, version) {
+        const input = yield* validated(Opportunity.CloseInput, raw);
+        yield* authorize("close", id);
+        return yield* provider.lose(id, input, version);
+      }),
+      reopen: Effect.fn("Opportunities.reopen")(function* (id, version) {
+        yield* authorize("close", id);
+        return yield* provider.reopen(id, version);
+      }),
+      archive: Effect.fn("Opportunities.archive")(function* (id, version) {
+        yield* authorize("archive", id);
+        return yield* provider.archive(id, version);
+      }),
+      restore: Effect.fn("Opportunities.restore")(function* (id, version) {
+        yield* authorize("restore", id);
+        return yield* provider.restore(id, version);
+      }),
+      forecast: Effect.fn("Opportunities.forecast")(function* (raw) {
+        const input = yield* validated(Forecast.ForecastInput, raw);
+        yield* authorize("forecast", "*");
+        return yield* provider.forecast(input);
+      }),
+      metrics: Effect.fn("Opportunities.metrics")(function* (raw) {
+        const input = yield* validated(Forecast.MetricsInput, raw);
+        yield* authorize("forecast", "*");
+        return yield* provider.metrics(input);
+      }),
+    };
+  });

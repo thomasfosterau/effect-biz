@@ -35,7 +35,7 @@ export const ListLeads = Api.listRequest({
   sort: ["score", "lastEnquiryAt"],
 });
 
-/** The conditions of `LeadRepository.LeadQuery`. */
+/** The conditions of `Lead.LeadQuery`. */
 const LeadsHolding = Schema.Struct({
   email: Schema.optionalKey(Schema.String),
   phone: Schema.optionalKey(Schema.String),
@@ -95,7 +95,7 @@ export const withActivityType = ({
   ...(among !== undefined && { in: renamed(among) }),
 });
 
-/** The conditions of `ActivityRepository.ActivityQuery`, but the one reminders are raised by. */
+/** The conditions of `Activity.ActivityQuery`, but the one reminders are raised by. */
 const ActivitiesHolding = Schema.Struct({
   partyIds: Schema.optionalKey(Schema.Array(Party.PartyId)),
   assignee: Schema.optionalKey(Party.Account),
@@ -134,7 +134,7 @@ export const ListOpportunities = Api.listRequest({
   sort: ["openedAt", "lastActivityAt"],
 });
 
-/** The conditions of `OpportunityRepository.OpportunityQuery`, but the one `findRotting` uses. */
+/** The conditions of `Opportunity.OpportunityQuery`, but the one `findRotting` uses. */
 const OpportunitiesHolding = Schema.Struct({
   partyIds: Schema.optionalKey(Schema.Array(Party.PartyId)),
   owners: Schema.optionalKey(Schema.Array(Party.Account)),
