@@ -234,4 +234,51 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(yield* debitOf(Demo.newZealand)).toBe("0");
     }),
   );
+
+  it.effect(
+    "leaves closing the books to admins, and keeps staff from posting to what is closed",
+    () =>
+      Effect.gen(function* () {
+        const [{ ledger: ana }, { ledger: lee }] = yield* Effect.all([as(Demo.ana), as(Demo.lee)], {
+          concurrency: 1,
+        });
+        const { data } = yield* lee["books.get"]({ query: {} });
+        const revision = Option.flatMap(Arr.head(data), ({ meta }) =>
+          Option.flatMap(Option.fromUndefinedOr(meta), (each) => each.revision),
+        );
+        const to = CalendarDate.CalendarDate.make("2020-06-30");
+        const close = { payload: { meta: { to, revision } } };
+        expect((yield* Effect.flip(lee["books.close"](close)))._tag).toBe("Forbidden");
+        yield* ana["books.close"](close);
+
+        const { data: accounts } = yield* lee["account.list"]({ query: {} });
+        const line = (code: string, side: "debit" | "credit") =>
+          Effect.map(
+            Effect.fromOption(
+              Arr.findFirst(accounts, ({ attributes }) => attributes.code === code),
+            ),
+            ({ id }) => ({
+              accountId: id,
+              side,
+              amount: Money.make(Decimal.make("100"), Currency.make("AUD")),
+            }),
+          );
+        const lines = yield* Effect.all([line("6000", "debit"), line("1000", "credit")], {
+          concurrency: 1,
+        });
+        const { data: draft } = yield* lee["journal.create"]({
+          headers,
+          payload: {
+            data: { type: "journals", attributes: { date: to, description: "Rent", lines } },
+          },
+        });
+        const refused = yield* Effect.flip(
+          lee["journal.post"]({
+            params: { id: draft.id },
+            payload: { meta: { revision: draft.meta?.revision ?? Option.none() } },
+          }),
+        );
+        expect(refused).toMatchObject({ code: "ledger.period-closed" });
+      }),
+  );
 };

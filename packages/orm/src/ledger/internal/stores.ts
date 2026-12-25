@@ -1,25 +1,40 @@
 /** The repositories of the ledger: they check no policy or rule and record no event. */
 
-import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as Closing from "@thomasfosterau/effect-biz/ledger/Closing";
 import type * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
+import * as Period from "@thomasfosterau/effect-biz/ledger/Period";
 import * as Rules from "@thomasfosterau/effect-biz/ledger/Rules";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
-import { and, eq, gte, lte } from "@thomasfosterau/effect-orm/Expr";
+import { and, eq, gte, lte, sql as expression } from "@thomasfosterau/effect-orm/Expr";
 import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import * as SqlClient from "effect/sql/SqlClient";
+import type * as Statement from "effect/sql/Statement";
 import * as Repository from "../../Repository.js";
 import * as Statements from "../../Statements.js";
-import { accountEntity, journalEntity, type JournalRow, tables } from "./tables.js";
+import {
+  accountEntity,
+  booksEntity,
+  BooksRow,
+  journalEntity,
+  type JournalRow,
+  tables,
+} from "./tables.js";
 
 /** Which journals to find, of any company: see the ledger's `JournalQuery`. */
 interface JournalsQuery
@@ -148,10 +163,161 @@ const makeJournals = Effect.fnUntraced(function* () {
   };
 });
 
-/** Both repositories, over the host's database. */
-export const make = Effect.fnUntraced(function* () {
-  return { accounts: yield* makeAccounts(), journals: yield* makeJournals() };
+/** The audit fields, each of which is a column. */
+const auditColumns = (audit: Audit.AuditFields) =>
+  Struct.pick(audit, Struct.keys(Audit.AuditFields.fields));
+
+/** The row of a company that has closed and chosen nothing. */
+const untouched = (id: Tenancy.CompanyId, audit: Audit.AuditFields) =>
+  new BooksRow({ ...Closing.untouched, id, companyId: id, audit });
+
+/**
+ * What companies have closed. A company has no row until something is posted
+ * or closed, and reads as one that has closed nothing, at version 1.
+ */
+const makeBooks = Effect.fnUntraced(function* () {
+  const { books, postings } = yield* tables;
+  const { sql } = yield* StorageInternal.conditions;
+  const committer = yield* SqlUnitOfWork.Committer;
+  const client = yield* SqlClient.SqlClient;
+  const db = yield* Effect.orDie(Client.make(Database.make("ledger", { books, postings })));
+  const { get: stored } = yield* Repository.make({
+    table: books,
+    entity: booksEntity,
+    filterable: {},
+  });
+  const table = sql(Table.qualifiedName(books));
+
+  const get = (id: Tenancy.CompanyId) =>
+    stored(id).pipe(
+      Effect.catchTag("NotFound", () => Effect.map(Audit.created, (audit) => untouched(id, audit))),
+    );
+
+  const statementOf = (query: Statements.Query) =>
+    Effect.provideService(Statements.statement(query), SqlClient.SqlClient, client);
+
+  /** Stages a write of a company's row, which is refused unless it writes it. */
+  const stage = (
+    { id, audit }: BooksRow,
+    tenantId: Tenancy.TenantId,
+    statement: Statement.Statement<object>,
+  ) =>
+    SqlUnitOfWork.stage(
+      committer,
+      SqlUnitOfWork.guarded(statement, {
+        conflict: stored(id).pipe(
+          Tenancy.withTenant(tenantId),
+          Effect.map((now) => now.audit.version),
+          Effect.catchTag("NotFound", () => Effect.succeed(0)),
+          Effect.map(
+            (actual) =>
+              new BizError.ConcurrencyConflict({
+                entity: Period.ENTITY,
+                id,
+                expected: audit.version,
+                actual,
+              }),
+          ),
+        ),
+      }),
+    );
+
+  /** Stages the row of a company that may have none. */
+  const ensure = Effect.fnUntraced(function* (row: BooksRow, tenantId: Tenancy.TenantId) {
+    if (row.audit.version !== 1) return;
+    const statement = yield* statementOf(
+      db
+        .insert(books)
+        .values([{ ...Struct.omit(row, ["audit"]), ...auditColumns(row.audit), tenantId }])
+        .onConflictDoNothing(),
+    );
+    yield* SqlUnitOfWork.stage(committer, SqlUnitOfWork.unguarded(statement));
+  });
+
+  return {
+    get,
+    /** Stores a company's row in place of the one it was made from. */
+    update: Effect.fnUntraced(function* (row: BooksRow) {
+      const tenantId = yield* Tenancy.currentTenant;
+      const audit = Audit.next(row.audit, yield* Audit.stamp);
+      yield* ensure(untouched(row.id, row.audit), tenantId);
+      yield* stage(
+        row,
+        tenantId,
+        yield* statementOf(
+          db
+            .update(books)
+            .set({ ...Struct.omit(row, ["id", "audit"]), ...auditColumns(audit) })
+            .where(
+              and(
+                eq(books.tenantId, tenantId),
+                eq(books.id, row.id),
+                eq(books.version, row.audit.version),
+              ),
+            )
+            .returning({ id: books.id }),
+        ),
+      );
+      return new BooksRow({ ...Struct.omit(row, ["audit"]), audit });
+    }),
+    /**
+     * What a company has closed, which stays so until the open unit of work
+     * commits: one that posts and one that closes at once wait for each
+     * other, and the later runs again. Call it before anything else that
+     * writes, so that they take what they lock in one order.
+     */
+    hold: Effect.fnUntraced(function* (id: Tenancy.CompanyId) {
+      const tenantId = yield* Tenancy.currentTenant;
+      const row = yield* get(id);
+      yield* ensure(row, tenantId);
+      yield* stage(
+        row,
+        tenantId,
+        sql`UPDATE ${table} SET version = version WHERE tenant_id = ${tenantId} AND id = ${id} AND version = ${row.audit.version} RETURNING id`,
+      );
+      return row;
+    }),
+    /**
+     * Refuses to commit when anything is posted up to a day after this is
+     * called. Call it once the books are held, and before adding up.
+     */
+    settle: Effect.fnUntraced(function* (row: BooksRow, to: CalendarDate.CalendarDate) {
+      const tenantId = yield* Tenancy.currentTenant;
+      const counted = yield* Statements.read(
+        db
+          .select({
+            count: expression`CAST(COUNT(*) AS text)`.as(Schema.BigIntFromString),
+          })
+          .from(postings)
+          .where(
+            and(
+              eq(postings.tenantId, tenantId),
+              eq(postings.companyId, row.id),
+              lte(postings.date, to),
+            ),
+          ),
+      );
+      const count = Option.match(Arr.head(counted), {
+        onNone: () => 0,
+        onSome: (each) => Number(each.count),
+      });
+      yield* stage(
+        row,
+        tenantId,
+        sql`UPDATE ${table} SET version = version WHERE tenant_id = ${tenantId} AND id = ${row.id} AND (SELECT COUNT(*) FROM ${sql(Table.qualifiedName(postings))} WHERE tenant_id = ${tenantId} AND company_id = ${row.id} AND accounting_date <= ${to}) = ${count} RETURNING id`,
+      );
+    }),
+  };
 });
 
-/** Both repositories. */
+/** The repositories, over the host's database. */
+export const make = Effect.fnUntraced(function* () {
+  return {
+    accounts: yield* makeAccounts(),
+    journals: yield* makeJournals(),
+    books: yield* makeBooks(),
+  };
+});
+
+/** The repositories. */
 export type Stores = Effect.Success<ReturnType<typeof make>>;

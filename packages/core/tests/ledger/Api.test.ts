@@ -10,7 +10,7 @@ import * as R from "effect/Record";
 import { describe, expect, it as test } from "vite-plus/test";
 import * as LedgerRpc from "../../src/ledger/Rpc.ts";
 import { clients, host, HostApi, signIn } from "./Api.fixtures.ts";
-import { amountOf, between, day, inCompany, newChart } from "./fixtures.ts";
+import { amountOf, between, day, inCompany, newAccount, newChart } from "./fixtures.ts";
 
 const headers = {};
 const meta = (revision: string) => ({
@@ -42,6 +42,16 @@ describe("the contract", () => {
         "ledger.account.restore",
         "ledger.account.trial-balance",
         "ledger.account.update",
+        "ledger.books.close",
+        "ledger.books.close-year",
+        "ledger.books.configure",
+        "ledger.books.get",
+        "ledger.books.lock",
+        "ledger.books.reopen",
+        "ledger.books.reopen-year",
+        "ledger.books.unlock",
+        "ledger.books.waiting",
+        "ledger.books.year",
         "ledger.journal.cancel",
         "ledger.journal.create",
         "ledger.journal.get",
@@ -223,6 +233,69 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       expect(cancelled.status).toBe("cancelled");
       yield* signIn("lee");
       expect((yield* Effect.flip(rpc["ledger.account.get"]({ id })))._tag).toBe("Forbidden");
+    }).pipe(inCompany),
+  );
+
+  it.effect("serves the closing of periods and years over HTTP and RPC alike", () =>
+    Effect.gen(function* () {
+      yield* signIn("ana");
+      const { http, rpc } = yield* clients;
+      const { ledger } = http;
+      const { bank, sales } = yield* newChart();
+      const kept = yield* newAccount("400", "equity");
+      const draft = yield* rpc["ledger.journal.create"]({
+        date,
+        description: "Sold",
+        lines: between(bank, sales, "10"),
+      });
+      yield* rpc["ledger.journal.post"]({ id: draft.id });
+      const [from, to, endsOn] = [day("2026-01-01"), day("2026-01-31"), day("2026-06-30")];
+      const overHttp = yield* Effect.all(
+        [
+          ledger["books.configure"]({
+            payload: { meta: { retainedEarningsId: kept.id, ...meta("1") } },
+          }),
+          ledger["books.lock"]({ payload: { meta: { to, ...meta("2") } } }),
+          ledger["books.unlock"]({ payload: { meta: { from, ...meta("3") } } }),
+          ledger["books.reopen"]({ payload: { meta: { from, ...meta("4") } } }),
+          ledger["books.close"]({ payload: { meta: { to, ...meta("5") } } }),
+          ledger["books.close-year"]({ payload: { meta: { endsOn, ...meta("6") } } }),
+          ledger["books.reopen-year"]({ payload: { meta: { endsOn, ...meta("7") } } }),
+        ],
+        { concurrency: 1 },
+      );
+      expect(revisionsOf(overHttp)).toEqual(["2", "3", "4", "5", "6", "7", "8"]);
+      const readAt = (revision: number) => ({ revision: Revision.Revision.make(`${revision}`) });
+      const overRpc = yield* Effect.all(
+        [
+          rpc["ledger.books.configure"]({ input: { latePostings: "refuse" }, ...readAt(8) }),
+          rpc["ledger.books.lock"]({ input: { to: endsOn }, ...readAt(9) }),
+          rpc["ledger.books.unlock"]({ input: { from }, ...readAt(10) }),
+          rpc["ledger.books.reopen"]({ input: { from }, ...readAt(11) }),
+          rpc["ledger.books.close"]({ input: { to }, ...readAt(12) }),
+          rpc["ledger.books.close-year"]({ input: { endsOn }, ...readAt(13) }),
+          rpc["ledger.books.reopen-year"]({ input: { endsOn }, ...readAt(14) }),
+        ],
+        { concurrency: 1 },
+      );
+      expect(Arr.map(overRpc, ({ closedTo }) => Option.getOrUndefined(closedTo))).toEqual([
+        endsOn,
+        endsOn,
+        endsOn,
+        "2025-12-31",
+        to,
+        endsOn,
+        endsOn,
+      ]);
+      const books = yield* rpc["ledger.books.get"]();
+      const listed = yield* ledger["books.get"]({ query: {} });
+      expect(Arr.map(listed.data, (each) => each.attributes.closedTo)).toEqual([books.closedTo]);
+      const { meta: year } = yield* ledger["books.year"]({ payload: { meta: { on: date } } });
+      expect(yield* rpc["ledger.books.year"]({ on: date })).toEqual(year);
+      const { meta: waiting } = yield* ledger["books.waiting"]({ payload: { meta: { to } } });
+      expect(yield* rpc["ledger.books.waiting"]({ to })).toEqual(waiting.postings);
+      yield* signIn("lee");
+      expect((yield* Effect.flip(rpc["ledger.books.get"]()))._tag).toBe("Forbidden");
     }).pipe(inCompany),
   );
 });

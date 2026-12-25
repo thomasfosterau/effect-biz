@@ -7,39 +7,73 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import type * as Account from "../../src/ledger/Account.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
 import * as Journal from "../../src/ledger/Journal.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
+import type * as Period from "../../src/ledger/Period.ts";
+import * as Periods from "../../src/ledger/Periods.ts";
+import * as WaitingPostings from "../../src/ledger/WaitingPostings.ts";
 import { money } from "../catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
 
 export { day } from "../catalogue/fixtures.ts";
-export { amountOf, asLee } from "../sales/fixtures.ts";
+export { amountOf, asKim, asLee } from "../sales/fixtures.ts";
 
-const catalogues = [Accounts.actions, Journals.actions, Balances.actions];
+const catalogues = [Accounts.actions, Journals.actions, Balances.actions, Periods.actions];
 
 const { eq, isType } = Auth.Policy;
 
-/** Ana does everything; Lee does nothing. */
-const policies = Arr.map(catalogues, ({ entityType }) =>
-  Auth.Policy.permit({
-    id: `ana-manages-${entityType}`,
-    principal: eq(Auth.Entity.ref("User", "ana")),
-    resource: isType(entityType),
+/** Ana does everything, Kim everything but post to a closed period; Lee does nothing. */
+const policies = [
+  ...Arr.flatMap(catalogues, ({ entityType }) =>
+    Arr.map(["ana", "kim"], (user) =>
+      Auth.Policy.permit({
+        id: `${user}-manages-${entityType}`,
+        principal: eq(Auth.Entity.ref("User", user)),
+        resource: isType(entityType),
+      }),
+    ),
+  ),
+  Auth.Policy.forbid({
+    id: "kim-posts-to-open-periods",
+    principal: eq(Auth.Entity.ref("User", "kim")),
+    action: eq(Auth.Entity.ref("Action", Periods.actions.action("post-closed"))),
   }),
-);
+];
 
 const model = Authorization.model({ principals: ["User"], catalogues });
+
+/** What waits to be posted: nothing, unless a test says so. */
+export class Waiting extends Context.Service<Waiting, Ref.Ref<ReadonlyArray<Period.Waiting>>>()(
+  "test/ledger/Waiting",
+) {}
+
+const waitingPostings = Layer.effect(
+  WaitingPostings.WaitingPostings,
+  Effect.map(Effect.service(Waiting), (waiting) => ({
+    list: (to) =>
+      Effect.map(
+        Ref.get(waiting),
+        Arr.filter(({ date }) =>
+          Option.match(date, { onNone: () => true, onSome: (on) => on <= to }),
+        ),
+      ),
+  })),
+).pipe(Layer.provideMerge(Layer.effect(Waiting, Ref.make<ReadonlyArray<Period.Waiting>>([]))));
 
 /** Who may do what, and the companies there are. */
 export const host = Layer.mergeAll(
   Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })),
   EventRecorder.layer,
   NumberSequence.layerMemory,
+  waitingPostings,
 ).pipe(
   Layer.provideMerge(Outbox.layerMemory),
   Layer.provideMerge(Layer.merge(Company.layerMemory, UnitOfWork.layerMemory)),

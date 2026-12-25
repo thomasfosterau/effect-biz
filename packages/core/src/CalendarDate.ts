@@ -65,3 +65,19 @@ export const weekday = (date: CalendarDate): number => DateTime.getPartUtc(toUtc
  */
 export const addDays = (date: CalendarDate, days: number): CalendarDate =>
   fromUtc(DateTime.add(toUtc(date), { days }));
+
+/**
+ * The date a number of months later (earlier when negative), or the last day
+ * of that month when it is shorter.
+ *
+ * @example
+ * ```ts
+ * import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+ *
+ * const from = CalendarDate.CalendarDate.make("2026-01-31");
+ * console.log(CalendarDate.addMonths(from, 1)); // "2026-02-28"
+ * console.log(CalendarDate.addMonths(from, 2)); // "2026-03-31"
+ * ```
+ */
+export const addMonths = (date: CalendarDate, months: number): CalendarDate =>
+  fromUtc(DateTime.add(toUtc(date), { months }));

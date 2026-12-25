@@ -307,6 +307,10 @@ export const inCompany = inCompanyWith(numbered);
 export const asLee = <A, E, R>(self: Effect.Effect<A, E, R>) =>
   Effect.flatMap(Tenancy.currentCompany, (id) => asIn("lee", id)(self));
 
+/** Runs part of a case as Kim, whom the suites that need a third person say what they may do. */
+export const asKim = <A, E, R>(self: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(Tenancy.currentCompany, (id) => asIn("kim", id)(self));
+
 /** An address in Sydney. */
 const address = (line: string) =>
   new Address.Address({

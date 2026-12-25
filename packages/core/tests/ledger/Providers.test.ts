@@ -27,7 +27,7 @@ import * as Journals from "../../src/ledger/Journals.ts";
 import * as Providers from "../../src/ledger/Providers.ts";
 import * as Testing from "../../src/ledger/Testing.ts";
 import { money } from "../catalogue/fixtures.ts";
-import { amountOf, asLee, day, host, inCompany, newChart } from "./fixtures.ts";
+import { amountOf, asKim, asLee, day, host, inCompany, newChart } from "./fixtures.ts";
 import { layerMemory } from "./provider.ts";
 
 /** Which provider each company uses. */
@@ -179,7 +179,7 @@ const sendAgain = Effect.fnUntraced(function* () {
 
 Arr.forEach(["books", "remote"] as const, (name) => {
   layer(services, { buildPerTest: true })(`The contract, for a company that chose ${name}`, (it) =>
-    Arr.forEach(Testing.contract({ denied: asLee }), (each) =>
+    Arr.forEach(Testing.contract({ denied: asLee, clerk: asKim }), (each) =>
       it.effect(each.name, () => inCompanyOn(name)(each.run)),
     ),
   );

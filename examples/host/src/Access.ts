@@ -44,6 +44,7 @@ import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
+import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -189,7 +190,7 @@ const everyday = [
 /** Every action there is, so that a policy that misspells one stops the host from starting. */
 const model = Authorization.model({
   principals: ["User", Auth.System.entityType],
-  catalogues: [...everyday, ApprovalPolicies.actions, Authorization.company],
+  catalogues: [...everyday, Periods.actions, ApprovalPolicies.actions, Authorization.company],
   entities: {
     User: { ...PartyAccess.declaration, memberOf: ["Role"] },
     Role: {},
@@ -208,6 +209,12 @@ const policies = [
     Arr.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
     (id) => permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
+  // Staff see what is closed. Closing, and posting to what is closed, is for admins.
+  permit({
+    id: "staff-read-periods",
+    principal: inScope(role("staff")),
+    action: action(Periods.actions.action("read")),
+  }),
   // The website's forms, which anybody fills in.
   permit({
     id: "website-captures-leads",

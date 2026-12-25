@@ -8,6 +8,7 @@ import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Revision from "@thomasfosterau/effect-biz/Revision";
@@ -20,12 +21,16 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Ref from "effect/Ref";
+import type * as Result from "effect/Result";
 import * as Account from "../../src/ledger/Account.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
+import * as Closing from "../../src/ledger/Closing.ts";
 import * as Journal from "../../src/ledger/Journal.ts";
 import * as JournalRecorder from "../../src/ledger/JournalRecorder.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
+import * as Period from "../../src/ledger/Period.ts";
+import * as Periods from "../../src/ledger/Periods.ts";
 import * as Rules from "../../src/ledger/Rules.ts";
 import { expecting, fieldsOf, patched, refuseIf } from "../../src/ProviderInternal.ts";
 import { AUD } from "../catalogue/fixtures.ts";
@@ -34,15 +39,17 @@ type Kept = Account.Account | Journal.Journal;
 
 /** What a provider may leave out. */
 interface Options {
-  /** It has no groups, and does not compare revisions. */
+  /** It has no groups, does not compare revisions, and closes nothing. */
   readonly isLesser: boolean;
 }
 
 const today = CalendarDate.CalendarDate.make("2026-01-31");
+const july = new Company.FiscalYearStart({ month: 7, day: 1 });
+const latest = O.max<CalendarDate.CalendarDate>(O.String);
 const firstRevision = Option.some(Revision.Revision.make("1"));
 
 /** The revision after one: they count up. */
-const after = ({ revision }: Kept) =>
+const after = ({ revision }: Pick<Kept, "revision">) =>
   Option.map(revision, (each) => Revision.Revision.make(`${Number(each) + 1}`));
 
 /** What `Query.run` needs, beside the fields it asks about. */
@@ -122,7 +129,43 @@ const priced = ({ accountId, side, amount, memo }: Journal.LineInput): Journal.L
 const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
   const accounts = yield* shelf<Account.Account>(Account.ENTITY);
   const journals = yield* shelf<Journal.Journal>(Journal.ENTITY);
+  const allBooks = yield* Ref.make(HashMap.empty<Tenancy.CompanyId, Period.Books>());
   const comparesRevisions = !isLesser;
+
+  /** What the company has closed, at the revision given, if any. */
+  const loadBooks = Effect.fnUntraced(function* (revision?: Revision.Revision) {
+    const companyId = yield* Tenancy.currentCompany;
+    const books = Option.getOrElse(
+      HashMap.get(yield* Ref.get(allBooks), companyId),
+      () => new Period.Books({ ...Closing.untouched, companyId, revision: firstRevision }),
+    );
+    yield* refuseIf(
+      revision !== undefined && !Option.contains(books.revision, revision),
+      () =>
+        new BizError.ConcurrencyConflict({
+          entity: Period.ENTITY,
+          id: companyId,
+          expected: `${revision}`,
+          actual: Option.getOrElse(books.revision, () => "none"),
+        }),
+    );
+    return books;
+  });
+  const saveBooks = (from: Period.Books, change: Partial<Period.Books>) => {
+    const next = new Period.Books({ ...fieldsOf(from), ...change, revision: after(from) });
+    return Effect.as(Ref.update(allBooks, HashMap.set(from.companyId, next)), next);
+  };
+  const open = Effect.fnUntraced(function* (
+    date: CalendarDate.CalendarDate,
+    caller: Journals.Caller,
+  ) {
+    const books = yield* Effect.orDie(loadBooks());
+    yield* Effect.fromResult(Closing.checkOpen(books, date, caller));
+  });
+  const openDay = Effect.fnUntraced(function* (date: CalendarDate.CalendarDate) {
+    const books = yield* Effect.orDie(loadBooks());
+    return yield* Effect.fromResult(Closing.openDay(books, date));
+  });
 
   const accountOf = (each: Account.Account) =>
     isLesser ? new Account.Account({ ...fieldsOf(each), revision: Option.none() }) : each;
@@ -241,7 +284,88 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
     return { ...page, items: Arr.map(page.items, ({ journal }) => journalOf(journal)) };
   });
 
+  const closed = <A>(
+    decide: (
+      books: Period.Books,
+      input: A,
+    ) => Result.Result<Closing.Extent, BizError.BusinessRuleViolation>,
+  ) =>
+    Effect.fnUntraced(function* (input: A, revision?: Revision.Revision) {
+      const books = yield* loadBooks(revision);
+      return yield* saveBooks(books, yield* Effect.fromResult(decide(books, input)));
+    });
+
+  const periods: Periods.Implementation = {
+    comparesRevisions,
+    books: loadBooks(),
+    year: ({ on = today } = {}) =>
+      Effect.map(loadBooks(), (books) => Closing.yearOn(july, books, on)),
+    configure: Effect.fnUntraced(function* ({ latePostings, retainedEarningsId }, revision) {
+      const books = yield* loadBooks(revision);
+      if (retainedEarningsId !== undefined) {
+        yield* Effect.fromResult(
+          Closing.checkRetainedEarnings(retainedEarningsId, yield* accounts.list),
+        );
+      }
+      return yield* saveBooks(books, {
+        ...(latePostings !== undefined && { latePostings }),
+        ...(retainedEarningsId !== undefined && {
+          retainedEarningsId: Option.some(retainedEarningsId),
+        }),
+      });
+    }),
+    close: closed((books, { to }: Period.UpToInput) => Closing.close(july, books, to)),
+    reopen: closed((books, { from }: Period.OnwardInput) => Closing.reopen(july, books, from)),
+    lock: closed((books, { to }: Period.UpToInput) => Closing.lock(july, books, to)),
+    unlock: closed((books, { from }: Period.OnwardInput) => Closing.unlock(july, books, from)),
+    closeYear: Effect.fnUntraced(function* ({ endsOn }, revision) {
+      const books = yield* loadBooks(revision);
+      const year = yield* Effect.fromResult(Closing.yearToClose(july, books, endsOn));
+      const retained = yield* Effect.fromResult(Closing.retainedEarningsOf(books));
+      const known = yield* accounts.list;
+      yield* Effect.fromResult(Closing.checkRetainedEarnings(retained, known));
+      const all = yield* sums(({ date }) => date <= endsOn);
+      const totals = Arr.flatMap(known, ({ id, kind }) =>
+        kind === "income" || kind === "expense"
+          ? Arr.map(Option.toArray(HashMap.get(all, id)), (sum) => ({ accountId: id, ...sum }))
+          : [],
+      );
+      const lines = Closing.closingLines(totals, retained, AUD);
+      const journal = yield* Effect.transposeOption(
+        Arr.isReadonlyArrayEmpty(lines)
+          ? Option.none()
+          : Option.some(
+              write({
+                status: "posted",
+                date: endsOn,
+                description: `Close of the year to ${endsOn}`,
+                lines,
+                key: Option.some(`ledger/closes/${endsOn}/${all.pipe(HashMap.size)}`),
+                source: Option.some({ entityKind: Period.YEAR, entityId: endsOn }),
+              }),
+            ),
+      );
+      return yield* saveBooks(
+        books,
+        Closing.closeYear(books, {
+          ...year,
+          closingJournalId: Option.map(journal, ({ id }) => id),
+        }),
+      );
+    }),
+    reopenYear: Effect.fnUntraced(function* ({ endsOn }, revision) {
+      const books = yield* loadBooks(revision);
+      const { year, next } = yield* Effect.fromResult(Closing.reopenYear(books, endsOn));
+      if (Option.isSome(year.closingJournalId)) {
+        const journal = yield* journals.load(year.closingJournalId.value);
+        yield* takeBack(journal, { date: endsOn, key: Option.some(`${journal.id}/reopened`) });
+      }
+      return yield* saveBooks(books, next);
+    }),
+  };
+
   return Layer.mergeAll(
+    Layer.effect(Periods.Periods, Periods.make(isLesser ? Periods.unsupported("Lesser") : periods)),
     Layer.effect(
       Accounts.Accounts,
       Accounts.make({
@@ -315,9 +439,10 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             ...(lines !== undefined && { lines: Arr.map(lines, priced) }),
           });
         }),
-        post: Effect.fnUntraced(function* (id, revision) {
+        post: Effect.fnUntraced(function* (id, caller, revision) {
           const journal = yield* journals.load(id, revision);
           yield* expecting(Journal.ENTITY, journal, ["draft"], "post");
+          yield* open(journal.date, caller);
           yield* checkLines(journal.lines, "person");
           return yield* saveJournal(journal, { status: "posted" });
         }),
@@ -326,12 +451,13 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
           yield* expecting(Journal.ENTITY, journal, ["draft"], "cancel");
           return yield* saveJournal(journal, { status: "cancelled" });
         }),
-        reverse: Effect.fnUntraced(function* (id, { date = today, ...input } = {}, revision) {
+        reverse: Effect.fnUntraced(function* (id, { date = today, ...input }, caller, revision) {
           const journal = yield* journals.load(id, revision);
           yield* expecting(Journal.ENTITY, journal, ["posted"], "reverse");
           yield* refuseIf(Option.isSome(journal.key), () =>
             Rules.violation("recorded-by-module", "The module that recorded it takes it back"),
           );
+          yield* open(date, caller);
           return journalOf(yield* takeBack(journal, { date, ...input }));
         }),
         get: (id) =>
@@ -352,7 +478,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
           return journalOf(
             yield* write({
               status: "posted",
-              date,
+              date: yield* openDay(date),
               description,
               lines,
               key: Option.some(key),
@@ -367,7 +493,8 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             yield* recorded(retracts),
             () => new BizError.NotFound({ entity: Journal.ENTITY, id: retracts }),
           );
-          return journalOf(yield* takeBack(journal, { date, key: Option.some(key) }));
+          const on = latest(yield* openDay(date), journal.date);
+          return journalOf(yield* takeBack(journal, { date: on, key: Option.some(key) }));
         }),
       }),
     ),

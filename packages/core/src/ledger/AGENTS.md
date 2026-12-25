@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/ledger`
 
-The general ledger: a company's chart of accounts, its journals, and the trial balance. Guide: [`docs/ledger/`](../../../../docs/ledger/).
+The general ledger: a company's chart of accounts, its journals, the trial balance, and the closing of periods and years. Guide: [`docs/ledger/`](../../../../docs/ledger/).
 
 ## Boundary
 
@@ -21,8 +21,11 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **A posted journal never changes.** It is taken back by its opposite, once, on the same day or later.
 - **Only `JournalRecorder` posts to a control account**, and it is not served over HTTP or RPC.
 - **A key records one thing** within a company: recorded again, it gives the journal there is. Nothing says that it joins the caller's transaction.
+- **Periods close in order**, so what is closed is one day, and what is locked another. `./Closing` has the rules; nothing posts to a day without asking `checkOpen` or `openDay`.
+- **Closing asks `WaitingPostings` first**, in `Periods.make`, so no provider can leave that out. The host answers it.
+- **Keys that begin with `ledger/`** are for the ledger's own journals; `JournalRecorder` refuses them.
 - **An account's kind, and whether it is a group, are fixed.**
-- **A command added to `Accounts`, `Journals` or `Balances` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
+- **A command added to `Accounts`, `Journals`, `Balances` or `Periods` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
 ## Tests
 
@@ -36,4 +39,7 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Journal** — an entry in the ledger: lines that debit and credit accounts.
 - **Record** — to post, as a module, what happened. **Retract** is to take that back; **reverse** is a person's word for it.
 - **Posting** — what a posted journal comes to on one account.
+- **Books** — what of a company's ledger is closed, and what it chose about that.
+- **Period** — a month of a **fiscal year**. It is open, **closed** (only for those allowed) or **locked** (for nobody).
+- **Closing journal** — the one that takes a year's income and expense to **retained earnings**. Its source is a `FiscalYear`.
 - **Trial balance** — what every account comes to at the end of a day.

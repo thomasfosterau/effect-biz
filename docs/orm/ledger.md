@@ -1,6 +1,6 @@
 # The ledger, in your database
 
-`@thomasfosterau/effect-biz-orm/ledger/Ledger` is a provider of the [ledger](../ledger/README.md): it stores each company's accounts and journals in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/ledger/Ledger` is a provider of the [ledger](../ledger/README.md): it stores each company's accounts and journals, and what it has closed, in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package that the ledger needs.
 
@@ -29,6 +29,7 @@ import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -94,6 +95,7 @@ const layer = Ledger.layer.pipe(
   Layer.provide([
     ExchangeRate.layer([]), // the rates of amounts in another currency
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
+    WaitingPostings.layerNone, // no module posts here: name the subscribers that do
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
@@ -121,6 +123,8 @@ Run the migrations with those of the host's other modules, before anything uses 
 - **Revisions** are the versions of rows.
 - **Ids** are UUIDs. Any other is `NotFound`.
 - **Balances** are never stored. Each is added up from what was posted.
+- **Posting and closing at once** cannot miss each other: a journal commits only if what is closed is as it was read, and a year closes only if nothing was posted to it meanwhile. Whichever loses is tried again.
+- **Closing a year** posts its journal and closes it in one commit. The journal's source is a `FiscalYear`, by its last day.
 - **Events** go to the outbox in the same commit as what they tell of.
 
 | Table (with the prefix `effect_biz_`) | Holds |
@@ -128,5 +132,6 @@ Run the migrations with those of the host's other modules, before anything uses 
 | `ledger_accounts` | One row for each account. |
 | `ledger_journals` | One row for each journal, with its lines as JSON. |
 | `ledger_postings` | One row for each account in a posted journal, in minor units. Balances are added up from these. |
+| `ledger_books` | One row for each company, from its first posting on, with what it has closed and chosen. |
 
 Indexes make a code, a number and a key each one thing's alone within a company, and a journal taken back only once.

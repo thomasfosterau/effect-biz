@@ -52,6 +52,7 @@ import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -129,6 +130,8 @@ const answers = Layer.mergeAll(
   // No module keeps what customers owe or tax yet.
   CreditExposure.layerNone,
   TaxEstimates.layerNone,
+  // No module posts to the ledger yet: name the subscribers that do, once one does.
+  WaitingPostings.layerNone,
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({

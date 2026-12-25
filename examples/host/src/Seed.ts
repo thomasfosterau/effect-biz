@@ -33,6 +33,7 @@ import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransf
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
+import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -345,6 +346,7 @@ const chart = [
   { code: "1200", name: "Stock", kind: "asset", isControl: true },
   { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
   { code: "3000", name: "Share capital", kind: "equity" },
+  { code: "3100", name: "Retained earnings", kind: "equity" },
   { code: "4000", name: "Sales", kind: "income" },
   { code: "5000", name: "Cost of sales", kind: "expense" },
   { code: "6000", name: "Rent", kind: "expense" },
@@ -352,10 +354,12 @@ const chart = [
 
 const addChart = Effect.fnUntraced(function* () {
   const accounts = yield* Accounts.Accounts;
-  yield* Effect.forEach(chart, (account) => accounts.create(account), {
+  const added = yield* Effect.forEach(chart, (account) => accounts.create(account), {
     concurrency: 1,
-    discard: true,
   });
+  // Where closing a year takes its profit or loss.
+  const { id } = yield* Effect.fromOption(Arr.findFirst(added, ({ code }) => code === "3100"));
+  yield* Periods.Periods.use((periods) => periods.configure({ retainedEarningsId: id }));
 });
 
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });

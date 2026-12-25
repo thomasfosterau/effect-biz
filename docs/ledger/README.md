@@ -2,14 +2,14 @@
 
 The general ledger: each company's chart of accounts, its journals, and what they come to.
 
-People write journals as drafts and post them, and the modules that sell, buy and keep stock record theirs. Either way the debits are equal to the credits, and what is posted never changes.
+People write journals as drafts and post them, and the modules that sell, buy and keep stock record theirs. Either way the debits are equal to the credits, and what is posted never changes. Periods and years close, and take no more postings.
 
 This is the ledger as an idea. An application is written against its services, and a [provider](../core/providers.md) keeps the books: each company may have its own.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 > [!NOTE]
-> Closing a period or a year, tax, invoices, bills and the financial statements are not built yet, and no other module of effect-biz posts here yet.
+> Tax, invoices, bills and the financial statements are not built yet, and no other module of effect-biz posts here yet.
 
 ## Example
 
@@ -121,6 +121,7 @@ A draft may be unfinished. `post` checks it and puts it in the ledger, with a nu
 | `ledger.unknown-account`, `ledger.account-archived`, `ledger.account-is-group` | An account takes no postings. |
 | `ledger.control-account` | A person posts to an account that a module keeps. |
 | `ledger.other-currency` | The company's base currency changed since it was drafted. |
+| `ledger.period-closed`, `ledger.period-locked` | Its day is in a [period that is closed](#periods-and-years-ledgerperiods). |
 
 A posted journal is never changed or cancelled. `reverse` posts its opposite, once, on the same day or later. To take a reversal back, write the journal again.
 
@@ -165,17 +166,86 @@ console.log(Journals.actions.action("record")); // "journal:record"
 
 - **Once.** The `key` names what is recorded. Recording it again gives the journal there is, so an event that is delivered twice posts once.
 - **Afterwards, not together.** The journal is not stored with your document: it follows it. Until it has, the document is real and the ledger does not have it yet.
+- **Late.** When the journal's day is closed, it goes to the first open day, at the exchange rate of its own day. A company that chose to `refuse` such postings gets a [refusal](#when-a-posting-does-not-arrive) instead.
+- **Keys that begin with `ledger/`** are the ledger's own.
 - **Taken back by the module.** `retract` posts the opposite, under a key of its own. `reverse` refuses such a journal (`ledger.recorded-by-module`). When events arrive out of order there may be nothing to take back yet: that is `NotFound`, and the event is delivered again.
 - **Who may.** Whoever the subscriber runs as needs `journal:record`. It is not served over HTTP or RPC.
 
 ### When a posting does not arrive
 
-A provider may be down, or refuse a posting: an account is archived, say. The event then stays in the [outbox](../core/events.md#what-was-not-handled), and nothing is lost or posted twice.
+A provider may be down, or refuse a posting: an account is archived, say, or its period is closed. The event then stays in the [outbox](../core/events.md#what-was-not-handled), and nothing is lost or posted twice.
 
 - **An outage** is tried again. Five attempts take about 15 seconds, so give a dispatcher that posts to a system over a network a higher `maxAttempts`.
 - **A refusal** fails each time, and the event is dead-lettered with the error's tag and message.
 - **To see what waits**, or was refused, ask `Outbox.undelivered` about the subscribers that post, and keep those whose `envelope.companyId` is the company's.
 - **To post it after all**, put right what was wrong and give it to `Outbox.redeliver`. If the provider had it already, the key gives the journal there is.
+
+## Periods and years (`./ledger/Periods`)
+
+A company's fiscal year begins on its `fiscalYearStart`, and its periods are the months of that year. They close in order, so what is closed is every day up to one:
+
+| Status   | Who posts to it, or reverses a journal on a day of it |
+| -------- | ----------------------------------------------------- |
+| `open`   | Everybody who may post.                               |
+| `closed` | Whoever may `ledger-period:post-closed` as well.      |
+| `locked` | Nobody.                                               |
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
+
+const day = CalendarDate.CalendarDate.make;
+
+export const closeTheYear = (retainedEarningsId: Account.AccountId) =>
+  Effect.gen(function* () {
+    const periods = yield* Periods.Periods;
+    // Once: where the profit or loss of each year goes.
+    yield* periods.configure({ retainedEarningsId });
+    yield* periods.close({ to: day("2026-05-31") }); // every month up to May
+    return yield* periods.closeYear({ endsOn: day("2026-06-30") });
+  });
+
+console.log(Periods.actions.action("close-year")); // "ledger-period:close-year"
+```
+
+- **`close` and `lock`** take every period up to a day that one ends on. **`reopen` and `unlock`** take every period from a day that one starts on. A locked period is unlocked before it is reopened.
+- **`closeYear`** posts a journal on the year's last day that takes what is in every income and expense account to retained earnings, so that the next year starts at zero, and locks the year. Years close one after another, from whichever you close first: that one takes what earlier years left as well.
+- **`reopenYear`** takes that journal back and unlocks the last year that was closed. Its periods stay closed, for whoever may post to them to put it right.
+- **A closed year stays as it was** when the company changes its `fiscalYearStart`. The next begins the day after it, so it may be a short one.
+- **`configure`** sets the retained earnings account, and what becomes of [what a module posts late](#recording-from-a-module-ledgerjournalrecorder): `next-open`, the default, or `refuse`.
+- **`Unsupported`** is what every call gives where the provider cannot close.
+
+### What is still to be posted
+
+Modules post after the event, so a period may be missing a posting that is on its way. `close`, `lock` and `closeYear` are refused (`ledger.postings-waiting`) while one is, or was given up on, and name up to ten. `waiting` lists them all.
+
+The host says which of its subscribers post, and for what day, with `WaitingPostings.layer`. It reads the [outbox](../core/events.md#what-was-not-handled):
+
+```ts
+import { Layer, Option, Schema } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
+
+const Issued = DomainEvent.make(
+  "shop.invoice.issued",
+  Schema.Struct({ date: CalendarDate.CalendarDate }),
+);
+
+// Provide it with your outbox, to the ledger.
+export const waitingPostings = WaitingPostings.layer([
+  {
+    name: "shop.post-invoices", // the subscriber's name
+    events: [WaitingPostings.posted(Issued, ({ payload }) => Option.some(payload.date))],
+  },
+]);
+
+console.log(Layer.isLayer(waitingPostings)); // true
+```
+
+A host whose modules post nothing provides `WaitingPostings.layerNone`. An event whose day or company cannot be told keeps every period from closing.
 
 ## Balances (`./ledger/Balances`)
 
@@ -186,7 +256,7 @@ Both are of the current company, and are added up from what was posted.
 
 ## Writing a provider
 
-Write each service's `Implementation` and pass it to the service's `make` ([Providers](../core/providers.md)). `./ledger/Rules` has the rules above as functions, if you keep the ledger yourself. Then run the contract over your layers:
+Write each service's `Implementation` and pass it to the service's `make` ([Providers](../core/providers.md)). `./ledger/Rules` and `./ledger/Closing` have the rules above as functions, if you keep the ledger yourself. One that cannot close periods passes `Periods.unsupported` to `Periods.make`. Then run the contract over your layers:
 
 ```ts
 import * as Auth from "@thomasfosterau/effect-auth";
@@ -195,6 +265,8 @@ import * as Testing from "@thomasfosterau/effect-biz/ledger/Testing";
 const cases = Testing.contract({
   // Somebody whom your policies allow nothing.
   denied: Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "nobody")),
+  // Somebody who may do everything but post to a closed period.
+  clerk: Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "clerk")),
 });
 
 // Run each for a new company, as somebody who may do everything.
@@ -224,6 +296,7 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 - **For one company.** Every request is for the caller's company.
 - **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something need the `meta.revision` that it was read at, or `null` where there is none ([Revisions](../core/providers.md#revisions-revision)).
 - **Reports** are `POST /ledger-accounts/trial-balance` and `POST /ledger-accounts/{id}/activity`.
+- **Periods** are under `/ledger-books`: a list of one, with `POST /ledger-books/close`, `/close-year`, `/waiting` and so on.
 - **Finding journals** takes `accountId`, `sourceId` and `reversesId` beside `filter`. RPC's `holding` takes several of each.
 - **Retries.** Whatever makes something new takes an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
 
@@ -231,10 +304,11 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 
 | Subpath | Purpose |
 | --- | --- |
-| `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances` | The services, each with its `make` for a provider. All but the recorder have an action catalogue (`actions`); it uses that of `Journals`. |
-| `./ledger/Account`, `./ledger/Journal`, `./ledger/Balance` | The entities, the commands' inputs, the queries and the reports. |
-| `./ledger/AccountEvent`, `./ledger/JournalEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances`, `./ledger/Periods` | The services, each with its `make` for a provider. All but the recorder have an action catalogue (`actions`); it uses that of `Journals`. |
+| `./ledger/Account`, `./ledger/Journal`, `./ledger/Balance`, `./ledger/Period` | The entities, the commands' inputs, the queries and the reports. |
+| `./ledger/AccountEvent`, `./ledger/JournalEvent`, `./ledger/PeriodEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
 | `./ledger/Providers` | The services over several providers, each company with its own. |
-| `./ledger/Rules` | What is true of every ledger, for a provider that keeps one itself. |
+| `./ledger/WaitingPostings` | What modules are still to post, which the host answers. |
+| `./ledger/Rules`, `./ledger/Closing` | What is true of every ledger, and of closing one, for a provider that keeps one itself. |
 | `./ledger/Testing` | The `contract` that every provider passes. |
 | `./ledger/HttpApi`, `./ledger/Rpc` | The services over JSON:API and RPC. |

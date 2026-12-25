@@ -19,6 +19,8 @@ import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
+import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
+import type * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -30,6 +32,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as InternalAccounts from "./internal/accounts.js";
 import * as InternalBalances from "./internal/balances.js";
 import * as InternalJournals from "./internal/journals.js";
+import * as InternalPeriods from "./internal/periods.js";
 import * as Stores from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 
@@ -38,7 +41,8 @@ export type Services =
   | Accounts.Accounts
   | Journals.Journals
   | JournalRecorder.JournalRecorder
-  | Balances.Balances;
+  | Balances.Balances
+  | Periods.Periods;
 
 /** The database, and what the ledger asks the host for. */
 export type Dependencies =
@@ -51,7 +55,8 @@ export type Dependencies =
   | EventRecorder.EventRecorder
   | ExchangeRate.ExchangeRates
   | Id.IdGenerator
-  | NumberSequence.NumberSequences;
+  | NumberSequence.NumberSequences
+  | WaitingPostings.WaitingPostings;
 
 /**
  * The tables of the ledger, for `Migrator.run`: list it with
@@ -98,6 +103,7 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.unwrap(
         Balances.Balances,
         Effect.flatMap(InternalBalances.balances(stores), Balances.make),
       ),
+      Layer.effect(Periods.Periods, Effect.flatMap(InternalPeriods.periods(stores), Periods.make)),
     ),
   ),
 );

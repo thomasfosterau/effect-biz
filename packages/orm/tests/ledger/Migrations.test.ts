@@ -6,8 +6,8 @@ import { sqlOf, writing } from "../migrating.ts";
 
 // Databases record a checksum of this SQL: a change to a snapshot here would
 // stop those that have run it from migrating.
-layer(writing("sqlite"))("the ledger's first version on SQLite and D1", (it) => {
-  it.effect("does not change", () =>
+layer(writing("sqlite"))("the ledger's migrations on SQLite and D1", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Ledger.module)).toMatchInlineSnapshot(`
         [
@@ -72,14 +72,32 @@ layer(writing("sqlite"))("the ledger's first version on SQLite and D1", (it) => 
             "CREATE UNIQUE INDEX "effect_biz_ledger_journals_reverses_id_key" ON "effect_biz_ledger_journals" ("tenant_id", "reverses_id")",
             "CREATE INDEX "effect_biz_ledger_postings_account_idx" ON "effect_biz_ledger_postings" ("tenant_id", "company_id", "account_id", "accounting_date")",
           ],
+          [
+            "CREATE TABLE "effect_biz_ledger_books" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "closed_to" text,
+          "locked_to" text,
+          "late_postings" text NOT NULL,
+          "retained_earnings_id" text,
+          "closed_years" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+          ],
         ]
       `);
     }),
   );
 });
 
-layer(writing("postgres"))("the ledger's first version on Postgres", (it) => {
-  it.effect("does not change", () =>
+layer(writing("postgres"))("the ledger's migrations on Postgres", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Ledger.module)).toMatchInlineSnapshot(`
         [
@@ -143,6 +161,24 @@ layer(writing("postgres"))("the ledger's first version on Postgres", (it) => {
             "CREATE UNIQUE INDEX "effect_biz_ledger_journals_record_key_key" ON "effect_biz_ledger_journals" ("tenant_id", "company_id", "record_key")",
             "CREATE UNIQUE INDEX "effect_biz_ledger_journals_reverses_id_key" ON "effect_biz_ledger_journals" ("tenant_id", "reverses_id")",
             "CREATE INDEX "effect_biz_ledger_postings_account_idx" ON "effect_biz_ledger_postings" ("tenant_id", "company_id", "account_id", "accounting_date")",
+          ],
+          [
+            "CREATE TABLE "effect_biz_ledger_books" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "closed_to" text,
+          "locked_to" text,
+          "late_postings" text NOT NULL,
+          "retained_earnings_id" uuid,
+          "closed_years" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
           ],
         ]
       `);

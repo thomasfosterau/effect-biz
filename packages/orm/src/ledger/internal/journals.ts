@@ -28,13 +28,15 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as Closing from "@thomasfosterau/effect-biz/ledger/Closing";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as JournalEvent from "@thomasfosterau/effect-biz/ledger/JournalEvent";
 import type * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import type * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Rules from "@thomasfosterau/effect-biz/ledger/Rules";
 import { accountOf, isOwn as isOwnAccount } from "./accounts.js";
-import { loader, revisionOf, sortOf } from "./rows.js";
+import { booksOf, loader, revisionOf, sortOf } from "./rows.js";
 import type { Stores } from "./stores.js";
 import { JournalRow, JournalRowId } from "./tables.js";
 
@@ -54,8 +56,8 @@ type Entry = Pick<
 
 const latest = O.max<CalendarDate.CalendarDate>(O.String);
 
-/** What both services are made with: how a journal is priced, checked, posted and taken back. */
-const books = ({ accounts, journals: repository }: Stores) =>
+/** What the services that post are made with: how a journal is priced, checked, posted and taken back. */
+export const posting = ({ accounts, journals: repository, books }: Stores) =>
   Effect.map(
     Effect.all(
       {
@@ -123,20 +125,28 @@ const books = ({ accounts, journals: repository }: Stores) =>
           concurrency: 1,
         });
 
+      /** The company's accounts among some. */
+      const knownAmong = Effect.fnUntraced(function* (
+        companyId: Tenancy.CompanyId,
+        named: ReadonlyArray<Account.AccountId>,
+      ) {
+        const known = yield* accounts.getMany(Arr.dedupe(Arr.filter(named, isOwnAccount)));
+        return Arr.map(
+          Arr.filter(known, (each) => each.companyId === companyId),
+          accountOf,
+        );
+      });
+
       const checkAccounts = Effect.fnUntraced(function* (
         companyId: Tenancy.CompanyId,
         lines: ReadonlyArray<Journal.Line>,
         by: "person" | "module",
       ) {
-        const named = Arr.filter(
+        const known = yield* knownAmong(
+          companyId,
           Arr.map(lines, ({ accountId }) => accountId),
-          isOwnAccount,
         );
-        const known = Arr.filter(
-          yield* accounts.getMany(Arr.dedupe(named)),
-          (each) => each.companyId === companyId,
-        );
-        yield* Effect.fromResult(Rules.checkAccounts(lines, Arr.map(known, accountOf), by));
+        yield* Effect.fromResult(Rules.checkAccounts(lines, known, by));
       });
 
       /** Refuses what cannot be in the ledger for good. */
@@ -156,13 +166,29 @@ const books = ({ accounts, journals: repository }: Stores) =>
         yield* checkAccounts(id, lines, by);
       });
 
-      /** Posts a new journal, all at once. */
-      const enter = Effect.fnUntraced(function* (
-        company: Company.Company,
-        entry: Entry,
-        by: "person" | "module",
+      /** Refuses to post by hand on a day that takes nothing from the caller. */
+      const checkOpen = Effect.fnUntraced(function* (
+        companyId: Tenancy.CompanyId,
+        date: CalendarDate.CalendarDate,
+        caller: Journals.Caller,
       ) {
-        yield* checkEntry(company, entry.lines, by);
+        yield* Effect.fromResult(
+          Closing.checkOpen(booksOf(yield* books.hold(companyId)), date, caller),
+        );
+      });
+
+      /** The day that a module's posting counts on. */
+      const openDay = Effect.fnUntraced(function* (
+        companyId: Tenancy.CompanyId,
+        date: CalendarDate.CalendarDate,
+      ) {
+        return yield* Effect.fromResult(
+          Closing.openDay(booksOf(yield* books.hold(companyId)), date),
+        );
+      });
+
+      /** Posts a new journal that was checked, all at once. */
+      const insertPosted = Effect.fnUntraced(function* (company: Company.Company, entry: Entry) {
         const next = new JournalRow({
           ...entry,
           id: yield* newId,
@@ -177,6 +203,16 @@ const books = ({ accounts, journals: repository }: Stores) =>
           next,
           events: [happened(JournalEvent.Posted, JournalEvent.payloadOf(next))],
         });
+      });
+
+      /** Checks a new journal, and posts it. */
+      const enter = Effect.fnUntraced(function* (
+        company: Company.Company,
+        entry: Entry,
+        by: "person" | "module",
+      ) {
+        yield* checkEntry(company, entry.lines, by);
+        return yield* insertPosted(company, entry);
       });
 
       /** Posts the opposite of a posted journal. */
@@ -207,25 +243,30 @@ const books = ({ accounts, journals: repository }: Stores) =>
         companies,
         numbers,
         unitOfWork,
+        recorder,
         store,
         newId,
         pricedLines,
+        knownAmong,
         checkAccounts,
         checkEntry,
+        checkOpen,
+        openDay,
+        insertPosted,
         enter,
         takeBack,
       };
     },
   );
 
-type Dependencies = Effect.Services<ReturnType<typeof books>>;
+type Dependencies = Effect.Services<ReturnType<typeof posting>>;
 
 /** What `Journals` calls. */
 export const journals = (
   stores: Stores,
 ): Effect.Effect<Journals.Implementation, never, Dependencies> =>
   Effect.map(
-    books(stores),
+    posting(stores),
     ({
       repository,
       companies,
@@ -236,6 +277,7 @@ export const journals = (
       pricedLines,
       checkAccounts,
       checkEntry,
+      checkOpen,
       takeBack,
     }) => {
       const load = loader(Journal.ENTITY, repository, isOwn);
@@ -300,12 +342,13 @@ export const journals = (
             }),
           ).pipe(Effect.map(journalOf));
         }),
-        post: Effect.fnUntraced(function* (id, revision) {
+        post: Effect.fnUntraced(function* (id, caller, revision) {
           const companyId = yield* Tenancy.currentCompany;
           return yield* change(
             load(companyId, id, revision),
             Effect.fnUntraced(function* (journal, company) {
               yield* expecting(Journal.ENTITY, journal, ["draft"], "post");
+              yield* checkOpen(company.id, journal.date, caller);
               yield* checkEntry(company, journal.lines, "person");
               const next = new JournalRow({
                 ...fieldsOf(journal),
@@ -335,7 +378,7 @@ export const journals = (
             }),
           ).pipe(Effect.map(journalOf));
         }),
-        reverse: Effect.fnUntraced(function* (id, input = {}, revision) {
+        reverse: Effect.fnUntraced(function* (id, input, caller, revision) {
           const companyId = yield* Tenancy.currentCompany;
           return yield* UnitOfWork.within(
             unitOfWork,
@@ -352,11 +395,13 @@ export const journals = (
                 ),
               );
               const company = yield* companies.get(journal.companyId);
+              const date = input.date ?? latest(yield* todayAt(company), journal.date);
+              yield* checkOpen(company.id, date, caller);
               return yield* takeBack(
                 company,
                 journal,
                 {
-                  date: input.date ?? latest(yield* todayAt(company), journal.date),
+                  date,
                   description: input.description ?? journal.description,
                   source: Option.none(),
                   key: Option.none(),
@@ -400,8 +445,8 @@ export const recorder = (
   stores: Stores,
 ): Effect.Effect<JournalRecorder.Implementation, never, Dependencies> =>
   Effect.map(
-    books(stores),
-    ({ repository, companies, unitOfWork, pricedLines, enter, takeBack }) => {
+    posting(stores),
+    ({ repository, companies, unitOfWork, pricedLines, openDay, enter, takeBack }) => {
       /** What a module recorded by a key. */
       const recorded = (companyId: Tenancy.CompanyId, key: Journal.Key) =>
         repository.find({ eq: { companyId }, keys: [key] }, { limit: 1 }).pipe(
@@ -432,8 +477,10 @@ export const recorder = (
           once(
             input.key,
             Effect.fnUntraced(function* (company) {
-              const { date, description, key } = input;
-              const lines = yield* pricedLines(company, date, input.lines);
+              const { description, key } = input;
+              // It is converted at the rate of its own day, whichever day it counts on.
+              const lines = yield* pricedLines(company, input.date, input.lines);
+              const date = yield* openDay(company.id, input.date);
               const source = Option.fromUndefinedOr(input.source);
               return yield* enter(
                 company,
@@ -463,7 +510,7 @@ export const recorder = (
                 company,
                 journal,
                 {
-                  date: input.date,
+                  date: latest(yield* openDay(company.id, input.date), journal.date),
                   description: input.description ?? journal.description,
                   source: Option.orElse(Option.fromUndefinedOr(input.source), () => journal.source),
                   key: Option.some(input.key),

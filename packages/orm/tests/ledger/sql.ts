@@ -14,6 +14,7 @@ import { accountsSuite } from "./accountsSuite.ts";
 import { balancesSuite } from "./balancesSuite.ts";
 import { contractSuite } from "./contractSuite.ts";
 import { journalsSuite } from "./journalsSuite.ts";
+import { periodsSuite } from "./periodsSuite.ts";
 import type { Storage } from "./suites.ts";
 
 /** A database with its unit of work. */
@@ -39,4 +40,5 @@ export const everySuite = <E>(storage: Storage<E>): void => {
   accountsSuite(storage);
   journalsSuite(storage);
   balancesSuite(storage);
+  periodsSuite(storage);
 };
