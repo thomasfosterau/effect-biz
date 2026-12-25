@@ -1,6 +1,6 @@
 /** The account mapping of companies: its table, and what reads and writes it. */
 
-import { documents, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
+import { documents, happened, type Happened } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
@@ -57,6 +57,16 @@ export const module = Migrations.make({
 /** The revision of a mapping that nobody has changed, which has no row. */
 const unchanged = Revision.Revision.make("0");
 
+/** The revision of a mapping's first rules. */
+const first = Revision.Revision.make("1");
+
+const isConflict = Schema.is(BizError.ConcurrencyConflict);
+
+const conflict = (id: Tenancy.CompanyId, expected: Revision.Revision, actual: Revision.Revision) =>
+  Effect.fail(
+    new BizError.ConcurrencyConflict({ entity: AccountMapping.ENTITY, id, expected, actual }),
+  );
+
 const mappingOf = (
   companyId: Tenancy.CompanyId,
   row: Option.Option<MappingRow>,
@@ -82,6 +92,15 @@ export const make = Effect.fnUntraced(function* () {
       Effect.catchTag("NotFound", () => Effect.succeedNone),
     );
 
+  /** Stores a company's first rules, unless another change stored some since they were read. */
+  const insert = Effect.fnUntraced(function* (next: MappingRow, events: ReadonlyArray<Happened>) {
+    yield* repository
+      .insert(next)
+      .pipe(Effect.catchTag("AlreadyExists", () => conflict(next.id, unchanged, first)));
+    yield* store.record(next, events);
+    return next;
+  });
+
   const implementation: AccountMappings.Implementation = {
     comparesRevisions: true,
     mapping: Effect.gen(function* () {
@@ -90,40 +109,40 @@ export const make = Effect.fnUntraced(function* () {
     }),
     change: Effect.fnUntraced(function* (decide, expected) {
       const companyId = yield* Tenancy.currentCompany;
+      const changed = Effect.gen(function* () {
+        const row = yield* load(companyId);
+        const before = mappingOf(companyId, row);
+        const actual = Option.getOrElse(before.revision, () => unchanged);
+        if (expected !== undefined && expected !== actual) {
+          return yield* conflict(companyId, expected, actual);
+        }
+        const after = yield* Effect.fromResult(decide(before.rules));
+        if (Eq.equals(after, before.rules)) return before;
+        const events = [
+          happened(
+            AccountMappingEvent.Changed,
+            AccountMappingEvent.payloadOf(companyId, before.rules, after),
+          ),
+        ];
+        const nextWith = (audit: Audit.AuditFields) =>
+          new MappingRow({ id: companyId, companyId, rules: after, audit });
+        const stored = yield* Option.match(row, {
+          onNone: () => Effect.flatMap(Audit.created, (audit) => insert(nextWith(audit), events)),
+          onSome: (each) => store.save(each, { next: nextWith(each.audit), events }),
+        });
+        return mappingOf(companyId, Option.some(stored));
+      });
       return yield* UnitOfWork.within(
         unitOfWork,
-        Effect.gen(function* () {
-          yield* companies.get(companyId);
-          const row = yield* load(companyId);
-          const before = mappingOf(companyId, row);
-          const actual = Option.getOrElse(before.revision, () => unchanged);
-          if (expected !== undefined && expected !== actual) {
-            return yield* new BizError.ConcurrencyConflict({
-              entity: AccountMapping.ENTITY,
-              id: companyId,
-              expected,
-              actual,
-            });
-          }
-          const after = yield* Effect.fromResult(decide(before.rules));
-          if (Eq.equals(after, before.rules)) return before;
-          const events = [
-            happened(
-              AccountMappingEvent.Changed,
-              AccountMappingEvent.payloadOf(companyId, before.rules, after),
-            ),
-          ];
-          const nextWith = (audit: Audit.AuditFields) =>
-            new MappingRow({ id: companyId, companyId, rules: after, audit });
-          const stored = yield* Option.match(row, {
-            onNone: () =>
-              Effect.flatMap(Audit.created, (audit) =>
-                store.insert({ next: nextWith(audit), events }),
-              ),
-            onSome: (each) => store.save(each, { next: nextWith(each.audit), events }),
-          });
-          return mappingOf(companyId, Option.some(stored));
-        }),
+        Effect.andThen(
+          companies.get(companyId),
+          // The repository reads the row again before it stages a write. A change that lands
+          // between the two reads fails the command itself, which the unit of work never retries.
+          Effect.retry(changed, {
+            times: 4,
+            while: (failure) => expected === undefined && isConflict(failure),
+          }),
+        ),
       );
     }),
   };
