@@ -8,7 +8,7 @@ import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
@@ -142,7 +142,7 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
         PartyRequester: () => Effect.succeed([]),
         GuestRequester: ({ guest }) =>
           Effect.map(parties.find({ email: guest.email }), ({ items }) =>
-            Arr.map(items, (party) => party.id),
+            Array.map(items, (party) => party.id),
           ),
       });
     }),

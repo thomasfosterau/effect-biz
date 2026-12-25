@@ -1,10 +1,10 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashSet from "effect/HashSet";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as OpenApi from "effect/http-api/OpenApi";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as TicketsHttpApi from "../../src/service/HttpApi.ts";
 import * as TicketsRpc from "../../src/service/Rpc.ts";

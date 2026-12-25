@@ -4,7 +4,7 @@
 
 Stores the records of [`@thomasfosterau/effect-biz`](https://www.npmjs.com/package/@thomasfosterau/effect-biz) in your own database, Postgres, SQLite or Cloudflare D1, on [effect-orm](https://www.npmjs.com/package/@thomasfosterau/effect-orm). effect-biz defines the services; this package is one provider of them.
 
-It holds the ledger, inventory and purchasing, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
+It holds the ledger, inventory, purchasing, support tickets and the CRM, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
 
 ## Install
 
@@ -54,6 +54,8 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./tax/Tax` | [Tax](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/tax.md): its services, and the migrations of its tables |
 | `./service/Service` | [Support tickets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/service.md): their services, and the migrations of their tables |
 | `./service/TicketSubscriber`, `./service/TicketTimeline` | What joins tickets to merged parties, to the audit trail and to the CRM's timeline |
+| `./crm/Crm` | [Customer relationships](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/crm.md): their services, the timeline, and the migrations of their tables |
+| `./crm/LeadSubscriber`, `./crm/ConsentSubscriber`, `./crm/SegmentSubscriber`, `./crm/ActivitySubscriber`, `./crm/OpportunitySubscriber` | What joins the CRM to merged parties, to its own events and to sales |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

@@ -1,12 +1,12 @@
 import { it } from "@effect/vitest";
 import * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import { describe, expect } from "vite-plus/test";
 import * as Audit from "../../src/Audit.ts";
 import * as Actor from "../../src/Actor.ts";
@@ -73,7 +73,7 @@ const after = Effect.fnUntraced(function* (
   const ticket = yield* ticketWith(wanted);
   const start = () => ({
     state: Commands.entity.toInstance(ticket, tenant),
-    events: Arr.empty<string>(),
+    events: Array.empty<string>(),
   });
   const { state, events } = yield* Effect.reduce(commands, start, (current, command) =>
     Effect.map(
@@ -87,13 +87,14 @@ const after = Effect.fnUntraced(function* (
           ? current
           : {
               state: decision.state,
-              events: Arr.appendAll(
+              events: Array.appendAll(
                 current.events,
-                Arr.map(decision.events, ({ _tag }) => _tag.replace("service.ticket.", "")),
+                Array.map(decision.events, ({ _tag }) => _tag.replace("service.ticket.", "")),
               ),
             },
     ),
   );
+
   return { ticket: Commands.entity.fromInstance(state, 2n), events };
 });
 
@@ -102,13 +103,14 @@ const setTo = (status: Ticket.Status, minutes = 0) =>
 const replyBy = (by: Ticket.Side, minutes = 0, articles: ReadonlyArray<Ticket.ArticleRef> = []) =>
   new Commands.Reply({ messageId, by, at: minutesOn(minutes), articles });
 const milestonesOf = ({ milestones }: Ticket.Ticket) =>
-  Arr.map(milestones, ({ milestone }) => milestone);
+  Array.map(milestones, ({ milestone }) => milestone);
 
 const refused = Effect.fnUntraced(function* (
   wanted: Partial<Ticket.Ticket>,
   command: Commands.Command,
 ) {
   const refusal = yield* Effect.flip(after(wanted, command));
+
   return Match.value(refusal).pipe(
     Match.tag("InvalidTransition", ({ from, command: named }) => [from, named]),
     Match.tag("BusinessRuleViolation", ({ code }) => [code]),
@@ -150,7 +152,7 @@ describe("a ticket", () => {
         setTo("open", 20),
       );
       expect(milestonesOf(ticket)).toEqual(["resolved", "closed", "reopened"]);
-      expect(Arr.map(ticket.milestones, (reached) => reached.at)).toEqual([
+      expect(Array.map(ticket.milestones, (reached) => reached.at)).toEqual([
         minutesOn(10),
         minutesOn(10),
         minutesOn(20),
@@ -235,13 +237,17 @@ describe("a ticket", () => {
   it.effect("shows its customer and the policies only what is theirs to know", () =>
     Effect.gen(function* () {
       const plain = yield* ticketWith({});
-      expect(R.keys(Scope.entityOf(plain).attributes)).toEqual(["status", "channel", "priority"]);
+      expect(Record.keys(Scope.entityOf(plain).attributes)).toEqual([
+        "status",
+        "channel",
+        "priority",
+      ]);
       const full = yield* ticketWith({
         requester: fromParty(partyId(1)),
         organisationId: Option.some(partyId(2)),
         assignee: Option.some({ type: "User", id: "ana" }),
       });
-      expect(R.keys(Scope.entityOf(full).attributes)).toEqual([
+      expect(Record.keys(Scope.entityOf(full).attributes)).toEqual([
         "requester",
         "organisation",
         "assignee",
@@ -256,7 +262,7 @@ describe("a ticket", () => {
   );
 
   it("marks what a customer wrote, and how to reach a guest, as personal data", () => {
-    const personal = R.filter(
+    const personal = Record.filter(
       {
         subject: Ticket.Ticket.fields.subject,
         requester: Ticket.Ticket.fields.requester,
@@ -266,7 +272,7 @@ describe("a ticket", () => {
       },
       (schema) => !PersonalData.isPersonal(schema),
     );
-    expect(R.keys(personal)).toEqual([]);
+    expect(Record.keys(personal)).toEqual([]);
   });
 });
 
@@ -285,7 +291,7 @@ describe("the files of a message", () => {
       const { issues } = yield* Effect.flip(
         TicketAttachment.check(rule, [file("text/plain", 3), file("text/html")]),
       );
-      expect(Arr.map(issues, ({ path, message }) => [path.join("."), message])).toEqual([
+      expect(Array.map(issues, ({ path, message }) => [path.join("."), message])).toEqual([
         ["attachments", "Expected at most 1 files, got 2"],
         ["attachments", "Expected at most 3 bytes in all, got 4"],
         ["attachments.1.contentType", "Files of this type are not taken"],

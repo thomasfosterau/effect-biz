@@ -29,32 +29,20 @@ An email is logged by whoever has it: this module reads no mailbox.
 `forParty` returns what happened with a party, the latest first. It reads:
 
 - the activities with the party that are done, as entries of type `crm.<type>`: `crm.call`;
-- every `TimelineSource` the host gives its layer, such as the one for [support tickets](../orm/service.md#on-a-partys-timeline).
+- every `TimelineSource` the host [gives the provider](../orm/crm.md#the-timeline), such as the one for [support tickets](../orm/service.md#on-a-partys-timeline).
 
 ```ts
-import { DateTime, Effect, Layer, Option } from "effect";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import { DateTime, Effect, Option } from "effect";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
-import * as ActivityRepository from "@thomasfosterau/effect-biz/crm/ActivityRepository";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 
 const at = DateTime.makeUnsafe;
 
-// What a sales module would export, here with one order in it.
-const sales = TimelineSource.fromEntries("sales", () =>
+// What a sales module would export, here with one order in it. The host gives it to the provider.
+export const sales = TimelineSource.fromEntries("sales", () =>
   Effect.succeed([
     new TimelineSource.TimelineEntry({
       id: "SO-1042",
@@ -67,7 +55,7 @@ const sales = TimelineSource.fromEntries("sales", () =>
   ]),
 );
 
-const program = Effect.gen(function* () {
+export const history = Effect.gen(function* () {
   const parties = yield* Parties.Parties;
   const activities = yield* Activities.Activities;
   const timeline = yield* Timeline.Timeline;
@@ -92,37 +80,13 @@ const program = Effect.gen(function* () {
   return items.map(({ type, title }) => `${type}: ${title}`);
 });
 
-const layer = Layer.mergeAll(
-  Timeline.layer(Effect.succeed([sales])),
-  Activities.layer,
-  Parties.layer,
-).pipe(
-  Layer.provide([
-    ActivityRepository.layerMemory,
-    PartyRepository.layerMemory,
-    ProfileRepository.layerMemory,
-    UnitOfWork.layerMemory,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    Localisation.layerDefault,
-    Extension.layerEmpty,
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provide(Id.layer),
-);
-
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.System.provide("example"),
-  ),
-).then(console.log);
+// With `sales` among the timeline's sources, gives:
 // [
 //   "sales.order-confirmed: Order SO-1042 confirmed",
 //   "crm.task: Send the quote",
 //   "crm.call: Asked for a quote",
 // ]
+console.log(Effect.isEffect(history)); // true
 ```
 
 A page holds at most 100 entries, and `{ types: ["crm.call"] }` narrows it. Paging is stable: something that happens while somebody reads does not shift the later pages, and entries at the same time have a fixed order.
@@ -139,6 +103,8 @@ A page holds at most 100 entries, and `{ types: ["crm.call"] }` narrows it. Pagi
 `TimelineSource.fromEntries` does all of that over a list. A source checks no policy: `timeline:read` on the party shows every source's entries, so leave out what not all of them may see.
 
 ## What the host runs
+
+In your own database, these [subscribers](../orm/crm.md#subscribers):
 
 - `ActivitySubscriber.repointMerged` names the survivor in the activities of parties that were merged. The timeline shows them before it has run, too.
 - `ActivitySubscriber.followConverted` adds the parties a [lead](leads.md) became to the activities about the lead (`relatedTo: [{ type: "Lead", id }]`), which puts them on those parties' timelines.

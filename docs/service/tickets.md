@@ -189,7 +189,7 @@ export const TicketsLive = HttpApiBuilder.group(HelpCentre, "customer-tickets", 
 console.log("/customer-tickets/{id}/reply" in OpenApi.fromApi(HelpCentre).paths); // true
 ```
 
-[The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **The caller's principal.** Name it in what `Api.RequestContext` returns, as the services authorise each command themselves.
 - **A guest's form** is `POST /customer-tickets/open-as-guest`, for a caller that is the form's system principal. Limiting its rate is still yours.

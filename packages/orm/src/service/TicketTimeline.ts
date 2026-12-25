@@ -11,7 +11,7 @@ import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

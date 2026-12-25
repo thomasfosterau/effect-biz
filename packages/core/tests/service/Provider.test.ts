@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
@@ -62,7 +62,8 @@ const everything = Effect.fnUntraced(function* () {
     rpcs: TicketsRpc.StaffRpcs.merge(TicketsRpc.CustomerRpcs),
     clients: { http, rpc: { ...staffRpc, ...customerRpc } },
   });
-  return { http: R.map(outcomes.http, summaryOf), rpc: R.map(outcomes.rpc, summaryOf) };
+
+  return { http: Record.map(outcomes.http, summaryOf), rpc: Record.map(outcomes.rpc, summaryOf) };
 });
 
 layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (it) => {
@@ -97,14 +98,14 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "tickets.ticket.update": "Tickets.update",
         }
       `);
-      expect(R.difference(rpc, http)).toMatchInlineSnapshot(`
+      expect(Record.difference(rpc, http)).toMatchInlineSnapshot(`
         {
           "customer-tickets.attachment.get": "CustomerTickets.attachment",
           "tickets.attachment.get": "Tickets.attachment",
         }
       `);
       // The sampled reply over RPC brings files of a type that staff may not send.
-      expect(R.filter(rpc, (method, name) => name in http && http[name] !== method)).toEqual({
+      expect(Record.filter(rpc, (method, name) => name in http && http[name] !== method)).toEqual({
         "tickets.ticket.reply": "refused: ValidationError",
       });
     }).pipe(inCompany),
@@ -114,7 +115,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
     Effect.gen(function* () {
       yield* signIn(user("lee"));
       const { http, rpc } = yield* everything();
-      expect(R.filter({ ...rpc, ...http }, (outcome) => outcome !== "refused: Forbidden"))
+      expect(Record.filter({ ...rpc, ...http }, (outcome) => outcome !== "refused: Forbidden"))
         .toMatchInlineSnapshot(`
           {
             "customer-tickets.attachment.get": "refused: NotFound",

@@ -930,14 +930,6 @@
       "types": "./dist/crm/ActivityEvent.d.ts",
       "default": "./dist/crm/ActivityEvent.js"
     },
-    "./crm/ActivityRepository": {
-      "types": "./dist/crm/ActivityRepository.d.ts",
-      "default": "./dist/crm/ActivityRepository.js"
-    },
-    "./crm/ActivitySubscriber": {
-      "types": "./dist/crm/ActivitySubscriber.d.ts",
-      "default": "./dist/crm/ActivitySubscriber.js"
-    },
     "./crm/Consent": {
       "types": "./dist/crm/Consent.d.ts",
       "default": "./dist/crm/Consent.js"
@@ -945,14 +937,6 @@
     "./crm/ConsentEvent": {
       "types": "./dist/crm/ConsentEvent.d.ts",
       "default": "./dist/crm/ConsentEvent.js"
-    },
-    "./crm/ConsentRepository": {
-      "types": "./dist/crm/ConsentRepository.d.ts",
-      "default": "./dist/crm/ConsentRepository.js"
-    },
-    "./crm/ConsentSubscriber": {
-      "types": "./dist/crm/ConsentSubscriber.d.ts",
-      "default": "./dist/crm/ConsentSubscriber.js"
     },
     "./crm/Consents": {
       "types": "./dist/crm/Consents.d.ts",
@@ -974,17 +958,9 @@
       "types": "./dist/crm/LeadEvent.d.ts",
       "default": "./dist/crm/LeadEvent.js"
     },
-    "./crm/LeadRepository": {
-      "types": "./dist/crm/LeadRepository.d.ts",
-      "default": "./dist/crm/LeadRepository.js"
-    },
     "./crm/LeadScoring": {
       "types": "./dist/crm/LeadScoring.d.ts",
       "default": "./dist/crm/LeadScoring.js"
-    },
-    "./crm/LeadSubscriber": {
-      "types": "./dist/crm/LeadSubscriber.d.ts",
-      "default": "./dist/crm/LeadSubscriber.js"
     },
     "./crm/Leads": {
       "types": "./dist/crm/Leads.d.ts",
@@ -1002,14 +978,6 @@
       "types": "./dist/crm/OpportunityEvent.d.ts",
       "default": "./dist/crm/OpportunityEvent.js"
     },
-    "./crm/OpportunityRepository": {
-      "types": "./dist/crm/OpportunityRepository.d.ts",
-      "default": "./dist/crm/OpportunityRepository.js"
-    },
-    "./crm/OpportunitySubscriber": {
-      "types": "./dist/crm/OpportunitySubscriber.d.ts",
-      "default": "./dist/crm/OpportunitySubscriber.js"
-    },
     "./crm/Pipeline": {
       "types": "./dist/crm/Pipeline.d.ts",
       "default": "./dist/crm/Pipeline.js"
@@ -1018,13 +986,13 @@
       "types": "./dist/crm/PipelineEvent.d.ts",
       "default": "./dist/crm/PipelineEvent.js"
     },
-    "./crm/PipelineRepository": {
-      "types": "./dist/crm/PipelineRepository.d.ts",
-      "default": "./dist/crm/PipelineRepository.js"
-    },
     "./crm/Pipelines": {
       "types": "./dist/crm/Pipelines.d.ts",
       "default": "./dist/crm/Pipelines.js"
+    },
+    "./crm/ProviderInternal": {
+      "types": "./dist/crm/ProviderInternal.d.ts",
+      "default": "./dist/crm/ProviderInternal.js"
     },
     "./crm/Rpc": {
       "types": "./dist/crm/Rpc.d.ts",
@@ -1038,21 +1006,9 @@
       "types": "./dist/crm/SegmentEvent.d.ts",
       "default": "./dist/crm/SegmentEvent.js"
     },
-    "./crm/SegmentRepository": {
-      "types": "./dist/crm/SegmentRepository.d.ts",
-      "default": "./dist/crm/SegmentRepository.js"
-    },
-    "./crm/SegmentSubscriber": {
-      "types": "./dist/crm/SegmentSubscriber.d.ts",
-      "default": "./dist/crm/SegmentSubscriber.js"
-    },
     "./crm/Segments": {
       "types": "./dist/crm/Segments.d.ts",
       "default": "./dist/crm/Segments.js"
-    },
-    "./crm/Sql": {
-      "types": "./dist/crm/Sql.d.ts",
-      "default": "./dist/crm/Sql.js"
     },
     "./crm/Timeline": {
       "types": "./dist/crm/Timeline.d.ts",

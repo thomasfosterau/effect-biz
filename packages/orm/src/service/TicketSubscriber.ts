@@ -14,7 +14,7 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { TicketStores, type WithoutTickets } from "./internal/stores.js";
@@ -59,13 +59,13 @@ export const repointMerged: Effect.Effect<
     const { mergedIds } = payload;
     const { id: survivorId } = yield* PartyRepository.survivorOf(parties, payload.partyId);
     const found = yield* Effect.forEach(
-      Arr.flatMap(mergedIds, (id) => [{ requester: id }, { organisation: id }]),
+      Array.flatMap(mergedIds, (id) => [{ requester: id }, { organisation: id }]),
       (query) => everyPage((page) => tickets.find(query, page)),
       { concurrency: 1 },
     );
     const command = new Commands.Repoint({ mergedIds, survivorId });
     yield* Effect.forEach(
-      Arr.dedupe(Arr.map(Arr.flatten(found), ({ id }) => id)),
+      Array.dedupe(Array.map(Array.flatten(found), ({ id }) => id)),
       (id) => tickets.execute(Commands.aggregate, id, command),
       { concurrency: 1, discard: true },
     );

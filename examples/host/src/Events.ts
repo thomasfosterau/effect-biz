@@ -55,11 +55,11 @@ import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEven
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as AudienceSubscriber from "@thomasfosterau/effect-biz/catalogue/AudienceSubscriber";
 import * as SupplierProductSubscriber from "@thomasfosterau/effect-biz/catalogue/SupplierProductSubscriber";
-import * as ActivitySubscriber from "@thomasfosterau/effect-biz/crm/ActivitySubscriber";
-import * as ConsentSubscriber from "@thomasfosterau/effect-biz/crm/ConsentSubscriber";
-import * as LeadSubscriber from "@thomasfosterau/effect-biz/crm/LeadSubscriber";
-import * as OpportunitySubscriber from "@thomasfosterau/effect-biz/crm/OpportunitySubscriber";
-import * as SegmentSubscriber from "@thomasfosterau/effect-biz/crm/SegmentSubscriber";
+import * as ActivitySubscriber from "@thomasfosterau/effect-biz-orm/crm/ActivitySubscriber";
+import * as ConsentSubscriber from "@thomasfosterau/effect-biz-orm/crm/ConsentSubscriber";
+import * as LeadSubscriber from "@thomasfosterau/effect-biz-orm/crm/LeadSubscriber";
+import * as OpportunitySubscriber from "@thomasfosterau/effect-biz-orm/crm/OpportunitySubscriber";
+import * as SegmentSubscriber from "@thomasfosterau/effect-biz-orm/crm/SegmentSubscriber";
 import * as InventorySubscriber from "@thomasfosterau/effect-biz-orm/inventory/InventorySubscriber";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";

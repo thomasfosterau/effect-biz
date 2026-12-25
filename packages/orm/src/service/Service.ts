@@ -31,7 +31,7 @@ import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -83,7 +83,7 @@ export const resolver: Effect.Effect<
   resolve: Effect.fn("Service.resolve")(function* (refs) {
     const tenant = yield* currentTenant;
     // `Ticket::"*"`, which a list is authorised on, is no ticket.
-    const ids = Arr.getSomes(Arr.map(refs, ({ id }) => Option.liftPredicate(id, isTicketId)));
+    const ids = Array.getSomes(Array.map(refs, ({ id }) => Option.liftPredicate(id, isTicketId)));
     const found = yield* repository.getMany(ids).pipe(
       Effect.provideService(Tenancy.TenantContext, tenant),
       Effect.mapError(
@@ -91,7 +91,8 @@ export const resolver: Effect.Effect<
           new Auth.Errors.AuthError({ message: "The tickets could not be read to resolve one" }),
       ),
     );
-    return Arr.map(found, entityOf);
+
+    return Array.map(found, entityOf);
   }),
 })).pipe(TicketStores.provide);
 

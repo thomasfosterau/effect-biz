@@ -4,7 +4,7 @@ import type * as Page from "@thomasfosterau/effect-biz/Page";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import type * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as AuthSql from "@thomasfosterau/effect-auth/sql";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -34,11 +34,12 @@ const conditionsOf = Effect.fnUntraced(function* (query: Ticket.TicketQuery) {
       }),
     ),
   );
-  return Arr.getSomes([
+
+  return Array.getSomes([
     Option.map(given(query.requester), (id) => sql`${requester} = ${id}`),
     Option.map(given(query.organisation), (id) => sql`organisation_id = ${id}`),
     Option.map(given(query.parties), (ids) =>
-      Arr.isReadonlyArrayNonEmpty(ids)
+      Array.isReadonlyArrayNonEmpty(ids)
         ? sql`(${requester} IN ${sql.in(ids)} OR ${sql.in("organisation_id", ids)})`
         : sql`1 = 0`,
     ),
@@ -79,6 +80,7 @@ const make = Effect.fnUntraced(function* () {
     entity: Commands.messageEntity,
     filterable: { ticketId: "id", visibility: "text" },
   });
+
   return {
     tickets: {
       ...tickets,

@@ -151,8 +151,8 @@ export const callEverything = Effect.fnUntraced(function* <
       endpoints.push([group.identifier, endpoint]);
     },
   });
-  const shared = Arr.getSomes(
-    Arr.map(endpoints, ([group, endpoint]) => {
+  const shared = Array.getSomes(
+    Array.map(endpoints, ([group, endpoint]) => {
       const tag = `${group}.${endpoint.identifier}`;
       return Option.map(Option.fromUndefinedOr(rpcs.requests.get(tag)), ({ successSchema }) => ({
         tag,

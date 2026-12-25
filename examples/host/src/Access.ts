@@ -69,7 +69,7 @@ import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalP
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

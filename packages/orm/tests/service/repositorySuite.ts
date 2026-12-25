@@ -123,7 +123,7 @@ export const repositorySuite = <E>({
         // The database gives back every field as it was written.
         expect(yield* tickets.getMany(Array.map(stored, ({ id }) => id))).toEqual(stored);
 
-        const positions = Arr.map(stored, ({ id }) => id);
+        const positions = Array.map(stored, ({ id }) => id);
         yield* Effect.forEach(
           queries,
           ([label, query, expected]) =>
@@ -135,8 +135,8 @@ export const repositorySuite = <E>({
                   Effect.map(tickets.find(query, { cursor }), ({ items }) => items),
               });
               const found = [...first.items, ...rest];
-              const which = Arr.map(found, ({ id }) => positions.indexOf(id));
-              expect(Arr.sort(which, Order.Number), label).toEqual(expected);
+              const which = Array.map(found, ({ id }) => positions.indexOf(id));
+              expect(Array.sort(which, Order.Number), label).toEqual(expected);
             }),
           { concurrency: 1, discard: true },
         );

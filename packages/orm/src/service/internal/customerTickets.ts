@@ -4,7 +4,7 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import { messageView, ticketView } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Desk from "./desk.js";
@@ -34,7 +34,7 @@ export const customerTickets = Effect.map(
         const { organisationId } = input;
         if (
           organisationId !== undefined &&
-          !Arr.some(
+          !Array.some(
             party.relationships,
             ({ kind, partyId }) => kind === "contact-of" && partyId === organisationId,
           )
@@ -56,6 +56,7 @@ export const customerTickets = Effect.map(
           extensions: {},
           attachments: input.attachments ?? [],
         });
+
         return ticketView(ticket);
       }),
       get: (id) => Effect.map(tickets.get(id), ticketView),
@@ -73,19 +74,22 @@ export const customerTickets = Effect.map(
           },
           request,
         );
-        return { items: Arr.map(items, ticketView), nextCursor };
+
+        return { items: Array.map(items, ticketView), nextCursor };
       }),
       messages: Effect.fnUntraced(function* (id, request) {
         const { items, nextCursor } = yield* desk.listMessages(
           { eq: { ticketId: id, visibility: "customer" } },
           request,
         );
-        return { items: Arr.map(items, messageView), nextCursor };
+
+        return { items: Array.map(items, messageView), nextCursor };
       }),
       attachment: (id, attachmentId) =>
         desk.download(id, attachmentId, ({ visibility }) => visibility === "customer"),
       reply: Effect.fnUntraced(function* (id, input) {
         const { id: partyId } = yield* customer;
+
         return messageView(
           yield* desk.reply(
             id,

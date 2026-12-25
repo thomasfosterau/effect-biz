@@ -60,6 +60,30 @@
       "types": "./dist/tax/Tax.d.ts",
       "default": "./dist/tax/Tax.js"
     },
+    "./crm/ActivitySubscriber": {
+      "types": "./dist/crm/ActivitySubscriber.d.ts",
+      "default": "./dist/crm/ActivitySubscriber.js"
+    },
+    "./crm/ConsentSubscriber": {
+      "types": "./dist/crm/ConsentSubscriber.d.ts",
+      "default": "./dist/crm/ConsentSubscriber.js"
+    },
+    "./crm/Crm": {
+      "types": "./dist/crm/Crm.d.ts",
+      "default": "./dist/crm/Crm.js"
+    },
+    "./crm/LeadSubscriber": {
+      "types": "./dist/crm/LeadSubscriber.d.ts",
+      "default": "./dist/crm/LeadSubscriber.js"
+    },
+    "./crm/OpportunitySubscriber": {
+      "types": "./dist/crm/OpportunitySubscriber.d.ts",
+      "default": "./dist/crm/OpportunitySubscriber.js"
+    },
+    "./crm/SegmentSubscriber": {
+      "types": "./dist/crm/SegmentSubscriber.d.ts",
+      "default": "./dist/crm/SegmentSubscriber.js"
+    },
     "./payment-terms/PaymentTerms": {
       "types": "./dist/payment-terms/PaymentTerms.d.ts",
       "default": "./dist/payment-terms/PaymentTerms.js"

@@ -1,11 +1,11 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import { clients, form, host, sendRpc, signIn, signInUnnamed, user } from "./Api.fixtures.ts";
 import { as, newPerson, request, withCompany } from "./fixtures.ts";
@@ -212,7 +212,7 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
         type StaffQuery = NonNullable<Parameters<(typeof staff)["ticket.list"]>[0]>["query"];
         const subjects = (query: StaffQuery) =>
           Effect.map(staff["ticket.list"]({ query }), ({ data }) =>
-            Arr.map(data, ({ attributes }) => attributes.subject),
+            Array.map(data, ({ attributes }) => attributes.subject),
           );
         const sort = [{ field: "number", direction: "asc" }] as const;
         expect(yield* subjects({ requesterId: sam, sort })).toEqual(["First", "Second"]);
@@ -234,7 +234,7 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
         const mine = (filter: Pick<MyQuery, "filter">) =>
           Effect.map(
             http["customer-tickets"]["ticket.list"]({ query: { latestBy: "opened", ...filter } }),
-            ({ data }) => Arr.map(data, ({ attributes }) => attributes.subject),
+            ({ data }) => Array.map(data, ({ attributes }) => attributes.subject),
           );
         expect(yield* mine({})).toHaveLength(2);
         expect(yield* mine({ filter: Filter.eq("status", "resolved") })).toEqual(["First"]);
@@ -258,7 +258,7 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
           headers: {},
           payload: { meta: { ...request, email } },
         });
-        expect(R.keys(receipt.meta).toSorted()).toEqual(["number", "ticketId"]);
+        expect(Record.keys(receipt.meta).toSorted()).toEqual(["number", "ticketId"]);
 
         yield* signIn(user("ana"));
         const suggested = yield* http.tickets["ticket.suggest-requesters"]({

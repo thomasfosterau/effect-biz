@@ -13,6 +13,7 @@ The modules whose storage is here:
 - [payment terms](payment-terms.md)
 - [tax](tax.md)
 - [support tickets](service.md)
+- [the CRM](crm.md)
 
 ## A module
 

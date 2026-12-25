@@ -18,9 +18,8 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
-import * as ActivityRepository from "@thomasfosterau/effect-biz/crm/ActivityRepository";
-import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
+import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
@@ -38,6 +37,7 @@ import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import type * as SqlClient from "effect/sql/SqlClient";
+import * as Crm from "../../src/crm/Crm.ts";
 import * as Service from "../../src/service/Service.ts";
 import * as TicketTimeline from "../../src/service/TicketTimeline.ts";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
@@ -113,11 +113,11 @@ export type Stores =
   | Subscriber.Inbox
   | Outbox.Outbox;
 
-/** The CRM's timeline, over the tickets of the suite and activities in memory. */
-const layerTimeline = Layer.merge(
-  Timeline.layer(Effect.all([TicketTimeline.source], { concurrency: 1 })),
-  Activities.layer,
-).pipe(Layer.provide([ActivityRepository.layerMemory, Authorization.layerPermissive]));
+/** The CRM, whose timeline has the tickets of the suite, and which lets anybody do anything. */
+const layerCrm = Layer.merge(
+  Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
+  Crm.layer,
+).pipe(Layer.provide([Authorization.layerPermissive, LeadScoring.layerNone, LastOrders.layerNone]));
 
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
@@ -129,7 +129,7 @@ export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =
       ),
     ),
     Layer.provideMerge(EventRecorder.layer),
-    (services) => Layer.provideMerge(layerTimeline, services),
+    (services) => Layer.provideMerge(layerCrm, services),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provide(Extension.layer([Plan])),

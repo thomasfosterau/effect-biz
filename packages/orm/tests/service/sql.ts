@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as Crm from "../../src/crm/Crm.ts";
 import * as Service from "../../src/service/Service.ts";
 
 /** A database with its unit of work. */
@@ -21,13 +22,15 @@ export type Services =
   | UnitOfWork.UnitOfWork
   | SqlUnitOfWork.Committer;
 
-/** Tickets and what is beneath them in tables of the database, created as a host creates them. */
+/** Tickets, the CRM and what is beneath them in tables of the database, created as a host creates them. */
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
   Layer.mergeAll(PartySql.layer, SqlAttachments.layer, SqlNumberSequences.layer).pipe(
     Layer.provideMerge(Layer.mergeAll(SqlOutbox.layer(), SqlCompanies.layer)),
     Layer.provideMerge(
       Layer.effectDiscard(
-        Effect.orDie(Migrator.run([Foundation.module, PartySql.module, Service.module])),
+        Effect.orDie(
+          Migrator.run([Foundation.module, PartySql.module, Crm.module, Service.module]),
+        ),
       ),
     ),
     Layer.provideMerge(database),
