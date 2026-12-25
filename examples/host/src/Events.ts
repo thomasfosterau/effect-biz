@@ -19,6 +19,7 @@ import * as OpportunityEvent from "@thomasfosterau/effect-biz/crm/OpportunityEve
 import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
 import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as LocationEvent from "@thomasfosterau/effect-biz/inventory/LocationEvent";
 import * as LotEvent from "@thomasfosterau/effect-biz/inventory/LotEvent";
 import * as ReplenishmentEvent from "@thomasfosterau/effect-biz/inventory/ReplenishmentEvent";
@@ -156,6 +157,8 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
+    // What stock is worth, to the ledger.
+    LedgerLink.postValuations,
     auditTrail,
   ],
   { concurrency: 1 },

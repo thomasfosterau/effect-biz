@@ -6,7 +6,7 @@ It keeps the [catalogue](../catalogue/README.md)'s variants that are `stocked`, 
 
 Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
-The guides: [warehouses and stock](stock.md), [reservations](reservations.md), [receipts, transfers and counts](documents.md), [shipments](shipments.md), [what stock is worth](valuation.md), [replenishment](replenishment.md), [sales, purchasing and the catalogue](links.md), [web APIs](apis.md).
+The guides: [warehouses and stock](stock.md), [reservations](reservations.md), [receipts, transfers and counts](documents.md), [shipments](shipments.md), [what stock is worth](valuation.md), [replenishment](replenishment.md), [sales, purchasing and the catalogue](links.md), [the ledger](ledger.md), [web APIs](apis.md).
 
 ## Example
 
@@ -100,8 +100,9 @@ Give these subscribers to the host's `Dispatcher`:
 - `InventorySubscriber.applyDecisions` takes each approval decision to its adjustment or stocktake. **Without it, whatever waits for a person waits for ever.**
 - `InventorySubscriber.evaluateRules` signals when a warehouse [runs low](replenishment.md).
 - Those of `SalesLink` and `PurchasingLink`, beside [sales and purchasing](links.md).
+- `LedgerLink.postValuations`, to [post what stock is worth to the ledger](ledger.md).
 
-They come with the provider: those named here are `@thomasfosterau/effect-biz-orm`'s.
+But for the last, which works with any provider, they come with the provider: those named here are `@thomasfosterau/effect-biz-orm`'s.
 
 On a schedule, for each company: `Stocktakes.openDue` for [cycle counts](documents.md#stocktakes), and `ReplenishmentRules.evaluate` for rules with seasons.
 
@@ -120,6 +121,7 @@ On a schedule, for each company: `Stocktakes.openDue` for [cycle counts](documen
 | `./inventory/Carriers`, `./inventory/ShippingAddresses`, `./inventory/AllocationStrategy` | The ports. |
 | `./inventory/Warehouse`, `./inventory/StockMove`, `./inventory/Shipment` and the like | The entities and the commands' inputs, each with its `…Event`. |
 | `./inventory/StockRecord` | What they have in common: amounts, places, sources and marks. |
+| `./inventory/LedgerLink` | What stock is worth, posted to the [ledger](ledger.md) and compared with it. |
 | `./inventory/HttpApi`, `./inventory/Rpc` | The services over [JSON:API and RPC](apis.md). |
 
 Each service module has its action catalogue (`actions`), and the `make` and `Implementation` of a provider.

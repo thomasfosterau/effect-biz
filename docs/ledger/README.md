@@ -9,7 +9,7 @@ This is the ledger as an idea. An application is written against its services, a
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 > [!NOTE]
-> Tax, invoices, bills and the financial statements are not built yet, and no other module of effect-biz posts here yet.
+> Tax, invoices, bills and the financial statements are not built yet. Of effect-biz's other modules, only [inventory](../inventory/ledger.md) posts here.
 
 ## Example
 

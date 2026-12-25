@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import type * as Vitest from "@effect/vitest";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import type * as Auth from "@thomasfosterau/effect-auth";
+import * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
@@ -11,6 +11,8 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -153,6 +155,17 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         "18",
       );
 
+      // The relay posted what stock is worth, less the desks that left, to the ledger.
+      const { ledger } = yield* LedgerLink.reconcile().pipe(
+        Effect.filterOrFail(({ differences }) => !Arr.isReadonlyArrayNonEmpty(differences)),
+        eventually,
+        Authorization.withActor(),
+        Auth.Authorizer.CurrentPrincipal.provide(Demo.lee),
+        Tenancy.withCompany(Demo.australia),
+        Tenancy.withTenant(Demo.tenantId),
+      );
+      expect(BigDecimal.format(ledger.amount)).toBe("8740");
+
       // The relay kept a trail of what happened to the quotation.
       const trail = yield* AuditTrail.AuditTrail;
       const happened = yield* Tenancy.withTenant(
@@ -220,18 +233,20 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         params: { id: draft.id },
         payload: { meta: { revision: draft.meta?.revision ?? Option.none() } },
       });
-      expect(posted.attributes.number).toEqual(Option.some("J-0001"));
+      expect(Option.isSome(posted.attributes.number)).toBe(true);
 
-      const debitOf = (companyId: Tenancy.CompanyId) =>
+      const bankOf = (companyId: Tenancy.CompanyId) =>
         Effect.gen(function* () {
           const { ledger: theirs } = yield* as(Demo.ana, companyId);
           const { meta } = yield* theirs["account.trial-balance"]({
             payload: { meta: { asAt: date } },
           });
-          return BigDecimal.format(meta.debit.amount);
+          return Arr.flatMap(meta.rows, ({ code, debit }) =>
+            code === "1000" ? [BigDecimal.format(debit.amount)] : [],
+          );
         });
-      expect(yield* debitOf(Demo.australia)).toBe("5000");
-      expect(yield* debitOf(Demo.newZealand)).toBe("0");
+      expect(yield* bankOf(Demo.australia)).toEqual(["5000"]);
+      expect(yield* bankOf(Demo.newZealand)).toEqual([]);
     }),
   );
 

@@ -1,0 +1,79 @@
+# Stock in the ledger
+
+`@thomasfosterau/effect-biz/inventory/LedgerLink` posts what changes [what stock is worth](valuation.md) to the [general ledger](../ledger/README.md), and says whether the two agree. It works with any provider of either.
+
+## Setting it up
+
+```ts
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
+
+// Beside your other subscribers, in the host's `Dispatcher`.
+export const subscribers = [LedgerLink.postValuations];
+
+// Beneath the ledger: what needs an account, and what keeps a period from closing.
+export const ports = Layer.merge(
+  PostingNeeds.layer(LedgerLink.needs),
+  Layer.unwrap(Effect.map(LedgerLink.poster, (poster) => WaitingPostings.layer([poster]))),
+);
+
+console.log(LedgerLink.NAME); // inventory.post-valuations
+```
+
+1. **Let it post.** It runs as the system principal `LedgerLink.NAME`, which needs `stock:read`, `account-mapping:read` and `journal:record`.
+2. **Map its accounts**, in each company, with [`AccountMappings.set`](../ledger/README.md#which-accounts-modules-post-to-ledgeraccountmappings). `readiness({ module: "inventory" })` says what is still missing.
+3. **Start with both at nothing.** It posts what happens from now on. Stock that was valued before needs a journal of its own, recorded with `JournalRecorder`.
+
+Make the stock account a control account, so that nobody posts to it by hand.
+
+## What it posts
+
+One journal for each posting that changed what stock is worth, for the same document, on the day it was posted where the company is. Moves between a company's own locations post nothing.
+
+| What happened | Debit | Credit |
+| --- | --- | --- |
+| A receipt | `stock` | `goods-received` |
+| An issue to a customer | `cost-of-goods-sold` | `stock` |
+| A customer's return | `stock` | `cost-of-goods-sold` |
+| A return to a supplier | `goods-received` | `stock` |
+| Something lost, or thrown away | `adjustment`, `scrap` | `stock` |
+| Something found | `stock` | `adjustment` |
+| A landed cost | `stock`, and `variance` for goods that are gone | `landed-cost` |
+| A true-up of stock that left before it came in and cost more | `cost-of-goods-sold` | `stock` |
+| A revaluation or a new standard cost, upwards | `stock` | `revaluation` |
+| Production took something | `work-in-progress` | `stock` |
+| Production made something | `stock` | `work-in-progress` |
+| A `transfer` to outside the company | `transfer` | `stock` |
+
+Each is a purpose that begins with `inventory.`. At a standard cost, `goods-received` has what was paid, and `variance` the rest. What takes a posting back posts the opposite. `work-in-progress` and `transfer` are optional: only what needs them asks for them.
+
+A rule may depend on the product's `accountCategory`, the warehouse and the kind of document. **Rules for `inventory.stock` may depend only on the category**: stock keeps its account when it moves to another warehouse.
+
+With no account for a purpose, the journal is not posted, and the event [waits](../ledger/README.md#when-a-posting-does-not-arrive). Nothing goes to an account that nobody chose.
+
+## Whether they agree
+
+`reconcile` compares what the current company's stock is worth at the end of a day with what its stock accounts come to:
+
+```ts
+import { BigDecimal, Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+
+export const check = Effect.gen(function* () {
+  const { difference, differences } = yield* LedgerLink.reconcile({
+    asAt: CalendarDate.CalendarDate.make("2026-06-30"),
+  });
+  // Documents may differ even when the totals agree.
+  return { off: BigDecimal.format(difference.amount), by: differences };
+});
+
+console.log(Effect.isEffect(check)); // true
+```
+
+They differ while an event waits, when a journal of a closed period was moved to the next, and when another module posted to a stock account. Once another account is mapped for stock, name the old one too, in `accountIds`: what is in it stays there.
+
+It runs as its caller, who needs `stock-valuation:read`, `ledger:read` and, unless it names the accounts, `account-mapping:read`. It reads everything up to the day, so run it as a job where there is a lot.

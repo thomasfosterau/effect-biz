@@ -6,7 +6,7 @@ Inventory: warehouses and their locations, the stock ledger, reservations, lots 
 
 The module is inventory as abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/inventory/` is the provider that stores it, with the subscribers that join it to sales and purchasing. Nothing here may need it.
 
-Imports only core's foundation, the party, catalogue and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Never manufacturing or finance: they post moves and read events. Whoever else needs or brings stock says so through `Reservations.request` and `Arrivals.expect`.
+Imports only core's foundation, the party, catalogue and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink` alone imports the ledger module too, and stays out of the barrel. Never manufacturing: it posts moves and reads events. Whoever else needs or brings stock says so through `Reservations.request` and `Arrivals.expect`.
 
 ## Invariants
 
@@ -22,6 +22,7 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **A document posts once**: its status and its `postingId` are written with its moves, and `Stock.reverse` refuses its posting.
 - **A decision counts only for the request that is waited for** (`submission.requestId`).
 - **At most one document is numbered in a transaction.**
+- **`./LedgerLink` posts one journal for each `inventory.valuation.posted`**, keyed by its aggregate, and only to accounts that the mapping gives. Stock's own account is asked for by the product's category alone, so that what leaves is credited where it was debited. A new kind of move or entry needs its other side there.
 - **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. An entity has no field called `type`, which JSON:API reserves.
 
 ## Tests

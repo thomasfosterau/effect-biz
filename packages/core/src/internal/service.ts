@@ -86,21 +86,30 @@ export const everyPage = <A, E, R>(
     }),
   );
 
-/** The date it is in the company's time zone. */
-export const todayAt = ({ timeZone }: Pick<Company.Company, "timeZone">) =>
-  Effect.flatMap(DateTime.now, (now) =>
-    Effect.fromOption(
-      Option.map(DateTime.zoneMakeNamed(timeZone), (zone) =>
-        CalendarDate.fromDateTime(DateTime.setZone(now, zone)),
-      ),
-      () =>
-        new BizError.BusinessRuleViolation({
-          code: "core.unknown-time-zone",
-          reason: `There is no time zone ${timeZone}`,
-          details: Option.some({ timeZone }),
-        }),
-    ),
+/** The company's time zone. */
+export const zoneOf = ({
+  timeZone,
+}: Pick<Company.Company, "timeZone">): Effect.Effect<
+  DateTime.TimeZone,
+  BizError.BusinessRuleViolation
+> =>
+  Effect.fromOption(
+    DateTime.zoneMakeNamed(timeZone),
+    () =>
+      new BizError.BusinessRuleViolation({
+        code: "core.unknown-time-zone",
+        reason: `There is no time zone ${timeZone}`,
+        details: Option.some({ timeZone }),
+      }),
   );
+
+/** The date that a moment falls on in the company's time zone. */
+export const dateAt = (company: Pick<Company.Company, "timeZone">, moment: DateTime.DateTime) =>
+  Effect.map(zoneOf(company), (zone) => CalendarDate.fromDateTime(DateTime.setZone(moment, zone)));
+
+/** The date it is in the company's time zone. */
+export const todayAt = (company: Pick<Company.Company, "timeZone">) =>
+  Effect.flatMap(DateTime.now, (now) => dateAt(company, now));
 
 /** An event that waits for the version its document is stored at. */
 export type Happened = (aggregate: DomainEvent.Input<unknown>["aggregate"]) => DomainEvent.Pending;
