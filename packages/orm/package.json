@@ -56,6 +56,10 @@
       "types": "./dist/Tables.d.ts",
       "default": "./dist/Tables.js"
     },
+    "./tax/Tax": {
+      "types": "./dist/tax/Tax.d.ts",
+      "default": "./dist/tax/Tax.js"
+    },
     "./payment-terms/PaymentTerms": {
       "types": "./dist/payment-terms/PaymentTerms.d.ts",
       "default": "./dist/payment-terms/PaymentTerms.js"

@@ -54,7 +54,6 @@ import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
-import * as TaxEstimates from "@thomasfosterau/effect-biz/sales/TaxEstimates";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
 import * as TicketTimeline from "@thomasfosterau/effect-biz/service/TicketTimeline";
@@ -64,11 +63,16 @@ import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
+import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
+import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -100,11 +104,10 @@ const answers = Layer.mergeAll(
   OrgChart.layerEmpty,
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
   Carriers.layerNone,
-  // No module keeps what customers owe or tax yet.
+  // No module keeps what customers owe yet.
   CreditExposure.layerNone,
-  TaxEstimates.layerNone,
   // What the modules that post to the ledger need accounts for.
-  PostingNeeds.layer(LedgerLink.needs),
+  PostingNeeds.layer(Arr.appendAll(LedgerLink.needs, TaxAccounts.needs)),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({
@@ -139,7 +142,11 @@ const foundation = Layer.mergeAll(
 const shared = Layer.mergeAll(
   PaymentTerms.layer,
   Parties.layer,
-  Profiles.layer,
+  // What tax quotations and orders show: by each company's own codes, and its customers' treatment.
+  SalesTax.layer.pipe(
+    Layer.provideMerge(Taxes.layer.pipe(Layer.provideMerge(Tax.layer))),
+    Layer.provideMerge(Profiles.layer),
+  ),
   Kits.layer,
   Pricing.layer({ rounding: "half-from-zero" }),
   SupplierProducts.layer,

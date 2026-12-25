@@ -51,6 +51,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./purchasing/PurchasingSubscriber`, `./purchasing/DropshipSubscriber`, `./purchasing/ReplenishmentRunner` | What joins purchasing to approvals, parties and sales, and the workflow of a planning run |
 | `./exchange-rates/ExchangeRates` | [Exchange rates](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/exchange-rates.md): its services, and the migrations of its tables |
 | `./payment-terms/PaymentTerms` | [Payment terms](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payment-terms.md): its services, and the migrations of its tables |
+| `./tax/Tax` | [Tax](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/tax.md): its services, and the migrations of its tables |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

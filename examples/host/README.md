@@ -66,7 +66,7 @@ JSON
 | [Events.ts](src/Events.ts) | The relay, the subscribers that join modules together, and the durable workflows |
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
-| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, exchange rates and payment terms |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates and payment terms |
 | [main.ts](src/main.ts) | The process |
 
 Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).
@@ -74,13 +74,14 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 ## Before a real one
 
 - **Sign-in.** Fill `Api.RequestContext` from your own sessions or tokens. Keep its checks that the user belongs to the tenant and the company is the tenant's.
-- **Policies.** These let staff do almost anything but close the books, in any of the tenant's companies. A list covers all of the companies unless its query names one.
+- **Tax.** [Seed.ts](src/Seed.ts) has a rate for each country as an example. Check yours, and its other codes, before anybody relies on them.
+- **Policies.** These let staff do almost anything but close the books and change how things are taxed, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles.
-- **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a customer owes, what tax is due, who manages whom, or what a carrier charges.
+- **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a customer owes, who manages whom, or what a carrier charges.
 
-Of finance, only the [ledger](../../docs/ledger/README.md), [exchange rates](../../docs/exchange-rates/README.md) and [payment terms](../../docs/payment-terms/README.md) are built yet, kept in this host's database by [`@thomasfosterau/effect-biz-orm`](../../docs/orm/README.md): nothing raises the invoice that an order's shipment asks for. What stock is worth is posted to the accounts that [Seed.ts](src/Seed.ts) maps, by [`LedgerLink`](../../docs/inventory/ledger.md). No module serves payments either: see the [payments guide](../../docs/core/payments.md).
+Of finance, only the [ledger](../../docs/ledger/README.md), [exchange rates](../../docs/exchange-rates/README.md), [payment terms](../../docs/payment-terms/README.md) and [tax](../../docs/tax/README.md) are built yet, kept in this host's database by [`@thomasfosterau/effect-biz-orm`](../../docs/orm/README.md): nothing raises the invoice that an order's shipment asks for, so the tax on an order is an estimate that is never posted. What stock is worth is posted to the accounts that [Seed.ts](src/Seed.ts) maps, by [`LedgerLink`](../../docs/inventory/ledger.md). No module serves payments either: see the [payments guide](../../docs/core/payments.md).
 
 ## Adding a module
 
