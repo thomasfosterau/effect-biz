@@ -1,18 +1,29 @@
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
+import type * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
+import type * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
+import type * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import type * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
+import type * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
+import type * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
+import type * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
+import type * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
+import type * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
+import type * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import type * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
+import type * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
+import type * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
+import type * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as RpcTest from "effect/rpc/RpcTest";
-import * as Carriers from "../../src/inventory/Carriers.ts";
-import * as InventoryHttpApi from "../../src/inventory/HttpApi.ts";
-import * as InventoryRpc from "../../src/inventory/Rpc.ts";
+import * as InventoryHttpApi from "@thomasfosterau/effect-biz/inventory/HttpApi";
+import * as InventoryRpc from "@thomasfosterau/effect-biz/inventory/Rpc";
 import { tenant } from "../catalogue/fixtures.ts";
 import { signInTo, surfaces } from "../host.fixtures.ts";
-import { money, servicesOver, storesMemory } from "./fixtures.ts";
 
 /** A host that serves every part of inventory. */
 export const HostApi = HttpApi.make("host")
@@ -29,51 +40,53 @@ export const signIn = signInTo(tenant);
 /** A user of the host's. */
 export const user = (id: string) => Auth.Entity.ref("User", id);
 
-/** A post that carries anything for 12 dollars. */
-const layerPost = Layer.succeed(
-  Carriers.Carriers,
-  Carriers.Carriers.of({
-    quote: () =>
-      Effect.succeed([
-        { carrier: "post", service: "express", price: money("12"), arrivesOn: Option.none() },
-      ]),
-    createLabel: () =>
-      Effect.succeed({ trackingNumber: "33ABC", packages: [], label: Option.none() }),
-    track: () => Effect.succeed({ status: "in-transit", at: Option.none() }),
-  }),
-);
+/** What the handlers of inventory call. */
+type Services =
+  | Adjustments.Adjustments
+  | Arrivals.Arrivals
+  | InventorySettings.InventorySettings
+  | Locations.Locations
+  | Lots.Lots
+  | Receipts.Receipts
+  | ReplenishmentRules.ReplenishmentRules
+  | Reservations.Reservations
+  | Shipments.Shipments
+  | Stock.Stock
+  | Stocktakes.Stocktakes
+  | Transfers.Transfers
+  | Valuations.Valuations
+  | Warehouses.Warehouses;
 
-const services = servicesOver(storesMemory, layerPost);
-
-/** The inventory services over both surfaces, in memory. */
-export const host = Layer.mergeAll(
+/** The inventory services over both surfaces. */
+export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
   Layer.mergeAll(
-    HttpApiBuilder.group(HostApi, "warehouses", (handlers) =>
-      handlers.handleAll(InventoryHttpApi.warehouseHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "inventory", (handlers) =>
-      handlers.handleAll(InventoryHttpApi.stockHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "stock-valuation", (handlers) =>
-      handlers.handleAll(InventoryHttpApi.valuationHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "stock-documents", (handlers) =>
-      handlers.handleAll(InventoryHttpApi.documentHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "shipments", (handlers) =>
-      handlers.handleAll(InventoryHttpApi.shipmentHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
-      handlers.handleAll(InventoryHttpApi.ruleHandlers),
-    ),
-  ).pipe(HttpRouter.provideRequest(services)),
-  InventoryRpc.layerWarehouse,
-  InventoryRpc.layerStock,
-  InventoryRpc.layerValuation,
-  InventoryRpc.layerDocument,
-  InventoryRpc.layerShipment,
-  InventoryRpc.layerRule,
-).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
+    Layer.mergeAll(
+      HttpApiBuilder.group(HostApi, "warehouses", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.warehouseHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "inventory", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.stockHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "stock-valuation", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.valuationHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "stock-documents", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.documentHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "shipments", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.shipmentHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.ruleHandlers),
+      ),
+    ).pipe(HttpRouter.provideRequest(services)),
+    InventoryRpc.layerWarehouse,
+    InventoryRpc.layerStock,
+    InventoryRpc.layerValuation,
+    InventoryRpc.layerDocument,
+    InventoryRpc.layerShipment,
+    InventoryRpc.layerRule,
+  ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of inventory. */
 export const rpcs = InventoryRpc.WarehouseRpcs.merge(

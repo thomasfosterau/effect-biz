@@ -1,10 +1,10 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the ledger's. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the ledger's and inventory's. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
-Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `./ProviderInternal` included, and the module a directory stores; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers; it holds no rule of the domain, which stays in core. effect-orm's types may appear in this package's declarations, never in core's.
+Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `./ProviderInternal` included, the module a directory stores, and those it reads or joins; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
 
 ## Invariants
 
@@ -26,6 +26,14 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **A row's id is a UUIDv7**, and any other id is not looked up: Postgres would refuse it.
 - **`./ledger/Ledger` is all that is public.** The repositories are internal, and the tests run on SQLite rather than in memory.
 
+### Inventory (`src/inventory/`)
+
+- **Whatever changes stock goes through `internal/books.ts`** (`open`, then `post`, `reserve` and the rest), which writes the moves, the levels, the lots, the reservations, the costs and the entries in one batch. Never write one of those tables elsewhere.
+- **The levels are what the moves come to, the costs what the entries do, and each level's `reserved` what the reservations' `allocations` do.** `ledgerSuite` checks it with whatever is done, in any order.
+- **At most one document is numbered in a unit of work.**
+- **`internal/stores.ts` is not provided to the host**: `Inventory.layer` and each subscriber build it for themselves, over the same database.
+- **`SalesLink` and `PurchasingLink` load those modules**, so each is a subpath of its own.
+
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/` for inventory, over the fixtures of core's tests for the modules beneath it.

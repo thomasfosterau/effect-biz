@@ -7,14 +7,15 @@
  * @module
  */
 
+import * as Audit from "../Audit.js";
+import * as Id from "../Id.js";
+import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
+import * as Tenancy from "../Tenancy.js";
 import * as Arr from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Audit from "../Audit.js";
-import * as Id from "../Id.js";
-import * as Quantity from "../Quantity.js";
-import * as Tenancy from "../Tenancy.js";
 
 /** The entity kind of a location in events, errors and policies. */
 export const ENTITY = "StockLocation";
@@ -182,3 +183,9 @@ export const pathOf = (tree: Tree, id: LocationId): ReadonlyArray<LocationId> =>
 /** A location and everything within it. */
 export const within = (tree: Tree, id: LocationId): ReadonlyArray<LocationId> =>
   Arr.filter(Arr.fromIterable(HashMap.keys(tree)), (each) => Arr.contains(pathOf(tree, each), id));
+
+/** Which locations to find: those that meet every condition given. */
+export interface LocationQuery extends Query.Query<Location> {
+  /** They are directly within one of these. */
+  readonly parentIds?: ReadonlyArray<string>;
+}

@@ -56,7 +56,8 @@ const steps: ReadonlyArray<readonly [string, ...ReadonlyArray<string>]> = [
   ["vp", "check"],
   ["vp", "run", "check"],
   ["vp", "test", "run", "packages/core/tests/field-service"],
-  ["vp", "run", "--filter", core, "docgen"],
+  ["vp", "test", "run", "packages/orm/tests/field-service"],
+  ["vp", "run", "--filter", core, "--filter", `${core}-orm`, "docgen"],
   ["vp", "exec", "fallow", "dead-code", "--quiet"],
 ];
 

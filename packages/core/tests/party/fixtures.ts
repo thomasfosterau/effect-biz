@@ -23,11 +23,11 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
-import * as Parties from "../../src/party/Parties.ts";
-import * as Party from "../../src/party/Party.ts";
-import * as PartyEvent from "../../src/party/PartyEvent.ts";
-import * as ProfileEvent from "../../src/party/ProfileEvent.ts";
-import * as Profiles from "../../src/party/Profiles.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
+import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");

@@ -10,13 +10,14 @@
  * @module
  */
 
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as Product from "../catalogue/Product.js";
 import * as Id from "../Id.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Lot from "./Lot.js";
 import * as StockRecord from "./StockRecord.js";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a move in events, errors and policies. */
 export const ENTITY = "StockMove";
@@ -165,3 +166,15 @@ export const Posting = Schema.Struct({
 
 /** What was posted. */
 export type Posting = typeof Posting.Type;
+
+/** Which moves to find: those that meet every condition given. */
+export interface StockMoveQuery extends Query.Query<StockMove> {
+  /** They are of one of these lots. */
+  readonly lotIds?: ReadonlyArray<string>;
+  /** They are from or to one of these locations. */
+  readonly locationIds?: ReadonlyArray<string>;
+  /** They are for one of these documents. */
+  readonly sourceIds?: ReadonlyArray<string>;
+  /** They take back one of these. */
+  readonly reversesIds?: ReadonlyArray<string>;
+}

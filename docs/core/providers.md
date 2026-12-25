@@ -3,7 +3,7 @@
 effect-biz describes a business; it does not decide where that is kept. An application calls an abstract service, such as the [ledger](../ledger/README.md)'s `Journals`, and a **provider** supplies it: one keeps it in your database, another passes it on to somebody else's system.
 
 > [!NOTE]
-> The [payments core](payments.md) and the ledger are built this way. The other domain modules are not yet: their services come with a layer over repositories of your choice.
+> The [payments core](payments.md), the ledger and [inventory](../inventory/README.md) are built this way. The other domain modules are not yet: their services come with a layer over repositories of your choice.
 
 ## What a service promises (`./Provider`)
 

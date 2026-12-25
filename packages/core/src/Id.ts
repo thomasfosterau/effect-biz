@@ -33,6 +33,12 @@ export type BrandKey<K extends string> = Parameters<typeof Schema.brand<K>>[0];
 /** The schema of an id of kind `K`: a lower-case UUIDv7 string, branded `K`. */
 export type IdSchema<K extends string> = Schema.brand<Schema.String, K>;
 
+/** One pattern that generated ids match: they would hardly ever match those of both checks. */
+const LOWERCASE = {
+  source: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+  flags: "",
+};
+
 /**
  * Declares the id schema of one kind of entity: a lower-case UUIDv7 string
  * branded with `kind`. Decoding rejects anything else (`BizError.decodeUnknown`
@@ -58,7 +64,10 @@ export type IdSchema<K extends string> = Schema.brand<Schema.String, K>;
  * ```
  */
 export const make = <const K extends string>(kind: BrandKey<K>): IdSchema<K> =>
-  Schema.String.check(Schema.isUUID(7), Schema.isLowercased()).pipe(Schema.brand<K>(kind));
+  Schema.String.check(
+    Schema.isUUID(7, { arbitraryConstraint: { patterns: [LOWERCASE] } }),
+    Schema.isLowercased({ arbitraryConstraint: {} }),
+  ).pipe(Schema.brand<K>(kind));
 
 /**
  * Declares the id schema of an entity that a provider keeps: whatever text

@@ -174,6 +174,17 @@ export default defineConfig({
           "effect/prefer-effect-is": "off",
         },
       },
+      // Calls every operation of any module's API by its name, with whatever
+      // its schema allows: the test is that no type is known here.
+      {
+        files: ["packages/core/tests/provider.fixtures.ts"],
+        rules: {
+          "effect/no-reflect-get": "off",
+          "effect/no-unknown-parameters": "off",
+          "effect/no-unsafe-dictionary-type": "off",
+          "effecttsgo/any-unknown-in-error-context": "off",
+        },
+      },
       // The assertions no typing removes (7 sites, all in tests, each with a
       // `// SAFETY:` comment): a fixture that must hand a function a value its
       // type forbids (a non-string id, a malformed status, an unbranded key, a

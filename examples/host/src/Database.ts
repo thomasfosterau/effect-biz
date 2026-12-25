@@ -6,7 +6,7 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
-import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
+import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
@@ -71,7 +71,7 @@ const modules = [
   WorkflowSql.module,
   SalesSql.module,
   PurchasingSql.module,
-  InventorySql.module,
+  Inventory.module,
   Ledger.module,
 ];
 

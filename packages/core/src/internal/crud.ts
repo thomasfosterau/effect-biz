@@ -37,16 +37,23 @@ export const verbs = ["create", "read", "list", "update", "archive", "restore"] 
 /** One of {@link verbs}. */
 export type Verb = (typeof verbs)[number];
 
-/** What a service's commands need besides the repositories. */
-export const toolkit = Effect.all(
+/** What commands need besides the repositories. */
+export const lifecycleTools = Effect.all(
   {
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
     ids: Effect.service(Id.IdGenerator),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
   },
   { concurrency: 1 },
 );
+
+type LifecycleTools = Effect.Success<typeof lifecycleTools>;
+
+/** What a service's commands need besides the repositories. */
+export const toolkit = Effect.all(
+  { stored: lifecycleTools, authorizer: Effect.service(Auth.Authorizer.Authorizer) },
+  { concurrency: 1 },
+).pipe(Effect.map(({ stored, authorizer }) => ({ ...stored, authorizer })));
 
 type Toolkit = Effect.Success<typeof toolkit>;
 
@@ -58,10 +65,9 @@ export interface Lifecycle<P> {
   readonly Restored: DomainEvent.DomainEvent<string, P, unknown>;
 }
 
-/** What {@link crud} makes a service's common methods from. */
-export interface Options<A extends Audit.Audited, K extends string, P, Q> {
+/** What {@link lifecycle} makes the common methods from. */
+export interface LifecycleOptions<A extends Audit.Audited, K extends string, P, Q> {
   readonly entity: string;
-  readonly actions: Authorization.Catalogue<string, Verb>;
   readonly repository: Omit<Repository.Port<A, K>, "find"> & {
     readonly find: (query: Q, request?: Page.Request) => ReturnType<Repository.Port<A, K>["find"]>;
   };
@@ -69,20 +75,30 @@ export interface Options<A extends Audit.Audited, K extends string, P, Q> {
   readonly payload: (entity: A) => P;
 }
 
+/** What {@link crud} makes a service's common methods from. */
+export interface Options<A extends Audit.Audited, K extends string, P, Q> extends LifecycleOptions<
+  A,
+  K,
+  P,
+  Q
+> {
+  readonly actions: Authorization.Catalogue<string, Verb>;
+}
+
 /**
- * The methods every service here has, and what its own commands are written
- * with: authorise, then load, decide, and commit the change with its event.
+ * The methods that every plain entity has, over its repository, and what its
+ * own commands are written with: load, decide, and commit the change with
+ * its event. They ask for no permission.
  */
-export const crud = <A extends Audit.Audited, K extends A["id"] & string, P, Q = Query.Query<A>>(
-  { unitOfWork, recorder, ids, authorizer }: Toolkit,
-  { entity, actions, repository, events, payload }: Options<A, K, P, Q>,
+export const lifecycle = <
+  A extends Audit.Audited,
+  K extends A["id"] & string,
+  P,
+  Q = Query.Query<A>,
+>(
+  { unitOfWork, recorder, ids }: LifecycleTools,
+  { entity, repository, events, payload }: LifecycleOptions<A, K, P, Q>,
 ) => {
-  const authorize = (verb: Verb, id: string) =>
-    Effect.provideService(
-      Authorization.authorize(actions.action(verb), Auth.Entity.ref(actions.entityType, id)),
-      Auth.Authorizer.Authorizer,
-      authorizer,
-    );
   const transact = <B, E, R>(effect: Effect.Effect<B, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);
   const record = (event: DomainEvent.DomainEvent<string, P, unknown>, stored: A) =>
@@ -132,36 +148,60 @@ export const crud = <A extends Audit.Audited, K extends A["id"] & string, P, Q =
         return updated;
       }),
     );
-  const setArchived = (verb: "archive" | "restore") =>
-    Effect.fnUntraced(function* (id: K, version?: number) {
-      yield* authorize(verb, id);
-      return yield* transact(
-        Effect.gen(function* () {
-          const current = version ?? (yield* repository.get(id)).audit.version;
-          const stored = yield* repository[verb](id, current);
-          yield* record(verb === "archive" ? events.Archived : events.Restored, stored);
-          return stored;
-        }),
-      );
-    });
+  const setArchived = (verb: "archive" | "restore") => (id: K, version?: number) =>
+    transact(
+      Effect.gen(function* () {
+        const current = version ?? (yield* repository.get(id)).audit.version;
+        const stored = yield* repository[verb](id, current);
+        yield* record(verb === "archive" ? events.Archived : events.Restored, stored);
+        return stored;
+      }),
+    );
   return {
-    authorize,
     transact,
     insert,
     change,
     /** A new id of a kind. */
     generate: <I extends string>(schema: Id.IdSchema<Id.BrandKey<I>>) =>
       Effect.provideService(Id.generate(schema), Id.IdGenerator, ids),
+    get: (id: K) => repository.get(id),
+    find: (query: Q, request?: Page.Request) => repository.find(query, request),
+    archive: setArchived("archive"),
+    restore: setArchived("restore"),
+  };
+};
+
+/** What {@link lifecycle} gives, with the common methods asking for permission first. */
+export const crud = <A extends Audit.Audited, K extends A["id"] & string, P, Q = Query.Query<A>>(
+  { authorizer, ...tools }: Toolkit,
+  { actions, ...options }: Options<A, K, P, Q>,
+) => {
+  const authorize = (verb: Verb, id: string) =>
+    Effect.provideService(
+      Authorization.authorize(actions.action(verb), Auth.Entity.ref(actions.entityType, id)),
+      Auth.Authorizer.Authorizer,
+      authorizer,
+    );
+  const { get, find, archive, restore, ...writing } = lifecycle(tools, options);
+  return {
+    ...writing,
+    authorize,
     get: Effect.fnUntraced(function* (id: K) {
       yield* authorize("read", id);
-      return yield* repository.get(id);
+      return yield* get(id);
     }),
     find: Effect.fnUntraced(function* (query: Q, request?: Page.Request) {
       yield* authorize("list", "*");
-      return yield* repository.find(query, request);
+      return yield* find(query, request);
     }),
-    archive: setArchived("archive"),
-    restore: setArchived("restore"),
+    archive: Effect.fnUntraced(function* (id: K, version?: number) {
+      yield* authorize("archive", id);
+      return yield* archive(id, version);
+    }),
+    restore: Effect.fnUntraced(function* (id: K, version?: number) {
+      yield* authorize("restore", id);
+      return yield* restore(id, version);
+    }),
   };
 };
 

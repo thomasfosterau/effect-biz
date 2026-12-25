@@ -9,28 +9,18 @@
  * @module
  */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
-import { fieldsOf } from "../internal/copying.js";
-import { authorizing, happened, validated } from "../internal/service.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
 import type * as Query from "../Query.js";
 import type * as Tenancy from "../Tenancy.js";
-import { approving } from "../workflow/internal/asking.js";
-import type { Book } from "./internal/books.js";
-import { correcting } from "./internal/correcting.js";
-import { placeIn } from "./internal/filing.js";
 import type * as Stock from "./Stock.js";
 import * as StockAdjustment from "./StockAdjustment.js";
-import * as StockAdjustmentEvent from "./StockAdjustmentEvent.js";
-import * as StockRecord from "./StockRecord.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 const verbs = ["read", "create", "update", "submit", "cancel"] as const;
 
@@ -107,157 +97,44 @@ export class Adjustments extends Context.Service<Adjustments, Service>()(
   "@effect-biz/inventory/Adjustments/Adjustments",
 ) {}
 
-const dependencies = Effect.all(
-  { correcting, approving, authorizer: Effect.service(Auth.Authorizer.Authorizer) },
-  { concurrency: 1 },
-);
+/**
+ * What a provider writes of {@link Adjustments}. It keeps the caller's permission in
+ * its signature, as it asks for an adjustment to be approved in the caller's name.
+ */
+export type Implementation = Service;
 
-const serviceOf = ({
-  correcting: {
-    adjustments: repository,
-    adjusting: { create, change },
-    valueOfAdjustment,
-    isAbove,
-    postAdjustment,
-  },
-  approving: { ask, withdraw },
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  const linesFor = Effect.fnUntraced(function* (
-    book: Book,
-    warehouseId: StockRecord.Inside["warehouseId"],
-    inputs: ReadonlyArray<StockAdjustment.LineInput>,
-  ) {
-    yield* book.productsFor(Arr.map(inputs, ({ variantId }) => variantId));
-    return yield* Effect.forEach(
-      inputs,
-      Effect.fnUntraced(function* ({ lot, unitCost, ...line }) {
-        yield* book.checkPlace(placeIn(warehouseId, line.locationId), false);
-        return {
-          ...line,
-          id: yield* book.generate(StockRecord.LineId),
-          lot: Option.fromUndefinedOr(lot),
-          unitCost: Option.fromUndefinedOr(unitCost),
-        } satisfies StockAdjustment.AdjustmentLine;
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      create: Effect.fn("Adjustments.create")(function* (raw) {
+        const input = yield* validated(StockAdjustment.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
       }),
-      { concurrency: 1 },
-    );
+      update: Effect.fn("Adjustments.update")(function* (id, raw, version) {
+        const input = yield* validated(StockAdjustment.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      submit: Effect.fn("Adjustments.submit")(function* (id, comment, version) {
+        yield* authorize("submit", id);
+        return yield* provider.submit(id, comment, version);
+      }),
+      cancel: Effect.fn("Adjustments.cancel")(function* (id, version) {
+        yield* authorize("cancel", id);
+        return yield* provider.cancel(id, version);
+      }),
+      get: Effect.fn("Adjustments.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Adjustments.find")(function* (query, request) {
+        yield* authorize("read", "*");
+        return yield* provider.find(query, request);
+      }),
+    };
   });
-
-  return {
-    create: Effect.fn("Adjustments.create")(function* (raw) {
-      const { lines, notes, ...input } = yield* validated(StockAdjustment.CreateInput, raw);
-      yield* authorize("create", "*");
-      return yield* create(
-        Effect.fnUntraced(function* (book, blank) {
-          yield* book.warehouseOf(input.warehouseId);
-          const next = new StockAdjustment.StockAdjustment({
-            ...blank,
-            ...input,
-            id: yield* book.generate(StockAdjustment.AdjustmentId),
-            status: "draft",
-            notes: Option.fromUndefinedOr(notes),
-            lines: yield* linesFor(book, input.warehouseId, lines),
-            value: Option.none(),
-            submission: Option.none(),
-            postingId: Option.none(),
-          });
-          return {
-            next,
-            events: [happened(StockAdjustmentEvent.Created, StockAdjustmentEvent.payloadOf(next))],
-          };
-        }),
-      );
-    }),
-    update: Effect.fn("Adjustments.update")(function* (id, raw, version) {
-      const { lines, ...rest } = yield* validated(StockAdjustment.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* change(
-        { id, version, command: "update" },
-        ["draft", "rejected"],
-        Effect.fnUntraced(function* (book, adjustment) {
-          const next = new StockAdjustment.StockAdjustment({
-            ...fieldsOf(adjustment),
-            ...rest,
-            status: "draft",
-            ...(lines !== undefined && {
-              lines: yield* linesFor(book, adjustment.warehouseId, lines),
-            }),
-          });
-          return {
-            next,
-            events: [happened(StockAdjustmentEvent.Updated, StockAdjustmentEvent.payloadOf(next))],
-          };
-        }),
-      );
-    }),
-    submit: Effect.fn("Adjustments.submit")(function* (id, comment, version) {
-      yield* authorize("submit", id);
-      return yield* change(
-        { id, version, command: "submit" },
-        ["draft"],
-        Effect.fnUntraced(function* (book, adjustment) {
-          const value = yield* valueOfAdjustment(book, adjustment);
-          const valued = new StockAdjustment.StockAdjustment({
-            ...fieldsOf(adjustment),
-            value: Option.some(value),
-          });
-          const submission = isAbove(book, value)
-            ? yield* ask(StockAdjustment.ENTITY, id, { amount: value }, comment)
-            : Option.none();
-          if (Option.isNone(submission)) return yield* postAdjustment(book, valued);
-          const next = new StockAdjustment.StockAdjustment({
-            ...fieldsOf(valued),
-            status: "submitted",
-            submission,
-          });
-          return {
-            next,
-            events: [
-              happened(StockAdjustmentEvent.Submitted, StockAdjustmentEvent.payloadOf(next)),
-            ],
-          };
-        }),
-        { isForced: true },
-      );
-    }),
-    cancel: Effect.fn("Adjustments.cancel")(function* (id, version) {
-      yield* authorize("cancel", id);
-      return yield* change(
-        { id, version, command: "cancel" },
-        ["draft", "submitted", "rejected"],
-        Effect.fnUntraced(function* (_book, adjustment) {
-          yield* withdraw(adjustment.submission);
-          const next = new StockAdjustment.StockAdjustment({
-            ...fieldsOf(adjustment),
-            status: "cancelled",
-            submission: Option.none(),
-          });
-          return {
-            next,
-            events: [
-              happened(StockAdjustmentEvent.Cancelled, StockAdjustmentEvent.payloadOf(next)),
-            ],
-          };
-        }),
-      );
-    }),
-    get: Effect.fn("Adjustments.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* repository.get(id);
-    }),
-    find: Effect.fn("Adjustments.find")(function* (query, request) {
-      yield* authorize("read", "*");
-      return yield* repository.find(query, request);
-    }),
-  };
-};
-
-/** The {@link Adjustments} service's layer. */
-export const layer: Layer.Layer<
-  Adjustments,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Adjustments, Effect.map(dependencies, serviceOf));

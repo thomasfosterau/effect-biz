@@ -8,13 +8,14 @@
  * @module
  */
 
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as Id from "../Id.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Location from "./Location.js";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a lot in events, errors and policies. */
 export const ENTITY = "StockLot";
@@ -129,3 +130,9 @@ export const UpdateInput = Schema.Struct({
 
 /** What to change of a lot. */
 export type UpdateInput = typeof UpdateInput.Type;
+
+/** Which lots to find: those that meet every condition given. */
+export interface LotQuery extends Query.Query<Lot> {
+  /** They expire by this day. */
+  readonly expiresBy?: string;
+}

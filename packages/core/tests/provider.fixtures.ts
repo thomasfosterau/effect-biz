@@ -1,0 +1,155 @@
+import * as Arbitrary from "effect/Arbitrary";
+import * as Arr from "effect/Array";
+import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as HttpApi from "effect/http-api/HttpApi";
+import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
+import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
+import type * as Rpc from "effect/rpc/Rpc";
+import * as Schema from "effect/Schema";
+
+/** A module's services over a stand-in provider: what core promises whatever is beneath it. */
+
+/** What the stand-in was asked, and what it answers. */
+export class StandIn extends Context.Service<
+  StandIn,
+  { readonly asked: Ref.Ref<ReadonlyArray<string>>; readonly answer: Ref.Ref<unknown> }
+>()("test/StandIn") {
+  static readonly layer = Layer.effect(
+    StandIn,
+    Effect.all(
+      { asked: Ref.make<ReadonlyArray<string>>([]), answer: Ref.make<unknown>(null) },
+      { concurrency: 1 },
+    ),
+  );
+}
+
+/**
+ * An implementation of a service whose every method gives the answer that a
+ * test chose. `effects` names the members that are not functions.
+ */
+export const implementationOf = <Implementation extends object>(
+  service: string,
+  effects: ReadonlyArray<string> = [],
+): Effect.Effect<Implementation, never, StandIn> =>
+  Effect.map(StandIn, ({ asked, answer }) => {
+    const member = (method: string) => {
+      const ask = Effect.andThen(
+        Ref.update(asked, Arr.append(`${service}.${method}`)),
+        Ref.get(answer),
+      );
+      return Arr.contains(effects, method) ? ask : () => ask;
+    };
+    return new Proxy<Implementation>(Object.create(null), {
+      get: (_, method) => member(String(method)),
+    });
+  });
+
+/** Something that a schema allows, the same in each run. */
+export const sampleOf = <A>(schema: Schema.Schema<A>): Effect.Effect<A> =>
+  Effect.flatMap(
+    Effect.orDie(Arbitrary.sampleEffect(Arbitrary.schema(schema), { count: 1, seed: 7 })),
+    (samples) => Effect.orDie(Effect.fromOption(Arr.head(samples))),
+  );
+
+const named = Schema.decodeUnknownOption(
+  Schema.Struct({ data: Schema.Struct({ id: Schema.String }) }),
+);
+
+/** The least that a schema allows, where it demands nothing: a list's filters are any the client names. */
+const leastOf = (schema: Schema.Top) =>
+  Schema.is(schema)({}) ? Effect.succeed<unknown>({}) : sampleOf(schema);
+
+/** A request of an endpoint, which names its resource by the same id in the path and the body. */
+const requestOf = Effect.fnUntraced(function* (endpoint: HttpApiEndpoint.Top) {
+  const bodies = Arr.flatMap([...endpoint.payload.values()], ({ schemas }) =>
+    Arr.fromIterable<Schema.Top>(schemas),
+  );
+  const parts = R.getSomes({
+    params: Option.fromUndefinedOr(endpoint.params),
+    payload: Arr.head(bodies),
+  });
+  const request: Record<string, unknown> = yield* Effect.all(R.map(parts, sampleOf), {
+    concurrency: 1,
+  });
+  return {
+    ...request,
+    ...(endpoint.query !== undefined && { query: yield* leastOf(endpoint.query) }),
+    ...Option.match(named(request["payload"]), {
+      onNone: () => ({}),
+      onSome: ({ data }) => ({ params: { id: data.id } }),
+    }),
+    headers: {},
+  };
+});
+
+type Call = (request: unknown) => Effect.Effect<unknown, unknown>;
+
+/** Both surfaces of a module, and a typed client of each. */
+export interface Surfaces<
+  ApiId extends string,
+  Groups extends HttpApiGroup.Constraint,
+  Rpcs extends Rpc.Any,
+> {
+  readonly api: HttpApi.HttpApi<ApiId, Groups>;
+  readonly rpcs: { readonly requests: ReadonlyMap<string, Rpcs> };
+  readonly clients: { readonly http: object; readonly rpc: object };
+}
+
+/**
+ * Calls everything on both surfaces with a request that its schema allows,
+ * where the provider answers with something the schema of the answer allows.
+ * Gives the methods the provider was asked for, or why the call failed, by the
+ * operation's name.
+ */
+export const callEverything = Effect.fnUntraced(function* <
+  ApiId extends string,
+  Groups extends HttpApiGroup.Constraint,
+  Rpcs extends Rpc.AnyWithProps,
+>({ api, rpcs, clients }: Surfaces<ApiId, Groups, Rpcs>) {
+  const { asked, answer } = yield* StandIn;
+  const outcomeOf = Effect.fnUntraced(function* (
+    success: Schema.Top,
+    call: Effect.Effect<unknown, unknown>,
+  ) {
+    yield* Ref.set(asked, []);
+    yield* Ref.set(answer, yield* sampleOf(success));
+    const exit = yield* Effect.exit(call);
+    const methods = (yield* Ref.get(asked)).join(", ");
+    return Exit.isSuccess(exit) ? methods : `${methods}: ${Cause.pretty(exit.cause)}`;
+  });
+
+  const rpc = yield* Effect.forEach(
+    rpcs.requests,
+    Effect.fnUntraced(function* ([tag, { payloadSchema, successSchema }]) {
+      const call: Call = Reflect.get(clients.rpc, tag);
+      return [tag, yield* outcomeOf(successSchema, call(yield* sampleOf(payloadSchema)))] as const;
+    }),
+    { concurrency: 1 },
+  );
+
+  const endpoints = Arr.empty<readonly [group: string, endpoint: HttpApiEndpoint.Top]>();
+  HttpApi.reflect(api, {
+    onGroup: () => undefined,
+    onEndpoint: ({ group, endpoint }) => {
+      endpoints.push([group.identifier, endpoint]);
+    },
+  });
+  const http = yield* Effect.forEach(
+    endpoints,
+    Effect.fnUntraced(function* ([group, endpoint]) {
+      const tag = `${group}.${endpoint.identifier}`;
+      const { successSchema } = yield* Effect.fromNullishOr(rpcs.requests.get(tag));
+      const call: Call = Reflect.get(Reflect.get(clients.http, group), endpoint.identifier);
+      return [tag, yield* outcomeOf(successSchema, call(yield* requestOf(endpoint)))] as const;
+    }),
+    { concurrency: 1 },
+  );
+  return { rpc: R.fromEntries(rpc), http: R.fromEntries(http) };
+});

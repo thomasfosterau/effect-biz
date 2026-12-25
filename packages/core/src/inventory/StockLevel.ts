@@ -7,19 +7,20 @@
  * @module
  */
 
-import * as BigDecimal from "effect/BigDecimal";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Location from "./Location.js";
 import * as Lot from "./Lot.js";
 import * as StockRecord from "./StockRecord.js";
+import * as BigDecimal from "effect/BigDecimal";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a stock level in events, errors and policies. */
 export const ENTITY = "StockLevel";
@@ -161,3 +162,9 @@ export const AsOfInput = Schema.Struct({
 
 /** What to add the ledger up for. */
 export type AsOfInput = typeof AsOfInput.Type;
+
+/** Which stock levels to find: those that meet every condition given. */
+export interface StockLevelQuery extends Query.Query<StockLevel> {
+  /** They are of one of these lots. */
+  readonly lotIds?: ReadonlyArray<string>;
+}
