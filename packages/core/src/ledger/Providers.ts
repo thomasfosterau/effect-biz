@@ -20,13 +20,15 @@ import * as Accounts from "./Accounts.js";
 import * as Balances from "./Balances.js";
 import * as JournalRecorder from "./JournalRecorder.js";
 import * as Journals from "./Journals.js";
+import * as Periods from "./Periods.js";
 
 /** The services of a ledger, all of which a company's provider has. */
 export type Services =
   | Accounts.Accounts
   | Journals.Journals
   | JournalRecorder.JournalRecorder
-  | Balances.Balances;
+  | Balances.Balances
+  | Periods.Periods;
 
 /** Each provider's layer, under the host's name for it. */
 export type Registry = Readonly<Record<string, Layer.Layer<Services, unknown, unknown>>>;
@@ -110,6 +112,7 @@ export function layer({
       const journals = calling(Journals.Journals);
       const recorder = calling(JournalRecorder.JournalRecorder);
       const balances = calling(Balances.Balances);
+      const periods = calling(Periods.Periods);
       return Context.make(Accounts.Accounts, {
         create: (input) => accounts((to) => to.create(input)),
         update: (id, input, revision) => accounts((to) => to.update(id, input, revision)),
@@ -134,6 +137,18 @@ export function layer({
         Context.add(Balances.Balances, {
           trialBalance: (input) => balances((to) => to.trialBalance(input)),
           activity: (accountId, input) => balances((to) => to.activity(accountId, input)),
+        }),
+        Context.add(Periods.Periods, {
+          books: periods((to) => to.books),
+          year: (input) => periods((to) => to.year(input)),
+          waiting: (input) => periods((to) => to.waiting(input)),
+          configure: (input, revision) => periods((to) => to.configure(input, revision)),
+          close: (input, revision) => periods((to) => to.close(input, revision)),
+          reopen: (input, revision) => periods((to) => to.reopen(input, revision)),
+          lock: (input, revision) => periods((to) => to.lock(input, revision)),
+          unlock: (input, revision) => periods((to) => to.unlock(input, revision)),
+          closeYear: (input, revision) => periods((to) => to.closeYear(input, revision)),
+          reopenYear: (input, revision) => periods((to) => to.reopenYear(input, revision)),
         }),
       );
     }),

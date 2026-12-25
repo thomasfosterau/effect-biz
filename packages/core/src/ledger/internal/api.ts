@@ -15,6 +15,7 @@ import * as Accounts from "../Accounts.js";
 import * as Balances from "../Balances.js";
 import * as Journal from "../Journal.js";
 import * as Journals from "../Journals.js";
+import * as Periods from "../Periods.js";
 
 const { fields: accountFields } = Account.Account;
 
@@ -68,6 +69,11 @@ export const withJournals = <A, E extends BizError.BizError, R>(
 export const withBalances = <A, E extends BizError.BizError, R>(
   call: (balances: Balances.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Balances.Balances.use(call));
+
+/** Runs a call of `Periods` as the caller. */
+export const withPeriods = <A, E extends BizError.BizError, R>(
+  call: (periods: Periods.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Periods.Periods.use(call));
 
 /** Runs a list of accounts. */
 export const findAccounts = ({ query, page }: typeof ListAccounts.Type) =>

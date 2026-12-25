@@ -7,6 +7,7 @@ import * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Account from "@thomasfosterau/effect-biz/ledger/Account";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
+import * as Period from "@thomasfosterau/effect-biz/ledger/Period";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
@@ -47,6 +48,18 @@ export class JournalRow extends Schema.Class<JournalRow, { readonly brand: uniqu
 
 /** Journals as an effect-domain type and aggregate. */
 export const journalEntity = Entity.make(Journal.ENTITY, JournalRow);
+
+/** What a company has closed, as it is stored: by the company's id, with who changed it and when. */
+export class BooksRow extends Schema.Class<BooksRow, { readonly brand: unique symbol }>(
+  "@effect-biz/orm/ledger/BooksRow",
+)({
+  ...Struct.omit(Period.Books.fields, ["revision"]),
+  id: Tenancy.CompanyId,
+  audit: Audit.AuditFields,
+}) {}
+
+/** What companies have closed, as an effect-domain type and aggregate. */
+export const booksEntity = Entity.make(Period.ENTITY, BooksRow);
 
 const account = Account.Account.fields;
 const journal = Journal.Journal.fields;
@@ -91,10 +104,19 @@ export const tables = Tables.make((declare) => {
     },
     (each) => [Constraint.primaryKey({ columns: [each.tenantId, each.journalId, each.accountId] })],
   );
+  const books = declare.entity("ledger_books", Tenancy.CompanyId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    closedTo: declare.text(CalendarDate.CalendarDate).nullable(),
+    lockedTo: declare.text(CalendarDate.CalendarDate).nullable(),
+    latePostings: declare.text(Period.LatePostings),
+    retainedEarningsId: declare.id(Account.AccountId).nullable(),
+    closedYears: declare.json(Period.Books.fields.closedYears),
+  });
   return {
     accounts,
     journals,
     postings,
+    books,
     indexes: [
       ...declare.findIndexes(accounts, {}),
       declare.index(
@@ -129,19 +151,23 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** What the first version declares, which never changes. */
+const first = Effect.map(tables, ({ accounts, journals, postings, indexes }) => [
+  accounts,
+  journals,
+  postings,
+  ...indexes,
+]);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "ledger",
   dependsOn: ["core"],
   versions: [
+    { id: "0001_create_ledger", declared: first },
     {
-      id: "0001_create_ledger",
-      declared: Effect.map(tables, ({ accounts, journals, postings, indexes }) => [
-        accounts,
-        journals,
-        postings,
-        ...indexes,
-      ]),
+      id: "0002_create_books",
+      declared: Effect.zipWith(first, tables, (before, { books }) => [...before, books]),
     },
   ],
 });

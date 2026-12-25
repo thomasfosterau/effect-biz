@@ -4,7 +4,7 @@
  *
  * The cases know nothing of how a ledger is kept. Where providers may differ,
  * a case takes either answer: an entity that comes without a revision, or a
- * group that is `Unsupported`.
+ * group or a period that is `Unsupported`.
  *
  * See {@link contract} for an example.
  *
@@ -35,6 +35,8 @@ import type { LedgerContext } from "./internal/calling.js";
 import * as Journal from "./Journal.js";
 import * as JournalRecorder from "./JournalRecorder.js";
 import * as Journals from "./Journals.js";
+import type * as Period from "./Period.js";
+import * as Periods from "./Periods.js";
 
 /** What a case runs with: the ledger's services, who asks, and for which company. */
 export type Needs =
@@ -42,6 +44,7 @@ export type Needs =
   | Journals.Journals
   | JournalRecorder.JournalRecorder
   | Balances.Balances
+  | Periods.Periods
   | LedgerContext;
 
 /** What the cases are told of where they run. */
@@ -50,12 +53,15 @@ export interface Options {
   readonly denied: <A, E, R>(
     self: Effect.Effect<A, E, R>,
   ) => Effect.Effect<A, E, R | LedgerContext>;
+  /** Runs part of a case as somebody who may do everything but post to a closed period. */
+  readonly clerk: Options["denied"];
   /** The base currency of the companies: Australian dollars unless given. */
   readonly currency?: Currency.CurrencyCode;
 }
 
 interface Setting {
   readonly denied: Options["denied"];
+  readonly clerk: Options["clerk"];
   /** An amount in the base currency. */
   readonly money: (minor: bigint) => Money.Money;
   /** Lines that debit one account and credit another. */
@@ -145,6 +151,44 @@ const staleRefused = <A, R>(
         failsWith(command(revision), "ConcurrencyConflict", "a command at an old revision"),
       ),
   });
+
+/** The fiscal year that the first day is in, where the provider closes any. */
+const theYear = Periods.Periods.use((periods) => periods.year({ on: first })).pipe(
+  Effect.asSome,
+  Effect.catchTag("Unsupported", () => Effect.succeedNone),
+);
+
+/** The period that the first day is in, and the day after it, which the next one starts on. */
+const thePeriod = Effect.map(theYear, (year) =>
+  Option.gen(function* () {
+    const { periods } = yield* year;
+    const period = yield* Arr.findFirst(periods, ({ from, to }) => from <= first && first <= to);
+    return { ...period, next: CalendarDate.addDays(period.to, 1) };
+  }),
+);
+
+/** What a day's period is said to be. */
+const statusAt = (on: CalendarDate.CalendarDate) =>
+  Effect.map(
+    Periods.Periods.use((periods) => periods.year({ on })),
+    ({ periods }) =>
+      Option.match(
+        Arr.findFirst(periods, ({ from, to }) => from <= on && on <= to),
+        { onNone: () => "missing", onSome: ({ status }: Period.Period) => status },
+      ),
+  );
+
+/** Equity, income and an expense, with a year's profit posted in them. */
+const profitable = Effect.fnUntraced(function* ({ between }: Setting) {
+  const periods = yield* Periods.Periods;
+  const { bank, sales } = yield* chart;
+  const rent = yield* add("300", "expense");
+  const kept = yield* add("400", "equity");
+  yield* post(first, between(bank, sales, 100n));
+  yield* post(second, between(rent, bank, 30n));
+  yield* periods.configure({ retainedEarningsId: kept.id });
+  return { bank, sales, rent, kept };
+});
 
 const cases: ReadonlyArray<readonly [string, Body]> = [
   [
@@ -404,12 +448,149 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
     }),
   ],
   [
+    "a closed period takes postings only from those who may post to it, where periods close",
+    Effect.fnUntraced(function* (setting) {
+      const period = yield* thePeriod;
+      if (Option.isNone(period)) return;
+      const { from, to, next } = period.value;
+      const periods = yield* Periods.Periods;
+      const journals = yield* Journals.Journals;
+      const { bank, sales } = yield* chart;
+      const lines = setting.between(bank, sales, 100n);
+      const { id } = yield* post(first, lines);
+      const before = yield* periods.books;
+      yield* breaks(periods.close({ to: first }), "not-a-period-end", "a day in a period");
+      const after = yield* periods.close({ to });
+      yield* ensure(Option.contains(after.closedTo, to), "close says what is closed");
+      yield* staleRefused(before, after, (revision) => periods.reopen({ from }, revision));
+      yield* same(
+        [yield* statusAt(first), yield* statusAt(next)],
+        ["closed", "open"],
+        "the period is closed, and not the next",
+      );
+      yield* breaks(setting.clerk(post(first, lines)), "period-closed", "posting to it");
+      yield* breaks(
+        setting.clerk(journals.reverse(id, { date: first })),
+        "period-closed",
+        "taking a journal back in it",
+      );
+      yield* setting.clerk(post(next, lines));
+      yield* post(first, lines);
+      yield* periods.reopen({ from });
+      yield* setting.clerk(post(first, lines));
+      yield* same(
+        yield* balancesAt(to),
+        showing(setting, ["100", 300n], ["200", -300n]),
+        "what was refused is in no balance",
+      );
+    }),
+  ],
+  [
+    "a locked period takes nothing from anybody, and is unlocked before it is reopened",
+    Effect.fnUntraced(function* (setting) {
+      const period = yield* thePeriod;
+      if (Option.isNone(period)) return;
+      const { from, to } = period.value;
+      const periods = yield* Periods.Periods;
+      const journals = yield* Journals.Journals;
+      const { bank, sales } = yield* chart;
+      const lines = setting.between(bank, sales, 100n);
+      const { id } = yield* post(first, lines);
+      yield* periods.lock({ to });
+      yield* ensure((yield* statusAt(first)) === "locked", "the period is locked");
+      yield* breaks(post(first, lines), "period-locked", "posting to it");
+      yield* breaks(
+        journals.reverse(id, { date: first }),
+        "period-locked",
+        "taking a journal back in it",
+      );
+      yield* breaks(periods.reopen({ from }), "period-locked", "reopening it");
+      yield* periods.unlock({ from });
+      yield* ensure((yield* statusAt(first)) === "closed", "it is closed still");
+      yield* post(first, lines);
+    }),
+  ],
+  [
+    "what a module posts late goes to the first open day, or is refused",
+    Effect.fnUntraced(function* (setting) {
+      const period = yield* thePeriod;
+      if (Option.isNone(period)) return;
+      const { from, to, next } = period.value;
+      const periods = yield* Periods.Periods;
+      const recorder = yield* JournalRecorder.JournalRecorder;
+      const { bank, sales } = yield* chart;
+      const late = {
+        date: first,
+        description: "Late",
+        lines: setting.between(bank, sales, 100n),
+      };
+      const early = yield* recorder.record({ ...late, key: "early" });
+      yield* periods.lock({ to });
+      yield* periods.configure({ latePostings: "refuse" });
+      yield* breaks(recorder.record({ ...late, key: "late" }), "period-locked", "recording late");
+      const again = yield* recorder.record({ ...late, key: "early" });
+      yield* ensure(again.id === early.id, "what was recorded before is there still");
+      yield* periods.configure({ latePostings: "next-open" });
+      const moved = yield* recorder.record({ ...late, key: "late" });
+      yield* ensure(moved.date === next, "it counts on the first open day");
+      const back = yield* recorder.retract({ key: "void", retracts: "early", date: second });
+      yield* ensure(back.date === next, "and so does taking something back");
+      yield* periods.unlock({ from });
+      yield* periods.reopen({ from });
+      const other = yield* recorder.retract({ key: "other", retracts: "late", date: second });
+      yield* ensure(other.date === next, "nothing is taken back before the day it counts on");
+    }),
+  ],
+  [
+    "closing a year takes income and expense to retained earnings, and reopening it takes that back",
+    Effect.fnUntraced(function* (setting) {
+      const year = yield* theYear;
+      if (Option.isNone(year)) return;
+      const { from, to: endsOn } = year.value;
+      const next = CalendarDate.addDays(endsOn, 1);
+      const periods = yield* Periods.Periods;
+      const journals = yield* Journals.Journals;
+      yield* breaks(periods.closeYear({ endsOn }), "no-retained-earnings", "nowhere to take it");
+      const { bank, sales } = yield* profitable(setting);
+      yield* breaks(periods.closeYear({ endsOn: first }), "not-a-year-end", "a day in the year");
+      const open = yield* balancesAt(endsOn);
+      const { closedYears } = yield* periods.closeYear({ endsOn });
+      const closed = showing(setting, ["100", 70n], ["400", -70n]);
+      yield* same(yield* balancesAt(endsOn), closed, "income and expense are at zero");
+      yield* ensure((yield* statusAt(first)) === "locked", "its periods are locked");
+      const { id } = yield* Effect.fromOption(
+        Option.flatMap(Arr.last(closedYears), ({ closingJournalId }) =>
+          Option.map(closingJournalId, (journalId) => ({ id: journalId })),
+        ),
+      ).pipe(Effect.mapError(() => new Unmet({ reason: "the year says which journal closed it" })));
+      yield* breaks(journals.reverse(id), "recorded-by-module", "a person taking that back");
+      yield* breaks(periods.unlock({ from }), "year-closed", "unlocking its periods");
+      yield* breaks(periods.closeYear({ endsOn }), "year-closed", "closing it again");
+      yield* post(next, setting.between(bank, sales, 5n));
+      yield* same(
+        yield* balancesAt(next),
+        showing(setting, ["100", 75n], ["200", -5n], ["400", -70n]),
+        "the next year starts at zero",
+      );
+      const { to: after } = yield* periods.year({ on: next });
+      yield* periods.closeYear({ endsOn: after });
+      yield* breaks(periods.reopenYear({ endsOn }), "not-last-year", "reopening an earlier one");
+      yield* periods.reopenYear({ endsOn: after });
+      yield* periods.reopenYear({ endsOn });
+      yield* same(yield* balancesAt(endsOn), open, "it is as it was before");
+      yield* ensure((yield* statusAt(first)) === "closed", "its periods are closed, not locked");
+      yield* periods.closeYear({ endsOn });
+      yield* same(yield* balancesAt(endsOn), closed, "it closes again");
+    }),
+  ],
+  [
     "somebody who may do nothing is refused everything",
     Effect.fnUntraced(function* ({ denied, between }) {
       const accounts = yield* Accounts.Accounts;
       const journals = yield* Journals.Journals;
       const recorder = yield* JournalRecorder.JournalRecorder;
       const balances = yield* Balances.Balances;
+      const periods = yield* Periods.Periods;
       const { bank, sales } = yield* chart;
       const lines = between(bank, sales, 100n);
       const { id } = yield* write(first, lines);
@@ -437,6 +618,16 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         ],
         ["Balances.trialBalance", balances.trialBalance()],
         ["Balances.activity", balances.activity(bank.id)],
+        ["Periods.books", periods.books],
+        ["Periods.year", periods.year()],
+        ["Periods.waiting", periods.waiting({ to: first })],
+        ["Periods.configure", periods.configure({ latePostings: "refuse" })],
+        ["Periods.close", periods.close({ to: first })],
+        ["Periods.reopen", periods.reopen({ from: first })],
+        ["Periods.lock", periods.lock({ to: first })],
+        ["Periods.unlock", periods.unlock({ from: first })],
+        ["Periods.closeYear", periods.closeYear({ endsOn: first })],
+        ["Periods.reopenYear", periods.reopenYear({ endsOn: first })],
       ];
       yield* Effect.forEach(calls, ([name, call]) => failsWith(denied(call), "Forbidden", name), {
         concurrency: 1,
@@ -458,20 +649,24 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
  * import * as Auth from "@thomasfosterau/effect-auth";
  * import * as Testing from "@thomasfosterau/effect-biz/ledger/Testing";
  *
- * const cases = Testing.contract({
- *   denied: Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "nobody")),
- * });
+ * const as = (user: string) =>
+ *   Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", user));
+ *
+ * // Your policies let the clerk do everything but `ledger-period:post-closed`.
+ * const cases = Testing.contract({ denied: as("nobody"), clerk: as("clerk") });
  * // In your test suite: it.effect(name, () => run.pipe(Effect.provide(yourLayer)))
- * console.log(cases.length); // 10
+ * console.log(cases.length); // 14
  * ```
  */
 export const contract = ({
   denied,
+  clerk,
   currency = Currency.make("AUD"),
 }: Options): ReadonlyArray<Case<Needs>> => {
   const money = (minor: bigint) => Money.fromMinorUnits(minor, currency);
   const setting: Setting = {
     denied,
+    clerk,
     money,
     between: (debit, credit, minor) => [
       { accountId: debit.id, side: "debit", amount: money(minor) },

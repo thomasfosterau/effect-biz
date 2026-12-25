@@ -542,6 +542,10 @@
       "types": "./dist/ledger/Balances.d.ts",
       "default": "./dist/ledger/Balances.js"
     },
+    "./ledger/Closing": {
+      "types": "./dist/ledger/Closing.d.ts",
+      "default": "./dist/ledger/Closing.js"
+    },
     "./ledger/HttpApi": {
       "types": "./dist/ledger/HttpApi.d.ts",
       "default": "./dist/ledger/HttpApi.js"
@@ -562,6 +566,18 @@
       "types": "./dist/ledger/Journals.d.ts",
       "default": "./dist/ledger/Journals.js"
     },
+    "./ledger/Period": {
+      "types": "./dist/ledger/Period.d.ts",
+      "default": "./dist/ledger/Period.js"
+    },
+    "./ledger/PeriodEvent": {
+      "types": "./dist/ledger/PeriodEvent.d.ts",
+      "default": "./dist/ledger/PeriodEvent.js"
+    },
+    "./ledger/Periods": {
+      "types": "./dist/ledger/Periods.d.ts",
+      "default": "./dist/ledger/Periods.js"
+    },
     "./ledger/Providers": {
       "types": "./dist/ledger/Providers.d.ts",
       "default": "./dist/ledger/Providers.js"
@@ -577,6 +593,10 @@
     "./ledger/Testing": {
       "types": "./dist/ledger/Testing.d.ts",
       "default": "./dist/ledger/Testing.js"
+    },
+    "./ledger/WaitingPostings": {
+      "types": "./dist/ledger/WaitingPostings.d.ts",
+      "default": "./dist/ledger/WaitingPostings.js"
     },
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",

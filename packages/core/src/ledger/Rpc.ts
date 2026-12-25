@@ -1,7 +1,7 @@
 /**
- * The ledger over `effect/rpc`: the chart of accounts, the journals, and
- * what they come to, for the current company. What only modules may do,
- * `JournalRecorder`, is not served.
+ * The ledger over `effect/rpc`: the chart of accounts, the journals, what
+ * they come to, and which periods are closed, for the current company. What
+ * only modules may do, `JournalRecorder`, is not served.
  *
  * See {@link layer} for an example.
  *
@@ -17,13 +17,20 @@ import * as Account from "./Account.js";
 import * as Balance from "./Balance.js";
 import * as Internal from "./internal/api.js";
 import * as Journal from "./Journal.js";
+import * as Period from "./Period.js";
 
 const error = Api.Errors;
 
 /** The revision the caller read, or none to change whatever there is. */
 const readAt = Schema.optionalKey(Revision.Revision);
 
-/** The commands and queries of `Accounts` and `Balances`, and `Journals`. */
+/** A command on the company's books. */
+const booksCommand = <const Name extends string, Input extends Schema.Top>(
+  name: Name,
+  input: Input,
+) => Rpc.make(name, { payload: { input, revision: readAt }, success: Period.Books, error });
+
+/** The commands and queries of `Accounts` and `Balances`, `Journals` and `Periods`. */
 export const LedgerRpcs = RpcGroup.make(
   Rpc.make("account.create", { payload: Account.CreateInput, success: Account.Account, error }),
   Rpc.make("account.get", {
@@ -96,6 +103,20 @@ export const LedgerRpcs = RpcGroup.make(
     success: Journal.Journal,
     error,
   }),
+  Rpc.make("books.get", { success: Period.Books, error }),
+  Rpc.make("books.year", { payload: Period.YearInput, success: Period.Year, error }),
+  Rpc.make("books.waiting", {
+    payload: Period.UpToInput,
+    success: Schema.Array(Period.Waiting),
+    error,
+  }),
+  booksCommand("books.configure", Period.ConfigureInput),
+  booksCommand("books.close", Period.UpToInput),
+  booksCommand("books.reopen", Period.OnwardInput),
+  booksCommand("books.lock", Period.UpToInput),
+  booksCommand("books.unlock", Period.OnwardInput),
+  booksCommand("books.close-year", Period.EndsOnInput),
+  booksCommand("books.reopen-year", Period.EndsOnInput),
 )
   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("ledger.")
@@ -146,4 +167,21 @@ export const layer = LedgerRpcs.toLayer({
     Internal.withJournals((journals) => journals.cancel(id, revision)),
   "ledger.journal.reverse": ({ id, input, revision }) =>
     Internal.withJournals((journals) => journals.reverse(id, input, revision)),
+  "ledger.books.get": () => Internal.withPeriods((periods) => periods.books),
+  "ledger.books.year": (input) => Internal.withPeriods((periods) => periods.year(input)),
+  "ledger.books.waiting": (input) => Internal.withPeriods((periods) => periods.waiting(input)),
+  "ledger.books.configure": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.configure(input, revision)),
+  "ledger.books.close": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.close(input, revision)),
+  "ledger.books.reopen": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.reopen(input, revision)),
+  "ledger.books.lock": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.lock(input, revision)),
+  "ledger.books.unlock": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.unlock(input, revision)),
+  "ledger.books.close-year": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.closeYear(input, revision)),
+  "ledger.books.reopen-year": ({ input, revision }) =>
+    Internal.withPeriods((periods) => periods.reopenYear(input, revision)),
 });

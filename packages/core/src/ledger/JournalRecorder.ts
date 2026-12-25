@@ -18,7 +18,8 @@
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import { authorizing, validated } from "../internal/service.js";
+import * as BizError from "../BizError.js";
+import { authorizing, refuseIf, validated } from "../internal/service.js";
 import type * as Provider from "../Provider.js";
 import type { LedgerContext, LedgerError } from "./internal/calling.js";
 import * as Journal from "./Journal.js";
@@ -32,13 +33,17 @@ export interface Service {
   /**
    * Posts what a module records for the current company, to control accounts
    * too. A key that was recorded before gives the journal there is, whatever
-   * the rest of the input says.
+   * the rest of the input says. A day whose period is closed or locked is
+   * moved to the first open one, or refused (`ledger.period-closed`,
+   * `ledger.period-locked`), as the company's `latePostings` say: keep the
+   * event, and try again once it is reopened.
    */
   readonly record: (input: Journal.RecordInput) => Recorded;
   /**
    * Takes back what a module recorded, once, with a journal that is its
    * opposite. A key that is not recorded yet is `NotFound`: events may arrive
-   * out of order, so try again later.
+   * out of order, so try again later. It counts on no earlier day than the
+   * journal it takes back, and a closed period does as it does for `record`.
    */
   readonly retract: (input: Journal.RetractInput) => Recorded;
 }
@@ -71,6 +76,14 @@ export class JournalRecorder extends Context.Service<JournalRecorder, Service>()
 /** What a provider writes of {@link JournalRecorder}. */
 export type Implementation = Provider.Methods<Service>;
 
+/** The keys that the ledger records its own journals by, such as those that close a year. */
+const reserved = "ledger/";
+
+const checkKey = (field: string, key: Journal.Key) =>
+  refuseIf(key.startsWith(reserved), () =>
+    BizError.invalid([field], `A key that starts with ${reserved} is the ledger's own`),
+  );
+
 /** The service over a provider's implementation: it checks the input and the caller first. */
 export const make = (
   provider: Implementation,
@@ -80,11 +93,14 @@ export const make = (
     return {
       record: Effect.fn("JournalRecorder.record")(function* (raw) {
         const input = yield* validated(Journal.RecordInput, raw);
+        yield* checkKey("key", input.key);
         yield* authorize("record", "*");
         return yield* provider.record(input);
       }),
       retract: Effect.fn("JournalRecorder.retract")(function* (raw) {
         const input = yield* validated(Journal.RetractInput, raw);
+        yield* checkKey("key", input.key);
+        yield* checkKey("retracts", input.retracts);
         yield* authorize("record", "*");
         return yield* provider.retract(input);
       }),

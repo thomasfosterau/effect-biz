@@ -27,19 +27,17 @@ export interface Capabilities {
   readonly comparesRevisions: boolean;
 }
 
-/** A service's methods, without the permission each asks for. */
-export type Methods<Service> = {
-  readonly [Name in keyof Service]: Service[Name] extends (
-    ...args: infer Args
-  ) => Effect.Effect<infer A, infer E, infer R>
-    ? (
-        ...args: Args
-      ) => Effect.Effect<
-        A,
-        Exclude<E, BizError.Forbidden>,
-        Exclude<R, Auth.Authorizer.CurrentPrincipal>
-      >
+/** An effect, without the permission that it asks for. */
+type Allowed<Called> =
+  Called extends Effect.Effect<infer A, infer E, infer R>
+    ? Effect.Effect<A, Exclude<E, BizError.Forbidden>, Exclude<R, Auth.Authorizer.CurrentPrincipal>>
     : never;
+
+/** A service's methods, and the effects among its members, without the permission each asks for. */
+export type Methods<Service> = {
+  readonly [Name in keyof Service]: Service[Name] extends (...args: infer Args) => infer Called
+    ? (...args: Args) => Allowed<Called>
+    : Allowed<Service[Name]>;
 };
 
 /**

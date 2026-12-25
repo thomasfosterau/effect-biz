@@ -20,21 +20,12 @@ import type { Stores, TotalsQuery } from "./stores.js";
 
 const byCode: O.Order<Balance.Row> = O.mapInput(O.String, ({ code }) => code);
 
-/** What `Balances` calls. */
-export const balances = ({
-  accounts,
-  journals,
-}: Stores): Effect.Effect<Balances.Implementation, never, Company.CompanyRepository> =>
-  Effect.map(Effect.service(Company.CompanyRepository), (companies) => {
-    const load = loader(Account.ENTITY, accounts, isOwn);
-
-    /** What was posted, all of it in the base currency the company has now. */
-    const totalsIn = Effect.fnUntraced(function* (
-      { id, baseCurrency }: Company.Company,
-      query: Omit<TotalsQuery, "companyId">,
-    ) {
-      const totals = yield* journals.totals({ ...query, companyId: id });
-      yield* refuseIf(
+/** What was posted, all of it in the base currency the company has now. */
+export const totalsIn =
+  (journals: Stores["journals"]) =>
+  ({ id, baseCurrency }: Company.Company, query: Omit<TotalsQuery, "companyId">) =>
+    Effect.tap(journals.totals({ ...query, companyId: id }), (totals) =>
+      refuseIf(
         Arr.some(totals, ({ currency }) => currency !== baseCurrency),
         () =>
           Rules.violation(
@@ -42,9 +33,17 @@ export const balances = ({
             "There are journals in what was the base currency before",
             { currency: baseCurrency },
           ),
-      );
-      return totals;
-    });
+      ),
+    );
+
+/** What `Balances` calls. */
+export const balances = ({
+  accounts,
+  journals,
+}: Stores): Effect.Effect<Balances.Implementation, never, Company.CompanyRepository> =>
+  Effect.map(Effect.service(Company.CompanyRepository), (companies) => {
+    const load = loader(Account.ENTITY, accounts, isOwn);
+    const totals = totalsIn(journals);
 
     return {
       trialBalance: Effect.fnUntraced(function* ({ asAt } = {}) {
@@ -53,7 +52,7 @@ export const balances = ({
         const to = asAt ?? (yield* todayAt(company));
         const money = (minor: bigint) => Money.fromMinorUnits(minor, company.baseCurrency);
         const left = Arr.filter(
-          yield* totalsIn(company, { to }),
+          yield* totals(company, { to }),
           ({ debit, credit }) => debit !== credit,
         );
         const known = HashMap.fromIterable(
@@ -98,7 +97,7 @@ export const balances = ({
         const company = yield* companies.get(companyId);
         const until = { accountId, ...(to !== undefined && { to }) };
         const sumOf = (query: Omit<TotalsQuery, "companyId">) =>
-          Effect.map(totalsIn(company, query), Arr.reduce(Rules.nothing, Rules.plus));
+          Effect.map(totals(company, query), Arr.reduce(Rules.nothing, Rules.plus));
         const before =
           from === undefined
             ? Rules.nothing

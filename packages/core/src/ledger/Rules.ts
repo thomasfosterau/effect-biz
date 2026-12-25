@@ -41,6 +41,9 @@ export const violation = (
  */
 const tooMuch = 1_000_000_000_000_000n;
 
+/** The most that one line of a journal comes to, in minor units. */
+export const mostMinor = tooMuch - 1n;
+
 /** What a line comes to, or why it cannot be posted. */
 const minorOf = (amount: Money.Money): Result.Result<bigint, BizError.BusinessRuleViolation> =>
   Result.flatMap(Money.toMinorUnits(amount), (minor) => {
@@ -152,9 +155,11 @@ export type Placed = Pick<
   "id" | "code" | "kind" | "parentId" | "isGroup" | "isControl"
 >;
 
-type Checked<E = never> = Result.Result<void, BizError.BusinessRuleViolation | E>;
+/** What a rule comes to: nothing, or why a command is refused. */
+export type Checked<E = never> = Result.Result<void, BizError.BusinessRuleViolation | E>;
 
-const refuseIf = (
+/** Refuses a command that breaks a rule. */
+export const refuseIf = (
   isRefused: boolean,
   code: string,
   reason: string,

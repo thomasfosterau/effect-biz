@@ -24,8 +24,10 @@ import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Provider from "../Provider.js";
 import type * as Revision from "../Revision.js";
+import * as Tenancy from "../Tenancy.js";
 import type { LedgerContext, LedgerError, ReadError } from "./internal/calling.js";
 import * as Journal from "./Journal.js";
+import * as Periods from "./Periods.js";
 
 const verbs = ["create", "read", "list", "update", "post", "cancel", "reverse", "record"] as const;
 
@@ -62,6 +64,9 @@ export interface Service {
   /**
    * Posts a draft, which never changes from now on. Its debits are equal to
    * its credits (`ledger.unbalanced`), and its accounts take postings by hand.
+   * Its day is not in a locked period, nor in a closed one unless the caller
+   * has `ledger-period:post-closed` (`ledger.period-locked`,
+   * `ledger.period-closed`).
    */
   readonly post: (id: Journal.JournalId, revision?: Revision.Revision) => Changed;
   /** Cancels a draft. */
@@ -69,7 +74,8 @@ export interface Service {
   /**
    * Takes back a posted journal, once, with one that is its opposite, and
    * gives that one. What a module recorded is taken back in that module
-   * (`ledger.recorded-by-module`).
+   * (`ledger.recorded-by-module`). The day it is taken back on is in a period
+   * that would take a posting.
    */
   readonly reverse: (
     id: Journal.JournalId,
@@ -107,8 +113,23 @@ export class Journals extends Context.Service<Journals, Service>()(
   "@effect-biz/ledger/Journals/Journals",
 ) {}
 
+/** What a provider is told of who posts, since the day decides whether it matters. */
+export interface Caller {
+  /** Whether they may post to a closed period. A locked one takes nothing from anybody. */
+  readonly mayPostToClosed: boolean;
+}
+
 /** What a provider writes of {@link Journals}. */
-export type Implementation = Provider.Implementation<Service>;
+export type Implementation = Omit<Provider.Implementation<Service>, "post" | "reverse"> &
+  Provider.Methods<{
+    readonly post: (id: Journal.JournalId, caller: Caller, revision?: Revision.Revision) => Changed;
+    readonly reverse: (
+      id: Journal.JournalId,
+      input: Journal.ReverseInput,
+      caller: Caller,
+      revision?: Revision.Revision,
+    ) => Changed;
+  }>;
 
 /** The service over a provider's implementation: it checks the input and the caller first. */
 export const make = (
@@ -117,6 +138,12 @@ export const make = (
   Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
     const authorize = authorizing(authorizer, actions);
     const compare = comparing("Journals", provider);
+    const authorizeClosed = authorizing(authorizer, Periods.actions);
+    const caller = Tenancy.currentCompany.pipe(
+      Effect.flatMap((companyId) => authorizeClosed("post-closed", companyId)),
+      Effect.as({ mayPostToClosed: true }),
+      Effect.catchTag("Forbidden", () => Effect.succeed({ mayPostToClosed: false })),
+    );
     return {
       create: Effect.fn("Journals.create")(function* (raw) {
         const input = yield* validated(Journal.CreateInput, raw);
@@ -132,7 +159,7 @@ export const make = (
       post: Effect.fn("Journals.post")(function* (id, revision) {
         yield* authorize("post", id);
         yield* compare(revision);
-        return yield* provider.post(id, revision);
+        return yield* provider.post(id, yield* caller, revision);
       }),
       cancel: Effect.fn("Journals.cancel")(function* (id, revision) {
         yield* authorize("cancel", id);
@@ -143,7 +170,7 @@ export const make = (
         const input = yield* validated(Journal.ReverseInput, raw);
         yield* authorize("reverse", id);
         yield* compare(revision);
-        return yield* provider.reverse(id, input, revision);
+        return yield* provider.reverse(id, input, yield* caller, revision);
       }),
       get: Effect.fn("Journals.get")(function* (id) {
         yield* authorize("read", id);

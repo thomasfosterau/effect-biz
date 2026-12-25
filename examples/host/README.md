@@ -74,7 +74,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 ## Before a real one
 
 - **Sign-in.** Fill `Api.RequestContext` from your own sessions or tokens. Keep its checks that the user belongs to the tenant and the company is the tenant's.
-- **Policies.** These let staff do almost anything, in any of the tenant's companies. A list covers all of the companies unless its query names one.
+- **Policies.** These let staff do almost anything but close the books, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles.

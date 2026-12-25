@@ -13,6 +13,8 @@ import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
+import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
@@ -47,18 +49,27 @@ export const refusalOf = <A, E extends BizError.BizError, R>(call: Effect.Effect
     onFailure: (error: BizError.BizError) => ("code" in error ? error.code : error._tag),
   });
 
-const catalogues = [Accounts.actions, Journals.actions, Balances.actions];
+const catalogues = [Accounts.actions, Journals.actions, Balances.actions, Periods.actions];
 
 const { eq, isType } = Auth.Policy;
 
-/** Ana does everything; Lee does nothing. */
-const policies = Arr.map(catalogues, ({ entityType }) =>
-  Auth.Policy.permit({
-    id: `ana-manages-${entityType}`,
-    principal: eq(Auth.Entity.ref("User", "ana")),
-    resource: isType(entityType),
+/** Ana does everything, Kim everything but post to a closed period; Lee does nothing. */
+const policies = [
+  ...Arr.flatMap(catalogues, ({ entityType }) =>
+    Arr.map(["ana", "kim"], (user) =>
+      Auth.Policy.permit({
+        id: `${user}-manages-${entityType}`,
+        principal: eq(Auth.Entity.ref("User", user)),
+        resource: isType(entityType),
+      }),
+    ),
+  ),
+  Auth.Policy.forbid({
+    id: "kim-posts-to-open-periods",
+    principal: eq(Auth.Entity.ref("User", "kim")),
+    action: eq(Auth.Entity.ref("Action", Periods.actions.action("post-closed"))),
   }),
-);
+];
 
 const model = Authorization.model({ principals: ["User"], catalogues });
 
@@ -88,7 +99,7 @@ export type Stores =
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
   Ledger.layer.pipe(
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
-    Layer.provide(ExchangeRate.layer(rates)),
+    Layer.provide(Layer.merge(ExchangeRate.layer(rates), WaitingPostings.layerNone)),
     Layer.provideMerge(EventRecorder.layer),
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
@@ -139,6 +150,10 @@ export const inCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 /** Runs part of a case as Lee, who may do nothing. */
 export const asLee = <A, E, R>(self: Effect.Effect<A, E, R>) =>
   Effect.flatMap(Tenancy.currentCompany, (id) => asIn("lee", id)(self));
+
+/** Runs part of a case as Kim, who may do everything but post to a closed period. */
+export const asKim = <A, E, R>(self: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(Tenancy.currentCompany, (id) => asIn("kim", id)(self));
 
 /** Adds an account whose name is its code. */
 export const newAccount = Effect.fnUntraced(function* (

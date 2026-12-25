@@ -1,7 +1,7 @@
 /**
- * The ledger over JSON:API: the chart of accounts, the journals, and what
- * they come to, for the current company. What only modules may do,
- * `JournalRecorder`, is not served.
+ * The ledger over JSON:API: the chart of accounts, the journals, what they
+ * come to, and which periods are closed, for the current company. What only
+ * modules may do, `JournalRecorder`, is not served.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -32,6 +32,8 @@ import type * as Balances from "./Balances.js";
 import * as Internal from "./internal/api.js";
 import * as Journal from "./Journal.js";
 import type * as Journals from "./Journals.js";
+import * as Period from "./Period.js";
+import type * as Periods from "./Periods.js";
 
 const equality = Filter.able(["eq", "in"]);
 const range = Filter.able(["gt", "gte", "lt", "lte"]);
@@ -84,6 +86,22 @@ const journalOf = (each: Journal.Journal) => ({
   meta: Struct.pick(each, ["revision"]),
 });
 
+const { fields: booksFields } = Period.Books;
+
+/** What the company has closed, as a list of one. */
+const BooksResource = Resource.make("ledger-books", {
+  id: booksFields.companyId,
+  attributes: Struct.omit(booksFields, ["companyId", "revision"]),
+  meta: RevisionMeta,
+});
+
+const booksOf = (each: Period.Books) => ({
+  type: "ledger-books" as const,
+  id: each.companyId,
+  attributes: Struct.omit(each, ["companyId", "revision"]),
+  meta: Struct.pick(each, ["revision"]),
+});
+
 /**
  * What an action answers with, named so that the OpenAPI document describes it
  * once. An endpoint serves a list of responses as they are given, and would
@@ -94,6 +112,7 @@ const responseOf = <Document extends Schema.Top>(identifier: string, document: D
 
 const AccountDocument = responseOf("LedgerAccountDocument", AccountResource.document());
 const JournalDocument = responseOf("JournalDocument", JournalResource.document());
+const BooksDocument = responseOf("LedgerBooksDocument", BooksResource.document());
 
 /** The payload that updates a resource, with the revision it was read at. */
 const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
@@ -155,7 +174,19 @@ const reportErrors = [
   JsonApi.Unsupported,
 ] as const;
 
-/** The commands and queries of `Accounts` and `Balances`, and `Journals`. */
+/** A command on the company's books. */
+const booksCommand = <const Name extends string, const Fields extends Schema.Struct.Fields>(
+  name: Name,
+  fields: Fields,
+) =>
+  Endpoint.collectionAction(BooksResource, `books.${name}`, {
+    path: `/ledger-books/${name}`,
+    payload: JsonApi.actionPayload({ ...fields, revision }),
+    success: BooksDocument,
+    error: ruleErrors,
+  });
+
+/** The commands and queries of `Accounts` and `Balances`, `Journals` and `Periods`. */
 export const LedgerGroup = Group.make("ledger")
   .add(
     Endpoint.create(AccountResource, {
@@ -235,6 +266,26 @@ export const LedgerGroup = Group.make("ledger")
       success: JournalDocument,
       error: ruleErrors,
     }),
+    Endpoint.list(BooksResource, { identifier: "books.get", error: ruleErrors }),
+    Endpoint.collectionAction(BooksResource, "books.year", {
+      path: "/ledger-books/year",
+      payload: JsonApi.actionPayload(Period.YearInput.fields),
+      success: JsonApi.actionPayload(Period.Year.fields),
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(BooksResource, "books.waiting", {
+      path: "/ledger-books/waiting",
+      payload: JsonApi.actionPayload(Period.UpToInput.fields),
+      success: JsonApi.actionPayload({ postings: Schema.Array(Period.Waiting) }),
+      error: ruleErrors,
+    }),
+    booksCommand("configure", Period.ConfigureInput.fields),
+    booksCommand("close", Period.UpToInput.fields),
+    booksCommand("reopen", Period.OnwardInput.fields),
+    booksCommand("lock", Period.UpToInput.fields),
+    booksCommand("unlock", Period.OnwardInput.fields),
+    booksCommand("close-year", Period.EndsOnInput.fields),
+    booksCommand("reopen-year", Period.EndsOnInput.fields),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -245,6 +296,7 @@ const at = ({ meta }: { readonly meta: typeof RevisionMeta.Type }) =>
 
 const accountDocument = Effect.map((each: Account.Account) => Handlers.data(accountOf(each)));
 const journalDocument = Effect.map((each: Journal.Journal) => Handlers.data(journalOf(each)));
+const booksDocument = Effect.map((each: Period.Books) => Handlers.data(booksOf(each)));
 
 /**
  * The handlers of {@link LedgerGroup}. The host implements the group in its
@@ -270,7 +322,7 @@ const journalDocument = Effect.map((each: Journal.Journal) => Handlers.data(jour
  */
 export const ledgerHandlers: JsonApi.HandlersOf<
   typeof LedgerGroup,
-  Accounts.Accounts | Journals.Journals | Balances.Balances | Api.CallerServices
+  Accounts.Accounts | Journals.Journals | Balances.Balances | Periods.Periods | Api.CallerServices
 > = {
   "account.create": ({ payload }) =>
     Internal.withAccounts((accounts) => accounts.create(payload.data.attributes)).pipe(
@@ -355,4 +407,47 @@ export const ledgerHandlers: JsonApi.HandlersOf<
     Internal.withJournals((journals) =>
       journals.reverse(params.id, Struct.omit(meta, ["revision"]), at({ meta })),
     ).pipe(journalDocument),
+  "books.get": () =>
+    Effect.map(
+      Internal.withPeriods((periods) => periods.books),
+      (books) => Handlers.collection([booksOf(books)]),
+    ),
+  "books.year": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withPeriods((periods) => periods.year(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "books.waiting": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withPeriods((periods) => periods.waiting(meta)),
+      (postings) => ({ meta: { postings } }),
+    ),
+  "books.configure": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.configure(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
+  "books.close": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.close(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
+  "books.reopen": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.reopen(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
+  "books.lock": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.lock(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
+  "books.unlock": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.unlock(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
+  "books.close-year": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.closeYear(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
+  "books.reopen-year": ({ payload: { meta } }) =>
+    Internal.withPeriods((periods) =>
+      periods.reopenYear(Struct.omit(meta, ["revision"]), at({ meta })),
+    ).pipe(booksDocument),
 };
