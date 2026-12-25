@@ -96,7 +96,7 @@
         "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
       },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms", "sql"] },
-      { "from": "service", "allow": ["foundation", "party", "sql"] },
+      { "from": "service", "allow": ["foundation", "party"] },
       { "from": "sql", "allow": ["foundation"] },
       {
         "from": "orm",
@@ -111,6 +111,7 @@
           "party",
           "purchasing",
           "sales",
+          "service",
           "sql",
           "workflow"
         ]

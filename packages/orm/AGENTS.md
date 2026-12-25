@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the ledger's, inventory's and purchasing's. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing and support tickets. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -44,6 +44,16 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`internal/stores.ts` is not provided to the host**: `Purchasing.layer`, the subscribers and inventory's `PurchasingLink` build it for themselves, over the same database.
 - **`DropshipSubscriber` loads the sales module**, so it is a subpath of its own.
 
+### Support tickets (`src/service/`)
+
+- **What both services do to a ticket is in `internal/desk.ts`.** Only its `download` returns a file's bytes, once the file is found on a message the caller may see.
+- **`internal/customerTickets.ts` reads no internal note**: its queries of messages name the visibility. A list applies `visibleTo` inside the query, never to a page already read.
+- **`openAsGuest` never looks at the parties**, so its work is the same for any address.
+- **A ticket names no merged party** once `TicketSubscriber.repointMerged` has run: a command that stores a party's id stores its survivor's.
+- **A condition of `TicketQuery` is a case of `tests/service/repositorySuite.ts`**, and a list that a screen shows has an index.
+- **`internal/stores.ts` is not provided to the host**: `Service.layer`, `Service.resolver`, the subscribers and the timeline build it for themselves, over the same database.
+- **`TicketTimeline` loads the CRM module's port**, so it is a subpath of its own.
+
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/` and `tests/purchasing/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/` and `tests/service/` for those modules, over the fixtures of core's tests for the modules beneath it.

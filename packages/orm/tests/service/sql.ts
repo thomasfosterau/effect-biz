@@ -11,7 +11,8 @@ import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
-import * as ServiceSql from "../../src/service/Sql.ts";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as Service from "../../src/service/Service.ts";
 
 /** A database with its unit of work. */
 export type Services =
@@ -22,10 +23,12 @@ export type Services =
 
 /** Tickets and what is beneath them in tables of the database, created as a host creates them. */
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
-  Layer.mergeAll(ServiceSql.layer, SqlAttachments.layer, SqlNumberSequences.layer).pipe(
+  Layer.mergeAll(PartySql.layer, SqlAttachments.layer, SqlNumberSequences.layer).pipe(
     Layer.provideMerge(Layer.mergeAll(SqlOutbox.layer(), SqlCompanies.layer)),
     Layer.provideMerge(
-      Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, ServiceSql.module]))),
+      Layer.effectDiscard(
+        Effect.orDie(Migrator.run([Foundation.module, PartySql.module, Service.module])),
+      ),
     ),
     Layer.provideMerge(database),
   );

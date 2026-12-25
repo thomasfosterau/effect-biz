@@ -1234,13 +1234,13 @@
       "types": "./dist/service/HttpApi.d.ts",
       "default": "./dist/service/HttpApi.js"
     },
+    "./service/ProviderInternal": {
+      "types": "./dist/service/ProviderInternal.d.ts",
+      "default": "./dist/service/ProviderInternal.js"
+    },
     "./service/Rpc": {
       "types": "./dist/service/Rpc.d.ts",
       "default": "./dist/service/Rpc.js"
-    },
-    "./service/Sql": {
-      "types": "./dist/service/Sql.d.ts",
-      "default": "./dist/service/Sql.js"
     },
     "./service/Ticket": {
       "types": "./dist/service/Ticket.d.ts",
@@ -1257,18 +1257,6 @@
     "./service/TicketEvent": {
       "types": "./dist/service/TicketEvent.d.ts",
       "default": "./dist/service/TicketEvent.js"
-    },
-    "./service/TicketRepository": {
-      "types": "./dist/service/TicketRepository.d.ts",
-      "default": "./dist/service/TicketRepository.js"
-    },
-    "./service/TicketSubscriber": {
-      "types": "./dist/service/TicketSubscriber.d.ts",
-      "default": "./dist/service/TicketSubscriber.js"
-    },
-    "./service/TicketTimeline": {
-      "types": "./dist/service/TicketTimeline.d.ts",
-      "default": "./dist/service/TicketTimeline.js"
     },
     "./service/Tickets": {
       "types": "./dist/service/Tickets.d.ts",

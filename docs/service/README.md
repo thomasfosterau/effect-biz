@@ -1,55 +1,16 @@
 # Support tickets
 
-Support tickets for effect-biz: a customer or a guest asks for help, staff answer, and each ticket keeps the conversation, the articles sent and who may see it. Queues, routing, response targets and attachments are not here yet.
+Support tickets for effect-biz: a customer or a guest asks for help, staff answer, and each ticket keeps the conversation, the articles sent and who may see it. Queues, routing and response targets are not here yet.
 
 Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 ## Example
 
 ```ts
-import { Effect, Layer, Option } from "effect";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
-import * as Company from "@thomasfosterau/effect-biz/Company";
-import * as Currency from "@thomasfosterau/effect-biz/Currency";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
-import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
-import * as TicketRepository from "@thomasfosterau/effect-biz/service/TicketRepository";
+import { Effect } from "effect";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 
-// A company, and how it numbers its tickets.
-const setUp = Effect.gen(function* () {
-  const { id } = yield* Company.create({
-    legalName: "Acme Pty Ltd",
-    tradingName: Option.none(),
-    registrations: [],
-    baseCurrency: Currency.make("AUD"),
-    country: Company.CountryCode.make("AU"),
-    locale: "en-AU",
-    timeZone: "Australia/Sydney",
-    fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
-    rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 2 }),
-  });
-  yield* NumberSequence.define({
-    companyId: id,
-    documentType: Ticket.DOCUMENT_TYPE,
-    pattern: NumberSequence.Pattern.make("T-{#}"),
-  });
-  return id;
-});
-
-const program = Effect.gen(function* () {
+export const answer = Effect.gen(function* () {
   const tickets = yield* Tickets.Tickets;
   // A contact form's request, from somebody with no account.
   const { ticketId, number } = yield* tickets.openAsGuest({
@@ -65,30 +26,13 @@ const program = Effect.gen(function* () {
   return [number, status];
 });
 
-const layer = Tickets.layer.pipe(
-  Layer.provide([
-    TicketRepository.layerMemory,
-    PartyRepository.layerMemory,
-    Extension.layerEmpty,
-    Attachments.layer().pipe(
-      Layer.provide([Attachments.layerRepositoryMemory, BlobStore.layerMemory]), // your own store
-    ),
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provideMerge(Layer.mergeAll(NumberSequence.layerMemory, EventRecorder.layer)),
-  Layer.provideMerge(Layer.mergeAll(Company.layerMemory, UnitOfWork.layerMemory)),
-  Layer.provideMerge(Layer.mergeAll(Outbox.layerMemory, Id.layer, Localisation.layerDefault)),
-);
-
-Effect.runPromise(
-  Effect.flatMap(setUp, (companyId) => Tenancy.withCompany(program, companyId)).pipe(
-    Effect.provide(layer),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.System.provide("example"),
-  ),
-).then(console.log); // ["T-0001", "open"]
+console.log(Effect.isEffect(answer)); // true
 ```
+
+It says nothing of who keeps the tickets. The host provides that:
+
+- **In your own database.** `@thomasfosterau/effect-biz-orm` stores them in Postgres, SQLite or Cloudflare D1. [Its guide](../orm/service.md) runs this same program.
+- **Somewhere else.** Each service has a `make` that takes what a provider does ([Providers](../core/providers.md)).
 
 The [guide](tickets.md) has the customer's side: signed-in customers who see only their own tickets.
 
@@ -96,15 +40,11 @@ The [guide](tickets.md) has the customer's side: signed-in customers who see onl
 
 | Subpath | Purpose |
 | --- | --- |
-| `./service/Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads (`attachment` for a file), each authorised, validated and recorded; `layer`. |
-| `./service/CustomerTickets` | The `CustomerTickets` service, for a signed-in customer: `open`, `get`, `find`, `messages`, `attachment` and `reply`, showing only what they may see; `layer`. |
-| `./service/Ticket` | The `Ticket` and `TicketMessage` entities, what they hold, and the commands' inputs. |
-| `./service/TicketAccess` | The `ticket:*` action catalogue, the ready-made customer policies, and the resolver they read tickets through. |
+| `./service/Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads (`attachment` for a file), each authorised, validated and recorded; `make`, over a provider. |
+| `./service/CustomerTickets` | The `CustomerTickets` service, for a signed-in customer: `open`, `get`, `find`, `messages`, `attachment` and `reply`, showing only what they may see; `make`, over a provider. |
+| `./service/Ticket` | The `Ticket` and `TicketMessage` entities, what they hold, the commands' inputs and `TicketQuery`. |
+| `./service/TicketAccess` | The `ticket:*` action catalogue and the ready-made customer policies. |
 | `./service/TicketAttachment` | The files sent with messages, and the `Rules` on what a guest, a customer and staff may send. |
 | `./service/TicketEvent` | The domain events the commands record. |
-| `./service/TicketSubscriber` | The subscriber that moves a merged party's tickets to the party that replaced it, and the audit trail of messages' files. |
-| `./service/TicketTimeline` | The `TimelineSource` that puts tickets on their parties' timelines. |
-| `./service/TicketRepository` | The persistence ports, their `TicketQuery`, and `layerMemory`. |
-| `./service/Sql` | The repositories over Postgres, SQLite and Cloudflare D1: the tables' migrations (`module`) and `layer`. |
 | `./service/HttpApi` | Both services over JSON:API, as a staff group and a customer group. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./service/Rpc` | Both services over `effect/rpc`, as a staff group and a customer group. |
