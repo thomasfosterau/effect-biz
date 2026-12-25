@@ -4,7 +4,7 @@ Parties: the organisations and people a business deals with, shared by every mod
 
 ## Boundary
 
-Imports only core, the SQL foundation (in `./Sql` and `internal/tables.ts` alone), effect-jsonapi (an optional peer, in `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the service authorises its own commands). No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. Payment terms, tax codes, price lists and what a customer owes are not here until the modules that define them exist.
+Imports only core, the payment terms module (for the code that a profile names terms by), the SQL foundation (in `./Sql` and `internal/tables.ts` alone), effect-jsonapi (an optional peer, in `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the service authorises its own commands). No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. A profile names payment terms by their code, unchecked. Tax codes, price lists and what a customer owes are not here until the modules that define them exist.
 
 ## Invariants
 

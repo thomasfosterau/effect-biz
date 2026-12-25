@@ -112,4 +112,4 @@ console.log(Result.isFailure(mixed) && mixed.failure.code); // "core.currency-mi
 
 `ExchangeRates` is the port a module asks for the rate between two currencies on a day. The `ExchangeRate` it gives has the day it is of and its source: keep it with the amount converted, so that a document still says how its figures came about. `convert(money, rate, policy)` applies it.
 
-`ExchangeRate.layer(rates)` answers from a list: the latest rate of the day or before it, in either direction (an opposite is inverted, to 12 decimals), and never through a third currency. A pair it has no rate for is `core.no-exchange-rate`. A host whose rates come from a bank or a table provides the service itself. The module's doc comment has an example.
+`ExchangeRate.layer(rates)` answers from a list: the latest rate of the day or before it, in either direction (an opposite is inverted, to 12 decimals), and never through a third currency. A pair it has no rate for is `core.no-exchange-rate`. A host whose rates change keeps them with [exchange rates](../exchange-rates/README.md), whose provider answers the port, or provides the service itself. The module's doc comment has an example.

@@ -8,6 +8,7 @@ import * as Extension from "../../Extension.js";
 import * as Id from "../../Id.js";
 import * as Party from "../../party/Party.js";
 import * as PartySnapshot from "../../party/PartySnapshot.js";
+import * as PaymentTerm from "../../payment-terms/PaymentTerm.js";
 import * as Tenancy from "../../Tenancy.js";
 import * as Line from "../Line.js";
 
@@ -44,6 +45,8 @@ export const documentFields = {
   pricedOn: CalendarDate.CalendarDate,
   /** The channel it is sold through, which price lists may be for. */
   channel: Schema.OptionFromNullOr(Line.Text),
+  /** The code of the payment terms that say when it is to be paid. */
+  paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
   /** What staff took off the whole of it. */
   discount: Schema.OptionFromNullOr(Line.Discount),
   /** What the lines come to. */
@@ -79,6 +82,8 @@ export const createFields = {
   isTaxInclusive: Schema.optionalKey(Schema.Boolean),
   /** The channel it is sold through. */
   channel: Schema.optionalKey(Line.Text),
+  /** The code of the payment terms that say when it is to be paid: the customer's unless given. */
+  paymentTerms: Schema.optionalKey(PaymentTerm.Code),
   /** What staff take off the whole of it. */
   discount: Schema.optionalKey(Line.Discount),
   /** What is sold. */
@@ -108,6 +113,8 @@ export const updateFields = {
   isTaxInclusive: Schema.optionalKey(Schema.Boolean),
   /** The channel it is sold through. */
   channel: Schema.optionalKey(Schema.OptionFromNullOr(Line.Text)),
+  /** The code of the payment terms that say when it is to be paid. */
+  paymentTerms: Schema.optionalKey(Schema.OptionFromNullOr(PaymentTerm.Code)),
   /** What staff take off the whole of it. */
   discount: Schema.optionalKey(Schema.OptionFromNullOr(Line.Discount)),
   /** Extension fields to set, by namespace. */

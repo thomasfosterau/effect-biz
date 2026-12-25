@@ -156,6 +156,7 @@ const customerIn = Effect.fnUntraced(function* (group: string, partyId: Party.Pa
       group: Option.some(group),
       shouldShipComplete: Option.none(),
       invoicing: Option.none(),
+      paymentTerms: Option.none(),
       audit: yield* Audit.created,
     }),
   );

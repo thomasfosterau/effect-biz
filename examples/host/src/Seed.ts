@@ -7,6 +7,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
@@ -15,6 +16,7 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
@@ -23,6 +25,7 @@ import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
+import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -39,6 +42,7 @@ import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
@@ -247,6 +251,38 @@ const addTerms = Effect.fnUntraced(function* (
   );
 });
 
+/** What the tenant's companies share of finance: the rates they convert at, and when they are paid. */
+const addFinance = Effect.fnUntraced(function* () {
+  const rates = yield* RateEntries.RateEntries;
+  const terms = yield* PaymentTerms.PaymentTerms;
+  yield* Effect.forEach(
+    [
+      ["AUD", "NZD", "1.1"],
+      ["NZD", "AUD", "0.9"],
+    ] as const,
+    ([from, to, value]) =>
+      rates.enter({
+        from: Currency.make(from),
+        to: Currency.make(to),
+        rate: new Rate.Rate({ value: Decimal.make(value) }),
+        on: CalendarDate.CalendarDate.make("2020-01-01"),
+        source: "example",
+      }),
+    { concurrency: 1, discard: true },
+  );
+  yield* terms.create({
+    code: "NET30",
+    name: "30 days",
+    instalments: [{ parts: 1, due: { _tag: "Days", days: 30 } }],
+  });
+  yield* terms.create({
+    code: "20TH",
+    name: "The 20th of next month, less 2% within a week",
+    instalments: [{ parts: 1, due: { _tag: "DayOfMonth", day: 20, months: 1 } }],
+    earlyPayment: { percentage: percent("2"), days: 7 },
+  });
+});
+
 /** What a company keeps for itself: its numbers, approvals, pipeline, prices and terms of trade. */
 const setUp = Effect.fnUntraced(function* (
   business: Business,
@@ -304,10 +340,12 @@ const setUp = Effect.fnUntraced(function* (
   yield* profiles.setCustomerProfile(companyId, customerId, {
     currency: Currency.make(currency),
     creditLimit: money("20000", currency),
+    paymentTerms: "NET30",
   });
   yield* profiles.setSupplierProfile(companyId, supplierId, {
     currency: Currency.make("AUD"),
     leadTimeDays: 7,
+    paymentTerms: "20TH",
   });
 });
 
@@ -398,6 +436,7 @@ const add = Effect.fn("Seed.add")(function* () {
   const products = yield* Effect.forEach(range, addProduct, { concurrency: 1 });
   const parties = yield* addParties();
   yield* addTerms(parties.supplierId, products);
+  yield* addFinance();
   yield* Effect.forEach(
     businesses,
     (business) =>

@@ -6,9 +6,11 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
+import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
+import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
@@ -75,6 +77,8 @@ const modules = [
   Inventory.module,
   Ledger.module,
   AccountMappings.module,
+  ExchangeRates.module,
+  PaymentTerms.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

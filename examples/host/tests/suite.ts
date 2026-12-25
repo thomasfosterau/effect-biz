@@ -117,6 +117,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const { data: confirmed } = yield* orders["sales-order.confirm"]({ ...order, ...about(1) });
       expect(confirmed.attributes).toMatchObject({ number: "SO-0001", status: "confirmed" });
 
+      // It is to be paid as the customer's profile says, in the terms that finance keeps.
+      const code = yield* Effect.fromOption(confirmed.attributes.paymentTerms);
+      const { meta } = yield* lee["payment-terms"]["terms.schedule"]({
+        payload: {
+          meta: {
+            code,
+            on: CalendarDate.CalendarDate.make("2028-01-31"),
+            total: confirmed.attributes.totals.total,
+          },
+        },
+      });
+      expect([code, meta.dueOn]).toEqual(["NET30", "2028-03-01"]);
+
       // The relay hands the order to inventory, which sets two desks aside to ship.
       const { data: warehouses } = yield* lee.warehouses["warehouse.list"]({ query: {} });
       const warehouse = yield* Effect.fromOption(Arr.head(warehouses));

@@ -59,6 +59,7 @@ const customers = {
         group: Option.some("wholesale"),
         shouldShipComplete: Option.some(false),
         invoicing: Option.some("on-delivery"),
+        paymentTerms: Option.none(),
       }),
   ),
   change: (each: Profile.CustomerProfile) =>
@@ -79,6 +80,7 @@ const suppliers = {
         minimumOrder: limit,
         remittanceAddressId: Option.none(),
         category: Option.none(),
+        paymentTerms: Option.some("NET30"),
       }),
   ),
   change: (each: Profile.SupplierProfile) =>

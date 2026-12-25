@@ -57,6 +57,8 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./purchasing`](docs/purchasing/README.md) | Purchasing: requisitions, requests for quotation, purchase orders, receipts and what they are matched against, and replenishment |
 | [`./inventory`](docs/inventory/README.md) | Inventory: warehouses and their locations, the stock ledger, reservations, lots and serial numbers, and what stock is worth |
 | [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, and the trial balance |
+| [`./exchange-rates`](docs/exchange-rates/README.md) | Exchange rates: what a tenant converted at and who said so, entered by hand or imported from a published source, for pricing and finance |
+| [`./payment-terms`](docs/payment-terms/README.md) | Payment terms: when a document is due, in how many instalments, and what paying early takes off |
 
 ## Docs
 

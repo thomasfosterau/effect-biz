@@ -14,6 +14,7 @@
 import * as Audit from "../Audit.js";
 import * as Currency from "../Currency.js";
 import * as Money from "../Money.js";
+import * as PaymentTerm from "../payment-terms/PaymentTerm.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Schema from "effect/Schema";
 import * as Party from "./Party.js";
@@ -64,7 +65,6 @@ const Amount = Money.Money.check(
   }),
 );
 
-/** A whole number of days, zero or more. */
 /**
  * When a sale may be invoiced: `on-order` all of it once confirmed,
  * `on-shipment` or `on-delivery` what was shipped or delivered, `milestone` a
@@ -81,6 +81,7 @@ export const InvoicingPolicy = Schema.Literals([
 /** When a sale may be invoiced. */
 export type InvoicingPolicy = typeof InvoicingPolicy.Type;
 
+/** A whole number of days, zero or more. */
 const Days = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 /** The terms one company sells to a party on. */
@@ -112,6 +113,8 @@ export class CustomerProfile extends Schema.Class<
   shouldShipComplete: Schema.OptionFromNullOr(Schema.Boolean),
   /** When its orders may be invoiced; `None` for as each order says. */
   invoicing: Schema.OptionFromNullOr(InvoicingPolicy),
+  /** The code of the payment terms that its documents name unless given others: `"NET30"`. */
+  paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -137,6 +140,8 @@ export class SupplierProfile extends Schema.Class<
   remittanceAddressId: Schema.OptionFromNullOr(Party.PartyAddressId),
   /** The host's category of supplier: `"freight"`. */
   category: Schema.OptionFromNullOr(Text),
+  /** The code of the payment terms that its documents name unless given others: `"NET30"`. */
+  paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -159,6 +164,8 @@ export const CustomerInput = Schema.Struct({
   shouldShipComplete: Schema.optionalKey(Schema.Boolean),
   /** When its orders may be invoiced. */
   invoicing: Schema.optionalKey(InvoicingPolicy),
+  /** The code of the payment terms that its documents name unless given others. */
+  paymentTerms: Schema.optionalKey(PaymentTerm.Code),
 });
 
 /** All of a customer profile's terms. */
@@ -176,6 +183,8 @@ export const SupplierInput = Schema.Struct({
   remittanceAddressId: Schema.optionalKey(Party.PartyAddressId),
   /** The host's category of supplier. */
   category: Schema.optionalKey(Text),
+  /** The code of the payment terms that its documents name unless given others. */
+  paymentTerms: Schema.optionalKey(PaymentTerm.Code),
 });
 
 /** All of a supplier profile's terms. */

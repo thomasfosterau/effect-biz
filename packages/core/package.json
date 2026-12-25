@@ -230,6 +230,58 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./payment-terms": {
+      "types": "./dist/payment-terms/index.d.ts",
+      "default": "./dist/payment-terms/index.js"
+    },
+    "./payment-terms/HttpApi": {
+      "types": "./dist/payment-terms/HttpApi.d.ts",
+      "default": "./dist/payment-terms/HttpApi.js"
+    },
+    "./payment-terms/PaymentTerm": {
+      "types": "./dist/payment-terms/PaymentTerm.d.ts",
+      "default": "./dist/payment-terms/PaymentTerm.js"
+    },
+    "./payment-terms/PaymentTermEvent": {
+      "types": "./dist/payment-terms/PaymentTermEvent.d.ts",
+      "default": "./dist/payment-terms/PaymentTermEvent.js"
+    },
+    "./payment-terms/PaymentTerms": {
+      "types": "./dist/payment-terms/PaymentTerms.d.ts",
+      "default": "./dist/payment-terms/PaymentTerms.js"
+    },
+    "./payment-terms/Rpc": {
+      "types": "./dist/payment-terms/Rpc.d.ts",
+      "default": "./dist/payment-terms/Rpc.js"
+    },
+    "./exchange-rates": {
+      "types": "./dist/exchange-rates/index.d.ts",
+      "default": "./dist/exchange-rates/index.js"
+    },
+    "./exchange-rates/HttpApi": {
+      "types": "./dist/exchange-rates/HttpApi.d.ts",
+      "default": "./dist/exchange-rates/HttpApi.js"
+    },
+    "./exchange-rates/RateEntries": {
+      "types": "./dist/exchange-rates/RateEntries.d.ts",
+      "default": "./dist/exchange-rates/RateEntries.js"
+    },
+    "./exchange-rates/RateEntry": {
+      "types": "./dist/exchange-rates/RateEntry.d.ts",
+      "default": "./dist/exchange-rates/RateEntry.js"
+    },
+    "./exchange-rates/RateEntryEvent": {
+      "types": "./dist/exchange-rates/RateEntryEvent.d.ts",
+      "default": "./dist/exchange-rates/RateEntryEvent.js"
+    },
+    "./exchange-rates/RateSource": {
+      "types": "./dist/exchange-rates/RateSource.d.ts",
+      "default": "./dist/exchange-rates/RateSource.js"
+    },
+    "./exchange-rates/Rpc": {
+      "types": "./dist/exchange-rates/Rpc.d.ts",
+      "default": "./dist/exchange-rates/Rpc.js"
+    },
     "./inventory": {
       "types": "./dist/inventory/index.d.ts",
       "default": "./dist/inventory/index.js"

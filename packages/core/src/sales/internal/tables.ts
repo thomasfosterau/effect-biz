@@ -47,6 +47,7 @@ const documentColumns = (columns: Column.Columns) => ({
   isTaxInclusive: columns.boolean,
   pricedOn: document.pricedOn,
   channel: document.channel,
+  paymentTerms: document.paymentTerms,
   discount: columns.nullable(columns.json(Line.Discount)),
   totals: columns.json(document.totals),
   steps: columns.json(document.steps),
@@ -324,9 +325,22 @@ const createReturns: Migrator.Migration = {
   }),
 };
 
+const addPaymentTerms: Migrator.Migration = {
+  id: "0004_add_payment_terms",
+  statements: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const { quotations, orders } = yield* names;
+    return [
+      sql`ALTER TABLE ${sql(quotations)} ADD COLUMN payment_terms text`,
+      sql`ALTER TABLE ${sql(orders)} ADD COLUMN payment_terms text`,
+    ];
+  }),
+};
+
 /** The migrations of `Sql.module`, in order. */
 export const migrations: ReadonlyArray<Migrator.Migration> = [
   createQuotations,
   createOrders,
   createReturns,
+  addPaymentTerms,
 ];

@@ -15,6 +15,10 @@ A line's `kind` says how it is fulfilled:
 
 A line has `parts`: how much of what is to be reserved, picked, shipped and delivered, in the unit it is stocked in.
 
+## Payment terms
+
+An order's `paymentTerms` is the code of the [payment terms](../payment-terms/README.md) it is to be paid under. It is the customer's, from their profile, unless the order says otherwise, and an order from a quotation has the quotation's. Sales neither checks the code nor works out a due date: whoever raises the invoice asks `PaymentTerms.schedule`.
+
 ## Status
 
 The status follows from what was done, and nothing sets it:

@@ -4,16 +4,12 @@
  */
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
-import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
-import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -34,6 +30,8 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
+import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
@@ -43,6 +41,7 @@ import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
+import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -97,20 +96,12 @@ const stores = Layer.mergeAll(
   PurchasingSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
-const rate = (from: string, to: string, value: string) =>
-  new ExchangeRate.ExchangeRate({
-    from: Currency.make(from),
-    to: Currency.make(to),
-    rate: new Rate.Rate({ value: Decimal.make(value) }),
-    on: CalendarDate.CalendarDate.make("2020-01-01"),
-    source: "example",
-  });
-
 /** What an application decides for the modules, or answers them with. */
 const answers = Layer.mergeAll(
   Localisation.layerDefault,
   Extension.layerEmpty,
-  ExchangeRate.layer([rate("AUD", "NZD", "1.1"), rate("NZD", "AUD", "0.9")]),
+  // Rates are entered by hand: give it a source to import them from.
+  RateSource.layerNone,
   LeadScoring.layer([]),
   OrgChart.layerEmpty,
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
@@ -132,7 +123,6 @@ const answers = Layer.mergeAll(
 /** What every module's services are built on. */
 const foundation = Layer.mergeAll(
   Access.layerRequestContext,
-  Access.layerAuthorizer,
   // Files are lost when the host stops: give it a bucket or a folder instead.
   Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory)),
   // What other modules ask of stock, and what inventory asks of sales.
@@ -144,13 +134,16 @@ const foundation = Layer.mergeAll(
   // No period closes on what the subscribers that post to the ledger have not posted yet.
   Layer.unwrap(Effect.map(LedgerLink.poster, (poster) => WaitingPostings.layer([poster]))),
 ).pipe(
-  Layer.provideMerge(EventRecorder.layer),
+  // What pricing, stock and the ledger convert at.
+  Layer.provideMerge(ExchangeRates.layer),
+  Layer.provideMerge(Layer.merge(Access.layerAuthorizer, EventRecorder.layer)),
   Layer.provideMerge(stores),
   Layer.provideMerge(Layer.merge(Id.layer, answers)),
 );
 
 /** The services other modules' services call. */
 const shared = Layer.mergeAll(
+  PaymentTerms.layer,
   Parties.layer,
   Profiles.layer,
   Kits.layer,

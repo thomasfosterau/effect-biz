@@ -174,6 +174,9 @@ export const make = (entity: string) =>
           })),
           currency,
           channel: Option.fromUndefinedOr(input.channel),
+          paymentTerms: Option.orElse(Option.fromUndefinedOr(input.paymentTerms), () =>
+            Option.flatMap(profile, ({ paymentTerms }) => paymentTerms),
+          ),
           discount: Option.fromUndefinedOr(input.discount),
           extensions: yield* registry.validate(entity, input.extensions ?? {}),
         };
