@@ -17,8 +17,6 @@
  * @module
  */
 
-import * as BigDecimal from "effect/BigDecimal";
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
@@ -26,12 +24,15 @@ import * as Id from "../Id.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as PartySnapshot from "../party/PartySnapshot.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Location from "./Location.js";
 import * as Lot from "./Lot.js";
 import * as Reservation from "./Reservation.js";
 import * as StockMove from "./StockMove.js";
 import * as StockRecord from "./StockRecord.js";
+import * as BigDecimal from "effect/BigDecimal";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a shipment in events, errors and policies. */
 export const ENTITY = "Shipment";
@@ -360,3 +361,9 @@ export const DeliveryNote = Schema.Struct({
 
 /** What a delivery note says. */
 export type DeliveryNote = typeof DeliveryNote.Type;
+
+/** Which shipments to find: those that meet every condition given. */
+export interface ShipmentQuery extends Query.Query<Shipment> {
+  /** They have something for one of these documents. */
+  readonly documentIds?: ReadonlyArray<string>;
+}

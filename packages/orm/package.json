@@ -56,6 +56,26 @@
       "types": "./dist/Tables.d.ts",
       "default": "./dist/Tables.js"
     },
+    "./inventory/CatalogueLink": {
+      "types": "./dist/inventory/CatalogueLink.d.ts",
+      "default": "./dist/inventory/CatalogueLink.js"
+    },
+    "./inventory/Inventory": {
+      "types": "./dist/inventory/Inventory.d.ts",
+      "default": "./dist/inventory/Inventory.js"
+    },
+    "./inventory/InventorySubscriber": {
+      "types": "./dist/inventory/InventorySubscriber.d.ts",
+      "default": "./dist/inventory/InventorySubscriber.js"
+    },
+    "./inventory/PurchasingLink": {
+      "types": "./dist/inventory/PurchasingLink.d.ts",
+      "default": "./dist/inventory/PurchasingLink.js"
+    },
+    "./inventory/SalesLink": {
+      "types": "./dist/inventory/SalesLink.d.ts",
+      "default": "./dist/inventory/SalesLink.js"
+    },
     "./ledger/Ledger": {
       "types": "./dist/ledger/Ledger.d.ts",
       "default": "./dist/ledger/Ledger.js"
@@ -77,6 +97,7 @@
     "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
+    "@thomasfosterau/effect-jsonapi": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "effect": "catalog:",

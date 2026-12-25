@@ -10,19 +10,17 @@
  * @module
  */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Authorization from "../Authorization.js";
 import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
+import type * as Provider from "../Provider.js";
 import type * as Query from "../Query.js";
 import * as IncomingStock from "./IncomingStock.js";
-import { bookkeeping } from "./internal/books.js";
-import { arrivalKeeping } from "./internal/incoming.js";
 import type * as Stock from "./Stock.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 const verbs = ["read", "expect"] as const;
 
@@ -72,41 +70,24 @@ export class Arrivals extends Context.Service<Arrivals, Service>()(
   "@effect-biz/inventory/Arrivals/Arrivals",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    books: bookkeeping,
-    arriving: arrivalKeeping,
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Arrivals}. */
+export type Implementation = Provider.Methods<Service>;
 
-const serviceOf = ({
-  books,
-  arriving,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-  return {
-    expect: Effect.fn("Arrivals.expect")(function* (raw) {
-      const { companyId, ...input } = yield* validated(IncomingStock.ExpectInput, raw);
-      yield* authorize("expect", "*");
-      return yield* books.change(
-        companyId,
-        (book) => arriving.expect(book, input),
-        (_book, expected) => Effect.succeed(expected),
-      );
-    }),
-    find: Effect.fn("Arrivals.find")(function* (query, request) {
-      yield* authorize("read", "*");
-      return yield* arriving.repository.find(query, request);
-    }),
-  };
-};
-
-/** The {@link Arrivals} service's layer. */
-export const layer: Layer.Layer<
-  Arrivals,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Arrivals, Effect.map(dependencies, serviceOf));
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      expect: Effect.fn("Arrivals.expect")(function* (raw) {
+        const input = yield* validated(IncomingStock.ExpectInput, raw);
+        yield* authorize("expect", "*");
+        return yield* provider.expect(input);
+      }),
+      find: Effect.fn("Arrivals.find")(function* (query, request) {
+        yield* authorize("read", "*");
+        return yield* provider.find(query, request);
+      }),
+    };
+  });

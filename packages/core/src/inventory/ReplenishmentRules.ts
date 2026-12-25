@@ -11,30 +11,18 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Audit from "../Audit.js";
+import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import { productsOf } from "../catalogue/internal/reads.js";
-import * as ProductRepository from "../catalogue/ProductRepository.js";
-import * as HashMap from "effect/HashMap";
-import * as Decimal from "../Decimal.js";
-import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit } from "../internal/crud.js";
-import { refuseIf } from "../internal/service.js";
+import { type Crud } from "../internal/crud.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Parties from "../party/Parties.js";
+import type * as Provider from "../Provider.js";
 import * as Tenancy from "../Tenancy.js";
-import { replenishing } from "./internal/replenishing.js";
-import { violation } from "./internal/service.js";
-import * as ReplenishmentEvent from "./ReplenishmentEvent.js";
 import * as ReplenishmentRule from "./ReplenishmentRule.js";
-import * as ReplenishmentRuleRepository from "./ReplenishmentRuleRepository.js";
 import type * as Stock from "./Stock.js";
-import * as WarehouseRepository from "./WarehouseRepository.js";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 const verbs = ["read", "list", "create", "update", "archive", "restore"] as const;
 
@@ -101,101 +89,46 @@ export class ReplenishmentRules extends Context.Service<ReplenishmentRules, Serv
   "@effect-biz/inventory/ReplenishmentRules/ReplenishmentRules",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    repository: Effect.service(ReplenishmentRuleRepository.ReplenishmentRuleRepository),
-    warehouses: Effect.service(WarehouseRepository.WarehouseRepository),
-    products: Effect.service(ProductRepository.ProductRepository),
-    looking: replenishing,
-    tools: toolkit,
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link ReplenishmentRules}. */
+export type Implementation = Provider.Methods<Service>;
 
-const serviceOf = ({
-  repository,
-  warehouses,
-  products,
-  looking,
-  tools,
-}: Effect.Success<typeof dependencies>): Service => {
-  const { authorize, transact, insert, change, generate, ...common } = crud(tools, {
-    entity: ReplenishmentRule.ENTITY,
-    actions,
-    repository,
-    events: ReplenishmentEvent,
-    payload: ReplenishmentEvent.payloadOf,
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      create: Effect.fn("ReplenishmentRules.create")(function* (raw) {
+        const input = yield* validated(ReplenishmentRule.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
+      }),
+      update: Effect.fn("ReplenishmentRules.update")(function* (id, raw, version) {
+        const input = yield* validated(ReplenishmentRule.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      evaluate: Effect.fn("ReplenishmentRules.evaluate")(function* (raw = {}) {
+        const input = yield* validated(ReplenishmentRule.EvaluateInput, raw);
+        yield* authorize("update", "*");
+        return yield* provider.evaluate(input);
+      }),
+      get: Effect.fn("ReplenishmentRules.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("ReplenishmentRules.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+      archive: Effect.fn("ReplenishmentRules.archive")(function* (id, version) {
+        yield* authorize("archive", id);
+        return yield* provider.archive(id, version);
+      }),
+      restore: Effect.fn("ReplenishmentRules.restore")(function* (id, version) {
+        yield* authorize("restore", id);
+        return yield* provider.restore(id, version);
+      }),
+    };
   });
-
-  return {
-    ...common,
-    create: Effect.fn("ReplenishmentRules.create")(function* (raw) {
-      const { safetyStock, seasons, route, ...input } = yield* validated(
-        ReplenishmentRule.CreateInput,
-        raw,
-      );
-      yield* authorize("create", "*");
-      const id = yield* generate(ReplenishmentRule.RuleId);
-      const { warehouseId, variantId } = input;
-      return yield* transact(
-        Effect.gen(function* () {
-          const { companyId } = yield* warehouses.get(warehouseId);
-          const product = yield* Effect.fromOption(
-            HashMap.get(yield* productsOf(products, [variantId]), variantId),
-            () => violation("unknown-variant", "There is no such variant", { variantId }),
-          );
-          yield* refuseIf(product.kind !== "stocked", () =>
-            violation("not-stocked", "It is not kept in stock", { variantId }),
-          );
-          const { items } = yield* repository
-            .find({ eq: { warehouseId, variantId }, archived: "include" }, { limit: 1 })
-            .pipe(Effect.catchTag("ValidationError", Effect.die));
-          yield* refuseIf(
-            Arr.isReadonlyArrayNonEmpty(items),
-            () =>
-              new BizError.AlreadyExists({
-                entity: ReplenishmentRule.ENTITY,
-                key: [warehouseId, variantId].join("/"),
-              }),
-          );
-          return yield* insert(
-            new ReplenishmentRule.ReplenishmentRule({
-              ...input,
-              id,
-              companyId,
-              unit: product.baseUnit,
-              safetyStock: safetyStock ?? Decimal.zero,
-              seasons: seasons ?? [],
-              route: route ?? "buy",
-              signal: Option.none(),
-              audit: yield* Audit.created,
-            }),
-          );
-        }),
-      );
-    }),
-    update: Effect.fn("ReplenishmentRules.update")(function* (id, raw, version) {
-      const input = yield* validated(ReplenishmentRule.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* change(id, Option.fromUndefinedOr(version), (rule) =>
-        Effect.succeed(new ReplenishmentRule.ReplenishmentRule(patched(rule, input))),
-      );
-    }),
-    evaluate: Effect.fn("ReplenishmentRules.evaluate")(function* (raw = {}) {
-      const { warehouseId, variantIds } = yield* validated(ReplenishmentRule.EvaluateInput, raw);
-      yield* authorize("update", "*");
-      return yield* looking.evaluate({
-        companyId: yield* Tenancy.currentCompany,
-        ...(warehouseId !== undefined && { warehouseIds: [warehouseId] }),
-        ...(variantIds !== undefined && { variantIds }),
-      });
-    }),
-  };
-};
-
-/** The {@link ReplenishmentRules} service's layer. */
-export const layer: Layer.Layer<
-  ReplenishmentRules,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(ReplenishmentRules, Effect.map(dependencies, serviceOf));

@@ -30,7 +30,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 | `vp run ci` | Everything CI runs, in order |
 | `vp test run tests/x.test.ts` | One test file, from inside its package |
 
-[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core's foundation, `src/*.ts` and `src/payments/`, imports no domain module; `sql` imports only the foundation, `ledger` too, `party` and `workflow` the SQL module as well, `service` and `catalogue` both `party` and `sql`, `sales` the catalogue as well, `crm` the catalogue and sales as well, `purchasing` those of sales, sales itself and `workflow`, `inventory` those of purchasing and purchasing itself, and `packages/orm` the foundation, `sql` and the modules it stores), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
+[Fallow](https://docs.fallow.tools) checks module boundaries (`.fallowrc.json`: core's foundation, `src/*.ts` and `src/payments/`, imports no domain module; `sql` imports only the foundation, `ledger` too, `party` and `workflow` the SQL module as well, `service` and `catalogue` both `party` and `sql`, `sales` the catalogue as well, `crm` the catalogue and sales as well, `purchasing` those of sales, sales itself and `workflow`, `inventory` the catalogue, `party` and `workflow`, and `packages/orm` the foundation, `sql` and the modules it stores), complexity and duplication. Its findings are guidance, not dogma. The pre-commit `vp run fallow:audit` builds the coverage map and fails only on findings the change introduces against `origin/trunk`. Before deleting "unused" code, trace it: `vp exec fallow dead-code --trace <file>:<export>` (or `--trace-dependency <name>`).
 
 ## Coding guidelines
 
@@ -79,7 +79,7 @@ Every external version is in the `pnpm-workspace.yaml` catalog. After editing it
 node scripts/new-module.ts <name> "<description>" --entity <Entity>
 ```
 
-Business features are directories of core, not packages. The script creates `packages/core/src/<name>/` with one entity, its event and its repository port, the contract test in `packages/core/tests/<name>/` and a guide in `docs/<name>/`; adds the module to the root README's table, core's `exports` and `.fallowrc.json` (a boundary zone and rule); and prints what is left to do. It is safe to run again. `vp run new-module:check` runs it in a copy of the workspace and the gates over the result: when a module needs a new file or list entry, add it to the script.
+Business features are directories of core, not packages, and core holds no state: what stores a module is a directory of `packages/orm`. The script creates `packages/core/src/<name>/` with one entity, its events and the service that providers implement, and `packages/orm/src/<name>/` with the provider that stores it, each with its test and its guide (`docs/<name>/`, `docs/orm/<name>.md`); adds the module to the READMEs' tables, both packages' `exports` and `.fallowrc.json` (a boundary zone and rules); and prints what is left to do. It is safe to run again. `vp run new-module:check` runs it in a copy of the workspace and the gates over the result: when a module needs a new file or list entry, add it to the script.
 
 Mount a finished module in the [example host](../examples/host/README.md#adding-a-module).
 

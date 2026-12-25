@@ -8,16 +8,17 @@
  * @module
  */
 
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Settings from "./Settings.js";
 import * as StockMove from "./StockMove.js";
 import * as StockRecord from "./StockRecord.js";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of an entry in events, errors and policies. */
 export const ENTITY = "ValuationEntry";
@@ -84,3 +85,9 @@ export class ValuationEntry extends Schema.Class<ValuationEntry, { readonly bran
   /** Who posted it, and when. */
   audit: Audit.AuditFields,
 }) {}
+
+/** Which valuation entries to find: those that meet every condition given. */
+export interface ValuationEntryQuery extends Query.Query<ValuationEntry> {
+  /** They are of one of these moves. */
+  readonly moveIds?: ReadonlyArray<string>;
+}

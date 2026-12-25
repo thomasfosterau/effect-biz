@@ -34,24 +34,10 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
-import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
-import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
-import * as CatalogueLink from "@thomasfosterau/effect-biz/inventory/CatalogueLink";
-import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
-import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
-import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
-import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
-import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
-import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
-import * as SalesLink from "@thomasfosterau/effect-biz/inventory/SalesLink";
-import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
-import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
-import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
-import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
-import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
-import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
-import * as InventorySql from "@thomasfosterau/effect-biz/inventory/Sql";
+import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
+import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
@@ -106,7 +92,6 @@ const stores = Layer.mergeAll(
   WorkflowSql.layer,
   SalesSql.layer,
   PurchasingSql.layer,
-  InventorySql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 const rate = (from: string, to: string, value: string) =>
@@ -197,20 +182,7 @@ export const layer = Layer.mergeAll(
   PurchaseOrders.layer,
   Receiving.layer,
   Replenishment.layer,
-  Warehouses.layer,
-  Locations.layer,
-  InventorySettings.layer,
-  Stock.layer,
-  Lots.layer,
-  Reservations.layer,
-  Arrivals.layer,
-  Valuations.layer,
-  Receipts.layer,
-  Transfers.layer,
-  Adjustments.layer,
-  Stocktakes.layer,
-  Shipments.layer,
-  ReplenishmentRules.layer,
+  Inventory.layer,
   Ledger.layer,
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),

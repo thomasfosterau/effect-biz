@@ -11,16 +11,17 @@
  * @module
  */
 
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as Product from "../catalogue/Product.js";
 import * as Id from "../Id.js";
 import * as NumberSequence from "../NumberSequence.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Location from "./Location.js";
 import * as Lot from "./Lot.js";
 import * as StockMove from "./StockMove.js";
 import * as StockRecord from "./StockRecord.js";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a receipt in events, errors and policies. */
 export const ENTITY = "StockReceipt";
@@ -228,3 +229,9 @@ export const PutAwayInput = Schema.Struct({
 
 /** Where to put goods that were received elsewhere. */
 export type PutAwayInput = typeof PutAwayInput.Type;
+
+/** Which receipts to find: those that meet every condition given. */
+export interface StockReceiptQuery extends Query.Query<StockReceipt> {
+  /** They are of one of these documents. */
+  readonly originIds?: ReadonlyArray<string>;
+}

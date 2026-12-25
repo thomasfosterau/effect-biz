@@ -11,20 +11,18 @@
  * @module
  */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
+import type * as Provider from "../Provider.js";
 import type * as Query from "../Query.js";
-import { allocator } from "./internal/allocating.js";
-import { type Book, bookkeeping } from "./internal/books.js";
 import * as Reservation from "./Reservation.js";
 import type * as Stock from "./Stock.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 const verbs = ["read", "request", "release", "allocate"] as const;
 
@@ -93,67 +91,38 @@ export class Reservations extends Context.Service<Reservations, Service>()(
   "@effect-biz/inventory/Reservations/Reservations",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    books: bookkeeping,
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Reservations}. */
+export type Implementation = Provider.Methods<Service>;
 
-/** Reservations as they are once written. */
-const latest = (book: Book, reserved: ReadonlyArray<Reservation.Reservation>) =>
-  book.reservations.latest(reserved);
-
-const serviceOf = ({ books, authorizer }: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-  const allocating = allocator(books);
-
-  return {
-    request: Effect.fn("Reservations.request")(function* (raw) {
-      const input = yield* validated(Reservation.RequestInput, raw);
-      yield* authorize("request", "*");
-      return yield* books.change(
-        input.companyId,
-        (book) => allocating.request(book, input),
-        latest,
-      );
-    }),
-    release: Effect.fn("Reservations.release")(function* (raw) {
-      const input = yield* validated(Reservation.ReleaseInput, raw);
-      yield* authorize("release", "*");
-      return yield* books.change(
-        input.companyId,
-        (book) => allocating.release(book, input),
-        latest,
-      );
-    }),
-    allocate: Effect.fn("Reservations.allocate")(function* (raw) {
-      const { companyId, warehouseId, variantIds } = yield* validated(
-        Reservation.AllocateInput,
-        raw,
-      );
-      yield* authorize("allocate", "*");
-      yield* books.change(
-        companyId,
-        (book) => allocating.allocate(book, warehouseId, variantIds),
-        () => Effect.void,
-      );
-    }),
-    get: Effect.fn("Reservations.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* books.reservations.get(id);
-    }),
-    find: Effect.fn("Reservations.find")(function* (query, request) {
-      yield* authorize("read", "*");
-      return yield* books.reservations.find(query, request);
-    }),
-  };
-};
-
-/** The {@link Reservations} service's layer. */
-export const layer: Layer.Layer<
-  Reservations,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Reservations, Effect.map(dependencies, serviceOf));
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      request: Effect.fn("Reservations.request")(function* (raw) {
+        const input = yield* validated(Reservation.RequestInput, raw);
+        yield* authorize("request", "*");
+        return yield* provider.request(input);
+      }),
+      release: Effect.fn("Reservations.release")(function* (raw) {
+        const input = yield* validated(Reservation.ReleaseInput, raw);
+        yield* authorize("release", "*");
+        return yield* provider.release(input);
+      }),
+      allocate: Effect.fn("Reservations.allocate")(function* (raw) {
+        const input = yield* validated(Reservation.AllocateInput, raw);
+        yield* authorize("allocate", "*");
+        return yield* provider.allocate(input);
+      }),
+      get: Effect.fn("Reservations.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Reservations.find")(function* (query, request) {
+        yield* authorize("read", "*");
+        return yield* provider.find(query, request);
+      }),
+    };
+  });

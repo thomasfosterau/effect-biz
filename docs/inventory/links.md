@@ -1,12 +1,12 @@
 # Sales, purchasing and the catalogue
 
-Inventory learns of orders from their events, and tells them what came of them with its own. The host joins them with the subscribers below. Each looks at the document as it is now, so an event that comes late or twice does no harm.
+Inventory learns of orders from their events, and tells them what came of them with its own. The host joins them with the subscribers below, which a provider brings: `@thomasfosterau/effect-biz-orm` has them in `./inventory/SalesLink`, `./inventory/PurchasingLink` and `./inventory/CatalogueLink` ([how to run them](../orm/inventory.md#subscribers)). Each looks at the document as it is now, so an event that comes late or twice does no harm.
 
 An order that names no warehouse has the company's only one. When the company has several, nothing is set aside or expected until it names one, and a warning says so.
 
 ## Sales
 
-From `./inventory/SalesLink`:
+From `SalesLink`:
 
 | Subscriber | What it does |
 | --- | --- |
@@ -19,7 +19,7 @@ Give the `Shipments` service `SalesLink.layerShippingAddresses`, so that a shipm
 
 ## Purchasing
 
-From `./inventory/PurchasingLink`:
+From `PurchasingLink`:
 
 | Subscriber | What it does |
 | --- | --- |
@@ -31,28 +31,7 @@ Use `requestPurchases`, or a [planning run](../purchasing/replenishment.md#runni
 
 ## The catalogue
 
-From `./inventory/CatalogueLink`:
+From `CatalogueLink`:
 
 - `layerUsage` answers the catalogue's `InventoryUsage`: how many of a [kit](../catalogue/README.md) there are, and whether a product has moved, after which its unit can't change.
 - `layerCosts` answers `ProductCosts` with what stock cost, in place of what suppliers charge.
-
-```ts
-import * as InventorySubscriber from "@thomasfosterau/effect-biz/inventory/InventorySubscriber";
-import * as PurchasingLink from "@thomasfosterau/effect-biz/inventory/PurchasingLink";
-import * as SalesLink from "@thomasfosterau/effect-biz/inventory/SalesLink";
-
-// Beside your other subscribers, in the host's `Dispatcher`.
-export const subscribers = [
-  InventorySubscriber.applyDecisions,
-  InventorySubscriber.evaluateRules,
-  SalesLink.reserveOrders,
-  SalesLink.recordFulfilment,
-  SalesLink.recordDeliveries,
-  SalesLink.receiveReturns,
-  PurchasingLink.expectOrders,
-  PurchasingLink.recordReceipts,
-  PurchasingLink.requestPurchases,
-];
-
-console.log(subscribers.length); // 9
-```

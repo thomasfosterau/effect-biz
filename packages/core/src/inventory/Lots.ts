@@ -10,29 +10,20 @@
  * @module
  */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import { patched } from "../internal/crud.js";
-import { authorizing, documents, happened, validated } from "../internal/service.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
+import type * as Provider from "../Provider.js";
 import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
-import { bookkeeping, rowsOf } from "./internal/books.js";
-import { violation } from "./internal/service.js";
 import * as Lot from "./Lot.js";
-import * as LotEvent from "./LotEvent.js";
-import type * as LotRepository from "./LotRepository.js";
 import type * as Stock from "./Stock.js";
 import * as StockMove from "./StockMove.js";
-import * as StockRecord from "./StockRecord.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 const verbs = ["read", "register", "update"] as const;
 
@@ -95,7 +86,7 @@ export interface Service {
   >;
   /** One page of the tenant's that match: with `expiresBy`, those that expire soon or have. */
   readonly find: (
-    query: LotRepository.LotQuery,
+    query: Lot.LotQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<Lot.Lot>, Stock.FindError, Parties.CallContext>;
   /**
@@ -127,130 +118,37 @@ export interface Service {
  */
 export class Lots extends Context.Service<Lots, Service>()("@effect-biz/inventory/Lots/Lots") {}
 
-const dependencies = Effect.all(
-  {
-    books: bookkeeping,
-    unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Lots}. */
+export type Implementation = Provider.Methods<Service>;
 
-const isOutside = (place: StockMove.StockMove["from"]) => !StockRecord.isLocation(place);
-
-const sourcesOf = (moves: ReadonlyArray<StockMove.StockMove>) =>
-  Arr.dedupe(
-    Arr.flatMap(moves, ({ source }) => Option.toArray(Option.map(source, ({ id }) => id))),
-  );
-
-const serviceOf = ({
-  books,
-  unitOfWork,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-  const store = documents(Lot.ENTITY, books.lots, books.recorder);
-
-  /** The moves that cross the edge of the warehouses, the way that is traced. */
-  const crossing = (direction: Direction, lotIds: ReadonlyArray<Lot.LotId>) =>
-    Effect.map(
-      rowsOf((page) => books.moves.find({ lotIds, sort: [{ field: "id" }] }, page)),
-      Arr.filter(({ from, to }) => isOutside(direction === "backward" ? from : to)),
-    );
-
-  /** Those lots, and what they were made of or was made of them, however far. */
-  const follow = (
-    direction: Direction,
-    lotIds: ReadonlyArray<Lot.LotId>,
-    seen: ReadonlyArray<Lot.LotId>,
-  ): Effect.Effect<
-    {
-      readonly lotIds: ReadonlyArray<Lot.LotId>;
-      readonly moves: ReadonlyArray<StockMove.StockMove>;
-    },
-    BizError.Unavailable,
-    Tenancy.TenantContext
-  > =>
-    Effect.gen(function* () {
-      const moves = yield* crossing(direction, lotIds);
-      const [here, there] =
-        direction === "backward"
-          ? (["production-output", "production-consume"] as const)
-          : (["production-consume", "production-output"] as const);
-      const sources = sourcesOf(Arr.filter(moves, ({ kind }) => kind === here));
-      const known = Arr.dedupe([...seen, ...lotIds]);
-      if (!Arr.isReadonlyArrayNonEmpty(sources)) return { lotIds: known, moves };
-      const related = yield* rowsOf((page) =>
-        books.moves.find({ eq: { kind: there }, sourceIds: sources }, page),
-      );
-      const next = Arr.filter(
-        Arr.dedupe(Arr.flatMap(related, ({ lotId }) => Option.toArray(lotId))),
-        (id) => !Arr.contains(known, id),
-      );
-      if (!Arr.isReadonlyArrayNonEmpty(next)) return { lotIds: known, moves };
-      const rest = yield* follow(direction, next, known);
-      return { lotIds: rest.lotIds, moves: [...moves, ...rest.moves] };
-    });
-
-  return {
-    register: Effect.fn("Lots.register")(function* (raw) {
-      const { variantId, ...named } = yield* validated(Lot.RegisterInput, raw);
-      yield* authorize("register", "*");
-      const companyId = yield* Tenancy.currentCompany;
-      return yield* books.change(
-        companyId,
-        Effect.fnUntraced(function* (book) {
-          const { tracking } = yield* book.productOf(variantId);
-          if (tracking.mode === "none") {
-            return yield* violation("not-tracked", "Its stock is not told apart by lot", {
-              variantId,
-            });
-          }
-          const there = yield* rowsOf((page) =>
-            books.lots.find({ eq: { companyId, variantId, code: named.code } }, page),
-          );
-          if (Arr.isReadonlyArrayNonEmpty(there)) {
-            return yield* new BizError.AlreadyExists({ entity: Lot.ENTITY, key: named.code });
-          }
-          return yield* book.register(variantId, tracking, named, []);
-        }),
-        (_book, lot) => Effect.succeed(lot),
-      );
-    }),
-    update: Effect.fn("Lots.update")(function* (id, raw, version) {
-      const input = yield* validated(Lot.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const lot = yield* store.load(id, version);
-          const next = new Lot.Lot(patched(lot, input));
-          return yield* store.save(lot, {
-            next,
-            events: [happened(LotEvent.Updated, LotEvent.payloadOf(next))],
-          });
-        }),
-      );
-    }),
-    get: Effect.fn("Lots.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* books.lots.get(id);
-    }),
-    find: Effect.fn("Lots.find")(function* (query, request) {
-      yield* authorize("read", "*");
-      return yield* books.lots.find(query, request);
-    }),
-    trace: Effect.fn("Lots.trace")(function* (id, direction) {
-      yield* authorize("read", id);
-      yield* books.lots.get(id);
-      const { lotIds, moves } = yield* follow(direction, [id], []);
-      return { lots: yield* books.lots.getMany(lotIds), moves };
-    }),
-  };
-};
-
-/** The {@link Lots} service's layer. */
-export const layer: Layer.Layer<Lots, never, Effect.Services<typeof dependencies>> = Layer.effect(
-  Lots,
-  Effect.map(dependencies, serviceOf),
-);
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      register: Effect.fn("Lots.register")(function* (raw) {
+        const input = yield* validated(Lot.RegisterInput, raw);
+        yield* authorize("register", "*");
+        return yield* provider.register(input);
+      }),
+      update: Effect.fn("Lots.update")(function* (id, raw, version) {
+        const input = yield* validated(Lot.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      get: Effect.fn("Lots.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Lots.find")(function* (query, request) {
+        yield* authorize("read", "*");
+        return yield* provider.find(query, request);
+      }),
+      trace: Effect.fn("Lots.trace")(function* (id, direction) {
+        yield* authorize("read", id);
+        return yield* provider.trace(id, direction);
+      }),
+    };
+  });
