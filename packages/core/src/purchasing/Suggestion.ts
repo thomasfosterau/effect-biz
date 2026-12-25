@@ -12,7 +12,6 @@
  * @module
  */
 
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
@@ -22,8 +21,10 @@ import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as Party from "../party/Party.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a suggestion in events, errors and policies. */
 export const ENTITY = "PurchaseSuggestion";
@@ -189,3 +190,9 @@ export const DismissInput = Schema.Struct({
 
 /** Which suggestions to dismiss. */
 export type DismissInput = typeof DismissInput.Type;
+
+/** Which suggestions to find: those that meet every condition given. */
+export interface SuggestionQuery extends Query.Query<Suggestion> {
+  /** Any of these is to supply it. */
+  readonly supplierIds?: ReadonlyArray<string>;
+}

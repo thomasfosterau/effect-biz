@@ -3,7 +3,7 @@
  * them, and what finance matches the two by.
  *
  * Goods that inventory receives, and bills that finance has, are recorded by
- * the subscribers that `./PurchasingSubscriber` makes. These commands are for
+ * the provider's subscribers. These commands are for
  * the rest: services and anything else that is not kept in stock, a
  * supplier's word that they shipped to a customer, and a host without those
  * modules.
@@ -13,24 +13,19 @@
  * @module
  */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
-import * as Orders from "./internal/orders.js";
-import { authorizing, expecting, validated } from "../internal/service.js";
-import * as Writing from "./internal/writing.js";
+import type * as Provider from "../Provider.js";
 import * as MatchData from "./MatchData.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
-import type * as PurchaseOrders from "./PurchaseOrders.js";
-import type * as PurchaseRequisitions from "./PurchaseRequisitions.js";
+import * as PurchaseOrders from "./PurchaseOrders.js";
+import * as PurchaseRequisitions from "./PurchaseRequisitions.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 const verbs = ["receive", "confirm-shipment", "inspect", "record-bill", "match", "report"] as const;
 
@@ -68,7 +63,7 @@ export interface Service {
   readonly receive: (id: Id, input: PurchaseOrder.ReceiveInput, version?: number) => Changed;
   /**
    * Records what the supplier shipped straight to the customer;
-   * `./DropshipSubscriber` takes it to the sales order.
+   * the provider's subscriber takes it to the sales order.
    */
   readonly confirmShipment: (
     id: Id,
@@ -117,81 +112,44 @@ export class Receiving extends Context.Service<Receiving, Service>()(
   "@effect-biz/purchasing/Receiving/Receiving",
 ) {}
 
-const dependencies = Effect.all(
-  { changing: Writing.changing, authorizer: Effect.service(Auth.Authorizer.Authorizer) },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Receiving}. */
+export type Implementation = Provider.Methods<Service>;
 
-const billable = [...Orders.active, "closed"] as const;
-
-const serviceOf = ({
-  changing: { orders, orderStore: store, companies, changeOrder: change },
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  const record = (
-    verb: "receive" | "confirm-shipment" | "inspect",
-    kind: PurchaseOrder.ReceiptKind,
-  ) =>
-    Effect.fnUntraced(function* (id: Id, raw: PurchaseOrder.ReceiveInput, version?: number) {
-      const { reference, lines } = yield* validated(PurchaseOrder.ReceiveInput, raw);
-      yield* authorize(verb, id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* expecting(PurchaseOrder.ENTITY, current, Orders.active, verb);
-          const receipt = { kind, reference, lines: Arr.map(lines, Orders.receivedLine) };
-          return yield* Effect.fromResult(
-            Orders.received(current, receipt, yield* Audit.stamp, true),
-          );
-        }),
-      );
-    });
-
-  return {
-    receive: Effect.fn("Receiving.receive")(record("receive", "arrived")),
-    confirmShipment: Effect.fn("Receiving.confirmShipment")(record("confirm-shipment", "shipped")),
-    inspect: Effect.fn("Receiving.inspect")(record("inspect", "inspected")),
-    recordBill: Effect.fn("Receiving.recordBill")(function* (id, raw, version) {
-      const { kind = "bill", ...input } = yield* validated(PurchaseOrder.BillInput, raw);
-      yield* authorize("record-bill", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* expecting(PurchaseOrder.ENTITY, current, billable, "bill");
-          const at = yield* DateTime.now;
-          return yield* Effect.fromResult(Orders.billed(current, { ...input, kind, at }));
-        }),
-      );
-    }),
-    matchData: Effect.fn("Receiving.matchData")(function* (id) {
-      yield* authorize("match", id);
-      return MatchData.of(yield* orders.get(id));
-    }),
-    receivedNotBilled: Effect.fn("Receiving.receivedNotBilled")(function* (raw = {}, request) {
-      const wanted = yield* validated(MatchData.UnbilledQuery, raw);
-      yield* authorize("report", "*");
-      const { items, nextCursor } = yield* orders.find(
-        { eq: { ...wanted, hasUnbilled: true } },
-        request,
-      );
-      return {
-        items: yield* Effect.forEach(
-          items,
-          (each) =>
-            Effect.map(companies.get(each.companyId), ({ rounding }) =>
-              MatchData.unbilledOf(each, rounding.mode),
-            ),
-          { concurrency: 1 },
-        ),
-        nextCursor,
-      };
-    }),
-  };
-};
-
-/** The {@link Receiving} service's layer. */
-export const layer: Layer.Layer<
-  Receiving,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Receiving, Effect.map(dependencies, serviceOf));
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      receive: Effect.fn("Receiving.receive")(function* (id, raw, version) {
+        const input = yield* validated(PurchaseOrder.ReceiveInput, raw);
+        yield* authorize("receive", id);
+        return yield* provider.receive(id, input, version);
+      }),
+      confirmShipment: Effect.fn("Receiving.confirmShipment")(function* (id, raw, version) {
+        const input = yield* validated(PurchaseOrder.ReceiveInput, raw);
+        yield* authorize("confirm-shipment", id);
+        return yield* provider.confirmShipment(id, input, version);
+      }),
+      inspect: Effect.fn("Receiving.inspect")(function* (id, raw, version) {
+        const input = yield* validated(PurchaseOrder.ReceiveInput, raw);
+        yield* authorize("inspect", id);
+        return yield* provider.inspect(id, input, version);
+      }),
+      recordBill: Effect.fn("Receiving.recordBill")(function* (id, raw, version) {
+        const input = yield* validated(PurchaseOrder.BillInput, raw);
+        yield* authorize("record-bill", id);
+        return yield* provider.recordBill(id, input, version);
+      }),
+      matchData: Effect.fn("Receiving.matchData")(function* (id) {
+        yield* authorize("match", id);
+        return yield* provider.matchData(id);
+      }),
+      receivedNotBilled: Effect.fn("Receiving.receivedNotBilled")(function* (raw = {}, request) {
+        const input = yield* validated(MatchData.UnbilledQuery, raw);
+        yield* authorize("report", "*");
+        return yield* provider.receivedNotBilled(input, request);
+      }),
+    };
+  });

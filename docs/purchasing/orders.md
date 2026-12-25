@@ -47,7 +47,7 @@ An order can be closed once all of it is received. Cancel the rest first of one 
 
 ## From the supplier to the customer
 
-A sales order's `dropship` lines are bought here, with two subscribers of `./purchasing/DropshipSubscriber`:
+A sales order's `dropship` lines are bought here, with two subscribers of the provider's `DropshipSubscriber` ([how to run them](../orm/purchasing.md#subscribers)):
 
 1. `requestDropships` drafts a requisition when the sales order is confirmed, for the best supplier and the customer's address.
 2. Staff submit it and order it as any other. What is ordered must be exactly what was sold (`purchasing.not-sold-exactly`).

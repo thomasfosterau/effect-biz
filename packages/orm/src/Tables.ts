@@ -20,7 +20,7 @@ import { snakeCase } from "@thomasfosterau/effect-orm/Column";
 import type { AnyColumnBuilder } from "@thomasfosterau/effect-orm/Column";
 import type { Constraint } from "@thomasfosterau/effect-orm/Constraint";
 import type { Declarable } from "@thomasfosterau/effect-orm/Database";
-import { sql } from "@thomasfosterau/effect-orm/Expr";
+import { type Expr, sql } from "@thomasfosterau/effect-orm/Expr";
 import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Index from "@thomasfosterau/effect-orm/TableIndex";
 import * as Arr from "effect/Array";
@@ -111,6 +111,14 @@ export interface Declare extends Columns.Columns {
     table: T,
     kinds: { readonly [K in Exclude<keyof Table.Columns<T>, "id">]?: Repository.Kind },
   ) => ReadonlyArray<Index.Index>;
+  /**
+   * The index a condition on an extension's field is served by, over the
+   * column of an extensible entity's extensions. Only Postgres has one.
+   */
+  readonly extensionIndexes: <T extends Table.AnyTable, A>(
+    table: T,
+    extensions: Expr<A, Table.Name<T>>,
+  ) => ReadonlyArray<Index.Index>;
 }
 
 /** Any table {@link Declare}'s `entity` made. */
@@ -176,6 +184,14 @@ const declareWith = (dialect: Dialect.Info, naming: CoreTables.Naming): Declare 
         ),
       ];
     },
+    extensionIndexes: (on, extensions) =>
+      dialect.name === "postgres"
+        ? [
+            index(on, "extensions_idx", [Index.key(extensions).op("jsonb_path_ops")], {
+              using: "gin",
+            }),
+          ]
+        : [],
   };
 };
 

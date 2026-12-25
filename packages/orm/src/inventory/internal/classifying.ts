@@ -1,7 +1,7 @@
 /** Which variants matter most: `a` the few that most of the value goes out as, `c` the many that little does. */
 
 import { rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import type { InventoryStores } from "./stores.js";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -32,7 +32,7 @@ const mostFirst = O.combine(
 
 /** Classes a company's variants by what went out of them since a moment, the most first. */
 export const classify = Effect.fnUntraced(function* (
-  entries: Stores.Repositories["entries"],
+  entries: InventoryStores["Service"]["entries"],
   companyId: Tenancy.CompanyId,
   since: DateTime.Utc,
 ) {

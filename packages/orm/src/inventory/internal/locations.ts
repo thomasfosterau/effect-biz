@@ -1,7 +1,7 @@
 /** What `Locations` does, over the stores. */
 
 import { rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
@@ -18,9 +18,9 @@ import * as Str from "effect/String";
 
 const dependencies = Effect.all(
   {
-    repository: Stores.from("locations"),
-    warehouses: Stores.from("warehouses"),
-    levels: Stores.from("levels"),
+    repository: InventoryStores.from("locations"),
+    warehouses: InventoryStores.from("warehouses"),
+    levels: InventoryStores.from("levels"),
     tools: lifecycleTools,
   },
   { concurrency: 1 },

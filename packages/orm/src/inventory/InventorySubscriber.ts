@@ -22,7 +22,7 @@ import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
-import * as Stores from "./internal/stores.js";
+import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
@@ -41,7 +41,7 @@ const outcomes = {
 export const applyDecisions: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Stores.Needs<typeof correcting>>
+  Subscriber.Requirements<InventoryNeeds<typeof correcting>>
 > = Subscriber.make(
   "inventory.apply-decisions",
   [ApprovalEvent.Approved, ApprovalEvent.Rejected, ApprovalEvent.Withdrawn],
@@ -70,7 +70,7 @@ export const applyDecisions: Effect.Effect<
         Match.orElse(() => Effect.void),
       );
     }),
-).pipe(Stores.provide);
+).pipe(InventoryStores.provide);
 
 interface Where {
   readonly warehouseId: Location.WarehouseId;
@@ -108,7 +108,7 @@ const look = (companyId: Tenancy.CompanyId, changed: ReadonlyArray<Where>) =>
 export const evaluateRules: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Stores.Needs<typeof replenishing>>
+  Subscriber.Requirements<InventoryNeeds<typeof replenishing>>
 > = Subscriber.make(
   "inventory.evaluate-rules",
   [
@@ -134,4 +134,4 @@ export const evaluateRules: Effect.Effect<
       ),
       Match.orElse(({ payload }) => look(payload.companyId, [payload])),
     ),
-).pipe(Stores.provide);
+).pipe(InventoryStores.provide);

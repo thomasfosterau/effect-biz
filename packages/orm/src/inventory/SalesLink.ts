@@ -34,7 +34,7 @@ import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnE
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Stores from "./internal/stores.js";
+import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
 import * as Arr from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -97,7 +97,7 @@ const reserving = Effect.all(
 export const reserveOrders: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Stores.Needs<typeof reserving>>
+  Subscriber.Requirements<InventoryNeeds<typeof reserving>>
 > = Subscriber.make(
   "inventory.reserve-orders",
   [
@@ -163,7 +163,7 @@ export const reserveOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(Stores.provide);
+).pipe(InventoryStores.provide);
 
 type Recorder = ReturnType<typeof SalesSubscriber.recordFulfilment>;
 
@@ -254,7 +254,7 @@ const outcomeOf = (disposition: SalesReturn.Disposition): StockReceipt.Outcome =
 export const receiveReturns: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Stores.Needs<typeof returning>>
+  Subscriber.Requirements<InventoryNeeds<typeof returning>>
 > = Subscriber.make(
   "inventory.receive-returns",
   [SalesReturnEvent.Received],
@@ -324,7 +324,7 @@ export const receiveReturns: Effect.Effect<
         )
         .pipe(Tenancy.withCompany(companyId));
     }),
-).pipe(Stores.provide);
+).pipe(InventoryStores.provide);
 
 /** Reads where the goods of a sales order go off the order itself, for shipments of it. */
 export const layerShippingAddresses: Layer.Layer<

@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the ledger's and inventory's. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the ledger's, inventory's and purchasing's. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -35,6 +35,15 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`internal/stores.ts` is not provided to the host**: `Inventory.layer` and each subscriber build it for themselves, over the same database.
 - **`SalesLink` and `PurchasingLink` load those modules**, so each is a subpath of its own.
 
+### Purchasing (`src/purchasing/`)
+
+- **At most one document is numbered in a unit of work.** `createFromRequisition`, `award` and `accept` commit one order at a time, and go on with the rest when they are called again.
+- **The unit of work that puts a requisition's line on an order or in a request marks it**, and the one that takes it off frees it.
+- **A suggestion is one per run, variant and warehouse**, and at most one of them is open for a variant and warehouse.
+- **A document names no merged party** once `PurchasingSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
+- **`internal/stores.ts` is not provided to the host**: `Purchasing.layer`, the subscribers and inventory's `PurchasingLink` build it for themselves, over the same database.
+- **`DropshipSubscriber` loads the sales module**, so it is a subpath of its own.
+
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/` for inventory, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/` and `tests/purchasing/` for those modules, over the fixtures of core's tests for the modules beneath it.

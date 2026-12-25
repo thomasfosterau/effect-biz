@@ -91,6 +91,22 @@
     "./ledger/Ledger": {
       "types": "./dist/ledger/Ledger.d.ts",
       "default": "./dist/ledger/Ledger.js"
+    },
+    "./purchasing/DropshipSubscriber": {
+      "types": "./dist/purchasing/DropshipSubscriber.d.ts",
+      "default": "./dist/purchasing/DropshipSubscriber.js"
+    },
+    "./purchasing/Purchasing": {
+      "types": "./dist/purchasing/Purchasing.d.ts",
+      "default": "./dist/purchasing/Purchasing.js"
+    },
+    "./purchasing/PurchasingSubscriber": {
+      "types": "./dist/purchasing/PurchasingSubscriber.d.ts",
+      "default": "./dist/purchasing/PurchasingSubscriber.js"
+    },
+    "./purchasing/ReplenishmentRunner": {
+      "types": "./dist/purchasing/ReplenishmentRunner.d.ts",
+      "default": "./dist/purchasing/ReplenishmentRunner.js"
     }
   },
   "publishConfig": {

@@ -3,7 +3,7 @@
 import { allocator } from "./allocating.js";
 import type { Book, Line } from "./books.js";
 import { filing, placeIn, placeOutside } from "./filing.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
@@ -84,8 +84,8 @@ export const correcting = Effect.map(
   Effect.all(
     {
       filing,
-      adjustments: Stores.from("adjustments"),
-      stocktakes: Stores.from("stocktakes"),
+      adjustments: InventoryStores.from("adjustments"),
+      stocktakes: InventoryStores.from("stocktakes"),
     },
     { concurrency: 1 },
   ),

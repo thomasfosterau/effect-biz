@@ -13,7 +13,6 @@
  * @module
  */
 
-import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
@@ -24,8 +23,10 @@ import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
+import * as Schema from "effect/Schema";
 
 /** The entity kind of a request for quotation in events, errors and policies. */
 export const ENTITY = "RequestForQuotation";
@@ -312,3 +313,9 @@ export const Comparison = Schema.Struct({
 
 /** The quotes for a line, the best first. */
 export type Comparison = typeof Comparison.Type;
+
+/** Which requests to find: those that meet every condition given. */
+export interface RequestForQuotationQuery extends Query.Query<RequestForQuotation> {
+  /** Any of these suppliers was asked. */
+  readonly supplierIds?: ReadonlyArray<string>;
+}

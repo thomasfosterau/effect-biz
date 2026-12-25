@@ -45,12 +45,7 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/Paym
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
-import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
-import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
-import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
-import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
-import * as PurchasingSql from "@thomasfosterau/effect-biz/purchasing/Sql";
+import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as CustomerOrders from "@thomasfosterau/effect-biz/sales/CustomerOrders";
 import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
@@ -93,7 +88,6 @@ const stores = Layer.mergeAll(
   ServiceSql.layer,
   WorkflowSql.layer,
   SalesSql.layer,
-  PurchasingSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 /** What an application decides for the modules, or answers them with. */
@@ -175,11 +169,7 @@ export const layer = Layer.mergeAll(
   SalesOrders.layer,
   Invoicing.layer,
   SalesReturns.layer,
-  PurchaseRequisitions.layer,
-  RequestsForQuotation.layer,
-  PurchaseOrders.layer,
-  Receiving.layer,
-  Replenishment.layer,
+  Purchasing.layer,
   Inventory.layer,
   AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer)),
 ).pipe(

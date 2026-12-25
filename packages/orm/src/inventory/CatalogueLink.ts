@@ -9,7 +9,7 @@
 
 import { availabilityReader } from "./internal/availability.js";
 import { rowsOf } from "./internal/books.js";
-import * as Stores from "./internal/stores.js";
+import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
@@ -27,7 +27,7 @@ import * as Option from "effect/Option";
 
 const using = Effect.all(
   {
-    moves: Stores.from("moves"),
+    moves: InventoryStores.from("moves"),
     availabilityOf: availabilityReader,
   },
   { concurrency: 1 },
@@ -51,7 +51,7 @@ const using = Effect.all(
 export const layerUsage: Layer.Layer<
   InventoryUsage.InventoryUsage,
   never,
-  Stores.Needs<typeof using>
+  InventoryNeeds<typeof using>
 > = Layer.effect(
   InventoryUsage.InventoryUsage,
   Effect.map(using, ({ moves, availabilityOf }) =>
@@ -81,11 +81,11 @@ export const layerUsage: Layer.Layer<
         ),
     }),
   ),
-).pipe(Layer.provide(Stores.layer));
+).pipe(Layer.provide(InventoryStores.layer));
 
 const costing = Effect.all(
   {
-    costs: Stores.from("costs"),
+    costs: InventoryStores.from("costs"),
     rates: Effect.service(ExchangeRate.ExchangeRates),
   },
   { concurrency: 1 },
@@ -101,7 +101,7 @@ const costing = Effect.all(
 export const layerCosts: Layer.Layer<
   ProductCosts.ProductCosts,
   never,
-  Stores.Needs<typeof costing>
+  InventoryNeeds<typeof costing>
 > = Layer.effect(
   ProductCosts.ProductCosts,
   Effect.map(costing, ({ costs, rates }) =>
@@ -146,4 +146,4 @@ export const layerCosts: Layer.Layer<
       }),
     }),
   ),
-).pipe(Layer.provide(Stores.layer));
+).pipe(Layer.provide(InventoryStores.layer));

@@ -1,9 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import type * as SqlClient from "effect/sql/SqlClient";
 import * as Inventory from "../../src/inventory/Inventory.ts";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -41,7 +38,7 @@ import * as ShippingAddresses from "@thomasfosterau/effect-biz/inventory/Shippin
 import type * as SalesReturnRepository from "@thomasfosterau/effect-biz/sales/SalesReturnRepository";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
-import * as Purchasing from "../../../core/tests/purchasing/fixtures.ts";
+import * as Purchasing from "../purchasing/fixtures.ts";
 import * as Sales from "../../../core/tests/sales/fixtures.ts";
 
 export {
@@ -59,7 +56,7 @@ export {
   show,
   takeEvents,
   unit,
-} from "../../../core/tests/purchasing/fixtures.ts";
+} from "../purchasing/fixtures.ts";
 const { amountOf, first, money, quantity } = Purchasing;
 
 const catalogues: Parameters<typeof Purchasing.servicesWith>[1] = [
@@ -81,12 +78,7 @@ const catalogues: Parameters<typeof Purchasing.servicesWith>[1] = [
 ];
 
 /** Where a suite keeps its data: a database, and the stores of the modules beneath inventory. */
-export type Stores =
-  | Purchasing.Stores
-  | SalesReturnRepository.SalesReturnRepository
-  | SqlClient.SqlClient
-  | Dialect.Dialect
-  | SqlUnitOfWork.Committer;
+export type Stores = Purchasing.Stores | SalesReturnRepository.SalesReturnRepository;
 
 /** The inventory services over `stores`, with everything beneath them exposed, and what a suite adds. */
 export const servicesOver = <E>(

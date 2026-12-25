@@ -598,10 +598,6 @@
       "types": "./dist/purchasing/Document.d.ts",
       "default": "./dist/purchasing/Document.js"
     },
-    "./purchasing/DropshipSubscriber": {
-      "types": "./dist/purchasing/DropshipSubscriber.d.ts",
-      "default": "./dist/purchasing/DropshipSubscriber.js"
-    },
     "./purchasing/HttpApi": {
       "types": "./dist/purchasing/HttpApi.d.ts",
       "default": "./dist/purchasing/HttpApi.js"
@@ -622,10 +618,6 @@
       "types": "./dist/purchasing/PurchaseOrderEvent.d.ts",
       "default": "./dist/purchasing/PurchaseOrderEvent.js"
     },
-    "./purchasing/PurchaseOrderRepository": {
-      "types": "./dist/purchasing/PurchaseOrderRepository.d.ts",
-      "default": "./dist/purchasing/PurchaseOrderRepository.js"
-    },
     "./purchasing/PurchaseOrders": {
       "types": "./dist/purchasing/PurchaseOrders.d.ts",
       "default": "./dist/purchasing/PurchaseOrders.js"
@@ -638,17 +630,9 @@
       "types": "./dist/purchasing/PurchaseRequisitionEvent.d.ts",
       "default": "./dist/purchasing/PurchaseRequisitionEvent.js"
     },
-    "./purchasing/PurchaseRequisitionRepository": {
-      "types": "./dist/purchasing/PurchaseRequisitionRepository.d.ts",
-      "default": "./dist/purchasing/PurchaseRequisitionRepository.js"
-    },
     "./purchasing/PurchaseRequisitions": {
       "types": "./dist/purchasing/PurchaseRequisitions.d.ts",
       "default": "./dist/purchasing/PurchaseRequisitions.js"
-    },
-    "./purchasing/PurchasingSubscriber": {
-      "types": "./dist/purchasing/PurchasingSubscriber.d.ts",
-      "default": "./dist/purchasing/PurchasingSubscriber.js"
     },
     "./purchasing/Receiving": {
       "types": "./dist/purchasing/Receiving.d.ts",
@@ -670,10 +654,6 @@
       "types": "./dist/purchasing/RequestForQuotationEvent.d.ts",
       "default": "./dist/purchasing/RequestForQuotationEvent.js"
     },
-    "./purchasing/RequestForQuotationRepository": {
-      "types": "./dist/purchasing/RequestForQuotationRepository.d.ts",
-      "default": "./dist/purchasing/RequestForQuotationRepository.js"
-    },
     "./purchasing/RequestsForQuotation": {
       "types": "./dist/purchasing/RequestsForQuotation.d.ts",
       "default": "./dist/purchasing/RequestsForQuotation.js"
@@ -682,10 +662,6 @@
       "types": "./dist/purchasing/Rpc.d.ts",
       "default": "./dist/purchasing/Rpc.js"
     },
-    "./purchasing/Sql": {
-      "types": "./dist/purchasing/Sql.d.ts",
-      "default": "./dist/purchasing/Sql.js"
-    },
     "./purchasing/Suggestion": {
       "types": "./dist/purchasing/Suggestion.d.ts",
       "default": "./dist/purchasing/Suggestion.js"
@@ -693,10 +669,6 @@
     "./purchasing/SuggestionEvent": {
       "types": "./dist/purchasing/SuggestionEvent.d.ts",
       "default": "./dist/purchasing/SuggestionEvent.js"
-    },
-    "./purchasing/SuggestionRepository": {
-      "types": "./dist/purchasing/SuggestionRepository.d.ts",
-      "default": "./dist/purchasing/SuggestionRepository.js"
     },
     "./catalogue": {
       "types": "./dist/catalogue/index.d.ts",

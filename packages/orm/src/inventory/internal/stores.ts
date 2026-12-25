@@ -284,27 +284,26 @@ const make = Effect.fnUntraced(function* () {
   };
 });
 
-/** The repositories, by what they keep. */
-export type Repositories = Effect.Success<ReturnType<typeof make>>;
+type Repositories = Effect.Success<ReturnType<typeof make>>;
 
-/** All of them, over the host's database. */
-class Stores extends Context.Service<Stores, Repositories>()(
-  "@effect-biz/orm/inventory/internal/stores/Stores",
-) {}
+/** The repositories of inventory over the host's database, by what they keep. */
+export class InventoryStores extends Context.Service<InventoryStores, Repositories>()(
+  "@effect-biz/orm/inventory/internal/stores/InventoryStores",
+) {
+  /** All of them, made once for whatever shares this layer. */
+  static readonly layer = Layer.effect(InventoryStores, make());
 
-/** One of them. */
-export const from = <K extends keyof Repositories>(
-  key: K,
-): Effect.Effect<Repositories[K], never, Stores> =>
-  Effect.map(Effect.service(Stores), (stores) => stores[key]);
+  /** Gives them to an effect that is not a layer. */
+  static readonly provide = Effect.provideServiceEffect(InventoryStores, make());
 
-/** All of them, made once for whatever shares this layer. */
-export const layer = Layer.effect(Stores, make());
-
-/** Gives them to an effect that is not a layer. */
-export const provide = Effect.provideServiceEffect(Stores, make());
+  /** One of them. */
+  static readonly from = <K extends keyof Repositories>(
+    key: K,
+  ): Effect.Effect<Repositories[K], never, InventoryStores> =>
+    Effect.map(Effect.service(InventoryStores), (stores) => stores[key]);
+}
 
 /** What an effect over the stores asks the host for once it has them. */
-export type Needs<E extends Effect.Effect<unknown, unknown, unknown>> =
-  | Exclude<Effect.Services<E>, Stores>
-  | Layer.Services<typeof layer>;
+export type InventoryNeeds<E extends Effect.Effect<unknown, unknown, unknown>> =
+  | Exclude<Effect.Services<E>, InventoryStores>
+  | Layer.Services<typeof InventoryStores.layer>;

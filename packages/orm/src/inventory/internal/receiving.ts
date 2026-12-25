@@ -4,7 +4,7 @@ import { allocator } from "./allocating.js";
 import { type Book, type Line, rowsOf } from "./books.js";
 import { filing, placeIn, placeOutside } from "./filing.js";
 import { arrivalKeeping } from "./incoming.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as IncomingStock from "@thomasfosterau/effect-biz/inventory/IncomingStock";
@@ -76,7 +76,7 @@ export const receiving = Effect.map(
     {
       filing,
       arriving: arrivalKeeping,
-      repository: Stores.from("receipts"),
+      repository: InventoryStores.from("receipts"),
     },
     { concurrency: 1 },
   ),

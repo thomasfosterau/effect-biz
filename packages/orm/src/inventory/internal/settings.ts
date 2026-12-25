@@ -1,7 +1,7 @@
 /** What `InventorySettings` does, over the stores. */
 
 import { rowsOf } from "./books.js";
-import * as Stores from "./stores.js";
+import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -20,8 +20,8 @@ import * as Option from "effect/Option";
 
 const dependencies = Effect.all(
   {
-    repository: Stores.from("settings"),
-    costs: Stores.from("costs"),
+    repository: InventoryStores.from("settings"),
+    costs: InventoryStores.from("costs"),
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,
     ids: Id.IdGenerator,

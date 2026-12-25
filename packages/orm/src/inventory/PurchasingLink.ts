@@ -25,12 +25,12 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import { netPriceOf } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
-import * as PurchaseOrderRepository from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderRepository";
-import * as PurchasingSubscriber from "@thomasfosterau/effect-biz/purchasing/PurchasingSubscriber";
+import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
+import { PurchasingStores, type WithoutPurchasing } from "../purchasing/internal/stores.js";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
-import * as Stores from "./internal/stores.js";
+import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -73,7 +73,7 @@ const supplyOf = (
 
 const expecting = Effect.all(
   {
-    orders: Effect.service(PurchaseOrderRepository.PurchaseOrderRepository),
+    orders: PurchasingStores.from("orders"),
     books: bookkeeping,
     arriving: arrivalKeeping,
   },
@@ -101,7 +101,7 @@ const expecting = Effect.all(
 export const expectOrders: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Stores.Needs<typeof expecting>>
+  Subscriber.Requirements<WithoutPurchasing<InventoryNeeds<typeof expecting>>>
 > = Subscriber.make(
   "inventory.expect-orders",
   [
@@ -129,7 +129,7 @@ export const expectOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(Stores.provide);
+).pipe(InventoryStores.provide, PurchasingStores.provide);
 
 const orderNamed = Schema.decodeUnknownOption(PurchaseOrder.PurchaseOrderId);
 const lineNamed = Schema.decodeUnknownOption(PurchaseOrder.LineId);
@@ -188,7 +188,7 @@ export const requestPurchases: ReturnType<typeof PurchasingSubscriber.recordNeed
 export const layerNeeds: Layer.Layer<
   ReplenishmentWorkflow.ReplenishmentNeeds,
   never,
-  Stores.Needs<typeof replenishing>
+  InventoryNeeds<typeof replenishing>
 > = Layer.effect(
   ReplenishmentWorkflow.ReplenishmentNeeds,
   Effect.map(replenishing, ({ needsOf }) =>
@@ -206,4 +206,4 @@ export const layerNeeds: Layer.Layer<
         ),
     }),
   ),
-).pipe(Layer.provide(Stores.layer));
+).pipe(Layer.provide(InventoryStores.layer));
