@@ -64,7 +64,7 @@ A schedule isn't kept. Changing the terms changes what `schedule` says from then
 
 Documents and [profiles](../party/parties.md#trading-terms-profiles) name terms by their `code`, such as `NET30`. It is unique within the tenant, whatever its case, and never changes. Archived terms keep theirs, and documents that name them are still scheduled.
 
-A customer's profile gives the code for their quotations and [sales orders](../sales/orders.md#payment-terms). Nothing checks a code when it is written down: `named` and `schedule` refuse one that no terms have, with `payment-terms.unknown-code`.
+A customer's profile gives the code for their quotations and [sales orders](../sales/orders.md#payment-terms). A supplier's gives it for [purchase orders](../purchasing/orders.md#payment-terms). Nothing checks a code when it is written down: `named` and `schedule` refuse one that no terms have, with `payment-terms.unknown-code`.
 
 ## Entry points
 

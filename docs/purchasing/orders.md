@@ -16,6 +16,10 @@ A line's `kind` says how it arrives:
 | `dropship` | The supplier ships it to the customer.                                 |
 | `direct`   | On the order itself: work that was done, or what is not kept in stock. |
 
+## Payment terms
+
+An order's `paymentTerms` is the code of the [payment terms](../payment-terms/README.md) it is to be paid under. It is the supplier's, from their profile, unless the order says otherwise. Purchasing neither checks the code nor works out a due date: whoever records the bill asks `PaymentTerms.schedule`.
+
 ## Status
 
 The status follows from what happened, and nothing sets it:

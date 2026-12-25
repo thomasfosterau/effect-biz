@@ -87,7 +87,7 @@
       { "from": "party", "allow": ["foundation", "payment-terms", "sql"] },
       {
         "from": "purchasing",
-        "allow": ["catalogue", "foundation", "party", "workflow"]
+        "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
       },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms", "sql"] },
       { "from": "service", "allow": ["foundation", "party", "sql"] },

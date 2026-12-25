@@ -235,6 +235,24 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         );
       }));
 
+    test("name the supplier's payment terms, unless they say otherwise", () =>
+      Effect.gen(function* () {
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const { clay, mug } = yield* newRange();
+        const monthly = yield* newSupplier("Monthly Pty Ltd", { paymentTerms: "20TH" });
+        yield* sells(monthly, mug, "10");
+        const theirs = yield* orders.create({ supplierId: monthly, lines: [lineFor(mug)] });
+        const ours = yield* orders.create({ supplierId: monthly, paymentTerms: "NET30" });
+        const none = yield* orders.create({ supplierId: clay });
+        const cleared = yield* orders.update(theirs.id, { paymentTerms: Option.none() });
+        expect(Arr.map([theirs, ours, none, cleared], ({ paymentTerms }) => paymentTerms)).toEqual([
+          Option.some("20TH"),
+          Option.some("NET30"),
+          Option.none(),
+          Option.none(),
+        ]);
+      }));
+
     test("are approved, rejected and sent, and only complete ones are submitted", () =>
       Effect.gen(function* () {
         const orders = yield* PurchaseOrders.PurchaseOrders;

@@ -7,6 +7,7 @@ import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
+import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTerm";
 import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
@@ -129,7 +130,7 @@ const declareOrders = (declare: Tables.Declare) => {
     shipTo: declare.json(PartySnapshot.PartySnapshot).nullable(),
     orderedOn: declare.text(CalendarDate.CalendarDate),
     expectedOn: day(declare),
-    paymentTerms: said(declare),
+    paymentTerms: declare.text(PaymentTerm.Code).nullable(),
     department: said(declare),
     costCentre: said(declare),
     note: said(declare),

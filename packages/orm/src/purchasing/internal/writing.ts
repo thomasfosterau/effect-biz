@@ -155,7 +155,9 @@ export const makeWriting = Effect.map(
           number: yield* numbers.next(company.id, PurchaseOrder.documentType),
           supplierReference: Option.fromUndefinedOr(input.supplierReference),
           expectedOn: Option.fromUndefinedOr(input.expectedOn),
-          paymentTerms: Option.fromUndefinedOr(input.paymentTerms),
+          paymentTerms: Option.orElse(Option.fromUndefinedOr(input.paymentTerms), () =>
+            Option.flatMap(supplier.profile, ({ paymentTerms }) => paymentTerms),
+          ),
           department: Option.fromUndefinedOr(input.department),
           costCentre: Option.fromUndefinedOr(input.costCentre),
           note: Option.fromUndefinedOr(input.note),

@@ -6,7 +6,7 @@ Purchasing: requisitions, requests for quotation, purchase orders, what of them 
 
 The module is purchasing as abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/purchasing/` is the provider that stores it, with the subscribers that join it to approvals, parties and sales. Nothing here may need it.
 
-Imports only core's foundation, the party, catalogue and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Never sales, inventory, manufacturing or finance: what purchasing learns of them comes through the provider's subscribers or the `ReplenishmentNeeds` port. It keeps no stock, raises no bill and pays none.
+Imports only core's foundation, the party, catalogue, workflow and payment terms modules (the last for the code that an order names terms by), effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Never sales, inventory, manufacturing or finance: what purchasing learns of them comes through the provider's subscribers or the `ReplenishmentNeeds` port. It keeps no stock, raises no bill and pays none.
 
 ## Invariants
 
