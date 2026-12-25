@@ -84,7 +84,7 @@ const layer = Crm.layer.pipe(
   Layer.provide([
     PartySql.layer,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
-    LastOrders.layerNone, // or the sales module's `CustomerOrders.layerLastOrders`
+    LastOrders.layerNone, // or `CustomerOrders.layerLastOrders` of `./sales`
     LeadScoring.layer([
       { name: "business", points: 30, when: (lead) => Option.isSome(lead.organisationName) },
       { name: "keen", points: 20, when: (lead) => lead.enquiries.length > 1 },

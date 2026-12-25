@@ -35,11 +35,10 @@ import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as ShippingAddresses from "@thomasfosterau/effect-biz/inventory/ShippingAddresses";
-import type * as SalesReturnRepository from "@thomasfosterau/effect-biz/sales/SalesReturnRepository";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Purchasing from "../purchasing/fixtures.ts";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
 
 export {
   amountOf,
@@ -78,7 +77,7 @@ const catalogues: Parameters<typeof Purchasing.servicesWith>[1] = [
 ];
 
 /** Where a suite keeps its data: a database, and the stores of the modules beneath inventory. */
-export type Stores = Purchasing.Stores | SalesReturnRepository.SalesReturnRepository;
+export type Stores = Purchasing.Stores;
 
 /** The inventory services over `stores`, with everything beneath them exposed, and what a suite adds. */
 export const servicesOver = <E>(

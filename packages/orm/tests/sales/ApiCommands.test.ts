@@ -6,8 +6,8 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
-import type * as Line from "../../src/sales/Line.ts";
-import type * as SalesOrder from "../../src/sales/SalesOrder.ts";
+import type * as Line from "@thomasfosterau/effect-biz/sales/Line";
+import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import { clients, host, signIn, user } from "./Api.fixtures.ts";
 import {
   amountOf,

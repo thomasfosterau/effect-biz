@@ -23,6 +23,7 @@ import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
 import * as Percentage from "../Percentage.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Fields from "./internal/fields.js";
 import * as Line from "./Line.js";
@@ -217,3 +218,6 @@ export const CompleteInput = Schema.Struct({
 
 /** How to settle a return. */
 export type CompleteInput = typeof CompleteInput.Type;
+
+/** Which returns to find: those that meet every condition given. */
+export type SalesReturnQuery = Query.Query<SalesReturn>;

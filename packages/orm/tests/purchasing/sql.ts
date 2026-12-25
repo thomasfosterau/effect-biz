@@ -1,7 +1,6 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -14,6 +13,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Purchasing from "../../src/purchasing/Purchasing.ts";
+import * as Sales from "../../src/sales/Sales.ts";
 import { ordersSuite } from "./ordersSuite.ts";
 import { quotationsSuite } from "./quotationsSuite.ts";
 import { receivingSuite } from "./receivingSuite.ts";
@@ -32,7 +32,7 @@ const modules = [
   Foundation.module,
   PartySql.module,
   CatalogueSql.module,
-  SalesSql.module,
+  Sales.module,
   WorkflowSql.module,
   Purchasing.module,
 ];
@@ -41,7 +41,6 @@ const modules = [
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
   Layer.mergeAll(
     WorkflowSql.layer,
-    SalesSql.layer,
     CatalogueSql.layer,
     PartySql.layer,
     SqlNumberSequences.layer,

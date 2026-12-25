@@ -5,7 +5,6 @@ import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as Audit from "../Audit.js";
@@ -16,9 +15,7 @@ import type * as Company from "../Company.js";
 import type * as DomainEvent from "../DomainEvent.js";
 import type * as Entity from "../Entity.js";
 import type * as EventRecorder from "../EventRecorder.js";
-import * as Memory from "../Memory.js";
 import * as Page from "../Page.js";
-import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
@@ -42,35 +39,6 @@ export const authorizing =
       Authorization.authorize(action(verb), Auth.Entity.ref(entityType, id)),
       Auth.Authorizer.Authorizer,
       authorizer,
-    );
-
-/** Whether a condition that may not be given holds. */
-export const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolean): boolean =>
-  Option.isNone(condition) || test(condition.value);
-
-/** Whether something that may be missing is among some values. */
-export const isAmong =
-  (value: Option.Option<string>) =>
-  (values: ReadonlyArray<string>): boolean =>
-    Option.exists(value, (each) => Array.contains(values, each));
-
-/** The `find` of a repository in memory, with conditions of its own. */
-export const findIn =
-  <I extends string, A extends Audit.Audited, Q extends Query.Query<A>>(
-    store: Memory.Store<I, A>,
-    matches: (row: A, query: Q) => boolean,
-    options: Query.Options<A>,
-  ) =>
-  (query: Q, request?: Page.Request) =>
-    Effect.flatMap(Memory.rows(store), (rows) =>
-      Effect.fromResult(
-        Query.run<A>(
-          Array.filter(HashMap.toValues(rows), (row) => matches(row, query)),
-          query,
-          request,
-          options,
-        ),
-      ),
     );
 
 /** Every item of a paged read. */

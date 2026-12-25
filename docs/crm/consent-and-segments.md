@@ -55,7 +55,7 @@ Every criterion given must hold, and one with several values holds for any of th
 | `lastOrdered` | last ordered `atLeastDaysAgo`, `atMostDaysAgo` or both, counted back from the evaluation; one that never ordered is not in it |
 | `extensions` | has these values of the host's own [fields](../core/extensions.md): `Segment.where` makes one from an extension's `where` |
 
-`lastOrdered` is answered by the party module's `LastOrders` port. In your own database, give [the CRM's layer](../orm/crm.md) the sales module's `CustomerOrders.layerLastOrders`, which counts from when the latest order not cancelled was confirmed, or an answer of your own if your orders are elsewhere. With `LastOrders.layerNone`, a segment with this criterion fails with `Unavailable`, rather than coming back empty.
+`lastOrdered` is answered by the party module's `LastOrders` port. In your own database, give [the CRM's layer](../orm/crm.md) [sales'](../orm/sales.md#when-customers-last-ordered) `CustomerOrders.layerLastOrders`, which counts from when the latest order not cancelled was confirmed, or an answer of your own if your orders are elsewhere. With `LastOrders.layerNone`, a segment with this criterion fails with `Unavailable`, rather than coming back empty.
 
 `requiresConsent` names a channel the parties must have agreed to, whoever evaluates the segment. An evaluation can ask for one more. Neither archived parties nor those merged into another are ever returned. `preview` evaluates criteria that are not saved.
 

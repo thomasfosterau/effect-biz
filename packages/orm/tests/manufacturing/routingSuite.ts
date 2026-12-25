@@ -27,7 +27,7 @@ import {
   quantity,
   show,
 } from "../../../core/tests/catalogue/fixtures.ts";
-import { refusalOf, takeEvents } from "../../../core/tests/sales/fixtures.ts";
+import { refusalOf, takeEvents } from "../sales/fixtures.ts";
 import type { On } from "../databases.ts";
 import { Capability, inCompany, newCentre, newMade, servicesOn } from "./fixtures.ts";
 

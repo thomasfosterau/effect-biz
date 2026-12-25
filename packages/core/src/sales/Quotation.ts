@@ -14,6 +14,8 @@ import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as NumberSequence from "../NumberSequence.js";
+import type * as Party from "../party/Party.js";
+import type * as Query from "../Query.js";
 import * as Fields from "./internal/fields.js";
 import * as Line from "./Line.js";
 
@@ -147,3 +149,13 @@ export const UpdateInput = Schema.Struct({
 
 /** What to change of a draft. */
 export type UpdateInput = typeof UpdateInput.Type;
+
+/** Which quotations to find: those that meet every condition given. */
+export interface QuotationQuery extends Query.Query<Quotation> {
+  /** Any of these is the customer, the contact, or who pays or receives it. */
+  readonly partyIds?: ReadonlyArray<Party.PartyId>;
+  /** Any of these sells it. */
+  readonly salesRepIds?: ReadonlyArray<Party.PartyId>;
+  /** It came of any of these opportunities. */
+  readonly opportunityIds?: ReadonlyArray<string>;
+}

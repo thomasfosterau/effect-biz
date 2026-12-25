@@ -2,7 +2,7 @@
  * The port that says when parties last ordered, for whatever groups them by
  * it, such as the CRM module's segments.
  *
- * The sales module answers it with `./sales/CustomerOrders`; a host whose
+ * The sales module answers it with `CustomerOrders.layerLastOrders`; a host whose
  * orders are elsewhere answers it itself.
  *
  * See {@link layerNone} for an example.

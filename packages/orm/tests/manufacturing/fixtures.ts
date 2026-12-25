@@ -24,7 +24,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { day, decimal, money, newProduct } from "../../../core/tests/catalogue/fixtures.ts";
-import { inCompanyWith } from "../../../core/tests/sales/fixtures.ts";
+import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
 import type { Database } from "../databases.ts";
 

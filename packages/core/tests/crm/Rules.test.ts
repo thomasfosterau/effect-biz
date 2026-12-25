@@ -915,3 +915,25 @@ describe("a segment", () => {
     }),
   );
 });
+
+describe("what a stage requires", () => {
+  const nothing = {
+    contactId: Option.none(),
+    owner: Option.none(),
+    value: Option.none(),
+    closeOn: Option.none(),
+    competitors: [],
+    productIds: [],
+  };
+  const requiredFields = Pipeline.RequiredField.literals;
+
+  it("is missing where it is not given, and an empty list is not", () => {
+    expect(Opportunity.missingFor(nothing, { requiredFields })).toEqual(requiredFields);
+    expect(
+      Opportunity.missingFor(
+        { ...nothing, owner: Option.some(ana), competitors: ["Kilns Pty Ltd"] },
+        { requiredFields },
+      ),
+    ).toEqual(["contactId", "value", "closeOn", "productIds"]);
+  });
+});

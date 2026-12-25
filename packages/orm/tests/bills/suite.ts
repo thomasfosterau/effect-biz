@@ -28,7 +28,7 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
 import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
 import * as Internal from "../../src/bills/internal/bills.ts";

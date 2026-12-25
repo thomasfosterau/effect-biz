@@ -3,9 +3,9 @@
  * until they are fulfilled and closed.
  *
  * Each command validates its input, asks effect-auth's `Authorizer` (one of
- * {@link actions}), and commits its change and its events
- * (`./SalesOrderEvent`) in one unit of work. `./Invoicing` says what of an
- * order may be invoiced.
+ * {@link actions}), and has the provider make its change and record its
+ * events (`./SalesOrderEvent`) as one. `./Invoicing` says what of an order may
+ * be invoiced.
  *
  * See {@link SalesOrders} for an example.
  *
@@ -14,54 +14,24 @@
 
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Array from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
-import type * as Company from "../Company.js";
-import type * as DomainEvent from "../DomainEvent.js";
-import * as EventRecorder from "../EventRecorder.js";
+import { authorizing, validated } from "../internal/service.js";
 import * as NumberSequence from "../NumberSequence.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
 import * as Party from "../party/Party.js";
-import * as Profile from "../party/Profile.js";
-import * as ProfileRepository from "../party/ProfileRepository.js";
 import * as Quantity from "../Quantity.js";
-import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
-import * as ApprovalGate from "./ApprovalGate.js";
-import * as Credit from "./internal/credit.js";
+import type * as Tenancy from "../Tenancy.js";
 import * as Documents from "./internal/documents.js";
-import * as Drafting from "./internal/drafting.js";
-import type * as Fields from "./internal/fields.js";
-import * as Orders from "./internal/orders.js";
-import * as Writing from "./internal/orderWriting.js";
-import {
-  authorizing,
-  type Decided,
-  documents,
-  expecting,
-  happened,
-  todayAt,
-  validated,
-} from "../internal/service.js";
-import { violation } from "./internal/service.js";
 import * as Line from "./Line.js";
-import * as Quotation from "./Quotation.js";
-import * as QuotationEvent from "./QuotationEvent.js";
-import * as QuotationRepository from "./QuotationRepository.js";
+import type * as Quotation from "./Quotation.js";
 import * as Quotations from "./Quotations.js";
 import * as SalesOrder from "./SalesOrder.js";
-import * as SalesOrderEvent from "./SalesOrderEvent.js";
-import type * as SalesOrderRepository from "./SalesOrderRepository.js";
-import { fieldsOf } from "../internal/copying.js";
 
 const verbs = [
   "create",
@@ -181,12 +151,12 @@ export interface Service {
   >;
   /** One page of the tenant's that match. */
   readonly find: (
-    query: SalesOrderRepository.SalesOrderQuery,
+    query: SalesOrder.SalesOrderQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<SalesOrder.SalesOrder>, FindError, Parties.CallContext>;
   /** One page of the orders still to fulfil that match, each with its open lines. */
   readonly orderBook: (
-    query: SalesOrderRepository.SalesOrderQuery,
+    query: SalesOrder.SalesOrderQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<BookEntry>, FindError, Parties.CallContext>;
   /** Changes a draft. What its prices depend on prices it again, as of the day it was priced on. */
@@ -261,7 +231,7 @@ export interface Service {
   ) => Changed;
   /**
    * Records what was done to fulfil an order, for a host whose stock is not
-   * kept by events (`./SalesSubscriber` reads those). Nothing is refused on
+   * kept by events (a provider's subscribers read those). Nothing is refused on
    * hold but reserving and picking.
    */
   readonly recordFulfilment: (
@@ -301,592 +271,136 @@ export class SalesOrders extends Context.Service<SalesOrders, Service>()(
   "@effect-biz/sales/SalesOrders/SalesOrders",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    orders: Writing.changing,
-    writing: Writing.makeWriting,
-    creditProblem: Credit.makeCheck,
-    quotations: Effect.service(QuotationRepository.QuotationRepository),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
-    gate: Effect.service(ApprovalGate.ApprovalGate),
-    recorder: Effect.service(EventRecorder.EventRecorder),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/**
+ * What a provider writes of {@link SalesOrders}. It keeps the caller's permission in
+ * its signature, as it reads parties and prices in the caller's name.
+ */
+export type Implementation = Service;
 
 const Quantities = Schema.Array(SalesOrder.LineQuantity);
 const Movements = Schema.Array(SalesOrder.Movement);
 
-const bookLineOf = (line: SalesOrder.OrderLine): BookLine => ({
-  lineId: line.id,
-  description: line.description,
-  sku: line.sku,
-  status: SalesOrder.lineStatusOf(line),
-  unit: line.quantity.unit,
-  ordered: line.quantity.amount,
-  reserved: SalesOrder.progressOf(line, "reserved"),
-  picked: SalesOrder.progressOf(line, "picked"),
-  shipped: SalesOrder.progressOf(line, "shipped"),
-  delivered: SalesOrder.progressOf(line, "delivered"),
-});
-
-const isOpen = ({ status }: Pick<BookLine, "status">) =>
-  status === "open" || status === "in-fulfilment";
-
-const inState = (
-  order: SalesOrder.SalesOrder,
-  allowed: ReadonlyArray<SalesOrder.Status>,
-  command: string,
-) => expecting(SalesOrder.ENTITY, order, allowed, command);
-
-const isHeldFor = ({ holds }: SalesOrder.SalesOrder, kind: SalesOrder.HoldKind) =>
-  Array.some(holds, (each) => each.kind === kind && Option.isNone(each.released));
-
-const checkUninvoiced = (order: SalesOrder.SalesOrder, input: SalesOrder.AmendInput) => {
-  const invoiced = Array.findFirst(
-    input.lines ?? [],
-    ({ lineId, unitPrice }) => unitPrice !== undefined && Orders.isInvoiced(order, lineId),
-  );
-  return Option.match(invoiced, {
-    onNone: () => Effect.void,
-    onSome: ({ lineId }) =>
-      Effect.fail(
-        violation("line-invoiced", "The price of a line that is invoiced stays", { lineId }),
-      ),
-  });
-};
-
-const serviceOf = ({
-  orders: { repository, store, companies, unitOfWork, change },
-  writing: { drafts, open, orderLines, milestonesOf },
-  creditProblem,
-  quotations,
-  profiles,
-  gate,
-  recorder,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-  const authorizeQuotation = authorizing(authorizer, Quotations.actions);
-  const quotationStore = documents(Quotation.ENTITY, quotations, recorder);
-  const named = SalesOrderEvent.payloadOf;
-
-  const decided = (
-    order: SalesOrder.SalesOrder,
-    changes: Partial<SalesOrder.SalesOrder>,
-    event: DomainEvent.DomainEvent<string, ReturnType<typeof named>, unknown>,
-  ) => Orders.decided(order, changes, (next) => [happened(event, named(next))]);
-
-  /** Changes a draft: its lines, once priced, say anew what is to be done for them. */
-  const edit = <E, R>(
-    load: ReturnType<typeof store.load>,
-    command: string,
-    changesOf: (
-      current: ReturnType<typeof Writing.asDocument<SalesOrder.SalesOrder>>,
-      company: Company.Company,
-    ) => Effect.Effect<Partial<Fields.Document>, E, R>,
-    others: Partial<SalesOrder.SalesOrder> = {},
-  ) =>
-    change(load, (current, company) =>
-      Effect.gen(function* () {
-        yield* inState(current, ["draft"], command);
-        const { lines, ...rest } = yield* changesOf(Writing.asDocument(current), company);
-
-        return decided(
-          current,
-          { ...rest, ...others, ...(lines !== undefined && { lines: yield* orderLines(lines) }) },
-          SalesOrderEvent.Updated,
-        );
-      }),
-    );
-
-  const newHold = Effect.fnUntraced(function* (
-    kind: SalesOrder.HoldKind,
-    reason: Option.Option<string>,
-  ) {
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    const authorizeQuotation = authorizing(authorizer, Quotations.actions);
     return {
-      id: yield* drafts.generate(SalesOrder.HoldId),
-      kind,
-      reason,
-      placed: yield* Audit.stamp,
-      released: Option.none(),
-    } satisfies SalesOrder.Hold;
-  });
-
-  /** The holds an order is to have that it does not: for its prices, and for credit if asked. */
-  const holdsFor = Effect.fnUntraced(function* (
-    order: SalesOrder.SalesOrder,
-    company: Company.Company,
-    checksCredit: boolean,
-  ) {
-    const pricing =
-      Line.needsApproval(order.lines) && !isHeldFor(order, "pricing")
-        ? [yield* newHold("pricing", Option.some("A price is lower than staff may give"))]
-        : [];
-    const problem =
-      checksCredit && !isHeldFor(order, "credit")
-        ? yield* creditProblem(order, company)
-        : Option.none<string>();
-
-    return Option.isSome(problem) ? [...pricing, yield* newHold("credit", problem)] : pricing;
-  });
-
-  /** An order's lines and totals with other amounts, and the tax those come to. */
-  const settle = Effect.fnUntraced(function* (
-    order: SalesOrder.SalesOrder,
-    company: Company.Company,
-    lines: ReadonlyArray<Line.Line>,
-  ) {
-    return yield* drafts.drafting.settle(
-      company,
-      {
-        ...fieldsOf(order),
-        isTaxInclusive: Option.some(order.isTaxInclusive),
-        shipTo: order.shipTo.address,
-      },
-      order.isTaxInclusive,
-      lines,
-      Option.some(order.totals.exchangeRate),
-    );
-  });
-
-  /** What an amendment makes of an order's lines. */
-  const amendedLines = Effect.fnUntraced(function* (
-    order: SalesOrder.SalesOrder,
-    company: Company.Company,
-    input: SalesOrder.AmendInput,
-  ) {
-    const updates = input.lines ?? [];
-    yield* checkUninvoiced(order, input);
-    yield* Effect.forEach(updates, ({ lineId }) => Documents.lineOf(order, lineId), {
-      concurrency: 1,
-      discard: true,
-    });
-    const stamp = yield* Audit.stamp;
-    const kept = yield* Effect.forEach(
-      Writing.asDocument(order).lines,
-      (line) =>
-        Option.match(
-          Array.findFirst(updates, ({ lineId }) => lineId === line.id),
-          {
-            onNone: () => Effect.succeed(Drafting.agreedOf(line)),
-            onSome: ({ lineId: _, ...update }) =>
-              Effect.map(Effect.fromResult(Drafting.changedOf(line, update, stamp)), (changed) =>
-                update.unitPrice === undefined ? { ...changed, fixed: Option.some(line) } : changed,
-              ),
-          },
-        ),
-      { concurrency: 1 },
-    );
-    const added = yield* drafts.wantedOf(input.add ?? []);
-    // What was taken off the whole order was for the lines it had.
-    const drafted = yield* drafts.priced(
-      company,
-      { ...fieldsOf(Writing.asDocument(order)), discount: Option.none() },
-      [...kept, ...added],
-    );
-    const isNew = ({ id }: Line.Line) => Array.some(added, (each) => each.id === id);
-    const lines = [
-      ...Orders.merged(order.lines, drafted.lines),
-      ...(yield* orderLines(Array.filter(drafted.lines, isNew))),
-    ];
-    yield* Effect.fromResult(Orders.checkFloors(order, lines));
-
-    return { lines, totals: drafted.totals };
-  });
-
-  const setArchived = (verb: "archive" | "restore") =>
-    Effect.fnUntraced(function* (id: SalesOrder.SalesOrderId, version?: number) {
-      yield* authorize(verb, id);
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const current = yield* store.load(id, version);
-          yield* inState(current, ["draft", "closed", "cancelled"], verb);
-          const stored = yield* repository[verb](id, current.audit.version);
-          const event = verb === "archive" ? SalesOrderEvent.Archived : SalesOrderEvent.Restored;
-          yield* store
-            .record(stored, [happened(event, named(stored))])
-            .pipe(Tenancy.withCompany(stored.companyId));
-
-          return stored;
-        }),
-      );
-    });
-
-  const progress = (
-    load: ReturnType<typeof store.load>,
-    command: string,
-    movementsOf: (
-      order: SalesOrder.SalesOrder,
-    ) => Effect.Effect<
-      ReadonlyArray<SalesOrder.Movement>,
-      BizError.NotFound | BizError.ValidationError
-    >,
-  ) =>
-    change(load, (current) =>
-      Effect.gen(function* () {
-        yield* inState(current, [...Orders.active, "closed"], command);
-        const movements = yield* movementsOf(current);
-        const isStarting = Array.some(
-          movements,
-          ({ kind }) => kind === "reserved" || kind === "picked",
-        );
-        if (SalesOrder.isHeld(current) && (isStarting || command === "deliver")) {
-          return yield* violation("on-hold", "Release what holds the order first");
+      create: Effect.fn("SalesOrders.create")(function* (raw) {
+        const input = yield* validated(SalesOrder.CreateInput, raw);
+        yield* authorize("create", "*");
+        if (input.discount !== undefined || Documents.setsPrice(input.lines ?? [])) {
+          yield* authorize("override-price", "*");
         }
-        return yield* Effect.fromResult(Orders.progressed(current, movements));
+        return yield* provider.create(input);
       }),
-    );
-
-  return {
-    create: Effect.fn("SalesOrders.create")(function* (raw) {
-      const input = yield* validated(SalesOrder.CreateInput, raw);
-      yield* authorize("create", "*");
-      if (input.discount !== undefined || Documents.setsPrice(input.lines ?? [])) {
-        yield* authorize("override-price", "*");
-      }
-      const id = yield* drafts.generate(SalesOrder.SalesOrderId);
-      const companyId = yield* Tenancy.currentCompany;
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const company = yield* companies.get(companyId);
-          const { fields, profile } = yield* drafts.opened(company, input, yield* todayAt(company));
-          return yield* open(fields, input, profile, { id });
-        }),
-      );
-    }),
-    createFromQuotation: Effect.fn("SalesOrders.createFromQuotation")(function* (
-      quotationId,
-      raw = {},
-      version,
-    ) {
-      const input = yield* validated(SalesOrder.FromQuotationInput, raw);
-      yield* authorizeQuotation("read", quotationId);
-      yield* authorize("create", "*");
-      const id = yield* drafts.generate(SalesOrder.SalesOrderId);
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const quotation = yield* quotationStore.load(quotationId, version);
-          yield* expecting(Quotation.ENTITY, quotation, ["accepted"], "convert");
-          if (Option.isSome(quotation.orderId)) {
-            return yield* violation("quotation-converted", "It is an order already", {
-              orderId: quotation.orderId.value,
-            });
-          }
-          const { companyId, customerId } = quotation;
-          const profile = yield* profiles.customers
-            .get(Profile.profileIdOf(companyId, customerId))
-            .pipe(
-              Effect.asSome,
-              Effect.catchTag("NotFound", () => Effect.succeedNone),
-            );
-          const next = new Quotation.Quotation({
-            ...fieldsOf(quotation),
-            orderId: Option.some(id),
-          });
-          return yield* Effect.gen(function* () {
-            const order = yield* open(
-              {
-                ...fieldsOf(quotation),
-                // The order's own extensions are another entity's.
-                extensions: {},
-                // It is in the lines, and is not taken off those added later.
-                discount: Option.none(),
-                lines: Array.map(
-                  quotation.lines,
-                  (line) => new Line.Line({ ...fieldsOf(line), isFixed: true }),
-                ),
-              },
-              input,
-              profile,
-              { id, quotationId: Option.some(quotationId) },
-            );
-            yield* quotationStore.save(quotation, {
-              next,
-              events: [
-                happened(QuotationEvent.Converted, {
-                  ...QuotationEvent.payloadOf(next),
-                  orderId: id,
-                }),
-              ],
-            });
-
-            return order;
-          }).pipe(Tenancy.withCompany(companyId));
-        }),
-      );
-    }),
-    get: Effect.fn("SalesOrders.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* repository.get(id);
-    }),
-    find: Effect.fn("SalesOrders.find")(function* (query, request) {
-      yield* authorize("list", "*");
-      yield* drafts.checkConditions(query.extensions);
-      return yield* repository.find(query, request);
-    }),
-    orderBook: Effect.fn("SalesOrders.orderBook")(function* (query, request) {
-      yield* authorize("list", "*");
-      yield* drafts.checkConditions(query.extensions);
-      const wanted = query.in?.status ?? Orders.unfulfilled;
-      const { items, nextCursor } = yield* repository.find(
-        {
-          ...query,
-          in: {
-            ...query.in,
-            status: Array.filter(wanted, (status) => Array.contains(Orders.unfulfilled, status)),
-          },
-        },
-        request,
-      );
-
-      return {
-        items: Array.map(items, ({ id, number, customerId, status, requestedOn, lines }) => ({
-          orderId: id,
-          number,
-          customerId,
-          status,
-          requestedOn,
-          lines: Array.filter(Array.map(lines, bookLineOf), isOpen),
-        })),
-        nextCursor,
-      };
-    }),
-    update: Effect.fn("SalesOrders.update")(function* (id, raw, version) {
-      const input = yield* validated(SalesOrder.UpdateInput, raw);
-      yield* authorize("update", id);
-      if (input.discount !== undefined) yield* authorize("override-price", id);
-      const {
-        customerReference,
-        requestedOn,
-        warehouseId,
-        shippingMethod,
-        shouldShipComplete,
-        invoicing,
-        milestones,
-        ...header
-      } = input;
-      const others = {
-        ...(customerReference !== undefined && { customerReference }),
-        ...(requestedOn !== undefined && { requestedOn }),
-        ...(warehouseId !== undefined && { warehouseId }),
-        ...(shippingMethod !== undefined && { shippingMethod }),
-        ...(shouldShipComplete !== undefined && { shouldShipComplete }),
-        ...(invoicing !== undefined && { invoicing }),
-        ...(milestones !== undefined && { milestones: yield* milestonesOf(milestones) }),
-      };
-      return yield* edit(
-        store.load(id, version),
-        "update",
-        (current, company) => drafts.updated(company, current, header),
-        others,
-      );
-    }),
-    addLine: Effect.fn("SalesOrders.addLine")(function* (id, raw, version) {
-      const input = yield* validated(Line.LineInput, raw);
-      yield* authorize("update", id);
-      if (Documents.setsPrice([input])) yield* authorize("override-price", id);
-      return yield* edit(store.load(id, version), "add-line", (current, company) =>
-        drafts.withLines(company, current, [input]),
-      );
-    }),
-    updateLine: Effect.fn("SalesOrders.updateLine")(function* (id, lineId, raw, version) {
-      const input = yield* validated(Line.LineUpdate, raw);
-      yield* authorize("update", id);
-      if (input.unitPrice !== undefined) yield* authorize("override-price", id);
-      return yield* edit(store.load(id, version), "update-line", (current, company) =>
-        drafts.withLine(company, current, lineId, input),
-      );
-    }),
-    removeLine: Effect.fn("SalesOrders.removeLine")(function* (id, lineId, version) {
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "remove-line", (current, company) =>
-        drafts.withoutLine(company, current, lineId),
-      );
-    }),
-    reprice: Effect.fn("SalesOrders.reprice")(function* (id, version) {
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "reprice", (current, company) =>
-        Effect.flatMap(todayAt(company), (today) =>
-          drafts.priced(company, current, undefined, today),
-        ),
-      );
-    }),
-    confirm: Effect.fn("SalesOrders.confirm")(function* (id, version) {
-      yield* authorize("confirm", id);
-      return yield* change(store.load(id, version), (stored, company) =>
-        Effect.gen(function* () {
-          yield* inState(stored, ["draft"], "confirm");
-          const current = new SalesOrder.SalesOrder({
-            ...fieldsOf(stored),
-            ...(yield* drafts.snapshots(company, {
-              billToId: stored.billTo.partyId,
-              shipToId: stored.shipTo.partyId,
-            })),
-          });
-          const holds = yield* holdsFor(current, company, true);
-          return yield* Effect.fromResult(Orders.confirm(current, yield* Audit.stamp, holds));
-        }),
-      );
-    }),
-    placeHold: Effect.fn("SalesOrders.placeHold")(function* (id, raw, version) {
-      const reason = yield* validated(Line.Text, raw);
-      yield* authorize("hold", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* inState(current, Orders.unfulfilled, "hold");
-
-          return Orders.hold(current, [yield* newHold("manual", Option.some(reason))]);
-        }),
-      );
-    }),
-    releaseHold: Effect.fn("SalesOrders.releaseHold")(function* (id, holdId, version) {
-      yield* authorize("release", id);
-      const asked = yield* store.load(id, version);
-      yield* inState(asked, ["on-hold"], "release-hold");
-      const answer = yield* gate.check({
-        step: "release-hold",
-        entity: SalesOrder.ENTITY,
-        id,
-        version: asked.audit.version,
-        companyId: asked.companyId,
-        amount: asked.totals.payable,
-      });
-      if (answer === "pending") {
-        return yield* violation("approval-pending", "Releasing it waits for approval");
-      }
-      // What was approved is what is released.
-      return yield* change(store.load(id, asked.audit.version), (current) =>
-        Effect.flatMap(Audit.stamp, (stamp) =>
-          Effect.fromResult(Orders.release(current, holdId, stamp)),
-        ),
-      );
-    }),
-    amend: Effect.fn("SalesOrders.amend")(function* (id, raw, version) {
-      const input = yield* validated(SalesOrder.AmendInput, raw);
-      yield* authorize("amend", id);
-      const setsPrice =
-        Documents.setsPrice(input.add ?? []) ||
-        Array.some(input.lines ?? [], ({ unitPrice }) => unitPrice !== undefined);
-      if (setsPrice) yield* authorize("override-price", id);
-      const { reason, lines, add, ...header } = input;
-      return yield* change(store.load(id, version), (current, company) =>
-        Effect.gen(function* () {
-          yield* inState(current, Orders.active, "amend");
-          const changes = {
-            ...header,
-            ...((lines !== undefined || add !== undefined) &&
-              (yield* amendedLines(current, company, input))),
-          };
-
-          const next = Orders.settled(current, changes);
-          const isDearer = BigDecimal.isGreaterThan(
-            next.totals.basePayable.amount,
-            current.totals.basePayable.amount,
-          );
-          return Orders.amended(current, changes, {
-            made: yield* Audit.stamp,
-            reason: Option.fromUndefinedOr(reason),
-            holds: yield* holdsFor(next, company, isDearer),
-          });
-        }),
-      );
-    }),
-    cancel: Effect.fn("SalesOrders.cancel")(function* (id, raw = {}, version) {
-      const input = yield* validated(SalesOrder.CancelInput, raw);
-      const reason = Option.fromUndefinedOr(input.reason);
-      const wanted = Option.fromUndefinedOr(input.lines);
-      yield* authorize("cancel", id);
-      return yield* change(store.load(id, version), (current, company) =>
-        Effect.gen(function* () {
-          yield* inState(current, Orders.active, "cancel");
-          const quantities = yield* Effect.fromResult(Orders.cancellable(current, wanted));
-          const settled = yield* settle(
-            current,
-            company,
-            Orders.reduced(current, quantities, company.rounding.mode),
-          );
-          const lines = Orders.merged(current.lines, settled.lines, true);
-          yield* Effect.fromResult(Orders.checkFloors(current, lines));
-
-          return Orders.cancelled(
-            current,
-            { lines, totals: settled.totals },
-            yield* Audit.stamp,
-            reason,
-          );
-        }),
-      );
-    }),
-    deliver: Effect.fn("SalesOrders.deliver")(function* (id, raw, version) {
-      const wanted = yield* validated(Quantities, raw);
-      yield* authorize("fulfil", id);
-      return yield* progress(store.load(id, version), "deliver", (order) =>
-        Effect.forEach(
-          wanted,
-          ({ lineId, quantity }) =>
-            Effect.flatMap(Documents.lineOf(order, lineId), (line) =>
-              Effect.fromResult(Orders.serviceMovement(line, quantity)),
-            ),
-          { concurrency: 1 },
-        ),
-      );
-    }),
-    recordFulfilment: Effect.fn("SalesOrders.recordFulfilment")(function* (id, raw, version) {
-      const movements = yield* validated(Movements, raw);
-      yield* authorize("fulfil", id);
-      return yield* progress(store.load(id, version), "fulfil", () => Effect.succeed(movements));
-    }),
-    close: Effect.fn("SalesOrders.close")(function* (id, version) {
-      yield* authorize("close", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* inState(current, ["fulfilled"], "close");
-          const stamp = yield* Audit.stamp;
-
-          return decided(
-            current,
-            { closed: Option.some({ ...stamp, reason: Option.none() }) },
-            SalesOrderEvent.Closed,
-          );
-        }),
-      );
-    }),
-    reopen: Effect.fn("SalesOrders.reopen")(function* (id, version) {
-      yield* authorize("reopen", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.as(
-          inState(current, ["closed"], "reopen"),
-          decided(current, { closed: Option.none() }, SalesOrderEvent.Reopened),
-        ),
-      );
-    }),
-    recordPayment: Effect.fn("SalesOrders.recordPayment")(function* (id, raw, version) {
-      const status = yield* validated(SalesOrder.PaymentStatus, raw);
-      yield* authorize("record-payment", id);
-      return yield* change(
-        store.load(id, version),
-        (current): Effect.Effect<Decided<SalesOrder.SalesOrder>, BizError.InvalidTransition> =>
-          Effect.as(
-            inState(current, [...Orders.active, "closed", "cancelled"], "record-payment"),
-            Orders.decided(current, { paymentStatus: Option.some(status) }, (next) => [
-              happened(SalesOrderEvent.PaymentRecorded, { ...named(next), status }),
-            ]),
-          ),
-      );
-    }),
-    archive: Effect.fn("SalesOrders.archive")(setArchived("archive")),
-    restore: Effect.fn("SalesOrders.restore")(setArchived("restore")),
-  };
-};
-
-/** The {@link SalesOrders} service's layer. */
-export const layer: Layer.Layer<
-  SalesOrders,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(SalesOrders, Effect.map(dependencies, serviceOf));
+      createFromQuotation: Effect.fn("SalesOrders.createFromQuotation")(function* (
+        quotationId,
+        raw = {},
+        version,
+      ) {
+        const input = yield* validated(SalesOrder.FromQuotationInput, raw);
+        yield* authorizeQuotation("read", quotationId);
+        yield* authorize("create", "*");
+        return yield* provider.createFromQuotation(quotationId, input, version);
+      }),
+      get: Effect.fn("SalesOrders.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("SalesOrders.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+      orderBook: Effect.fn("SalesOrders.orderBook")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.orderBook(query, request);
+      }),
+      update: Effect.fn("SalesOrders.update")(function* (id, raw, version) {
+        const input = yield* validated(SalesOrder.UpdateInput, raw);
+        yield* authorize("update", id);
+        if (input.discount !== undefined) yield* authorize("override-price", id);
+        return yield* provider.update(id, input, version);
+      }),
+      addLine: Effect.fn("SalesOrders.addLine")(function* (id, raw, version) {
+        const input = yield* validated(Line.LineInput, raw);
+        yield* authorize("update", id);
+        if (Documents.setsPrice([input])) yield* authorize("override-price", id);
+        return yield* provider.addLine(id, input, version);
+      }),
+      updateLine: Effect.fn("SalesOrders.updateLine")(function* (id, lineId, raw, version) {
+        const input = yield* validated(Line.LineUpdate, raw);
+        yield* authorize("update", id);
+        if (input.unitPrice !== undefined) yield* authorize("override-price", id);
+        return yield* provider.updateLine(id, lineId, input, version);
+      }),
+      removeLine: Effect.fn("SalesOrders.removeLine")(function* (id, lineId, version) {
+        yield* authorize("update", id);
+        return yield* provider.removeLine(id, lineId, version);
+      }),
+      reprice: Effect.fn("SalesOrders.reprice")(function* (id, version) {
+        yield* authorize("update", id);
+        return yield* provider.reprice(id, version);
+      }),
+      confirm: Effect.fn("SalesOrders.confirm")(function* (id, version) {
+        yield* authorize("confirm", id);
+        return yield* provider.confirm(id, version);
+      }),
+      placeHold: Effect.fn("SalesOrders.placeHold")(function* (id, raw, version) {
+        const reason = yield* validated(Line.Text, raw);
+        yield* authorize("hold", id);
+        return yield* provider.placeHold(id, reason, version);
+      }),
+      releaseHold: Effect.fn("SalesOrders.releaseHold")(function* (id, holdId, version) {
+        yield* authorize("release", id);
+        return yield* provider.releaseHold(id, holdId, version);
+      }),
+      amend: Effect.fn("SalesOrders.amend")(function* (id, raw, version) {
+        const input = yield* validated(SalesOrder.AmendInput, raw);
+        yield* authorize("amend", id);
+        const setsPrice =
+          Documents.setsPrice(input.add ?? []) ||
+          Array.some(input.lines ?? [], ({ unitPrice }) => unitPrice !== undefined);
+        if (setsPrice) yield* authorize("override-price", id);
+        return yield* provider.amend(id, input, version);
+      }),
+      cancel: Effect.fn("SalesOrders.cancel")(function* (id, raw = {}, version) {
+        const input = yield* validated(SalesOrder.CancelInput, raw);
+        yield* authorize("cancel", id);
+        return yield* provider.cancel(id, input, version);
+      }),
+      deliver: Effect.fn("SalesOrders.deliver")(function* (id, raw, version) {
+        const lines = yield* validated(Quantities, raw);
+        yield* authorize("fulfil", id);
+        return yield* provider.deliver(id, lines, version);
+      }),
+      recordFulfilment: Effect.fn("SalesOrders.recordFulfilment")(function* (id, raw, version) {
+        const movements = yield* validated(Movements, raw);
+        yield* authorize("fulfil", id);
+        return yield* provider.recordFulfilment(id, movements, version);
+      }),
+      close: Effect.fn("SalesOrders.close")(function* (id, version) {
+        yield* authorize("close", id);
+        return yield* provider.close(id, version);
+      }),
+      reopen: Effect.fn("SalesOrders.reopen")(function* (id, version) {
+        yield* authorize("reopen", id);
+        return yield* provider.reopen(id, version);
+      }),
+      recordPayment: Effect.fn("SalesOrders.recordPayment")(function* (id, raw, version) {
+        const status = yield* validated(SalesOrder.PaymentStatus, raw);
+        yield* authorize("record-payment", id);
+        return yield* provider.recordPayment(id, status, version);
+      }),
+      archive: Effect.fn("SalesOrders.archive")(function* (id, version) {
+        yield* authorize("archive", id);
+        return yield* provider.archive(id, version);
+      }),
+      restore: Effect.fn("SalesOrders.restore")(function* (id, version) {
+        yield* authorize("restore", id);
+        return yield* provider.restore(id, version);
+      }),
+    };
+  });

@@ -4,7 +4,7 @@ import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
-import { inCompany, type Services, servicesOver, type Stores, storesMemory } from "./fixtures.ts";
+import { inCompany, type Services, servicesOver, type Stores } from "./fixtures.ts";
 
 /** Where a run of the suites keeps its data, and what skips a case when that is not there. */
 export interface Storage<E> {
@@ -12,9 +12,6 @@ export interface Storage<E> {
   readonly stores: Layer.Layer<Stores, E>;
   readonly guard?: (ctx: { readonly skip: (note?: string) => void }) => Effect.Effect<void>;
 }
-
-/** The suites' data in memory. */
-export const memory: Storage<never> = { name: "in memory", stores: storesMemory };
 
 /** What a case runs with: the services, who asks, and for which company. */
 export type Needs = Services | Parties.CallContext | Tenancy.CompanyContext;

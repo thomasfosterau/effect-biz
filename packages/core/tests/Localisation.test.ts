@@ -134,6 +134,16 @@ layer(Localisation.layer([fake]))("Localisation.layer with a locale", (it) => {
     }),
   );
 
+  it.effect("prints an address with its country, unless it is posted from there", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Address.AddressFormats;
+      const sydney = address({ locality: Option.some("Sydney"), postcode: Option.some("2000") });
+      expect(print(sydney)).toEqual(["1 Example St", "Sydney 2000", "AUSTRALIA"]);
+      expect(print(sydney, { from: AU })).toEqual(["1 Example St", "Sydney 2000"]);
+      expect(print(address(), { from: AU })).toEqual(["1 Example St"]);
+    }),
+  );
+
   it.effect("counts a subdivision's holidays only there, across year ends", () =>
     Effect.gen(function* () {
       const { holidaysBetween, isWorkingDay } = yield* HolidayCalendar.HolidayCalendars;

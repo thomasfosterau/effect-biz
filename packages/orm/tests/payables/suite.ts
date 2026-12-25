@@ -26,7 +26,7 @@ import * as Inspectable from "effect/Inspectable";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import { expect } from "vite-plus/test";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
 import * as BillsLink from "../../src/payables/BillsLink.ts";
 import * as PayableStorage from "../../src/payables/Payables.ts";

@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM and HR. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR and sales. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -74,6 +74,14 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`OpportunitySubscriber.winAccepted` changes no opportunity that is closed.** It loads sales' events, which nothing else here does.
 - **`internal/stores.ts` is not provided to the host**: `Crm.layer`, `Crm.layerTimeline` and the subscribers build it for themselves, over the same database.
 
+### Sales (`src/sales/`)
+
+- **The `ApprovalGate` is asked outside the unit of work**, and the command goes on at the version that was asked about.
+- **A document names no merged party** once `SalesSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
+- **A return and its order commit as one** (`internal/returnWriting.ts`).
+- **A condition of `QuotationQuery` or `SalesOrderQuery` is a case of its suite in `tests/sales/`**, and a list that a screen shows has an index.
+- **`internal/stores.ts` is not provided to the host**: `Sales.layer`, the subscribers, and inventory's and purchasing's links build it for themselves, over the same database.
+
 ### Manufacturing (`src/manufacturing/`)
 
 - **What bills and routings do alike is in `internal/revisions.ts`**: drafting, revising, activating, retiring and archiving.
@@ -99,7 +107,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/` and `tests/hr/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/` and `tests/sales/` for those modules, over the fixtures of core's tests for the modules beneath it.
 
 Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
 

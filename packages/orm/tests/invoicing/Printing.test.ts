@@ -14,7 +14,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { expect } from "vite-plus/test";
 import { money, percent, quantity } from "../../../core/tests/catalogue/fixtures.ts";
-import { asKim, newCustomer } from "../../../core/tests/sales/fixtures.ts";
+import { asKim, newCustomer } from "../sales/fixtures.ts";
 import { fieldsOf } from "../../../core/src/internal/copying.ts";
 import { sqlite } from "../databases.ts";
 import {

@@ -22,7 +22,7 @@ import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
 import { day, money, show } from "../../../core/tests/catalogue/fixtures.ts";
-import { amountOf, asLee, newCustomer } from "../../../core/tests/sales/fixtures.ts";
+import { amountOf, asLee, newCustomer } from "../sales/fixtures.ts";
 import type { On } from "../databases.ts";
 import {
   creditedFor,

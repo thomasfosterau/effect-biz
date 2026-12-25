@@ -12,12 +12,12 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-import type * as Line from "../../src/sales/Line.ts";
-import * as QuotationEvent from "../../src/sales/QuotationEvent.ts";
-import * as Quotations from "../../src/sales/Quotations.ts";
-import type * as SalesOrder from "../../src/sales/SalesOrder.ts";
-import * as SalesOrderEvent from "../../src/sales/SalesOrderEvent.ts";
-import * as SalesOrders from "../../src/sales/SalesOrders.ts";
+import type * as Line from "@thomasfosterau/effect-biz/sales/Line";
+import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
+import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
+import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import {
   amountOf,
   asLee,

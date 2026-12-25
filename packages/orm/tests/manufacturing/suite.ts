@@ -20,7 +20,7 @@ import {
   show,
   unit,
 } from "../../../core/tests/catalogue/fixtures.ts";
-import { refusalOf, takeEvents } from "../../../core/tests/sales/fixtures.ts";
+import { refusalOf, takeEvents } from "../sales/fixtures.ts";
 import type { On } from "../databases.ts";
 import { Drawing, inCompany, newMade, servicesOn } from "./fixtures.ts";
 

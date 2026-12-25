@@ -14,39 +14,38 @@
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Audit from "../Audit.js";
-import * as ProductEvent from "../catalogue/ProductEvent.js";
-import * as ProductRepository from "../catalogue/ProductRepository.js";
-import type * as DomainEvent from "../DomainEvent.js";
-import * as Id from "../Id.js";
-import type * as Party from "../party/Party.js";
-import * as PartyEvent from "../party/PartyEvent.js";
-import * as PartyRepository from "../party/PartyRepository.js";
-import * as PartySnapshot from "../party/PartySnapshot.js";
-import * as Money from "../Money.js";
-import * as Subscriber from "../Subscriber.js";
-import * as Billing from "./internal/billing.js";
-import * as Invoices from "./internal/invoicing.js";
-import * as Orders from "./internal/orders.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as ProductEvent from "@thomasfosterau/effect-biz/catalogue/ProductEvent";
+import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
+import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
+import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Writing from "./internal/orderWriting.js";
-import * as Returns from "./internal/returns.js";
 import * as ReturnWriting from "./internal/returnWriting.js";
-import { everyPage, expecting } from "../internal/service.js";
-import * as Line from "./Line.js";
-import * as Quotation from "./Quotation.js";
-import * as QuotationRepository from "./QuotationRepository.js";
-import * as SalesOrder from "./SalesOrder.js";
-import * as SalesOrderEvent from "./SalesOrderEvent.js";
-import * as SalesOrderRepository from "./SalesOrderRepository.js";
-import * as SalesReturn from "./SalesReturn.js";
-import * as SalesReturnRepository from "./SalesReturnRepository.js";
-import { fieldsOf } from "../internal/copying.js";
+import { everyPage, expecting, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
+import * as Line from "@thomasfosterau/effect-biz/sales/Line";
+import {
+  Billing,
+  Invoices,
+  Orders,
+  Returns,
+} from "@thomasfosterau/effect-biz/sales/ProviderInternal";
+import { SalesStores, type WithoutSales } from "./internal/stores.js";
+import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
+import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 
 /** What changing an order needs. */
-type OrderServices = Effect.Services<typeof Writing.changing>;
+type OrderServices = WithoutSales<Effect.Services<typeof Writing.changingOrders>>;
 
 /** What changing a return needs. */
-type ReturnServices = Effect.Services<typeof ReturnWriting.changingReturns>;
+type ReturnServices = WithoutSales<Effect.Services<typeof ReturnWriting.changingReturns>>;
 
 /**
  * Asks finance to invoice an order, as its `invoicing` policy says: what was
@@ -72,7 +71,7 @@ export const requestInvoices: Effect.Effect<
   ],
   ({ payload }) =>
     Effect.gen(function* () {
-      const { change, store } = yield* Writing.changing;
+      const { change, store } = yield* Writing.changingOrders;
       yield* change(store.load(payload.orderId), (order, { rounding }) =>
         Effect.gen(function* () {
           const isDue =
@@ -91,7 +90,7 @@ export const requestInvoices: Effect.Effect<
         }),
       );
     }),
-);
+).pipe(SalesStores.provide);
 
 /** What was done to fulfil an order, as an event of another module says. */
 export interface Fulfilment {
@@ -118,7 +117,7 @@ const isInStock = ({ kind }: SalesOrder.Movement) => kind === "reserved" || kind
  * import { Schema } from "effect";
  * import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
  * import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
- * import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
+ * import * as SalesSubscriber from "@thomasfosterau/effect-biz-orm/sales/SalesSubscriber";
  *
  * const Shipped = DomainEvent.make(
  *   "warehouse.shipped",
@@ -145,7 +144,7 @@ export const recordFulfilment = <const Ds extends ReadonlyArray<DomainEvent.Any>
 ): Effect.Effect<Subscriber.Subscriber, never, Subscriber.Requirements<OrderServices>> =>
   Subscriber.make(name, events, (event) =>
     Effect.gen(function* () {
-      const { change, store } = yield* Writing.changing;
+      const { change, store } = yield* Writing.changingOrders;
       yield* Effect.forEach(
         fulfilmentsOf(event),
         ({ orderId, movements }) =>
@@ -160,7 +159,7 @@ export const recordFulfilment = <const Ds extends ReadonlyArray<DomainEvent.Any>
         { concurrency: 1, discard: true },
       );
     }),
-  );
+  ).pipe(SalesStores.provide);
 
 /** What came back of a return, as an event of another module says. */
 export interface Receipt extends SalesReturn.ReceiveInput {
@@ -189,7 +188,7 @@ export const recordReceipts = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  );
+  ).pipe(SalesStores.provide);
 
 interface Pointers {
   readonly customerId: Party.PartyId;
@@ -203,7 +202,7 @@ interface Pointers {
 const naming = <A extends { readonly id: string }, E, R>(
   ids: ReadonlyArray<Party.PartyId>,
   read: (
-    query: Pick<SalesOrderRepository.SalesOrderQuery, "partyIds" | "salesRepIds">,
+    query: Pick<SalesOrder.SalesOrderQuery, "partyIds" | "salesRepIds">,
   ) => Effect.Effect<ReadonlyArray<A>, E, R>,
 ) =>
   Effect.map(
@@ -221,20 +220,15 @@ const naming = <A extends { readonly id: string }, E, R>(
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    | QuotationRepository.QuotationRepository
-    | SalesOrderRepository.SalesOrderRepository
-    | SalesReturnRepository.SalesReturnRepository
-    | PartyRepository.PartyRepository
-  >
+  Subscriber.Requirements<WithoutSales<never> | PartyRepository.PartyRepository>
 > = Subscriber.make(
   "sales.repoint-merged-parties",
   [PartyEvent.Merged],
   ({ payload: { partyId, mergedIds } }) =>
     Effect.gen(function* () {
-      const quotations = yield* QuotationRepository.QuotationRepository;
-      const orders = yield* SalesOrderRepository.SalesOrderRepository;
-      const returns = yield* SalesReturnRepository.SalesReturnRepository;
+      const quotations = yield* SalesStores.from("quotations");
+      const orders = yield* SalesStores.from("orders");
+      const returns = yield* SalesStores.from("returns");
       const parties = yield* PartyRepository.PartyRepository;
       const { id: survivorId } = yield* PartyRepository.survivorOf(parties, partyId);
       const moved = (id: Party.PartyId) => (Array.contains(mergedIds, id) ? survivorId : id);
@@ -271,7 +265,7 @@ export const repointMerged: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-);
+).pipe(SalesStores.provide);
 
 /**
  * Writes a product's name and stock-keeping units anew on the drafts that
@@ -281,18 +275,14 @@ export const repointMerged: Effect.Effect<
 export const refreshProducts: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    | QuotationRepository.QuotationRepository
-    | SalesOrderRepository.SalesOrderRepository
-    | ProductRepository.ProductRepository
-  >
+  Subscriber.Requirements<WithoutSales<never> | ProductRepository.ProductRepository>
 > = Subscriber.make(
   "sales.refresh-products",
   [ProductEvent.Updated],
   ({ payload: { productId } }) =>
     Effect.gen(function* () {
-      const quotations = yield* QuotationRepository.QuotationRepository;
-      const orders = yield* SalesOrderRepository.SalesOrderRepository;
+      const quotations = yield* SalesStores.from("quotations");
+      const orders = yield* SalesStores.from("orders");
       const products = yield* ProductRepository.ProductRepository;
       const { name, variants } = yield* products.get(productId);
       const isOf = ({
@@ -339,4 +329,4 @@ export const refreshProducts: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-);
+).pipe(SalesStores.provide);
