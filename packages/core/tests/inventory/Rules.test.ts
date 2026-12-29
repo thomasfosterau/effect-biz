@@ -116,10 +116,10 @@ describe("what to pick", () => {
     quantity: decimal(quantity),
   });
   const reserving = (allocations: ReadonlyArray<Reservation.Allocation>) =>
-    Effect.map(sampleOf(Reservation.Reservation), (sample) => ({
-      ...fieldsOf(sample),
-      allocations,
-    }));
+    Effect.map(
+      sampleOf(Reservation.Reservation),
+      (sample) => new Reservation.Reservation({ ...fieldsOf(sample), allocations }),
+    );
   const shipping = Effect.fnUntraced(function* (
     { id: reservationId }: Pick<Reservation.Reservation, "id">,
     quantity: string,
@@ -128,7 +128,7 @@ describe("what to pick", () => {
   ) {
     const sample = yield* sampleOf(Shipment.Shipment);
     const line = yield* sampleOf(Shipment.ShipmentLine);
-    return {
+    return new Shipment.Shipment({
       ...fieldsOf(sample),
       status,
       lines: [
@@ -140,7 +140,7 @@ describe("what to pick", () => {
           picks,
         },
       ],
-    };
+    });
   });
   const textOf = (picks: ReadonlyArray<Reservation.Allocation>) =>
     Arr.map(

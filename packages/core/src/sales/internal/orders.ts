@@ -267,17 +267,15 @@ export const cancellable = (
   ReadonlyArray<SalesOrder.LineQuantity>,
   BizError.NotFound | BizError.BusinessRuleViolation | BizError.ValidationError
 > => {
-  const quantities = Option.match(wanted, {
-    onNone: () =>
-      Arr.filter(
-        Arr.map(order.lines, (line) => ({
-          lineId: line.id,
-          quantity: subtract(line.quantity.amount, begunOf(line)),
-        })),
-        ({ quantity }) => BigDecimal.isPositive(quantity),
-      ),
-    onSome: (given) => given,
-  });
+  const quantities = Option.getOrElse(wanted, () =>
+    Arr.filter(
+      Arr.map(order.lines, (line) => ({
+        lineId: line.id,
+        quantity: subtract(line.quantity.amount, begunOf(line)),
+      })),
+      ({ quantity }) => BigDecimal.isPositive(quantity),
+    ),
+  );
   if (!Arr.isReadonlyArrayNonEmpty(quantities)) {
     return refused("nothing-to-cancel", "All of it was fulfilled or cancelled");
   }

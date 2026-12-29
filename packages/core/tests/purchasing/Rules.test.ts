@@ -434,7 +434,7 @@ describe("a request for quotation", () => {
     };
     return {
       line,
-      request: {
+      request: new RequestForQuotation.RequestForQuotation({
         ...fieldsOf(request),
         currency: AUD,
         lines: [line],
@@ -457,7 +457,7 @@ describe("a request for quotation", () => {
             validUntil: Option.some(day("2026-01-01")),
           },
         ],
-      },
+      }),
     };
   });
   const rate = (from: Currency.CurrencyCode, of: string) =>
