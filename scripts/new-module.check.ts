@@ -59,6 +59,7 @@ const steps: ReadonlyArray<readonly [string, ...ReadonlyArray<string>]> = [
   ["vp", "test", "run", "packages/orm/tests/field-service"],
   ["vp", "run", "--filter", core, "--filter", `${core}-orm`, "docgen"],
   ["vp", "exec", "fallow", "dead-code", "--quiet"],
+  ["vp", "exec", "fallow", "architecture", "--quiet"],
 ];
 
 /** Copies the workspace and runs each step until one fails; whether all passed. */
