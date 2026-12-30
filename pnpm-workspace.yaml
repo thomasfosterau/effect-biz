@@ -19,13 +19,13 @@ catalog:
   "@distilled.cloud/core": 1.0.0-rc.20
   # Exact: it depends on `effect ^<its version>`, which the singleton
   # override below must satisfy.
-  "@effect/docgen": 4.1.5
+  "@effect/docgen": 4.2.2
   "@effect/language-service": ^0.87.5
-  "@effect/platform-node": 4.2.1
+  "@effect/platform-node": 4.2.2
   # Dev dependencies and optional peers of the sql module's testing subpaths.
-  "@effect/sql-pg": 4.2.1
-  "@effect/sql-sqlite-node": 4.2.1
-  "@effect/vitest": 4.2.1
+  "@effect/sql-pg": 4.2.2
+  "@effect/sql-sqlite-node": 4.2.2
+  "@effect/vitest": 4.2.2
   # Patches the native `tsc` and vite-plus's oxlint / tsrs, and
   # fails `vp install` on any version it has no build for: read the
   # `components` table in node_modules/@effect/tsgo/dist/effect-tsgo.cjs
@@ -49,7 +49,7 @@ catalog:
   "@thomasfosterau/effect-orm-sqlite": 0.8.0
   "@types/node": ^26.6.11
   "@vitest/coverage-istanbul": 5.1.2
-  effect: 4.2.1
+  effect: 4.2.2
   fallow: 3.48.0
   # Dev only (an optional peer for the SDK-based webhook verifier's types).
   # Exact, at the release whose API version is DISTILLED_API_VERSION;
