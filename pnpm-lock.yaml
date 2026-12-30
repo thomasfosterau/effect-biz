@@ -180,11 +180,11 @@ catalogs:
       specifier: ^3.2.0
       version: 3.2.0
     '@distilled.cloud/core':
-      specifier: 1.0.0-rc.20
-      version: 1.0.0-rc.20
+      specifier: 1.0.0-rc.25
+      version: 1.0.0-rc.25
     '@distilled.cloud/stripe':
-      specifier: 1.0.0-rc.20
-      version: 1.0.0-rc.20
+      specifier: 1.0.0-rc.25
+      version: 1.0.0-rc.25
     '@effect/docgen':
       specifier: 4.2.2
       version: 4.2.2
@@ -454,10 +454,10 @@ importers:
     dependencies:
       '@distilled.cloud/core':
         specifier: 'catalog:'
-        version: 1.0.0-rc.20(effect@4.2.2)
+        version: 1.0.0-rc.25(effect@4.2.2)
       '@distilled.cloud/stripe':
         specifier: 'catalog:'
-        version: 1.0.0-rc.20(effect@4.2.2)
+        version: 1.0.0-rc.25(effect@4.2.2)
       '@thomasfosterau/effect-biz':
         specifier: workspace:^
         version: link:../core
@@ -491,7 +491,7 @@ importers:
     dependencies:
       '@distilled.cloud/stripe':
         specifier: 'catalog:'
-        version: 1.0.0-rc.20(effect@4.2.2)
+        version: 1.0.0-rc.25(effect@4.2.2)
       effect:
         specifier: 4.2.2
         version: 4.2.2
@@ -630,13 +630,13 @@ packages:
     resolution: {integrity: sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@distilled.cloud/core@1.0.0-rc.20':
-    resolution: {integrity: sha512-uoZ8W5QhxcSyyM6/XZzRJCKc55FC4fZfXWX2ypx8AOIC4PTOtdyDZ3fswGpVp/SRiC4ua0HYGhAgFA8Ub7Ot5Q==}
+  '@distilled.cloud/core@1.0.0-rc.25':
+    resolution: {integrity: sha512-fL5ZYtoMivN2BXeRSJrlNVuMfksqO/35t+r1JC0Fki4p2Csf4nChI72Dz8SFrSAk9qtAb3ceCGJvW5PE4uS40w==}
     peerDependencies:
       effect: 4.2.2
 
-  '@distilled.cloud/stripe@1.0.0-rc.20':
-    resolution: {integrity: sha512-O/IyjKfsz8d72TfstpFC2R8wpW/tdFwE3BxM5C8uSW2v+BB2Sfz7UaooPhUg6ugUSpoGgC0P1WIGcVz4CwxM2w==}
+  '@distilled.cloud/stripe@1.0.0-rc.25':
+    resolution: {integrity: sha512-HxpQzJxXCOYuXDKlYGgkCJKswQb3pIJmvWw9T9UFwZ9x2Vbz7a9cdb3//PSQYuIrguvSOO+UN0FjpMH8nidLAw==}
     peerDependencies:
       effect: 4.2.2
 
@@ -2639,13 +2639,13 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@distilled.cloud/core@1.0.0-rc.20(effect@4.2.2)':
+  '@distilled.cloud/core@1.0.0-rc.25(effect@4.2.2)':
     dependencies:
       effect: 4.2.2
 
-  '@distilled.cloud/stripe@1.0.0-rc.20(effect@4.2.2)':
+  '@distilled.cloud/stripe@1.0.0-rc.25(effect@4.2.2)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.2.2)
+      '@distilled.cloud/core': 1.0.0-rc.25(effect@4.2.2)
       effect: 4.2.2
 
   '@effect/docgen@4.2.2(@typescript/typescript6@6.0.2)(redis@6.3.0)':
