@@ -9,7 +9,7 @@ packages:
 catalogMode: strict
 
 catalog:
-  "@changesets/changelog-github": ^1.0.1
+  "@changesets/changelog-github": ^2.0.1
   "@changesets/cli": ^3.0.3
   # Pre-1.0, so exact. Its schemas follow one Stripe API version
   # (DISTILLED_API_VERSION); a bump also regenerates the Stripe resource
