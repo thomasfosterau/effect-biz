@@ -47,7 +47,7 @@ catalog:
   "@thomasfosterau/effect-orm": 0.8.0
   "@thomasfosterau/effect-orm-pg": 0.8.0
   "@thomasfosterau/effect-orm-sqlite": 0.8.0
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   "@vitest/coverage-istanbul": 5.1.2
   effect: 4.2.2
   fallow: 3.48.0
