@@ -50,7 +50,7 @@ catalog:
   "@types/node": ^26.6.12
   "@vitest/coverage-istanbul": 5.1.2
   effect: 4.2.2
-  fallow: 3.48.0
+  fallow: 4.1.0
   # Dev only (an optional peer for the SDK-based webhook verifier's types).
   # Exact, at the release whose API version is DISTILLED_API_VERSION;
   # `tests/distilledApiVersion.test.ts` fails when they differ.
