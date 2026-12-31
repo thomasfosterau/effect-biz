@@ -13,11 +13,11 @@ import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -41,8 +41,8 @@ export interface DelegationQuery extends Query.Query<Delegation.Delegation> {
  * core's `Query`. What every implementation's `find` must agree with.
  */
 export const matches = (delegation: Delegation.Delegation, query: DelegationQuery): boolean =>
-  holds(Option.fromUndefinedOr(query.from), (account) => Eq.equals(delegation.from, account)) &&
-  holds(Option.fromUndefinedOr(query.to), (account) => Eq.equals(delegation.to, account)) &&
+  holds(Option.fromUndefinedOr(query.from), (account) => Equal.equals(delegation.from, account)) &&
+  holds(Option.fromUndefinedOr(query.to), (account) => Equal.equals(delegation.to, account)) &&
   holds(Option.fromUndefinedOr(query.activeAt), (at) => Delegation.isActive(delegation, at));
 
 /** The shape of {@link DelegationRepository}. */
@@ -92,7 +92,7 @@ export const layerMemory: Layer.Layer<DelegationRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (each) => matches(each, query)),
+              Array.filter(HashMap.toValues(rows), (each) => matches(each, query)),
               query,
               request,
             ),

@@ -13,7 +13,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Layer from "effect/Layer";
 import * as Address from "./Address.js";
 import * as HolidayCalendar from "./HolidayCalendar.js";
@@ -68,14 +68,14 @@ export type Ports =
 export const layer = (locales: ReadonlyArray<Locale>): Layer.Layer<Ports> =>
   Layer.mergeAll(
     Layer.sync(Identifier.IdentifierSchemes, () =>
-      Identifier.makeSchemes(Arr.flatMap(locales, (locale) => locale.identifierSchemes ?? [])),
+      Identifier.makeSchemes(Array.flatMap(locales, (locale) => locale.identifierSchemes ?? [])),
     ),
     Layer.sync(Address.AddressFormats, () =>
-      Address.makeFormats(Arr.flatMap(locales, (locale) => locale.addressFormats ?? [])),
+      Address.makeFormats(Array.flatMap(locales, (locale) => locale.addressFormats ?? [])),
     ),
     Layer.sync(HolidayCalendar.HolidayCalendars, () =>
       HolidayCalendar.makeCalendars(
-        Arr.flatMap(locales, (locale) => locale.holidayCalendars ?? []),
+        Array.flatMap(locales, (locale) => locale.holidayCalendars ?? []),
       ),
     ),
   );

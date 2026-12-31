@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
@@ -99,10 +99,10 @@ export const checkRules = (
   /** The company's codes. */
   codes: ReadonlyArray<TaxCode.TaxCode>,
 ): Result.Result<void, BizError.BusinessRuleViolation> => {
-  const wrong = Arr.findFirst(
+  const wrong = Array.findFirst(
     rules,
     (rule) =>
-      !Arr.some(
+      !Array.some(
         codes,
         (code) => code.id === rule.taxCodeId && code.use === rule.use && !Audit.isArchived(code),
       ),
@@ -116,7 +116,7 @@ export const checkRules = (
       }),
     );
   }
-  return Arr.dedupeWith(rules, isSameScope).length < rules.length
+  return Array.dedupeWith(rules, isSameScope).length < rules.length
     ? Result.fail(violation("duplicate-rule", "Two rules are for the same lines"))
     : Result.void;
 };
@@ -171,9 +171,9 @@ export const codeFor = (
   { use, category, treatment }: Facts,
 ): Option.Option<TaxCode.TaxCodeId> =>
   Option.map(
-    Arr.head(
-      Arr.sort(
-        Arr.filter(
+    Array.head(
+      Array.sort(
+        Array.filter(
           rules,
           (rule) =>
             rule.use === use &&

@@ -15,7 +15,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Authorization from "../Authorization.js";
@@ -147,6 +147,7 @@ export const make = (
   Effect.gen(function* () {
     const authorizer = yield* Auth.Authorizer.Authorizer;
     const { list } = yield* WaitingPostings.WaitingPostings;
+
     const compare = comparing("Periods", provider);
     const authorize = (verb: Verb) =>
       Effect.flatMap(Tenancy.currentCompany, (companyId) =>
@@ -154,10 +155,10 @@ export const make = (
       );
     const checkNothingWaits = Effect.fnUntraced(function* (to: CalendarDate.CalendarDate) {
       const waiting = yield* list(to);
-      yield* refuseIf(Arr.isReadonlyArrayNonEmpty(waiting), () =>
+      yield* refuseIf(Array.isReadonlyArrayNonEmpty(waiting), () =>
         Rules.violation("postings-waiting", "Something is still to be posted for the period", {
           count: `${waiting.length}`,
-          postings: Arr.join(Arr.map(Arr.take(waiting, named), nameOf), "; "),
+          postings: Array.join(Array.map(Array.take(waiting, named), nameOf), "; "),
         }),
       );
     });

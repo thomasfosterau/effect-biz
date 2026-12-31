@@ -16,7 +16,7 @@ import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOr
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -43,7 +43,7 @@ export const changing = Effect.map(
       to: Requisitions.Linked,
     ) {
       yield* Effect.forEach(
-        Arr.dedupe(Arr.map(links, ({ requisitionId }) => requisitionId)),
+        Array.dedupe(Array.map(links, ({ requisitionId }) => requisitionId)),
         Effect.fnUntraced(function* (id) {
           const current = yield* requisitionStore.load(id);
           if (current.status === "closed" || Audit.isArchived(current)) return;
@@ -70,11 +70,11 @@ export const changing = Effect.map(
 
 /** The requisitions' lines that some lines of an order are for. */
 export const linksOf = (lines: ReadonlyArray<PurchaseOrder.OrderLine>) =>
-  Arr.flatMap(lines, ({ requisition }) => Option.toArray(requisition));
+  Array.flatMap(lines, ({ requisition }) => Option.toArray(requisition));
 
 /** The lines of an order that have nothing left to come of them. */
 export const emptied = ({ lines }: PurchaseOrder.PurchaseOrder) =>
-  Arr.filter(lines, ({ quantity }) => BigDecimal.isZero(quantity.amount));
+  Array.filter(lines, ({ quantity }) => BigDecimal.isZero(quantity.amount));
 
 /** What a policy's rules may ask of a document, but for its amount and categories. */
 export const chargedTo = ({
@@ -181,6 +181,7 @@ export const makeWriting = Effect.map(
           events: [happened(PurchaseOrderEvent.Created, PurchaseOrderEvent.payloadOf(next))],
         });
         yield* link(linksOf(lines), { orderId: Option.some(id) });
+
         return stored;
       }),
     };

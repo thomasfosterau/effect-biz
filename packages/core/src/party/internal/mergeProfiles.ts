@@ -1,6 +1,6 @@
 import * as Audit from "../../Audit.js";
 import * as EventRecorder from "../../EventRecorder.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
@@ -27,9 +27,9 @@ export const customers = (
   survivorId: Party.PartyId,
   keptFor: KeptFor,
 ) =>
-  Effect.fnUntraced(function* (profiles: Arr.NonEmptyReadonlyArray<Profile.CustomerProfile>) {
-    const first = Arr.headNonEmpty(profiles);
-    const onCreditHold = Arr.some(profiles, (each) => each.onCreditHold);
+  Effect.fnUntraced(function* (profiles: Array.NonEmptyReadonlyArray<Profile.CustomerProfile>) {
+    const first = Array.headNonEmpty(profiles);
+    const onCreditHold = Array.some(profiles, (each) => each.onCreditHold);
     yield* archiveOthers(repository, profiles, survivorId);
     if (first.partyId === survivorId) {
       if (onCreditHold) {
@@ -76,8 +76,8 @@ export const suppliers = (
   survivorId: Party.PartyId,
   keptFor: KeptFor,
 ) =>
-  Effect.fnUntraced(function* (profiles: Arr.NonEmptyReadonlyArray<Profile.SupplierProfile>) {
-    const first = Arr.headNonEmpty(profiles);
+  Effect.fnUntraced(function* (profiles: Array.NonEmptyReadonlyArray<Profile.SupplierProfile>) {
+    const first = Array.headNonEmpty(profiles);
     yield* archiveOthers(repository, profiles, survivorId);
     if (first.partyId === survivorId) return;
     const moved = new Profile.SupplierProfile({
@@ -105,7 +105,7 @@ const archiveOthers = <B, E, R>(
   survivorId: Party.PartyId,
 ) =>
   Effect.forEach(
-    Arr.filter(profiles, ({ partyId }) => partyId !== survivorId),
+    Array.filter(profiles, ({ partyId }) => partyId !== survivorId),
     ({ id, audit }) => archive(id, audit.version),
     { concurrency: 1, discard: true },
   );

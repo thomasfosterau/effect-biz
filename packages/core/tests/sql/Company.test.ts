@@ -10,7 +10,7 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Foundation from "../../src/sql/Foundation.ts";
@@ -30,7 +30,7 @@ const services = Layer.mergeAll(
 layer(services, { buildPerTest: true, excludeTestServices: true })(
   "Company's repository contract on SQLite",
   (it) => {
-    Arr.forEach(Testing.repositoryContract(subject), (contractCase) =>
+    Array.forEach(Testing.repositoryContract(subject), (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },
@@ -45,7 +45,7 @@ layer(services, { buildPerTest: true, excludeTestServices: true })("Company on S
         search: "example",
         eq: { country: Company.CountryCode.make("AU") },
       });
-      expect(Arr.map(found.items, (company) => company.id)).toEqual([created.id]);
+      expect(Array.map(found.items, (company) => company.id)).toEqual([created.id]);
       const renamed = yield* Company.update(subject.change(created));
       expect(renamed.audit.version).toBe(2);
       expect((yield* Company.get(created.id)).registrations).toEqual(input.registrations);

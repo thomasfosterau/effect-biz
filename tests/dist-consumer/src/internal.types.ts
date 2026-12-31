@@ -5,7 +5,7 @@
  * contract, not a consumer-facing promise. Never executed; type-checked only.
  */
 
-import { Option } from "effect";
+import * as Option from "effect/Option";
 import type { Duration, Effect, HashSet, Schema } from "effect";
 import type { HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 import type {

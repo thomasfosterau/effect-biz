@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Migrator from "../../src/sql/Migrator.ts";
@@ -41,7 +41,7 @@ layer(sqlite)("the modules given to the migrator", (it) => {
         module("c", "a"),
         module("a"),
       ]);
-      expect(Arr.map(steps, (step) => step.module)).toEqual(["e", "a", "b", "c", "d"]);
+      expect(Array.map(steps, (step) => step.module)).toEqual(["e", "a", "b", "c", "d"]);
     }),
   );
 

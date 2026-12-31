@@ -4,9 +4,9 @@ import * as Extension from "../../Extension.js";
 import * as Party from "../../party/Party.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -106,14 +106,14 @@ const channelsOf = ({ marketing }: Lead.Enquiry) =>
 
 /** The enquiries a lead keeps: the latest, and the last to agree to marketing on each channel. */
 export const kept = (enquiries: ReadonlyArray<Lead.Enquiry>): ReadonlyArray<Lead.Enquiry> => {
-  const [agreeing, spare] = Arr.partition(enquiries, (enquiry, index) => {
-    const later = HashSet.fromIterable(Arr.flatMap(Arr.drop(enquiries, index + 1), channelsOf));
-    return Arr.some(channelsOf(enquiry), (channel) => !HashSet.has(later, channel))
+  const [agreeing, spare] = Array.partition(enquiries, (enquiry, index) => {
+    const later = HashSet.fromIterable(Array.flatMap(Array.drop(enquiries, index + 1), channelsOf));
+    return Array.some(channelsOf(enquiry), (channel) => !HashSet.has(later, channel))
       ? Result.succeed(enquiry)
       : Result.fail(enquiry);
   });
-  const latest = Arr.takeRight(spare, Lead.MAX_ENQUIRIES - agreeing.length);
-  return Arr.filter(enquiries, (each) => agreeing.includes(each) || latest.includes(each));
+  const latest = Array.takeRight(spare, Lead.MAX_ENQUIRIES - agreeing.length);
+  return Array.filter(enquiries, (each) => agreeing.includes(each) || latest.includes(each));
 };
 
 /** What an update makes of a lead's own fields. */
@@ -161,12 +161,13 @@ export const aggregate = entity.aggregate
           reason: "A lead has a person, an organisation, an email address or a phone number",
         });
       }
+
       const next = { ...Struct.pick(fields, editable), score };
-      const changed = Arr.filter(
+      const changed = Array.filter(
         Struct.keys(next),
-        (field) => !Eq.equals(next[field], current[field]),
+        (field) => !Equal.equals(next[field], current[field]),
       );
-      return Arr.isReadonlyArrayNonEmpty(changed)
+      return Array.isReadonlyArrayNonEmpty(changed)
         ? Decision.accept(Type.patch(lead, next), [
             LeadEvent.Updated.happened({ leadId: id, changed, score, extensions: publishable }),
           ])
@@ -175,7 +176,7 @@ export const aggregate = entity.aggregate
   )
   .handles(Assign, (lead, { owner }, { id }) =>
     Effect.succeed(
-      Eq.equals(lead.fields.owner, owner)
+      Equal.equals(lead.fields.owner, owner)
         ? Decision.unchanged
         : Decision.accept(Type.patch(lead, { owner }), [
             LeadEvent.Assigned.happened({ leadId: id, owner }),

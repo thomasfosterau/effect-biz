@@ -12,7 +12,7 @@ import * as TaxCode from "@thomasfosterau/effect-biz/tax/TaxCode";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -83,7 +83,7 @@ export const taxSuite = <E>({ name, database, guard }: On<E>): void =>
           "ConcurrencyConflict",
         );
         const { items } = yield* codes.find({ eq: { companyId: company, use: "sales" } });
-        expect(Arr.map(items, (each) => each.id)).toEqual([id]);
+        expect(Array.map(items, (each) => each.id)).toEqual([id]);
       }).pipe(inCompany),
     );
 
@@ -124,8 +124,8 @@ export const taxSuite = <E>({ name, database, guard }: On<E>): void =>
           { concurrency: "unbounded" },
         ).pipe(TestClock.withLive);
         expect(
-          Arr.sort(
-            Arr.map(
+          Array.sort(
+            Array.map(
               outcomes,
               Result.match({ onSuccess: () => "Created", onFailure: ({ _tag }) => _tag }),
             ),
@@ -136,7 +136,7 @@ export const taxSuite = <E>({ name, database, guard }: On<E>): void =>
         const configured = yield* Effect.forEach(bases, (basis) => settings.configure({ basis }), {
           concurrency: "unbounded",
         }).pipe(TestClock.withLive);
-        expect(Arr.dedupe(Arr.map(configured, ({ id }) => id))).toHaveLength(1);
+        expect(Array.dedupe(Array.map(configured, ({ id }) => id))).toHaveLength(1);
       }).pipe(inCompany),
     );
   });

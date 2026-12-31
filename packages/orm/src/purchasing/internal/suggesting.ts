@@ -19,7 +19,7 @@ import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import * as SuggestionEvent from "@thomasfosterau/effect-biz/purchasing/SuggestionEvent";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -52,6 +52,7 @@ export const makeSuggesting = Effect.map(
       const offer = yield* drafting
         .bestOffer(company, catalogue, variantId, { quantity, on: today })
         .pipe(Effect.catchTag("BusinessRuleViolation", () => Effect.succeedNone));
+
       return Option.map(offer, ({ leadTimeDays, total, expectedOn, ...each }) => ({
         supplierId: each.supplierId,
         supplierProductId: each.supplierProductId,
@@ -88,10 +89,10 @@ export const makeSuggesting = Effect.map(
         { run, source = "replenishment", needs }: Suggestion.SuggestInput,
       ) {
         const company = yield* companies.get(companyId);
-        const wanted = Arr.dedupeWith(needs, isSameNeed);
-        const variantIds = Arr.dedupe(Arr.map(wanted, ({ variantId }) => variantId));
+        const wanted = Array.dedupeWith(needs, isSameNeed);
+        const variantIds = Array.dedupe(Array.map(wanted, ({ variantId }) => variantId));
         const catalogue = yield* drafting.catalogueOf(variantIds);
-        const known = yield* Arr.isReadonlyArrayNonEmpty(variantIds)
+        const known = yield* Array.isReadonlyArrayNonEmpty(variantIds)
           ? everyPage((page) =>
               repository.find({ eq: { companyId }, in: { variantId: variantIds } }, page),
             ).pipe(Effect.catchTag("ValidationError", Effect.die))
@@ -99,8 +100,8 @@ export const makeSuggesting = Effect.map(
         const suggested = yield* Effect.forEach(
           wanted,
           Effect.fnUntraced(function* (need) {
-            const same = Arr.filter(known, (each) => isSameNeed(each, need));
-            if (Arr.some(same, (each) => each.run === run)) return Option.none();
+            const same = Array.filter(known, (each) => isSameNeed(each, need));
+            if (Array.some(same, (each) => each.run === run)) return Option.none();
             const proposed = yield* proposedFor(company, catalogue, need);
             const said = {
               source,
@@ -110,7 +111,7 @@ export const makeSuggesting = Effect.map(
               proposed,
               supplierId: Option.map(proposed, ({ supplierId }) => supplierId),
             };
-            const open = Arr.findFirst(same, ({ status }) => status === "open");
+            const open = Array.findFirst(same, ({ status }) => status === "open");
             if (Option.isSome(open)) {
               const next = new Suggestion.Suggestion({ ...fieldsOf(open.value), ...said });
               return Option.some(
@@ -132,6 +133,7 @@ export const makeSuggesting = Effect.map(
               requisitionId: Option.none(),
               audit: yield* Audit.created,
             });
+
             return Option.some(
               yield* store.insert({
                 next,
@@ -141,7 +143,8 @@ export const makeSuggesting = Effect.map(
           }),
           { concurrency: 1 },
         ).pipe(Tenancy.withCompany(companyId));
-        return Arr.getSomes(suggested);
+
+        return Array.getSomes(suggested);
       }),
     };
   },

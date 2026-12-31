@@ -1,6 +1,6 @@
 /** What of an order may be invoiced. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Decimal from "../../Decimal.js";
@@ -24,9 +24,9 @@ const chargedIn = (
   documents: ReadonlyArray<{ readonly charges: ReadonlyArray<SalesOrder.Charge> }>,
   id: Line.LineId,
 ): Extent =>
-  Arr.reduce(
-    Arr.filter(
-      Arr.flatMap(documents, ({ charges }) => charges),
+  Array.reduce(
+    Array.filter(
+      Array.flatMap(documents, ({ charges }) => charges),
       ({ lineId }) => lineId === id,
     ),
     nothing,
@@ -42,7 +42,7 @@ export const committedOf = (
   id: Line.LineId,
 ): Extent => {
   const asked = chargedIn(
-    Arr.filter(invoiceRequests, ({ status }) => status !== "withdrawn"),
+    Array.filter(invoiceRequests, ({ status }) => status !== "withdrawn"),
     id,
   );
   const credited = chargedIn(credits, id);
@@ -64,7 +64,7 @@ const reachedOf = (
 };
 
 const weightOf = (milestones: ReadonlyArray<SalesOrder.Milestone>) =>
-  BigDecimal.sumAll(Arr.map(milestones, ({ weight }) => weight));
+  BigDecimal.sumAll(Array.map(milestones, ({ weight }) => weight));
 
 /** What of a line is to be invoiced by now in all, what already was included. */
 const dueOf = (
@@ -83,7 +83,7 @@ const dueOf = (
       amount: shareOf(line.total, kept, line.quantity.amount, mode).amount,
     };
   }
-  const completed = Arr.filter(order.milestones, (each) => Option.isSome(each.completed));
+  const completed = Array.filter(order.milestones, (each) => Option.isSome(each.completed));
   return {
     quantity: Decimal.zero,
     amount: shareOf(
@@ -119,7 +119,7 @@ export const invoiceable = (
   order: SalesOrder.SalesOrder,
   mode: Rounding.RoundingMode,
 ): ReadonlyArray<SalesOrder.Charge> =>
-  Arr.flatMap(order.lines, (line) => {
+  Array.flatMap(order.lines, (line) => {
     const left = beyond(dueOf(order, line, mode), committedOf(order, line.id));
     return isSome(left) ? [chargeOf(line, left)] : [];
   });
@@ -138,7 +138,7 @@ export const uninvoicedOf = (
   mode: Rounding.RoundingMode,
 ): Money.Money => {
   const invoiced = BigDecimal.sumAll(
-    Arr.map(order.lines, ({ id }) => committedOf(order, id).amount),
+    Array.map(order.lines, ({ id }) => committedOf(order, id).amount),
   );
   const { total, basePayable } = order.totals;
   return shareOf(basePayable, atLeastZero(subtract(total.amount, invoiced)), total.amount, mode);

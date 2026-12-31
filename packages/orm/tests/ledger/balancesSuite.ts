@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -31,7 +31,7 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
         const largest = "9999999999999.99";
         // Ten thousand million million cents is more than 2^53.
         yield* Effect.forEach(
-          Arr.range(1, 11),
+          Array.range(1, 11),
           () => posted(day("2026-01-05"), between(bank, sales, largest)),
           { concurrency: 1 },
         );
@@ -47,9 +47,9 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
         const { bank, receivable, sales, rent } = yield* newChart();
         const chart = [bank, receivable, sales, rent] as const;
         const steps = yield* Arbitrary.sampleEffect(Step, { count: 25, seed: 42 });
-        const standing = Arr.filter(steps, ({ isReversed }) => !isReversed);
+        const standing = Array.filter(steps, ({ isReversed }) => !isReversed);
         const expectedOf = (code: string, index: number) => {
-          const cents = Arr.reduce(standing, 0n, (sum, step) => {
+          const cents = Array.reduce(standing, 0n, (sum, step) => {
             const debited = step.debit === index ? BigInt(step.cents) : 0n;
             return sum + debited - (step.credit === index ? BigInt(step.cents) : 0n);
           });
@@ -83,7 +83,7 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
         yield* balancesAt(day("2026-01-10"));
         yield* balancesAt(day("2026-01-20"));
         expect(yield* balancesAt(day("2026-01-31"))).toEqual(
-          Arr.flatMap(chart, ({ code }, index) => expectedOf(code, index)),
+          Array.flatMap(chart, ({ code }, index) => expectedOf(code, index)),
         );
       }));
 
@@ -100,7 +100,7 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
         const all = yield* balances.activity(bank.id, february);
         expect([show(all.opening), show(all.closing)]).toEqual(["100", "75"]);
         const said = (entries: typeof all.entries) =>
-          Arr.map(entries, ({ date, debit, credit }) => `${date} ${show(debit)} ${show(credit)}`);
+          Array.map(entries, ({ date, debit, credit }) => `${date} ${show(debit)} ${show(credit)}`);
         expect(said(all.entries)).toEqual(["2026-02-01 5 0", "2026-02-20 0 30"]);
         const first = yield* balances.activity(bank.id, { ...february, limit: 1 });
         expect(said(first.entries)).toEqual(["2026-02-01 5 0"]);

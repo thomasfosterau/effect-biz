@@ -18,7 +18,7 @@ import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import * as Tables from "../sql/Tables.js";
 import * as Party from "../party/Party.js";
 import * as AuthSql from "@thomasfosterau/effect-auth/sql";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -108,6 +108,7 @@ const createTickets: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const table = yield* Tables.name(TICKETS);
     const dialect = yield* Dialect.current;
+
     const { id, json, timestamp, audit } = typesOf(sql, dialect);
     const index = (suffix: string, columns: string) =>
       sql`CREATE INDEX ${sql(indexName(table, suffix))} ON ${sql(table)} (tenant_id, ${sql.literal(columns)}, id)`;
@@ -158,6 +159,7 @@ const createMessages: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const table = yield* Tables.name(MESSAGES);
     const { id, json, audit } = typesOf(sql, yield* Dialect.current);
+
     return [
       sql`CREATE TABLE ${sql(table)} (
         id ${id} PRIMARY KEY,
@@ -179,6 +181,7 @@ const addMilestones: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const table = yield* Tables.name(TICKETS);
     const { json, timestamp } = typesOf(sql, yield* Dialect.current);
+
     return [
       sql`ALTER TABLE ${sql(table)} ADD COLUMN milestones ${json} NOT NULL DEFAULT '[]'`,
       // SQLite adds no column that is NOT NULL without a constant default.
@@ -239,11 +242,12 @@ const conditionsOf = (
         }),
       ),
     );
-    return Arr.getSomes([
+
+    return Array.getSomes([
       Option.map(given(query.requester), (id) => sql`requester_id = ${id}`),
       Option.map(given(query.organisation), (id) => sql`organisation_id = ${id}`),
       Option.map(given(query.parties), (ids) =>
-        Arr.isReadonlyArrayNonEmpty(ids)
+        Array.isReadonlyArrayNonEmpty(ids)
           ? sql`(${sql.in("requester_id", ids)} OR ${sql.in("organisation_id", ids)})`
           : sql`1 = 0`,
       ),
@@ -266,6 +270,7 @@ const tickets = Layer.effect(
     const { findWhere, ...repository } = yield* SqlRepository.make(
       ticketsIn(yield* Tables.name(TICKETS)),
     );
+
     return TicketRepository.TicketRepository.of({
       ...repository,
       find: (query, request = {}) =>
@@ -283,6 +288,7 @@ const messages = Layer.effect(
     const { get, find, insert } = yield* SqlRepository.make(
       messagesIn(yield* Tables.name(MESSAGES)),
     );
+
     return TicketRepository.MessageRepository.of({ get, find, insert });
   }),
 );

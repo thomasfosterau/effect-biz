@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Result from "effect/Result";
 import * as Barcode from "../../src/catalogue/Barcode.ts";
 import * as Unit from "../../src/catalogue/Unit.ts";
@@ -28,7 +28,7 @@ describe("converting within a category", () => {
   it("rounds to the unit's decimals as asked", () => {
     const third = quantity("1", "FOT");
     expect(
-      Arr.map(["floor", "ceil"] as const, (rounding) =>
+      Array.map(["floor", "ceil"] as const, (rounding) =>
         converted(Unit.convert(units, third, unit("YRD"), { rounding })),
       ),
     ).toEqual(["0.333333 YRD", "0.333334 YRD"]);
@@ -36,9 +36,9 @@ describe("converting within a category", () => {
 
   it("comes back to the same quantity whenever the way there is exact", () => {
     const { true: strayed = [], false: kept = [] } = Object.groupBy(
-      Arr.flatMap(Unit.standard, (from) =>
-        Arr.flatMap(Unit.standard, (to) =>
-          Arr.flatMap(["0.7", "1", "-12", "1000000"], (amount) => {
+      Array.flatMap(Unit.standard, (from) =>
+        Array.flatMap(Unit.standard, (to) =>
+          Array.flatMap(["0.7", "1", "-12", "1000000"], (amount) => {
             const start = quantity(amount, from.code);
             const there = Unit.convert(units, start, to.code);
             const back = Result.flatMap(there, (value) => Unit.convert(units, value, from.code));

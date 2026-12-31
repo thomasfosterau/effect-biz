@@ -9,10 +9,10 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 
@@ -69,8 +69,8 @@ const childrenOf = Match.type<SchemaAST.AST>().pipe(
   Match.tags({
     Declaration: ({ typeParameters }) => typeParameters,
     Objects: ({ propertySignatures, indexSignatures }) => [
-      ...Arr.map(propertySignatures, ({ type }) => type),
-      ...Arr.map(indexSignatures, ({ type }) => type),
+      ...Array.map(propertySignatures, ({ type }) => type),
+      ...Array.map(indexSignatures, ({ type }) => type),
     ],
     Arrays: ({ elements, rest }) => [...elements, ...rest],
     Union: ({ types }) => types,
@@ -82,10 +82,10 @@ const childrenOf = Match.type<SchemaAST.AST>().pipe(
 /** Whether an AST or anything inside it is annotated; `seen` ends a recursive schema. */
 const isPersonalAst = (ast: SchemaAST.AST, seen: ReadonlyArray<SchemaAST.AST>): boolean =>
   !seen.includes(ast) &&
-  P.some([
+  Predicate.some([
     (node: SchemaAST.AST) => Option.isSome(classOfAst(node)),
     (node: SchemaAST.AST) =>
-      Arr.some(childrenOf(node), (child) => isPersonalAst(child, [...seen, node])),
+      Array.some(childrenOf(node), (child) => isPersonalAst(child, [...seen, node])),
   ])(ast);
 
 /** Whether a schema, or any field, element or member inside it, is annotated as personal data. */

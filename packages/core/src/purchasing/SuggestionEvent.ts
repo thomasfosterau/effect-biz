@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as AuditTrail from "../AuditTrail.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
@@ -72,11 +72,11 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Updated,
   AuditTrail.tracked(Accepted, {
     touches: ({ orderId, requisitionId }) => [
-      ...Arr.map(Option.toArray(orderId), (entityId) => ({
+      ...Array.map(Option.toArray(orderId), (entityId) => ({
         entityKind: PurchaseOrder.ENTITY,
         entityId,
       })),
-      ...Arr.map(Option.toArray(requisitionId), (entityId) => ({
+      ...Array.map(Option.toArray(requisitionId), (entityId) => ({
         entityKind: PurchaseRequisition.ENTITY,
         entityId,
       })),

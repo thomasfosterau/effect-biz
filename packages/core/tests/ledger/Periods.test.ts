@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -46,7 +46,7 @@ layer(layerMemory().pipe(Layer.provideMerge(host)), { buildPerTest: true })("Per
         Effect.all([refusalOf(periods.lock({ to })), refusalOf(periods.closeYear({ endsOn }))], {
           concurrency: 1,
         }),
-        Arr.map(({ code }) => code),
+        Array.map(({ code }) => code),
       );
       expect(yield* codes).toEqual(["ledger.postings-waiting", "ledger.postings-waiting"]);
       expect((yield* periods.books).closedTo).toEqual(Option.none());
@@ -66,7 +66,7 @@ layer(layerMemory().pipe(Layer.provideMerge(host)), { buildPerTest: true })("Per
         ({ id }) => refusalOf(periods.configure({ retainedEarningsId: id })),
         { concurrency: 1 },
       );
-      expect(Arr.map(codes, ({ code }) => code)).toEqual([
+      expect(Array.map(codes, ({ code }) => code)).toEqual([
         "ledger.not-equity",
         "ledger.account-is-group",
       ]);
@@ -88,7 +88,7 @@ layer(layerMemory().pipe(Layer.provideMerge(host)), { buildPerTest: true })("Per
         recorder.retract({ key: "undo", retracts: "ledger/closes/2026-06-30", date }),
       ];
       const codes = yield* Effect.forEach(calls, refusalOf, { concurrency: 1 });
-      expect(Arr.map(codes, ({ code }) => code)).toEqual(["ValidationError", "ValidationError"]);
+      expect(Array.map(codes, ({ code }) => code)).toEqual(["ValidationError", "ValidationError"]);
     }).pipe(inCompany),
   );
 });

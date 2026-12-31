@@ -23,7 +23,7 @@ import type * as Parties from "../party/Parties.js";
 import type * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -173,11 +173,11 @@ const serviceOf = ({
   const survivorsOf = (partyIds: ReadonlyArray<Party.PartyId>) =>
     Effect.map(
       Effect.forEach(
-        Arr.dedupe(partyIds),
+        Array.dedupe(partyIds),
         (id) => Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id),
         { concurrency: 1 },
       ),
-      Arr.dedupe,
+      Array.dedupe,
     );
 
   /** Runs an activity's own command; the caller has authorised it and opens the transaction. */
@@ -230,6 +230,7 @@ const serviceOf = ({
             },
           }),
         );
+
         return activity;
       }),
     );
@@ -252,6 +253,7 @@ const serviceOf = ({
             payload: Commands.named(id, activity),
           }),
         );
+
         return activity;
       }),
     );
@@ -331,6 +333,7 @@ const serviceOf = ({
         concurrency: 1,
         discard: true,
       });
+
       return due.length;
     }).pipe(
       Effect.catchTag("BusinessRuleViolation", Effect.die),

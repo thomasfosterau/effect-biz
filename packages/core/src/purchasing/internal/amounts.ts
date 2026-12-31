@@ -1,6 +1,6 @@
 /** Exact arithmetic on the lines of a document. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Currency from "../../Currency.js";
@@ -38,7 +38,8 @@ export const shareOf = (
 export const totalOf = (
   currency: Currency.CurrencyCode,
   amounts: ReadonlyArray<Money.Money>,
-): Money.Money => Money.make(BigDecimal.sumAll(Arr.map(amounts, ({ amount }) => amount)), currency);
+): Money.Money =>
+  Money.make(BigDecimal.sumAll(Array.map(amounts, ({ amount }) => amount)), currency);
 
 /** What makes up the price of a line. */
 interface Priced {

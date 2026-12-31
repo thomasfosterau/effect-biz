@@ -1,7 +1,7 @@
 /** The catalogue in SQLite, and what the statements of a quote come to. */
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Statement from "effect/sql/Statement";
@@ -35,6 +35,7 @@ const counted = <A, E, R>(self: Effect.Effect<A, E, R>) =>
         statement,
       ),
     );
+
     return { result, statements: yield* Ref.get(seen) };
   });
 
@@ -45,7 +46,7 @@ layer(servicesOver(storesIn(sqlite)))("a quote on SQLite", (it) => {
       const items = yield* PriceListItems.PriceListItems;
       const retail = yield* lists.create({ name: "Retail", currency: AUD, isTaxInclusive: false });
       const lines = yield* Effect.forEach(
-        Arr.range(1, 100),
+        Array.range(1, 100),
         Effect.fnUntraced(function* (count: number) {
           const { variantId } = yield* newProduct(`Product ${count}`);
           yield* items.create({
@@ -55,6 +56,7 @@ layer(servicesOver(storesIn(sqlite)))("a quote on SQLite", (it) => {
             unit: unit("EA"),
             breaks: [{ from: decimal("0"), pricing: { _tag: "Fixed", price: money(`${count}`) } }],
           });
+
           return { variantId, quantity: quantity("1") };
         }),
         { concurrency: 1 },

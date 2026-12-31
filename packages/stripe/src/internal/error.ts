@@ -8,8 +8,8 @@
 
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import {
   PaymentAuthenticationError,
@@ -115,7 +115,7 @@ const errorFieldsOf = (body: Option.Option<Schema.Json>): Option.Option<StripeEr
   Option.map(
     Option.flatMap(body, decodeEnvelope),
     ({ error, error_description }): StripeErrorFields =>
-      P.isString(error)
+      Predicate.isString(error)
         ? {
             type: Option.some(error),
             code: Option.none(),
@@ -130,14 +130,14 @@ const errorFieldsOf = (body: Option.Option<Schema.Json>): Option.Option<StripeEr
             param: Option.fromNullishOr(error.param),
             raw: Option.getOrUndefined(
               Option.flatMap(body, (json) =>
-                P.hasProperty(json, "error") ? Option.some(json.error) : Option.none(),
+                Predicate.hasProperty(json, "error") ? Option.some(json.error) : Option.none(),
               ),
             ),
           },
   );
 
 /** The SDK's `type` → error class dispatch (`StripeError.generate`). */
-const KIND_BY_TYPE: R.ReadonlyRecord<string, StripeErrorKind> = {
+const KIND_BY_TYPE: Record.ReadonlyRecord<string, StripeErrorKind> = {
   card_error: "StripeCardError",
   invalid_request_error: "StripeInvalidRequestError",
   api_error: "StripeAPIError",
@@ -148,7 +148,7 @@ const KIND_BY_TYPE: R.ReadonlyRecord<string, StripeErrorKind> = {
 };
 
 /** The statuses whose class the SDK's response handler fixes regardless of `type`. */
-const KIND_BY_STATUS: R.ReadonlyRecord<string, StripeErrorKind> = {
+const KIND_BY_STATUS: Record.ReadonlyRecord<string, StripeErrorKind> = {
   401: "StripeAuthenticationError",
   403: "StripePermissionError",
   429: "StripeRateLimitError",
@@ -159,8 +159,8 @@ const KIND_BY_STATUS: R.ReadonlyRecord<string, StripeErrorKind> = {
  * response handler; otherwise the body's `type` decides.
  */
 const kindOf = (status: number, type: Option.Option<string>): StripeErrorKind =>
-  R.get(KIND_BY_STATUS, String(status)).pipe(
-    Option.orElse(() => Option.flatMap(type, (known) => R.get(KIND_BY_TYPE, known))),
+  Record.get(KIND_BY_STATUS, String(status)).pipe(
+    Option.orElse(() => Option.flatMap(type, (known) => Record.get(KIND_BY_TYPE, known))),
     Option.getOrElse((): StripeErrorKind => "StripeUnknownError"),
   );
 

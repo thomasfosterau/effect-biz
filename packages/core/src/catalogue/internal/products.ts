@@ -1,8 +1,8 @@
 /** What a product is found by, for both stores, and the pure half of its commands. */
 import { BusinessRuleViolation } from "../../BizError.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Barcode from "../Barcode.js";
 import * as Product from "../Product.js";
 import type { ProductQuery } from "../ProductRepository.js";
@@ -28,8 +28,8 @@ const isSame = (left: Lookup, right: Lookup): boolean =>
 const searchText = ({ name, translations, variants }: Product.Product): string =>
   [
     name,
-    ...Arr.flatMap(R.values(translations), (each) => Arr.fromNullishOr(each.name)),
-    ...Arr.getSomes(Arr.map(variants, ({ sku }) => sku)),
+    ...Array.flatMap(Record.values(translations), (each) => Array.fromNullishOr(each.name)),
+    ...Array.getSomes(Array.map(variants, ({ sku }) => sku)),
   ]
     .join("\n")
     .toLowerCase();
@@ -37,20 +37,20 @@ const searchText = ({ name, translations, variants }: Product.Product): string =
 /** Everything a product is found by. No SKU, barcode or variant is another product's. */
 export const lookupsOf = (product: Product.Product): ReadonlyArray<Lookup> => [
   lookup("text", searchText(product)),
-  ...Arr.map(Option.toArray(product.categoryId), (id) => lookup("category", id)),
-  ...Arr.flatMap(product.variants, ({ id, sku, barcodes }) => [
+  ...Array.map(Option.toArray(product.categoryId), (id) => lookup("category", id)),
+  ...Array.flatMap(product.variants, ({ id, sku, barcodes }) => [
     lookup("variant", id),
-    ...Arr.map(Option.toArray(sku), (each) => lookup("sku", Product.skuKey(each))),
-    ...Arr.map(barcodes, ({ value }) => lookup("barcode", Barcode.keyOf(value))),
+    ...Array.map(Option.toArray(sku), (each) => lookup("sku", Product.skuKey(each))),
+    ...Array.map(barcodes, ({ value }) => lookup("barcode", Barcode.keyOf(value))),
   ]),
-  ...Arr.dedupeWith(
+  ...Array.dedupeWith(
     [
-      ...Arr.flatMap(product.variants, ({ options }) =>
-        Arr.map(options, ({ attributeId, value }) => lookup("option", value, attributeId)),
+      ...Array.flatMap(product.variants, ({ options }) =>
+        Array.map(options, ({ attributeId, value }) => lookup("option", value, attributeId)),
       ),
-      ...Arr.flatMap(Option.toArray(product.kit), ({ components }) =>
-        Arr.flatMap(components, ({ choices }) =>
-          Arr.map(choices, ({ variantId }) => lookup("component", variantId)),
+      ...Array.flatMap(Option.toArray(product.kit), ({ components }) =>
+        Array.flatMap(components, ({ choices }) =>
+          Array.map(choices, ({ variantId }) => lookup("component", variantId)),
         ),
       ),
     ],
@@ -67,26 +67,26 @@ export const conditionsOf = ({
   componentIds,
   option,
 }: ProductQuery): ReadonlyArray<ReadonlyArray<Lookup>> =>
-  Arr.getSomes([
+  Array.getSomes([
     Option.map(
       Option.fromUndefinedOr(skus),
-      Arr.map((sku) => lookup("sku", Product.skuKey(sku))),
+      Array.map((sku) => lookup("sku", Product.skuKey(sku))),
     ),
     Option.map(
       Option.fromUndefinedOr(barcodes),
-      Arr.map((barcode) => lookup("barcode", Barcode.keyOf(barcode.trim()))),
+      Array.map((barcode) => lookup("barcode", Barcode.keyOf(barcode.trim()))),
     ),
     Option.map(
       Option.fromUndefinedOr(variantIds),
-      Arr.map((id) => lookup("variant", id)),
+      Array.map((id) => lookup("variant", id)),
     ),
     Option.map(
       Option.fromUndefinedOr(categoryIds),
-      Arr.map((id) => lookup("category", id)),
+      Array.map((id) => lookup("category", id)),
     ),
     Option.map(
       Option.fromUndefinedOr(componentIds),
-      Arr.map((id) => lookup("component", id)),
+      Array.map((id) => lookup("component", id)),
     ),
     Option.map(Option.fromUndefinedOr(option), ({ attributeId, value }) => [
       lookup("option", value, attributeId),
@@ -104,13 +104,13 @@ export const searchOf = ({ search }: ProductQuery): Option.Option<string> =>
 export const matches = (product: Product.Product, query: ProductQuery): boolean => {
   const held = lookupsOf(product);
   return (
-    Arr.every(conditionsOf(query), (wanted) =>
-      Arr.some(wanted, (each) => Arr.some(held, (one) => isSame(one, each))),
+    Array.every(conditionsOf(query), (wanted) =>
+      Array.some(wanted, (each) => Array.some(held, (one) => isSame(one, each))),
     ) &&
     Option.match(searchOf(query), {
       onNone: () => true,
       onSome: (text) =>
-        Arr.some(held, ({ kind, value }) => kind === "text" && value.includes(text)),
+        Array.some(held, ({ kind, value }) => kind === "text" && value.includes(text)),
     })
   );
 };
@@ -121,9 +121,9 @@ const uncombined: ReadonlyArray<ReadonlyArray<Product.VariantOption>> = [[]];
 export const combinations = (
   axes: ReadonlyArray<Product.Axis>,
 ): ReadonlyArray<ReadonlyArray<Product.VariantOption>> =>
-  Arr.reduce(axes, uncombined, (made, { attributeId, values }) =>
-    Arr.flatMap(made, (options) =>
-      Arr.map(Arr.dedupe(values), (value) => [...options, { attributeId, value }]),
+  Array.reduce(axes, uncombined, (made, { attributeId, values }) =>
+    Array.flatMap(made, (options) =>
+      Array.map(Array.dedupe(values), (value) => [...options, { attributeId, value }]),
     ),
   );
 
@@ -133,8 +133,8 @@ export const hasOptions = (
   right: ReadonlyArray<Product.VariantOption>,
 ): boolean =>
   left.length === right.length &&
-  Arr.every(left, ({ attributeId, value }) =>
-    Arr.some(right, (each) => each.attributeId === attributeId && each.value === value),
+  Array.every(left, ({ attributeId, value }) =>
+    Array.some(right, (each) => each.attributeId === attributeId && each.value === value),
   );
 
 /** A rule of the catalogue that a command broke. */

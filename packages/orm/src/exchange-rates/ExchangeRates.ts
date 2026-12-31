@@ -66,6 +66,7 @@ export const module: Migrator.Module = Internal.module;
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.effectContext(
   Effect.gen(function* () {
     const { implementation, port } = yield* rateEntries();
+
     return Context.make(RateEntries.RateEntries, yield* RateEntries.make(implementation)).pipe(
       Context.add(ExchangeRate.ExchangeRates, port),
     );

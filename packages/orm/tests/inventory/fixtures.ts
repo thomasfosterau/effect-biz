@@ -2,12 +2,12 @@ import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Inventory from "../../src/inventory/Inventory.ts";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
@@ -121,7 +121,7 @@ export const inside = (
 ): StockRecord.Place => ({
   _tag: "Location",
   warehouseId,
-  locationId: P.isString(where) ? defaults[where] : where.id,
+  locationId: Predicate.isString(where) ? defaults[where] : where.id,
 });
 
 /** What a case is about. */
@@ -142,6 +142,7 @@ export const configure = (input: Settings.ConfigureInput = {}) =>
 /** Sydney with mugs that are valued first in, first out, and none of them there. */
 export const newShelf = Effect.fnUntraced(function* (input: Settings.ConfigureInput = {}) {
   yield* configure(input);
+
   return {
     sydney: yield* newWarehouse("SYD"),
     mug: yield* Purchasing.newProduct("Mug"),
@@ -200,8 +201,9 @@ export const issue = (
 export const levelsOf = Effect.fnUntraced(function* ({ variantId }: What) {
   const stock = yield* Stock.Stock;
   const { items } = yield* stock.levels({ eq: { variantId, isEmpty: false } });
-  return Arr.sort(
-    Arr.map(
+
+  return Array.sort(
+    Array.map(
       items,
       ({ onHand, reserved }) =>
         `${amountOf({ amount: onHand })} (${amountOf({ amount: reserved })})`,
@@ -220,6 +222,7 @@ export const need = Effect.fnUntraced(function* (
   input: Partial<Reservation.RequestInput> = {},
 ) {
   const reservations = yield* Reservations.Reservations;
+
   return first(
     yield* reservations.request({
       companyId: yield* Tenancy.currentCompany,
@@ -235,8 +238,9 @@ export const need = Effect.fnUntraced(function* (
 export const promisesOf = Effect.fnUntraced(function* ({ variantId }: What) {
   const reservations = yield* Reservations.Reservations;
   const { items } = yield* reservations.find({ eq: { variantId } });
-  return Arr.sort(
-    Arr.map(
+
+  return Array.sort(
+    Array.map(
       items,
       (each) =>
         `${each.documentId} ${amountOf({ amount: Reservation.reservedOf(each) })}+${amountOf({
@@ -254,7 +258,8 @@ export const worthOf = Effect.fnUntraced(function* ({ variantId }: What) {
     companyId: yield* Tenancy.currentCompany,
     variantIds: [variantId],
   });
-  return Option.match(Arr.head(lines), {
+
+  return Option.match(Array.head(lines), {
     onNone: () => "none",
     onSome: ({ quantity: held, value }) =>
       `${amountOf({ amount: held })} worth ${amountOf({ amount: value })}`,

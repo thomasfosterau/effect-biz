@@ -3,10 +3,10 @@ import * as Entity from "../../Entity.js";
 import * as Party from "../../party/Party.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -85,7 +85,7 @@ const updated = (current: Editable, input: Opportunity.UpdateInput): Editable =>
   closeOn: input.closeOn ?? current.closeOn,
   probability: input.probability ?? current.probability,
   competitors: input.competitors ?? current.competitors,
-  productIds: Arr.dedupe(input.productIds ?? current.productIds),
+  productIds: Array.dedupe(input.productIds ?? current.productIds),
   extensions: {
     ...Struct.omit(current.extensions, input.removeExtensions ?? []),
     ...input.extensions,
@@ -109,10 +109,10 @@ export const checkRequired = (
   stage: Pipeline.Stage,
 ) => {
   const missing = Opportunity.missingFor(opportunity, stage);
-  return Arr.isReadonlyArrayNonEmpty(missing)
+  return Array.isReadonlyArrayNonEmpty(missing)
     ? Effect.fail(
         new BizError.ValidationError({
-          issues: Arr.map(
+          issues: Array.map(
             missing,
             (field) =>
               new BizError.Issue({ path: [field], message: `Required in stage ${stage.name}` }),
@@ -147,17 +147,18 @@ export const aggregate = entity.aggregate
       }
       if (isMoved) yield* checkOpen(stage);
       const next = updated(fields, input);
-      const changed = Arr.filter(editable, (field) => !Eq.equals(next[field], fields[field]));
-      const isChanged = Arr.isReadonlyArrayNonEmpty(changed);
+      const changed = Array.filter(editable, (field) => !Equal.equals(next[field], fields[field]));
+      const isChanged = Array.isReadonlyArrayNonEmpty(changed);
       if (!isMoved && !isChanged) return Decision.unchanged;
       yield* checkRequired(next, stage);
+
       const names = named(id, { ...fields, stageId: stage.id });
       return Decision.accept(
         Type.patch(opportunity, {
           ...next,
           ...(isMoved && {
             stageId: stage.id,
-            history: Arr.append(
+            history: Array.append(
               fields.history,
               new Opportunity.StageEntry({ stageId: stage.id, at, by }),
             ),
@@ -215,12 +216,12 @@ export const aggregate = entity.aggregate
       partyId: settle(fields.partyId),
       contactId: Option.map(fields.contactId, settle),
     };
-    const changed = Arr.filter(
+    const changed = Array.filter(
       Struct.keys(next),
-      (field) => !Eq.equals(next[field], fields[field]),
+      (field) => !Equal.equals(next[field], fields[field]),
     );
     return Effect.succeed(
-      Arr.isReadonlyArrayNonEmpty(changed)
+      Array.isReadonlyArrayNonEmpty(changed)
         ? Decision.accept(Type.patch(opportunity, next), [
             OpportunityEvent.Updated.happened({ ...named(id, { ...fields, ...next }), changed }),
           ])

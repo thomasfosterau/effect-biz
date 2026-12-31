@@ -7,7 +7,7 @@
  * @internal
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import type * as Party from "../Party.js";
@@ -68,23 +68,23 @@ const contactLookups = ({ kind, value }: Party.ContactMechanism): ReadonlyArray<
 
 /** Everything a party is found by, each once. */
 export const lookupsOf = (party: Party.Party): ReadonlyArray<Lookup> =>
-  Arr.dedupeWith(
+  Array.dedupeWith(
     [
-      ...Arr.map(namesOf(party), (name) => lookup("name", name.toLowerCase())),
-      ...Arr.map(party.roles, (role) => lookup("role", role)),
-      ...Arr.map(party.tags, (tag) => lookup("tag", tag)),
-      ...Arr.map(party.identifiers, ({ scheme, value }) => lookup("identifier", value, scheme)),
-      ...Arr.map(party.accounts, ({ type, id }) => lookup("account", id, type)),
-      ...Arr.flatMap(party.contactMechanisms, contactLookups),
-      ...Arr.map(party.relationships, ({ partyId }) => lookup("related-to", partyId)),
-      ...Arr.map(Option.toArray(party.mergedInto), (id) => lookup("merged-into", id)),
+      ...Array.map(namesOf(party), (name) => lookup("name", name.toLowerCase())),
+      ...Array.map(party.roles, (role) => lookup("role", role)),
+      ...Array.map(party.tags, (tag) => lookup("tag", tag)),
+      ...Array.map(party.identifiers, ({ scheme, value }) => lookup("identifier", value, scheme)),
+      ...Array.map(party.accounts, ({ type, id }) => lookup("account", id, type)),
+      ...Array.flatMap(party.contactMechanisms, contactLookups),
+      ...Array.map(party.relationships, ({ partyId }) => lookup("related-to", partyId)),
+      ...Array.map(Option.toArray(party.mergedInto), (id) => lookup("merged-into", id)),
     ],
     isSame,
   );
 
 /** The lookups a query asks for, all of which a party must have. */
 export const conditionsOf = (query: PartyQuery): ReadonlyArray<Lookup> =>
-  Arr.getSomes([
+  Array.getSomes([
     Option.map(Option.fromUndefinedOr(query.role), (role) => lookup("role", role)),
     Option.map(Option.fromUndefinedOr(query.tag), (tag) => lookup("tag", tag)),
     Option.map(Option.fromUndefinedOr(query.identifier), ({ scheme, value }) =>

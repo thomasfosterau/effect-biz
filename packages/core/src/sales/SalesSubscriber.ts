@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Audit from "../Audit.js";
@@ -78,7 +78,7 @@ export const requestInvoices: Effect.Effect<
           const isDue =
             order.invoicing !== "manual" &&
             !SalesOrder.isHeld(order) &&
-            Arr.contains<SalesOrder.Status>([...Orders.active, "closed"], order.status);
+            Array.contains<SalesOrder.Status>([...Orders.active, "closed"], order.status);
           const charges = isDue ? Invoices.invoiceable(order, rounding.mode) : [];
           return Money.isZero(Billing.chargedTotal(order, charges))
             ? { next: order, events: [] }
@@ -150,7 +150,7 @@ export const recordFulfilment = <const Ds extends ReadonlyArray<DomainEvent.Any>
         fulfilmentsOf(event),
         ({ orderId, movements }) =>
           change(store.load(orderId), (order) =>
-            order.status === "cancelled" && Arr.every(movements, isInStock)
+            order.status === "cancelled" && Array.every(movements, isInStock)
               ? Effect.succeed({ next: order, events: [] })
               : Effect.andThen(
                   expecting(SalesOrder.ENTITY, order, [...Orders.active, "closed"], "fulfil"),
@@ -208,7 +208,7 @@ const naming = <A extends { readonly id: string }, E, R>(
 ) =>
   Effect.map(
     Effect.forEach([{ partyIds: ids }, { salesRepIds: ids }], read, { concurrency: 1 }),
-    (found) => Arr.dedupeWith(Arr.flatten(found), (left, right) => left.id === right.id),
+    (found) => Array.dedupeWith(Array.flatten(found), (left, right) => left.id === right.id),
   );
 
 /**
@@ -237,7 +237,7 @@ export const repointMerged: Effect.Effect<
       const returns = yield* SalesReturnRepository.SalesReturnRepository;
       const parties = yield* PartyRepository.PartyRepository;
       const { id: survivorId } = yield* PartyRepository.survivorOf(parties, partyId);
-      const moved = (id: Party.PartyId) => (Arr.contains(mergedIds, id) ? survivorId : id);
+      const moved = (id: Party.PartyId) => (Array.contains(mergedIds, id) ? survivorId : id);
       const snapshotOf = (snapshot: PartySnapshot.PartySnapshot) =>
         new PartySnapshot.PartySnapshot({
           ...fieldsOf(snapshot),
@@ -299,22 +299,22 @@ export const refreshProducts: Effect.Effect<
         lines,
       }: {
         readonly lines: ReadonlyArray<Line.Line | SalesOrder.OrderLine>;
-      }) => Arr.some(lines, (line) => Option.contains(line.productId, productId));
+      }) => Array.some(lines, (line) => Option.contains(line.productId, productId));
       const words = (line: Line.Line | SalesOrder.OrderLine) => ({
         description: name,
         sku: Option.match(
-          Arr.findFirst(variants, ({ id }) => Option.contains(line.variantId, id)),
+          Array.findFirst(variants, ({ id }) => Option.contains(line.variantId, id)),
           { onNone: () => line.sku, onSome: ({ sku }) => sku },
         ),
       });
       const drafts = { eq: { status: "draft" } } as const;
       yield* Effect.forEach(
-        Arr.filter(yield* everyPage((page) => quotations.find(drafts, page)), isOf),
+        Array.filter(yield* everyPage((page) => quotations.find(drafts, page)), isOf),
         (each) =>
           quotations.update(
             new Quotation.Quotation({
               ...fieldsOf(each),
-              lines: Arr.map(each.lines, (line) =>
+              lines: Array.map(each.lines, (line) =>
                 Option.contains(line.productId, productId)
                   ? new Line.Line({ ...fieldsOf(line), ...words(line) })
                   : line,
@@ -324,12 +324,12 @@ export const refreshProducts: Effect.Effect<
         { concurrency: 1, discard: true },
       );
       yield* Effect.forEach(
-        Arr.filter(yield* everyPage((page) => orders.find(drafts, page)), isOf),
+        Array.filter(yield* everyPage((page) => orders.find(drafts, page)), isOf),
         (each) =>
           orders.update(
             new SalesOrder.SalesOrder({
               ...fieldsOf(each),
-              lines: Arr.map(each.lines, (line) =>
+              lines: Array.map(each.lines, (line) =>
                 Option.contains(line.productId, productId)
                   ? new SalesOrder.OrderLine({ ...fieldsOf(line), ...words(line) })
                   : line,

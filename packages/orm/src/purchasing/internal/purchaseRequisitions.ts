@@ -14,7 +14,7 @@ import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/Pur
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import { approving } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -32,7 +32,7 @@ const lineOf = (
   id: PurchaseRequisition.LineId,
 ) =>
   Effect.fromOption(
-    Arr.findFirst(lines, (line) => line.id === id),
+    Array.findFirst(lines, (line) => line.id === id),
     () => new BizError.NotFound({ entity: "RequisitionLine", id }),
   );
 
@@ -65,6 +65,7 @@ const serviceOf = ({
       Effect.gen(function* () {
         yield* inState(current, ["draft"], command);
         const changes = yield* changesOf(current, company);
+
         const total = Requisitions.estimateOf(
           { currency: current.currency, lines: changes.lines ?? current.lines },
           company.rounding.mode,
@@ -92,6 +93,7 @@ const serviceOf = ({
           yield* store
             .record(stored, [happened(event, PurchaseRequisitionEvent.payloadOf(stored))])
             .pipe(Tenancy.withCompany(stored.companyId));
+
           return stored;
         }),
       );
@@ -124,6 +126,7 @@ const serviceOf = ({
       return yield* edit(store.load(id, version), "update", (current) =>
         Effect.gen(function* () {
           const given = yield* registry.validate(PurchaseRequisition.ENTITY, extensions ?? {});
+
           return {
             ...rest,
             extensions: { ...current.extensions, ...given },
@@ -162,14 +165,15 @@ const serviceOf = ({
             ...(deliverTo !== undefined && { deliverTo: yield* destinationIn(deliverTo) }),
             ...(supplierId !== undefined && { supplierId: yield* survivorIn(supplierId) }),
           };
-          return { lines: Arr.map(current.lines, (each) => (each.id === lineId ? next : each)) };
+
+          return { lines: Array.map(current.lines, (each) => (each.id === lineId ? next : each)) };
         }),
       );
     }),
     removeLine: Effect.fnUntraced(function* (id, lineId, version) {
       return yield* edit(store.load(id, version), "remove-line", (current) =>
         Effect.as(lineOf(current, lineId), {
-          lines: Arr.filter(current.lines, (each) => each.id !== lineId),
+          lines: Array.filter(current.lines, (each) => each.id !== lineId),
         }),
       );
     }),
@@ -177,10 +181,10 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
-          if (!Arr.isReadonlyArrayNonEmpty(current.lines)) {
+          if (!Array.isReadonlyArrayNonEmpty(current.lines)) {
             return yield* violation("no-lines", "There is nothing on it");
           }
-          const unknown = Arr.findFirst(current.lines, ({ estimatedPrice }) =>
+          const unknown = Array.findFirst(current.lines, ({ estimatedPrice }) =>
             Option.isNone(estimatedPrice),
           );
           if (Option.isSome(unknown)) {
@@ -194,8 +198,8 @@ const serviceOf = ({
             {
               amount: current.total,
               ...Writing.chargedTo(current),
-              categories: Arr.dedupe(
-                Arr.flatMap(current.lines, ({ categoryId }) => Option.toArray(categoryId)),
+              categories: Array.dedupe(
+                Array.flatMap(current.lines, ({ categoryId }) => Option.toArray(categoryId)),
               ),
             },
             comment,
@@ -208,6 +212,7 @@ const serviceOf = ({
               PurchaseRequisitionEvent.Approved,
             );
           }
+
           const next = Requisitions.settledRequisition(current, { submission });
           return {
             next,
@@ -225,13 +230,14 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* inState(current, ["submitted", "approved", "rejected"], "revise");
-          if (!Arr.every(current.lines, Requisitions.isLoose)) {
+          if (!Array.every(current.lines, Requisitions.isLoose)) {
             return yield* violation(
               "already-sourced",
               "Some of it is on an order or out for quotation",
             );
           }
           yield* approvals.withdraw(current.submission);
+
           return Requisitions.changedRequisition(
             current,
             { submission: Option.none(), approved: Option.none(), rejected: Option.none() },
@@ -253,6 +259,7 @@ const serviceOf = ({
             ...(yield* Audit.stamp),
             reason: Option.fromUndefinedOr(reason),
           });
+
           return Requisitions.changedRequisition(
             current,
             { closed, submission: Option.none() },

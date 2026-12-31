@@ -28,11 +28,11 @@ import {
 } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 
 /** What of an order its lines depend on. */
@@ -130,7 +130,7 @@ const purchasable = (
     product.status === "active" &&
     product.isPurchasable &&
     !Audit.isArchived(product) &&
-    !Arr.some(product.variants, ({ id, isRetired }) => id === variantId && isRetired)
+    !Array.some(product.variants, ({ id, isRetired }) => id === variantId && isRetired)
       ? Result.succeed(product)
       : Result.fail(
           violation("not-purchasable", "The product is not to be bought", {
@@ -148,14 +148,14 @@ const firstOffer = (
 ) =>
   Result.map(
     Result.all(
-      Arr.map(among, (each) =>
+      Array.map(among, (each) =>
         Result.map(
           SupplierProduct.offerOf(each, product, catalogue.units, request),
           Option.map((offer) => ({ offer, terms: each })),
         ),
       ),
     ),
-    (offers) => Arr.head(Arr.getSomes(offers)),
+    (offers) => Array.head(Array.getSomes(offers)),
   );
 
 /** Refuses to send a customer another quantity than what they bought. */
@@ -190,9 +190,10 @@ export const makeDrafting = Effect.map(
 
     /** A destination, with the party that a customer is now. */
     const destination = Effect.fnUntraced(function* (to: Document.Destination) {
-      const settled: Document.Destination = P.isTagged(to, "Customer")
+      const settled: Document.Destination = Predicate.isTagged(to, "Customer")
         ? { ...to, partyId: yield* survivor(to.partyId) }
         : to;
+
       return settled;
     });
 
@@ -211,26 +212,28 @@ export const makeDrafting = Effect.map(
         });
       }
       const supplier: Supplier = { id: party.id, profile: yield* profileOf(company, party.id) };
+
       return supplier;
     });
 
     /** The products of some variants, and every unit. */
     const catalogueOf = Effect.fnUntraced(function* (variantIds: ReadonlyArray<Product.VariantId>) {
-      const wanted = Arr.dedupe(variantIds);
+      const wanted = Array.dedupe(variantIds);
       const added = yield* everyPage((request) => units.find({}, request)).pipe(
         Effect.catchTag("ValidationError", Effect.die),
       );
-      const found = Arr.isReadonlyArrayNonEmpty(wanted)
+      const found = Array.isReadonlyArrayNonEmpty(wanted)
         ? yield* everyPage((request) =>
             products.find({ variantIds: wanted, archived: "include" }, request),
           ).pipe(Effect.catchTag("ValidationError", Effect.die))
         : [];
+
       return {
         units: Unit.unitsOf(added),
         productOf: (variantId) =>
           Result.fromOption(
-            Arr.findFirst(found, ({ variants }) =>
-              Arr.some(variants, ({ id }) => id === variantId),
+            Array.findFirst(found, ({ variants }) =>
+              Array.some(variants, ({ id }) => id === variantId),
             ),
             () => new BizError.NotFound({ entity: "Variant", id: variantId }),
           ),
@@ -243,7 +246,7 @@ export const makeDrafting = Effect.map(
         terms.find({ eq: { variantId, ...(supplierId !== undefined && { supplierId }) } }, request),
       ).pipe(
         Effect.catchTag("ValidationError", Effect.die),
-        Effect.map((found) => Arr.sort(found, SupplierProduct.Rank)),
+        Effect.map((found) => Array.sort(found, SupplierProduct.Rank)),
       );
 
     /** The best offer of anybody who may be bought from, in a currency or in each supplier's own. */
@@ -276,6 +279,7 @@ export const makeDrafting = Effect.map(
             on,
           }),
         );
+
         return Option.map(found, ({ offer }) => ({
           ...offer,
           supplierId: party.id,
@@ -288,7 +292,8 @@ export const makeDrafting = Effect.map(
       const offers = yield* Effect.forEach(yield* termsFor(variantId, supplierId), offerOf, {
         concurrency: 1,
       });
-      return Arr.head(Arr.getSomes(offers));
+
+      return Array.head(Array.getSomes(offers));
     });
 
     /** What of a variant a supplier sells, on their terms or at the price given. */
@@ -330,11 +335,12 @@ export const makeDrafting = Effect.map(
           currency,
         });
       }
-      const used = Arr.findFirst(known, ({ unit }) => unit === quantity.unit);
+
+      const used = Array.findFirst(known, ({ unit }) => unit === quantity.unit);
       return {
         supplierProductId: Option.map(used, ({ id }) => id),
         supplierSku: Option.flatMap(
-          Option.orElse(used, () => Arr.head(known)),
+          Option.orElse(used, () => Array.head(known)),
           ({ supplierSku }) => supplierSku,
         ),
         quantity,
@@ -344,7 +350,7 @@ export const makeDrafting = Effect.map(
         unitPrice,
         expectedOn: orElseIn(
           Option.flatMap(
-            Option.orElse(used, () => Arr.head(known)),
+            Option.orElse(used, () => Array.head(known)),
             ({ leadTimeDays }) => leadTimeDays,
           ),
           supplier,
@@ -397,6 +403,7 @@ export const makeDrafting = Effect.map(
           yield* Effect.fromResult(checkExact(catalogue, product.value, wanted, bought));
         }
       }
+
       const priced = {
         ...bought,
         discount: Option.fromUndefinedOr(wanted.discount),
@@ -449,7 +456,7 @@ export const makeDrafting = Effect.map(
         wanted: ReadonlyArray<Orders.Wanted>,
       ) {
         const catalogue = yield* catalogueOf(
-          Arr.flatMap(wanted, ({ variantId }) => (variantId === undefined ? [] : [variantId])),
+          Array.flatMap(wanted, ({ variantId }) => (variantId === undefined ? [] : [variantId])),
         );
         return yield* Effect.forEach(
           wanted,
@@ -463,9 +470,10 @@ export const makeDrafting = Effect.map(
         deliverTo: Header["deliverTo"],
       ) {
         const { productOf } = yield* catalogueOf(
-          Arr.flatMap(lines, ({ variantId }) => Option.toArray(variantId)),
+          Array.flatMap(lines, ({ variantId }) => Option.toArray(variantId)),
         );
-        return Arr.map(
+
+        return Array.map(
           lines,
           (line) =>
             new PurchaseOrder.OrderLine({

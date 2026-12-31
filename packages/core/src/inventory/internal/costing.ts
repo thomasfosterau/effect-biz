@@ -5,7 +5,7 @@
  * worth, to the cent.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -61,11 +61,11 @@ const standardOf = ({ standard }: State): Outcome<BigDecimal.BigDecimal> =>
 const totalOf = (
   layers: ReadonlyArray<StockCost.Layer>,
   field: "quantity" | "value" | "received",
-): BigDecimal.BigDecimal => BigDecimal.sumAll(Arr.map(layers, (each) => each[field]));
+): BigDecimal.BigDecimal => BigDecimal.sumAll(Array.map(layers, (each) => each[field]));
 
 /** Several layers as one. */
 const merged = (layers: ReadonlyArray<StockCost.Layer>): ReadonlyArray<StockCost.Layer> =>
-  Arr.match(layers, {
+  Array.match(layers, {
     onEmpty: () => [],
     onNonEmpty: (all) =>
       all.length === 1
@@ -73,7 +73,7 @@ const merged = (layers: ReadonlyArray<StockCost.Layer>): ReadonlyArray<StockCost
         : [
             {
               moveId: Option.none(),
-              receivedAt: Arr.lastNonEmpty(all).receivedAt,
+              receivedAt: Array.lastNonEmpty(all).receivedAt,
               received: totalOf(all, "quantity"),
               quantity: totalOf(all, "quantity"),
               value: totalOf(all, "value"),
@@ -121,6 +121,7 @@ export const receive = (state: State, arrival: Arrival, round: Round): Outcome<R
       state.method === "standard"
         ? round(BigDecimal.multiply(quantity, yield* standardOf(state)))
         : paid;
+
     // The first of what comes in is what had left already.
     const covered = BigDecimal.min(owed.quantity, quantity);
     const provisional = BigDecimal.isZero(covered)
@@ -171,10 +172,10 @@ const consume = (
   wanted: BigDecimal.BigDecimal,
   round: Round,
 ) =>
-  Arr.reduce(
+  Array.reduce(
     layers,
     {
-      layers: Arr.empty<StockCost.Layer>(),
+      layers: Array.empty<StockCost.Layer>(),
       value: Decimal.zero,
       missing: wanted,
     },
@@ -210,6 +211,7 @@ export const issue = (
     const cost = yield* Result.fromOption(currentCost(state), () =>
       violation("cost-unknown", "None of it has come in, so nothing says what it is worth"),
     );
+
     const owed = round(BigDecimal.multiply(missing, cost));
     return {
       state: {
@@ -235,7 +237,7 @@ export interface Revalued {
 /** Values all there is at a standard cost, what is owed too. */
 const atStandard = (state: State, standard: BigDecimal.BigDecimal, round: Round): Revalued => {
   const worth = (quantity: BigDecimal.BigDecimal) => round(BigDecimal.multiply(quantity, standard));
-  const layers = Arr.map(merged(state.layers), (layer) => ({
+  const layers = Array.map(merged(state.layers), (layer) => ({
     ...layer,
     value: worth(layer.quantity),
   }));
@@ -298,14 +300,14 @@ export const land = (
     (Option.isSome(layer.moveId) &&
       Option.isSome(arrival.moveId) &&
       layer.moveId.value === arrival.moveId.value);
-  const layer = state.method === "standard" ? Option.none() : Arr.findFirst(state.layers, isOf);
+  const layer = state.method === "standard" ? Option.none() : Array.findFirst(state.layers, isOf);
   if (Option.isNone(layer)) return { state, value: Decimal.zero, variance: cost };
   const left = BigDecimal.min(layer.value.quantity, arrival.quantity);
   const value = share(cost, left, arrival.quantity, round);
   return {
     state: {
       ...state,
-      layers: Arr.map(state.layers, (each) =>
+      layers: Array.map(state.layers, (each) =>
         each === layer.value ? { ...each, value: BigDecimal.sum(each.value, value) } : each,
       ),
     },

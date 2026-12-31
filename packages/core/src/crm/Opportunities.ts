@@ -25,7 +25,7 @@ import type * as Parties from "../party/Parties.js";
 import type * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -249,12 +249,13 @@ const serviceOf = ({
         reason: "An archived pipeline takes no more opportunities",
       });
     }
-    const first = Arr.findFirst(pipeline.stages, ({ isRetired }) => !isRetired);
+    const first = Array.findFirst(pipeline.stages, ({ isRetired }) => !isRetired);
     const stage = yield* stageIn(
       pipeline,
-      stageId ?? Option.getOrElse(first, () => Arr.headNonEmpty(pipeline.stages)).id,
+      stageId ?? Option.getOrElse(first, () => Array.headNonEmpty(pipeline.stages)).id,
     );
     yield* Commands.checkOpen(stage);
+
     return stage;
   });
 
@@ -281,7 +282,7 @@ const serviceOf = ({
       closeOn: Option.fromUndefinedOr(input.closeOn),
       probability: Option.fromUndefinedOr(input.probability),
       competitors: input.competitors ?? [],
-      productIds: Arr.dedupe(input.productIds ?? []),
+      productIds: Array.dedupe(input.productIds ?? []),
       status: "open",
       closing: Option.none(),
       history: [new Opportunity.StageEntry({ stageId: stage.id, at, by })],
@@ -303,6 +304,7 @@ const serviceOf = ({
         },
       }),
     );
+
     return opportunity;
   });
 
@@ -383,6 +385,7 @@ const serviceOf = ({
             payload: Commands.named(id, opportunity),
           }),
         );
+
         return opportunity;
       }),
     );
@@ -425,6 +428,7 @@ const serviceOf = ({
             contactId,
             leadId: Option.some(leadId),
           });
+
           return { lead, opportunity };
         }),
       );
@@ -442,7 +446,7 @@ const serviceOf = ({
       yield* authorize("list", "*");
       const { stages } = yield* pipelines.get(pipelineId);
       const now = yield* DateTime.now;
-      const inactive = Arr.flatMap(stages, ({ id: stageId, rotsAfterDays }) =>
+      const inactive = Array.flatMap(stages, ({ id: stageId, rotsAfterDays }) =>
         Option.toArray(
           Option.map(rotsAfterDays, (days) => ({
             stageId,
@@ -484,11 +488,12 @@ const serviceOf = ({
           {
             eq: { status: "open", pipelineId },
             ...(input.owners !== undefined && { owners: input.owners }),
-            ...(Arr.isReadonlyArrayNonEmpty(Struct.keys(closing)) && { closing }),
+            ...(Array.isReadonlyArrayNonEmpty(Struct.keys(closing)) && { closing }),
           },
           request,
         ),
       );
+
       return Forecast.forecastOf(pipeline, found);
     }),
     metrics: Effect.fn("Opportunities.metrics")(function* (raw) {
@@ -509,6 +514,7 @@ const serviceOf = ({
           request,
         ),
       );
+
       return Forecast.metricsOf(pipeline, found);
     }),
   };

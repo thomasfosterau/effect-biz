@@ -20,7 +20,7 @@ import { fieldsOf, happened, type Decided } from "@thomasfosterau/effect-biz/Pro
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import type * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -46,7 +46,7 @@ const absolute = ({ amount, unit }: Quantity.Quantity) =>
 
 /** The lines of a stocktake that were not as expected. */
 const differencesOf = ({ lines }: Stocktake.Stocktake) =>
-  Arr.flatMap(lines, (line) =>
+  Array.flatMap(lines, (line) =>
     Option.toArray(
       Option.map(
         Option.filter(Stocktake.varianceOf(line), (by) => !BigDecimal.isZero(by)),
@@ -58,7 +58,7 @@ const differencesOf = ({ lines }: Stocktake.Stocktake) =>
 const correctionsOfAdjustment = ({
   lines,
 }: StockAdjustment.StockAdjustment): ReadonlyArray<Correction> =>
-  Arr.map(lines, ({ id, locationId, variantId, lot, change, unitCost }) => ({
+  Array.map(lines, ({ id, locationId, variantId, lot, change, unitCost }) => ({
     locationId,
     variantId,
     change,
@@ -68,7 +68,7 @@ const correctionsOfAdjustment = ({
   }));
 
 const correctionsOfStocktake = (stocktake: Stocktake.Stocktake): ReadonlyArray<Correction> =>
-  Arr.map(differencesOf(stocktake), ({ line, by }) => ({
+  Array.map(differencesOf(stocktake), ({ line, by }) => ({
     locationId: line.locationId,
     variantId: line.variantId,
     change: new Quantity.Quantity({ amount: by, unit: line.unit }),
@@ -98,7 +98,7 @@ export const correcting = Effect.map(
       corrections: ReadonlyArray<Correction>,
     ) {
       const { baseCurrency, rounding } = book.company;
-      yield* book.takeCosts(Arr.dedupe(Arr.map(corrections, ({ variantId }) => variantId)));
+      yield* book.takeCosts(Array.dedupe(Array.map(corrections, ({ variantId }) => variantId)));
       const values = yield* Effect.forEach(
         corrections,
         Effect.fnUntraced(function* ({ variantId, change, unitCost }) {
@@ -124,6 +124,7 @@ export const correcting = Effect.map(
           const product = yield* book.productOf(variantId);
           const { amount } = yield* book.inBase(product, quantity);
           const cost = Costing.currentCost(yield* book.costFor(product, variantId));
+
           return book.round(
             BigDecimal.multiply(
               amount,
@@ -133,6 +134,7 @@ export const correcting = Effect.map(
         }),
         { concurrency: 1 },
       );
+
       return Money.make(BigDecimal.sumAll(values), baseCurrency);
     });
 
@@ -144,12 +146,12 @@ export const correcting = Effect.map(
       reason: string,
       corrections: ReadonlyArray<Correction>,
     ) {
-      if (!Arr.isReadonlyArrayNonEmpty(corrections)) return Option.none<StockMove.PostingId>();
+      if (!Array.isReadonlyArrayNonEmpty(corrections)) return Option.none<StockMove.PostingId>();
       const { id, moves } = yield* book.post({
         kind: "adjustment",
         source,
         reason,
-        lines: Arr.map(corrections, ({ locationId, change, unitCost, ...line }): Line => {
+        lines: Array.map(corrections, ({ locationId, change, unitCost, ...line }): Line => {
           const there = placeIn(warehouseId, locationId);
           const nowhere = placeOutside("adjustment");
           return BigDecimal.isPositive(change.amount)
@@ -164,6 +166,7 @@ export const correcting = Effect.map(
         }),
       });
       yield* afterMoves(book, moves);
+
       return Option.some(id);
     });
 
@@ -182,6 +185,7 @@ export const correcting = Effect.map(
         adjustment.reason,
         correctionsOfAdjustment(adjustment),
       );
+
       const next = new StockAdjustment.StockAdjustment({
         ...fieldsOf(adjustment),
         status: "posted",
@@ -203,11 +207,11 @@ export const correcting = Effect.map(
       Effect.Services<ReturnType<typeof correct>>
     > {
       const { warehouseId, lines } = stocktake;
-      const counted = Arr.filter(lines, (line) => Option.isSome(line.counted));
-      yield* book.productsFor(Arr.map(counted, ({ variantId }) => variantId));
+      const counted = Array.filter(lines, (line) => Option.isSome(line.counted));
+      yield* book.productsFor(Array.map(counted, ({ variantId }) => variantId));
       yield* book.takeStock(
         warehouseId,
-        Arr.dedupe(Arr.map(counted, ({ variantId }) => variantId)),
+        Array.dedupe(Array.map(counted, ({ variantId }) => variantId)),
       );
       const postingId = yield* correct(
         book,
@@ -227,6 +231,7 @@ export const correcting = Effect.map(
         }),
         { concurrency: 1, discard: true },
       );
+
       const next = new Stocktake.Stocktake({
         ...fieldsOf(stocktake),
         status: "posted",
@@ -238,7 +243,7 @@ export const correcting = Effect.map(
         events: [
           happened(StocktakeEvent.Posted, {
             ...StocktakeEvent.payloadOf(next),
-            differences: Arr.map(
+            differences: Array.map(
               differencesOf(next),
               ({ line: { locationId, variantId }, by }) => ({ locationId, variantId, by }),
             ),

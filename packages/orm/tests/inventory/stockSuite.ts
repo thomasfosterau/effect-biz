@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
@@ -96,7 +96,7 @@ export const stockSuite = <E>(storage: Storage<E>): void =>
               variantIds: [mug.variantId],
               ...(moment !== undefined && { at: moment }),
             }),
-            (held) => Arr.map(held, ({ onHand }) => amountOf({ amount: onHand })).toSorted(),
+            (held) => Array.map(held, ({ onHand }) => amountOf({ amount: onHand })).toSorted(),
           );
         expect(yield* at(before)).toEqual(["10"]);
         expect(yield* at()).toEqual(["3", "7"]);
@@ -116,9 +116,9 @@ export const stockSuite = <E>(storage: Storage<E>): void =>
         yield* need(perth, mug, "B", "2");
         const found = yield* stock.availability({ companyId, variantIds: [mug.variantId] });
         const of = (id: string) =>
-          first(Arr.filter(found, ({ warehouseId }) => warehouseId === id));
+          first(Array.filter(found, ({ warehouseId }) => warehouseId === id));
         const show = (each: ReturnType<typeof of>) =>
-          Arr.map(
+          Array.map(
             [each.onHand, each.reserved, each.available, each.outgoing, each.projected],
             (amount) => amountOf({ amount }),
           );

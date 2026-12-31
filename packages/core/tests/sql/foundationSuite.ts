@@ -22,7 +22,7 @@ import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
@@ -79,12 +79,13 @@ const asTenant = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 /** A subscriber that notes each step it handles in `log`. */
 const logging = (name: string, log: Ref.Ref<ReadonlyArray<string>>) =>
   Subscriber.make(name, [Stepped], (event) =>
-    Ref.update(log, Arr.append(`${name} ${event.aggregate.id}:${event.payload.step}`)),
+    Ref.update(log, Array.append(`${name} ${event.aggregate.id}:${event.payload.step}`)),
   );
 
 const countOf = (table: string) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+
     return (yield* sql`SELECT 1 AS one FROM ${sql(yield* Tables.name(table))}`).length;
   });
 
@@ -97,13 +98,13 @@ export const foundationSuite = ({
   const options = { buildPerTest: true, excludeTestServices: true };
 
   layer(services, options)(`core's contracts on ${name}`, (it) => {
-    Arr.forEach(Testing.eventsContract(subject), (contractCase) =>
+    Array.forEach(Testing.eventsContract(subject), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
-    Arr.forEach(Testing.numberSequencesContract(), (contractCase) =>
+    Array.forEach(Testing.numberSequencesContract(), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
-    Arr.forEach(Testing.recordsContract(), (contractCase) =>
+    Array.forEach(Testing.recordsContract(), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
   });
@@ -125,12 +126,12 @@ export const foundationSuite = ({
           limit: 10,
           leaseFor: 0,
         });
-        const claim = yield* Effect.fromOption(Arr.head(claims));
+        const claim = yield* Effect.fromOption(Array.head(claims));
         yield* first.handle(claim.envelope);
         const restarted = yield* Dispatcher.make([first, second]);
         yield* restarted.drain;
         yield* restarted.drain;
-        expect(Arr.sort(yield* Ref.get(log), Order.String)).toEqual([
+        expect(Array.sort(yield* Ref.get(log), Order.String)).toEqual([
           "first a:1",
           "first a:2",
           "second a:1",
@@ -143,21 +144,23 @@ export const foundationSuite = ({
       Effect.gen(function* () {
         yield* guard(ctx);
         const outbox = yield* Outbox.Outbox;
-        yield* Effect.forEach(Arr.range(1, 40), (n) => record(`a-${n}`, 1), { concurrency: 1 });
+        yield* Effect.forEach(Array.range(1, 40), (count) => record(`a-${count}`, 1), {
+          concurrency: 1,
+        });
         const claims = yield* Effect.forEach(
-          Arr.range(1, 8),
-          (n) =>
+          Array.range(1, 8),
+          (count) =>
             outbox.claimBatch({
-              owner: `relay-${n}`,
+              owner: `relay-${count}`,
               subscriptions: [{ name: "only", types: [Stepped.type] }],
               limit: 30,
               leaseFor: "1 minute",
             }),
           { concurrency: "unbounded" },
         );
-        const claimed = Arr.map(Arr.flatten(claims), (claim) => claim.sequence);
+        const claimed = Array.map(Array.flatten(claims), (claim) => claim.sequence);
         expect(claimed.length).toBeGreaterThan(0);
-        expect(Arr.dedupe(claimed)).toHaveLength(claimed.length);
+        expect(Array.dedupe(claimed)).toHaveLength(claimed.length);
       }).pipe(asTenant),
     );
 
@@ -173,8 +176,8 @@ export const foundationSuite = ({
             limit: 1,
             leaseFor: 0,
           });
-        const late = yield* Effect.fromOption(Arr.head(yield* claimAs("late")));
-        const current = yield* Effect.fromOption(Arr.head(yield* claimAs("current")));
+        const late = yield* Effect.fromOption(Array.head(yield* claimAs("late")));
+        const current = yield* Effect.fromOption(Array.head(yield* claimAs("current")));
         expect([late.attempts, current.attempts]).toEqual([1, 2]);
         yield* outbox.markDispatched(late);
         expect(yield* claimAs("current")).toHaveLength(1);
@@ -208,7 +211,7 @@ export const foundationSuite = ({
         expect([yield* countOf("outbox"), yield* countOf("inbox")]).toEqual([2, 0]);
         const outbox = yield* Outbox.Outbox;
         const dead = yield* outbox.deadLetters;
-        expect(Arr.map(dead, ({ subscriber }) => subscriber)).toEqual(["broken"]);
+        expect(Array.map(dead, ({ subscriber }) => subscriber)).toEqual(["broken"]);
         yield* dispatcher.drain;
         expect(yield* Ref.get(log)).toEqual(["healthy a:1", "healthy a:2"]);
         yield* Effect.forEach(dead, outbox.discard, { concurrency: 1, discard: true });
@@ -231,7 +234,7 @@ export const foundationSuite = ({
           pattern: NumberSequence.Pattern.make("O-{#}"),
         });
         const defined = yield* Effect.all([define, define], { concurrency: "unbounded" });
-        expect(Arr.map(yield* NumberSequence.list(company.id), (found) => found.id)).toEqual([
+        expect(Array.map(yield* NumberSequence.list(company.id), (found) => found.id)).toEqual([
           defined[0].id,
         ]);
         expect(defined[1].id).toBe(defined[0].id);

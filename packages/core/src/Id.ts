@@ -152,6 +152,7 @@ export const layer: Layer.Layer<IdGenerator> = Layer.effect(
   IdGenerator,
   Effect.gen(function* () {
     const state = yield* Ref.make<State>({ millis: -1, counter: 0 });
+
     return IdGenerator.of({ next: nextFrom(state) });
   }),
 );
@@ -167,6 +168,7 @@ const nextFrom = Effect.fn("IdGenerator.next")(function* (state: Ref.Ref<State>)
     const advanced = advance(previous, now, seed);
     return [advanced, advanced];
   });
+
   return format(current.millis, current.counter, high, middle, low);
 });
 
@@ -178,8 +180,9 @@ export const layerSequential: Layer.Layer<IdGenerator> = Layer.effect(
   IdGenerator,
   Effect.gen(function* () {
     const counter = yield* Ref.make(0);
-    const next = Ref.updateAndGet(counter, (n) => n + 1).pipe(
-      Effect.map((n) => `00000000-0000-7000-8000-${hex(n, 12)}`),
+
+    const next = Ref.updateAndGet(counter, (count) => count + 1).pipe(
+      Effect.map((count) => `00000000-0000-7000-8000-${hex(count, 12)}`),
     );
     return IdGenerator.of({ next });
   }),

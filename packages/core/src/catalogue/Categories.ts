@@ -14,7 +14,7 @@ import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import type * as Parties from "../party/Parties.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -89,7 +89,8 @@ const serviceOf = ({ repository, tools }: Effect.Success<typeof dependencies>): 
   ) {
     yield* repository.get(parentId);
     const path = Category.pathOf(yield* treeIn(repository), parentId);
-    return Arr.contains(path, id)
+
+    return Array.contains(path, id)
       ? yield* violation("category-cycle", "A category cannot be within itself")
       : path;
   });
@@ -121,6 +122,7 @@ const serviceOf = ({ repository, tools }: Effect.Success<typeof dependencies>): 
             (parentId) => checkParent(id, parentId),
             { concurrency: 1 },
           );
+
           return next;
         }),
       );

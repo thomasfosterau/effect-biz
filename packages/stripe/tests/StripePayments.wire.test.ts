@@ -1,11 +1,11 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient, HttpClientError, HttpClientRequest } from "effect/http";
@@ -91,7 +91,7 @@ const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
  */
 const failure = (status: number, body: Schema.Json, headers: Record<string, string> = {}) =>
   over(Effect.flip(Customer.create({ email: "a@example.com" })), () =>
-    P.isString(body)
+    Predicate.isString(body)
       ? new Response(body, { status, headers })
       : jsonResponse(status, body, headers),
   ).result;
@@ -218,7 +218,7 @@ layer(wire())("StripePayments request policy", (it) => {
       const keys = calls.map((call) => call.headers.get("idempotency-key"));
       expect(keys).toHaveLength(3);
       expect(keys[0]).toMatch(/^effect-payments-retry-/);
-      expect(Arr.dedupe(keys)).toHaveLength(1);
+      expect(Array.dedupe(keys)).toHaveLength(1);
     }),
   );
 
@@ -478,7 +478,7 @@ layer(wire({ maxNetworkRetries: 0, timeout: 5_000 }))(
         ).result;
         expect(network).toBeInstanceOf(PaymentNetworkError);
         expect(timeout).toBeInstanceOf(PaymentNetworkError);
-        Arr.forEach([auth, card, network, timeout], (error) => {
+        Array.forEach([auth, card, network, timeout], (error) => {
           // `JSON.stringify` (which `toJson` runs) and `String` go through
           // Effect's `Headers` redaction, so they would miss a request kept
           // anywhere in the error; walk every value it holds instead.
@@ -655,7 +655,7 @@ layer(FetchHttpClient.layer)("StripePayments configuration", (it) => {
         { concurrency: 1 },
       );
       expect(errors).toHaveLength(2);
-      Arr.forEach(errors, (error) => {
+      Array.forEach(errors, (error) => {
         expect(error).toBeInstanceOf(PaymentConfigError);
         expect(error.message).toBe("Environment variable STRIPE_API_KEY is not set");
       });

@@ -13,7 +13,7 @@ import * as Entity from "../Entity.js";
 import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import * as Query from "../Query.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -98,7 +98,7 @@ export const layerMemory: Layer.Layer<ProductRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (product) => matches(product, query)),
+              Array.filter(HashMap.toValues(rows), (product) => matches(product, query)),
               Struct.omit(query, ["search"]),
               request,
             ),

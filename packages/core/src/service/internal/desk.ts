@@ -12,7 +12,7 @@ import * as UnitOfWork from "../../UnitOfWork.js";
 import * as Party from "../../party/Party.js";
 import * as PartyRepository from "../../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
@@ -87,9 +87,9 @@ const withFiles = (
 ): Ticket.MessageWithAttachments =>
   new Ticket.MessageWithAttachments({
     ...Struct.pick(message, ["id", "ticketId", "author", "visibility", "body", "audit"]),
-    attachments: Arr.getSomes(
-      Arr.map(
-        Arr.filter(files, ({ entityId }) => entityId === message.id),
+    attachments: Array.getSomes(
+      Array.map(
+        Array.filter(files, ({ entityId }) => entityId === message.id),
         viewOf,
       ),
     ),
@@ -144,6 +144,7 @@ export const deskOf = ({
   ) {
     const message = new Ticket.TicketMessage({ ...fields, audit: yield* Audit.created });
     yield* messages.insert(message).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
     return message;
   });
 
@@ -182,9 +183,10 @@ export const deskOf = ({
     const { items, nextCursor } = yield* messages.find(query, request);
     const files = yield* attachments.listMany(
       Ticket.MESSAGE_ENTITY,
-      Arr.map(items, ({ id }) => id),
+      Array.map(items, ({ id }) => id),
     );
-    return { items: Arr.map(items, (message) => withFiles(message, files)), nextCursor };
+
+    return { items: Array.map(items, (message) => withFiles(message, files)), nextCursor };
   });
 
   /**
@@ -206,6 +208,7 @@ export const deskOf = ({
       .pipe(Effect.catchTag("NotFound", () => Effect.fail(missing())));
     if (message.ticketId !== ticketId || !isSeen(message)) return yield* missing();
     const attachment = yield* Effect.fromOption(viewOf(stored), missing);
+
     return new TicketAttachment.Download({ attachment, content: yield* attachments.content(id) });
   });
 
@@ -299,6 +302,7 @@ export const deskOf = ({
             },
           }),
         );
+
         return ticket;
       }),
     );
@@ -325,6 +329,7 @@ export const deskOf = ({
           Effect.catchTag("BusinessRuleViolation", Effect.die),
         );
         const message = yield* write({ id, ticketId, author, visibility: "customer", body });
+
         return withFiles(message, yield* attach(id, uploads));
       }),
     );
@@ -356,6 +361,7 @@ export const deskOf = ({
             payload: { ticketId, messageId: id },
           }),
         );
+
         return withFiles(note, yield* attach(id, uploads));
       }),
     );
@@ -365,7 +371,8 @@ export const deskOf = ({
   const currentParty = Effect.fn("TicketDesk.currentParty")(function* () {
     const account = yield* Effect.service(Auth.Authorizer.CurrentPrincipal);
     const { items } = yield* parties.find({ account });
-    return Arr.head(items);
+
+    return Array.head(items);
   });
 
   return {

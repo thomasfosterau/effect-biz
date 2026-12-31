@@ -6,7 +6,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 
 /**
@@ -35,7 +35,7 @@ export type Account = typeof Account.Type;
 /** At least one account, none of them twice. */
 export const Accounts = Schema.NonEmptyArray(Account).check(
   Schema.makeFilter(
-    (accounts: ReadonlyArray<Account>) => Arr.dedupe(accounts).length === accounts.length,
+    (accounts: ReadonlyArray<Account>) => Array.dedupe(accounts).length === accounts.length,
     {
       identifier: "Accounts_distinct",
       title: "Distinct accounts",

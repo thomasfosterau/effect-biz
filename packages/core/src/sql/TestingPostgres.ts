@@ -100,6 +100,7 @@ export const layerSchema: Layer.Layer<never, never, SqlClient.SqlClient | Dialec
       yield* Effect.acquireRelease(Effect.orDie(sql`CREATE SCHEMA ${sql(schema)}`), () =>
         Effect.orDie(sql`DROP SCHEMA ${sql(schema)} CASCADE`),
       );
+
       return Tables.layer({ schema });
     }),
   );

@@ -565,6 +565,7 @@ export const quotationHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListQuotations, query);
       const page = yield* Internal.findQuotations({ ...request, holding: Internal.aboutOf(query) });
+
       return JsonApi.collectionOf(
         page,
         quotationOf,
@@ -656,6 +657,7 @@ export const orderHandlers: JsonApi.HandlersOf<
           ...(quotationId !== undefined && { quotationIds: [quotationId] }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         orderOf,
@@ -667,6 +669,7 @@ export const orderHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListOrders, query);
       const page = yield* Internal.findOrderBook({ ...request, holding: Internal.aboutOf(query) });
+
       return JsonApi.collectionOf(
         page,
         entryOf,
@@ -788,6 +791,7 @@ export const returnHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withReturns((returns) =>
         returns.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         returnOf,

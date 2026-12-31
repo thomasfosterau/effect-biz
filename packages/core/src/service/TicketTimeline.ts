@@ -11,7 +11,7 @@ import type * as BizError from "../BizError.js";
 import * as Page from "../Page.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as TimelineSource from "../party/TimelineSource.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -23,10 +23,10 @@ const NAME = "service";
 
 /** What a ticket shows on its parties' timelines: never what was written on it but its subject. */
 const entriesOf = (ticket: Ticket.Ticket): ReadonlyArray<TimelineSource.TimelineEntry> =>
-  Arr.map(
+  Array.map(
     [
       { happened: "opened", at: ticket.openedAt },
-      ...Arr.map(ticket.milestones, ({ milestone, at }) => ({ happened: milestone, at })),
+      ...Array.map(ticket.milestones, ({ milestone, at }) => ({ happened: milestone, at })),
     ],
     ({ happened, at }, index) =>
       new TimelineSource.TimelineEntry({
@@ -75,10 +75,11 @@ const read = (
           .pipe(Effect.catchTag("ValidationError", Effect.die))
       );
       const latest = yield* TimelineSource.fromEntries(NAME, () =>
-        Effect.succeed([...found, ...Arr.flatMap(items, entriesOf)]),
-      ).read({ ...request, partyIds: Arr.of(Arr.headNonEmpty(partyIds)) });
+        Effect.succeed([...found, ...Array.flatMap(items, entriesOf)]),
+      ).read({ ...request, partyIds: Array.of(Array.headNonEmpty(partyIds)) });
+
       const isSettled = Option.exists(
-        Option.all([Arr.get(latest, limit - 1), Arr.last(items)]),
+        Option.all([Array.get(latest, limit - 1), Array.last(items)]),
         ([last, ticket]) => DateTime.isGreaterThan(last.at, ticket.lastMilestoneAt),
       );
       return isSettled || Option.isNone(nextCursor) ? latest : yield* from(latest, nextCursor);

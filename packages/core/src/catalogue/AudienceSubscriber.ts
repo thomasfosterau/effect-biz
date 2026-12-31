@@ -12,7 +12,7 @@ import * as Subscriber from "../Subscriber.js";
 import type * as Party from "../party/Party.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import type * as Audience from "./Audience.js";
 import * as DiscountRule from "./DiscountRule.js";
@@ -37,8 +37,8 @@ const repointed = (
   merged: ReadonlyArray<Party.PartyId>,
   survivor: Party.PartyId,
 ): Audience.Audience => ({
-  customerIds: Arr.dedupe(
-    Arr.map(audience.customerIds, (id) => (Arr.contains(merged, id) ? survivor : id)),
+  customerIds: Array.dedupe(
+    Array.map(audience.customerIds, (id) => (Array.contains(merged, id) ? survivor : id)),
   ),
   groups: audience.groups,
   channels: audience.channels,
@@ -87,9 +87,9 @@ export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirem
       const parties = yield* PartyRepository.PartyRepository;
       const survivor = yield* PartyRepository.survivorOf(parties, payload.partyId);
       const isNamed = ({ audience }: { readonly audience: Audience.Audience }) =>
-        Arr.some(payload.mergedIds, (id) => audience.customerIds.includes(id));
+        Array.some(payload.mergedIds, (id) => audience.customerIds.includes(id));
       yield* Effect.forEach(
-        Arr.filter(yield* everyPage((request) => lists.find({}, request)), isNamed),
+        Array.filter(yield* everyPage((request) => lists.find({}, request)), isNamed),
         (each) =>
           Effect.gen(function* () {
             const audience = repointed(each.audience, payload.mergedIds, survivor.id);
@@ -106,7 +106,7 @@ export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirem
         { concurrency: 1, discard: true },
       );
       yield* Effect.forEach(
-        Arr.filter(yield* everyPage((request) => rules.find({}, request)), isNamed),
+        Array.filter(yield* everyPage((request) => rules.find({}, request)), isNamed),
         (each) =>
           Effect.gen(function* () {
             const audience = repointed(each.audience, payload.mergedIds, survivor.id);

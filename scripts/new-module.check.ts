@@ -8,7 +8,7 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const copy = mkdtempSync(join(tmpdir(), "effect-biz-new-module-"));
@@ -64,7 +64,7 @@ const steps: ReadonlyArray<readonly [string, ...ReadonlyArray<string>]> = [
 
 /** Copies the workspace and runs each step until one fails; whether all passed. */
 const check = (): boolean => {
-  Arr.forEach(
+  Array.forEach(
     files.filter((file) => file !== ""),
     (file) => cpSync(join(root, file), join(copy, file)),
   );

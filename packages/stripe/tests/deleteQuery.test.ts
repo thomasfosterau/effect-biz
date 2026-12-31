@@ -1,9 +1,9 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { HttpBody, HttpClientRequest } from "effect/http";
@@ -62,7 +62,7 @@ describe("deleteParamsToQuery", () => {
   });
 
   /** The characters a query or the SDK's `qs` treats specially, with an astral one and any text. */
-  const special = textOf(Arr.appendAll("[]+%&=?#!'()*~ ;/a0".split(""), ["%5B", "é", "😀"]), 12);
+  const special = textOf(Array.appendAll("[]+%&=?#!'()*~ ;/a0".split(""), ["%5B", "é", "😀"]), 12);
   const entry = Arbitrary.all([special, special]);
   const anyEntry = Arbitrary.all([
     Arbitrary.schema(Schema.String),
@@ -82,7 +82,7 @@ describe("deleteParamsToQuery", () => {
           ),
         );
         // `form`, not `pairs`: a lone surrogate has no UTF-8, so it is U+FFFD already.
-        return Eq.equals([...new URL(url).searchParams], [...form]);
+        return Equal.equals([...new URL(url).searchParams], [...form]);
       });
       expect(failing).toEqual(Option.none());
     }),

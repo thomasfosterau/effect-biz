@@ -1,12 +1,12 @@
 import { assert, describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as HashSet from "effect/HashSet";
@@ -86,11 +86,12 @@ const harness = (outcomes: ReadonlyArray<(attempt: number) => Exit.Exit<string, 
       // Take the pause (if armed) once: the next read blocks until released.
       const pause = yield* Ref.getAndSet(readGate, Option.none());
       if (Option.isSome(pause)) yield* Deferred.await(pause.value);
+
       return value;
     });
 
     const login = Effect.fnUntraced(function* () {
-      const attempt = yield* Ref.updateAndGet(logins, (n) => n + 1);
+      const attempt = yield* Ref.updateAndGet(logins, (count) => count + 1);
       yield* Deferred.await(gate);
       const script = outcomes[Math.min(attempt, outcomes.length) - 1] ?? refused;
       const outcome = script(attempt);
@@ -99,6 +100,7 @@ const harness = (outcomes: ReadonlyArray<(attempt: number) => Exit.Exit<string, 
     });
 
     const getToken = yield* shareLogin(cached(), login());
+
     return { getToken, logins, gate, readGate, cache };
   });
 
@@ -106,7 +108,7 @@ const fork = <A, E>(effect: Effect.Effect<A, E>) =>
   Effect.forkChild(effect, { startImmediately: true });
 
 /** Let every runnable fiber reach its next suspension point. */
-const settle = Effect.forEach(Arr.range(1, 10), () => Effect.yieldNow, {
+const settle = Effect.forEach(Array.range(1, 10), () => Effect.yieldNow, {
   concurrency: 1,
   discard: true,
 });
@@ -128,6 +130,7 @@ describe("shareLogin", () => {
         );
         yield* settle;
         yield* Deferred.succeed(gate, undefined);
+
         return {
           leader: yield* Fiber.join(leader),
           waiter: yield* Fiber.join(waiter),
@@ -160,6 +163,7 @@ describe("shareLogin", () => {
           const first = yield* Fiber.join(leader);
           // …and only then does the late caller take the (now empty) slot.
           yield* Deferred.succeed(pause, undefined);
+
           return { first, late: yield* Fiber.join(late), logins: yield* Ref.get(logins) };
         });
 
@@ -183,18 +187,19 @@ describe("shareLogin", () => {
               ),
           ]);
           const fibers = yield* Effect.forEach(
-            Array.from({ length: 4 }),
+            globalThis.Array.from({ length: 4 }),
             () => fork(Effect.exit(getToken)),
             { concurrency: 1 },
           );
           yield* settle;
           yield* Deferred.succeed(gate, undefined);
           const exits = yield* Effect.forEach(fibers, Fiber.join, { concurrency: 1 });
+
           return { exits, logins: yield* Ref.get(logins) };
         });
 
         expect(result.logins).toBe(1);
-        Arr.forEach(result.exits, (exit) => {
+        Array.forEach(result.exits, (exit) => {
           expect(Exit.findErrorOption(exit)).toEqual(Option.some(new LoginFailed({ attempt: 1 })));
         });
       }),
@@ -211,6 +216,7 @@ describe("shareLogin", () => {
         yield* Fiber.interrupt(leader);
         yield* settle;
         yield* Deferred.succeed(gate, undefined);
+
         return {
           leader: yield* Fiber.await(leader),
           waiter: yield* Fiber.join(waiter),
@@ -269,7 +275,7 @@ describe("parseDecimal", () => {
   });
 
   it("rejects malformed text, excess fraction digits and unsafe magnitudes", () => {
-    Arr.forEach(["", "abc", "1.", ".5", "+1", "1e3", " 1", "1.2.3", "--1"], (text) => {
+    Array.forEach(["", "abc", "1.", ".5", "+1", "1e3", " 1", "1.2.3", "--1"], (text) => {
       expect(parseDecimal(text, 2)).toEqual(Option.none());
     });
     expect(parseDecimal("1.001", 2)).toEqual(Option.none());
@@ -294,14 +300,14 @@ describe("decimalText and formatDecimal", () => {
     expect(formatDecimal(0, 0)).toEqual(Option.some("0"));
     expect(formatDecimal(1234, 3)).toEqual(Option.some("1.234"));
     expect(formatDecimal(Number.MAX_SAFE_INTEGER, 2)).toEqual(Option.some("90071992547409.91"));
-    Arr.forEach([10.5, 2 ** 53, Number.NaN, Number.POSITIVE_INFINITY], (minor) => {
+    Array.forEach([10.5, 2 ** 53, Number.NaN, Number.POSITIVE_INFINITY], (minor) => {
       expect(formatDecimal(minor, 2)).toEqual(Option.none());
     });
   });
 
   it("round-trips through parseDecimal", () => {
-    Arr.forEach([0, 2, 3], (digits) => {
-      Arr.forEach([0, 1, 99, 100, 123456789, -1, -250, Number.MAX_SAFE_INTEGER], (minor) => {
+    Array.forEach([0, 2, 3], (digits) => {
+      Array.forEach([0, 1, 99, 100, 123456789, -1, -250, Number.MAX_SAFE_INTEGER], (minor) => {
         expect(
           Option.flatMap(formatDecimal(minor, digits), (text) => parseDecimal(text, digits)),
         ).toEqual(Option.some(minor));
@@ -320,7 +326,7 @@ describe("checkMinorUnits", () => {
         (minor) => Effect.flip(checkMinorUnits(minor, "amount")),
         { concurrency: 1 },
       );
-      Arr.forEach(errors, (error) => {
+      Array.forEach(errors, (error) => {
         expect(error).toBeInstanceOf(PaymentInvalidRequestError);
         expect(error.param).toEqual(Option.some("amount"));
       });
@@ -355,7 +361,7 @@ describe("isOk and isAbsoluteHttpUrl", () => {
   it("accepts only an absolute http(s) URL", () => {
     expect(isAbsoluteHttpUrl("https://api.example.com")).toBe(true);
     expect(isAbsoluteHttpUrl("http://localhost:12111")).toBe(true);
-    Arr.forEach(["", "/v1", "api.example.com", "ftp://example.com"], (value) => {
+    Array.forEach(["", "/v1", "api.example.com", "ftp://example.com"], (value) => {
       expect(isAbsoluteHttpUrl(value)).toBe(false);
     });
   });
@@ -379,7 +385,7 @@ describe("timeoutOf", () => {
           concurrency: 1,
         },
       );
-      Arr.forEach(Arr.zip(millis, errors), ([value, error]) => {
+      Array.forEach(Array.zip(millis, errors), ([value, error]) => {
         expect(error).toBeInstanceOf(PaymentConfigError);
         expect(error.message).toBe(
           `Acme loginTimeout must be a positive number of milliseconds, or Infinity for none (got ${value})`,
@@ -489,6 +495,7 @@ describe("tokenCache", () => {
         const stillFresh = yield* cache.cached;
         yield* TestClock.adjust("1 second");
         const stale = yield* cache.cached;
+
         return { empty, fresh, stillFresh, stale };
       });
       expect(result).toEqual({
@@ -509,6 +516,7 @@ describe("tokenCache", () => {
         const kept = yield* cache.cached;
         yield* cache.forget("tok_2");
         const forgotten = yield* cache.cached;
+
         return { kept, forgotten };
       });
       expect(result).toEqual({ kept: Option.some("tok_2"), forgotten: Option.none() });
@@ -552,7 +560,7 @@ describe("checkId", () => {
         (id) => Effect.flip(checkId("customer", id as string)),
         { concurrency: 1 },
       );
-      Arr.forEach(errors, (error) => {
+      Array.forEach(errors, (error) => {
         expect(error).toBeInstanceOf(PaymentInvalidRequestError);
         expect(error.message).toBe("The customer id must be a non-empty string");
         expect(error.param).toEqual(Option.some("id"));
@@ -579,6 +587,7 @@ layer(FetchHttpClient.layer)("observeResponses", (it) => {
       const response = yield* watched.client.get("https://api.example.com/v1/things");
       // The body is still readable after the observer read it.
       const text = yield* response.text;
+
       return { before, text, after: yield* watched.last };
     }).pipe(Effect.provideService(FetchHttpClient.Fetch, stubFetch(fetch).fetch));
 
@@ -604,7 +613,7 @@ layer(FetchHttpClient.layer)("observeResponses", (it) => {
         (body) => observe(() => new Response(body, { status: 200 })),
         { concurrency: 1 },
       );
-      Arr.forEach(Arr.zip(bodies, results), ([body, { text, after }]) => {
+      Array.forEach(Array.zip(bodies, results), ([body, { text, after }]) => {
         expect(text).toBe(body);
         assert(Option.isSome(after), "a response was observed");
         expect(after.value.body).toEqual(Option.none());
@@ -666,7 +675,7 @@ describe("epochSecondsOf", () => {
   });
 
   it("is 0 for an absent, empty or unparseable timestamp", () => {
-    Arr.forEach([Option.none(), Option.some(""), Option.some("not a date")], (value) => {
+    Array.forEach([Option.none(), Option.some(""), Option.some("not a date")], (value) => {
       expect(epochSecondsOf(value)).toBe(0);
     });
   });
@@ -676,7 +685,7 @@ describe("errorFromStatus", () => {
   const details = { provider: "acme", message: "boom", code: "E_ACME", param: "amount" };
 
   it("classifies 401 and 403 as authentication failures", () => {
-    Arr.forEach([401, 403], (status) => {
+    Array.forEach([401, 403], (status) => {
       const error = errorFromStatus(status, details);
       expect(error).toBeInstanceOf(PaymentAuthenticationError);
       expect(error).toMatchObject({ message: "boom", statusCode: Option.some(status) });
@@ -699,7 +708,7 @@ describe("errorFromStatus", () => {
   });
 
   it("leaves retryAfter out for a Retry-After that is not whole seconds", () => {
-    Arr.forEach(["Wed, 21 Oct 2026 07:28:00 GMT", "1.5", "-3", "", "soon"], (retryAfter) => {
+    Array.forEach(["Wed, 21 Oct 2026 07:28:00 GMT", "1.5", "-3", "", "soon"], (retryAfter) => {
       expect(errorFromStatus(429, { ...details, retryAfter })).toMatchObject({
         retryAfter: Option.none(),
       });
@@ -707,7 +716,7 @@ describe("errorFromStatus", () => {
   });
 
   it("classifies 400, 404 and 422 as invalid requests carrying the param", () => {
-    Arr.forEach([400, 404, 422], (status) => {
+    Array.forEach([400, 404, 422], (status) => {
       const error = errorFromStatus(status, details);
       expect(error).toBeInstanceOf(PaymentInvalidRequestError);
       expect(error).toMatchObject({
@@ -719,7 +728,7 @@ describe("errorFromStatus", () => {
   });
 
   it("classifies any other status as a provider error carrying the code", () => {
-    Arr.forEach([402, 409, 500, 503], (status) => {
+    Array.forEach([402, 409, 500, 503], (status) => {
       const error = errorFromStatus(status, details);
       expect(error).toBeInstanceOf(PaymentProviderError);
       expect(error).toMatchObject({
@@ -768,6 +777,7 @@ describe("pageNumberedList", () => {
         },
       ),
     );
+
     return { error, asked };
   });
 
@@ -818,10 +828,11 @@ describe("pageNumberedList", () => {
           const cursor = Option.getOrElse((yield* first.result).nextCursor, () => "none");
           const second = from(cursor);
           yield* second.result;
+
           const other = from(cursor, Option.isSome(limit) ? Option.none() : Option.some(1));
           return (
-            Eq.equals(first.asked, [Option.some(page)]) &&
-            Eq.equals(second.asked, [Option.some(page + 1)]) &&
+            Equal.equals(first.asked, [Option.some(page)]) &&
+            Equal.equals(second.asked, [Option.some(page + 1)]) &&
             Exit.isFailure(yield* Effect.exit(other.result))
           );
         }),

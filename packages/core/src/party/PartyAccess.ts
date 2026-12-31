@@ -15,7 +15,7 @@
 import type * as Authorization from "../Authorization.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -50,12 +50,12 @@ const partyValue = (id: Party.PartyId): Auth.Entity.EntityValue =>
   Auth.Entity.entityValue(Auth.Entity.ref(Party.ENTITY, id));
 
 const attributesOf = ({ id, relationships }: Party.Party): Attributes => {
-  const contactOf = Arr.filter(relationships, ({ kind }) => kind === "contact-of");
+  const contactOf = Array.filter(relationships, ({ kind }) => kind === "contact-of");
   return {
     party: partyValue(id),
-    contactOf: Arr.map(contactOf, ({ partyId }) => partyValue(partyId)),
-    managerOf: Arr.map(
-      Arr.filter(contactOf, ({ role }) => Option.contains(role, MANAGER)),
+    contactOf: Array.map(contactOf, ({ partyId }) => partyValue(partyId)),
+    managerOf: Array.map(
+      Array.filter(contactOf, ({ role }) => Option.contains(role, MANAGER)),
       ({ partyId }) => partyValue(partyId),
     ),
   };
@@ -138,7 +138,7 @@ export const resolver = (
             new Auth.Errors.AuthError({
               message: "The parties could not be read to resolve an account",
             }),
-          onSuccess: ({ items }) => Arr.head(items),
+          onSuccess: ({ items }) => Array.head(items),
         }),
       );
     return {
@@ -151,7 +151,7 @@ export const resolver = (
             Effect.map(
               partyOf(ref, tenant),
               Option.map((party) => {
-                const own = Arr.findFirst(known, (each) => Auth.Entity.refEquals(each.ref, ref));
+                const own = Array.findFirst(known, (each) => Auth.Entity.refEquals(each.ref, ref));
                 return Auth.Entity.entity(ref, {
                   attributes: {
                     ...Option.match(own, {
@@ -169,12 +169,13 @@ export const resolver = (
             ),
           { concurrency: 1 },
         );
-        const resolved = Arr.getSomes(linked);
+
+        const resolved = Array.getSomes(linked);
         return [
           ...resolved,
-          ...Arr.filter(
+          ...Array.filter(
             known,
-            ({ ref }) => !Arr.some(resolved, (each) => Auth.Entity.refEquals(each.ref, ref)),
+            ({ ref }) => !Array.some(resolved, (each) => Auth.Entity.refEquals(each.ref, ref)),
           ),
         ];
       }),

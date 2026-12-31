@@ -8,9 +8,9 @@
  */
 
 import * as Quantity from "../Quantity.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 
 /**
  * What a barcode is: a Global Trade Item Number, which includes every EAN-8,
@@ -36,8 +36,8 @@ export type Kind = typeof Kind.Type;
 export const isGtin = (text: string): boolean =>
   /^(?:\d{8}|\d{12,14})$/.test(text) &&
   // From the right, the check digit weighs 1 and the digits before it 3 and 1 by turns.
-  Arr.reduce(
-    Arr.reverse(Str.split(text, "")),
+  Array.reduce(
+    Array.reverse(String.split(text, "")),
     0,
     (sum, digit, index) => sum + Number(digit) * (index % 2 === 0 ? 1 : 3),
   ) %

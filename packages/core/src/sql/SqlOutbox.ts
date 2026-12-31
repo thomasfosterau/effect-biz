@@ -21,7 +21,7 @@ import * as DomainEvent from "../DomainEvent.js";
 import * as Outbox from "../Outbox.js";
 import * as Subscriber from "../Subscriber.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -56,6 +56,7 @@ export const migration: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const { outbox, deliveries, inbox } = yield* tables;
     const dialect = yield* Dialect.current;
+
     const id = sql.literal(dialect.idType);
     const timestamp = sql.literal(dialect.timestampType);
     // On SQLite, `AUTOINCREMENT` never gives a purged event's number to another.
@@ -123,8 +124,8 @@ const subscriptionsTable = Effect.fnUntraced(function* (
   const sql = yield* SqlClient.SqlClient;
   const json = yield* Effect.orDie(
     Schema.encodeEffect(Subscriptions)(
-      Arr.flatMap(subscriptions, ({ name, types }) =>
-        Arr.map(Arr.dedupe(types), (type) => ({ name, type })),
+      Array.flatMap(subscriptions, ({ name, types }) =>
+        Array.map(Array.dedupe(types), (type) => ({ name, type })),
       ),
     ),
   );
@@ -136,6 +137,7 @@ const subscriptionsTable = Effect.fnUntraced(function* (
     sqlite: fromJsonEach,
     d1: fromJsonEach,
   });
+
   return sql`subscriptions AS (${rows})`;
 });
 
@@ -194,9 +196,9 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
   const { outbox, deliveries } = yield* tables;
   const timestampType = sql.literal(dialect.timestampType);
   const encodeTime = (at: DateTime.Utc) => Effect.orDie(Schema.encodeEffect(columns.timestamp)(at));
-  /** Whether the delivery in the table `d` is not settled, its retry due and its lease absent or over. */
-  const isDue = (now: Date | string, d: Statement.Fragment) =>
-    sql`${d}.status IN ('pending', 'failed') AND (${d}.retry_at IS NULL OR ${d}.retry_at <= ${now}) AND (${d}.lease_until IS NULL OR ${d}.lease_until <= ${now})`;
+  /** Whether the delivery in the table `fragment` is not settled, its retry due and its lease absent or over. */
+  const isDue = (now: Date | string, fragment: Statement.Fragment) =>
+    sql`${fragment}.status IN ('pending', 'failed') AND (${fragment}.retry_at IS NULL OR ${fragment}.retry_at <= ${now}) AND (${fragment}.lease_until IS NULL OR ${fragment}.lease_until <= ${now})`;
   /** Settles a delivery that is still the claim's. */
   const settle = (claim: Outbox.Claim, set: Statement.Fragment) =>
     sql`UPDATE ${sql(deliveries)} SET ${set}, lease_owner = NULL, lease_until = NULL
@@ -271,8 +273,9 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
             RETURNING sequence, subscriber, attempts,
               (SELECT o.envelope FROM ${sql(outbox)} AS o WHERE o.sequence = ${stored}.sequence) AS envelope`,
         );
-        return Arr.sort(
-          Arr.map(claimed, (row) => new Outbox.Claim({ ...row, owner: request.owner })),
+
+        return Array.sort(
+          Array.map(claimed, (row) => new Outbox.Claim({ ...row, owner: request.owner })),
           bySequence,
         );
       }).pipe(Effect.provideContext(services)),
@@ -294,7 +297,7 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
           FROM ${sql(deliveries)} AS d JOIN ${sql(outbox)} AS o ON o.sequence = d.sequence
           WHERE d.status = 'dead' ORDER BY d.sequence, d.subscriber`,
       ),
-      Arr.map(
+      Array.map(
         ({ sequence, subscriber, attempts, envelope, error_tag, error_message }) =>
           new Outbox.DeadLetter({
             sequence,
@@ -322,7 +325,8 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
               AND (d.sequence IS NULL OR d.status IN ('pending', 'failed', 'dead'))
             ORDER BY o.sequence, s.name`,
         );
-        return Arr.map(
+
+        return Array.map(
           rows,
           ({ retry_at, error_tag, error_message, ...row }) =>
             new Outbox.Undelivered({
@@ -353,12 +357,13 @@ const makeInbox = Effect.fnUntraced(function* () {
   const committer = yield* SqlUnitOfWork.Committer;
   const columns = yield* Column.columns;
   const { inbox } = yield* tables;
+
   return Subscriber.Inbox.of({
     has: (subscriber, eventId) =>
       Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
         sql`SELECT 1 AS handled FROM ${sql(inbox)}
           WHERE tenant_id = ${tenantId} AND subscriber = ${subscriber} AND event_id = ${eventId}`.pipe(
-          Effect.map(Arr.isReadonlyArrayNonEmpty),
+          Effect.map(Array.isReadonlyArrayNonEmpty),
           Effect.catchTag("SqlError", SqlFailure.raise),
         ),
       ),

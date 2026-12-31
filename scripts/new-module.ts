@@ -15,10 +15,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
+import * as Predicate from "effect/Predicate";
+import * as String from "effect/String";
 
 const USAGE = 'usage: node scripts/new-module.ts <name> "<description>" [--entity <Entity>]';
 const SCOPE = "@thomasfosterau/effect-biz";
@@ -43,7 +43,7 @@ const fail = (message: string): never => {
 };
 
 /** `workOrder` for `WorkOrder`. */
-const camel = Str.uncapitalize;
+const camel = String.uncapitalize;
 
 /** `work-order` for `WorkOrder`. */
 const kebab = (entity: string): string => entity.replace(/(?<=[a-z])(?=[A-Z])/g, "-").toLowerCase();
@@ -52,7 +52,7 @@ const kebab = (entity: string): string => entity.replace(/(?<=[a-z])(?=[A-Z])/g,
 const words = (entity: string): string => kebab(entity).replaceAll("-", " ");
 
 /** `FieldService` for `field-service`. */
-const pascal = (name: string): string => name.split("-").map(Str.capitalize).join("");
+const pascal = (name: string): string => name.split("-").map(String.capitalize).join("");
 
 /** `WorkOrders` for `WorkOrder`: the service of an entity. */
 const plural = (entity: string): string =>
@@ -66,7 +66,7 @@ const readSpec = (): Spec => {
     options: { entity: { type: "string" } },
   });
   const [name = "", description = "", ...rest] = positionals;
-  if (Str.isEmpty(description.trim()) || Arr.isReadonlyArrayNonEmpty(rest)) return fail(USAGE);
+  if (String.isEmpty(description.trim()) || Array.isReadonlyArrayNonEmpty(rest)) return fail(USAGE);
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name) || RESERVED.test(name)) {
     return fail(`"${name}" is not a module name: use kebab case, such as field-service`);
   }
@@ -99,7 +99,7 @@ Imports only core's foundation (\`packages/core/src/*.ts\`) and effect-auth, an 
 
 ## Terms
 
-- **${Str.capitalize(words(entity))}** — to define.
+- **${String.capitalize(words(entity))}** — to define.
 `;
 
 /** What the guides' example does: it knows nothing of who keeps what it makes. */
@@ -111,7 +111,7 @@ const program = ({ entity }: Spec): string => `const add = Effect.gen(function* 
   return items.length;
 });`;
 
-const guide = (spec: Spec): string => `# ${Str.capitalize(words(spec.name))}
+const guide = (spec: Spec): string => `# ${String.capitalize(words(spec.name))}
 
 ${spec.description}.
 
@@ -144,7 +144,7 @@ It says nothing of who keeps them. The host provides that:
 
 const storageGuide = (
   spec: Spec,
-): string => `# ${Str.capitalize(words(spec.name))}, in your database
+): string => `# ${String.capitalize(words(spec.name))}, in your database
 
 \`${ORM}/${spec.name}/${pascal(spec.name)}\` is a provider of [${words(spec.name)}](../${spec.name}/README.md): it keeps it in Postgres, SQLite or Cloudflare D1.
 
@@ -561,6 +561,7 @@ export const ${table} = Effect.fnUntraced(function* () {
         Effect.succeed(new ${entity}.${entity}(patched(current, input))),
       ),
   };
+
   return implementation;
 });
 `;
@@ -570,7 +571,7 @@ const providerModule = ({ name, entity }: Spec): string => {
   const service = plural(entity);
   const provider = pascal(name);
   return `/**
- * ${Str.capitalize(words(name))} that is kept in the host's database: Postgres, SQLite
+ * ${String.capitalize(words(name))} that is kept in the host's database: Postgres, SQLite
  * or Cloudflare D1. It provides the services of \`${SCOPE}/${name}\`.
  *
  * {@link module} is the tables, for the host's \`Migrator.run\`, and
@@ -748,7 +749,7 @@ const intoLines =
     const lines = text.split("\n");
     const start = lines.findIndex((candidate) => sibling.test(candidate));
     if (start === -1) return Option.none();
-    const run = Arr.takeWhile(Arr.drop(lines, start), (candidate) => sibling.test(candidate));
+    const run = Array.takeWhile(Array.drop(lines, start), (candidate) => sibling.test(candidate));
     const later = run.findIndex((candidate) => candidate.trim() > line);
     const at = start + (later === -1 ? run.length : later);
     const indent = /^\s*/.exec(lines[start] ?? "")?.[0] ?? "";
@@ -811,7 +812,7 @@ const editsOf = (spec: Spec): ReadonlyArray<Edit> => {
       apply: replacing(
         /(\n\| `\.\/.*)+/,
         (rows) =>
-          `${rows}\n| \`./${name}/${pascal(name)}\` | [${Str.capitalize(words(name))}](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/${name}.md): its services, and the migrations of its tables |`,
+          `${rows}\n| \`./${name}/${pascal(name)}\` | [${String.capitalize(words(name))}](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/${name}.md): its services, and the migrations of its tables |`,
       ),
     },
     {
@@ -853,7 +854,7 @@ const created = filesOf(spec)
 
 const edited = editsOf(spec).flatMap(({ file, has, apply }) => {
   const text = readFileSync(join(root, file), "utf8");
-  if (P.isString(has) ? text.includes(has) : has.test(text)) return [];
+  if (Predicate.isString(has) ? text.includes(has) : has.test(text)) return [];
   return Option.match(apply(text), {
     onNone: () => fail(`${file} no longer lists the modules where this script adds one`),
     onSome: (next) => [write(file, next)],
@@ -861,8 +862,8 @@ const edited = editsOf(spec).flatMap(({ file, has, apply }) => {
 });
 
 // The templates' line breaks depend on the names in them.
-const touched = Arr.dedupe([...created, ...edited]);
-if (Arr.isReadonlyArrayNonEmpty(touched)) {
+const touched = Array.dedupe([...created, ...edited]);
+if (Array.isReadonlyArrayNonEmpty(touched)) {
   const { status } = spawnSync("vp", ["fmt", "--write", ...touched], {
     cwd: root,
     stdio: "inherit",

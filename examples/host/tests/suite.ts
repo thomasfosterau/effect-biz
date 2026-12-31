@@ -13,7 +13,7 @@ import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
@@ -71,9 +71,9 @@ export const quote = Effect.fnUntraced(function* (
   const lee = yield* as(Demo.lee, companyId);
   const { data: customers } = yield* lee.parties["party.list"]({ query: { role: "customer" } });
   const { data: products } = yield* lee.catalogue["product.list"]({ query: {} });
-  const customer = yield* Effect.fromOption(Arr.head(customers));
+  const customer = yield* Effect.fromOption(Array.head(customers));
   const desk = yield* Effect.fromOption(
-    Arr.findFirst(products, ({ attributes }) => attributes.name === "Oak desk"),
+    Array.findFirst(products, ({ attributes }) => attributes.name === "Oak desk"),
   );
   const { data } = yield* lee.quotations["quotation.create"]({
     headers: key === undefined ? headers : { "idempotency-key": key },
@@ -96,6 +96,7 @@ export const quote = Effect.fnUntraced(function* (
       },
     },
   });
+
   return { lee, quotation: data };
 });
 
@@ -119,7 +120,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
 
       // It shows the tax that the company's rules give: 10% of what it comes to.
       const { total, tax, payable } = confirmed.attributes.totals;
-      const amounts = Arr.map([total, ...Option.toArray(tax), payable], ({ amount }) =>
+      const amounts = Array.map([total, ...Option.toArray(tax), payable], ({ amount }) =>
         BigDecimal.format(amount),
       );
       expect(amounts).toEqual(["1380", "138", "1518"]);
@@ -139,7 +140,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
 
       // The relay hands the order to inventory, which sets two desks aside to ship.
       const { data: warehouses } = yield* lee.warehouses["warehouse.list"]({ query: {} });
-      const warehouse = yield* Effect.fromOption(Arr.head(warehouses));
+      const warehouse = yield* Effect.fromOption(Array.head(warehouses));
       const { shipments } = lee;
       const { data: shipment } = yield* eventually(
         shipments["shipment.create"]({
@@ -161,23 +162,23 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       // Nobody asks for the invoice: the relay hands the shipment to the subscriber that does.
       const invoiced = yield* eventually(
         Effect.flatMap(orders["sales-order.get"]({ ...order, query: {} }), ({ data }) =>
-          Effect.map(Effect.fromOption(Arr.head(data.attributes.invoiceRequests)), (request) => ({
+          Effect.map(Effect.fromOption(Array.head(data.attributes.invoiceRequests)), (request) => ({
             status: data.attributes.status,
             requests: data.attributes.invoiceRequests.length,
-            charges: Arr.map(request.charges, ({ amount }) => BigDecimal.format(amount.amount)),
+            charges: Array.map(request.charges, ({ amount }) => BigDecimal.format(amount.amount)),
           })),
         ),
       );
       expect(invoiced).toEqual({ status: "fulfilled", requests: 1, charges: ["1380"] });
 
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
-      expect(Arr.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
+      expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",
       );
 
       // The relay posted what stock is worth, less the desks that left, to the ledger.
       const { ledger } = yield* LedgerLink.reconcile().pipe(
-        Effect.filterOrFail(({ differences }) => !Arr.isReadonlyArrayNonEmpty(differences)),
+        Effect.filterOrFail(({ differences }) => !Array.isReadonlyArrayNonEmpty(differences)),
         eventually,
         Authorization.withActor(),
         Auth.Authorizer.CurrentPrincipal.provide(Demo.lee),
@@ -192,7 +193,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         trail.of({ entityKind: "Quotation", entityId: quotation.id }),
         Demo.tenantId,
       );
-      expect(Arr.map(happened.items, ({ type }) => type)).toEqual([
+      expect(Array.map(happened.items, ({ type }) => type)).toEqual([
         "sales.quotation.created",
         "sales.quotation.sent",
         "sales.quotation.accepted",
@@ -211,7 +212,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const kim = yield* as(Demo.kim);
       const { data: pending } = yield* kim.approvals["request.pending"]({ query: {} });
       const request = yield* Effect.fromOption(
-        Arr.findFirst(
+        Array.findFirst(
           pending,
           ({ attributes }) => attributes.document.entityId === `${quotation.id}@1`,
         ),
@@ -232,7 +233,9 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const { data: accounts } = yield* ledger["account.list"]({ query: {} });
       const line = (code: string, side: "debit" | "credit") =>
         Effect.map(
-          Effect.fromOption(Arr.findFirst(accounts, ({ attributes }) => attributes.code === code)),
+          Effect.fromOption(
+            Array.findFirst(accounts, ({ attributes }) => attributes.code === code),
+          ),
           ({ id }) => ({
             accountId: id,
             side,
@@ -261,7 +264,8 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           const { meta } = yield* theirs["account.trial-balance"]({
             payload: { meta: { asAt: date } },
           });
-          return Arr.flatMap(meta.rows, ({ code, debit }) =>
+
+          return Array.flatMap(meta.rows, ({ code, debit }) =>
             code === "1000" ? [BigDecimal.format(debit.amount)] : [],
           );
         });
@@ -278,7 +282,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           concurrency: 1,
         });
         const { data } = yield* lee["books.get"]({ query: {} });
-        const revision = Option.flatMap(Arr.head(data), ({ meta }) =>
+        const revision = Option.flatMap(Array.head(data), ({ meta }) =>
           Option.flatMap(Option.fromUndefinedOr(meta), (each) => each.revision),
         );
         const to = CalendarDate.CalendarDate.make("2020-06-30");
@@ -290,7 +294,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         const line = (code: string, side: "debit" | "credit") =>
           Effect.map(
             Effect.fromOption(
-              Arr.findFirst(accounts, ({ attributes }) => attributes.code === code),
+              Array.findFirst(accounts, ({ attributes }) => attributes.code === code),
             ),
             ({ id }) => ({
               accountId: id,

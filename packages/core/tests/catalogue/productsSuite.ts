@@ -1,7 +1,7 @@
 /** What the unit, category, attribute and product services do, whatever stores their data. */
 import { eventsOf } from "../trail.fixtures.ts";
 import { expect } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import * as Option from "effect/Option";
@@ -30,13 +30,13 @@ import {
 import { type Storage, suite } from "./suites.ts";
 
 const skusOf = ({ variants }: Product.Product) =>
-  Arr.map(
+  Array.map(
     variants,
     ({ sku, isRetired }) => `${Option.getOrElse(sku, () => "-")}${isRetired ? " (retired)" : ""}`,
   );
 
 const namesOf = ({ items }: { readonly items: ReadonlyArray<{ readonly name: string }> }) =>
-  Arr.map(items, ({ name }) => name).toSorted();
+  Array.map(items, ({ name }) => name).toSorted();
 
 const sizes = Effect.fnUntraced(function* () {
   const attributes = yield* Attributes.Attributes;
@@ -55,6 +55,7 @@ const sizes = Effect.fnUntraced(function* () {
       { code: "BLU", name: "Blue" },
     ],
   });
+
   return { size: size.id, colour: colour.id };
 });
 
@@ -75,7 +76,7 @@ export const productsSuite = <E>(storage: Storage<E>): void => {
         yield* units.archive(id);
         const metres = yield* units.convert(quantity("2.5", "BOLT"), unit("MTR"));
         expect(show(metres)).toBe("91.44 MTR");
-        expect(Arr.some(yield* units.all, ({ code }) => code === bolt.code)).toBe(false);
+        expect(Array.some(yield* units.all, ({ code }) => code === bolt.code)).toBe(false);
         expect((yield* units.all).length).toBe(Unit.standard.length);
         expect(yield* takeEvents(eventsOf(UnitEvent))).toEqual(["unit.created", "unit.archived"]);
       }).pipe(as("ana")));
@@ -258,13 +259,13 @@ export const productsSuite = <E>(storage: Storage<E>): void => {
     test("gives one SKU to one of two products created at once", () =>
       Effect.gen(function* () {
         const outcomes = yield* Effect.all(
-          Arr.map(["A", "B"], (name) =>
-            Effect.map(refusalsOf([newProduct(name, { sku: "SAME" })]), Arr.join(", ")),
+          Array.map(["A", "B"], (name) =>
+            Effect.map(refusalsOf([newProduct(name, { sku: "SAME" })]), Array.join(", ")),
           ),
           { concurrency: storage.name === "in memory" ? 1 : 2 },
           // The one that loses waits before it tries again.
         ).pipe(TestClock.withLive);
-        expect(Arr.sort(outcomes, Order.String)).toEqual(["Accepted", "AlreadyExists"]);
+        expect(Array.sort(outcomes, Order.String)).toEqual(["Accepted", "AlreadyExists"]);
       }).pipe(as("ana")));
 
     test("fixes how stock is counted and told apart once there is some", () =>

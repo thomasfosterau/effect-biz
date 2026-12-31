@@ -2,7 +2,7 @@ import * as Actor from "../../Actor.js";
 import * as Audit from "../../Audit.js";
 import * as EventRecorder from "../../EventRecorder.js";
 import type * as Party from "../../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Consent from "../Consent.js";
 import * as ConsentEvent from "../ConsentEvent.js";
@@ -25,16 +25,16 @@ export const writes = Effect.map(dependencies, ({ consents, recorder }) => {
   const write = Effect.fnUntraced(function* (
     partyId: Party.PartyId,
     channel: Consent.Channel,
-    given: Arr.NonEmptyReadonlyArray<Given>,
+    given: Array.NonEmptyReadonlyArray<Given>,
     commandOf: (
-      changes: Arr.NonEmptyReadonlyArray<Consent.Change>,
+      changes: Array.NonEmptyReadonlyArray<Consent.Change>,
     ) => Commands.Apply | Commands.Record,
   ) {
     const id = Consent.consentIdOf(partyId, channel);
     const { id: by } = yield* Actor.current;
-    const changes = Arr.map(given, (each) => new Consent.Change({ ...each, by }));
+    const changes = Array.map(given, (each) => new Consent.Change({ ...each, by }));
     const stored = yield* consents.getMany([id]);
-    if (Arr.isReadonlyArrayNonEmpty(stored)) {
+    if (Array.isReadonlyArrayNonEmpty(stored)) {
       return yield* consents
         .execute(Commands.aggregate, id, commandOf(changes))
         .pipe(Effect.provideService(EventRecorder.EventRecorder, recorder));
@@ -50,6 +50,7 @@ export const writes = Effect.map(dependencies, ({ consents, recorder }) => {
         payload: { partyId, channel, status, basis, source },
       }),
     );
+
     return consent;
   });
 
@@ -61,7 +62,7 @@ export const writes = Effect.map(dependencies, ({ consents, recorder }) => {
     record: (
       partyId: Party.PartyId,
       channel: Consent.Channel,
-      changes: Arr.NonEmptyReadonlyArray<Given>,
+      changes: Array.NonEmptyReadonlyArray<Given>,
     ) => write(partyId, channel, changes, (all) => new Commands.Record({ changes: all })),
   };
 });

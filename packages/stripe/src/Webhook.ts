@@ -18,12 +18,12 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Hex from "effect/encoding/Hex";
@@ -116,6 +116,7 @@ const checkHeader = Effect.fnUntraced(function* (
   if (tolerance === "unchecked") return parsed.value;
 
   const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+
   return Math.abs(now - parsed.value.timestamp) > tolerance
     ? yield* refuse(OUTSIDE_TOLERANCE_MESSAGE, header)
     : parsed.value;
@@ -290,6 +291,7 @@ export const signatureHeader = (options: {
     const digest = yield* signatureDigest(options.secret, timestamp, toBytes(options.payload), () =>
       refuse(SIGNATURE_UNAVAILABLE_MESSAGE),
     );
+
     return `t=${timestamp},v1=${Hex.encode(digest)}`;
   });
 
@@ -330,7 +332,7 @@ const decodeEventJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Webhook
 export const decodeEvent = (
   payload: string | Uint8Array,
 ): Effect.Effect<WebhookEvent, Schema.SchemaError> =>
-  decodeEventJson(P.isString(payload) ? payload : new TextDecoder().decode(payload));
+  decodeEventJson(Predicate.isString(payload) ? payload : new TextDecoder().decode(payload));
 
 /**
  * The event types a subscription billing system acts on:
@@ -357,7 +359,7 @@ export type HandledEventType = (typeof handledEventTypes)[number];
 
 /** Whether an event type is one of {@link handledEventTypes}. */
 export const isHandledEventType = (type: string): type is HandledEventType =>
-  Arr.some(handledEventTypes, (handled) => handled === type);
+  Array.some(handledEventTypes, (handled) => handled === type);
 
 const Metadata = Maybe(Schema.Record(Schema.String, Schema.String));
 
@@ -513,7 +515,7 @@ export class StripeService extends Context.Service<StripeService, Stripe>()(
 
 /** A payload the SDK takes as text: a `Buffer` is read as UTF-8. */
 const payloadText = (payload: string | Buffer): string =>
-  P.isString(payload) ? payload : payload.toString("utf8");
+  Predicate.isString(payload) ? payload : payload.toString("utf8");
 
 /**
  * The refusal for whatever the SDK threw. Neither its message nor its payload
@@ -521,7 +523,7 @@ const payloadText = (payload: string | Buffer): string =>
  */
 const sdkRefusal = (cause: unknown, header: string): SignatureVerificationError =>
   refuse(
-    P.hasProperty(cause, "type") && cause.type === "StripeSignatureVerificationError"
+    Predicate.hasProperty(cause, "type") && cause.type === "StripeSignatureVerificationError"
       ? SIGNATURE_MISMATCH_MESSAGE
       : SDK_REFUSED_MESSAGE,
     header,
@@ -534,7 +536,7 @@ const sdkRefusal = (cause: unknown, header: string): SignatureVerificationError 
  * differently.
  */
 const sdkHeader = ({ timestamp, candidates }: ParsedSignature): string =>
-  Arr.join([`t=${timestamp}`, ...Arr.map(candidates, (candidate) => `v1=${candidate}`)], ",");
+  Array.join([`t=${timestamp}`, ...Array.map(candidates, (candidate) => `v1=${candidate}`)], ",");
 
 /**
  * Check everything the SDK is not asked to, and answer the header to hand it.
@@ -546,6 +548,7 @@ const prepareForSdk = Effect.fnUntraced(function* (
   tolerance: number | "unchecked",
 ) {
   const parsed = yield* checkHeader(tolerance, signature);
+
   return Redacted.value(secret).trim() === ""
     ? yield* refuse(SIGNATURE_UNAVAILABLE_MESSAGE, signature)
     : sdkHeader(parsed);

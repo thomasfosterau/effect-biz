@@ -28,6 +28,7 @@ export const subject = {
   repository: Effect.service(Company.CompanyRepository),
   make: Effect.gen(function* () {
     const id = yield* Id.generate(Tenancy.CompanyId);
+
     return new Company.Company({ ...input, id, audit: yield* Audit.created });
   }),
   change: (company: Company.Company) =>

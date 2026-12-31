@@ -1,6 +1,6 @@
 import { type Vitest } from "@effect/vitest";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -69,7 +69,7 @@ const escalated = (id: ApprovalRequest.RequestId) =>
     Effect.map(
       read(id),
       Option.liftPredicate(({ history }) =>
-        Arr.some(history, ({ action }) => action === "escalated"),
+        Array.some(history, ({ action }) => action === "escalated"),
       ),
     ),
   );

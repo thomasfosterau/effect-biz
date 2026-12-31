@@ -8,7 +8,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -56,7 +56,7 @@ export const layer = (rates: ReadonlyArray<ExchangeRate.ExchangeRate>): Layer.La
   Layer.succeed(
     RateSource,
     RateSource.of({
-      published: (day) => Effect.succeed(Arr.filter(rates, ({ on }) => on === day)),
+      published: (day) => Effect.succeed(Array.filter(rates, ({ on }) => on === day)),
     }),
   );
 

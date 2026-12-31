@@ -10,11 +10,11 @@ import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import { violation } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
 import { fieldsOf, patched, refuseIf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { lifecycle, lifecycleTools } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 
 const dependencies = Effect.all(
   {
@@ -47,10 +47,10 @@ const serviceOf = ({
     code: string,
     id: Option.Option<Location.LocationId>,
   ) {
-    const isTaken = Arr.some(
+    const isTaken = Array.some(
       all,
       (each) =>
-        Str.toLowerCase(each.code) === Str.toLowerCase(code) && !Option.contains(id, each.id),
+        String.toLowerCase(each.code) === String.toLowerCase(code) && !Option.contains(id, each.id),
     );
     yield* refuseIf(
       isTaken,
@@ -64,7 +64,7 @@ const serviceOf = ({
     parentId: Location.LocationId,
   ) {
     const parent = yield* Effect.fromOption(
-      Arr.findFirst(all, (each) => each.id === parentId),
+      Array.findFirst(all, (each) => each.id === parentId),
       () =>
         violation("unknown-location", "The warehouse has no such location", {
           locationId: parentId,
@@ -114,6 +114,7 @@ const serviceOf = ({
           if (input.code !== undefined) {
             yield* checkCode(yield* allIn(location.warehouseId), input.code, Option.some(id));
           }
+
           return new Location.Location(patched(location, input));
         }),
       );
@@ -126,12 +127,13 @@ const serviceOf = ({
           if (Option.isSome(parentId)) {
             const all = yield* allIn(location.warehouseId);
             yield* checkParent(all, parentId.value);
-            if (Arr.contains(Location.pathOf(Location.treeOf(all), parentId.value), id)) {
+            if (Array.contains(Location.pathOf(Location.treeOf(all), parentId.value), id)) {
               return yield* violation("location-cycle", "A location cannot be within itself", {
                 locationId: id,
               });
             }
           }
+
           return new Location.Location({ ...fieldsOf(location), parentId });
         }),
       );
@@ -142,19 +144,19 @@ const serviceOf = ({
           const location = yield* repository.get(id);
           const details = { locationId: id };
           const { defaults } = yield* warehouses.get(location.warehouseId);
-          if (Arr.contains(R.values(defaults), id)) {
+          if (Array.contains(Record.values(defaults), id)) {
             return yield* violation("location-is-default", "Its warehouse uses it", details);
           }
           const within = yield* repository
             .find({ parentIds: [id] }, { limit: 1 })
             .pipe(Effect.catchTag("ValidationError", Effect.die));
-          if (Arr.isReadonlyArrayNonEmpty(within.items)) {
+          if (Array.isReadonlyArrayNonEmpty(within.items)) {
             return yield* violation("location-not-empty", "There are locations in it", details);
           }
           const stock = yield* levels
             .find({ eq: { locationId: id, isEmpty: false } }, { limit: 1 })
             .pipe(Effect.catchTag("ValidationError", Effect.die));
-          if (Arr.isReadonlyArrayNonEmpty(stock.items)) {
+          if (Array.isReadonlyArrayNonEmpty(stock.items)) {
             return yield* violation("location-has-stock", "There is stock in it still", details);
           }
           return yield* common.archive(id, version);

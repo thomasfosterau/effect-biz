@@ -10,7 +10,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
 import type * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -31,7 +31,7 @@ const requestFor = Effect.fnUntraced(function* (
   // The version is part of the name, so a document that changed is a new request.
   const document = { entityKind: entity, entityId: `${id}@${version}` };
   const { items } = yield* approvals.find({ document });
-  return yield* Option.match(Arr.head(items), {
+  return yield* Option.match(Array.head(items), {
     onNone: () => approvals.request({ document, attributes: { amount } }),
     onSome: Effect.succeed,
   });

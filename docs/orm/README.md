@@ -18,7 +18,7 @@ The modules whose storage is here:
 An entity's row, a table of lines beside it, and a query over the lines:
 
 ```ts
-import { Array as Arr, Effect, Layer, Schema } from "effect";
+import { Array, Effect, Layer, Schema } from "effect";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
@@ -90,10 +90,10 @@ const makeReceipts = Effect.gen(function* () {
       Effect.map(
         Statements.insertAll(
           lines,
-          Arr.map(receipt.lines, (line) => ({ ...line, tenantId, receiptId: receipt.id })),
+          Array.map(receipt.lines, (line) => ({ ...line, tenantId, receiptId: receipt.id })),
           (some) => db.insert(lines).values(some),
         ),
-        Arr.map((statement) => ({ statement })),
+        Array.map((statement) => ({ statement })),
       ),
   });
   const totals = Effect.flatMap(Tenancy.currentTenant, (tenantId) =>

@@ -2,7 +2,7 @@ import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as CoreTables from "@thomasfosterau/effect-biz/sql/Tables";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -13,7 +13,7 @@ export const sqlOf = ({ migrations }: Migrator.Module) =>
     ({ statements }) =>
       Effect.map(
         statements,
-        Arr.map((statement) => statement.compile()[0]),
+        Array.map((statement) => statement.compile()[0]),
       ),
     { concurrency: 1 },
   );

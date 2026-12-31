@@ -1,6 +1,6 @@
 /** Unit: which published rates are news, and where the next entry goes. */
 import { describe, expect, it } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Currency from "../../src/Currency.ts";
 import * as ExchangeRate from "../../src/ExchangeRate.ts";
@@ -20,8 +20,8 @@ const rate = (to: string, value: string, source = "RBA", on = "2026-06-30") =>
 
 /** Entries of some rates, each after those before it. */
 const entered = (rates: ReadonlyArray<ExchangeRate.ExchangeRate>) =>
-  Arr.reduce(rates, Arr.empty<RateEntry.RateEntry>(), (before, { from, to, on, ...each }) =>
-    Arr.append(
+  Array.reduce(rates, Array.empty<RateEntry.RateEntry>(), (before, { from, to, on, ...each }) =>
+    Array.append(
       before,
       new RateEntry.RateEntry({
         id: RateEntry.RateEntryId.make(
@@ -42,7 +42,7 @@ const unsaid = (
   before: ReadonlyArray<ExchangeRate.ExchangeRate>,
   published: ReadonlyArray<ExchangeRate.ExchangeRate>,
 ) =>
-  Arr.map(
+  Array.map(
     RateEntry.unsaid(entered(before).toReversed(), published),
     ({ to, rate: { value } }) => `${to} ${BigDecimal.format(value)}`,
   );
@@ -65,7 +65,7 @@ describe("the published rates that are news", () => {
   });
 
   it("are numbered for each pair and day", () => {
-    const sequences = Arr.map(
+    const sequences = Array.map(
       entered([
         rate("USD", "1"),
         rate("NZD", "1"),

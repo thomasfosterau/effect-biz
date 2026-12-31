@@ -8,7 +8,7 @@
 
 import * as Audit from "../Audit.js";
 import * as Id from "../Id.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -65,7 +65,7 @@ export type Tree = HashMap.HashMap<CategoryId, Pick<Category, "id" | "parentId">
 
 /** Categories by their ids. */
 export const treeOf = (categories: ReadonlyArray<Pick<Category, "id" | "parentId">>): Tree =>
-  HashMap.fromIterable(Arr.map(categories, (each) => [each.id, each] as const));
+  HashMap.fromIterable(Array.map(categories, (each) => [each.id, each] as const));
 
 /**
  * A category and those it is within, nearest first. It ends where a category
@@ -87,7 +87,7 @@ export const treeOf = (categories: ReadonlyArray<Pick<Category, "id" | "parentId
  */
 export const pathOf = (tree: Tree, id: CategoryId): ReadonlyArray<CategoryId> => {
   const from = (at: CategoryId, seen: ReadonlyArray<CategoryId>): ReadonlyArray<CategoryId> =>
-    Arr.contains(seen, at)
+    Array.contains(seen, at)
       ? seen
       : Option.match(HashMap.get(tree, at), {
           onNone: () => seen,

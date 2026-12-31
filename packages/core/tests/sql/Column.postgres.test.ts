@@ -2,7 +2,7 @@ import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -45,7 +45,7 @@ layer(database)("the sample table on Postgres", (it) => {
       yield* onPostgres(ctx);
       yield* createTable;
       const { written, read } = yield* roundTrips.full;
-      expect(Eq.equals(read, written), "read back equals written").toBe(true);
+      expect(Equal.equals(read, written), "read back equals written").toBe(true);
     }),
   );
 
@@ -54,7 +54,7 @@ layer(database)("the sample table on Postgres", (it) => {
       yield* onPostgres(ctx);
       yield* createTable;
       const { written, read } = yield* roundTrips.empty;
-      expect(Eq.equals(read, written), "read back equals written").toBe(true);
+      expect(Equal.equals(read, written), "read back equals written").toBe(true);
     }),
   );
 

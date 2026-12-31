@@ -17,7 +17,7 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -102,10 +102,11 @@ export const takeEvents = Effect.fn("takeEvents")(function* (): Effect.fn.Return
     limit: 500,
     leaseFor: "1 minute",
   });
-  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  if (!Array.isReadonlyArrayNonEmpty(claims)) return [];
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
-  return Arr.appendAll(
-    Arr.map(claims, ({ envelope }) => envelope),
+
+  return Array.appendAll(
+    Array.map(claims, ({ envelope }) => envelope),
     yield* takeEvents(),
   );
 });

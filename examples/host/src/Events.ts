@@ -69,12 +69,12 @@ import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscrib
 import * as TicketSubscriber from "@thomasfosterau/effect-biz/service/TicketSubscriber";
 import * as ApprovalWorkflow from "@thomasfosterau/effect-biz/workflow/ApprovalWorkflow";
 import * as Engine from "@thomasfosterau/effect-biz/workflow/Engine";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 /** What the audit trail keeps: everything that happens to the records of every module. */
-const trailed = Arr.flatten([
+const trailed = Array.flatten([
   AttributeEvent.auditTrail,
   CategoryEvent.auditTrail,
   DiscountRuleEvent.auditTrail,
@@ -174,7 +174,7 @@ const own = Effect.all(
 
 const subscribers = Effect.map(
   Effect.all([own, ApprovalWorkflow.subscribers], { concurrency: 1 }),
-  Arr.flatten,
+  Array.flatten,
 );
 
 /** The relay and the workflows, running for as long as the layer's scope is open. */

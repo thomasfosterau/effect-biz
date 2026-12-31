@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
@@ -157,7 +157,7 @@ layer(Testing.layerSqlite)("the indexes of findIndexes", (it) => {
       const plan = yield* sql<{
         readonly detail: string;
       }>`EXPLAIN QUERY PLAN SELECT * FROM effect_biz_vouchers WHERE tenant_id = 'a' ORDER BY CAST(rate AS REAL), id`;
-      expect(Arr.map(plan, ({ detail }) => detail)).toEqual([
+      expect(Array.map(plan, ({ detail }) => detail)).toEqual([
         "SEARCH effect_biz_vouchers USING INDEX effect_biz_vouchers_rate_idx (tenant_id=?)",
       ]);
     }),

@@ -5,12 +5,12 @@
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 /** A check found a problem in the emitted files. */
@@ -48,10 +48,10 @@ export const distOf = Effect.fn("distOf")(function* <A>(
   const path = yield* Path.Path;
   const manifest = yield* manifestOf(directory, schema);
   const dist = path.join(yield* packageDirectory(directory), "dist");
-  const names = Arr.filter(yield* fs.readDirectory(dist, { recursive: true }), (name) =>
+  const names = Array.filter(yield* fs.readDirectory(dist, { recursive: true }), (name) =>
     name.endsWith(suffix),
   );
-  const files = R.fromEntries(
+  const files = Record.fromEntries(
     yield* Effect.forEach(
       names,
       (name) =>
@@ -59,6 +59,7 @@ export const distOf = Effect.fn("distOf")(function* <A>(
       { concurrency: 16 },
     ),
   );
+
   /** The text of a file, or a defect when `dist/` has no such file. */
   const read = (file: string): string => {
     const text = files[file];
@@ -70,7 +71,7 @@ export const distOf = Effect.fn("distOf")(function* <A>(
 
 /** Fails with `failures`, one per line, or prints `success` when there is none. */
 export const report = (failures: ReadonlyArray<string>, success: string) =>
-  Arr.match(failures, {
+  Array.match(failures, {
     onEmpty: () => Console.log(success),
     onNonEmpty: (messages) => Effect.fail(new CheckFailed({ message: messages.join("\n") })),
   });

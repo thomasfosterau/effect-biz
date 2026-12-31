@@ -12,7 +12,7 @@ import * as Currency from "../Currency.js";
 import * as Money from "../Money.js";
 import * as Quantity from "../Quantity.js";
 import * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Schema from "effect/Schema";
 import * as DiscountRule from "./DiscountRule.js";
@@ -162,7 +162,7 @@ export type Quote = typeof Quote.Type;
  * ```
  */
 export const explain = ({ steps }: { readonly steps: ReadonlyArray<Step> }): string =>
-  Arr.join(
-    Arr.map(steps, ({ text }) => text),
+  Array.join(
+    Array.map(steps, ({ text }) => text),
     "\n",
   );

@@ -1,7 +1,7 @@
 /** What every contract suite is written with. */
 
 import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import type * as BizError from "../BizError.js";
 
@@ -54,7 +54,7 @@ export const failsWith = <A, E extends { readonly _tag: string }, R, const T ext
 const isTag = <E extends { readonly _tag: string }, const T extends string>(
   error: E,
   tag: T,
-): error is Extract<E, { readonly _tag: T }> => P.isTagged(error, tag);
+): error is Extract<E, { readonly _tag: T }> => Predicate.isTagged(error, tag);
 
 /** What a case body may fail with: a broken rule, or an error it did not expect. */
 export type Failure = Unmet | BizError.BizError;

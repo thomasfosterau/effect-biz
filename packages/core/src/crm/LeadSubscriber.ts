@@ -11,7 +11,7 @@ import * as EventRecorder from "../EventRecorder.js";
 import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Commands from "./internal/leads.js";
 import { everyPage } from "./internal/pages.js";
@@ -72,7 +72,7 @@ export const repointMerged: Effect.Effect<
     );
     const command = new Commands.Repoint({ mergedIds, survivorId });
     yield* Effect.forEach(
-      Arr.dedupe(Arr.map(Arr.flatten(found), ({ id }) => id)),
+      Array.dedupe(Array.map(Array.flatten(found), ({ id }) => id)),
       (id) => leads.execute(Commands.aggregate, id, command),
       { concurrency: 1, discard: true },
     );

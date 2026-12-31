@@ -83,8 +83,8 @@ layer(memory, { buildPerTest: true })("Step.once", (it) => {
       const step = Step.once({
         name: "wait",
         execute: Effect.flatMap(
-          Ref.updateAndGet(tries, (n) => n + 1),
-          (n) => (n < 30 ? new BizError.Unavailable({ service: "Database" }) : Effect.void),
+          Ref.updateAndGet(tries, (count) => count + 1),
+          (count) => (count < 30 ? new BizError.Unavailable({ service: "Database" }) : Effect.void),
         ),
       });
       const fiber = yield* Effect.forkChild(run(step));

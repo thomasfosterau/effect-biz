@@ -1,10 +1,10 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashSet from "effect/HashSet";
 import * as OpenApi from "effect/http-api/OpenApi";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { HostApi, rpcs } from "./Api.fixtures.ts";
 
@@ -21,10 +21,10 @@ const isRecord: (value: Schema.Json) => value is Schema.JsonObject = Schema.is(
 
 /** A document without {@link ENVELOPE}, which would be nearly all of it. */
 const withoutEnvelope = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) return Arr.map(value, withoutEnvelope);
+  if (isList(value)) return Array.map(value, withoutEnvelope);
   return isRecord(value)
-    ? R.map(
-        R.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
+    ? Record.map(
+        Record.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
         withoutEnvelope,
       )
     : value;
@@ -38,8 +38,11 @@ describe("the contract", () => {
   });
 
   it("offers the same commands on both surfaces", () => {
-    const http = Arr.flatMap(R.values(paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(Record.values(paths), ({ get, post, patch }) =>
+      Array.map(
+        Array.filter([get, post, patch], Predicate.isNotUndefined),
+        ({ operationId }) => operationId,
+      ),
     );
     expect(http.toSorted()).toEqual([...rpcs.requests.keys()].toSorted());
   });

@@ -7,7 +7,7 @@ import * as MatchData from "@thomasfosterau/effect-biz/purchasing/MatchData";
 import { Orders } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -30,7 +30,7 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* expecting(PurchaseOrder.ENTITY, current, Orders.active, verb);
-          const receipt = { kind, reference, lines: Arr.map(lines, Orders.receivedLine) };
+          const receipt = { kind, reference, lines: Array.map(lines, Orders.receivedLine) };
           return yield* Effect.fromResult(
             Orders.received(current, receipt, yield* Audit.stamp, true),
           );
@@ -59,6 +59,7 @@ const serviceOf = ({
         { eq: { ...wanted, hasUnbilled: true } },
         request,
       );
+
       return {
         items: yield* Effect.forEach(
           items,

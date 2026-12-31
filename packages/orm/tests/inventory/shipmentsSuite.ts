@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import type * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
@@ -27,7 +27,7 @@ const jane = { partyId: "jane" };
 
 /** What a pick list says, by location: `"A-1 3"`. */
 const tasksOf = ({ tasks }: Shipment.PickList) =>
-  Arr.map(tasks, ({ location, quantity }) => `${location} ${amountOf(quantity)}`);
+  Array.map(tasks, ({ location, quantity }) => `${location} ${amountOf(quantity)}`);
 
 export const shipmentsSuite = <E>(storage: Storage<E>): void =>
   suite("Shipments", storage, (test) => {
@@ -77,9 +77,9 @@ export const shipmentsSuite = <E>(storage: Storage<E>): void =>
         const locations = yield* Locations.Locations;
         const shipments = yield* Shipments.Shipments;
         const aisle = (code: string) => locations.create({ warehouseId: sydney.id, code });
-        const [b, a] = [yield* aisle("B-1"), yield* aisle("A-1")];
-        yield* receive(sydney, mug, "3", "4", { to: inside(sydney, b) });
-        yield* receive(sydney, mug, "3", "4", { to: inside(sydney, a) });
+        const [firstLocation, secondLocation] = [yield* aisle("B-1"), yield* aisle("A-1")];
+        yield* receive(sydney, mug, "3", "4", { to: inside(sydney, firstLocation) });
+        yield* receive(sydney, mug, "3", "4", { to: inside(sydney, secondLocation) });
         yield* need(sydney, mug, "A", "4", {}, { recipient: jane });
         yield* need(sydney, mug, "B", "2", {}, { recipient: { partyId: "ken" } });
         const together = shipments.create({ warehouseId: sydney.id, documentIds: ["A", "B"] });
@@ -89,8 +89,8 @@ export const shipmentsSuite = <E>(storage: Storage<E>): void =>
         expect(yield* refusalOf(again)).toBe("inventory.nothing-set-aside");
         const two = yield* shipments.create({ warehouseId: sydney.id, documentIds: ["B"] });
         const wave = yield* shipments.pickList([two.id, one.id]);
-        expect(Arr.map(tasksOf(wave), (task) => task.slice(0, 3)).toSorted()).toEqual(
-          Arr.map(tasksOf(wave), (task) => task.slice(0, 3)),
+        expect(Array.map(tasksOf(wave), (task) => task.slice(0, 3)).toSorted()).toEqual(
+          Array.map(tasksOf(wave), (task) => task.slice(0, 3)),
         );
         expect(wave.tasks).toHaveLength(3);
         yield* shipments.pick(one.id);

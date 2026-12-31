@@ -2,7 +2,7 @@ import * as Entity from "../../Entity.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as ApprovalEvent from "../ApprovalEvent.js";
@@ -25,7 +25,7 @@ export const aggregate = entity.aggregate.handles(Update, (policy, { input }, { 
   const held = Struct.pick(rest, ["rules", "allowsSelfApproval"]);
   const next = { ...held, ...input };
   return Effect.succeed(
-    Eq.equals(next, held)
+    Equal.equals(next, held)
       ? Decision.unchanged
       : Decision.accept(Type.patch(policy, next), [
           ApprovalEvent.PolicyUpdated.happened({ policyId: id, companyId, documentType }),

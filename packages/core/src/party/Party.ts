@@ -20,7 +20,7 @@ import * as Identifier from "../Identifier.js";
 import * as PersonalData from "../PersonalData.js";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 /** The kind of entity a party is: what errors, events, extensions and policies name. */
@@ -382,8 +382,8 @@ export type MergeChoices = typeof MergeChoices.Type;
 
 /** Whether a party is an organisation. */
 export const isOrganisation = (party: Party): party is Party & { readonly details: Organisation } =>
-  P.isTagged(party.details, "Organisation");
+  Predicate.isTagged(party.details, "Organisation");
 
 /** Whether a party is a person. */
 export const isPerson = (party: Party): party is Party & { readonly details: Person } =>
-  P.isTagged(party.details, "Person");
+  Predicate.isTagged(party.details, "Person");

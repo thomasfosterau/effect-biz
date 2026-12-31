@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
@@ -40,7 +40,7 @@ export interface Storage<Beneath, E> {
   }) => Effect.Effect<void, never, Beneath>;
 }
 
-const typesOf = Arr.map(({ type }: { readonly type: string }) => type);
+const typesOf = Array.map(({ type }: { readonly type: string }) => type);
 
 const { Approvals: Service } = Approvals;
 
@@ -79,7 +79,7 @@ export const approvalsSuite = <Beneath, E>({
         yield* policies.archive(second.id).pipe(as("ana"));
         yield* policies.restore(first.id).pipe(as("ana"));
         const { items } = yield* policies.find({ eq: { companyId: company } }).pipe(as("ana"));
-        expect(Arr.map(items, ({ id }) => id)).toEqual([first.id]);
+        expect(Array.map(items, ({ id }) => id)).toEqual([first.id]);
         expect(yield* policies.get(first.id).pipe(as("ana"))).toEqual(items[0]);
         expect(yield* refusal(policies.get(first.id).pipe(as("sam")))).toBe("Forbidden");
         expect(typesOf(yield* takeEvents())).toHaveLength(6);

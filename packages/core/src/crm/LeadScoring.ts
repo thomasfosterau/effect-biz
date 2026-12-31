@@ -14,11 +14,11 @@
 
 import type * as BizError from "../BizError.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
+import * as Number from "effect/Number";
 import type * as Lead from "./Lead.js";
 
 /** What a score is made from. */
@@ -82,11 +82,11 @@ export const layer = (rules: ReadonlyArray<Rule>): Layer.Layer<LeadScoring> =>
   Layer.succeed(LeadScoring, {
     score: (facts) =>
       Effect.sync(() =>
-        Num.clamp(
+        Number.clamp(
           Math.round(
-            Num.sumAll(
-              Arr.map(
-                Arr.filter(rules, ({ when }) => when(facts)),
+            Number.sumAll(
+              Array.map(
+                Array.filter(rules, ({ when }) => when(facts)),
                 ({ points }) => points,
               ),
             ),

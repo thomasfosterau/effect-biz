@@ -4,7 +4,7 @@ import { FetchHttpClient } from "effect/http";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import type * as SchemaAST from "effect/SchemaAST";
@@ -124,7 +124,7 @@ const failureAt = (issue: "Missing key" | "Expected no excess property", member:
 
 /** `fixture` without its `member`: the mutation the strict check must catch. */
 const without = (fixture: Readonly<Record<string, Schema.Json>>, member: string) =>
-  R.remove(fixture, member);
+  Record.remove(fixture, member);
 
 describe("endive fixtures", () => {
   it("the subscription is endive-shaped: Distilled's schema decodes it strictly", () => {

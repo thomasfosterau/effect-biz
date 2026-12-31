@@ -13,9 +13,9 @@ import * as SettingsEvent from "@thomasfosterau/effect-biz/inventory/SettingsEve
 import { documents, fieldsOf, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 
 const dependencies = Effect.all(
@@ -42,7 +42,7 @@ const serviceOf = ({
   const read = (companyId: Tenancy.CompanyId) =>
     Effect.map(
       rowsOf((page) => repository.find({ eq: { companyId } }, page)),
-      Arr.head,
+      Array.head,
     );
 
   return {
@@ -66,11 +66,11 @@ const serviceOf = ({
             valuation === undefined
               ? before.valuation
               : Option.some({ method: valuation.method, categories: valuation.categories ?? {} });
-          if (Option.isSome(before.valuation) && !Eq.equals(chosen, before.valuation)) {
+          if (Option.isSome(before.valuation) && !Equal.equals(chosen, before.valuation)) {
             const { items } = yield* costs
               .find({ eq: { companyId } }, { limit: 1 })
               .pipe(Effect.catchTag("ValidationError", Effect.die));
-            if (Arr.isReadonlyArrayNonEmpty(items)) {
+            if (Array.isReadonlyArrayNonEmpty(items)) {
               return yield* violation(
                 "valuation-in-use",
                 "Stock is valued already: a revaluation changes how",

@@ -37,7 +37,7 @@ import * as Quantity from "../Quantity.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -441,13 +441,13 @@ export const statusOf = ({
     return Option.isSome(submission) ? "submitted" : "draft";
   }
   if (
-    Arr.every(lines, ({ quantity, received }) =>
+    Array.every(lines, ({ quantity, received }) =>
       BigDecimal.isGreaterThanOrEqualTo(received, quantity.amount),
     )
   ) {
     return "received";
   }
-  return Arr.some(lines, ({ received, held }) => isPositive(received) || isPositive(held))
+  return Array.some(lines, ({ received, held }) => isPositive(received) || isPositive(held))
     ? "partially-received"
     : "sent";
 };

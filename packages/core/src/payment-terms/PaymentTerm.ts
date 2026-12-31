@@ -8,7 +8,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -264,16 +264,16 @@ export const schedule = (
   { on, total }: ScheduleInput,
   policy: Rounding.RoundingPolicy,
 ): Result.Result<Schedule, BizError.BusinessRuleViolation> => {
-  const shares = Arr.map(instalments, ({ parts }) => BigDecimal.fromBigInt(BigInt(parts)));
+  const shares = Array.map(instalments, ({ parts }) => BigDecimal.fromBigInt(BigInt(parts)));
   return Result.map(Money.allocate(total, shares, policy), (amounts) => {
-    const payments = Arr.sortWith(
-      Arr.zipWith(instalments, amounts, ({ due }, amount) => ({ dueOn: dueOn(due, on), amount })),
+    const payments = Array.sortWith(
+      Array.zipWith(instalments, amounts, ({ due }, amount) => ({ dueOn: dueOn(due, on), amount })),
       (payment) => payment.dueOn,
       byDay,
     );
     return new Schedule({
       instalments: payments,
-      dueOn: Arr.lastNonEmpty(payments).dueOn,
+      dueOn: Array.lastNonEmpty(payments).dueOn,
       earlyPayment: Option.map(earlyPayment, ({ percentage, days }) => ({
         until: CalendarDate.addDays(on, days),
         discount: Money.make(

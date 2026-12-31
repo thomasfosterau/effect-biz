@@ -12,7 +12,7 @@ import * as Id from "../Id.js";
 import * as Quantity from "../Quantity.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -159,7 +159,7 @@ export type Tree = HashMap.HashMap<LocationId, Pick<Location, "id" | "parentId">
 
 /** Locations by their ids. */
 export const treeOf = (locations: ReadonlyArray<Pick<Location, "id" | "parentId">>): Tree =>
-  HashMap.fromIterable(Arr.map(locations, (each) => [each.id, each] as const));
+  HashMap.fromIterable(Array.map(locations, (each) => [each.id, each] as const));
 
 /**
  * A location and those it is within, nearest first. It ends where one is
@@ -167,7 +167,7 @@ export const treeOf = (locations: ReadonlyArray<Pick<Location, "id" | "parentId"
  */
 export const pathOf = (tree: Tree, id: LocationId): ReadonlyArray<LocationId> => {
   const from = (at: LocationId, seen: ReadonlyArray<LocationId>): ReadonlyArray<LocationId> =>
-    Arr.contains(seen, at)
+    Array.contains(seen, at)
       ? seen
       : Option.match(HashMap.get(tree, at), {
           onNone: () => seen,
@@ -182,7 +182,9 @@ export const pathOf = (tree: Tree, id: LocationId): ReadonlyArray<LocationId> =>
 
 /** A location and everything within it. */
 export const within = (tree: Tree, id: LocationId): ReadonlyArray<LocationId> =>
-  Arr.filter(Arr.fromIterable(HashMap.keys(tree)), (each) => Arr.contains(pathOf(tree, each), id));
+  Array.filter(Array.fromIterable(HashMap.keys(tree)), (each) =>
+    Array.contains(pathOf(tree, each), id),
+  );
 
 /** Which locations to find: those that meet every condition given. */
 export interface LocationQuery extends Query.Query<Location> {

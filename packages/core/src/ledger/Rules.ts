@@ -9,13 +9,13 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as BigInt from "effect/BigInt";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as BizError from "../BizError.js";
 import type * as CalendarDate from "../CalendarDate.js";
 import * as Currency from "../Currency.js";
@@ -99,7 +99,7 @@ const exactMinor = ({ amount, currency }: Money.Money): bigint =>
 export const sumsOf = (
   lines: ReadonlyArray<Journal.Line>,
 ): HashMap.HashMap<Account.AccountId, Sums> =>
-  Arr.reduce(lines, HashMap.empty<Account.AccountId, Sums>(), (so, { accountId, side, amount }) =>
+  Array.reduce(lines, HashMap.empty<Account.AccountId, Sums>(), (so, { accountId, side, amount }) =>
     HashMap.modifyAt(so, accountId, (before) =>
       Option.some(
         plus(
@@ -127,12 +127,12 @@ export const checkBalance = (
 ): Result.Result<void, BizError.BusinessRuleViolation> =>
   Result.flatMap(
     Result.all(
-      Arr.map(lines, ({ side, amount }) =>
+      Array.map(lines, ({ side, amount }) =>
         Result.map(minorOf(amount), (minor) => onSide(side, minor)),
       ),
     ),
     (each) => {
-      const { debit, credit } = Arr.reduce(each, nothing, plus);
+      const { debit, credit } = Array.reduce(each, nothing, plus);
       if (debit === 0n) return Result.fail(violation("no-lines", "A journal has lines to post"));
       return debit === credit
         ? Result.void
@@ -147,7 +147,7 @@ export const checkBalance = (
 
 /** The lines that take others back. */
 export const opposite = (lines: ReadonlyArray<Journal.Line>): ReadonlyArray<Journal.Line> =>
-  Arr.map(lines, (line) => ({ ...line, side: line.side === "debit" ? "credit" : "debit" }));
+  Array.map(lines, (line) => ({ ...line, side: line.side === "debit" ? "credit" : "debit" }));
 
 /** What the rules of an account look at. */
 export type Placed = Pick<
@@ -175,7 +175,7 @@ const checkParent = (
   Result.gen(function* () {
     const details = { accountId: id, parentId };
     const parent = yield* Result.fromOption(
-      Arr.findFirst(all, (each) => each.id === parentId),
+      Array.findFirst(all, (each) => each.id === parentId),
       () => violation("unknown-account", "The company has no such account", details),
     );
     yield* refuseIf(!parent.isGroup, "not-a-group", "An account is only in a group", details);
@@ -211,9 +211,9 @@ export const checkAccount = (
       "group-is-not-control",
       "Nothing posts to a group, so no module keeps it",
     );
-    const isTaken = Arr.some(
+    const isTaken = Array.some(
       all,
-      (each) => each.id !== id && Str.toLowerCase(each.code) === Str.toLowerCase(code),
+      (each) => each.id !== id && String.toLowerCase(each.code) === String.toLowerCase(code),
     );
     yield* isTaken
       ? Result.fail(new BizError.AlreadyExists({ entity: Account.ENTITY, key: code }))
@@ -229,7 +229,7 @@ export const checkArchiving = (
 ): Checked =>
   Result.gen(function* () {
     yield* refuseIf(
-      Arr.some(all, (each) => Option.contains(each.parentId, id) && !each.isArchived),
+      Array.some(all, (each) => Option.contains(each.parentId, id) && !each.isArchived),
       "group-not-empty",
       "There are accounts in the group still",
       { accountId: id },
@@ -252,7 +252,7 @@ export const checkAccounts = (
   known: ReadonlyArray<Account.Account>,
   by: "person" | "module",
 ): Checked => {
-  const accounts = HashMap.fromIterable(Arr.map(known, (each) => [each.id, each] as const));
+  const accounts = HashMap.fromIterable(Array.map(known, (each) => [each.id, each] as const));
   const check = (accountId: Account.AccountId): Checked =>
     Result.gen(function* () {
       const details = { accountId };
@@ -274,8 +274,8 @@ export const checkAccounts = (
         details,
       );
     });
-  const named = Arr.dedupe(Arr.map(lines, ({ accountId }) => accountId));
-  return Result.map(Result.all(Arr.map(named, check)), () => undefined);
+  const named = Array.dedupe(Array.map(lines, ({ accountId }) => accountId));
+  return Result.map(Result.all(Array.map(named, check)), () => undefined);
 };
 
 /** Refuses to take a journal back a second time, before its day, or when it takes another back itself. */

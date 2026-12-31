@@ -16,7 +16,7 @@ import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import * as Tenancy from "../Tenancy.js";
 import type * as Parties from "../party/Parties.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -95,7 +95,8 @@ const serviceOf = ({ repository, tools }: Effect.Success<typeof dependencies>): 
     const siblings = yield* everyPage((request) =>
       repository.find({ eq: { companyId: list.companyId }, archived: "include" }, request),
     ).pipe(Effect.catchTag("ValidationError", Effect.die));
-    return Arr.contains(withBases(siblings, base), list.id)
+
+    return Array.contains(withBases(siblings, base), list.id)
       ? yield* violation("price-list-cycle", "A price list cannot be based on itself")
       : list;
   });

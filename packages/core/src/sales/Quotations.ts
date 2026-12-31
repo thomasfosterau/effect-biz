@@ -13,7 +13,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -290,6 +290,7 @@ const serviceOf = ({
               ),
             ])
             .pipe(Tenancy.withCompany(stored.companyId));
+
           return stored;
         }),
       );
@@ -300,6 +301,7 @@ const serviceOf = ({
       Effect.gen(function* () {
         const isDue =
           current.status === "sent" && Quotation.isExpired(current, yield* todayAt(company));
+
         // Answered, or expired by another run, since it was found.
         return isDue
           ? decided(current, { status: "expired", closed: yield* mark() }, QuotationEvent.Expired)
@@ -399,7 +401,7 @@ const serviceOf = ({
       const asked = yield* store.load(id, version);
       const company = yield* companies.get(asked.companyId);
       yield* expecting(Quotation.ENTITY, asked, ["draft"], "send");
-      if (!Arr.isReadonlyArrayNonEmpty(asked.lines)) {
+      if (!Array.isReadonlyArrayNonEmpty(asked.lines)) {
         return yield* violation("no-lines", "There is nothing on it");
       }
       yield* checkValid(asked, company);
@@ -423,13 +425,14 @@ const serviceOf = ({
             billToId: current.billTo.partyId,
             shipToId: current.shipTo.partyId,
           });
+
           return decided(
             current,
             {
               ...parties,
               status: "sent",
               sent: yield* mark(),
-              lines: Arr.map(current.lines, Line.approved),
+              lines: Array.map(current.lines, Line.approved),
             },
             QuotationEvent.Sent,
           );
@@ -442,6 +445,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* expecting(Quotation.ENTITY, current, ["sent"], "accept");
           yield* checkValid(current, company);
+
           return decided(
             current,
             { status: "accepted", closed: yield* mark() },
@@ -458,6 +462,7 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* expecting(Quotation.ENTITY, current, ["sent"], "decline");
+
           return decided(
             current,
             { status: "declined", closed: yield* mark(reason) },
@@ -477,8 +482,9 @@ const serviceOf = ({
         ),
       );
       const expired = yield* Effect.forEach(due, ({ id }) => expire(id), { concurrency: 1 });
-      return Arr.map(
-        Arr.filter(expired, ({ status }) => status === "expired"),
+
+      return Array.map(
+        Array.filter(expired, ({ status }) => status === "expired"),
         ({ id }) => id,
       );
     }).pipe(Effect.withSpan("Quotations.expireDue")),
@@ -489,6 +495,7 @@ const serviceOf = ({
           yield* expecting(Quotation.ENTITY, current, ["sent", "declined", "expired"], "revise");
           const today = yield* todayAt(company);
           const { at, by } = yield* Audit.stamp;
+
           return decided(
             current,
             {

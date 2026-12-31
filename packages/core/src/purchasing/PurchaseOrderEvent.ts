@@ -11,7 +11,7 @@
  */
 
 import * as AuditTrail from "../AuditTrail.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -74,15 +74,18 @@ export const payloadOf = (order: PurchaseOrder.PurchaseOrder): typeof Named.Type
 export const expectedOf = (order: PurchaseOrder.PurchaseOrder): typeof Expected.Type => ({
   ...payloadOf(order),
   deliverTo: order.deliverTo,
-  lines: Arr.map(order.lines, ({ id, kind, variantId, quantity, contents, expectedOn, sales }) => ({
-    lineId: id,
-    kind,
-    variantId,
-    quantity,
-    contents,
-    expectedOn: Option.orElse(expectedOn, () => order.expectedOn),
-    sales,
-  })),
+  lines: Array.map(
+    order.lines,
+    ({ id, kind, variantId, quantity, contents, expectedOn, sales }) => ({
+      lineId: id,
+      kind,
+      variantId,
+      quantity,
+      contents,
+      expectedOn: Option.orElse(expectedOn, () => order.expectedOn),
+      sales,
+    }),
+  ),
 });
 
 /** Some of a line, counted in the product's base unit. */

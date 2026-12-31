@@ -4,10 +4,10 @@ import * as Extension from "../../Extension.js";
 import * as Party from "../../party/Party.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -86,9 +86,9 @@ export const addArticles = (
   relation: Ticket.ArticleRelation,
   messageId: Ticket.TicketMessageId,
 ): ReadonlyArray<Ticket.ArticleLink> =>
-  Arr.dedupe([
+  Array.dedupe([
     ...links,
-    ...Arr.map(
+    ...Array.map(
       articles,
       (article) => new Ticket.ArticleLink({ article, relation, messageId: Option.some(messageId) }),
     ),
@@ -127,7 +127,7 @@ const moved = (
     ...Option.match(from === to ? Option.none() : milestoneOf(from, to), {
       onNone: () => ({}),
       onSome: (milestone) => ({
-        milestones: Arr.append(milestones, new Ticket.MilestoneReached({ milestone, at })),
+        milestones: Array.append(milestones, new Ticket.MilestoneReached({ milestone, at })),
         lastMilestoneAt: at,
       }),
     }),
@@ -165,12 +165,12 @@ export const aggregate = entity.aggregate
         ...input.extensions,
       },
     };
-    const changed = Arr.filter(
+    const changed = Array.filter(
       Struct.keys(next),
-      (field) => !Eq.equals(next[field], current[field]),
+      (field) => !Equal.equals(next[field], current[field]),
     );
     return Effect.succeed(
-      Arr.isReadonlyArrayNonEmpty(changed)
+      Array.isReadonlyArrayNonEmpty(changed)
         ? Decision.accept(Type.patch(ticket, next), [
             TicketEvent.Updated.happened({ ticketId: id, changed, extensions: publishable }),
           ])
@@ -189,7 +189,7 @@ export const aggregate = entity.aggregate
       organisationId: Option.map(organisationId, settle),
     };
     return Effect.succeed(
-      Eq.equals(next, { requester, organisationId })
+      Equal.equals(next, { requester, organisationId })
         ? Decision.unchanged
         : Decision.accept(Type.patch(ticket, next), [
             TicketEvent.Repointed.happened({
@@ -229,7 +229,7 @@ export const aggregate = entity.aggregate
   })
   .handles(Assign, (ticket, { assignee }, { id }) =>
     Effect.succeed(
-      Eq.equals(ticket.fields.assignee, assignee)
+      Equal.equals(ticket.fields.assignee, assignee)
         ? Decision.unchanged
         : Decision.accept(Type.patch(ticket, { assignee }), [
             TicketEvent.Assigned.happened({ ticketId: id, assignee }),
@@ -256,7 +256,7 @@ export const aggregate = entity.aggregate
   })
   .handles(LinkArticle, (ticket, { link }, { id }) =>
     Effect.succeed(
-      Arr.some(ticket.fields.articles, Eq.equals(link))
+      Array.some(ticket.fields.articles, Equal.equals(link))
         ? Decision.unchanged
         : Decision.accept(Type.patch(ticket, { articles: [...ticket.fields.articles, link] }), [
             TicketEvent.ArticleLinked.happened({ ticketId: id, link }),

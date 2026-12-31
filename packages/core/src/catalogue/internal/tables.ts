@@ -244,6 +244,7 @@ const writer = Effect.fnUntraced(function* () {
   const sql = yield* SqlClient.SqlClient;
   const dialect = yield* Dialect.current;
   const { prefix } = yield* Tables.Current;
+
   const timestamp = sql.literal(dialect.timestampType);
   return {
     sql,
@@ -267,6 +268,7 @@ const createUnits: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, prefix, id, json, audit } = yield* writer();
     const { units } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(units)} (
         id ${id} PRIMARY KEY,
@@ -289,6 +291,7 @@ const createCategories: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, audit } = yield* writer();
     const { categories } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(categories)} (
         id ${id} PRIMARY KEY,
@@ -307,6 +310,7 @@ const createAttributes: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, audit } = yield* writer();
     const { attributes } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(attributes)} (
         id ${id} PRIMARY KEY,
@@ -325,6 +329,7 @@ const createProducts: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, prefix, isPostgres, id, json, boolean, audit } = yield* writer();
     const { products, lookups } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(products)} (
         id ${id} PRIMARY KEY,
@@ -382,6 +387,7 @@ const createSupplierProducts: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, boolean, audit } = yield* writer();
     const { supplierProducts } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(supplierProducts)} (
         id ${id} PRIMARY KEY,
@@ -416,6 +422,7 @@ const createPriceLists: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, prefix, id, json, boolean, audit } = yield* writer();
     const { priceLists, priceListItems } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(priceLists)} (
         id ${id} PRIMARY KEY,
@@ -452,6 +459,7 @@ const createDiscountRules: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, boolean, audit } = yield* writer();
     const { discountRules } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(discountRules)} (
         id ${id} PRIMARY KEY,

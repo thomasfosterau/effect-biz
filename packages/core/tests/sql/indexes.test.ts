@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
@@ -17,11 +17,11 @@ const statementOf = <A, E, R>(self: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const seen = yield* Ref.make<ReadonlyArray<readonly [string, ReadonlyArray<unknown>]>>([]);
     yield* Effect.provideService(self, Statement.CurrentTransformer, (statement) =>
-      Effect.as(Ref.update(seen, Arr.append(statement.compile())), statement),
+      Effect.as(Ref.update(seen, Array.append(statement.compile())), statement),
     );
     const statements = yield* Ref.get(seen);
     expect(statements.length).toBe(1);
-    return yield* Effect.fromOption(Arr.head(statements));
+    return yield* Effect.fromOption(Array.head(statements));
   });
 
 /** SQLite's plan of the one statement `self` runs, a line per step. */
@@ -33,7 +33,8 @@ const planOf = <A, E, R>(self: Effect.Effect<A, E, R>) =>
       `EXPLAIN QUERY PLAN ${text}`,
       params,
     );
-    return Arr.map(steps, (step) => step.detail).join("\n");
+
+    return Array.map(steps, (step) => step.detail).join("\n");
   });
 
 const services = Layer.merge(widgetsLayer, tablesLayer).pipe(
@@ -59,14 +60,14 @@ layer(services, { buildPerTest: true })("the statements of a repository on SQLit
         widgets.find({ sort: [{ field: "code" }] }),
       ];
       const plans = yield* Effect.forEach(sorted, planOf, { concurrency: 1 });
-      expect(Arr.filter(plans, (plan) => plan.includes("TEMP B-TREE"))).toEqual([]);
+      expect(Array.filter(plans, (plan) => plan.includes("TEMP B-TREE"))).toEqual([]);
     }).pipe(asTenant),
   );
 
   it.effect("indexes only the fields asked for", () =>
     Effect.gen(function* () {
       const statements = yield* SqlRepository.indexes(allWidgets, ["code"]);
-      expect(Arr.map(statements, (statement) => statement.compile()[0])).toEqual([
+      expect(Array.map(statements, (statement) => statement.compile()[0])).toEqual([
         'CREATE INDEX IF NOT EXISTS "widgets_tenant_idx" ON "widgets" (tenant_id, id)',
         'CREATE INDEX IF NOT EXISTS "widgets_widget_code_idx" ON "widgets" (tenant_id, "widget_code", id)',
       ]);
@@ -76,8 +77,8 @@ layer(services, { buildPerTest: true })("the statements of a repository on SQLit
   it.effect("binds a list of any length as one parameter, within D1's limit of 100", () =>
     Effect.gen(function* () {
       const widgets = yield* Widgets;
-      const ids = Arr.makeBy(500, (n) =>
-        WidgetId.make(`0190a6e4-0000-7000-8000-${n.toString(16).padStart(12, "0")}`),
+      const ids = Array.makeBy(500, (index) =>
+        WidgetId.make(`0190a6e4-0000-7000-8000-${index.toString(16).padStart(12, "0")}`),
       );
       const [, many] = yield* statementOf(widgets.getMany(ids));
       expect(many.length).toBe(2);

@@ -13,7 +13,7 @@ import * as Revision from "@thomasfosterau/effect-biz/Revision";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Migrations from "../../Migrations.js";
@@ -102,6 +102,7 @@ export const make = Effect.fnUntraced(function* () {
       .insert(next)
       .pipe(Effect.catchTag("AlreadyExists", () => conflict(next.id, unchanged, first)));
     yield* store.record(next, events);
+
     return next;
   });
 
@@ -109,6 +110,7 @@ export const make = Effect.fnUntraced(function* () {
     comparesRevisions: true,
     mapping: Effect.gen(function* () {
       const companyId = yield* Tenancy.currentCompany;
+
       return mappingOf(companyId, yield* load(companyId));
     }),
     change: Effect.fnUntraced(function* (decide, expected) {
@@ -121,7 +123,7 @@ export const make = Effect.fnUntraced(function* () {
           return yield* conflict(companyId, expected, actual);
         }
         const after = yield* Effect.fromResult(decide(before.rules));
-        if (Eq.equals(after, before.rules)) return before;
+        if (Equal.equals(after, before.rules)) return before;
         const events = [
           happened(
             AccountMappingEvent.Changed,
@@ -134,6 +136,7 @@ export const make = Effect.fnUntraced(function* () {
           onNone: () => Effect.flatMap(Audit.created, (audit) => insert(nextWith(audit), events)),
           onSome: (each) => store.save(each, { next: nextWith(each.audit), events }),
         });
+
         return mappingOf(companyId, Option.some(stored));
       });
       return yield* UnitOfWork.within(

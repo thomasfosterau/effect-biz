@@ -23,7 +23,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -93,7 +93,7 @@ const inventory = Layer.effect(
   Effect.map(Stock, (stock) =>
     InventoryUsage.InventoryUsage.of({
       hasStock: (ids) =>
-        Effect.map(Ref.get(stock), (held) => Arr.some(ids, (id) => HashMap.has(held, id))),
+        Effect.map(Ref.get(stock), (held) => Array.some(ids, (id) => HashMap.has(held, id))),
       available: () => Ref.get(stock),
     }),
   ),
@@ -130,7 +130,7 @@ const catalogues = [
 const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; Lee may do nothing. */
-const policies = Arr.map(catalogues, ({ entityType }) =>
+const policies = Array.map(catalogues, ({ entityType }) =>
   Auth.Policy.permit({
     id: `ana-manages-${entityType}`,
     principal: eq(Auth.Entity.ref("User", "ana")),
@@ -228,6 +228,7 @@ export const newProduct = Effect.fnUntraced(function* (
     ...input,
   });
   const product = yield* products.activate(id);
+
   return { product, id, variantId: product.variants[0].id };
 });
 
@@ -238,6 +239,7 @@ export const newSupplier = Effect.fnUntraced(function* (legalName: string) {
     details: new Party.Organisation({ legalName, tradingNames: [] }),
     roles: ["supplier"],
   });
+
   return id;
 });
 
@@ -256,10 +258,11 @@ const take = Effect.fn("take")(function* (
     limit: 500,
     leaseFor: "1 minute",
   });
-  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  if (!Array.isReadonlyArrayNonEmpty(claims)) return [];
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
-  return Arr.appendAll(
-    Arr.map(claims, ({ envelope }) => envelope),
+
+  return Array.appendAll(
+    Array.map(claims, ({ envelope }) => envelope),
     yield* take(name, types),
   );
 });
@@ -269,9 +272,9 @@ export const takeEvents = (events: ReadonlyArray<{ readonly type: string }>) =>
   Effect.map(
     take(
       "test",
-      Arr.map(events, ({ type }) => type),
+      Array.map(events, ({ type }) => type),
     ),
-    Arr.map(({ type }) => type.replace("catalogue.", "")),
+    Array.map(({ type }) => type.replace("catalogue.", "")),
   );
 
 /** Handles every event a subscriber is for, recorded since the last call. */

@@ -16,7 +16,7 @@ import * as Money from "../Money.js";
 import * as Quantity from "../Quantity.js";
 import type * as Rounding from "../Rounding.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -126,6 +126,7 @@ const costIn = (
       numerator,
       rounding,
     );
+
     return Money.make(cost, currency);
   });
 
@@ -147,12 +148,13 @@ export const layerSuppliers = (
           const offered = yield* everyPage((page) =>
             terms.find({ in: { variantId: request.variantIds } }, page),
           ).pipe(Effect.catchTag("ValidationError", Effect.die));
-          const ranked = Arr.sort(offered, SupplierProduct.Rank);
+
+          const ranked = Array.sort(offered, SupplierProduct.Rank);
           return HashMap.fromIterable(
-            Arr.getSomes(
-              Arr.map(Arr.fromIterable(HashMap.entries(found)), ([variantId, product]) =>
+            Array.getSomes(
+              Array.map(Array.fromIterable(HashMap.entries(found)), ([variantId, product]) =>
                 Option.map(
-                  Arr.findFirst(ranked, (each) =>
+                  Array.findFirst(ranked, (each) =>
                     each.variantId === variantId
                       ? costIn(each, product, known, request, rounding)
                       : Option.none(),

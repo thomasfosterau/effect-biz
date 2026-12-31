@@ -6,11 +6,11 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Parties from "../../src/party/Parties.ts";
 import * as Party from "../../src/party/Party.ts";
 import * as Profile from "../../src/party/Profile.ts";
@@ -111,7 +111,7 @@ export const profilesSuite = (store: Store): void =>
         const party = yield* makeCustomer();
         const other = yield* makeCustomer();
         const { id } = yield* newCompany("First Pty Ltd");
-        const strangers = Option.map(Arr.head(other.addresses), (each) => each.id);
+        const strangers = Option.map(Array.head(other.addresses), (each) => each.id);
         const addressId = yield* Effect.fromOption(strangers);
         const sam = yield* parties.create({ details: person("Sam", "Lee") });
         const set = (input: Profile.CustomerInput, partyId = party.id, companyId = id) =>
@@ -196,9 +196,9 @@ export const profilesPolicySuite = (store: Store): void =>
             ),
           };
           // Every method of the service, so a new one cannot be missed.
-          expect(R.keys(calls).toSorted()).toEqual(R.keys({ ...profiles }).toSorted());
+          expect(Record.keys(calls).toSorted()).toEqual(Record.keys({ ...profiles }).toSorted());
           const actions = yield* Effect.forEach(
-            R.values(calls),
+            Record.values(calls),
             (call) =>
               call.pipe(
                 Effect.as("allowed"),

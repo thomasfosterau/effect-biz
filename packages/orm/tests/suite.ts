@@ -27,12 +27,12 @@ import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
 import {
@@ -113,6 +113,7 @@ const createCompany = Effect.fn("createCompany")(function* () {
     pattern: NumberSequence.Pattern.make("V-{#}"),
     padding: 3,
   });
+
   return id;
 });
 
@@ -133,6 +134,7 @@ const post = Effect.fn("post")(function* (
           payload: { voucherId: row.id },
         }),
       );
+
       return row;
     }),
   );
@@ -147,7 +149,7 @@ const announced = Effect.flatMap(Outbox.Outbox, (outbox) =>
       limit: 10,
       leaseFor: "30 seconds",
     }),
-    Arr.map(({ envelope }) => envelope.aggregate.id),
+    Array.map(({ envelope }) => envelope.aggregate.id),
   ),
 );
 
@@ -170,11 +172,11 @@ export const suites = ({ name, database, guard }: Suite): void => {
   const options = { buildPerTest: true, excludeTestServices: true };
 
   layer(services, options)(`a repository over a declared table on ${name}`, (it) => {
-    Arr.forEach(Testing.repositoryContract(subject), (contractCase) =>
+    Array.forEach(Testing.repositoryContract(subject), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
 
-    Arr.forEach(R.toEntries(queries), ([label, query]) =>
+    Array.forEach(Record.toEntries(queries), ([label, query]) =>
       it.effect(`find agrees with Query.run: ${label}`, (ctx) =>
         Effect.gen(function* () {
           yield* guard(ctx);
@@ -188,7 +190,7 @@ export const suites = ({ name, database, guard }: Suite): void => {
             Query.run(rows, query, { limit: 2 }, { searchable: ["memo"] }),
           );
           const page = yield* vouchers.find(query, { limit: 2 });
-          expect(Arr.isReadonlyArrayNonEmpty(page.items)).toBe(true);
+          expect(Array.isReadonlyArrayNonEmpty(page.items)).toBe(true);
           expect(page).toEqual(memory);
         }).pipe(asTenant),
       ),
@@ -209,7 +211,7 @@ export const suites = ({ name, database, guard }: Suite): void => {
         });
         // More lines than one statement of D1's holds.
         const second = yield* post(companyId, {
-          lines: Arr.makeBy(60, () => ({ account: "cash", amount: 1n })),
+          lines: Array.makeBy(60, () => ({ account: "cash", amount: 1n })),
         });
         expect([first.number, second.number]).toEqual([Option.some("V-001"), Option.some("V-002")]);
         expect(yield* vouchers.get(first.id)).toEqual(first);

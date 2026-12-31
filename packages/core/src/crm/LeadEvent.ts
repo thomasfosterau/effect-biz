@@ -9,7 +9,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -132,7 +132,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Disqualified,
   AuditTrail.tracked(Converted, {
     touches: ({ partyId, contactId }) =>
-      Arr.map([partyId, ...Option.toArray(contactId)], (entityId) => ({
+      Array.map([partyId, ...Option.toArray(contactId)], (entityId) => ({
         entityKind: Party.ENTITY,
         entityId,
       })),

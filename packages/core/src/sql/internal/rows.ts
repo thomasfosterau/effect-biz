@@ -6,7 +6,7 @@
 
 import type * as BizError from "../../BizError.js";
 import * as Page from "../../Page.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -47,7 +47,7 @@ export const everyPage = <A, R>(
       // The query is this module's own, so it is always valid.
       Effect.catchTag(find(request), "ValidationError", Effect.die),
       (page) => {
-        const items = Arr.appendAll(before, page.items);
+        const items = Array.appendAll(before, page.items);
         return Option.match(page.nextCursor, {
           onNone: () => Effect.succeed(items),
           onSome: (cursor) => from(items, { limit: Page.maxLimit, cursor }),

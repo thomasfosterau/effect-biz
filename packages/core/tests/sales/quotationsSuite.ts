@@ -6,11 +6,11 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import type * as Quotation from "../../src/sales/Quotation.ts";
@@ -53,7 +53,7 @@ const totalsOf = ({ totals }: Pick<Quotation.Quotation, "totals">) => ({
 
 const typesOf = Effect.map(
   takeEvents(QuotationEvent),
-  Arr.map(({ type }) => type.replace("sales.quotation.", "")),
+  Array.map(({ type }) => type.replace("sales.quotation.", "")),
 );
 
 /** Registers the cases over one storage. */
@@ -70,7 +70,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(quotation.number).toBe("Q-0001");
         expect(quotation.status).toBe("draft");
         expect(
-          Arr.map(quotation.lines, ({ kind, description, unitPrice, total }) => [
+          Array.map(quotation.lines, ({ kind, description, unitPrice, total }) => [
             kind,
             description,
             amountOf(unitPrice),
@@ -98,7 +98,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(quotation.billTo.addressLines[0]).toBe("Buyer Pty Ltd, billing");
         expect(quotation.validUntil).toBe(CalendarDate.addDays(quotation.pricedOn, 30));
         // By value: a database keeps 190.0 as 190.
-        expect(Eq.equals(yield* quotations.get(quotation.id), quotation)).toBe(true);
+        expect(Equal.equals(yield* quotations.get(quotation.id), quotation)).toBe(true);
       }));
 
     test("price their lines again when one changes, and keep a price set by hand", () =>
@@ -119,7 +119,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           priceReason: "Seconds",
         });
         expect(
-          Arr.map(cheaper.lines, ({ total, listTotal, approval }) => [
+          Array.map(cheaper.lines, ({ total, listTotal, approval }) => [
             amountOf(total),
             Option.map(listTotal, amountOf),
             approval,
@@ -139,13 +139,13 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           { concurrency: 1 },
         );
         const repriced = yield* quotations.reprice(first.id);
-        expect(Arr.map(repriced.lines, ({ total }) => amountOf(total))).toEqual(["55", "70"]);
+        expect(Array.map(repriced.lines, ({ total }) => amountOf(total))).toEqual(["55", "70"]);
         const listed = yield* quotations.updateLine(first.id, plateLine.id, {
           unitPrice: Option.none(),
         });
-        expect(Arr.map(listed.lines, ({ total }) => amountOf(total))).toEqual(["55", "80"]);
+        expect(Array.map(listed.lines, ({ total }) => amountOf(total))).toEqual(["55", "80"]);
         const removed = yield* quotations.removeLine(first.id, mugLine.id);
-        expect(Arr.map(removed.lines, ({ id }) => id)).toEqual([plateLine.id]);
+        expect(Array.map(removed.lines, ({ id }) => id)).toEqual([plateLine.id]);
       }));
 
     test("share a discount by hand over the lines, on top of the rules'", () =>
@@ -166,9 +166,9 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           discount: { off: { _tag: "Amount", amount: money("1") }, reason: "Goodwill" },
         });
         expect(
-          Arr.map(quotation.lines, (line) => [
+          Array.map(quotation.lines, (line) => [
             amountOf(line.gross),
-            Arr.map(line.discounts, ({ amount }) => amountOf(amount)),
+            Array.map(line.discounts, ({ amount }) => amountOf(amount)),
             amountOf(line.orderDiscount),
             amountOf(line.total),
           ]),
@@ -220,7 +220,9 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
             }),
           ),
         };
-        expect(Arr.map(R.values(reached), ({ status }) => status)).toEqual(R.keys(reached));
+        expect(Array.map(Record.values(reached), ({ status }) => status)).toEqual(
+          Record.keys(reached),
+        );
         // What each state refuses. What it allows is what brought the others about.
         const refused = {
           draft: ["accept", "decline", "revise"],
@@ -230,7 +232,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           expired: ["update", "send", "accept", "decline"],
         } as const;
         yield* Effect.forEach(
-          R.values(reached),
+          Record.values(reached),
           Effect.fnUntraced(function* ({ id, status }) {
             const commands = {
               update: quotations.update(id, { terms: Option.some("Net 7") }),
@@ -244,7 +246,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
               (name) => refusalOf(commands[name]),
               { concurrency: 1 },
             );
-            expect(refusals, status).toEqual(Arr.map(refused[status], () => "InvalidTransition"));
+            expect(refusals, status).toEqual(Array.map(refused[status], () => "InvalidTransition"));
           }),
           { concurrency: 1 },
         );
@@ -287,7 +289,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* quotations.addLine(id, hoursOf("1"));
         const sent = yield* quotations.send(id);
         expect(
-          Arr.map(sent.revisions, ({ revision, status, totals }) => [
+          Array.map(sent.revisions, ({ revision, status, totals }) => [
             revision,
             status,
             amountOf(totals.total),
@@ -311,7 +313,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         expect((yield* quotations.get(id)).status).toBe("draft");
         yield* Ref.set(approval, "approved");
         const sent = yield* quotations.send(id);
-        expect(Arr.map(sent.lines, (line) => line.approval)).toEqual(["given"]);
+        expect(Array.map(sent.lines, (line) => line.approval)).toEqual(["given"]);
       }));
 
     test("let only those who may set prices and discounts", () =>
@@ -323,7 +325,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         const { id, lines } = yield* asLee(
           quotations.create({ customerId, lines: [lineFor(mug), hoursOf("1")] }),
         );
-        const line = yield* Effect.fromOption(Arr.head(lines));
+        const line = yield* Effect.fromOption(Array.head(lines));
         const refusals = yield* Effect.forEach(
           [
             quotations.create({ customerId, lines: [byHand] }),
@@ -338,7 +340,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           (call) => refusalOf(asLee(call)),
           { concurrency: 1 },
         );
-        expect(refusals).toEqual(Arr.makeBy(5, () => "Forbidden"));
+        expect(refusals).toEqual(Array.makeBy(5, () => "Forbidden"));
       }));
 
     test("refuse what cannot be offered", () =>
@@ -408,7 +410,9 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* quotations.send(one.id);
         yield* quotations.archive(three.id);
         const found = (query: Parameters<typeof quotations.find>[0]) =>
-          Effect.map(quotations.find(query), ({ items }) => Arr.map(items, ({ number }) => number));
+          Effect.map(quotations.find(query), ({ items }) =>
+            Array.map(items, ({ number }) => number),
+          );
         expect(yield* found({ partyIds: [warehouse], archived: "include" })).toEqual([
           two.number,
           three.number,

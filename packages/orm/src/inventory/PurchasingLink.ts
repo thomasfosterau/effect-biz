@@ -31,7 +31,7 @@ import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/Re
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -54,6 +54,7 @@ const supplyOf = (
         Match.orElse(() => Option.none()),
       ),
     );
+
     const { quantity } = PurchaseOrderEvent.movedOf(line, line.quantity);
     const price = netPriceOf(line);
     const each = Option.match(line.contents, {
@@ -115,8 +116,8 @@ export const expectOrders: Effect.Effect<
     Effect.gen(function* () {
       const { orders, books, arriving } = yield* expecting;
       const order = yield* orders.get(orderId);
-      const lines = Arr.contains(coming, order.status)
-        ? Arr.filter(order.lines, ({ kind }) => kind === "goods")
+      const lines = Array.contains(coming, order.status)
+        ? Array.filter(order.lines, ({ kind }) => kind === "goods")
         : [];
       yield* books.change(
         order.companyId,
@@ -124,7 +125,7 @@ export const expectOrders: Effect.Effect<
           arriving.expect(book, {
             supply: "purchase-order",
             documentId: orderId,
-            lines: Arr.flatMap(lines, (line) => Option.toArray(supplyOf(order, line))),
+            lines: Array.flatMap(lines, (line) => Option.toArray(supplyOf(order, line))),
           }),
         () => Effect.void,
       );
@@ -143,7 +144,7 @@ export const recordReceipts: ReturnType<typeof PurchasingSubscriber.recordReceip
     "inventory.record-receipts",
     [StockReceiptEvent.Posted, StockReceiptEvent.Inspected],
     ({ type, eventId, payload: { receiptId, origin, lines } }) => {
-      const found = Arr.flatMap(lines, ({ sourceLineId, quantity, outcome, reason }) =>
+      const found = Array.flatMap(lines, ({ sourceLineId, quantity, outcome, reason }) =>
         Option.toArray(
           Option.map(Option.flatMap(sourceLineId, lineNamed), (lineId) => ({
             lineId,
@@ -157,8 +158,8 @@ export const recordReceipts: ReturnType<typeof PurchasingSubscriber.recordReceip
         Option.filter(origin, ({ kind }) => kind === "purchase-order"),
         ({ id }) => orderNamed(id),
       );
-      return Arr.isReadonlyArrayNonEmpty(found)
-        ? Arr.map(Option.toArray(orderId), (id) => ({
+      return Array.isReadonlyArrayNonEmpty(found)
+        ? Array.map(Option.toArray(orderId), (id) => ({
             orderId: id,
             lines: found,
             // One receipt is inspected in as many goes as it takes.
@@ -196,7 +197,7 @@ export const layerNeeds: Layer.Layer<
       needs: (companyId) =>
         needsOf({ companyId, route: "buy" }).pipe(
           Effect.map((needs) =>
-            Arr.map(needs, ({ rule: { variantId, warehouseId, unit }, quantity: amount }) => ({
+            Array.map(needs, ({ rule: { variantId, warehouseId, unit }, quantity: amount }) => ({
               variantId,
               warehouseId,
               quantity: new Quantity.Quantity({ amount, unit }),

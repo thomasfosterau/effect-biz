@@ -28,7 +28,7 @@ import type * as Tenancy from "../Tenancy.js";
 import * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -251,7 +251,8 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
     Effect.flatMap(tickets.find({ guestEmail }, request), ({ items, nextCursor }) =>
       Option.match(nextCursor, {
         onNone: () => Effect.succeed(items),
-        onSome: (cursor) => Effect.map(guestTickets(guestEmail, { cursor }), Arr.prependAll(items)),
+        onSome: (cursor) =>
+          Effect.map(guestTickets(guestEmail, { cursor }), Array.prependAll(items)),
       }),
     );
 
@@ -301,6 +302,7 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
         extensions: input.extensions ?? {},
         attachments: input.attachments ?? [],
       });
+
       return new Receipt({ ticketId: id, number });
     }),
     get: Effect.fn("Tickets.get")(function* (id) {
@@ -409,7 +411,7 @@ const serviceOf = (dependencies: Effect.Success<typeof Desk.dependencies>): Serv
         PartyRequester: () => Effect.succeed([]),
         GuestRequester: ({ guest }) =>
           Effect.map(parties.find({ email: guest.email }), ({ items }) =>
-            Arr.map(items, (party) => party.id),
+            Array.map(items, (party) => party.id),
           ),
       });
     }),

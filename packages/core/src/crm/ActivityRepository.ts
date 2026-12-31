@@ -15,7 +15,7 @@ import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import type * as Party from "../party/Party.js";
 import * as TimelineSource from "../party/TimelineSource.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -49,13 +49,13 @@ export interface ActivityQuery extends Query.Query<Activity.Activity> {
  */
 export const matches = (activity: Activity.Activity, query: ActivityQuery): boolean =>
   holds(Option.fromUndefinedOr(query.partyIds), (ids) =>
-    Arr.some(activity.partyIds, (id) => ids.includes(id)),
+    Array.some(activity.partyIds, (id) => ids.includes(id)),
   ) &&
   holds(Option.fromUndefinedOr(query.assignee), ({ type, id }) =>
     Option.exists(activity.assignee, (each) => each.type === type && each.id === id),
   ) &&
   holds(Option.fromUndefinedOr(query.relatedTo), (record) =>
-    Arr.some(activity.relatedTo, (each) => TimelineSource.isSameRecord(each, record)),
+    Array.some(activity.relatedTo, (each) => TimelineSource.isSameRecord(each, record)),
   ) &&
   holds(Option.fromUndefinedOr(query.dueBefore), (time) =>
     Option.exists(activity.dueAt, DateTime.isLessThan(time)),
@@ -111,7 +111,7 @@ export const layerMemory: Layer.Layer<ActivityRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (activity) => matches(activity, query)),
+              Array.filter(HashMap.toValues(rows), (activity) => matches(activity, query)),
               query,
               request,
             ),

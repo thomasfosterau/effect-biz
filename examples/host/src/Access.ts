@@ -68,7 +68,7 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -109,6 +109,7 @@ export const layerRequestContext: Layer.Layer<
   Effect.gen(function* () {
     const accounts = yield* Directory;
     const companies = yield* Company.CompanyRepository;
+
     return {
       resolve: Effect.fn("RequestContext.resolve")(function* (headers) {
         const {
@@ -119,7 +120,7 @@ export const layerRequestContext: Layer.Layer<
           Effect.mapError(() => new Api.Unauthenticated()),
         );
         const { principal } = yield* Effect.fromOption(
-          Arr.findFirst(
+          Array.findFirst(
             accounts,
             (account) => account.principal.id === user && account.tenantId === tenantId,
           ),
@@ -136,6 +137,7 @@ export const layerRequestContext: Layer.Layer<
             ),
           ),
         );
+
         return { tenantId, companyId, principal, actor: Authorization.toActor(principal) };
       }),
     };
@@ -231,8 +233,8 @@ const taxReads = [
 
 const policies = [
   permit({ id: "admins-do-everything", principal: inScope(role("admin")) }),
-  ...Arr.map(
-    Arr.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
+  ...Array.map(
+    Array.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
     (id) => permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
   // Staff see what is closed. Closing, and posting to what is closed, is for admins.
@@ -248,15 +250,15 @@ const policies = [
     action: action(AccountMappings.actions.action("read")),
   }),
   // And how the company taxes what it sells and buys.
-  ...Arr.map(taxReads, (id) =>
+  ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
   // What shows the tax on quotations and orders.
-  ...Arr.map([...taxReads, Profiles.customerActions.action("read")], (id) =>
+  ...Array.map([...taxReads, Profiles.customerActions.action("read")], (id) =>
     permit({ id: `tax-estimate-${id}`, principal: taxEstimator, action: action(id) }),
   ),
   // The subscriber that posts what stock is worth.
-  ...Arr.map(
+  ...Array.map(
     [
       Stock.actions.action("read"),
       AccountMappings.actions.action("read"),
@@ -283,9 +285,10 @@ const policies = [
 const layerResolvers = Layer.unwrap(
   Effect.gen(function* () {
     const accounts = yield* Directory;
+
     const roles = Auth.Authorizer.memoryEntityResolver(
-      Arr.map(accounts, (account) =>
-        Auth.Entity.entity(account.principal, { parents: Arr.map(account.roles, role) }),
+      Array.map(accounts, (account) =>
+        Auth.Entity.entity(account.principal, { parents: Array.map(account.roles, role) }),
       ),
     );
     return Authorization.layerResolvers({

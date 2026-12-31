@@ -6,12 +6,12 @@
  * then compile it, under `bundler` and `nodenext` resolution.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { manifestOf, runCheck } from "./dist.ts";
 
@@ -38,7 +38,7 @@ const write = Effect.gen(function* () {
     PACKAGES,
     (directory) =>
       Effect.map(manifestOf(directory, Manifest), ({ name, exports }) =>
-        Arr.map(R.toEntries(exports), ([key, entry]) =>
+        Array.map(Record.toEntries(exports), ([key, entry]) =>
           assertionOf(directory, name, key, entry.default),
         ),
       ),

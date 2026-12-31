@@ -28,13 +28,13 @@ import type * as Duplicate from "../party/Duplicate.js";
 import * as Parties from "../party/Parties.js";
 import * as Party from "../party/Party.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Consent from "./Consent.js";
 import * as Writes from "./internal/consentWrites.js";
 import * as Commands from "./internal/leads.js";
@@ -222,8 +222,8 @@ const enquiryOf = (input: Lead.CaptureInput) =>
 
 /** How to reach a lead, as ways of reaching a party. */
 const mechanismsOf = ({ email, phone }: Lead.Lead): ReadonlyArray<Party.ContactMechanismInput> => [
-  ...Arr.map(Option.toArray(email), (value) => ({ kind: "email" as const, value })),
-  ...Arr.map(Option.toArray(phone), (value) => ({ kind: "phone" as const, value })),
+  ...Array.map(Option.toArray(email), (value) => ({ kind: "email" as const, value })),
+  ...Array.map(Option.toArray(phone), (value) => ({ kind: "phone" as const, value })),
 ];
 
 /** The organisation a lead names, as a party to create. The person's address is theirs, when there is one. */
@@ -337,6 +337,7 @@ const serviceOf = ({
         },
       }),
     );
+
     return lead;
   });
 
@@ -346,9 +347,10 @@ const serviceOf = ({
     const first = (query: LeadRepository.LeadQuery) =>
       Effect.map(leads.find({ ...query, isOpen: true, eq: { companyId } }), ({ items }) => items);
     const byEmail = email === undefined ? [] : yield* first({ email });
-    if (Arr.isReadonlyArrayNonEmpty(byEmail)) return Arr.head(byEmail);
+    if (Array.isReadonlyArrayNonEmpty(byEmail)) return Array.head(byEmail);
     const byPhone = phone === undefined ? [] : yield* first({ phone });
-    return Arr.findFirst(byPhone, (lead) => email === undefined || Option.isNone(lead.email));
+
+    return Array.findFirst(byPhone, (lead) => email === undefined || Option.isNone(lead.email));
   });
 
   /** Adds an enquiry to an open lead; the caller opens the transaction. */
@@ -425,7 +427,8 @@ const serviceOf = ({
         : Option.none<Side>();
     }
     const found = target === "new" ? [] : yield* candidates(lead, draft.value);
-    const likely = Arr.findFirst(
+
+    const likely = Array.findFirst(
       found,
       ({ party, score }) =>
         score >= LIKELY && !Audit.isArchived(party) && Option.isNone(party.mergedInto),
@@ -455,7 +458,8 @@ const serviceOf = ({
           reason: "A lead with no name converts only to a party that is stored already",
         }),
     );
-    const partyId = P.isString(only) ? only : (yield* parties.create(only)).id;
+    const partyId = Predicate.isString(only) ? only : (yield* parties.create(only)).id;
+
     return { partyId, contactId: Option.none<Party.PartyId>() };
   });
 
@@ -464,8 +468,8 @@ const serviceOf = ({
     yield* Effect.forEach(
       Consent.Channel.literals,
       (channel) => {
-        const changes = Arr.flatMap(lead.enquiries, ({ marketing, at }) =>
-          Arr.map(
+        const changes = Array.flatMap(lead.enquiries, ({ marketing, at }) =>
+          Array.map(
             Option.toArray(Option.filter(marketing, ({ channels }) => channels.includes(channel))),
             ({ source, wordingVersion }): Writes.Given => ({
               status: "granted",
@@ -476,7 +480,7 @@ const serviceOf = ({
             }),
           ),
         );
-        return Arr.isReadonlyArrayNonEmpty(changes)
+        return Array.isReadonlyArrayNonEmpty(changes)
           ? consents.record(partyId, channel, changes)
           : Effect.void;
       },
@@ -525,23 +529,24 @@ const serviceOf = ({
       yield* authorize("read", id);
       yield* authorize("list", "*");
       const lead = yield* leads.get(id);
-      const drafts = Arr.getSomes([organisationOf(lead), personOf(lead)]);
+      const drafts = Array.getSomes([organisationOf(lead), personOf(lead)]);
       const found = yield* Effect.forEach(drafts, (draft) => candidates(lead, draft), {
         concurrency: 1,
       });
       const queries: ReadonlyArray<LeadRepository.LeadQuery> = [
-        ...Arr.map(Option.toArray(lead.email), (email) => ({ email })),
-        ...Arr.map(Option.toArray(lead.phone), (phone) => ({ phone })),
+        ...Array.map(Option.toArray(lead.email), (email) => ({ email })),
+        ...Array.map(Option.toArray(lead.phone), (phone) => ({ phone })),
       ];
       const others = yield* Effect.forEach(
         queries,
         (query) => Effect.map(leads.find(query), ({ items }) => items),
         { concurrency: 1 },
       );
+
       return {
-        parties: Arr.flatten(found),
-        leads: Arr.filter(
-          Arr.dedupeWith(Arr.flatten(others), (left, right) => left.id === right.id),
+        parties: Array.flatten(found),
+        leads: Array.filter(
+          Array.dedupeWith(Array.flatten(others), (left, right) => left.id === right.id),
           (each) => each.id !== id,
         ),
       };
@@ -590,9 +595,9 @@ const serviceOf = ({
         Effect.gen(function* () {
           const settled = yield* settle(organisation, person);
           const { partyId, contactId } = settled;
-          const createdIds = Arr.filter(
+          const createdIds = Array.filter(
             [partyId, ...Option.toArray(contactId)],
-            (each) => !Arr.some([organisation, person], Option.contains<Side>(each)),
+            (each) => !Array.some([organisation, person], Option.contains<Side>(each)),
           );
           const conversion = new Lead.Conversion({ partyId, contactId, at: yield* DateTime.now });
           yield* recordConsent(

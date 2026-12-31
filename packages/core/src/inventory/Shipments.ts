@@ -23,7 +23,7 @@ import * as Shipment from "./Shipment.js";
 import type * as Stock from "./Stock.js";
 import * as StockRecord from "./StockRecord.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
@@ -183,7 +183,7 @@ export const make = (
         yield* refuseIf(ids.length > 50, () =>
           violation("too-many-shipments", "Pick at most 50 shipments at once"),
         );
-        yield* Effect.forEach(Arr.dedupe(ids), (id) => authorize("read", id), {
+        yield* Effect.forEach(Array.dedupe(ids), (id) => authorize("read", id), {
           concurrency: 1,
           discard: true,
         });

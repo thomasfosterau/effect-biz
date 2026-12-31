@@ -17,7 +17,7 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as Option from "effect/Option";
@@ -190,6 +190,7 @@ export const taxHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTaxCodes, query);
       const page = yield* Internal.findTaxCodes(request);
+
       return JsonApi.collectionOf(
         page,
         resourceOf,
@@ -209,7 +210,9 @@ export const taxHandlers: JsonApi.HandlersOf<
     Internal.withTaxCodes((codes) => codes.restore(params.id, meta.version)).pipe(document),
   "settings.get": () =>
     Internal.withTaxSettings((settings) => settings.get).pipe(
-      Effect.map((settings) => Handlers.collection(Arr.map(Option.toArray(settings), settingsOf))),
+      Effect.map((settings) =>
+        Handlers.collection(Array.map(Option.toArray(settings), settingsOf)),
+      ),
     ),
   "settings.configure": ({ payload: { meta } }) =>
     Effect.map(

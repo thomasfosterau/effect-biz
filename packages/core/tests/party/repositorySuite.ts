@@ -9,7 +9,7 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
@@ -30,6 +30,7 @@ const parties = {
 const newProfile = Effect.fn("newProfile")(function* () {
   const companyId = yield* Id.generate(Tenancy.CompanyId);
   const partyId = yield* Id.generate(Party.PartyId);
+
   return {
     id: Profile.profileIdOf(companyId, partyId),
     companyId,
@@ -95,15 +96,17 @@ const suppliers = {
 /** Core's repository contract over each of the store's repositories. */
 export const contractSuite = (store: Store): void => {
   suite(store)("the repository contract over parties", (it) => {
-    Arr.forEach(Testing.repositoryContract(parties), ({ name, run }) => it.effect(name, () => run));
+    Array.forEach(Testing.repositoryContract(parties), ({ name, run }) =>
+      it.effect(name, () => run),
+    );
   });
   suite(store)("the repository contract over customer profiles", (it) => {
-    Arr.forEach(Testing.repositoryContract(customers), ({ name, run }) =>
+    Array.forEach(Testing.repositoryContract(customers), ({ name, run }) =>
       it.effect(name, () => run),
     );
   });
   suite(store)("the repository contract over supplier profiles", (it) => {
-    Arr.forEach(Testing.repositoryContract(suppliers), ({ name, run }) =>
+    Array.forEach(Testing.repositoryContract(suppliers), ({ name, run }) =>
       it.effect(name, () => run),
     );
   });
@@ -169,7 +172,8 @@ const seed = Effect.fn("seed")(function* () {
   const all = [survivor, contactPerson, merged, plain];
   yield* Effect.forEach(all, repository.insert, { concurrency: 1, discard: true });
   yield* repository.archive(plain.id, 1);
-  return { survivor, all: yield* repository.getMany(Arr.map(all, ({ id }) => id)) };
+
+  return { survivor, all: yield* repository.getMany(Array.map(all, ({ id }) => id)) };
 });
 
 type QueryOf = (survivorId: Party.PartyId) => PartyRepository.PartyQuery;
@@ -205,7 +209,7 @@ const queries: ReadonlyArray<readonly [label: string, query: QueryOf, count: num
 /** `find`, on what `matches` defines. */
 export const findSuite = (store: Store): void =>
   suite(store)("PartyRepository.find", (it) => {
-    Arr.forEach(queries, ([label, queryOf, count]) =>
+    Array.forEach(queries, ([label, queryOf, count]) =>
       it.effect(`finds by ${label}`, () =>
         Effect.gen(function* () {
           const repository = yield* PartyRepository.PartyRepository;
@@ -215,7 +219,7 @@ export const findSuite = (store: Store): void =>
           expect(items).toHaveLength(count);
           const expected = yield* Effect.fromResult(
             Query.run(
-              Arr.filter(all, (party) => PartyRepository.matches(party, query)),
+              Array.filter(all, (party) => PartyRepository.matches(party, query)),
               Struct.omit(query, ["search"]),
             ),
           );

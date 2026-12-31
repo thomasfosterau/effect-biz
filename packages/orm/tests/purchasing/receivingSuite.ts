@@ -3,7 +3,7 @@ import { expect } from "vite-plus/test";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -43,7 +43,7 @@ const bill = ({ id }: Line, amount: string, price: string, code = "EA") => ({
 
 /** How much of a line was ordered, accepted, held, rejected, billed, and is to be billed. */
 const tally = (line: MatchData.MatchLine) =>
-  Arr.map(
+  Array.map(
     [line.ordered.amount, line.received, line.held, line.rejected, line.billed, line.toBill],
     BigDecimal.format,
   );
@@ -109,7 +109,7 @@ export const receivingSuite = <Failure>(storage: Storage<Failure>): void =>
         });
         const first = yield* receiving.matchData(id);
         expect(first.status).toBe("partially-received");
-        expect(Arr.map(first.lines, tally)).toEqual([
+        expect(Array.map(first.lines, tally)).toEqual([
           ["100", "40", "10", "0", "0", "40"],
           ["2", "1.5", "0", "0", "0", "1.5"],
         ]);
@@ -127,7 +127,7 @@ export const receivingSuite = <Failure>(storage: Storage<Failure>): void =>
           ],
         });
         const second = yield* receiving.matchData(id);
-        expect(Arr.map(second.lines, tally)).toEqual([
+        expect(Array.map(second.lines, tally)).toEqual([
           ["100", "97", "0", "5", "0", "97"],
           ["2", "2", "0", "0", "0", "2"],
         ]);
@@ -138,7 +138,7 @@ export const receivingSuite = <Failure>(storage: Storage<Failure>): void =>
         expect((yield* orders.get(id)).status).toBe("received");
 
         const events = yield* takeEvents(PurchaseOrderEvent);
-        expect(Arr.map(events, ({ type }) => type.replace("purchasing.order.", ""))).toEqual([
+        expect(Array.map(events, ({ type }) => type.replace("purchasing.order.", ""))).toEqual([
           "received",
           "received",
           "return-requested",
@@ -213,7 +213,7 @@ export const receivingSuite = <Failure>(storage: Storage<Failure>): void =>
           lines: [bill(mugs, "4", "18")],
         });
         expect(yield* receiving.matchData(id)).toMatchObject({ isOverBilled: false });
-        const types = Arr.map(yield* takeEvents(PurchaseOrderEvent), ({ type }) => type);
+        const types = Array.map(yield* takeEvents(PurchaseOrderEvent), ({ type }) => type);
         expect(types).toEqual([
           "purchasing.order.billed",
           "purchasing.order.billed",
@@ -246,9 +246,9 @@ export const receivingSuite = <Failure>(storage: Storage<Failure>): void =>
         });
         const report = yield* receiving.receivedNotBilled();
         expect(
-          Arr.map(report.items, ({ orderId, lines, total }) => [
+          Array.map(report.items, ({ orderId, lines, total }) => [
             orderId === first.id ? "first" : "second",
-            Arr.map(lines, ({ quantity: amount }) => show(amount)),
+            Array.map(lines, ({ quantity: amount }) => show(amount)),
             show(total),
           ]),
         ).toEqual([
@@ -257,7 +257,7 @@ export const receivingSuite = <Failure>(storage: Storage<Failure>): void =>
           ["second", ["2 EA"], "10 AUD"],
         ]);
         const kilns = yield* receiving.receivedNotBilled({ supplierId: kiln });
-        expect(Arr.map(kilns.items, ({ orderId }) => orderId)).toEqual([second.id]);
+        expect(Array.map(kilns.items, ({ orderId }) => orderId)).toEqual([second.id]);
         yield* receiving.recordBill(second.id, {
           reference: "BILL-2",
           lines: [bill(at(second, 0), "2", "10")],

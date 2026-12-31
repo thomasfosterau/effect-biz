@@ -19,14 +19,14 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as BizError from "./BizError.js";
 import type * as Page from "./Page.js";
@@ -102,7 +102,10 @@ interface Fields {
   };
 }
 
-const isScalar = P.or(P.or(P.isString, P.isBoolean), P.isNumber);
+const isScalar = Predicate.or(
+  Predicate.or(Predicate.isString, Predicate.isBoolean),
+  Predicate.isNumber,
+);
 
 /** A name SQLite cannot quote in a JSON path. */
 const unquotable = /["\\\p{Cc}]/u;
@@ -115,7 +118,7 @@ const encodeField = (namespace: string, name: string, schema: Fields[string], va
     failedAt(namespace),
     Effect.flatMap((encoded) =>
       Effect.fromOption(
-        P.hasProperty(encoded, name)
+        Predicate.hasProperty(encoded, name)
           ? Option.liftPredicate(isScalar)(encoded[name])
           : Option.none(),
         () => BizError.invalid(["extensions", namespace, name], "Not a value to compare to"),
@@ -130,33 +133,35 @@ const conditionOf = Effect.fnUntraced(function* (
 ) {
   const { namespace } = extension;
   const fields = yield* Effect.forEach(
-    R.toEntries(R.filter(where, P.isNotUndefined)),
+    Record.toEntries(Record.filter(where, Predicate.isNotUndefined)),
     ([name, given]) =>
       Effect.gen(function* () {
         const schema = yield* Effect.fromOption(
-          Option.filter(R.get({ ...schemas }, name), () => !unquotable.test(namespace + name)),
+          Option.filter(Record.get({ ...schemas }, name), () => !unquotable.test(namespace + name)),
           () => BizError.invalid(["extensions", namespace, name], "Not a field to filter by"),
         );
         const values = yield* Effect.forEach(
-          Arr.ensure(given),
+          Array.ensure(given),
           (value) => encodeField(namespace, name, schema, value),
           { concurrency: 1 },
         );
+
         return { name, values };
       }),
     { concurrency: 1 },
   );
+
   return { extension, fields };
 });
 
 /** Whether an entity's extensions meet every condition. What every implementation's `find` must agree with. */
 export const matches = (extensions: Extensions, conditions: ReadonlyArray<Condition>): boolean =>
-  Arr.every(conditions, ({ extension, fields }) => {
-    const stored = Option.filter(R.get(extensions, extension.namespace), P.isObject);
-    return Arr.every(fields, ({ name, values }) =>
+  Array.every(conditions, ({ extension, fields }) => {
+    const stored = Option.filter(Record.get(extensions, extension.namespace), Predicate.isObject);
+    return Array.every(fields, ({ name, values }) =>
       Option.exists(
-        Option.flatMap(stored, (value) => R.get({ ...value }, name)),
-        (value) => Arr.some(values, (each) => each === value),
+        Option.flatMap(stored, (value) => Record.get({ ...value }, name)),
+        (value) => Array.some(values, (each) => each === value),
       ),
     );
   });
@@ -230,7 +235,7 @@ export function make<A, I>(
         failedAt(options.namespace),
       ),
     get: ({ extensions }) =>
-      Option.match(R.get(extensions, options.namespace), {
+      Option.match(Record.get(extensions, options.namespace), {
         onNone: () => Effect.succeedNone,
         onSome: (json) => decode(json).pipe(Effect.asSome, failedAt(options.namespace)),
       }),
@@ -265,12 +270,12 @@ export class ExtensionRegistry extends Context.Service<
 >()("@effect-biz/Extension/ExtensionRegistry") {}
 
 const registryOf = (definitions: ReadonlyArray<Any>): ExtensionRegistry["Service"] => {
-  const of = (entity: string) => Arr.filter(definitions, (each) => each.entity === entity);
+  const of = (entity: string) => Array.filter(definitions, (each) => each.entity === entity);
   /** A kind of entity's extensions, each namespace optional. */
   const schemaOf = (entity: string) =>
     Schema.Struct(
-      R.fromEntries(
-        Arr.map(
+      Record.fromEntries(
+        Array.map(
           of(entity),
           ({ namespace, codec }) => [namespace, Schema.optionalKey(codec)] as const,
         ),
@@ -279,11 +284,11 @@ const registryOf = (definitions: ReadonlyArray<Any>): ExtensionRegistry["Service
   return ExtensionRegistry.of({
     validate: (entity, extensions) => {
       // A struct of no fields takes any value whole, so it refuses no namespace itself.
-      const unknown = Arr.isReadonlyArrayNonEmpty(of(entity)) ? [] : R.keys(extensions);
-      if (Arr.isReadonlyArrayNonEmpty(unknown)) {
+      const unknown = Array.isReadonlyArrayNonEmpty(of(entity)) ? [] : Record.keys(extensions);
+      if (Array.isReadonlyArrayNonEmpty(unknown)) {
         return Effect.fail(
           new BizError.ValidationError({
-            issues: Arr.map(
+            issues: Array.map(
               unknown,
               (namespace) =>
                 new BizError.Issue({
@@ -301,24 +306,24 @@ const registryOf = (definitions: ReadonlyArray<Any>): ExtensionRegistry["Service
       }).pipe(
         // Encoded again, so that what is stored is the schema's own form.
         Effect.flatMap(Schema.encodeEffect(schema)),
-        Effect.map(R.filter(P.isNotUndefined)),
+        Effect.map(Record.filter(Predicate.isNotUndefined)),
         Effect.mapError((error) => BizError.at(BizError.fromSchemaError(error), ["extensions"])),
       );
     },
     publishable: (entity, extensions) => {
       const names = HashSet.fromIterable(
-        Arr.map(
-          Arr.filter(of(entity), ({ codec }) => !PersonalData.isPersonal(codec)),
+        Array.map(
+          Array.filter(of(entity), ({ codec }) => !PersonalData.isPersonal(codec)),
           ({ namespace }) => namespace,
         ),
       );
-      return R.filter(extensions, (_, namespace) => HashSet.has(names, namespace));
+      return Record.filter(extensions, (_, namespace) => HashSet.has(names, namespace));
     },
     checkConditions: (entity, conditions = []) =>
       Effect.forEach(
         conditions,
         ({ extension }, index) =>
-          Arr.some(
+          Array.some(
             of(entity),
             ({ namespace, codec }) =>
               namespace === extension.namespace && codec === extension.codec,
@@ -343,8 +348,8 @@ export const layer = (definitions: ReadonlyArray<Any>): Layer.Layer<ExtensionReg
   Layer.effect(
     ExtensionRegistry,
     Effect.suspend(() => {
-      const names = Arr.map(definitions, ({ entity, namespace }) => `${entity} ${namespace}`);
-      return Arr.dedupe(names).length === names.length
+      const names = Array.map(definitions, ({ entity, namespace }) => `${entity} ${namespace}`);
+      return Array.dedupe(names).length === names.length
         ? Effect.succeed(registryOf(definitions))
         : Effect.die(`An extension is registered twice: ${names.join(", ")}`);
     }),

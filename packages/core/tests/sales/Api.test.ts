@@ -1,13 +1,13 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import { clients, host, HostApi, rpcs, sendRpc, signIn, user } from "./Api.fixtures.ts";
@@ -38,10 +38,10 @@ const isRecord: (value: Schema.Json) => value is Schema.JsonObject = Schema.is(
 
 /** A document without {@link ENVELOPE}, which would be nearly all of it. */
 const withoutEnvelope = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) return Arr.map(value, withoutEnvelope);
+  if (isList(value)) return Array.map(value, withoutEnvelope);
   return isRecord(value)
-    ? R.map(
-        R.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
+    ? Record.map(
+        Record.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
         withoutEnvelope,
       )
     : value;
@@ -57,8 +57,11 @@ describe("the contract", () => {
   });
 
   it("offers the same commands on both surfaces", () => {
-    const http = Arr.flatMap(R.values(paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(Record.values(paths), ({ get, post, patch }) =>
+      Array.map(
+        Array.filter([get, post, patch], Predicate.isNotUndefined),
+        ({ operationId }) => operationId,
+      ),
     );
     expect(http.toSorted()).toEqual([...rpcs.requests.keys()].toSorted());
   });
@@ -87,7 +90,7 @@ layer(host, { buildPerTest: true })("sales over HTTP", (it) => {
         params,
         payload: { meta: { ...hoursOf("1"), version: 2 } },
       });
-      const work = yield* Effect.fromOption(Arr.last(added.attributes.lines));
+      const work = yield* Effect.fromOption(Array.last(added.attributes.lines));
       yield* http.quotations["quotation.update-line"]({
         params,
         payload: { meta: { lineId: work.id, quantity: quantity("2", "HUR"), version: 3 } },
@@ -115,10 +118,10 @@ layer(host, { buildPerTest: true })("sales over HTTP", (it) => {
       const book = yield* http["sales-orders"]["sales-order.book"]({
         query: { partyId: customerId, filter: Filter.eq("status", "confirmed") },
       });
-      expect(Arr.map(book.data, ({ id, attributes }) => [id, attributes.lines.length])).toEqual([
+      expect(Array.map(book.data, ({ id, attributes }) => [id, attributes.lines.length])).toEqual([
         [order.id, 1],
       ]);
-      const lineId = (yield* Effect.fromOption(Arr.head(order.attributes.lines))).id;
+      const lineId = (yield* Effect.fromOption(Array.head(order.attributes.lines))).id;
       const some = { lineId, quantity: decimal("3") };
       const { data: shipped } = yield* http["sales-orders"]["sales-order.record-fulfilment"]({
         params: ofOrder,
@@ -127,7 +130,7 @@ layer(host, { buildPerTest: true })("sales over HTTP", (it) => {
       expect(shipped.attributes.status).toBe("fulfilled");
 
       const open = yield* http["sales-invoicing"]["invoicing.invoiceable"]({ params: ofOrder });
-      expect(Arr.map(open.meta.charges, ({ amount }) => amountOf(amount))).toEqual(["30"]);
+      expect(Array.map(open.meta.charges, ({ amount }) => amountOf(amount))).toEqual(["30"]);
       yield* http["sales-invoicing"]["invoicing.request"](step(3));
 
       const { data: asked } = yield* http["sales-returns"]["sales-return.request"]({
@@ -143,7 +146,7 @@ layer(host, { buildPerTest: true })("sales over HTTP", (it) => {
         },
       });
       const ofReturn = { id: asked.id };
-      const back = yield* Effect.fromOption(Arr.head(asked.attributes.lines));
+      const back = yield* Effect.fromOption(Array.head(asked.attributes.lines));
       yield* http["sales-returns"]["sales-return.approve"]({
         params: ofReturn,
         payload: { meta: { version: 1 } },
@@ -162,11 +165,11 @@ layer(host, { buildPerTest: true })("sales over HTTP", (it) => {
       const found = yield* http["sales-returns"]["sales-return.list"]({
         query: { filter: Filter.eq("orderId", order.id) },
       });
-      expect(Arr.map(found.data, ({ id }) => id)).toEqual([asked.id]);
+      expect(Array.map(found.data, ({ id }) => id)).toEqual([asked.id]);
       const orders = yield* http["sales-orders"]["sales-order.list"]({
         query: { quotationId: drafted.id },
       });
-      expect(Arr.map(orders.data, ({ id }) => id)).toEqual([order.id]);
+      expect(Array.map(orders.data, ({ id }) => id)).toEqual([order.id]);
     }).pipe(inCompany),
   );
 
@@ -181,7 +184,7 @@ layer(host, { buildPerTest: true })("sales over HTTP", (it) => {
           data: { type: "sales-orders", attributes: { customerId, lines: [lineFor(mug)] } },
         },
       });
-      const line = yield* Effect.fromOption(Arr.head(order.attributes.lines));
+      const line = yield* Effect.fromOption(Array.head(order.attributes.lines));
       const params = { id: order.id };
       const haggled = {
         lineId: line.id,
@@ -232,7 +235,7 @@ layer(host, { buildPerTest: true })("sales over RPC", (it) => {
       const [goods, work] = [at(order, 0), at(order, 1)];
       yield* rpc["sales-orders.sales-order.confirm"]({ id });
       const held = yield* rpc["sales-orders.sales-order.place-hold"]({ id, reason: "Checking" });
-      const { id: holdId } = yield* Effect.fromOption(Arr.head(held.holds));
+      const { id: holdId } = yield* Effect.fromOption(Array.head(held.holds));
       yield* rpc["sales-orders.sales-order.release-hold"]({ id, holdId });
       yield* rpc["sales-orders.sales-order.amend"]({
         id,
@@ -246,7 +249,7 @@ layer(host, { buildPerTest: true })("sales over RPC", (it) => {
         id,
         lines: [{ lineId: work.id, quantity: decimal("1") }],
       });
-      const { id: requestId } = yield* Effect.fromOption(Arr.head(asked.invoiceRequests));
+      const { id: requestId } = yield* Effect.fromOption(Array.head(asked.invoiceRequests));
       yield* rpc["sales-invoicing.invoicing.record-invoiced"]({
         id,
         requestId,

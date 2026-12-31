@@ -24,7 +24,7 @@
 import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import type * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -140,7 +140,7 @@ export const append = <A>(
       TxRef.update(log.entries, (all) =>
         HashMap.modifyAt(all, tenantId, (items) =>
           Option.some(
-            Arr.append(
+            Array.append(
               Option.getOrElse(items, (): ReadonlyArray<A> => []),
               item,
             ),
@@ -271,7 +271,7 @@ export const repository = <
   const note = (read: ReadonlyArray<A>) =>
     UnitOfWork.noteReads(
       entity.name,
-      Arr.map(read, (row) => ({ id: entity.keyOf(row), version: row.audit.version })),
+      Array.map(read, (row) => ({ id: entity.keyOf(row), version: row.audit.version })),
     );
   return {
     ...Entity.repository(entity, storageOf(store, entity.name)),
@@ -284,7 +284,9 @@ export const repository = <
       ).pipe(Effect.tap((row) => note([row]))),
     getMany: (ids) =>
       Effect.map(rows(store), (current) =>
-        Arr.getSomes(Arr.map(Arr.dedupe(Arr.fromIterable(ids)), (id) => HashMap.get(current, id))),
+        Array.getSomes(
+          Array.map(Array.dedupe(Array.fromIterable(ids)), (id) => HashMap.get(current, id)),
+        ),
       ).pipe(Effect.tap(note)),
     find: (query, request) =>
       Effect.flatMap(rows(store), (current) =>

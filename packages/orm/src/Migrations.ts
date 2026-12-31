@@ -18,7 +18,7 @@ import * as Migration from "@thomasfosterau/effect-orm/Migration";
 import * as Snapshot from "@thomasfosterau/effect-orm/Snapshot";
 import { renderer as postgres } from "@thomasfosterau/effect-orm-pg/Migrator";
 import { dialect as sqlite } from "@thomasfosterau/effect-orm-sqlite/Migrator";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -50,7 +50,7 @@ const snapshotOf = (
   );
   return {
     ...snapshot,
-    objects: Arr.filter(snapshot.objects, ({ kind }) => kind !== Snapshot.namespaceKind),
+    objects: Array.filter(snapshot.objects, ({ kind }) => kind !== Snapshot.namespaceKind),
   };
 };
 
@@ -88,11 +88,12 @@ const migrationOf = (
       onSome: (version) => version.declared,
     });
     const { changes, statements } = yield* render(module, dialect.name, before, yield* declared);
-    return Arr.some(changes, Snapshot.isDestructive) && !destructive
+
+    return Array.some(changes, Snapshot.isDestructive) && !destructive
       ? yield* Effect.die(
-          `The migration "${module}/${id}" drops: ${Arr.map(Arr.filter(changes, Snapshot.isDestructive), Snapshot.describe).join("; ")}`,
+          `The migration "${module}/${id}" drops: ${Array.map(Array.filter(changes, Snapshot.isDestructive), Snapshot.describe).join("; ")}`,
         )
-      : Arr.map(statements, (statement) => sql.unsafe<object>(statement));
+      : Array.map(statements, (statement) => sql.unsafe<object>(statement));
   }),
 });
 
@@ -150,7 +151,7 @@ export const make = (options: {
 }): Migrator.Module => ({
   name: options.name,
   dependsOn: options.dependsOn,
-  migrations: Arr.map(options.versions, (version, index) =>
-    migrationOf(options.name, version, Arr.get(options.versions, index - 1)),
+  migrations: Array.map(options.versions, (version, index) =>
+    migrationOf(options.name, version, Array.get(options.versions, index - 1)),
   ),
 });

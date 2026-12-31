@@ -1,6 +1,6 @@
 /** Writes the header and the lines of a draft, which quotations and orders share. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Audit from "../../Audit.js";
@@ -42,13 +42,13 @@ export const lineOf = <L extends { readonly id: Line.LineId }>(
   id: Line.LineId,
 ): Effect.Effect<L, BizError.NotFound> =>
   Effect.fromOption(
-    Arr.findFirst(lines, (line) => line.id === id),
+    Array.findFirst(lines, (line) => line.id === id),
     () => new BizError.NotFound({ entity: "SalesLine", id }),
   );
 
 /** Whether lines to add, or a change to one, set a price by hand. */
 export const setsPrice = (inputs: ReadonlyArray<Line.LineInput>): boolean =>
-  Arr.some(
+  Array.some(
     inputs,
     ({ variantId, unitPrice }) => variantId !== undefined && unitPrice !== undefined,
   );
@@ -97,7 +97,7 @@ export const make = (entity: string) =>
     const priced = Effect.fnUntraced(function* (
       company: Company.Company,
       doc: Priceable,
-      wanted: ReadonlyArray<Drafting.Wanted> = Arr.map(doc.lines, Drafting.keptOf),
+      wanted: ReadonlyArray<Drafting.Wanted> = Array.map(doc.lines, Drafting.keptOf),
       on: CalendarDate.CalendarDate = doc.pricedOn,
     ) {
       const drafted: Drafting.Drafted = yield* drafting.draft(
@@ -111,6 +111,7 @@ export const make = (entity: string) =>
         wanted,
         on === doc.pricedOn ? Option.some(doc.totals.exchangeRate) : Option.none(),
       );
+
       return { ...drafted, pricedOn: on } satisfies Priced;
     });
 
@@ -190,6 +191,7 @@ export const make = (entity: string) =>
           },
           yield* wantedOf(input.lines ?? []),
         );
+
         return { profile, fields: { ...shared, ...drafted, pricedOn: on } };
       }),
       /** A document with changes to its header, priced again when they matter to its prices. */
@@ -217,6 +219,7 @@ export const make = (entity: string) =>
             ...(yield* registry.validate(entity, extensions ?? {})),
           },
         };
+
         const isRepriced =
           rest.isTaxInclusive !== undefined ||
           rest.channel !== undefined ||
@@ -231,7 +234,7 @@ export const make = (entity: string) =>
         inputs: ReadonlyArray<Line.LineInput>,
       ) {
         const added = yield* wantedOf(inputs);
-        return yield* priced(company, doc, [...Arr.map(doc.lines, Drafting.keptOf), ...added]);
+        return yield* priced(company, doc, [...Array.map(doc.lines, Drafting.keptOf), ...added]);
       }),
       /** The document's lines with one changed. */
       withLine: Effect.fnUntraced(function* (
@@ -247,7 +250,7 @@ export const make = (entity: string) =>
         return yield* priced(
           company,
           doc,
-          Arr.map(doc.lines, (each) => (each.id === id ? changed : Drafting.keptOf(each))),
+          Array.map(doc.lines, (each) => (each.id === id ? changed : Drafting.keptOf(each))),
         );
       }),
       /** The document's lines without one. */
@@ -260,8 +263,8 @@ export const make = (entity: string) =>
         return yield* priced(
           company,
           doc,
-          Arr.map(
-            Arr.filter(doc.lines, (each) => each.id !== id),
+          Array.map(
+            Array.filter(doc.lines, (each) => each.id !== id),
             Drafting.keptOf,
           ),
         );

@@ -4,7 +4,7 @@ import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/Supplier
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
@@ -43,7 +43,7 @@ const need = (
 ): Suggestion.Need => ({ variantId, warehouseId: "SYD", quantity: quantity(amount), ...rest });
 
 const idsOf = (suggestions: ReadonlyArray<Suggestion.Suggestion>) =>
-  Arr.map(suggestions, ({ id }) => id);
+  Array.map(suggestions, ({ id }) => id);
 
 const RanLow = DomainEvent.make(
   "test.warehouse.ran-low",
@@ -75,7 +75,7 @@ export const replenishmentSuite = <Failure>(storage: Storage<Failure>): void => 
           ],
         });
         expect(
-          Arr.map(made, ({ proposed }) =>
+          Array.map(made, ({ proposed }) =>
             Option.getOrNull(
               Option.map(proposed, (offer) => [
                 offer.supplierId === clay,
@@ -142,7 +142,7 @@ export const replenishmentSuite = <Failure>(storage: Storage<Failure>): void => 
         });
         const { items } = yield* replenishment.suggestions();
         expect(
-          Arr.map(items, ({ supplierId, warehouseId, total, suggestions }) => [
+          Array.map(items, ({ supplierId, warehouseId, total, suggestions }) => [
             warehouseId,
             Option.contains(supplierId, clay) ? "clay" : "kiln",
             Option.getOrNull(Option.map(total, show)),
@@ -159,16 +159,16 @@ export const replenishmentSuite = <Failure>(storage: Storage<Failure>): void => 
         const accepted = yield* replenishment.accept({ ids: idsOf(made) });
         const drafts = (yield* orders.find({})).items;
         expect(
-          Arr.map(drafts, (order) => [
+          Array.map(drafts, (order) => [
             order.supplierId === clay ? "clay" : "kiln",
-            Arr.map(order.lines, (line) => show(line.quantity)),
+            Array.map(order.lines, (line) => show(line.quantity)),
           ]),
         ).toEqual([
           ["clay", ["5 EA", "1 DZN"]],
           ["kiln", ["2 EA"]],
           ["clay", ["1 EA"]],
         ]);
-        expect(Arr.map(accepted, ({ orderId }) => Option.getOrNull(orderId))).toEqual([
+        expect(Array.map(accepted, ({ orderId }) => Option.getOrNull(orderId))).toEqual([
           at({ lines: drafts }, 0).id,
           at({ lines: drafts }, 0).id,
           at({ lines: drafts }, 1).id,

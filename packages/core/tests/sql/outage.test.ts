@@ -72,7 +72,7 @@ layer(down)("a database that cannot be reached", (it) => {
       const failure = yield* Effect.flip(
         UnitOfWork.transaction(
           Effect.andThen(
-            Ref.update(runs, (n) => n + 1),
+            Ref.update(runs, (count) => count + 1),
             SqlUnitOfWork.stage(committer, SqlUnitOfWork.unguarded(sql`SELECT 1`)),
           ),
         ),

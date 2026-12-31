@@ -62,6 +62,7 @@ const prefix = Effect.map(Effect.service(Tables.Current), (naming) =>
 /** The prefix, on a database that can hold the engine's state. */
 const supported = Effect.fnUntraced(function* () {
   const { interactiveTransactions, name } = yield* Dialect.current;
+
   return interactiveTransactions
     ? { prefix: yield* prefix }
     : yield* new UnsupportedDatabase({ dialect: name });

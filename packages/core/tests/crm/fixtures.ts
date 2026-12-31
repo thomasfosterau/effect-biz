@@ -17,7 +17,7 @@ import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -83,7 +83,7 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; the web form only captures; Lee works leads and segments but has no say over parties. */
 const policies = [
-  ...Arr.map(
+  ...Array.map(
     [
       Party.ENTITY,
       Lead.ENTITY,
@@ -292,10 +292,11 @@ const take = Effect.fn("take")(function* (
     limit: 500,
     leaseFor: "1 minute",
   });
-  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  if (!Array.isReadonlyArrayNonEmpty(claims)) return [];
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
-  return Arr.appendAll(
-    Arr.map(claims, ({ envelope }) => envelope),
+
+  return Array.appendAll(
+    Array.map(claims, ({ envelope }) => envelope),
     yield* take(name, types),
   );
 });
@@ -304,7 +305,7 @@ const take = Effect.fn("take")(function* (
 export const takeEvents = (events: ReadonlyArray<{ readonly type: string }>) =>
   take(
     "test",
-    Arr.map(events, ({ type }) => type),
+    Array.map(events, ({ type }) => type),
   );
 
 /** Handles every event a subscriber is for, recorded since the last call. */

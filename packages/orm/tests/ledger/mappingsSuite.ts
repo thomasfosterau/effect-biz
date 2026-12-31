@@ -1,7 +1,7 @@
 import * as AccountMappingEvent from "@thomasfosterau/effect-biz/ledger/AccountMappingEvent";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -30,6 +30,7 @@ const afterFirstRead = <A, E, R, B, E2, R2>(
           yield* Deferred.succeed(reached, undefined);
           yield* Fiber.await(between);
         }
+
         return statement;
       });
     yield* Effect.provideService(command, Statement.CurrentTransformer, interrupting);
@@ -55,7 +56,7 @@ export const mappingsSuite = <E>(storage: Storage<E>): void =>
         const changes = yield* outbox.undelivered([
           { name: "test", types: [AccountMappingEvent.Changed.type] },
         ]);
-        expect(Arr.map(changes, ({ envelope }) => envelope.payload)).toMatchObject([
+        expect(Array.map(changes, ({ envelope }) => envelope.payload)).toMatchObject([
           { set: [rule, other], removed: [] },
           { set: [], removed: [other] },
         ]);

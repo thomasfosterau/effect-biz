@@ -1,12 +1,12 @@
 import { assert, expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import { FetchHttpClient } from "effect/http";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import { strict as strictValidation } from "@distilled.cloud/core/response-validation";
 import {
@@ -110,7 +110,7 @@ layer(stripeHttp())("resource modules over StripeHttp", (it) => {
       yield* result;
       expect(calls[0]?.method).toBe("GET");
       expect(calls[0]?.url.pathname).toBe("/v1/customers");
-      expect(R.fromEntries(calls[0]?.url.searchParams ?? [])).toEqual({
+      expect(Record.fromEntries(calls[0]?.url.searchParams ?? [])).toEqual({
         limit: "3",
         email: "a@example.com",
       });
@@ -335,7 +335,7 @@ layer(stripeHttp())("RequestOptions on a resource-module operation", (it) => {
       const keys = calls.map((call) => call.headers.get("idempotency-key"));
       expect(keys).toHaveLength(3);
       expect(keys[0]).toMatch(/^effect-payments-retry-[0-9a-f-]{36}$/);
-      expect(Arr.dedupe(keys)).toHaveLength(1);
+      expect(Array.dedupe(keys)).toHaveLength(1);
     }),
   );
 
@@ -404,11 +404,11 @@ layer(stripeHttp())("the /v2 request policy", (it) => {
       const { result, calls } = over(V2CoreEventDestination.del("ed_1"), retried);
       yield* result;
       expect(calls.map((call) => [call.method, call.url.pathname])).toEqual(
-        Array.from({ length: 3 }, () => ["DELETE", "/v2/core/event_destinations/ed_1"]),
+        globalThis.Array.from({ length: 3 }, () => ["DELETE", "/v2/core/event_destinations/ed_1"]),
       );
       const keys = calls.map((call) => call.headers.get("idempotency-key"));
       expect(keys[0]).toMatch(/^effect-payments-retry-[0-9a-f-]{36}$/);
-      expect(Arr.dedupe(keys)).toHaveLength(1);
+      expect(Array.dedupe(keys)).toHaveLength(1);
     }),
   );
 
@@ -422,7 +422,7 @@ layer(stripeHttp())("the /v2 request policy", (it) => {
       yield* result;
       const keys = calls.map((call) => call.headers.get("idempotency-key"));
       expect(keys).toHaveLength(2);
-      expect(Arr.dedupe(keys)).toHaveLength(2);
+      expect(Array.dedupe(keys)).toHaveLength(2);
     }),
   );
 

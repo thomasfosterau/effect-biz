@@ -12,7 +12,7 @@
 
 import * as Attachments from "../Attachments.js";
 import * as BizError from "../BizError.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -145,7 +145,7 @@ export const check = (
   { maxFiles, maxBytes, contentTypes }: Rule,
   uploads: ReadonlyArray<Upload>,
 ): Effect.Effect<void, BizError.ValidationError> => {
-  const bytes = Arr.reduce(uploads, 0, (total, { content }) => total + content.byteLength);
+  const bytes = Array.reduce(uploads, 0, (total, { content }) => total + content.byteLength);
   const issues = [
     ...(uploads.length > maxFiles
       ? [
@@ -163,8 +163,8 @@ export const check = (
           }),
         ]
       : []),
-    ...Arr.getSomes(
-      Arr.map(uploads, ({ contentType }, index) =>
+    ...Array.getSomes(
+      Array.map(uploads, ({ contentType }, index) =>
         contentTypes.includes(essenceOf(contentType))
           ? Option.none()
           : Option.some(
@@ -176,7 +176,7 @@ export const check = (
       ),
     ),
   ];
-  return Arr.isReadonlyArrayNonEmpty(issues)
+  return Array.isReadonlyArrayNonEmpty(issues)
     ? Effect.fail(new BizError.ValidationError({ issues }))
     : Effect.void;
 };

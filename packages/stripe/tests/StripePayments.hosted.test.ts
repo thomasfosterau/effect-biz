@@ -5,7 +5,7 @@ import { FetchHttpClient } from "effect/http";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import {
   CheckoutSession,
@@ -138,7 +138,7 @@ layer(capabilitiesOverStub)("StripePayments checkoutSessionsLayer", (it) => {
         yield* result;
         expect(calls[0]?.params).toMatchObject({ mode: "payment" });
         expect(
-          R.keys(calls[0]?.params ?? {}).some((key) => key.startsWith("subscription_data")),
+          Record.keys(calls[0]?.params ?? {}).some((key) => key.startsWith("subscription_data")),
         ).toBe(false);
       }),
   );

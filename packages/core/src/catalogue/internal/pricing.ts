@@ -10,7 +10,7 @@ import * as Money from "../../Money.js";
 import * as Percentage from "../../Percentage.js";
 import type * as Quantity from "../../Quantity.js";
 import * as Rounding from "../../Rounding.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
@@ -139,13 +139,13 @@ const targetsOf = (
 ): ReadonlyArray<string> => [
   variantId,
   product.id,
-  ...Arr.flatMap(Option.toArray(product.categoryId), (id) => Category.pathOf(tree, id)),
+  ...Array.flatMap(Option.toArray(product.categoryId), (id) => Category.pathOf(tree, id)),
 ];
 
 /** Every id an item may name to price one of these products. */
 export const everyTarget = (tree: Category.Tree, products: ByVariant): ReadonlyArray<string> =>
-  Arr.dedupe(
-    Arr.flatMap(Arr.fromIterable(HashMap.entries(products)), ([variantId, product]) =>
+  Array.dedupe(
+    Array.flatMap(Array.fromIterable(HashMap.entries(products)), ([variantId, product]) =>
       targetsOf({ tree }, { variantId, product }),
     ),
   );
@@ -159,15 +159,15 @@ export const listsFor = ({
   readonly list: PriceList.PriceList;
   readonly standing: Audience.Standing;
 }> => {
-  const holding = Arr.getSomes(
-    Arr.map(lists, (list) =>
+  const holding = Array.getSomes(
+    Array.map(lists, (list) =>
       Validity.isWithin(list.validity, request.on) &&
       list.isTaxInclusive === (request.isTaxInclusive ?? list.isTaxInclusive)
         ? Option.map(Audience.standingOf(list.audience, buyer), (standing) => ({ list, standing }))
         : Option.none(),
     ),
   );
-  return Arr.sortBy(
+  return Array.sortBy(
     O.mapInput(
       O.flip(O.Boolean),
       ({ list }: (typeof holding)[number]) => list.currency === request.currency,
@@ -184,11 +184,11 @@ export const withBases = (
   { id, base }: Pick<PriceList.PriceList, "id" | "base">,
   seen: ReadonlyArray<PriceList.PriceListId> = [],
 ): ReadonlyArray<PriceList.PriceListId> => {
-  if (Arr.contains(seen, id)) return seen;
+  if (Array.contains(seen, id)) return seen;
   const path = [...seen, id];
   return Option.match(
     Option.flatMap(base, ({ priceListId }) =>
-      Arr.findFirst(lists, (list) => list.id === priceListId),
+      Array.findFirst(lists, (list) => list.id === priceListId),
     ),
     { onNone: () => path, onSome: (next) => withBases(lists, next, path) },
   );
@@ -197,11 +197,11 @@ export const withBases = (
 /** The items of a list that name something, the most particular first, those in the quantity's own unit before others. */
 const itemsFor = (book: Book, subject: Subject, listId: PriceList.PriceListId) => {
   const targets = targetsOf(book, subject);
-  const naming = Arr.filter(
+  const naming = Array.filter(
     book.items,
     ({ priceListId, targetId }) => priceListId === listId && targets.includes(targetId),
   );
-  return Arr.sortBy(
+  return Array.sortBy(
     O.mapInput(O.Number, ({ targetId }: PriceListItem.PriceListItem) => targets.indexOf(targetId)),
     O.mapInput(O.flip(O.Boolean), ({ unit }) => unit === subject.quantity.unit),
     O.mapInput(O.String, ({ id }) => id),
@@ -219,10 +219,10 @@ const priceOn = (
 ): Option.Option<Found> => {
   const { product, quantity, variantId } = subject;
   const base = Option.flatMap(list.base, ({ priceListId, adjustment }) =>
-    priceListId === list.id || Arr.contains(path, priceListId)
+    priceListId === list.id || Array.contains(path, priceListId)
       ? Option.none()
       : Option.flatMap(
-          Arr.findFirst(
+          Array.findFirst(
             book.lists,
             ({ id, validity }) =>
               id === priceListId && Validity.isWithin(validity, book.request.on),
@@ -275,13 +275,14 @@ const priceOn = (
             text: `${percent(discount)} off that`,
           })),
       });
+
       return {
         price,
         itemId: item.id,
         steps: [...steps, step("item", `${list.name}: ${text}${when}`, item.id)],
       };
     });
-  return Option.orElse(Arr.findFirst(itemsFor(book, subject, list.id), fromItem), () =>
+  return Option.orElse(Array.findFirst(itemsFor(book, subject, list.id), fromItem), () =>
     Option.map(base, ({ price, itemId, steps, adjustment }) => ({
       price: times(price, more(adjustment)),
       itemId,
@@ -319,13 +320,14 @@ const rounded = (book: Book, { amount, over }: Exact) =>
 /** The price of something on the first list that has one, in the currency asked for. */
 const listed = (book: Book, subject: Subject): Refusable<Priced> => {
   const { currency } = book.request;
-  const found = Arr.findFirst(listsFor(book), ({ list, standing }) =>
+  const found = Array.findFirst(listsFor(book), ({ list, standing }) =>
     Option.gen(function* () {
       const rate =
         list.currency === currency
           ? Option.none()
           : Option.some(yield* HashMap.get(book.rates, list.currency));
       const { price, itemId, steps } = yield* priceOn(book, subject, list);
+
       const unitPrice = rounded(
         book,
         Option.match(rate, {
@@ -341,7 +343,7 @@ const listed = (book: Book, subject: Subject): Refusable<Priced> => {
         steps: [
           step("list", `${list.name} is for ${reasonOf(book, standing)}`, list.id),
           ...steps,
-          ...Arr.map(Option.toArray(rate), ({ from, rate: { value }, on, source }) =>
+          ...Array.map(Option.toArray(rate), ({ from, rate: { value }, on, source }) =>
             step(
               "exchange-rate",
               `1 ${from} is ${BigDecimal.format(value)} ${currency}, by ${source} on ${on}`,
@@ -392,13 +394,13 @@ const priceOf = (
       }),
     );
     if (Option.isNone(kit)) return yield* listed(book, { variantId, product, quantity });
-    if (Arr.contains(path, product.id)) {
+    if (Array.contains(path, product.id)) {
       return yield* Result.fail(violation("kit-cycle", "A kit is a component of itself"));
     }
     const { discount } = kit.value;
     const parts = yield* partsOf(kit.value, selections);
     const priced: ReadonlyArray<ComponentPrice> = yield* Result.all(
-      Arr.map(parts, ({ componentId, choice }) =>
+      Array.map(parts, ({ componentId, choice }) =>
         Result.gen(function* () {
           // A component is priced by the quantity of all the kits together.
           const kits = Option.getOrElse(
@@ -413,6 +415,7 @@ const priceOf = (
             [...path, product.id],
           );
           const { name } = yield* productIn(book.products, choice.variantId);
+
           return {
             amount: BigDecimal.multiply(unitPrice.amount, choice.quantity.amount),
             isTaxInclusive,
@@ -428,26 +431,27 @@ const priceOf = (
         }),
       ),
     );
-    if (!Arr.isReadonlyArrayNonEmpty(priced)) {
+    if (!Array.isReadonlyArrayNonEmpty(priced)) {
       return yield* Result.fail(
         violation("no-price", `${product.name} has no component to price it by`, { variantId }),
       );
     }
     const { isTaxInclusive } = priced[0];
-    if (Arr.some(priced, (each) => each.isTaxInclusive !== isTaxInclusive)) {
+    if (Array.some(priced, (each) => each.isTaxInclusive !== isTaxInclusive)) {
       return yield* Result.fail(mixedTax());
     }
-    const all = BigDecimal.sumAll(Arr.map(priced, ({ amount }) => amount));
+
+    const all = BigDecimal.sumAll(Array.map(priced, ({ amount }) => amount));
     return {
       unitPrice: rounded(book, {
-        amount: Arr.reduce([numerator, less(discount)], all, BigDecimal.multiply),
+        amount: Array.reduce([numerator, less(discount)], all, BigDecimal.multiply),
         over: denominator,
       }),
       isTaxInclusive,
       listId: Option.none(),
       itemId: Option.none(),
       steps: [
-        ...Arr.flatten(Arr.map(priced, ({ steps }) => steps)),
+        ...Array.flatten(Array.map(priced, ({ steps }) => steps)),
         step(
           "kit",
           `${product.name}: its components${BigDecimal.isZero(discount.value) ? "" : `, less ${percent(discount)}`}`,
@@ -462,17 +466,17 @@ const rulesFor = (
   { request, buyer, rules }: Book,
   level: DiscountRule.Level,
 ): ReadonlyArray<DiscountRule.DiscountRule> =>
-  Arr.sortBy(
+  Array.sortBy(
     O.mapInput(O.Number, ({ priority }: DiscountRule.DiscountRule) => priority),
     O.mapInput(O.String, ({ id }: DiscountRule.DiscountRule) => id),
   )(
-    Arr.filter(
+    Array.filter(
       rules,
       (rule) =>
         rule.level === level &&
         Validity.isWithin(rule.validity, request.on) &&
         Option.isSome(Audience.standingOf(rule.audience, buyer)) &&
-        Arr.every(DiscountRule.currenciesOf(rule), (currency) => currency === request.currency),
+        Array.every(DiscountRule.currenciesOf(rule), (currency) => currency === request.currency),
     ),
   );
 
@@ -482,7 +486,7 @@ const isFor = (
   targets: ReadonlyArray<string>,
 ) => {
   const named: ReadonlyArray<string> = [...variantIds, ...productIds, ...categoryIds];
-  return Arr.isReadonlyArrayEmpty(named) || Arr.some(named, (id) => targets.includes(id));
+  return Array.isReadonlyArrayEmpty(named) || Array.some(named, (id) => targets.includes(id));
 };
 
 const effectText = (effect: DiscountRule.Effect): string =>
@@ -511,7 +515,7 @@ const offOf = (effect: DiscountRule.Effect, left: BigDecimal.BigDecimal, bought:
         () => Decimal.zero,
       );
       return {
-        amount: Arr.reduce(
+        amount: Array.reduce(
           [sets, get, bought.over, Percentage.toFactor(discount)],
           left,
           BigDecimal.multiply,
@@ -543,8 +547,8 @@ const take = (
   bought: Exact,
   before: ReadonlyArray<{ readonly rule: DiscountRule.DiscountRule }>,
 ): Option.Option<Taken["applied"][number]> => {
-  const isAlone = Arr.isReadonlyArrayEmpty(before);
-  if (!isAlone && !(rule.isStackable && Arr.every(before, (each) => each.rule.isStackable))) {
+  const isAlone = Array.isReadonlyArrayEmpty(before);
+  if (!isAlone && !(rule.isStackable && Array.every(before, (each) => each.rule.isStackable))) {
     return Option.none();
   }
   const { amount, over } = offOf(rule.effect, left, bought);
@@ -597,7 +601,10 @@ const lineOf = (
 ): Refusable<Drafted> =>
   Result.gen(function* () {
     const product = yield* productIn(book.products, variantId);
-    const isRetired = Arr.some(product.variants, (each) => each.id === variantId && each.isRetired);
+    const isRetired = Array.some(
+      product.variants,
+      (each) => each.id === variantId && each.isRetired,
+    );
     if (product.status !== "active" || !product.isSellable || isRetired) {
       return yield* Result.fail(
         violation("not-sellable", `${product.name} is not to be sold`, { variantId }),
@@ -608,13 +615,14 @@ const lineOf = (
       Unit.ratio(book.units, quantity.unit, product.baseUnit, product),
       () => Unit.undefinedConversion(quantity.unit, product.baseUnit),
     );
+
     const gross = Money.round(
       Money.multiply(priced.unitPrice, quantity.amount),
       amountPolicy(book),
     );
     const targets = targetsOf(book, { variantId, product });
     const bought = { amount: BigDecimal.multiply(quantity.amount, numerator), over: denominator };
-    const holding = Arr.filter(
+    const holding = Array.filter(
       rules,
       (rule) =>
         isFor(rule, targets) &&
@@ -625,7 +633,7 @@ const lineOf = (
         }),
     );
     const start: Taken = { left: gross.amount, applied: [] };
-    const { left, applied } = Arr.reduce(holding, start, (taken, rule) =>
+    const { left, applied } = Array.reduce(holding, start, (taken, rule) =>
       Option.match(take(book, rule, taken.left, bought, taken.applied), {
         onNone: () => taken,
         onSome: (one) => ({
@@ -641,11 +649,11 @@ const lineOf = (
         quantity,
         unitPrice: priced.unitPrice,
         gross,
-        discounts: Arr.map(applied, ({ discount }) => discount),
+        discounts: Array.map(applied, ({ discount }) => discount),
         taxCategory: product.taxCategory,
         priceListId: priced.listId,
         priceListItemId: priced.itemId,
-        steps: [...priced.steps, ...Arr.map(applied, (each) => each.step)],
+        steps: [...priced.steps, ...Array.map(applied, (each) => each.step)],
       },
       isTaxInclusive: priced.isTaxInclusive,
       targets,
@@ -656,17 +664,19 @@ const lineOf = (
 /** What an order's rules take off its lines, each rule's amount shared out by what the lines it is for come to. */
 const shareOut = (book: Book, drafted: ReadonlyArray<Drafted>) => {
   const start: Omit<Taken, "left"> & { readonly nets: ReadonlyArray<BigDecimal.BigDecimal> } = {
-    nets: Arr.map(drafted, ({ net }) => net),
+    nets: Array.map(drafted, ({ net }) => net),
     applied: [],
   };
-  return Arr.reduce(rulesFor(book, "order"), start, (taken, rule) => {
+  return Array.reduce(rulesFor(book, "order"), start, (taken, rule) => {
     const weigh = (nets: ReadonlyArray<BigDecimal.BigDecimal>) =>
-      Arr.zipWith(drafted, nets, ({ targets }, net) => (isFor(rule, targets) ? net : Decimal.zero));
+      Array.zipWith(drafted, nets, ({ targets }, net) =>
+        isFor(rule, targets) ? net : Decimal.zero,
+      );
     const weights = weigh(taken.nets);
     return Option.getOrElse(
       Option.gen(function* () {
         const spent = BigDecimal.sumAll(weigh(start.nets));
-        if (!isSpent(rule, spent) || !Arr.isReadonlyArrayNonEmpty(weights)) {
+        if (!isSpent(rule, spent) || !Array.isReadonlyArrayNonEmpty(weights)) {
           return yield* Option.none();
         }
         const left = BigDecimal.sumAll(weights);
@@ -674,8 +684,9 @@ const shareOut = (book: Book, drafted: ReadonlyArray<Drafted>) => {
         const shares = yield* Result.getSuccess(
           Money.allocate(one.discount.amount, weights, amountPolicy(book)),
         );
+
         return {
-          nets: Arr.zipWith(taken.nets, shares, (net, { amount }) =>
+          nets: Array.zipWith(taken.nets, shares, (net, { amount }) =>
             BigDecimal.subtract(net, amount),
           ),
           applied: [...taken.applied, one],
@@ -692,23 +703,24 @@ export const quoteOf = (book: Book): Refusable<Quote.Quote> =>
     const { currency, lines } = book.request;
     const money = (amount: BigDecimal.BigDecimal) => Money.make(amount, currency);
     const rules = rulesFor(book, "line");
-    const drafted = yield* Result.all(Arr.map(lines, (line) => lineOf(book, rules, line)));
-    const isTaxInclusive = Arr.some(drafted, (each) => each.isTaxInclusive);
-    if (isTaxInclusive && Arr.some(drafted, (each) => !each.isTaxInclusive)) {
+    const drafted = yield* Result.all(Array.map(lines, (line) => lineOf(book, rules, line)));
+    const isTaxInclusive = Array.some(drafted, (each) => each.isTaxInclusive);
+    if (isTaxInclusive && Array.some(drafted, (each) => !each.isTaxInclusive)) {
       return yield* Result.fail(mixedTax());
     }
+
     const { nets, applied } = shareOut(book, drafted);
     return {
       currency,
       isTaxInclusive,
-      lines: Arr.zipWith(drafted, nets, ({ line, net }, total) => ({
+      lines: Array.zipWith(drafted, nets, ({ line, net }, total) => ({
         ...line,
         orderDiscount: money(BigDecimal.subtract(net, total)),
         total: money(total),
       })),
-      subtotal: money(BigDecimal.sumAll(Arr.map(drafted, ({ net }) => net))),
-      discounts: Arr.map(applied, ({ discount }) => discount),
+      subtotal: money(BigDecimal.sumAll(Array.map(drafted, ({ net }) => net))),
+      discounts: Array.map(applied, ({ discount }) => discount),
       total: money(BigDecimal.sumAll(nets)),
-      steps: Arr.map(applied, (each) => each.step),
+      steps: Array.map(applied, (each) => each.step),
     };
   });

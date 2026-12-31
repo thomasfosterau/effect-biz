@@ -6,11 +6,11 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
@@ -37,7 +37,7 @@ import {
 import { type Storage, suite } from "./suites.ts";
 
 const events = Effect.map(takeEvents(eventsOf(LeadEvent)), (found) =>
-  Arr.map(found, ({ type }) => type.replace("crm.lead.", "")),
+  Array.map(found, ({ type }) => type.replace("crm.lead.", "")),
 );
 
 /** What a visitor types into the form. */
@@ -54,6 +54,7 @@ const onlyLead = Effect.fn("onlyLead")(function* () {
   const leads = yield* Leads.Leads;
   const { items } = yield* leads.find({ isOpen: true });
   const [lead] = yield* Schema.decodeUnknownEffect(Schema.toType(Schema.Tuple([Lead.Lead])))(items);
+
   return lead;
 });
 
@@ -62,12 +63,14 @@ const conversionOf = ({ conversion }: Lead.Lead) => Effect.fromOption(conversion
 
 const allParties = Effect.fn("allParties")(function* () {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.find({})).items;
 });
 
 /** A lead at version 1, as one of the variants a query tells apart. */
 const newLead = Effect.fnUntraced(function* (variant: Partial<Lead.Lead> = {}) {
   const audit = yield* Audit.created;
+
   return new Lead.Lead({
     id: yield* Id.generate(Lead.LeadId),
     companyId: company,
@@ -126,7 +129,7 @@ const queries: ReadonlyArray<readonly [string, LeadRepository.LeadQuery, number]
 
 export const leadsSuite = <E>(storage: Storage<E>): void => {
   suite("The lead repository", storage, (test) => {
-    Arr.forEach(
+    Array.forEach(
       Testing.repositoryContract({
         repository: Effect.service(LeadRepository.LeadRepository),
         make: newLead(),
@@ -145,7 +148,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
         );
         yield* as("ana", otherTenant)(seed);
         const stored = yield* seed;
-        expect(yield* leads.getMany(Arr.map(stored, ({ id }) => id))).toEqual(stored);
+        expect(yield* leads.getMany(Array.map(stored, ({ id }) => id))).toEqual(stored);
         yield* Effect.forEach(
           queries,
           ([label, query, count]) =>
@@ -158,7 +161,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
               const found = [...first.items, ...rest];
               expect(found, label).toHaveLength(count);
               expect(
-                Arr.every(found, (lead) => LeadRepository.matches(lead, query)),
+                Array.every(found, (lead) => LeadRepository.matches(lead, query)),
                 label,
               ).toBe(true);
             }),
@@ -234,7 +237,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
       Effect.gen(function* () {
         const leads = yield* Leads.Leads;
         yield* Effect.forEach(
-          Arr.range(0, Lead.MAX_ENQUIRIES),
+          Array.range(0, Lead.MAX_ENQUIRIES),
           (index) => leads.capture({ ...enquiry, message: `Enquiry ${index}` }),
           { concurrency: 1, discard: true },
         );
@@ -278,8 +281,8 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
           (call) => Effect.map(Effect.flip(call), ({ _tag }) => _tag),
           { concurrency: 1 },
         ).pipe(asForm);
-        expect(denied).toEqual(Arr.map(denied, () => "Forbidden"));
-        expect(denied).toHaveLength(R.keys({ ...leads }).length - 1);
+        expect(denied).toEqual(Array.map(denied, () => "Forbidden"));
+        expect(denied).toHaveLength(Record.keys({ ...leads }).length - 1);
         expect((yield* leads.get(id)).audit.version).toBe(1);
       }).pipe(as("ana")));
   });
@@ -369,12 +372,12 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
         yield* leads.capture({ ...enquiry, marketing });
         yield* TestClock.adjust("1 day");
         yield* leads.capture({ ...enquiry, message: "Any news?" });
-        const lead = yield* Effect.fromOption(Arr.head((yield* leads.find({})).items));
+        const lead = yield* Effect.fromOption(Array.head((yield* leads.find({})).items));
         yield* TestClock.adjust("1 day");
         const { partyId, contactId } = yield* conversionOf(yield* leads.convert(lead.id));
         const agreed = yield* consents.forParty(yield* Effect.fromOption(contactId));
         expect(agreed).toMatchObject(
-          Arr.map(marketing.channels, (channel) => ({
+          Array.map(marketing.channels, (channel) => ({
             channel,
             status: "granted",
             changes: [
@@ -401,7 +404,7 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
         yield* leads.convert(lead.id, { contact: id });
         const [email] = yield* consents.forParty(id);
         expect(email?.status).toBe("withdrawn");
-        expect(Arr.map(email?.changes ?? [], ({ source }) => source)).toEqual([
+        expect(Array.map(email?.changes ?? [], ({ source }) => source)).toEqual([
           "event",
           "phone-call",
         ]);
@@ -417,13 +420,13 @@ export const leadsSuite = <E>(storage: Storage<E>): void => {
         } as const;
         yield* leads.capture({ ...enquiry, message: "First", marketing });
         yield* Effect.forEach(
-          Arr.range(1, Lead.MAX_ENQUIRIES),
+          Array.range(1, Lead.MAX_ENQUIRIES),
           (each) => leads.capture({ ...enquiry, message: `Again ${each}` }),
           { concurrency: 1 },
         );
-        const lead = yield* Effect.fromOption(Arr.head((yield* leads.find({})).items));
+        const lead = yield* Effect.fromOption(Array.head((yield* leads.find({})).items));
         expect(lead.enquiries).toHaveLength(Lead.MAX_ENQUIRIES);
-        expect(Arr.map(Arr.take(lead.enquiries, 2), ({ message }) => message)).toEqual([
+        expect(Array.map(Array.take(lead.enquiries, 2), ({ message }) => message)).toEqual([
           Option.some("First"),
           Option.some("Again 2"),
         ]);

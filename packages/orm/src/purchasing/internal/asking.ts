@@ -18,7 +18,7 @@ import type * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
 import { Requisitions, fine } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -74,6 +74,7 @@ export const makeAsking = Effect.map(
               on: yield* todayAt(company),
               ...(Option.isSome(supplierId) && { supplierId: supplierId.value }),
             });
+
       return {
         id: yield* drafting.generate(PurchaseRequisition.LineId),
         variantId: Option.fromUndefinedOr(variantId),
@@ -108,7 +109,7 @@ export const makeAsking = Effect.map(
       inputs: ReadonlyArray<PurchaseRequisition.LineInput>,
     ) {
       const catalogue = yield* drafting.catalogueOf(
-        Arr.flatMap(inputs, ({ variantId }) => (variantId === undefined ? [] : [variantId])),
+        Array.flatMap(inputs, ({ variantId }) => (variantId === undefined ? [] : [variantId])),
       );
       return yield* Effect.forEach(inputs, (input) => lineOf(company, currency, catalogue, input), {
         concurrency: 1,

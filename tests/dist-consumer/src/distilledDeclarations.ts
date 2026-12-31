@@ -21,7 +21,7 @@
  * package's `check` task against the fresh `dist/` its build edges produce.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { graphOf } from "./declarationGraph.ts";
 import { report, runCheck } from "./dist.ts";
@@ -54,7 +54,7 @@ const PACKAGES: ReadonlyArray<Package> = [
     // re-exports them all).
     heavy: {
       module: "@distilled.cloud/stripe/stripe",
-      entries: (entry) => !Arr.contains(STRIPE_LIGHT, entry),
+      entries: (entry) => !Array.contains(STRIPE_LIGHT, entry),
     },
   },
 ];
@@ -62,6 +62,7 @@ const PACKAGES: ReadonlyArray<Package> = [
 /** What is wrong with one package's declarations. */
 const failuresOf = Effect.fn("failuresOf")(function* ({ directory, light, heavy }: Package) {
   const { entries, reachableFrom, specifiersIn } = yield* graphOf(directory);
+
   const allowed = (entry: string) =>
     heavy !== undefined && heavy.entries(entry) ? [light, heavy.module] : [light];
   const named = (entry: string, module: string) =>

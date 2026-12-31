@@ -14,14 +14,14 @@ import * as CalendarDate from "../CalendarDate.js";
 import * as Money from "../Money.js";
 import * as Percentage from "../Percentage.js";
 import * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
-import * as Num from "effect/Number";
+import * as Number from "effect/Number";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Opportunity from "./Opportunity.js";
 import * as Pipeline from "./Pipeline.js";
@@ -127,20 +127,20 @@ export type MetricsInput = typeof MetricsInput.Type;
 const linesOf = (
   given: ReadonlyArray<{ readonly value: Money.Money; readonly weighted: Money.Money }>,
 ): ReadonlyArray<Line> =>
-  Arr.map(
-    Arr.sortWith(
-      R.values(Arr.groupBy(given, ({ value }) => value.currency)),
+  Array.map(
+    Array.sortWith(
+      Record.values(Array.groupBy(given, ({ value }) => value.currency)),
       ([{ value }]) => value.currency,
       O.String,
     ),
     (group) => {
       const [{ value }] = group;
       const add = (amounts: ReadonlyArray<Money.Money>) =>
-        Money.make(BigDecimal.sumAll(Arr.map(amounts, ({ amount }) => amount)), value.currency);
+        Money.make(BigDecimal.sumAll(Array.map(amounts, ({ amount }) => amount)), value.currency);
       return {
         count: group.length,
-        total: add(Arr.map(group, (each) => each.value)),
-        weighted: add(Arr.map(group, (each) => each.weighted)),
+        total: add(Array.map(group, (each) => each.value)),
+        weighted: add(Array.map(group, (each) => each.weighted)),
       };
     },
   );
@@ -176,8 +176,8 @@ export const forecastOf = (
   pipeline: Pick<Pipeline.Pipeline, "stages">,
   opportunities: ReadonlyArray<Opportunity.Opportunity>,
 ): Forecast => {
-  const open = Arr.filter(opportunities, ({ status }) => status === "open");
-  const valued = Arr.flatMap(open, (opportunity) =>
+  const open = Array.filter(opportunities, ({ status }) => status === "open");
+  const valued = Array.flatMap(open, (opportunity) =>
     Option.toArray(
       Option.all({
         value: opportunity.value,
@@ -194,29 +194,29 @@ export const forecastOf = (
       ),
     ),
   );
-  const byOwner = Arr.sortWith(
-    R.toEntries(Arr.groupBy(valued, ({ opportunity }) => ownerKey(opportunity))),
+  const byOwner = Array.sortWith(
+    Record.toEntries(Array.groupBy(valued, ({ opportunity }) => ownerKey(opportunity))),
     ([key]) => key,
     O.String,
   );
   return new Forecast({
     totals: linesOf(valued),
-    stages: Arr.flatMap(pipeline.stages, ({ id: stageId }) =>
-      Arr.map(
-        linesOf(Arr.filter(valued, ({ opportunity }) => opportunity.stageId === stageId)),
+    stages: Array.flatMap(pipeline.stages, ({ id: stageId }) =>
+      Array.map(
+        linesOf(Array.filter(valued, ({ opportunity }) => opportunity.stageId === stageId)),
         (line) => ({ stageId, ...line }),
       ),
     ),
-    owners: Arr.flatMap(byOwner, ([, group]) =>
-      Arr.map(linesOf(group), (line) => ({ owner: group[0].opportunity.owner, ...line })),
+    owners: Array.flatMap(byOwner, ([, group]) =>
+      Array.map(linesOf(group), (line) => ({ owner: group[0].opportunity.owner, ...line })),
     ),
-    unvalued: Arr.filter(open, ({ value }) => Option.isNone(value)).length,
+    unvalued: Array.filter(open, ({ value }) => Option.isNone(value)).length,
   });
 };
 
 const average = (times: ReadonlyArray<number>): Option.Option<Duration.Duration> =>
-  Arr.isReadonlyArrayNonEmpty(times)
-    ? Option.some(Duration.millis(Math.round(Num.sumAll(times) / times.length)))
+  Array.isReadonlyArrayNonEmpty(times)
+    ? Option.some(Duration.millis(Math.round(Number.sumAll(times) / times.length)))
     : Option.none();
 
 const between = (from: DateTime.Utc, to: DateTime.Utc): number =>
@@ -227,11 +227,11 @@ const staysIn = (
   { history, closing }: Opportunity.Opportunity,
   stageId: Pipeline.StageId,
 ): ReadonlyArray<number> => {
-  const ends = Arr.append(
-    Arr.map(Arr.drop(history, 1), ({ at }) => Option.some(at)),
+  const ends = Array.append(
+    Array.map(Array.drop(history, 1), ({ at }) => Option.some(at)),
     Option.map(closing, ({ at }) => at),
   );
-  return Arr.flatMap(Arr.zip(history, ends), ([entry, end]) =>
+  return Array.flatMap(Array.zip(history, ends), ([entry, end]) =>
     entry.stageId === stageId ? Option.toArray(Option.map(end, (at) => between(entry.at, at))) : [],
   );
 };
@@ -242,14 +242,15 @@ export const metricsOf = (
   opportunities: ReadonlyArray<Opportunity.Opportunity>,
 ): Metrics => {
   const having = (status: Opportunity.Status) =>
-    Arr.filter(opportunities, (each) => each.status === status);
+    Array.filter(opportunities, (each) => each.status === status);
   const won = having("won");
   const lost = having("lost");
-  const positionOf = (id: Pipeline.StageId) => Arr.findFirstIndex(stages, (each) => each.id === id);
+  const positionOf = (id: Pipeline.StageId) =>
+    Array.findFirstIndex(stages, (each) => each.id === id);
   /** Whether an opportunity went further than a stage it was in. */
   const isPast = (position: number) => (opportunity: Opportunity.Opportunity) =>
     opportunity.status === "won" ||
-    Arr.some(opportunity.history, ({ stageId }) =>
+    Array.some(opportunity.history, ({ stageId }) =>
       Option.exists(positionOf(stageId), (each) => each > position),
     );
   return new Metrics({
@@ -257,29 +258,29 @@ export const metricsOf = (
     open: having("open").length,
     won: won.length,
     lost: lost.length,
-    wonValue: Arr.map(
+    wonValue: Array.map(
       linesOf(
-        Arr.flatMap(won, ({ value }) =>
+        Array.flatMap(won, ({ value }) =>
           Option.toArray(Option.map(value, (each) => ({ value: each, weighted: each }))),
         ),
       ),
       ({ total }) => total,
     ),
     averageTimeToWin: average(
-      Arr.flatMap(won, ({ openedAt, closing }) =>
+      Array.flatMap(won, ({ openedAt, closing }) =>
         Option.toArray(Option.map(closing, ({ at }) => between(openedAt, at))),
       ),
     ),
-    stages: Arr.map(stages, ({ id: stageId }, position) => {
-      const entered = Arr.filter(opportunities, ({ history }) =>
-        Arr.some(history, (each) => each.stageId === stageId),
+    stages: Array.map(stages, ({ id: stageId }, position) => {
+      const entered = Array.filter(opportunities, ({ history }) =>
+        Array.some(history, (each) => each.stageId === stageId),
       );
       return {
         stageId,
         entered: entered.length,
-        advanced: Arr.filter(entered, isPast(position)).length,
-        lost: Arr.filter(lost, (each) => each.stageId === stageId).length,
-        averageTime: average(Arr.flatMap(entered, (each) => staysIn(each, stageId))),
+        advanced: Array.filter(entered, isPast(position)).length,
+        lost: Array.filter(lost, (each) => each.stageId === stageId).length,
+        averageTime: average(Array.flatMap(entered, (each) => staysIn(each, stageId))),
       };
     }),
   });

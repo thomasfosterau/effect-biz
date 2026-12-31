@@ -15,7 +15,7 @@ import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import type * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -50,7 +50,7 @@ export const emailKey = (email: string): string => email.trim().toLowerCase();
 /** What `search` looks in: a lead's names, in lower case. */
 export const searchText = ({ person, organisationName }: Lead.Lead): string =>
   [
-    ...Arr.flatMap(Option.toArray(person), ({ givenName, familyName }) => [
+    ...Array.flatMap(Option.toArray(person), ({ givenName, familyName }) => [
       [givenName, ...Option.toArray(familyName)].join(" "),
     ]),
     ...Option.toArray(organisationName),
@@ -131,7 +131,7 @@ export const layerMemory: Layer.Layer<LeadRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (lead) => matches(lead, query)),
+              Array.filter(HashMap.toValues(rows), (lead) => matches(lead, query)),
               Struct.omit(query, ["search"]),
               request,
             ),

@@ -26,7 +26,7 @@ import type * as Query from "../Query.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -171,7 +171,7 @@ const checkAddress = (
   field: string,
   addressId: Option.Option<Party.PartyAddressId>,
 ) =>
-  Option.isNone(addressId) || Arr.some(party.addresses, ({ id }) => id === addressId.value)
+  Option.isNone(addressId) || Array.some(party.addresses, ({ id }) => id === addressId.value)
     ? Effect.void
     : Effect.fail(BizError.invalid([field], "Not an address of the party"));
 
@@ -207,7 +207,7 @@ const serviceOf = ({
 
   const checkSalesRep = (salesRepId: Party.PartyId) =>
     Effect.flatMap(parties.getMany([salesRepId]), (found) =>
-      Arr.some(found, (rep) => Party.isPerson(rep) && rep.roles.includes("employee"))
+      Array.some(found, (rep) => Party.isPerson(rep) && rep.roles.includes("employee"))
         ? Effect.void
         : Effect.fail(BizError.invalid(["salesRepId"], "Not an employee")),
     );
@@ -264,7 +264,7 @@ const serviceOf = ({
             );
             if (input.salesRepId !== undefined) yield* checkSalesRep(input.salesRepId);
             const stored = yield* customers.getMany([id]);
-            if (version !== undefined || Arr.isReadonlyArrayNonEmpty(stored)) {
+            if (version !== undefined || Array.isReadonlyArrayNonEmpty(stored)) {
               return yield* customers.execute(
                 Commands.customerAggregate,
                 id,
@@ -287,6 +287,7 @@ const serviceOf = ({
                 payload: Commands.payloadOf(profile),
               }),
             );
+
             return profile;
           }),
         ).pipe(
@@ -329,7 +330,7 @@ const serviceOf = ({
               Option.fromUndefinedOr(input.remittanceAddressId),
             );
             const stored = yield* suppliers.getMany([id]);
-            if (version !== undefined || Arr.isReadonlyArrayNonEmpty(stored)) {
+            if (version !== undefined || Array.isReadonlyArrayNonEmpty(stored)) {
               return yield* suppliers.execute(
                 Commands.supplierAggregate,
                 id,
@@ -351,6 +352,7 @@ const serviceOf = ({
                 payload: Commands.payloadOf(profile),
               }),
             );
+
             return profile;
           }),
         ).pipe(

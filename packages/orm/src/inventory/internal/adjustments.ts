@@ -9,7 +9,7 @@ import * as StockAdjustmentEvent from "@thomasfosterau/effect-biz/inventory/Stoc
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import { fieldsOf, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { approving } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -30,11 +30,12 @@ const serviceOf = ({
     warehouseId: StockRecord.Inside["warehouseId"],
     inputs: ReadonlyArray<StockAdjustment.LineInput>,
   ) {
-    yield* book.productsFor(Arr.map(inputs, ({ variantId }) => variantId));
+    yield* book.productsFor(Array.map(inputs, ({ variantId }) => variantId));
     return yield* Effect.forEach(
       inputs,
       Effect.fnUntraced(function* ({ lot, unitCost, ...line }) {
         yield* book.checkPlace(placeIn(warehouseId, line.locationId), false);
+
         return {
           ...line,
           id: yield* book.generate(StockRecord.LineId),
@@ -62,6 +63,7 @@ const serviceOf = ({
             submission: Option.none(),
             postingId: Option.none(),
           });
+
           return {
             next,
             events: [happened(StockAdjustmentEvent.Created, StockAdjustmentEvent.payloadOf(next))],
@@ -82,6 +84,7 @@ const serviceOf = ({
               lines: yield* linesFor(book, adjustment.warehouseId, lines),
             }),
           });
+
           return {
             next,
             events: [happened(StockAdjustmentEvent.Updated, StockAdjustmentEvent.payloadOf(next))],
@@ -103,6 +106,7 @@ const serviceOf = ({
             ? yield* ask(StockAdjustment.ENTITY, id, { amount: value }, comment)
             : Option.none();
           if (Option.isNone(submission)) return yield* postAdjustment(book, valued);
+
           const next = new StockAdjustment.StockAdjustment({
             ...fieldsOf(valued),
             status: "submitted",
@@ -124,6 +128,7 @@ const serviceOf = ({
         ["draft", "submitted", "rejected"],
         Effect.fnUntraced(function* (_book, adjustment) {
           yield* withdraw(adjustment.submission);
+
           const next = new StockAdjustment.StockAdjustment({
             ...fieldsOf(adjustment),
             status: "cancelled",

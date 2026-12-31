@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -117,13 +117,14 @@ const codeOf = (
         }),
     );
     const code = yield* Result.fromOption(
-      Arr.findFirst(codes, (each) => each.id === wanted && each.use === use),
+      Array.findFirst(codes, (each) => each.id === wanted && each.use === use),
       () =>
         violation("unknown-code", `The company has no such tax code for ${use}`, {
           use,
           taxCodeId: wanted,
         }),
     );
+
     return { code, percentage: yield* TaxCode.rateOn(code, on) };
   });
 
@@ -167,6 +168,7 @@ export const layer: Layer.Layer<
     const taxCodes = yield* TaxCodes.TaxCodes;
     const taxSettings = yield* TaxSettings.TaxSettings;
     const companies = yield* Company.CompanyRepository;
+
     return {
       calculate: Effect.fn("Taxes.calculate")(function* (raw) {
         const request = yield* validated(Request, raw);
@@ -181,7 +183,7 @@ export const layer: Layer.Layer<
         return yield* Effect.fromResult(
           Result.gen(function* () {
             const lines = yield* Result.all(
-              Arr.map(request.lines, (line) =>
+              Array.map(request.lines, (line) =>
                 Result.map(codeOf(request, line, codes, rules), (coded) => ({ ...line, ...coded })),
               ),
             );

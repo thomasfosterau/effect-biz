@@ -1,7 +1,7 @@
 /** Unit: what a quotation's tax comes to, with stand-ins for what is stored. */
 import { it } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
@@ -48,6 +48,7 @@ const profiles = Layer.mock(Profiles.Profiles)({
       return yield* new BizError.Forbidden({ action: "customer-profile:read", resource: id });
     if (id !== exporter) return yield* new BizError.NotFound({ entity: "CustomerProfile", id });
     const profile = yield* sampleOf(Profile.CustomerProfile);
+
     return new Profile.CustomerProfile({
       ...fieldsOf(profile),
       taxTreatment: Option.some("export"),
@@ -130,7 +131,7 @@ describe("the tax on any document", () => {
         lines: [{ id: "a", amount: money("100"), ...(taxCodeId !== undefined && { taxCodeId }) }],
       }),
     ).pipe(
-      Effect.map(({ codes: taxed }) => Arr.map(taxed, ({ code, tax }) => `${code} ${show(tax)}`)),
+      Effect.map(({ codes: taxed }) => Array.map(taxed, ({ code, tax }) => `${code} ${show(tax)}`)),
       Effect.catchTag("BusinessRuleViolation", ({ code }) => Effect.succeed(code)),
       Tenancy.withCompany(company),
     );

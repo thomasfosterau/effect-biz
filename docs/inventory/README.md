@@ -13,7 +13,7 @@ The guides: [warehouses and stock](stock.md), [reservations](reservations.md), [
 Mugs that come in, are set aside for an order, and leave:
 
 ```ts
-import { Array as Arr, BigDecimal, Effect } from "effect";
+import { Array, BigDecimal, Effect } from "effect";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
@@ -43,7 +43,7 @@ export const keepMugs = Effect.gen(function* () {
   const stock = yield* Stock.Stock;
 
   const mug = yield* products.create({ name: "Mug", kind: "stocked", baseUnit: EACH });
-  const { id: variantId } = yield* Effect.fromOption(Arr.head(mug.variants));
+  const { id: variantId } = yield* Effect.fromOption(Array.head(mug.variants));
 
   // A company says how its stock is valued once, before anything moves.
   yield* settings.configure({ valuation: { method: "fifo" } });

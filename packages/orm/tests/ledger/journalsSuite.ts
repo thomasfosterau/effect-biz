@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -66,7 +66,7 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
           refusalOf(journals.post(draft.id)),
           refusalOf(journals.cancel(draft.id)),
         ];
-        expect(Arr.dedupe(yield* Effect.all(tooLate, { concurrency: 1 }))).toEqual([
+        expect(Array.dedupe(yield* Effect.all(tooLate, { concurrency: 1 }))).toEqual([
           "InvalidTransition",
         ]);
         const other = yield* journals.create({ description: "Not needed", lines: [] });
@@ -78,8 +78,8 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
     test("what does not balance is not posted", () =>
       Effect.gen(function* () {
         const { bank, sales } = yield* newChart();
-        const debit = Arr.take(between(bank, sales, "10"), 1);
-        const credit = Arr.drop(between(bank, sales, "9.99"), 1);
+        const debit = Array.take(between(bank, sales, "10"), 1);
+        const credit = Array.drop(between(bank, sales, "9.99"), 1);
         const refused = (lines: ReadonlyArray<Journal.LineInput>) =>
           refusalOf(posted(today, lines));
         expect(yield* refused([...debit, ...credit])).toBe("ledger.unbalanced");
@@ -131,7 +131,7 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
           line("debit", { amount }),
           line("credit", { amount: money("15") }),
         ]);
-        expect(Arr.map(lines, ({ amount: each }) => amountOf(each))).toEqual(["15", "15"]);
+        expect(Array.map(lines, ({ amount: each }) => amountOf(each))).toEqual(["15", "15"]);
         expect(lines[0]?.original).toMatchObject({ value: { amount } });
         const rate = new ExchangeRate.ExchangeRate({
           from: USD,
@@ -173,7 +173,7 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
         expect(yield* refusalOf(journals.reverse(id))).toBe("ledger.already-reversed");
         expect(yield* refusalOf(journals.reverse(back.id))).toBe("ledger.is-a-reversal");
         const { items } = yield* journals.find({ reversesIds: [id] });
-        expect(Arr.map(items, (each) => each.id)).toEqual([back.id]);
+        expect(Array.map(items, (each) => each.id)).toEqual([back.id]);
       }));
 
     test("two that take a journal back at once do so once", () =>
@@ -191,10 +191,10 @@ export const journalsSuite = <E>(storage: Storage<E>): void =>
         const journals = yield* Journals.Journals;
         const { receivable, sales } = yield* newChart();
         const record = invoiced("invoice/1", between(receivable, sales, "10"));
-        const both = Arr.getSomes(Arr.map(yield* atOnce(record), Exit.getSuccess));
+        const both = Array.getSomes(Array.map(yield* atOnce(record), Exit.getSuccess));
         const again = yield* record;
         expect(both).toHaveLength(2);
-        expect(Arr.dedupe(Arr.map([...both, again], ({ id }) => id))).toHaveLength(1);
+        expect(Array.dedupe(Array.map([...both, again], ({ id }) => id))).toHaveLength(1);
         expect(yield* balancesAt(today)).toEqual(["110 10", "200 -10"]);
         const { items } = yield* journals.find({ sourceIds: ["invoice/1"] });
         expect(items).toHaveLength(1);

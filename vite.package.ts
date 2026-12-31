@@ -7,8 +7,8 @@
  * per subpath), so the manifest is the single list of entry points.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import * as Arr from "effect/Array";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { defineConfig } from "vite-plus";
 
@@ -75,7 +75,7 @@ const sourceDirectories = (url: string): ReadonlyArray<string> =>
 
 /** The modules in those directories: `payments/Customer`, `party/Party`. */
 const namespaceModules = (url: string): ReadonlyArray<string> =>
-  Arr.flatMap(sourceDirectories(url), (directory) =>
+  Array.flatMap(sourceDirectories(url), (directory) =>
     readdirSync(new URL(`./src/${directory}/`, url))
       .filter((file) => file.endsWith(".ts"))
       .map((file) => `${directory}/${file.replace(/\.ts$/, "")}`),
@@ -92,11 +92,11 @@ const namespaceModules = (url: string): ReadonlyArray<string> =>
  * the program never uses that namespace.
  */
 const entriesOf = (url: string, exports: Manifest["exports"]): Record<string, string> => {
-  const subpaths = Arr.map(R.values(exports), (entry) =>
+  const subpaths = Array.map(Record.values(exports), (entry) =>
     entry.default.replace(/^\.\/dist\/|\.js$/g, ""),
   );
-  return R.fromEntries(
-    Arr.map([...subpaths, ...namespaceModules(url)], (name): readonly [string, string] => [
+  return Record.fromEntries(
+    Array.map([...subpaths, ...namespaceModules(url)], (name): readonly [string, string] => [
       name,
       `src/${name}.ts`,
     ]),
@@ -130,7 +130,7 @@ const checkProjectOf = (url: string): string =>
 
 /** Whether the package at `url` has Postgres suites (`tests/**\/*.postgres.test.ts`). */
 const hasPostgresSuites = (url: string): boolean =>
-  Arr.some(readdirSync(new URL("./tests/", url), { recursive: true, encoding: "utf8" }), (name) =>
+  Array.some(readdirSync(new URL("./tests/", url), { recursive: true, encoding: "utf8" }), (name) =>
     name.endsWith(".postgres.test.ts"),
   );
 

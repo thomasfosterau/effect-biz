@@ -26,6 +26,7 @@ export const filterable = { entityKind: "text", entityId: "text", erased: "boole
 export const createTable = Effect.fnUntraced(function* (table: string, own: Statement.Fragment) {
   const sql = yield* SqlClient.SqlClient;
   const dialect = yield* Dialect.current;
+
   const id = sql.literal(dialect.idType);
   const timestamp = sql.literal(dialect.timestampType);
   // Postgres puts an index in its table's schema, and refuses one named there.

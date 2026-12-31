@@ -6,7 +6,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AudienceSubscriber from "../../src/catalogue/AudienceSubscriber.ts";
@@ -62,7 +62,7 @@ const fixed = (price: string, currency = AUD): PriceListItem.Pricing => ({
 });
 
 const breaksOf = (prices: Prices) =>
-  Arr.map(prices, ([from, pricing]) => ({ from: decimal(from), pricing }));
+  Array.map(prices, ([from, pricing]) => ({ from: decimal(from), pricing }));
 
 /** Prices something on a list, by the each unless a unit is given. */
 const priced = Effect.fnUntraced(function* (
@@ -121,21 +121,22 @@ const line = (
 const unitPriceOf = (wanted: Quote.LineRequest, ask: Ask = {}) =>
   quote([wanted], ask).pipe(
     Effect.map(({ lines }) =>
-      Arr.join(
-        Arr.map(lines, ({ unitPrice }) => show(unitPrice)),
+      Array.join(
+        Array.map(lines, ({ unitPrice }) => show(unitPrice)),
         ", ",
       ),
     ),
     Effect.catchTag("BusinessRuleViolation", ({ code }) => Effect.succeed(code)),
   );
 
-const totalsOf = ({ lines }: Quote.Quote) => Arr.map(lines, ({ total }) => show(total));
+const totalsOf = ({ lines }: Quote.Quote) => Array.map(lines, ({ total }) => show(total));
 
 /** A mug that costs 10, on a list for everyone. */
 const newMug = Effect.fnUntraced(function* (input: Partial<Product.CreateInput> = {}) {
   const mug = yield* newProduct("Mug", input);
   const retail = yield* newList("Retail", { priority: 5 });
   yield* priced(retail, "product", mug.id, [["0", fixed("10")]]);
+
   return { mug, retail };
 });
 
@@ -252,7 +253,7 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
           ([why, wanted, ask]) => Effect.map(unitPriceOf(wanted, ask), (answer) => [why, answer]),
           { concurrency: 1 },
         );
-        expect(answers).toEqual(Arr.map(cases, ([why, , , expected]) => [why, expected]));
+        expect(answers).toEqual(Array.map(cases, ([why, , , expected]) => [why, expected]));
       }).pipe(as("ana")));
 
     test("says how each price came about", () =>
@@ -265,8 +266,8 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
         yield* newRule("July", off("50"), { cap: money("10") });
         yield* newRule("Loyalty", amountOff("1"), { level: "order", priority: 1 });
         const quoted = yield* quote([line(mug.variantId, "5")], { group: "trade", channel: "web" });
-        expect(Arr.map(quoted.lines, Quote.explain)).toEqual([
-          Arr.join(
+        expect(Array.map(quoted.lines, Quote.explain)).toEqual([
+          Array.join(
             [
               "Trade is for customers in the group trade on the channel web",
               "Retail: 10 AUD a EA",
@@ -332,11 +333,12 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
             );
             const { lines } = yield* quote([wanted]);
             yield* Effect.forEach(made, ({ id }) => rules.archive(id), { concurrency: 1 });
-            return Arr.map(
+
+            return Array.map(
               lines,
               ({ total, discounts }) =>
-                `${show(total)} by ${Arr.join(
-                  Arr.map(discounts, ({ name }) => name),
+                `${show(total)} by ${Array.join(
+                  Array.map(discounts, ({ name }) => name),
                   "+",
                 )}`,
             )[0];
@@ -430,7 +432,7 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
         const answers = yield* Effect.forEach(cases, ([wanted, given]) => under(wanted, given), {
           concurrency: 1,
         });
-        expect(answers).toEqual(Arr.map(cases, ([, , expected]) => expected));
+        expect(answers).toEqual(Array.map(cases, ([, , expected]) => expected));
       }).pipe(as("ana")));
 
     test("shares what comes off an order out over the lines it is for", () =>
@@ -450,7 +452,10 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
         expect(totalsOf(three)).toEqual(["6 AUD", "0.01 AUD", "6 AUD", "6 AUD"]);
         expect(show(three.subtotal)).toBe("30.01 AUD");
         expect(show(three.total)).toBe("18.01 AUD");
-        expect(Arr.map(three.discounts, ({ amount }) => show(amount))).toEqual(["10 AUD", "2 AUD"]);
+        expect(Array.map(three.discounts, ({ amount }) => show(amount))).toEqual([
+          "10 AUD",
+          "2 AUD",
+        ]);
         expect(totalsOf(yield* quote([mugs, mugs]))).toEqual(["9 AUD", "9 AUD"]);
       }).pipe(as("ana")));
 
@@ -487,7 +492,7 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
         expect(yield* unitPriceOf(line(place.variantId, "4"))).toBe("16.2 AUD");
         expect(yield* unitPriceOf(line(place.variantId, "1", "XBX"))).toBe("64.8 AUD");
         expect(yield* unitPriceOf(line(table.variantId))).toBe("36 AUD");
-        const [, extra] = Arr.flatMap(
+        const [, extra] = Array.flatMap(
           Option.toArray(table.product.kit),
           ({ components }) => components,
         );
@@ -558,7 +563,7 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
         const rule = yield* newRule("Rule", off("10"), { cap: money("5") });
         const offBase: PriceListItem.Pricing = { _tag: "OffBase", discount: percent("5") };
         const { items: found } = yield* items.find({ eq: { priceListId: retail.id } });
-        const itemIds = Arr.map(found, ({ id }) => id);
+        const itemIds = Array.map(found, ({ id }) => id);
         expect(
           yield* refusalsOf([
             lists.update(retail.id, { base: Option.some(on(third.id)) }),
@@ -576,7 +581,7 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
               ["1", fixed("1")],
               ["1.0", fixed("2")],
             ]),
-            ...Arr.map(itemIds, (id) =>
+            ...Array.map(itemIds, (id) =>
               items.update(id, { breaks: breaksOf([["0", fixed("1", USD)]]) }),
             ),
             rules.update(rule.id, { minimumAmount: Option.some(money("1", USD)) }),
@@ -626,7 +631,7 @@ export const pricingSuite = <E>(storage: Storage<E>): void => {
           (customerId) => quote([line(mug.variantId)], { customerId }),
           { concurrency: 1 },
         );
-        expect(Arr.map(byEither, totalsOf)).toEqual([["2 AUD"], ["2 AUD"]]);
+        expect(Array.map(byEither, totalsOf)).toEqual([["2 AUD"], ["2 AUD"]]);
       }).pipe(as("ana")));
   });
 };

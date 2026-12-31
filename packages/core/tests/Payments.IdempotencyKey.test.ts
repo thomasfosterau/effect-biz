@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as HashSet from "effect/HashSet";
@@ -23,10 +23,10 @@ const decodes = Schema.is(IdempotencyKey.IdempotencyKey);
 describe("IdempotencyKey", () => {
   it.effect("generates a valid, distinct key each time it runs", () =>
     Effect.gen(function* () {
-      const keys = yield* Effect.forEach(Arr.range(1, 50), () => IdempotencyKey.generate, {
+      const keys = yield* Effect.forEach(Array.range(1, 50), () => IdempotencyKey.generate, {
         concurrency: 1,
       });
-      Arr.forEach(keys, (key) => {
+      Array.forEach(keys, (key) => {
         expect(key).toMatch(/^[0-9a-f-]{36}$/);
         expect(decodes(key)).toBe(true);
       });
@@ -35,13 +35,13 @@ describe("IdempotencyKey", () => {
   );
 
   it("accepts 1 to 64 characters of A-Z a-z 0-9 _ -", () => {
-    Arr.forEach(["a", "order_42", "Order-42", "x".repeat(64), "0123456789_-ABCxyz"], (ok) => {
+    Array.forEach(["a", "order_42", "Order-42", "x".repeat(64), "0123456789_-ABCxyz"], (ok) => {
       expect(decodes(ok)).toBe(true);
     });
   });
 
   it("rejects anything else", () => {
-    Arr.forEach(
+    Array.forEach(
       ["", "x".repeat(65), "has space", "slash/slash", "dot.dot", "naïve", "a\nb"],
       (bad) => {
         expect(decodes(bad)).toBe(false);
@@ -61,13 +61,13 @@ describe("IdempotencyKey", () => {
           concurrency: 1,
         },
       );
-      Arr.forEach(errors, (error) => {
+      Array.forEach(errors, (error) => {
         expect(error).toBeInstanceOf(PaymentInvalidRequestError);
         expect(error).toMatchObject({ param: Option.some("idempotencyKey") });
       });
       // The refused value is not echoed back (every message contains "").
-      const echoed = Arr.filter(
-        Arr.zip(bads, errors),
+      const echoed = Array.filter(
+        Array.zip(bads, errors),
         ([bad, error]) => bad !== "" && error.message.includes(bad),
       );
       expect(echoed).toEqual([]);

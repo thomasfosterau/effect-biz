@@ -5,7 +5,7 @@
  * that needs no changeset.
  */
 import { globSync, readFileSync } from "node:fs";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 
 const filesAt = (pattern: string): ReadonlyArray<string> => globSync(pattern);
@@ -16,9 +16,9 @@ const decodeManifest = Schema.decodeUnknownSync(
   ),
 );
 
-const published = Arr.map(
-  Arr.filter(
-    Arr.map(filesAt("packages/*/package.json"), (file) =>
+const published = Array.map(
+  Array.filter(
+    Array.map(filesAt("packages/*/package.json"), (file) =>
       decodeManifest(readFileSync(file, "utf8")),
     ),
     (manifest) => manifest.private !== true,
@@ -29,23 +29,23 @@ const published = Arr.map(
 /** The packages that a changeset's front matter names. */
 const namesIn = (changeset: string): ReadonlyArray<string> => {
   const [, frontMatter = ""] = changeset.split(/^---$/mu);
-  return Arr.map(
+  return Array.map(
     [...frontMatter.matchAll(/^["']?([^"':\s]+)["']?\s*:/gmu)],
     ([, name = ""]) => name,
   );
 };
 
 const wrongIn = (file: string): ReadonlyArray<string> =>
-  Arr.map(
-    Arr.filter(namesIn(readFileSync(file, "utf8")), (name) => !Arr.contains(published, name)),
+  Array.map(
+    Array.filter(namesIn(readFileSync(file, "utf8")), (name) => !Array.contains(published, name)),
     (name) => `${file} names ${name}, which is not a published package`,
   );
 
-const changesets = Arr.filter(filesAt(".changeset/*.md"), (file) => !file.endsWith("README.md"));
+const changesets = Array.filter(filesAt(".changeset/*.md"), (file) => !file.endsWith("README.md"));
 
-const wrong = Arr.flatMap(changesets, wrongIn);
+const wrong = Array.flatMap(changesets, wrongIn);
 
-if (Arr.isReadonlyArrayNonEmpty(wrong)) {
+if (Array.isReadonlyArrayNonEmpty(wrong)) {
   console.error(wrong.join("\n"));
   process.exitCode = 1;
 }

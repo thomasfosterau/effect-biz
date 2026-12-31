@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -85,7 +85,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         quotations["quotation.get"]({ params, query: {} }),
       ]);
       expect(
-        Arr.map(steps, (step) => [step.data.attributes.status, step.data.meta?.version]),
+        Array.map(steps, (step) => [step.data.attributes.status, step.data.meta?.version]),
       ).toEqual([
         ["draft", 2],
         ["draft", 2],
@@ -99,7 +99,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       const found = yield* quotations["quotation.list"]({
         query: { partyId: customerId, filter: Filter.eq("status", "draft") },
       });
-      expect(Arr.map(found.data, ({ id }) => id)).toEqual([data.id]);
+      expect(Array.map(found.data, ({ id }) => id)).toEqual([data.id]);
       const { meta } = yield* quotations["quotation.expire-due"]({});
       expect(meta.expired).toEqual([]);
     }).pipe(inCompany),
@@ -150,9 +150,9 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
           payload: { meta: { reason: "Checking", version: 7 } },
         }),
       ]);
-      const { data: held } = yield* Effect.fromOption(Arr.last(written));
+      const { data: held } = yield* Effect.fromOption(Array.last(written));
       expect([held.attributes.status, held.meta?.version]).toEqual(["on-hold", 8]);
-      const { id: holdId } = yield* Effect.fromOption(Arr.head(held.attributes.holds));
+      const { id: holdId } = yield* Effect.fromOption(Array.head(held.attributes.holds));
       const one = [{ lineId: work.id, quantity: decimal("1") }];
       const steps = yield* inOrder([
         orders["sales-order.release-hold"]({ params, payload: { meta: { holdId, version: 8 } } }),
@@ -176,7 +176,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         orders["sales-order.get"]({ params, query: {} }),
       ]);
       expect(
-        Arr.map(steps, (step) => [step.data.attributes.status, step.data.meta?.version]),
+        Array.map(steps, (step) => [step.data.attributes.status, step.data.meta?.version]),
       ).toEqual([
         ["confirmed", 9],
         ["confirmed", 10],
@@ -211,20 +211,20 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         milestones,
       });
       const params = { id: order.id };
-      const { id: milestoneId } = yield* Effect.fromOption(Arr.head(order.milestones));
+      const { id: milestoneId } = yield* Effect.fromOption(Array.head(order.milestones));
       yield* invoicing["invoicing.complete-milestone"]({
         params,
         payload: { meta: { milestoneId, version: 2 } },
       });
       const { data: asked } = yield* invoicing["invoicing.request"]({ params, ...about(3) });
-      const { id: first } = yield* Effect.fromOption(Arr.head(asked.attributes.invoiceRequests));
+      const { id: first } = yield* Effect.fromOption(Array.head(asked.attributes.invoiceRequests));
       yield* invoicing["invoicing.withdraw"]({
         params,
         payload: { meta: { requestId: first, version: 4 } },
       });
       const { data: again } = yield* invoicing["invoicing.request"]({ params, ...about(5) });
       const { id: requestId } = yield* Effect.fromOption(
-        Arr.last(again.attributes.invoiceRequests),
+        Array.last(again.attributes.invoiceRequests),
       );
       yield* invoicing["invoicing.record-invoiced"]({
         params,
@@ -234,7 +234,9 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         params,
         payload: { meta: { ...creditFor(at(order, 0), "95"), version: 7 } },
       });
-      expect(Arr.map(credited.attributes.credits, ({ reference }) => reference)).toEqual(["CN-1"]);
+      expect(Array.map(credited.attributes.credits, ({ reference }) => reference)).toEqual([
+        "CN-1",
+      ]);
 
       const sold = yield* newOrder([lineFor(mug)], customerId);
       yield* http["sales-orders"]["sales-order.record-fulfilment"]({
@@ -300,7 +302,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["quotations.quotation.accept"]({ id, version: 12 }),
         rpc["quotations.quotation.get"]({ id }),
       ]);
-      expect(Arr.map(steps, ({ audit, status }) => [status, audit.version])).toEqual([
+      expect(Array.map(steps, ({ audit, status }) => [status, audit.version])).toEqual([
         ["draft", 4],
         ["draft", 5],
         ["draft", 6],
@@ -322,7 +324,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
       });
       const holding = { quotationIds: [id] };
       const listed = yield* rpc["sales-orders.sales-order.list"]({ query: {}, page: {}, holding });
-      expect(Arr.map(listed.items, (each) => each.id)).toEqual([order.id]);
+      expect(Array.map(listed.items, (each) => each.id)).toEqual([order.id]);
       const bySeller = { salesRepIds: [customerId] };
       const none = yield* rpc["quotations.quotation.list"]({
         query: {},
@@ -358,7 +360,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["sales-orders.sales-order.restore"]({ id, version: 6 }),
         rpc["sales-orders.sales-order.get"]({ id }),
       ]);
-      expect(Arr.map(steps, ({ audit }) => audit.version)).toEqual([3, 3, 4, 5, 6, 7, 7]);
+      expect(Array.map(steps, ({ audit }) => audit.version)).toEqual([3, 3, 4, 5, 6, 7, 7]);
 
       const sold = yield* newOrder([lineFor(mug, "2")], customerId, { invoicing: "manual" });
       const movements: ReadonlyArray<SalesOrder.Movement> = [ship(at(sold, 0), "2")];
@@ -372,7 +374,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["sales-orders.sales-order.close"]({ id: sold.id, version: 4 }),
         rpc["sales-orders.sales-order.reopen"]({ id: sold.id, version: 5 }),
       ]);
-      expect(Arr.map(ended, ({ audit, status }) => [status, audit.version])).toEqual([
+      expect(Array.map(ended, ({ audit, status }) => [status, audit.version])).toEqual([
         ["fulfilled", 3],
         ["fulfilled", 4],
         ["closed", 5],
@@ -395,12 +397,12 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         invoicing: "milestone",
         milestones,
       });
-      const { id: milestoneId } = yield* Effect.fromOption(Arr.head(order.milestones));
+      const { id: milestoneId } = yield* Effect.fromOption(Array.head(order.milestones));
       yield* rpc["sales-invoicing.invoicing.complete-milestone"]({ id, milestoneId, version: 2 });
       const charges = yield* rpc["sales-invoicing.invoicing.invoiceable"]({ id });
-      expect(Arr.map(charges, ({ amount }) => amountOf(amount))).toEqual(["95"]);
+      expect(Array.map(charges, ({ amount }) => amountOf(amount))).toEqual(["95"]);
       const asked = yield* rpc["sales-invoicing.invoicing.request"]({ id, version: 3 });
-      const { id: requestId } = yield* Effect.fromOption(Arr.head(asked.invoiceRequests));
+      const { id: requestId } = yield* Effect.fromOption(Array.head(asked.invoiceRequests));
       yield* rpc["sales-invoicing.invoicing.withdraw"]({ id, requestId, version: 4 });
       yield* rpc["sales-invoicing.invoicing.request"]({ id, version: 5 });
       const credited = yield* rpc["sales-invoicing.invoicing.record-credited"]({
@@ -427,7 +429,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         version: 1,
       });
       const back = yield* ask;
-      const { id: backId } = yield* Effect.fromOption(Arr.head(back.lines));
+      const { id: backId } = yield* Effect.fromOption(Array.head(back.lines));
       const steps = yield* inOrder([
         rpc["sales-returns.sales-return.approve"]({ id: back.id, version: 1 }),
         rpc["sales-returns.sales-return.receive"]({
@@ -438,7 +440,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["sales-returns.sales-return.complete"]({ id: back.id, input: {}, version: 3 }),
         rpc["sales-returns.sales-return.get"]({ id: back.id }),
       ]);
-      expect(Arr.map(steps, ({ status }) => status)).toEqual([
+      expect(Array.map(steps, ({ status }) => status)).toEqual([
         "approved",
         "received",
         "completed",
@@ -448,7 +450,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         query: { eq: { status: "rejected" } },
         page: {},
       });
-      expect(Arr.map(listed.items, (each) => each.id)).toEqual([refused.id]);
+      expect(Array.map(listed.items, (each) => each.id)).toEqual([refused.id]);
     }).pipe(inCompany),
   );
 });

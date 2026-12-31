@@ -12,7 +12,7 @@ import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Percentage from "../Percentage.js";
 import * as Quantity from "../Quantity.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import type * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -82,7 +82,7 @@ export type Break = typeof Break.Type;
 export const Breaks = Schema.NonEmptyArray(Break).check(
   Schema.makeFilter(
     (breaks) =>
-      Arr.dedupeWith(breaks, (one, other) => BigDecimal.equals(one.from, other.from)).length ===
+      Array.dedupeWith(breaks, (one, other) => BigDecimal.equals(one.from, other.from)).length ===
       breaks.length,
     {
       identifier: "Breaks",
@@ -174,9 +174,9 @@ export const priceFor = (
   breaks: ReadonlyArray<Break>,
   isEnough: (from: BigDecimal.BigDecimal) => boolean,
 ): Option.Option<Break> =>
-  Arr.last(
-    Arr.sort(
-      Arr.filter(breaks, ({ from }) => isEnough(from)),
+  Array.last(
+    Array.sort(
+      Array.filter(breaks, ({ from }) => isEnough(from)),
       byQuantity,
     ),
   );

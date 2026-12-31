@@ -17,7 +17,7 @@ import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import type * as Party from "../party/Party.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -70,8 +70,8 @@ export const matches = (ticket: Ticket.Ticket, query: TicketQuery): boolean =>
     Option.contains(ticket.organisationId, id),
   ) &&
   holds(Option.fromUndefinedOr(query.parties), (ids) =>
-    Arr.some(
-      Arr.getSomes([Ticket.requesterPartyId(ticket.requester), ticket.organisationId]),
+    Array.some(
+      Array.getSomes([Ticket.requesterPartyId(ticket.requester), ticket.organisationId]),
       (id) => ids.includes(id),
     ),
   ) &&
@@ -130,7 +130,7 @@ const ticketsMemory = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (ticket) => matches(ticket, query)),
+              Array.filter(HashMap.toValues(rows), (ticket) => matches(ticket, query)),
               query,
               request,
               { searchable: ["subject"] },

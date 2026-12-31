@@ -1,10 +1,10 @@
 /** What the commands on an order decide. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
@@ -46,7 +46,7 @@ export const lineOf = (
   id: PurchaseOrder.LineId,
 ): Result.Result<Line, BizError.NotFound> =>
   Result.fromOption(
-    Arr.findFirst(lines, (line) => line.id === id),
+    Array.findFirst(lines, (line) => line.id === id),
     () => new BizError.NotFound({ entity: "PurchaseOrderLine", id }),
   );
 
@@ -58,7 +58,7 @@ const inUnitOf = (
   { quantity: { unit }, contents }: Pick<Line, "quantity" | "contents">,
   quantities: ReadonlyArray<Quantity.Quantity>,
 ): BigDecimal.BigDecimal => {
-  const [own, others] = Arr.partition(quantities, (each) =>
+  const [own, others] = Array.partition(quantities, (each) =>
     each.unit === unit ? Result.succeed(each.amount) : Result.fail(each.amount),
   );
   return sum(
@@ -91,10 +91,10 @@ const tallied = (line: Line, { receipts, bills }: Pick<Order, "receipts" | "bill
   ) =>
     inUnitOf(
       line,
-      Arr.flatMap(receipts, (receipt) =>
+      Array.flatMap(receipts, (receipt) =>
         isOf(receipt.kind)
-          ? Arr.map(
-              Arr.filter(
+          ? Array.map(
+              Array.filter(
                 receipt.lines,
                 (each) => each.lineId === line.id && each.outcome === outcome,
               ),
@@ -106,15 +106,15 @@ const tallied = (line: Line, { receipts, bills }: Pick<Order, "receipts" | "bill
   const [received, rejected] = [arrived("accepted"), arrived("rejected")];
   const inspected = sum(arrived("accepted", isInspected), arrived("rejected", isInspected));
   const billsOf = (kind: PurchaseOrder.Bill["kind"]) =>
-    Arr.flatMap(bills, (bill) =>
-      bill.kind === kind ? Arr.filter(bill.lines, ({ lineId }) => lineId === line.id) : [],
+    Array.flatMap(bills, (bill) =>
+      bill.kind === kind ? Array.filter(bill.lines, ({ lineId }) => lineId === line.id) : [],
     );
   const billedOf = (kind: PurchaseOrder.Bill["kind"]) => ({
     quantity: inUnitOf(
       line,
-      Arr.map(billsOf(kind), ({ quantity }) => quantity),
+      Array.map(billsOf(kind), ({ quantity }) => quantity),
     ),
-    amount: BigDecimal.sumAll(Arr.map(billsOf(kind), ({ amount }) => amount.amount)),
+    amount: BigDecimal.sumAll(Array.map(billsOf(kind), ({ amount }) => amount.amount)),
   });
   const [bill, credit] = [billedOf("bill"), billedOf("credit")];
   return new PurchaseOrder.OrderLine({
@@ -131,11 +131,11 @@ const tallied = (line: Line, { receipts, bills }: Pick<Order, "receipts" | "bill
 const totalsOf = ({ currency, lines }: Pick<Order, "currency" | "lines">): PurchaseOrder.Totals => {
   const total = totalOf(
     currency,
-    Arr.map(lines, (line) => line.total),
+    Array.map(lines, (line) => line.total),
   );
   const freight = totalOf(
     currency,
-    Arr.flatMap(lines, (line) => Option.toArray(line.freight)),
+    Array.flatMap(lines, (line) => Option.toArray(line.freight)),
   );
   return {
     subtotal: Money.make(subtract(total.amount, freight.amount), currency),
@@ -151,13 +151,13 @@ export const derived = (
     "status" | "totals" | "hasUnbilled"
   >,
 ): Order => {
-  const lines = Arr.map(fields.lines, (line) => tallied(line, fields));
+  const lines = Array.map(fields.lines, (line) => tallied(line, fields));
   const next = { ...fields, lines };
   return new PurchaseOrder.PurchaseOrder({
     ...next,
     totals: totalsOf(next),
     status: PurchaseOrder.statusOf(next),
-    hasUnbilled: Arr.some(lines, ({ received, billed }) => isGreaterThan(received, billed)),
+    hasUnbilled: Array.some(lines, ({ received, billed }) => isGreaterThan(received, billed)),
   });
 };
 
@@ -205,7 +205,7 @@ export const checkCurrency = (
   { currency }: Pick<Order, "currency">,
   prices: ReadonlyArray<PurchaseOrder.LineUpdate["unitPrice"]>,
 ): Result.Result<void, BizError.ValidationError> =>
-  Arr.every(prices, (price) => price === undefined || price.currency === currency)
+  Array.every(prices, (price) => price === undefined || price.currency === currency)
     ? Result.void
     : Result.fail(BizError.invalid(["currency"], `The order is in ${currency}`));
 
@@ -236,9 +236,9 @@ const differences = <Facts extends Readonly<Record<string, Option.Option<string>
   before: Facts,
   after: Facts,
 ): ReadonlyArray<PurchaseOrder.Change> =>
-  Arr.flatMap(R.toEntries(after), ([field, to]) => {
-    const from = Option.flatten(R.get(before, field));
-    return Eq.equals(from, to) ? [] : [{ lineId, field, from, to }];
+  Array.flatMap(Record.toEntries(after), ([field, to]) => {
+    const from = Option.flatten(Record.get(before, field));
+    return Equal.equals(from, to) ? [] : [{ lineId, field, from, to }];
   });
 
 const orderFacts = ({ note, supplierReference, expectedOn }: Order) => ({
@@ -250,9 +250,9 @@ const orderFacts = ({ note, supplierReference, expectedOn }: Order) => ({
 /** What is different between an order and what it is to be. */
 const changesOf = (before: Order, after: Order): ReadonlyArray<PurchaseOrder.Change> => [
   ...differences(Option.none(), orderFacts(before), orderFacts(after)),
-  ...Arr.flatMap(after.lines, (line) =>
+  ...Array.flatMap(after.lines, (line) =>
     Option.match(
-      Arr.findFirst(before.lines, ({ id }) => id === line.id),
+      Array.findFirst(before.lines, ({ id }) => id === line.id),
       {
         onNone: () => [
           {
@@ -281,7 +281,7 @@ export const amendedOrder = (
   mode: Rounding.RoundingMode,
 ): Result.Result<Order, Refusal> =>
   Result.map(
-    Arr.reduce(
+    Array.reduce(
       changes,
       Result.succeed(order.lines),
       (settling: Result.Result<ReadonlyArray<Line>, Refusal>, { lineId, ...change }) =>
@@ -289,10 +289,11 @@ export const amendedOrder = (
           const lines = yield* settling;
           const line = yield* lineOf(lines, lineId);
           yield* checkCurrency(order, pricesIn(change));
+
           const next = changedLine(line, change, mode);
           return isLessThan(next.quantity.amount, arrivedOf(line))
             ? yield* refused("already-received", "More than that has arrived", { lineId })
-            : Arr.map(lines, (each) => (each.id === lineId ? next : each));
+            : Array.map(lines, (each) => (each.id === lineId ? next : each));
         }),
     ),
     (lines) => settled(order, { ...header, lines: [...lines, ...added] }),
@@ -306,7 +307,7 @@ export const amended = (
   reason: Option.Option<string>,
 ): Decided<Order> => {
   const changes = changesOf(order, next);
-  return Arr.isReadonlyArrayNonEmpty(changes)
+  return Array.isReadonlyArrayNonEmpty(changes)
     ? decided(
         next,
         {
@@ -325,8 +326,8 @@ const offOf = (line: Line, wanted: PurchaseOrder.CancelInput["lines"]) =>
   wanted === undefined
     ? atLeastZero(subtract(line.quantity.amount, arrivedOf(line)))
     : BigDecimal.sumAll(
-        Arr.map(
-          Arr.filter(wanted, ({ lineId }) => lineId === line.id),
+        Array.map(
+          Array.filter(wanted, ({ lineId }) => lineId === line.id),
           ({ quantity }) => quantity,
         ),
       );
@@ -346,16 +347,16 @@ export const cancelled = (
         ? named(order, { cancelled: mark }, PurchaseOrderEvent.Cancelled)
         : yield* refused("not-sent", "Change the lines of an order that was not sent instead");
     }
-    yield* Result.all(Arr.map(wanted ?? [], ({ lineId }) => lineOf(order.lines, lineId)));
-    if (Arr.every(order.lines, (line) => BigDecimal.isZero(offOf(line, wanted)))) {
+    yield* Result.all(Array.map(wanted ?? [], ({ lineId }) => lineOf(order.lines, lineId)));
+    if (Array.every(order.lines, (line) => BigDecimal.isZero(offOf(line, wanted)))) {
       return yield* refused("nothing-to-cancel", "All of it arrived or was cancelled");
     }
-    const lines = Arr.map(order.lines, (line) => ({
+    const lines = Array.map(order.lines, (line) => ({
       line,
       off: offOf(line, wanted),
       left: subtract(line.quantity.amount, offOf(line, wanted)),
     }));
-    const tooMuch = Arr.findFirst(
+    const tooMuch = Array.findFirst(
       lines,
       ({ line, off, left }) => BigDecimal.isPositive(off) && isLessThan(left, arrivedOf(line)),
     );
@@ -364,8 +365,9 @@ export const cancelled = (
         lineId: tooMuch.value.line.id,
       });
     }
+
     const next = settled(order, {
-      lines: Arr.map(lines, ({ line, off, left }) => {
+      lines: Array.map(lines, ({ line, off, left }) => {
         if (BigDecimal.isZero(off)) return line;
         const reduced = changedLine(line, { quantity: left }, mode);
         return new PurchaseOrder.OrderLine({
@@ -379,7 +381,7 @@ export const cancelled = (
         });
       }),
     });
-    return Arr.every(next.lines, ({ quantity }) => BigDecimal.isZero(quantity.amount))
+    return Array.every(next.lines, ({ quantity }) => BigDecimal.isZero(quantity.amount))
       ? named(next, { cancelled: mark }, PurchaseOrderEvent.Cancelled)
       : amended(order, next, made, reason);
   });
@@ -413,9 +415,9 @@ const checkReceived = (
 const outcomeEvents = (order: Order, receipt: Arriving): ReadonlyArray<Happened> => {
   const { reference, kind } = receipt;
   const about = PurchaseOrderEvent.payloadOf(order);
-  const moved = Arr.flatMap(receipt.lines, ({ lineId, quantity, outcome, reason }) =>
-    Arr.map(
-      Arr.filter(order.lines, ({ id }) => id === lineId),
+  const moved = Array.flatMap(receipt.lines, ({ lineId, quantity, outcome, reason }) =>
+    Array.map(
+      Array.filter(order.lines, ({ id }) => id === lineId),
       (line) => ({
         ...PurchaseOrderEvent.movedOf(line, quantity),
         sales: line.sales,
@@ -429,25 +431,25 @@ const outcomeEvents = (order: Order, receipt: Arriving): ReadonlyArray<Happened>
       happened(PurchaseOrderEvent.Shipped, {
         ...about,
         reference,
-        lines: Arr.map(moved, ({ outcome: _, reason: _reason, ...line }) => line),
+        lines: Array.map(moved, ({ outcome: _, reason: _reason, ...line }) => line),
       }),
     ];
   }
-  const rejected = Arr.filter(moved, ({ outcome }) => outcome === "rejected");
+  const rejected = Array.filter(moved, ({ outcome }) => outcome === "rejected");
   return [
     happened(PurchaseOrderEvent.Received, {
       ...about,
       reference,
       kind,
       status: order.status,
-      lines: Arr.map(moved, ({ sales: _, ...line }) => line),
+      lines: Array.map(moved, ({ sales: _, ...line }) => line),
     }),
-    ...(Arr.isReadonlyArrayNonEmpty(rejected)
+    ...(Array.isReadonlyArrayNonEmpty(rejected)
       ? [
           happened(PurchaseOrderEvent.ReturnRequested, {
             ...about,
             reference,
-            lines: Arr.map(rejected, ({ outcome: _, sales: _sales, ...line }) => line),
+            lines: Array.map(rejected, ({ outcome: _, sales: _sales, ...line }) => line),
           }),
         ]
       : []),
@@ -467,23 +469,23 @@ export const received = (
 ): Result.Result<Decided<Order>, Refusal> =>
   Result.gen(function* () {
     const { kind, reference } = receipt;
-    if (Arr.some(order.receipts, (each) => each.kind === kind && each.reference === reference)) {
+    if (Array.some(order.receipts, (each) => each.kind === kind && each.reference === reference)) {
       return { next: order, events: [] };
     }
     yield* Result.all(
-      Arr.map(receipt.lines, (each) =>
+      Array.map(receipt.lines, (each) =>
         Result.flatMap(lineOf(order.lines, each.lineId), (line) =>
           checkReceived(line, receipt, each),
         ),
       ),
     );
     if (kind === "inspected") {
-      const isTooMuch = Arr.some(order.lines, (line) =>
+      const isTooMuch = Array.some(order.lines, (line) =>
         isGreaterThan(
           inUnitOf(
             line,
-            Arr.map(
-              Arr.filter(receipt.lines, ({ lineId }) => lineId === line.id),
+            Array.map(
+              Array.filter(receipt.lines, ({ lineId }) => lineId === line.id),
               ({ quantity }) => quantity,
             ),
           ),
@@ -492,11 +494,12 @@ export const received = (
       );
       if (isTooMuch) return yield* refused("more-than-held", "Less than that is held");
     }
+
     const next = settled(order, { receipts: [...order.receipts, { ...receipt, ...stamp }] });
     const isOver =
       isStrict &&
-      Arr.some(next.lines, (line) => {
-        const before = Arr.findFirst(order.lines, ({ id }) => id === line.id);
+      Array.some(next.lines, (line) => {
+        const before = Array.findFirst(order.lines, ({ id }) => id === line.id);
         return (
           isGreaterThan(arrivedOf(line), line.quantity.amount) &&
           Option.exists(before, (was) => isGreaterThan(arrivedOf(line), arrivedOf(was)))
@@ -518,31 +521,32 @@ export const billed = (
 ): Result.Result<Decided<Order>, Refusal> =>
   Result.gen(function* () {
     const { kind, reference, lines } = bill;
-    if (Arr.some(order.bills, (each) => each.kind === kind && each.reference === reference)) {
+    if (Array.some(order.bills, (each) => each.kind === kind && each.reference === reference)) {
       return { next: order, events: [] };
     }
     yield* Result.all(
-      Arr.map(lines, ({ lineId, quantity }) =>
+      Array.map(lines, ({ lineId, quantity }) =>
         Result.flatMap(lineOf(order.lines, lineId), (line) => checkUnit(line, quantity)),
       ),
     );
     yield* checkCurrency(
       order,
-      Arr.map(lines, ({ amount }) => amount),
+      Array.map(lines, ({ amount }) => amount),
     );
+
     const about = { ...PurchaseOrderEvent.payloadOf(order), reference };
     return decided(order, { bills: [...order.bills, bill] }, (next) => {
-      const over = Arr.filter(
+      const over = Array.filter(
         next.lines,
-        (line) => isOverBilled(line) && Arr.some(lines, ({ lineId }) => lineId === line.id),
+        (line) => isOverBilled(line) && Array.some(lines, ({ lineId }) => lineId === line.id),
       );
       return [
         happened(PurchaseOrderEvent.Billed, { ...about, kind, currency: order.currency, lines }),
-        ...(kind === "bill" && Arr.isReadonlyArrayNonEmpty(over)
+        ...(kind === "bill" && Array.isReadonlyArrayNonEmpty(over)
           ? [
               happened(PurchaseOrderEvent.OverBilled, {
                 ...about,
-                lineIds: Arr.map(over, ({ id }) => id),
+                lineIds: Array.map(over, ({ id }) => id),
               }),
             ]
           : []),

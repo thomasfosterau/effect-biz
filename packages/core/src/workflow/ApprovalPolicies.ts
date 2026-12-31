@@ -22,7 +22,7 @@ import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -161,7 +161,7 @@ const serviceOf = ({
       .find({ eq: { companyId, documentType } }, { limit: 1 })
       .pipe(
         Effect.flatMap(({ items }) =>
-          Arr.isReadonlyArrayEmpty(items)
+          Array.isReadonlyArrayEmpty(items)
             ? Effect.void
             : refuse(
                 "approval.policy-exists",
@@ -189,6 +189,7 @@ const serviceOf = ({
           yield* record(ApprovalEvent.PolicyCreated, policy);
         }),
       ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
       return policy;
     }),
     get: Effect.fn("ApprovalPolicies.get")(function* (id) {
@@ -216,6 +217,7 @@ const serviceOf = ({
           const current = version ?? (yield* policies.get(id)).audit.version;
           const policy = yield* policies.archive(id, current);
           yield* record(ApprovalEvent.PolicyArchived, policy);
+
           return policy;
         }),
       );
@@ -228,6 +230,7 @@ const serviceOf = ({
           const policy = yield* policies.restore(id, version ?? held.audit.version);
           yield* checkAlone(held);
           yield* record(ApprovalEvent.PolicyRestored, policy);
+
           return policy;
         }),
       );

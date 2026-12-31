@@ -14,7 +14,7 @@ import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/Replen
 import { patched, refuseIf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { lifecycle, lifecycleTools } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -63,7 +63,7 @@ const serviceOf = ({
             .find({ eq: { warehouseId, variantId }, archived: "include" }, { limit: 1 })
             .pipe(Effect.catchTag("ValidationError", Effect.die));
           yield* refuseIf(
-            Arr.isReadonlyArrayNonEmpty(items),
+            Array.isReadonlyArrayNonEmpty(items),
             () =>
               new BizError.AlreadyExists({
                 entity: ReplenishmentRule.ENTITY,

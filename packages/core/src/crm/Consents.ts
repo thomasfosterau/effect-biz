@@ -18,7 +18,7 @@ import type * as Parties from "../party/Parties.js";
 import * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -161,16 +161,17 @@ const serviceOf = ({
       yield* authorize("read", id);
       const partyId = yield* survivor(id);
       return yield* consents.getMany(
-        Arr.map(Consent.Channel.literals, (channel) => Consent.consentIdOf(partyId, channel)),
+        Array.map(Consent.Channel.literals, (channel) => Consent.consentIdOf(partyId, channel)),
       );
     }),
     granted: Effect.fn("Consents.granted")(function* (partyIds, channel) {
       yield* authorize("list", "*");
       const found = yield* consents.getMany(
-        Arr.map(partyIds, (partyId) => Consent.consentIdOf(partyId, channel)),
+        Array.map(partyIds, (partyId) => Consent.consentIdOf(partyId, channel)),
       );
-      return Arr.map(
-        Arr.filter(found, ({ status }) => status === "granted"),
+
+      return Array.map(
+        Array.filter(found, ({ status }) => status === "granted"),
         ({ partyId }) => partyId,
       );
     }),
@@ -195,7 +196,7 @@ const serviceOf = ({
       const { channel, changes } = yield* validated(Consent.ImportInput, raw);
       yield* authorize("import", id);
       const now = yield* DateTime.now;
-      const future = Arr.findFirstIndex(changes, ({ at }) => DateTime.isGreaterThan(at, now));
+      const future = Array.findFirstIndex(changes, ({ at }) => DateTime.isGreaterThan(at, now));
       if (Option.isSome(future)) {
         return yield* BizError.invalid(
           ["changes", future.value, "at"],
@@ -204,14 +205,14 @@ const serviceOf = ({
       }
       return yield* transact(
         Effect.flatMap(survivor(id), (partyId) =>
-          writes.record(partyId, channel, Arr.map(changes, pastChange)),
+          writes.record(partyId, channel, Array.map(changes, pastChange)),
         ),
       ).pipe(Effect.catchTags({ AlreadyExists: Effect.die, BusinessRuleViolation: Effect.die }));
     }),
     unsubscribe: Effect.fn("Consents.unsubscribe")(function* (id, raw) {
       const input = yield* validated(Consent.UnsubscribeInput, raw);
       yield* authorize("unsubscribe", id);
-      const channels = Arr.dedupe(input.channels ?? Consent.Channel.literals);
+      const channels = Array.dedupe(input.channels ?? Consent.Channel.literals);
       return yield* transact(
         Effect.flatMap(survivor(id), (partyId) =>
           Effect.forEach(

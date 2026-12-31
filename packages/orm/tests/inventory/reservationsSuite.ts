@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as AllocationStrategy from "@thomasfosterau/effect-biz/inventory/AllocationStrategy";
 import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
@@ -60,9 +60,9 @@ export const reservationsSuite = <E>(storage: Storage<E>): void =>
         expect(yield* takeEvents(ReservationEvent)).toHaveLength(0);
         yield* need(sydney, mug, "A", "1");
         expect(yield* promisesOf(mug)).toEqual(["A 1+0", "B 3+0"]);
-        expect(Arr.map(yield* takeEvents(ReservationEvent), ({ payload }) => payload)).toHaveLength(
-          2,
-        );
+        expect(
+          Array.map(yield* takeEvents(ReservationEvent), ({ payload }) => payload),
+        ).toHaveLength(2);
       }));
 
     test("a document that goes to another warehouse gives up what it had in the first", () =>
@@ -84,7 +84,7 @@ export const reservationsSuite = <E>(storage: Storage<E>): void =>
         const important = yield* need(sydney, mug, "B", "2", {}, { priority: 5 });
         const both = [important, soon];
         const order = (by: typeof AllocationStrategy.byPriority) =>
-          Arr.map(Arr.sort(both, by), ({ documentId }) => documentId);
+          Array.map(Array.sort(both, by), ({ documentId }) => documentId);
         expect(order(AllocationStrategy.byRequestedDate)).toEqual(["A", "B"]);
         expect(order(AllocationStrategy.byPriority)).toEqual(["B", "A"]);
       }));
@@ -100,7 +100,7 @@ export const reservationsSuite = <E>(storage: Storage<E>): void =>
         yield* receive(sydney, milk, "2", "1", lot("LATE", "1970-03-01"));
         yield* receive(sydney, milk, "2", "1", lot("SOON", "1970-02-01"));
         const { allocations } = yield* need(sydney, milk, "A", "3");
-        expect(Arr.map(allocations, ({ quantity: amount }) => amountOf({ amount }))).toEqual([
+        expect(Array.map(allocations, ({ quantity: amount }) => amountOf({ amount }))).toEqual([
           "2",
           "1",
         ]);

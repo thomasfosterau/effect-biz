@@ -90,6 +90,7 @@ export const widgetSubject = <R>(
   make: Effect.gen(function* () {
     const id = yield* Id.generate(WidgetId);
     const created = yield* Audit.created;
+
     return new Widget({ ...Struct.omit(widget(1), ["id", "audit"]), id, audit: created });
   }),
   change: (entity) => new Widget({ ...Struct.omit(entity, ["name"]), name: `${entity.name}!` }),

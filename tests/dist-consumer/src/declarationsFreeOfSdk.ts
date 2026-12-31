@@ -12,7 +12,7 @@
  * `check` task against the fresh `dist/` its build edges produce.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { graphOf } from "./declarationGraph.ts";
 import { report, runCheck } from "./dist.ts";
@@ -26,7 +26,7 @@ const isSdk = (specifier: string): boolean => specifier === SDK || specifier.sta
 
 const check = Effect.gen(function* () {
   const { entries, reachableFrom, specifiersIn } = yield* graphOf("stripe");
-  const free = entries.filter((entry) => !Arr.contains(NAMES_SDK, entry));
+  const free = entries.filter((entry) => !Array.contains(NAMES_SDK, entry));
   const leaks = free.flatMap((entry) =>
     reachableFrom(entry)
       .filter((file) => specifiersIn(file).some(isSdk))

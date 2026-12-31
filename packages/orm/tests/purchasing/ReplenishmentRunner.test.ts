@@ -3,7 +3,7 @@ import { expect } from "vite-plus/test";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -30,7 +30,7 @@ const plans = Effect.fn("plans")(function* () {
   const plan = (run: string) =>
     ReplenishmentWorkflow.Replenish.execute({ scope, companyId, run, source: "replenishment" });
   const open = Effect.map(replenishment.find({ eq: { status: "open" } }), ({ items }) =>
-    Arr.map(items, (each) => [each.run, show(each.quantity)]),
+    Array.map(items, (each) => [each.run, show(each.quantity)]),
   );
   // What is needed changes from one look at the stock to the next.
   let looks = 0;
@@ -51,6 +51,7 @@ const plans = Effect.fn("plans")(function* () {
   yield* plan("1970-01-01");
   const first = yield* open;
   yield* plan("1970-01-02");
+
   return [first, yield* open];
 }, Effect.scoped);
 

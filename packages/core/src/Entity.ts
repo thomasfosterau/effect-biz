@@ -31,13 +31,13 @@ import * as DomainOutbox from "@thomasfosterau/effect-domain/Outbox";
 import type * as DomainRepository from "@thomasfosterau/effect-domain/Repository";
 import * as DomainTenancy from "@thomasfosterau/effect-domain/Tenancy";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Struct from "effect/Struct";
 import * as Actor from "./Actor.js";
 import * as Audit from "./Audit.js";
@@ -241,7 +241,7 @@ export function make(
   });
   const key: Schema.Codec<string, string> = options.key?.schema ?? schema.fields.id;
   /** The entity's own field values: everything but its audit fields. */
-  const valuesOf = (entity: Values) => R.filter(entity, (_, field) => R.has(own, field));
+  const valuesOf = (entity: Values) => Record.filter(entity, (_, field) => Record.has(own, field));
   const toInstance = (entity: Audit.Audited, tenantId: string): Type.Instance<ErasedType> =>
     Type.of(type, {
       ...valuesOf({ ...entity }),
@@ -257,14 +257,16 @@ export function make(
   const aggregate = Aggregate.forRoot(type, {
     partition: Aggregate.partition(Ontology.make([type]), { roots: [type] }),
     id: key,
-    events: Arr.map(options.events ?? [], (event) => event.message),
+    events: Array.map(options.events ?? [], (event) => event.message),
   })
     .creates(Schema.TaggedStruct("Create", { entity: schema }), ({ entity }) =>
       // The tenant and the stamps are the kernel's to fill: it replaces these.
       Effect.succeed(Decision.accept(toInstance(entity, ""))),
     )
     .handles(Schema.TaggedStruct("Update", { entity: schema }), (state, { entity }) =>
-      Effect.succeed(Decision.accept(Type.patch(state, R.remove(valuesOf({ ...entity }), "id")))),
+      Effect.succeed(
+        Decision.accept(Type.patch(state, Record.remove(valuesOf({ ...entity }), "id"))),
+      ),
     )
     .handles(Archive.Archive, (state, _, { id }) =>
       Archive.isActive(type, state)
@@ -408,7 +410,7 @@ const translate = (failure: KernelFailure): Effect.Effect<never, Failure> =>
           entity: aggregate,
           id,
           from: "archived",
-          command: Str.uncapitalize(command),
+          command: String.uncapitalize(command),
         }),
       ),
     StaleVersion: ({ aggregate, id, expected, actual }) =>
@@ -497,6 +499,7 @@ export const repository = <
         DomainAudit.withActor(actor.id),
         settle,
       );
+
       return entity.fromInstance(executed.state, executed.version);
     });
   /** Runs one of the entity's own commands on the stored entity at `version`. */

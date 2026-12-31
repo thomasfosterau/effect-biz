@@ -1,6 +1,6 @@
 /** Whether a customer may owe as much as an order would have them owe. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -54,8 +54,9 @@ export const makeCheck = Effect.map(dependencies, ({ orders, profiles, exposure,
     const others = yield* everyPage((page) =>
       orders.find({ eq: { companyId, customerId }, in: { status: active } }, page),
     ).pipe(Effect.catchTag("ValidationError", Effect.die));
-    const open = Arr.map(
-      [order, ...Arr.filter(others, ({ id }) => id !== order.id)],
+
+    const open = Array.map(
+      [order, ...Array.filter(others, ({ id }) => id !== order.id)],
       (each) => uninvoicedOf(each, mode).amount,
     );
     const total = BigDecimal.sum(owed.amount, BigDecimal.sumAll(open));

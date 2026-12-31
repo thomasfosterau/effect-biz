@@ -7,7 +7,7 @@
  */
 
 import * as BizError from "../../BizError.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -28,7 +28,7 @@ export const messagesOf = (error: SqlError.SqlError): ReadonlyArray<string> =>
   Option.match(causeOf(error), {
     onNone: () => [error.message],
     onSome: (cause) =>
-      Arr.getSomes([
+      Array.getSomes([
         Option.some(error.message),
         Option.fromNullishOr(cause.message),
         Option.fromNullishOr(cause.cause?.message),
@@ -51,7 +51,7 @@ const outageMessage =
 
 const isUnclassifiedOutage = (error: SqlError.SqlError): boolean =>
   Option.exists(causeOf(error), ({ code }) => outageState.test(String(code))) ||
-  Arr.some(messagesOf(error), (message) => outageMessage.test(message));
+  Array.some(messagesOf(error), (message) => outageMessage.test(message));
 
 /** Whether the database could not be reached, or could not do the work for now. */
 export const isOutage = (error: SqlError.SqlError): boolean =>

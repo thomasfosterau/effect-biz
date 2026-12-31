@@ -10,7 +10,7 @@ import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/Incomi
 import { Costing } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import { documents, fieldsOf, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -49,13 +49,13 @@ export const arrivalKeeping = Effect.map(
         const there = yield* rowsOf((page) =>
           repository.find({ eq: { companyId, supply, documentId } }, page),
         );
-        const wanted = Arr.dedupeWith(lines, (left, right) => left.lineId === right.lineId);
+        const wanted = Array.dedupeWith(lines, (left, right) => left.lineId === right.lineId);
         yield* Effect.forEach(
-          Arr.filter(
+          Array.filter(
             there,
             (each) =>
               each.status === "expected" &&
-              !Arr.some(wanted, ({ lineId }) => lineId === each.lineId),
+              !Array.some(wanted, ({ lineId }) => lineId === each.lineId),
           ),
           (each) => save(each, { status: "closed" }),
           { concurrency: 1, discard: true },
@@ -85,7 +85,7 @@ export const arrivalKeeping = Effect.map(
                       (each) => Money.make(each, unitCost.currency),
                     ),
             };
-            const current = Arr.findFirst(there, ({ lineId }) => lineId === line.lineId);
+            const current = Array.findFirst(there, ({ lineId }) => lineId === line.lineId);
             const arrived = Option.match(current, {
               onNone: () => Decimal.zero,
               onSome: (each) => each.arrived,
@@ -119,13 +119,13 @@ export const arrivalKeeping = Effect.map(
         }>,
       ) {
         yield* Effect.forEach(
-          Arr.dedupe(Arr.map(those, ({ incoming }) => incoming)),
+          Array.dedupe(Array.map(those, ({ incoming }) => incoming)),
           (incoming) => {
             const arrived = BigDecimal.sum(
               incoming.arrived,
               BigDecimal.sumAll(
-                Arr.map(
-                  Arr.filter(those, (each) => each.incoming.id === incoming.id),
+                Array.map(
+                  Array.filter(those, (each) => each.incoming.id === incoming.id),
                   ({ quantity }) => quantity,
                 ),
               ),

@@ -12,7 +12,7 @@
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
@@ -345,7 +345,7 @@ export const layerLeads = LeadRpcs.toLayer({
   "leads.lead.find-duplicates": ({ id }) =>
     Effect.map(
       Internal.withLeads((leads) => leads.findDuplicates(id)),
-      ({ parties, leads }) => ({ parties: Arr.map(parties, Internal.candidateOf), leads }),
+      ({ parties, leads }) => ({ parties: Array.map(parties, Internal.candidateOf), leads }),
     ),
   "leads.lead.update": (payload) =>
     Internal.withLeads((leads) => leads.update(payload.id, payload.input, payload.version)),

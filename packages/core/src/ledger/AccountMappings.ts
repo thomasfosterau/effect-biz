@@ -15,7 +15,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
@@ -120,6 +120,7 @@ export const make = (
     const authorizer = yield* Auth.Authorizer.Authorizer;
     const accounts = yield* Accounts.Accounts;
     const { needs } = yield* PostingNeeds.PostingNeeds;
+
     const compare = comparing("AccountMappings", provider);
     const authorize = (verb: Verb) =>
       Effect.flatMap(Tenancy.currentCompany, (companyId) =>
@@ -129,7 +130,7 @@ export const make = (
     const accountsOf = (rules: ReadonlyArray<{ readonly accountId: Account.AccountId }>) =>
       Effect.map(
         Effect.forEach(
-          Arr.dedupe(Arr.map(rules, ({ accountId }) => accountId)),
+          Array.dedupe(Array.map(rules, ({ accountId }) => accountId)),
           (id) =>
             accounts.get(id).pipe(
               Effect.asSome,
@@ -137,7 +138,7 @@ export const make = (
             ),
           { concurrency: 1 },
         ),
-        Arr.getSomes,
+        Array.getSomes,
       );
     return {
       mapping: Effect.gen(function* () {
@@ -172,9 +173,13 @@ export const make = (
         const { module } = yield* validated(AccountMapping.ReadinessInput, raw);
         yield* authorize("read");
         const { rules } = yield* provider.mapping;
-        const wanted = Arr.filter(needs, (need) => module === undefined || need.module === module);
-        const own = Arr.filter(rules, ({ purpose }) =>
-          Arr.some(wanted, (need) => need.purpose === purpose),
+
+        const wanted = Array.filter(
+          needs,
+          (need) => module === undefined || need.module === module,
+        );
+        const own = Array.filter(rules, ({ purpose }) =>
+          Array.some(wanted, (need) => need.purpose === purpose),
         );
         return AccountMapping.readinessOf(rules, wanted, yield* accountsOf(own));
       }),

@@ -108,6 +108,7 @@ const processedEventsInMemory = Layer.effect(
   ProcessedEvents,
   Effect.gen(function* () {
     const processed = yield* SynchronizedRef.make(HashSet.empty<string>());
+
     return ProcessedEvents.of({
       once: (id, effect) =>
         SynchronizedRef.updateEffect(processed, (ids) =>

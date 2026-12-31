@@ -1,12 +1,12 @@
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Revision from "@thomasfosterau/effect-biz/Revision";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import { describe, expect, it as test } from "vite-plus/test";
 import * as LedgerRpc from "../../src/ledger/Rpc.ts";
 import { clients, host, HostApi, signIn } from "./Api.fixtures.ts";
@@ -23,12 +23,17 @@ interface Answer {
   readonly data: { readonly meta?: { readonly revision: Option.Option<string> } };
 }
 const revisionsOf = (steps: ReadonlyArray<Answer>) =>
-  Arr.map(steps, ({ data }) => Option.getOrUndefined(data.meta?.revision ?? Option.none()));
+  Array.map(steps, ({ data }) => Option.getOrUndefined(data.meta?.revision ?? Option.none()));
 
 describe("the contract", () => {
   test("offers the same commands on both surfaces, and recording on neither", () => {
-    const http = Arr.flatMap(R.values(OpenApi.fromApi(HostApi).paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(
+      Record.values(OpenApi.fromApi(HostApi).paths),
+      ({ get, post, patch }) =>
+        Array.map(
+          Array.filter([get, post, patch], Predicate.isNotUndefined),
+          ({ operationId }) => operationId,
+        ),
     );
     const rpc = [...LedgerRpc.LedgerRpcs.requests.keys()].toSorted();
     expect(http.toSorted()).toEqual(rpc);
@@ -107,7 +112,7 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       const found = yield* ledger["account.list"]({
         query: { filter: Filter.eq("kind", "asset") },
       });
-      expect(Arr.map(found.data, ({ attributes }) => attributes.name)).toEqual(["Everyday"]);
+      expect(Array.map(found.data, ({ attributes }) => attributes.name)).toEqual(["Everyday"]);
     }).pipe(inCompany),
   );
 
@@ -165,7 +170,7 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
         ],
         { concurrency: 1 },
       );
-      expect(Arr.map(listed, (each) => each.data.length)).toEqual([2, 1, 0]);
+      expect(Array.map(listed, (each) => each.data.length)).toEqual([2, 1, 0]);
       const other = yield* create("Not needed");
       const cancelled = yield* ledger["journal.cancel"]({
         params: { id: other.data.id },
@@ -199,8 +204,8 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
         ],
         { concurrency: 1 },
       );
-      expect(Arr.map(steps, ({ revision }) => revision)).toEqual(
-        Arr.map(["2", "3", "4", "4"], Option.some),
+      expect(Array.map(steps, ({ revision }) => revision)).toEqual(
+        Array.map(["2", "3", "4", "4"], Option.some),
       );
       const accounts = yield* rpc["ledger.account.list"]({
         query: { eq: { code: "101" } },
@@ -283,7 +288,7 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
         ],
         { concurrency: 1 },
       );
-      expect(Arr.map(overRpc, ({ closedTo }) => Option.getOrUndefined(closedTo))).toEqual([
+      expect(Array.map(overRpc, ({ closedTo }) => Option.getOrUndefined(closedTo))).toEqual([
         endsOn,
         endsOn,
         endsOn,
@@ -294,7 +299,7 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       ]);
       const books = yield* rpc["ledger.books.get"]();
       const listed = yield* ledger["books.get"]({ query: {} });
-      expect(Arr.map(listed.data, (each) => each.attributes.closedTo)).toEqual([books.closedTo]);
+      expect(Array.map(listed.data, (each) => each.attributes.closedTo)).toEqual([books.closedTo]);
       const { meta: year } = yield* ledger["books.year"]({ payload: { meta: { on: date } } });
       expect(yield* rpc["ledger.books.year"]({ on: date })).toEqual(year);
       const { meta: waiting } = yield* ledger["books.waiting"]({ payload: { meta: { to } } });
@@ -333,7 +338,7 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       });
       expect(mapping.rules).toEqual([rule]);
       const listed = yield* ledger["mapping.get"]({ query: {} });
-      expect(Arr.map(listed.data, ({ attributes }) => attributes.rules)).toEqual([[rule]]);
+      expect(Array.map(listed.data, ({ attributes }) => attributes.rules)).toEqual([[rule]]);
       expect(yield* rpc["ledger.mapping.get"]()).toEqual(mapping);
       const asked = { purpose: takings, facts: { department: "bar" } };
       const { meta: resolved } = yield* ledger["mapping.resolve"]({ payload: { meta: asked } });

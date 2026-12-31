@@ -11,7 +11,7 @@ import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import { documents, happened, patched } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -26,8 +26,8 @@ const dependencies = Effect.all(
 const isOutside = (place: StockMove.StockMove["from"]) => !StockRecord.isLocation(place);
 
 const sourcesOf = (moves: ReadonlyArray<StockMove.StockMove>) =>
-  Arr.dedupe(
-    Arr.flatMap(moves, ({ source }) => Option.toArray(Option.map(source, ({ id }) => id))),
+  Array.dedupe(
+    Array.flatMap(moves, ({ source }) => Option.toArray(Option.map(source, ({ id }) => id))),
   );
 
 const serviceOf = ({
@@ -40,7 +40,7 @@ const serviceOf = ({
   const crossing = (direction: Lots.Direction, lotIds: ReadonlyArray<Lot.LotId>) =>
     Effect.map(
       rowsOf((page) => books.moves.find({ lotIds, sort: [{ field: "id" }] }, page)),
-      Arr.filter(({ from, to }) => isOutside(direction === "backward" ? from : to)),
+      Array.filter(({ from, to }) => isOutside(direction === "backward" ? from : to)),
     );
 
   /** Those lots, and what they were made of or was made of them, however far. */
@@ -62,18 +62,19 @@ const serviceOf = ({
         direction === "backward"
           ? (["production-output", "production-consume"] as const)
           : (["production-consume", "production-output"] as const);
-      const sources = sourcesOf(Arr.filter(moves, ({ kind }) => kind === here));
-      const known = Arr.dedupe([...seen, ...lotIds]);
-      if (!Arr.isReadonlyArrayNonEmpty(sources)) return { lotIds: known, moves };
+      const sources = sourcesOf(Array.filter(moves, ({ kind }) => kind === here));
+      const known = Array.dedupe([...seen, ...lotIds]);
+      if (!Array.isReadonlyArrayNonEmpty(sources)) return { lotIds: known, moves };
       const related = yield* rowsOf((page) =>
         books.moves.find({ eq: { kind: there }, sourceIds: sources }, page),
       );
-      const next = Arr.filter(
-        Arr.dedupe(Arr.flatMap(related, ({ lotId }) => Option.toArray(lotId))),
-        (id) => !Arr.contains(known, id),
+      const next = Array.filter(
+        Array.dedupe(Array.flatMap(related, ({ lotId }) => Option.toArray(lotId))),
+        (id) => !Array.contains(known, id),
       );
-      if (!Arr.isReadonlyArrayNonEmpty(next)) return { lotIds: known, moves };
+      if (!Array.isReadonlyArrayNonEmpty(next)) return { lotIds: known, moves };
       const rest = yield* follow(direction, next, known);
+
       return { lotIds: rest.lotIds, moves: [...moves, ...rest.moves] };
     });
 
@@ -92,7 +93,7 @@ const serviceOf = ({
           const there = yield* rowsOf((page) =>
             books.lots.find({ eq: { companyId, variantId, code: named.code } }, page),
           );
-          if (Arr.isReadonlyArrayNonEmpty(there)) {
+          if (Array.isReadonlyArrayNonEmpty(there)) {
             return yield* new BizError.AlreadyExists({ entity: Lot.ENTITY, key: named.code });
           }
           return yield* book.register(variantId, tracking, named, []);
@@ -122,6 +123,7 @@ const serviceOf = ({
     trace: Effect.fnUntraced(function* (id, direction) {
       yield* books.lots.get(id);
       const { lotIds, moves } = yield* follow(direction, [id], []);
+
       return { lots: yield* books.lots.getMany(lotIds), moves };
     }),
   };

@@ -29,7 +29,7 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
@@ -756,6 +756,7 @@ export const leadHandlers: JsonApi.HandlersOf<typeof LeadGroup, Leads.Leads | Ap
             ...(query.partyId !== undefined && { party: query.partyId }),
           },
         });
+
         return JsonApi.collectionOf(
           page,
           leadOf,
@@ -765,14 +766,14 @@ export const leadHandlers: JsonApi.HandlersOf<typeof LeadGroup, Leads.Leads | Ap
       }),
     "lead.search": ({ payload }) =>
       Effect.map(Internal.findLeads(payload.meta), ({ items, nextCursor }) =>
-        Handlers.collection(Arr.map(items, leadOf), { meta: { nextCursor } }),
+        Handlers.collection(Array.map(items, leadOf), { meta: { nextCursor } }),
       ),
     "lead.find-duplicates": ({ params }) =>
       Effect.map(
         Internal.withLeads((leads) => leads.findDuplicates(params.id)),
         (found) => {
-          const parties = Arr.map(found.parties, Internal.candidateOf);
-          return Handlers.collection(Arr.map(found.leads, leadOf), { meta: { parties } });
+          const parties = Array.map(found.parties, Internal.candidateOf);
+          return Handlers.collection(Array.map(found.leads, leadOf), { meta: { parties } });
         },
       ),
     "lead.update": ({ params, payload: { data } }) =>
@@ -819,7 +820,7 @@ export const marketingHandlers: JsonApi.HandlersOf<
   "consent.for-party": ({ params }) =>
     Effect.map(
       Internal.withConsents((consents) => consents.forParty(params.id)),
-      (found) => Handlers.collection(Arr.map(found, consentOf)),
+      (found) => Handlers.collection(Array.map(found, consentOf)),
     ),
   "consent.granted": ({ payload: { meta } }) =>
     Effect.map(
@@ -839,7 +840,7 @@ export const marketingHandlers: JsonApi.HandlersOf<
   "consent.unsubscribe": ({ params, payload: { meta } }) =>
     Effect.map(
       Internal.withConsents((consents) => consents.unsubscribe(params.id, meta)),
-      (changed) => Handlers.collection(Arr.map(changed, consentOf)),
+      (changed) => Handlers.collection(Array.map(changed, consentOf)),
     ),
   "segment.create": ({ payload }) =>
     Internal.withSegments((segments) => segments.create(payload.data.attributes)).pipe(
@@ -853,6 +854,7 @@ export const marketingHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withSegments((segments) =>
         segments.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         segmentOf,
@@ -901,7 +903,7 @@ export const marketingHandlers: JsonApi.HandlersOf<
     Effect.map(
       Internal.withSegments((segments) => segments.preview(meta.criteria, meta.options, meta.page)),
       ({ items, nextCursor }) =>
-        Handlers.collection(Arr.map(items, PartiesHttpApi.partyOf), { meta: { nextCursor } }),
+        Handlers.collection(Array.map(items, PartiesHttpApi.partyOf), { meta: { nextCursor } }),
     ),
 };
 
@@ -937,6 +939,7 @@ export const activityHandlers: JsonApi.HandlersOf<
           ...(dueBefore !== undefined && { dueBefore }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         activityOf,
@@ -1011,6 +1014,7 @@ export const opportunityHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withPipelines((pipelines) =>
         pipelines.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         pipelineOf,
@@ -1063,6 +1067,7 @@ export const opportunityHandlers: JsonApi.HandlersOf<
           }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         opportunityOf,
@@ -1072,7 +1077,7 @@ export const opportunityHandlers: JsonApi.HandlersOf<
     }),
   "opportunity.search": ({ payload }) =>
     Effect.map(Internal.findOpportunities(payload.meta), ({ items, nextCursor }) =>
-      Handlers.collection(Arr.map(items, opportunityOf), { meta: { nextCursor } }),
+      Handlers.collection(Array.map(items, opportunityOf), { meta: { nextCursor } }),
     ),
   "opportunity.find-rotting": ({ params, query }) =>
     Effect.map(

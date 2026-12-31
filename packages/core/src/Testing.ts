@@ -20,14 +20,14 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Bytes from "effect/Bytes";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Etag from "effect/http/Etag";
@@ -39,7 +39,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
@@ -100,10 +100,10 @@ export interface Subject<
 }
 
 const idsOf = (entities: ReadonlyArray<Audit.Audited>): ReadonlyArray<string> =>
-  Arr.map(entities, (entity) => entity.id);
+  Array.map(entities, (entity) => entity.id);
 
 const sameIds = (left: ReadonlyArray<string>, right: ReadonlyArray<string>): boolean =>
-  Arr.sort(left, Order.String).join() === Arr.sort(right, Order.String).join();
+  Array.sort(left, Order.String).join() === Array.sort(right, Order.String).join();
 
 const hex = (value: number): string => value.toString(16).padStart(12, "0");
 
@@ -146,7 +146,7 @@ const restOf = <I extends string, A extends Audit.Audited & { readonly id: I }>(
       budget === 0
         ? Effect.fail(new Unmet({ reason: "find never reaches a last page" }))
         : Effect.flatMap(port.find({}, { limit: 2, cursor: next }), (page) =>
-            restOf(port, page.nextCursor, Arr.appendAll(seen, idsOf(page.items)), budget - 1),
+            restOf(port, page.nextCursor, Array.appendAll(seen, idsOf(page.items)), budget - 1),
           ),
   });
 
@@ -194,7 +194,7 @@ const cases = <I extends string, A extends Audit.Audited & { readonly id: I }, R
       const updated = yield* context.port.update(context.subject.change(entity));
       yield* ensure(updated.audit.version === 2, "update returns version 2");
       yield* ensure(
-        Eq.equals(updated.audit.createdAt, entity.audit.createdAt),
+        Equal.equals(updated.audit.createdAt, entity.audit.createdAt),
         "update keeps the creation time",
       );
       const stored = yield* context.port.get(entity.id);
@@ -218,11 +218,11 @@ const cases = <I extends string, A extends Audit.Audited & { readonly id: I }, R
         ],
         { concurrency: "unbounded" },
       );
-      const conflicts = Arr.filter(outcomes, (outcome) =>
+      const conflicts = Array.filter(outcomes, (outcome) =>
         Result.isFailure(outcome) ? outcome.failure._tag === "ConcurrencyConflict" : false,
       );
       yield* ensure(
-        Arr.filter(outcomes, Result.isSuccess).length === 1 && conflicts.length === 1,
+        Array.filter(outcomes, Result.isSuccess).length === 1 && conflicts.length === 1,
         "one update succeeds and the other is a ConcurrencyConflict",
       );
       yield* ensure(
@@ -239,9 +239,12 @@ const cases = <I extends string, A extends Audit.Audited & { readonly id: I }, R
         Tenancy.withTenant(self, context.other);
       yield* failsWith(asOther(context.port.get(entity.id)), "NotFound", "get from another tenant");
       const many = yield* asOther(context.port.getMany([entity.id]));
-      yield* ensure(Arr.isReadonlyArrayEmpty(many), "getMany from another tenant finds nothing");
+      yield* ensure(Array.isReadonlyArrayEmpty(many), "getMany from another tenant finds nothing");
       const page = yield* asOther(context.port.find({ archived: "include" }));
-      yield* ensure(Arr.isReadonlyArrayEmpty(page.items), "find from another tenant finds nothing");
+      yield* ensure(
+        Array.isReadonlyArrayEmpty(page.items),
+        "find from another tenant finds nothing",
+      );
       yield* failsWith(
         asOther(context.port.update(context.subject.change(entity))),
         "NotFound",
@@ -276,19 +279,21 @@ const cases = <I extends string, A extends Audit.Audited & { readonly id: I }, R
   [
     "find pages in a stable order: an insert between pages neither repeats nor skips a row",
     Effect.fnUntraced(function* (context) {
-      const before = yield* Effect.forEach(Arr.range(1, 5), () => inserted(context), {
+      const before = yield* Effect.forEach(Array.range(1, 5), () => inserted(context), {
         concurrency: 1,
       });
       const seen = yield* pageThrough(
         context,
-        Effect.asVoid(Effect.forEach(Arr.range(1, 3), () => inserted(context), { concurrency: 1 })),
+        Effect.asVoid(
+          Effect.forEach(Array.range(1, 3), () => inserted(context), { concurrency: 1 }),
+        ),
       );
       yield* ensure(
-        Arr.every(idsOf(before), (id) => Arr.filter(seen, (s) => s === id).length === 1),
+        Array.every(idsOf(before), (id) => Array.filter(seen, (text) => text === id).length === 1),
         "every row that existed before the first page is read exactly once",
       );
       yield* ensure(
-        Arr.every(seen, (id, index) => index === 0 || (seen[index - 1] ?? "") < id),
+        Array.every(seen, (id, index) => index === 0 || (seen[index - 1] ?? "") < id),
         "the pages are in increasing id order",
       );
     }),
@@ -357,7 +362,7 @@ const casesOf = <C, P, R>(
   contextOf: (port: P, other: Tenancy.TenantId) => C,
   repository: Effect.Effect<P, never, R>,
 ): ReadonlyArray<Case<Provided<R>>> =>
-  Arr.map(bodies, ([name, body], index) => {
+  Array.map(bodies, ([name, body], index) => {
     const [tenant, other] = tenantsOf(offset + index);
     return {
       name,
@@ -514,7 +519,7 @@ const racing = <I extends string, A extends Audit.Audited & { readonly id: I }, 
 ) =>
   UnitOfWork.transaction(
     Effect.gen(function* () {
-      yield* Ref.update(runs, (n) => n + 1);
+      yield* Ref.update(runs, (count) => count + 1);
       const loaded = yield* port.get(id);
       yield* port.update(subject.change(loaded));
       if (!(yield* Deferred.isDone(mine))) {
@@ -627,7 +632,7 @@ const workCases = <
       yield* failsWith(
         UnitOfWork.transaction(
           Effect.gen(function* () {
-            yield* Ref.update(runs, (n) => n + 1);
+            yield* Ref.update(runs, (count) => count + 1);
             yield* context.port.update(context.subject.change(entity));
             yield* context.port.update(context.subject.change(entity));
           }),
@@ -660,7 +665,7 @@ const workCases = <
         [
           UnitOfWork.transaction(
             Effect.gen(function* () {
-              yield* Ref.update(runs, (n) => n + 1);
+              yield* Ref.update(runs, (count) => count + 1);
               const loaded = yield* context.port.get(entity.id);
               yield* Deferred.succeed(hasRead, undefined);
               yield* Deferred.await(isOvertaken);
@@ -690,7 +695,7 @@ const workCases = <
       yield* failsWith(
         UnitOfWork.transaction(
           Effect.andThen(
-            Ref.update(runs, (n) => n + 1),
+            Ref.update(runs, (count) => count + 1),
             context.port.update(context.subject.change(entity)),
           ),
         ),
@@ -818,13 +823,13 @@ const contractDispatch: Dispatcher.Options = {
 /** The steps a subscriber handled, as `aggregate:step`, in order. */
 const logged = (log: Ref.Ref<ReadonlyArray<string>>, aggregate: string) =>
   Effect.map(Ref.get(log), (entries) =>
-    Arr.filter(entries, (entry) => entry.startsWith(`${aggregate}:`)).join(),
+    Array.filter(entries, (entry) => entry.startsWith(`${aggregate}:`)).join(),
   );
 
 /** A subscriber that logs each step it handles. */
 const logging = (name: string, log: Ref.Ref<ReadonlyArray<string>>) =>
   Subscriber.make(name, [ContractStep], (event) =>
-    Ref.update(log, Arr.append(`${event.aggregate.id}:${event.payload.step}`)),
+    Ref.update(log, Array.append(`${event.aggregate.id}:${event.payload.step}`)),
   );
 
 /** Delivers `envelope` straight to `subscriber`, as a relay would. */
@@ -839,7 +844,8 @@ const deadFor = (subscriber: string) =>
   Effect.gen(function* () {
     const tenantId = yield* Tenancy.currentTenant;
     const outbox = yield* Outbox.Outbox;
-    return Arr.filter(
+
+    return Array.filter(
       yield* outbox.deadLetters,
       (dead) => dead.subscriber === subscriber && dead.envelope.tenantId === tenantId,
     );
@@ -873,7 +879,7 @@ const eventCases = <
       );
       yield* dispatcher.drain;
       yield* ensure(
-        Arr.isReadonlyArrayEmpty(yield* Ref.get(log)),
+        Array.isReadonlyArrayEmpty(yield* Ref.get(log)),
         "a failed command's event is never delivered",
       );
       yield* ensure(
@@ -898,7 +904,7 @@ const eventCases = <
           Effect.flatMap(context.subject.make, (entity) =>
             Effect.andThen(
               context.port.insert(entity),
-              Ref.update(insertedIds, Arr.append(entity.id)),
+              Ref.update(insertedIds, Array.append(entity.id)),
             ),
           ),
         );
@@ -938,7 +944,7 @@ const eventCases = <
       const attempts = yield* Ref.make(0);
       const broken = yield* Subscriber.make("contract.broken", [ContractStep], () =>
         Effect.andThen(
-          Ref.update(attempts, (n) => n + 1),
+          Ref.update(attempts, (count) => count + 1),
           Effect.fail(
             new BizErrors.BusinessRuleViolation({ code: "contract.broken", reason: "always" }),
           ),
@@ -960,7 +966,7 @@ const eventCases = <
       const dead = yield* deadFor("contract.broken");
       yield* ensure(
         dead.length === 2 &&
-          Arr.every(
+          Array.every(
             dead,
             (letter) =>
               letter.attempts === 3 &&
@@ -970,7 +976,7 @@ const eventCases = <
         "each event is dead-lettered for it after its last attempt, with the error's tag and message",
       );
       yield* ensure(
-        Arr.isReadonlyArrayEmpty(yield* deadFor("contract.healthy")),
+        Array.isReadonlyArrayEmpty(yield* deadFor("contract.healthy")),
         "nothing is dead-lettered for the healthy subscriber",
       );
     }),
@@ -985,11 +991,11 @@ const eventCases = <
         Effect.gen(function* () {
           const key = `${event.aggregate.id}:${event.payload.step}`;
           const transient =
-            key === "a:1" && (yield* Ref.getAndUpdate(failuresLeft, (n) => n - 1)) > 0;
+            key === "a:1" && (yield* Ref.getAndUpdate(failuresLeft, (count) => count - 1)) > 0;
           if (transient || key === "c:1") {
             return yield* new BizErrors.Unavailable({ service: "contract" });
           }
-          return yield* Ref.update(log, Arr.append(key));
+          return yield* Ref.update(log, Array.append(key));
         }),
       );
       const dispatcher = yield* Dispatcher.make([flaky], contractDispatch);
@@ -1039,12 +1045,12 @@ const eventCases = <
       const dispatcher = yield* Dispatcher.make([revived], contractDispatch);
       /** Each event it has still to handle: its aggregate, status, attempts and last error. */
       const listed = Effect.map(outbox.undelivered([revived]), (all) =>
-        Arr.map(all, ({ envelope, status, attempts, error }) =>
+        Array.map(all, ({ envelope, status, attempts, error }) =>
           [
             envelope.aggregate.id,
             status,
             attempts,
-            ...Arr.map(Option.toArray(error), ({ tag }) => tag),
+            ...Array.map(Option.toArray(error), ({ tag }) => tag),
           ].join(" "),
         ).join(),
       );
@@ -1062,7 +1068,7 @@ const eventCases = <
       yield* Ref.set(isDown, false);
       const dead = yield* deadFor("contract.revived");
       const lettersOf = (aggregate: string) =>
-        Arr.filter(dead, ({ envelope }) => envelope.aggregate.id === aggregate);
+        Array.filter(dead, ({ envelope }) => envelope.aggregate.id === aggregate);
       yield* Effect.forEach(lettersOf("again"), outbox.redeliver, {
         concurrency: 1,
         discard: true,
@@ -1081,7 +1087,7 @@ const eventCases = <
       );
       yield* ensure((yield* listed) === "", "nothing is left to handle");
       yield* ensure(
-        Arr.isReadonlyArrayEmpty(yield* deadFor("contract.revived")),
+        Array.isReadonlyArrayEmpty(yield* deadFor("contract.revived")),
         "nothing is dead",
       );
 
@@ -1237,7 +1243,7 @@ const issue = (company: Company.Company, documentType: string) =>
 
 /** `prefix` followed by each of `1..count`, padded to 4. */
 const numbered = (prefix: string, count: number): ReadonlyArray<string> =>
-  Arr.makeBy(count, (index) => `${prefix}${String(index + 1).padStart(4, "0")}`);
+  Array.makeBy(count, (index) => `${prefix}${String(index + 1).padStart(4, "0")}`);
 
 /**
  * Runs `RACERS` commands at once, each taking a number and then waiting
@@ -1256,17 +1262,18 @@ const race = <E>(
       UnitOfWork.transaction(
         Effect.gen(function* () {
           const number = yield* take;
-          if ((yield* Ref.updateAndGet(arrived, (n) => n + 1)) >= RACERS) {
+          if ((yield* Ref.updateAndGet(arrived, (count) => count + 1)) >= RACERS) {
             yield* Deferred.succeed(allTaken, undefined);
           }
           yield* Deferred.await(gate);
           yield* after(index);
+
           return number;
         }),
       );
     const fiber = yield* Effect.forkChild(
       Effect.forEach(
-        Arr.makeBy(RACERS, (index) => index),
+        Array.makeBy(RACERS, (index) => index),
         (index) => Effect.result(command(index)),
         {
           concurrency: "unbounded",
@@ -1279,10 +1286,10 @@ const race = <E>(
   });
 
 const distinct = (values: ReadonlyArray<string>): boolean =>
-  Arr.dedupe(values).length === values.length;
+  Array.dedupe(values).length === values.length;
 
 const sorted = (values: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Arr.sort(values, Order.String);
+  Array.sort(values, Order.String);
 
 const epochMillis = (iso: string): number => DateTime.toEpochMillis(DateTime.makeUnsafe(iso));
 
@@ -1297,11 +1304,13 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
       const company = yield* companyIn("UTC");
       yield* defineFor(company, "contract.gap-less", "A-{#}");
       const outcomes = yield* race(issue(company, "contract.gap-less"), () => Effect.void);
-      const issued = Arr.getSuccesses(outcomes);
-      yield* ensure(Arr.isReadonlyArrayNonEmpty(issued), "at least one command takes a number");
+      const issued = Array.getSuccesses(outcomes);
+      yield* ensure(Array.isReadonlyArrayNonEmpty(issued), "at least one command takes a number");
       yield* ensure(distinct(issued), "no number is issued twice");
       yield* ensure(
-        Arr.every(Arr.getFailures(outcomes), (error) => P.isTagged(error, "ConcurrencyConflict")),
+        Array.every(Array.getFailures(outcomes), (error) =>
+          Predicate.isTagged(error, "ConcurrencyConflict"),
+        ),
         "a command that loses every retry fails with ConcurrencyConflict",
       );
       yield* ensure(
@@ -1324,12 +1333,12 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
       const outcomes = yield* race(
         Effect.tap(
           NumberSequence.next(company.id, NumberSequence.DocumentType.make("contract.gaps")),
-          (number) => Ref.update(taken, Arr.append(number)),
+          (number) => Ref.update(taken, Array.append(number)),
         ),
         (index) => (index % 2 === 0 ? Effect.void : Effect.fail(new Aborted())),
       );
       const issued = yield* Ref.get(taken);
-      yield* ensure(Arr.getSuccesses(outcomes).length === RACERS / 2, "half the commands commit");
+      yield* ensure(Array.getSuccesses(outcomes).length === RACERS / 2, "half the commands commit");
       yield* ensure(distinct(issued), "no number is issued twice");
       yield* ensure(
         sorted(issued).join() === numbered("B-", RACERS).join(),
@@ -1348,7 +1357,7 @@ const numberingCases = (): ReadonlyArray<readonly [string, NumberingBody]> => [
       yield* defineFor(company, "contract.rollback", "C-{#}");
       yield* ensure((yield* issue(company, "contract.rollback")) === "C-0001", "the first number");
       yield* Effect.forEach(
-        Arr.makeBy(3, (index) => index),
+        Array.makeBy(3, (index) => index),
         () =>
           failsWith(
             UnitOfWork.transaction(
@@ -1483,8 +1492,8 @@ const listed = <A, E, R>(
   ): Effect.Effect<ReadonlyArray<A>, E, R> =>
     Effect.flatMap(list(request), ({ items, nextCursor }) =>
       Option.match(nextCursor, {
-        onNone: () => Effect.succeed(Arr.appendAll(before, items)),
-        onSome: (cursor) => from(Arr.appendAll(before, items), { limit, cursor }),
+        onNone: () => Effect.succeed(Array.appendAll(before, items)),
+        onSome: (cursor) => from(Array.appendAll(before, items), { limit, cursor }),
       }),
     );
   return from([], { limit });
@@ -1533,7 +1542,7 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
       const edited = yield* notes.edit(second.id, { body: "again", format: "markdown" }, 1);
       const stored = yield* notes.get(second.id);
       yield* ensure(
-        Eq.equals(stored, edited) &&
+        Equal.equals(stored, edited) &&
           Option.contains(stored.body, "again") &&
           stored.format === "markdown",
         "an edit is stored",
@@ -1565,13 +1574,13 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
     Effect.fnUntraced(function* () {
       const attachments = yield* Attachments.Attachments;
       // Every byte, so that a store that takes text shows itself.
-      const content = Uint8Array.from(Arr.makeBy(256, (byte) => byte));
+      const content = Uint8Array.from(Array.makeBy(256, (byte) => byte));
       const { id, file } = yield* attach(records.one, content);
       const { items } = yield* attachments.list(records.one);
       yield* ensure(
         Option.exists(
-          Arr.head(items),
-          (stored) => stored.id === id && Eq.equals(stored.file, file),
+          Array.head(items),
+          (stored) => stored.id === id && Equal.equals(stored.file, file),
         ) &&
           Option.exists(
             file,
@@ -1592,7 +1601,7 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
         "erasing removes the file's name with its content, once",
       );
       yield* ensure(
-        Arr.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items),
+        Array.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items),
         "an erased file is not listed",
       );
       yield* failsWith(attachments.content(id), "NotFound", "the content of an erased file");
@@ -1614,7 +1623,7 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
       const entries = yield* listed((request) => trail.of(on, request), 2);
       yield* ensure(
         sameIds(
-          Arr.map(entries, ({ type }) => type),
+          Array.map(entries, ({ type }) => type),
           [
             ContractStep.type,
             Notes.Added.type,
@@ -1626,12 +1635,12 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
         "every event about the record or something on it is there once, the earliest first",
       );
       yield* ensure(
-        Arr.every(entries, (entry) => entry.actor.id === actor.id),
+        Array.every(entries, (entry) => entry.actor.id === actor.id),
         "each entry says who did it",
       );
       yield* ensure(
         sameIds(
-          Arr.flatMap(entries, ({ changes }) => Arr.map(changes, ({ field }) => field)),
+          Array.flatMap(entries, ({ changes }) => Array.map(changes, ({ field }) => field)),
           ["body"],
         ),
         "the edit names the field it changed",
@@ -1653,8 +1662,8 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
       const purged = yield* Retention.purge([records.one]);
       yield* ensure(purged.notes === 2 && purged.attachments === 1, "it says how many it erased");
       yield* ensure(
-        Arr.isReadonlyArrayEmpty((yield* notes.list(records.one)).items) &&
-          Arr.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items),
+        Array.isReadonlyArrayEmpty((yield* notes.list(records.one)).items) &&
+          Array.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items),
         "nothing is left on the record",
       );
       yield* failsWith(attachments.content(file.id), "NotFound", "the content of a purged file");
@@ -1667,7 +1676,7 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
       yield* deliverTrail();
       const { items } = yield* trail.of(records.one);
       yield* ensure(
-        Arr.filter(items, ({ type }) => type === Retention.Purged.type).length === 2,
+        Array.filter(items, ({ type }) => type === Retention.Purged.type).length === 2,
         "the record's trail has both purges",
       );
     }),
@@ -1685,9 +1694,9 @@ const recordsCases: ReadonlyArray<readonly [string, RecordsBody]> = [
         yield* failsWith(notes.erase(note.id), "NotFound", "erasing another tenant's note");
         yield* failsWith(attachments.content(file.id), "NotFound", "another tenant's file");
         yield* ensure(
-          Arr.isReadonlyArrayEmpty((yield* notes.list(records.one)).items) &&
-            Arr.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items) &&
-            Arr.isReadonlyArrayEmpty((yield* trail.of(records.one)).items),
+          Array.isReadonlyArrayEmpty((yield* notes.list(records.one)).items) &&
+            Array.isReadonlyArrayEmpty((yield* attachments.list(records.one)).items) &&
+            Array.isReadonlyArrayEmpty((yield* trail.of(records.one)).items),
           "its lists are empty",
         );
       }).pipe(Tenancy.withTenant(other));
@@ -1762,7 +1771,7 @@ const blobs = {
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   ),
   everyByte: blobOf(
-    Uint8Array.from(Arr.makeBy(256, (byte) => byte)),
+    Uint8Array.from(Array.makeBy(256, (byte) => byte)),
     "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
   ),
   one: blobOf(Uint8Array.of(1), "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"),

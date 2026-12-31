@@ -35,7 +35,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -117,9 +117,9 @@ type Outcome = "dispatched" | "retried" | "dead";
 
 const reportOf = (outcomes: ReadonlyArray<Outcome>): Report => ({
   claimed: outcomes.length,
-  dispatched: Arr.filter(outcomes, (outcome) => outcome === "dispatched").length,
-  retried: Arr.filter(outcomes, (outcome) => outcome === "retried").length,
-  dead: Arr.filter(outcomes, (outcome) => outcome === "dead").length,
+  dispatched: Array.filter(outcomes, (outcome) => outcome === "dispatched").length,
+  retried: Array.filter(outcomes, (outcome) => outcome === "retried").length,
+  dead: Array.filter(outcomes, (outcome) => outcome === "dead").length,
 });
 
 /**
@@ -132,10 +132,10 @@ const delayAt = (
   now: number,
 ): Effect.Effect<Option.Option<Duration.Duration>> =>
   Effect.flatMap(Schedule.toStep(schedule), (step) =>
-    Effect.forEach(Arr.range(1, Math.max(1, attempt)), () => step(now, undefined), {
+    Effect.forEach(Array.range(1, Math.max(1, attempt)), () => step(now, undefined), {
       concurrency: 1,
     }).pipe(
-      Effect.map((steps) => Option.map(Arr.last(steps), ([, delay]) => delay)),
+      Effect.map((steps) => Option.map(Array.last(steps), ([, delay]) => delay)),
       Pull.catchDone(() => Effect.succeed(Option.none<Duration.Duration>())),
     ),
   );
@@ -153,7 +153,8 @@ interface Settings {
 const settingsOf = (options: Options): Effect.Effect<Settings> =>
   Effect.map(
     Option.match(Option.fromUndefinedOr(options.owner), {
-      onNone: () => Effect.map(Random.nextInt, (n) => `dispatcher-${Math.abs(n).toString(36)}`),
+      onNone: () =>
+        Effect.map(Random.nextInt, (count) => `dispatcher-${Math.abs(count).toString(36)}`),
       onSome: Effect.succeed,
     }),
     (owner) => ({
@@ -230,10 +231,11 @@ export const make = (
   Effect.gen(function* () {
     const outbox = yield* Outbox.Outbox;
     const settings = yield* settingsOf(options);
-    const subscriptions = Arr.map(subscribers, ({ name, types }) => ({ name, types }));
+
+    const subscriptions = Array.map(subscribers, ({ name, types }) => ({ name, types }));
     const deliver = (claim: Outbox.Claim): Effect.Effect<Outcome, BizError.Unavailable> =>
       Option.match(
-        Arr.findFirst(subscribers, (subscriber) => subscriber.name === claim.subscriber),
+        Array.findFirst(subscribers, (subscriber) => subscriber.name === claim.subscriber),
         {
           // Never: a claim names one of the subscriptions it was made for.
           onNone: () => Effect.succeed<Outcome>("retried"),
@@ -324,6 +326,7 @@ export const layer = <R>(
         Effect.forever,
         Effect.forkScoped,
       );
+
       return dispatcher;
     }),
   );

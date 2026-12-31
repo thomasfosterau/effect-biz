@@ -10,7 +10,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -124,15 +124,15 @@ export const layer = (
   Layer.effect(
     WaitingPostings,
     Effect.map(Effect.service(Outbox.Outbox), (outbox) => {
-      const subscriptions = Arr.map(posters, ({ name, events }) => ({
+      const subscriptions = Array.map(posters, ({ name, events }) => ({
         name,
-        types: Arr.map(events, ({ type }) => type),
+        types: Array.map(events, ({ type }) => type),
       }));
       const dateOf = (subscriber: string, envelope: DomainEvent.Envelope) =>
         Option.match(
-          Arr.findFirst(posters, ({ name }) => name === subscriber).pipe(
+          Array.findFirst(posters, ({ name }) => name === subscriber).pipe(
             Option.flatMap(({ events }) =>
-              Arr.findFirst(events, ({ type }) => type === envelope.type),
+              Array.findFirst(events, ({ type }) => type === envelope.type),
             ),
           ),
           {
@@ -143,11 +143,13 @@ export const layer = (
       return {
         list: Effect.fnUntraced(function* (to) {
           const companyId = yield* Tenancy.currentCompany;
-          const undelivered = Arr.filter(yield* outbox.undelivered(subscriptions), ({ envelope }) =>
-            Option.match(envelope.companyId, {
-              onNone: () => true,
-              onSome: (id) => id === companyId,
-            }),
+          const undelivered = Array.filter(
+            yield* outbox.undelivered(subscriptions),
+            ({ envelope }) =>
+              Option.match(envelope.companyId, {
+                onNone: () => true,
+                onSome: (id) => id === companyId,
+              }),
           );
           const waiting = yield* Effect.forEach(
             undelivered,
@@ -161,7 +163,8 @@ export const layer = (
               })),
             { concurrency: 1 },
           );
-          return Arr.filter(waiting, ({ date }) =>
+
+          return Array.filter(waiting, ({ date }) =>
             Option.match(date, { onNone: () => true, onSome: (day) => day <= to }),
           );
         }),

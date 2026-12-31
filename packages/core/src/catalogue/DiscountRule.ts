@@ -11,9 +11,9 @@ import * as Audit from "../Audit.js";
 import type * as Currency from "../Currency.js";
 import * as Id from "../Id.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Audience from "./Audience.js";
 import * as Category from "./Category.js";
@@ -177,9 +177,9 @@ export const currenciesOf = ({
   minimumAmount,
   cap,
 }: Terms): ReadonlyArray<Currency.CurrencyCode> =>
-  Arr.dedupe([
-    ...(P.isTagged(effect, "Amount") ? [effect.amount.currency] : []),
-    ...Arr.map(
+  Array.dedupe([
+    ...(Predicate.isTagged(effect, "Amount") ? [effect.amount.currency] : []),
+    ...Array.map(
       [...Option.toArray(minimumAmount), ...Option.toArray(cap)],
       ({ currency }) => currency,
     ),
@@ -210,7 +210,7 @@ export const currenciesOf = ({
 export const problemOf = (
   rule: Terms & Pick<DiscountRule, "level" | "minimumQuantity">,
 ): Option.Option<{ readonly path: string; readonly message: string }> => {
-  if (rule.level === "order" && P.isTagged(rule.effect, "BuyGet")) {
+  if (rule.level === "order" && Predicate.isTagged(rule.effect, "BuyGet")) {
     return Option.some({ path: "effect", message: "Buying some to get others is for a line" });
   }
   if (rule.level === "order" && Option.isSome(rule.minimumQuantity)) {

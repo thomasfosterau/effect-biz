@@ -11,9 +11,9 @@ import * as Sales from "@thomasfosterau/effect-biz/sales";
 import * as Service from "@thomasfosterau/effect-biz/service";
 import * as Tax from "@thomasfosterau/effect-biz/tax";
 import * as Workflow from "@thomasfosterau/effect-biz/workflow";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Order from "effect/Order";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 const isEvent = Schema.is(Schema.Struct({ type: Schema.String, payload: Schema.Unknown }));
@@ -26,12 +26,12 @@ const isTracked = Schema.is(
 );
 
 const typesOf = (events: ReadonlyArray<unknown>) =>
-  Arr.sort(
-    Arr.map(Arr.filter(events, isEvent), ({ type }) => type),
+  Array.sort(
+    Array.map(Array.filter(events, isEvent), ({ type }) => type),
     Order.String,
   );
 
-const barrels: R.ReadonlyRecord<string, R.ReadonlyRecord<string, object>> = {
+const barrels: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, object>> = {
   Catalogue,
   Crm,
   ExchangeRates,
@@ -47,14 +47,14 @@ const barrels: R.ReadonlyRecord<string, R.ReadonlyRecord<string, object>> = {
 };
 
 describe("every module's audit trail", () => {
-  it.each(R.toEntries(barrels))("lists each event of %s once", (_name, barrel) => {
-    const modules = R.filter(barrel, (_, key) => key.endsWith("Event"));
-    expect(R.size(modules)).toBeGreaterThan(0);
-    const listed = R.map(modules, (module) =>
-      isTracked(module) ? typesOf(Arr.map(module.auditTrail, ({ event }) => event)) : [],
+  it.each(Record.toEntries(barrels))("lists each event of %s once", (_name, barrel) => {
+    const modules = Record.filter(barrel, (_, key) => key.endsWith("Event"));
+    expect(Record.size(modules)).toBeGreaterThan(0);
+    const listed = Record.map(modules, (module) =>
+      isTracked(module) ? typesOf(Array.map(module.auditTrail, ({ event }) => event)) : [],
     );
     expect(listed).toEqual(
-      R.map(modules, (module) => (isModule(module) ? typesOf(R.values(module)) : [])),
+      Record.map(modules, (module) => (isModule(module) ? typesOf(Record.values(module)) : [])),
     );
   });
 });

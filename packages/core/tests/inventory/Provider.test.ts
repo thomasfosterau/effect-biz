@@ -2,8 +2,8 @@ import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as Adjustments from "../../src/inventory/Adjustments.ts";
@@ -232,7 +232,7 @@ layer(hostOver(services), { buildPerTest: true })("inventory over any provider",
       yield* signIn(user("lee"));
       const { http, rpc } = yield* everything;
       expect(
-        R.filter({ ...http, ...rpc }, (outcome) => !Str.startsWith(": Forbidden")(outcome)),
+        Record.filter({ ...http, ...rpc }, (outcome) => !String.startsWith(": Forbidden")(outcome)),
       ).toEqual({});
     }).pipe(as("ana")),
   );

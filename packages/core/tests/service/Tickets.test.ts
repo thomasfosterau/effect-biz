@@ -6,7 +6,7 @@ import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Parties from "../../src/party/Parties.ts";
 import * as PartyEvent from "../../src/party/PartyEvent.ts";
 import * as Ticket from "../../src/service/Ticket.ts";
@@ -19,7 +19,7 @@ import { ticketsSuite } from "./ticketsSuite.ts";
 ticketsSuite({ name: "in memory", stores: storesMemory });
 
 it("marks what a customer wrote, and how to reach a guest, as personal data", () => {
-  const personal = R.filter(
+  const personal = Record.filter(
     {
       subject: Ticket.Ticket.fields.subject,
       requester: Ticket.Ticket.fields.requester,
@@ -29,13 +29,14 @@ it("marks what a customer wrote, and how to reach a guest, as personal data", ()
     },
     (schema) => !PersonalData.isPersonal(schema),
   );
-  expect(R.keys(personal)).toEqual([]);
+  expect(Record.keys(personal)).toEqual([]);
 });
 
 /** The types of the events in a record's trail. */
 const trailOf = Effect.fnUntraced(function* (entityKind: string, entityId: string) {
   const trail = yield* AuditTrail.AuditTrail;
   const { items } = yield* trail.of({ entityKind, entityId });
+
   return items.map(({ type }) => type);
 });
 

@@ -15,7 +15,7 @@ import type * as Country from "../Country.js";
 import * as Identifier from "../Identifier.js";
 import * as PersonalData from "../PersonalData.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -92,11 +92,11 @@ export const addressFor = (
   purpose: Purpose,
   named: Option.Option<Party.PartyAddressId>,
 ): Option.Option<Address.Address> =>
-  Arr.findFirst(addresses, ({ id }) => Option.contains(named, id)).pipe(
+  Array.findFirst(addresses, ({ id }) => Option.contains(named, id)).pipe(
     Option.orElse(() =>
-      Arr.head(
-        Arr.flatMap(addressTypesFor(purpose), (type) =>
-          Arr.filter(addresses, (each) => each.type === type && each.isDefault),
+      Array.head(
+        Array.flatMap(addressTypesFor(purpose), (type) =>
+          Array.filter(addresses, (each) => each.type === type && each.isDefault),
         ),
       ),
     ),
@@ -112,11 +112,11 @@ export const contactFor = (
   purpose: Purpose,
   kind: Party.ContactKind,
 ): Option.Option<string> => {
-  const ofKind = Arr.filter(contactMechanisms, (each) => each.kind === kind);
-  return Arr.findFirst(ofKind, (each) =>
+  const ofKind = Array.filter(contactMechanisms, (each) => each.kind === kind);
+  return Array.findFirst(ofKind, (each) =>
     Option.exists(each.purpose, (kept) => kept.toLowerCase() === purpose),
   ).pipe(
-    Option.orElse(() => Arr.findFirst(ofKind, ({ isPreferred }) => isPreferred)),
+    Option.orElse(() => Array.findFirst(ofKind, ({ isPreferred }) => isPreferred)),
     Option.map(({ value }) => value),
   );
 };

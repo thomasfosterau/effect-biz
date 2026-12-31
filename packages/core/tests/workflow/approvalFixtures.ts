@@ -11,7 +11,7 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -48,14 +48,14 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything. Anybody asks, decides and delegates for themselves. */
 const policies = [
-  ...Arr.map([ApprovalPolicy.ENTITY, ApprovalRequest.ENTITY, Delegation.ENTITY], (type) =>
+  ...Array.map([ApprovalPolicy.ENTITY, ApprovalRequest.ENTITY, Delegation.ENTITY], (type) =>
     Auth.Policy.permit({
       id: `ana-manages-${type}`,
       principal: eq(Auth.Entity.ref("User", "ana")),
       resource: isType(type),
     }),
   ),
-  ...Arr.map(["request", "read", "list", "decide"] as const, (verb) =>
+  ...Array.map(["request", "read", "list", "decide"] as const, (verb) =>
     Auth.Policy.permit({
       id: `anybody-${verb}`,
       principal: isType("User"),
@@ -122,10 +122,10 @@ export const order = (entityId: string) => ({ entityKind: "PurchaseOrder", entit
 export const step = (
   name: string,
   mode: ApprovalPolicy.Mode,
-  ids: Arr.NonEmptyReadonlyArray<string>,
+  ids: Array.NonEmptyReadonlyArray<string>,
 ): ApprovalPolicy.Step => ({
   name,
-  approvers: { kind: "accounts", mode, accounts: Arr.map(ids, user) },
+  approvers: { kind: "accounts", mode, accounts: Array.map(ids, user) },
 });
 
 export const managerStep: ApprovalPolicy.Step = {
@@ -161,7 +161,7 @@ export const approve = (by: string, id: ApprovalRequest.RequestId, comment?: str
 export const inbox = (id: string) =>
   Effect.map(
     Approvals.Approvals.use((service) => service.pending()),
-    ({ items }) => Arr.map(items, ({ document }) => document.entityId),
+    ({ items }) => Array.map(items, ({ document }) => document.entityId),
   ).pipe(as(id));
 
 const isRule = Schema.is(BizError.BusinessRuleViolation);
@@ -175,20 +175,20 @@ export const refusal = <A, R>(call: Effect.Effect<A, BizError.BizError, R>) =>
 
 /** What a request's history says: what was done, by whom, at which step and for whom. */
 export const story = ({ history }: ApprovalRequest.Request) =>
-  Arr.map(history, ({ action, by, step: at, onBehalfOf, to }) =>
-    Arr.join(
+  Array.map(history, ({ action, by, step: at, onBehalfOf, to }) =>
+    Array.join(
       [
         action,
         `by ${by.id}`,
-        ...Arr.map(Option.toArray(at), (index) => `at ${index}`),
-        ...Arr.map(onBehalfOf, ({ id }) => `for ${id}`),
-        ...Arr.map(to, ({ id }) => `to ${id}`),
+        ...Array.map(Option.toArray(at), (index) => `at ${index}`),
+        ...Array.map(onBehalfOf, ({ id }) => `for ${id}`),
+        ...Array.map(to, ({ id }) => `to ${id}`),
       ],
       " ",
     ),
   );
 
-const eventTypes = Arr.map(
+const eventTypes = Array.map(
   [
     ApprovalEvent.Requested,
     ApprovalEvent.Given,
@@ -221,10 +221,11 @@ export const takeEvents = Effect.fn("takeEvents")(function* (): Effect.fn.Return
     limit: 500,
     leaseFor: "1 minute",
   });
-  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  if (!Array.isReadonlyArrayNonEmpty(claims)) return [];
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
-  return Arr.appendAll(
-    Arr.map(claims, ({ envelope }) => envelope),
+
+  return Array.appendAll(
+    Array.map(claims, ({ envelope }) => envelope),
     yield* takeEvents(),
   );
 });

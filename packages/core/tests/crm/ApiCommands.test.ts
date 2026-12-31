@@ -7,7 +7,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -20,6 +20,7 @@ const at = (version: number) => ({ payload: { meta: { version } } });
 
 const newParty = Effect.fnUntraced(function* (name: string) {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.create({ details: organisation(name) })).id;
 });
 
@@ -77,7 +78,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         set("new", 5),
       ]);
       expect(
-        Arr.map(steps, (step) => [step.data.attributes.status, step.data.meta?.version]),
+        Array.map(steps, (step) => [step.data.attributes.status, step.data.meta?.version]),
       ).toEqual([
         ["new", 2],
         ["new", 3],
@@ -88,7 +89,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       const rescored = yield* leads["lead.rescore"]({ params });
       expect(rescored.data.attributes.score).toBe(data.attributes.score);
       const alike = yield* leads["lead.find-duplicates"]({ params });
-      expect(Arr.map(alike.data, ({ id }) => id)).toEqual([twin.id]);
+      expect(Array.map(alike.data, ({ id }) => id)).toEqual([twin.id]);
 
       const { data: converted } = yield* leads["lead.convert"]({
         headers,
@@ -97,7 +98,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       });
       const { partyId } = yield* Effect.fromOption(converted.attributes.conversion);
       const listed = yield* leads["lead.list"]({ query: { partyId } });
-      expect(Arr.map(listed.data, ({ id }) => id)).toEqual([data.id]);
+      expect(Array.map(listed.data, ({ id }) => id)).toEqual([data.id]);
     }).pipe(as("ana")),
   );
 
@@ -111,7 +112,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         payload: { meta: { channel: "post", basis: "express", source: "phone-call" } },
       });
       const consents = yield* marketing["consent.for-party"]({ params: { id: acme }, query: {} });
-      expect(Arr.map(consents.data, ({ attributes }) => attributes.channel)).toEqual(["post"]);
+      expect(Array.map(consents.data, ({ attributes }) => attributes.channel)).toEqual(["post"]);
       const granted = yield* marketing["consent.granted"]({
         payload: { meta: { partyIds: [acme, beta], channel: "post" } },
       });
@@ -122,7 +123,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         payload: { data: { type: "segments", attributes: { name: "Guests" } } },
       });
       const params = { id: data.id };
-      const members = (partyIds: Arr.NonEmptyReadonlyArray<Party.PartyId>, version: number) => ({
+      const members = (partyIds: Array.NonEmptyReadonlyArray<Party.PartyId>, version: number) => ({
         params,
         payload: { meta: { partyIds, version } },
       });
@@ -143,14 +144,14 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         marketing["segment.archive"]({ params, ...at(4) }),
         marketing["segment.restore"]({ params, ...at(5) }),
       ]);
-      expect(Arr.map(steps, (step) => step.data.meta?.version)).toEqual([2, 3, 4, 5, 6]);
+      expect(Array.map(steps, (step) => step.data.meta?.version)).toEqual([2, 3, 4, 5, 6]);
       const read = yield* marketing["segment.get"]({ params, query: {} });
       const named = yield* marketing["segment.list"]({
         query: { filter: Filter.eq("name", "Speakers") },
       });
       expect(named.data).toEqual([read.data]);
       const parties = yield* marketing["segment.evaluate"]({ params, query: {} });
-      expect(Arr.map(parties.data, ({ id }) => id)).toEqual([beta]);
+      expect(Array.map(parties.data, ({ id }) => id)).toEqual([beta]);
     }).pipe(as("ana")),
   );
 
@@ -171,7 +172,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
           activities["activity.list"]({
             query: { relatedType: about.type, relatedId: about.id, dueBefore },
           }),
-          (found) => Arr.map(found.data, ({ id }) => id),
+          (found) => Array.map(found.data, ({ id }) => id),
         );
       expect(yield* inOrder([due(hour(2)), due(hour(0))])).toEqual([[data.id], []]);
       const steps = yield* inOrder([
@@ -195,7 +196,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         activities["activity.archive"]({ params, ...at(5) }),
         activities["activity.restore"]({ params, ...at(6) }),
       ]);
-      expect(Arr.map(steps, (step) => step.data.attributes.status)).toEqual([
+      expect(Array.map(steps, (step) => step.data.attributes.status)).toEqual([
         "planned",
         "done",
         "planned",
@@ -247,7 +248,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         opportunities["opportunity.archive"]({ params, ...at(4) }),
         opportunities["opportunity.restore"]({ params, ...at(5) }),
       ]);
-      expect(Arr.map(steps, (step) => step.data.attributes.status)).toEqual([
+      expect(Array.map(steps, (step) => step.data.attributes.status)).toEqual([
         "open",
         "lost",
         "open",
@@ -288,11 +289,11 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         opportunities["pipeline.restore"]({ ...ofPipeline, ...at(3) }),
         opportunities["pipeline.get"]({ ...ofPipeline, query: {} }),
       ]);
-      expect(Arr.map(kept, (step) => step.data.meta?.version)).toEqual([2, 3, 4, 4]);
+      expect(Array.map(kept, (step) => step.data.meta?.version)).toEqual([2, 3, 4, 4]);
       const named = yield* opportunities["pipeline.list"]({
         query: { filter: Filter.eq("name", "Contracts") },
       });
-      expect(Arr.map(named.data, ({ id }) => id)).toEqual([pipeline.id]);
+      expect(Array.map(named.data, ({ id }) => id)).toEqual([pipeline.id]);
     }).pipe(as("ana")),
   );
 });
@@ -317,7 +318,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["leads.lead.rescore"]({ id }),
         rpc["leads.lead.convert"]({ id, input: {}, version: 6 }),
       ]);
-      expect(Arr.map(steps, ({ status }) => status)).toEqual([
+      expect(Array.map(steps, ({ status }) => status)).toEqual([
         "new",
         "new",
         "new",
@@ -327,8 +328,8 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         "converted",
       ]);
       const alike = yield* rpc["leads.lead.find-duplicates"]({ id: twin.id });
-      expect(Arr.map(alike.parties, ({ partyId }) => partyId)).toEqual(
-        Arr.map(
+      expect(Array.map(alike.parties, ({ partyId }) => partyId)).toEqual(
+        Array.map(
           Option.toArray((yield* rpc["leads.lead.get"]({ id })).conversion),
           ({ partyId }) => partyId,
         ),
@@ -347,7 +348,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
       });
       yield* rpc["marketing.consent.unsubscribe"]({ partyId: acme, input: { source: "reply" } });
       const consents = yield* rpc["marketing.consent.for-party"]({ partyId: acme });
-      expect(Arr.map(consents, ({ status }) => status)).toContain("withdrawn");
+      expect(Array.map(consents, ({ status }) => status)).toContain("withdrawn");
 
       const { id } = yield* rpc["marketing.segment.create"]({ name: "Guests" });
       const steps = yield* inOrder([
@@ -356,7 +357,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["marketing.segment.archive"]({ id, version: 3 }),
         rpc["marketing.segment.restore"]({ id, version: 4 }),
       ]);
-      expect(Arr.map(steps, ({ audit }) => audit.version)).toEqual([2, 3, 4, 5]);
+      expect(Array.map(steps, ({ audit }) => audit.version)).toEqual([2, 3, 4, 5]);
       const evaluated = yield* rpc["marketing.segment.evaluate"]({ id, options: {}, page: {} });
       const previewed = yield* rpc["marketing.segment.preview"]({
         criteria: { kind: "Organisation" },
@@ -383,7 +384,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["activities.activity.archive"]({ id, version: 4 }),
         rpc["activities.activity.restore"]({ id, version: 5 }),
       ]);
-      expect(Arr.map(steps, ({ status }) => status)).toEqual([
+      expect(Array.map(steps, ({ status }) => status)).toEqual([
         "planned",
         "cancelled",
         "planned",
@@ -417,7 +418,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["opportunities.opportunity.archive"]({ id, version: 5 }),
         rpc["opportunities.opportunity.restore"]({ id, version: 6 }),
       ]);
-      expect(Arr.map(steps, ({ status }) => status)).toEqual([
+      expect(Array.map(steps, ({ status }) => status)).toEqual([
         "open",
         "won",
         "open",
@@ -449,9 +450,9 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         rpc["opportunities.pipeline.restore"]({ id: pipeline.id, version: 3 }),
         rpc["opportunities.pipeline.get"]({ id: pipeline.id }),
       ]);
-      expect(Arr.map(kept, ({ audit }) => audit.version)).toEqual([2, 3, 4, 4]);
+      expect(Array.map(kept, ({ audit }) => audit.version)).toEqual([2, 3, 4, 4]);
       const listed = yield* rpc["opportunities.pipeline.list"]({ query: {}, page: {} });
-      expect(Arr.map(listed.items, ({ name }) => name)).toEqual(["Contracts"]);
+      expect(Array.map(listed.items, ({ name }) => name)).toEqual(["Contracts"]);
     }).pipe(as("ana")),
   );
 });

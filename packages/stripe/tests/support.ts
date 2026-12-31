@@ -6,11 +6,11 @@
  * repository root, re-exported here). No test reaches `api.stripe.com`.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import type * as Schema from "effect/Schema";
 import * as Redacted from "effect/Redacted";
 import { FetchHttpClient } from "effect/http";
@@ -46,17 +46,20 @@ export interface StripeCall {
   readonly headers: Headers;
 }
 
-const isJsonArray = (value: Schema.Json): value is Schema.JsonArray => Array.isArray(value);
+const isJsonArray = (value: Schema.Json): value is Schema.JsonArray =>
+  globalThis.Array.isArray(value);
 
 /** One parameter flattened into its bracketed form fields. */
 const fieldsOf = (key: string, value?: Schema.Json): ReadonlyArray<readonly [string, string]> =>
   value === undefined || value === null
     ? []
-    : P.isString(value) || P.isNumber(value) || P.isBoolean(value)
+    : Predicate.isString(value) || Predicate.isNumber(value) || Predicate.isBoolean(value)
       ? [[key, String(value)]]
       : isJsonArray(value)
         ? value.flatMap((item, index) => fieldsOf(`${key}[${index}]`, item))
-        : Arr.flatMap(R.toEntries(value), ([name, item]) => fieldsOf(`${key}[${name}]`, item));
+        : Array.flatMap(Record.toEntries(value), ([name, item]) =>
+            fieldsOf(`${key}[${name}]`, item),
+          );
 
 /**
  * `params` flattened the way Stripe reads a form body, for comparison with a
@@ -65,7 +68,9 @@ const fieldsOf = (key: string, value?: Schema.Json): ReadonlyArray<readonly [str
  * becomes `"items[0][price]"`.
  */
 export const formOf = (params: Readonly<Record<string, Schema.Json>>): Record<string, string> =>
-  R.fromEntries(Arr.flatMap(R.toEntries(params), ([key, value]) => fieldsOf(key, value)));
+  Record.fromEntries(
+    Array.flatMap(Record.toEntries(params), ([key, value]) => fieldsOf(key, value)),
+  );
 
 /**
  * What the capability layers require of their host: Distilled's `Credentials`
@@ -98,7 +103,7 @@ export const stubStripe = (
     (request): StripeCall => ({
       method: request.method,
       path: request.url.pathname,
-      params: R.fromEntries(
+      params: Record.fromEntries(
         request.method === "POST"
           ? new URLSearchParams(request.body ?? "")
           : request.url.searchParams,

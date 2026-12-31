@@ -21,11 +21,11 @@ import { documents, fieldsOf, happened } from "@thomasfosterau/effect-biz/Provid
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -45,7 +45,7 @@ interface Share {
 
 /** What stock is worth, once written. */
 const readCost = (book: Book, cost: StockCost.StockCost) =>
-  Effect.map(book.costs.latest([cost]), (rows) => Option.getOrElse(Arr.head(rows), () => cost));
+  Effect.map(book.costs.latest([cost]), (rows) => Option.getOrElse(Array.head(rows), () => cost));
 
 const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.Implementation => {
   const settingsStore = documents(Settings.ENTITY, books.settings, books.recorder);
@@ -53,7 +53,7 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
   const settingsOf = (companyId: Tenancy.CompanyId) =>
     Effect.map(
       rowsOf((page) => books.settings.find({ eq: { companyId } }, page)),
-      Arr.head,
+      Array.head,
     );
 
   /** Every variant of a company's that was ever valued. */
@@ -81,13 +81,14 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
       });
       yield* book.announce(entry.id, source, [entry]);
     }
+
     return next;
   });
 
   /** What the base unit of what came in weighs, in one unit for all of it. */
   const weighed = Effect.fnUntraced(function* (
     book: Book,
-    entries: Arr.NonEmptyReadonlyArray<ValuationEntry.ValuationEntry>,
+    entries: Array.NonEmptyReadonlyArray<ValuationEntry.ValuationEntry>,
   ) {
     const units = yield* unitsIn(books.units);
     const weights = yield* Effect.forEach(
@@ -96,7 +97,7 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
         const { variants } = yield* book.productOf(variantId);
         return yield* Effect.fromOption(
           Option.flatMap(
-            Arr.findFirst(variants, ({ id }) => id === variantId),
+            Array.findFirst(variants, ({ id }) => id === variantId),
             ({ weight }) => weight,
           ),
           () => violation("weight-unknown", "Nothing says what it weighs", { variantId }),
@@ -104,7 +105,7 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
       }),
       { concurrency: 1 },
     );
-    const { unit } = Arr.headNonEmpty(weights);
+    const { unit } = Array.headNonEmpty(weights);
     return yield* Effect.forEach(
       weights,
       (weight) =>
@@ -119,21 +120,22 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
   /** What each thing that came in has of all there is to share out by. */
   const sharesOf = Effect.fnUntraced(function* (
     book: Book,
-    entries: Arr.NonEmptyReadonlyArray<ValuationEntry.ValuationEntry>,
+    entries: Array.NonEmptyReadonlyArray<ValuationEntry.ValuationEntry>,
     basis: StockCost.Basis,
   ): Effect.fn.Return<
-    Arr.NonEmptyReadonlyArray<Share>,
+    Array.NonEmptyReadonlyArray<Share>,
     Effect.Error<ReturnType<typeof weighed>>,
     Effect.Services<ReturnType<typeof weighed>>
   > {
     if (basis !== "weight") {
-      return Arr.map(entries, (entry) => ({
+      return Array.map(entries, (entry) => ({
         entry,
         weight: basis === "quantity" ? entry.quantity : entry.total.amount,
       }));
     }
     const weights = yield* weighed(book, entries);
-    return Arr.map(entries, (entry, index) => ({
+
+    return Array.map(entries, (entry, index) => ({
       entry,
       weight: BigDecimal.multiply(entry.quantity, weights[index] ?? Decimal.zero),
     }));
@@ -176,15 +178,15 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
               page,
             ),
           );
-          const arrived = yield* Arr.isReadonlyArrayNonEmpty(moves)
+          const arrived = yield* Array.isReadonlyArrayNonEmpty(moves)
             ? rowsOf((page) =>
                 books.entries.find(
-                  { eq: { kind: "in" }, moveIds: Arr.map(moves, ({ id }) => id) },
+                  { eq: { kind: "in" }, moveIds: Array.map(moves, ({ id }) => id) },
                   page,
                 ),
               )
             : Effect.succeed([]);
-          if (!Arr.isReadonlyArrayNonEmpty(arrived)) {
+          if (!Array.isReadonlyArrayNonEmpty(arrived)) {
             return yield* violation("nothing-arrived", "Nothing came in with those postings");
           }
           const rate = yield* books.rates.rate({
@@ -201,14 +203,14 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
           const parts = yield* Effect.fromResult(
             Money.allocate(
               total,
-              Arr.map(shares, ({ weight }) => weight),
+              Array.map(shares, ({ weight }) => weight),
               policy,
             ),
           );
-          yield* book.takeCosts(Arr.dedupe(Arr.map(arrived, ({ variantId }) => variantId)));
+          yield* book.takeCosts(Array.dedupe(Array.map(arrived, ({ variantId }) => variantId)));
           const postedAt = yield* DateTime.now;
           const entries = yield* Effect.forEach(
-            Arr.zip(shares, parts),
+            Array.zip(shares, parts),
             Effect.fnUntraced(function* ([{ entry }, part]) {
               const product = yield* book.productOf(entry.variantId);
               const cost = yield* book.costFor(product, entry.variantId);
@@ -228,6 +230,7 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
             { concurrency: 1 },
           );
           yield* book.announce(yield* book.generate(StockMove.PostingId), source, entries);
+
           return entries;
         }),
         (_book, entries) => Effect.succeed(entries),
@@ -252,11 +255,11 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
               { companyId },
             );
           }
-          if (Eq.equals(from.value, to)) return undefined;
+          if (Equal.equals(from.value, to)) return undefined;
           const book = yield* books.open(companyId);
           const costs = yield* costsOf(companyId);
-          const products = yield* book.productsFor(Arr.map(costs, ({ variantId }) => variantId));
-          const lacking = Arr.findFirst(
+          const products = yield* book.productsFor(Array.map(costs, ({ variantId }) => variantId));
+          const lacking = Array.findFirst(
             costs,
             ({ variantId, standard }) =>
               Option.isNone(standard) &&
@@ -286,6 +289,7 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
             }),
             events: [happened(ValuationEvent.MethodChanged, { companyId, from, to })],
           });
+
           return undefined;
         }),
       ).pipe(Tenancy.withCompany(companyId));
@@ -305,12 +309,14 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
                 cost,
                 yield* Effect.fromResult(Costing.revalue(cost, method, book.round)),
               );
+
               return 1;
             }),
             (_book, count) => Effect.succeed(count),
           ),
         { concurrency: 1 },
       );
+
       return changed.filter((count) => count > 0).length;
     }),
     report: Effect.fnUntraced(function* ({ companyId, variantIds, at: asked }) {
@@ -326,7 +332,8 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
           page,
         ),
       );
-      const byVariant = Arr.reduce(
+
+      const byVariant = Array.reduce(
         entries,
         HashMap.empty<
           Product.VariantId,
@@ -344,8 +351,8 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
             });
           }),
       );
-      const lines = Arr.sort(
-        Arr.map(Arr.fromIterable(HashMap.entries(byVariant)), ([variantId, held]) => ({
+      const lines = Array.sort(
+        Array.map(Array.fromIterable(HashMap.entries(byVariant)), ([variantId, held]) => ({
           variantId,
           ...held,
         })),
@@ -355,7 +362,7 @@ const serviceOf = ({ books }: Effect.Success<typeof dependencies>): Valuations.I
         at,
         currency: baseCurrency,
         lines,
-        total: BigDecimal.sumAll(Arr.map(lines, ({ value }) => value)),
+        total: BigDecimal.sumAll(Array.map(lines, ({ value }) => value)),
       };
     }),
     entries: Effect.fnUntraced(function* (query, request) {

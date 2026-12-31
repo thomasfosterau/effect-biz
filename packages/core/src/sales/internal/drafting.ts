@@ -1,6 +1,6 @@
 /** Prices the lines of a quotation or an order from the catalogue. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -200,15 +200,16 @@ const discounted = (
 > =>
   Result.gen(function* () {
     if (Option.isNone(discount)) return lines;
-    const open = Arr.map(lines, (line) => (isKept(line) ? Money.zero(currency) : line.total));
+    const open = Array.map(lines, (line) => (isKept(line) ? Money.zero(currency) : line.total));
     const amount = yield* amountOff(discount.value, totalOf(currency, open), mode);
-    if (Money.isZero(amount) || !Arr.isReadonlyArrayNonEmpty(open)) return lines;
+    if (Money.isZero(amount) || !Array.isReadonlyArrayNonEmpty(open)) return lines;
     const shares = yield* Money.allocate(
       amount,
-      Arr.map(open, (each) => each.amount),
+      Array.map(open, (each) => each.amount),
       policyFor(mode, currency),
     );
-    return Arr.zipWith(lines, shares, (line, off) =>
+
+    return Array.zipWith(lines, shares, (line, off) =>
       Money.isZero(off)
         ? line
         : new Line.Line({
@@ -245,8 +246,10 @@ export const makeDrafting = Effect.map(
   dependencies,
   ({ pricing, products, taxes, rates, settings }) => {
     const productsOf = (wanted: ReadonlyArray<Wanted>) => {
-      const variantIds = Arr.dedupe(Arr.getSomes(Arr.map(wanted, ({ variantId }) => variantId)));
-      return Arr.isReadonlyArrayNonEmpty(variantIds)
+      const variantIds = Array.dedupe(
+        Array.getSomes(Array.map(wanted, ({ variantId }) => variantId)),
+      );
+      return Array.isReadonlyArrayNonEmpty(variantIds)
         ? everyPage((request) => products.find({ variantIds, archived: "include" }, request)).pipe(
             Effect.catchTag("ValidationError", Effect.die),
           )
@@ -270,9 +273,13 @@ export const makeDrafting = Effect.map(
         currency,
         isTaxInclusive,
         on: terms.pricedOn,
-        lines: Arr.map(lines, ({ id, taxCategory, total }) => ({ id, taxCategory, amount: total })),
+        lines: Array.map(lines, ({ id, taxCategory, total }) => ({
+          id,
+          taxCategory,
+          amount: total,
+        })),
       });
-      const taxed = Arr.map(
+      const taxed = Array.map(
         lines,
         (line) =>
           new Line.Line({
@@ -285,6 +292,7 @@ export const makeDrafting = Effect.map(
         Option.orElse(known, () => ExchangeRate.resolve([], request)),
         { onNone: () => rates.rate(request), onSome: Effect.succeed },
       );
+
       return {
         lines: taxed,
         totals: totalsOf(taxed, {
@@ -311,11 +319,13 @@ export const makeDrafting = Effect.map(
         }
         const { currency } = terms;
         const { mode } = company.rounding;
-        const open = Arr.filter(wanted, ({ fixed }) => Option.isNone(fixed));
+        const open = Array.filter(wanted, ({ fixed }) => Option.isNone(fixed));
         const found = yield* productsOf(open);
         const productOf = (id: Product.VariantId) =>
           Effect.fromOption(
-            Arr.findFirst(found, ({ variants }) => Arr.some(variants, (each) => each.id === id)),
+            Array.findFirst(found, ({ variants }) =>
+              Array.some(variants, (each) => each.id === id),
+            ),
             () => new BizError.NotFound({ entity: "Variant", id }),
           );
         const quote = (lines: Quote.Request["lines"], isTaxInclusive: Option.Option<boolean>) =>
@@ -330,15 +340,15 @@ export const makeDrafting = Effect.map(
             }),
             company.id,
           );
-        const listed = Arr.flatMap(open, ({ id, variantId, manual, quantity, selections }) =>
+        const listed = Array.flatMap(open, ({ id, variantId, manual, quantity, selections }) =>
           Option.isSome(variantId) && Option.isNone(manual)
             ? [{ id, line: { variantId: variantId.value, quantity, selections } }]
             : [],
         );
-        const quoted = Arr.isReadonlyArrayNonEmpty(listed)
+        const quoted = Array.isReadonlyArrayNonEmpty(listed)
           ? Option.some(
               yield* quote(
-                Arr.map(listed, ({ line }) => line),
+                Array.map(listed, ({ line }) => line),
                 terms.isTaxInclusive,
               ),
             )
@@ -351,8 +361,8 @@ export const makeDrafting = Effect.map(
           () => false,
         );
         const priced = HashMap.fromIterable(
-          Arr.zip(
-            Arr.map(listed, ({ id }) => id),
+          Array.zip(
+            Array.map(listed, ({ id }) => id),
             Option.match(quoted, { onNone: () => [], onSome: ({ lines }) => lines }),
           ),
         );
@@ -400,7 +410,7 @@ export const makeDrafting = Effect.map(
               kind: kindOf(sold, each.isDropship),
               productId: Option.some(sold.id),
               sku: Option.flatMap(
-                Arr.findFirst(sold.variants, (variant) =>
+                Array.findFirst(sold.variants, (variant) =>
                   Option.contains(each.variantId, variant.id),
                 ),
                 ({ sku }) => sku,
@@ -418,7 +428,7 @@ export const makeDrafting = Effect.map(
             const reference = yield* Effect.transposeOption(
               Option.map(each.variantId, (variantId) =>
                 quote([{ variantId, quantity, selections }], Option.some(isTaxInclusive)).pipe(
-                  Effect.map(({ lines }) => Option.map(Arr.head(lines), ({ total }) => total)),
+                  Effect.map(({ lines }) => Option.map(Array.head(lines), ({ total }) => total)),
                   Effect.catchTag("BusinessRuleViolation", (refused) =>
                     refused.code === "catalogue.no-price"
                       ? Effect.succeedNone
@@ -446,6 +456,7 @@ export const makeDrafting = Effect.map(
             });
           }
           const line = yield* Effect.orDie(Effect.fromOption(HashMap.get(priced, id)));
+
           return new Line.Line({
             ...base,
             ...known,
@@ -461,8 +472,8 @@ export const makeDrafting = Effect.map(
           });
         });
         const isKept = ({ id }: Line.Line) =>
-          Arr.some(wanted, (each) => each.id === id && Option.isSome(each.fixed));
-        const lines = Arr.map(
+          Array.some(wanted, (each) => each.id === id && Option.isSome(each.fixed));
+        const lines = Array.map(
           yield* Effect.fromResult(
             discounted(
               yield* Effect.forEach(wanted, lineOf, { concurrency: 1 }),
@@ -481,6 +492,7 @@ export const makeDrafting = Effect.map(
                 }),
         );
         const settled = yield* settle(company, terms, isTaxInclusive, lines, agreedRate);
+
         const drafted: Drafted = {
           ...settled,
           isTaxInclusive,

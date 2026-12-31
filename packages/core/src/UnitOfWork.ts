@@ -41,7 +41,7 @@
 
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import { TransientFailure } from "@thomasfosterau/effect-domain/Errors";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Duration from "effect/Duration";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -259,7 +259,7 @@ export const noteReads = (
           reads,
           HashSet.union(
             HashSet.fromIterable(
-              Arr.map(rows, ({ id, version }) => [entity, id, version] as const),
+              Array.map(rows, ({ id, version }) => [entity, id, version] as const),
             ),
           ),
         ),

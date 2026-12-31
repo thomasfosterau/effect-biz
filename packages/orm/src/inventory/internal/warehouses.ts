@@ -15,11 +15,11 @@ import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import { patched, refuseIf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { lifecycle, lifecycleTools } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 
 const dependencies = Effect.all(
   {
@@ -70,10 +70,10 @@ const serviceOf = ({
     const all = yield* rowsOf((page) =>
       repository.find({ eq: { companyId }, archived: "include" }, page),
     );
-    const isTaken = Arr.some(
+    const isTaken = Array.some(
       all,
       (each) =>
-        Str.toLowerCase(each.code) === Str.toLowerCase(code) && !Option.contains(id, each.id),
+        String.toLowerCase(each.code) === String.toLowerCase(code) && !Option.contains(id, each.id),
     );
     yield* refuseIf(
       isTaken,
@@ -86,8 +86,8 @@ const serviceOf = ({
     warehouseId: Warehouse.WarehouseId,
     defaults: Warehouse.Warehouse["defaults"],
   ) {
-    const named = Arr.dedupe(R.values(defaults));
-    const own = Arr.filter(
+    const named = Array.dedupe(Record.values(defaults));
+    const own = Array.filter(
       yield* locations.getMany(named),
       (each) => each.warehouseId === warehouseId && !Audit.isArchived(each),
     );
@@ -162,6 +162,7 @@ const serviceOf = ({
             }),
             { concurrency: 1, discard: true },
           );
+
           return warehouse;
         }),
       );
@@ -180,6 +181,7 @@ const serviceOf = ({
           });
           const next = { ...warehouse.defaults, ...defaults };
           yield* checkDefaults(id, next);
+
           return new Warehouse.Warehouse({ ...patched(warehouse, input), defaults: next });
         }),
       );
@@ -190,7 +192,7 @@ const serviceOf = ({
           const { items } = yield* levels
             .find({ eq: { warehouseId: id, isEmpty: false } }, { limit: 1 })
             .pipe(Effect.catchTag("ValidationError", Effect.die));
-          if (Arr.isReadonlyArrayNonEmpty(items)) {
+          if (Array.isReadonlyArrayNonEmpty(items)) {
             return yield* violation("warehouse-has-stock", "There is stock in it still", {
               warehouseId: id,
             });

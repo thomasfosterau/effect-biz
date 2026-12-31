@@ -16,7 +16,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
 import type * as Schema from "effect/Schema";
@@ -193,7 +193,7 @@ const isRetryable: (outcome: Outcome) => boolean = /* @__PURE__ */ Outcome.$matc
 /** The `Retry-After` an outcome's response asked for, in seconds. */
 const retryAfterOfOutcome = (outcome: Outcome): Option.Option<number> =>
   Outcome.$is("Response")(outcome)
-    ? retryAfterOf(R.get(outcome.headers, "retry-after"))
+    ? retryAfterOf(Record.get(outcome.headers, "retry-after"))
     : Option.none();
 
 /**
@@ -263,7 +263,7 @@ const responseError = ({ status, headers, body }: Observed): PaymentsError =>
         ...bareFailure("StripeAPIError", "Invalid JSON received from the Stripe API"),
         statusCode: Option.some(status),
       })
-    : toPaymentsError(classifyResponse(status, R.get(headers, "retry-after"), body));
+    : toPaymentsError(classifyResponse(status, Record.get(headers, "retry-after"), body));
 
 /**
  * The message and code of a Distilled failure with no response behind it
@@ -350,6 +350,7 @@ const makeWith = (
           Effect.timeoutOption(timeout),
           Effect.map(Option.getOrElse(() => Option.some(timedOut))),
         );
+
         return judge(failure, yield* watched.last);
       });
 

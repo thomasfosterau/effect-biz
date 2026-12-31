@@ -3,10 +3,10 @@ import * as Entity from "../../Entity.js";
 import * as Party from "../../party/Party.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -133,9 +133,10 @@ export const aggregate = entity.aggregate
     Effect.gen(function* () {
       const { fields } = activity;
       yield* checkTimes(fields.status, input);
+
       const next = updated(fields, input);
-      const changed = Arr.filter(editable, (field) => !Eq.equals(next[field], fields[field]));
-      return Arr.isReadonlyArrayNonEmpty(changed)
+      const changed = Array.filter(editable, (field) => !Equal.equals(next[field], fields[field]));
+      return Array.isReadonlyArrayNonEmpty(changed)
         ? Decision.accept(
             Type.patch(activity, {
               ...next,
@@ -203,12 +204,12 @@ export const aggregate = entity.aggregate
   })
   .handles(Reassociate, (activity, { remove, add }, { id }) => {
     const { type, partyIds } = activity.fields;
-    const next = Arr.dedupe([
-      ...Arr.filter(partyIds, (partyId) => !remove.includes(partyId)),
+    const next = Array.dedupe([
+      ...Array.filter(partyIds, (partyId) => !remove.includes(partyId)),
       ...add,
     ]);
     return Effect.succeed(
-      Eq.equals(next, partyIds)
+      Equal.equals(next, partyIds)
         ? Decision.unchanged
         : Decision.accept(Type.patch(activity, { partyIds: next }), [
             ActivityEvent.Updated.happened({

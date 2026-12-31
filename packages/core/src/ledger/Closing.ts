@@ -8,7 +8,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
@@ -77,7 +77,7 @@ const plainYear = ({ month, day }: Company.FiscalYearStart, on: Day): Span => {
 
 /** The months of a year. The last one ends with it. */
 const monthsOf = ({ from, to }: Span): ReadonlyArray<Span> =>
-  Arr.unfold(0, (index) => {
+  Array.unfold(0, (index) => {
     const start = CalendarDate.addMonths(from, index);
     return start > to
       ? Option.none()
@@ -106,16 +106,16 @@ const monthsOf = ({ from, to }: Span): ReadonlyArray<Span> =>
  */
 export const yearOn = (start: Company.FiscalYearStart, books: Extent, on: Day): Period.Year => {
   const { closedYears } = books;
-  const closed = Arr.findFirst(closedYears, ({ from, to }) => from <= on && on <= to);
+  const closed = Array.findFirst(closedYears, ({ from, to }) => from <= on && on <= to);
   const span = Option.getOrElse(closed, (): Span => {
     const { from, to } = plainYear(start, on);
     return {
       from: Option.match(
-        Arr.findLast(closedYears, (each) => each.to < on),
+        Array.findLast(closedYears, (each) => each.to < on),
         { onNone: () => from, onSome: (each) => later(from, after(each.to)) },
       ),
       to: Option.match(
-        Arr.findFirst(closedYears, (each) => each.from > on),
+        Array.findFirst(closedYears, (each) => each.from > on),
         { onNone: () => to, onSome: (each) => earlier(to, before(each.from)) },
       ),
     };
@@ -124,7 +124,7 @@ export const yearOn = (start: Company.FiscalYearStart, books: Extent, on: Day): 
     from: span.from,
     to: span.to,
     isClosed: Option.isSome(closed),
-    periods: Arr.map(monthsOf(span), (each) => ({ ...each, status: statusOn(books, each.to) })),
+    periods: Array.map(monthsOf(span), (each) => ({ ...each, status: statusOn(books, each.to) })),
   };
 };
 
@@ -159,7 +159,7 @@ const checkBoundary = (
   edge: "from" | "to",
 ): Rules.Checked =>
   Rules.refuseIf(
-    !Arr.some(yearOn(start, books, day).periods, (each) => each[edge] === day),
+    !Array.some(yearOn(start, books, day).periods, (each) => each[edge] === day),
     edge === "to" ? "not-a-period-end" : "not-a-period-start",
     edge === "to" ? "No period ends on that day" : "No period starts on that day",
     { date: day },
@@ -168,7 +168,7 @@ const checkBoundary = (
 /** Refuses to change anything of a year that is closed. */
 const checkYearOpen = ({ closedYears }: Extent, day: Day): Rules.Checked =>
   Rules.refuseIf(
-    Arr.some(closedYears, ({ to }) => day <= to),
+    Array.some(closedYears, ({ to }) => day <= to),
     "year-closed",
     "The year is closed, or a later one is",
     { date: day },
@@ -210,6 +210,7 @@ export const reopen = (
       "A period is unlocked before it is reopened",
       { date: from },
     );
+
     return {
       ...extentOf(books),
       closedTo: reaches(books.closedTo, from) ? Option.some(before(from)) : books.closedTo,
@@ -232,6 +233,7 @@ export const unlock = (
   Result.gen(function* () {
     yield* checkBoundary(start, books, from, "from");
     yield* checkYearOpen(books, from);
+
     return {
       ...extentOf(books),
       lockedTo: reaches(books.lockedTo, from) ? Option.some(before(from)) : books.lockedTo,
@@ -250,11 +252,12 @@ export const yearToClose = (
     const details = { date: endsOn };
     yield* Rules.refuseIf(to !== endsOn, "not-a-year-end", "No year ends on that day", details);
     yield* Rules.refuseIf(
-      Option.exists(Arr.last(books.closedYears), (last) => from !== after(last.to)),
+      Option.exists(Array.last(books.closedYears), (last) => from !== after(last.to)),
       "earlier-year-open",
       "Years are closed one after another",
       details,
     );
+
     return { from, to };
   });
 
@@ -262,7 +265,7 @@ export const yearToClose = (
 export const closeYear = (books: Period.Books, year: Period.ClosedYear): Extent => ({
   closedTo: atLeast(books.closedTo, year.to),
   lockedTo: atLeast(books.lockedTo, year.to),
-  closedYears: Arr.append(books.closedYears, year),
+  closedYears: Array.append(books.closedYears, year),
 });
 
 /** The year to reopen, which is the last that was closed, and the books once it is: its periods stay closed. */
@@ -273,7 +276,7 @@ export const reopenYear = (
   Result.gen(function* () {
     const details = { date: endsOn };
     const year = yield* Result.fromOption(
-      Option.filter(Arr.last(books.closedYears), ({ to }) => to === endsOn),
+      Option.filter(Array.last(books.closedYears), ({ to }) => to === endsOn),
       () => Rules.violation("not-last-year", "It is not the last year that was closed", details),
     );
     yield* Rules.refuseIf(
@@ -282,12 +285,13 @@ export const reopenYear = (
       "The periods after the year are unlocked before it is reopened",
       details,
     );
+
     return {
       year,
       next: {
         closedTo: books.closedTo,
         lockedTo: Option.some(before(year.from)),
-        closedYears: Arr.dropRight(books.closedYears, 1),
+        closedYears: Array.dropRight(books.closedYears, 1),
       },
     };
   });
@@ -300,7 +304,7 @@ export const checkRetainedEarnings = (
   Result.gen(function* () {
     yield* Rules.checkAccounts([{ accountId }], known, "module");
     yield* Rules.refuseIf(
-      Arr.some(known, ({ id, kind }) => id === accountId && kind !== "equity"),
+      Array.some(known, ({ id, kind }) => id === accountId && kind !== "equity"),
       "not-equity",
       "Retained earnings are in an equity account",
       { accountId },
@@ -325,7 +329,7 @@ const linesOf = (
   minor: bigint,
   currency: Currency.CurrencyCode,
 ): ReadonlyArray<Journal.Line> =>
-  Arr.unfold(minor, (left) => {
+  Array.unfold(minor, (left) => {
     if (left === 0n) return Option.none();
     const part = left > Rules.mostMinor ? Rules.mostMinor : left;
     return Option.some([
@@ -354,9 +358,9 @@ export const closingLines = (
     ...linesOf(accountId, "debit", debit, currency),
     ...linesOf(accountId, "credit", credit, currency),
   ];
-  const { debit, credit } = Rules.net(Arr.reduce(totals, Rules.nothing, Rules.plus));
+  const { debit, credit } = Rules.net(Array.reduce(totals, Rules.nothing, Rules.plus));
   return [
-    ...Arr.flatMap(totals, (total) => {
+    ...Array.flatMap(totals, (total) => {
       const left = Rules.net(total);
       return sides(total.accountId, { debit: left.credit, credit: left.debit });
     }),

@@ -4,7 +4,7 @@ import { rowsOf } from "./books.js";
 import { InventoryStores } from "./stores.js";
 import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -25,14 +25,15 @@ export const warehouseFinder = Effect.map(InventoryStores.from("warehouses"), (w
   ) {
     const rows = yield* rowsOf((page) => warehouses.find({ eq: { companyId } }, page));
     const found = Option.match(name, {
-      onNone: () => (rows.length === 1 ? Arr.head(rows) : Option.none()),
-      onSome: (id) => Arr.findFirst(rows, (each) => each.id === id),
+      onNone: () => (rows.length === 1 ? Array.head(rows) : Option.none()),
+      onSome: (id) => Array.findFirst(rows, (each) => each.id === id),
     });
     if (Option.isNone(found)) {
       yield* Effect.logWarning("No warehouse of the company's is named by the document").pipe(
         Effect.annotateLogs({ documentId }),
       );
     }
+
     return Option.map(found, ({ id }) => id);
   }),
 );

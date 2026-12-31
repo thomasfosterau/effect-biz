@@ -23,10 +23,10 @@ import type { Declarable } from "@thomasfosterau/effect-orm/Database";
 import { type Expr, sql } from "@thomasfosterau/effect-orm/Expr";
 import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Index from "@thomasfosterau/effect-orm/TableIndex";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Columns from "./Columns.js";
 
@@ -131,7 +131,7 @@ export type EntityTable = Table.AnyTable & {
 /** The builders with each column named, in snake_case where it has no name. */
 const named = <B extends Builders>(builders: B): B =>
   // SAFETY: naming a builder changes nothing its type tells.
-  R.map(builders, (builder, field) =>
+  Record.map(builders, (builder, field) =>
     builder.config.name === undefined ? builder.named(snakeCase(field)) : builder,
   ) as B;
 
@@ -177,8 +177,8 @@ const declareWith = (dialect: Dialect.Info, naming: CoreTables.Naming): Declare 
       const wanted: Readonly<Partial<Record<string, Repository.Kind>>> = kinds;
       return [
         index(on, "tenant_idx", [tenantId, id]),
-        ...Arr.flatMap(R.toEntries(others), ([field, column]) =>
-          Arr.map(Arr.fromNullishOr(wanted[field]), (kind) =>
+        ...Array.flatMap(Record.toEntries(others), ([field, column]) =>
+          Array.map(Array.fromNullishOr(wanted[field]), (kind) =>
             index(on, `${column.name}_idx`, [tenantId, ordered(dialect, column, kind), id]),
           ),
         ),

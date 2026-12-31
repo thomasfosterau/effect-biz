@@ -37,7 +37,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
@@ -311,13 +311,13 @@ interface Scan {
  * delivery, only if that one is due.
  */
 const dueFor = (state: State, subscription: Subscription, now: DateTime.Utc) =>
-  Arr.reduce(
+  Array.reduce(
     state.entries,
     { blocked: HashSet.empty<string>(), due: [] },
     (scan: Scan, entry): Scan => {
       const key = aggregateKey(entry);
       if (
-        !Arr.contains(subscription.types, entry.envelope.type) ||
+        !Array.contains(subscription.types, entry.envelope.type) ||
         HashSet.has(scan.blocked, key)
       ) {
         return scan;
@@ -328,7 +328,7 @@ const dueFor = (state: State, subscription: Subscription, now: DateTime.Utc) =>
       }
       return {
         blocked: HashSet.add(scan.blocked, key),
-        due: isDue(delivery, now) ? Arr.append(scan.due, { entry, delivery }) : scan.due,
+        due: isDue(delivery, now) ? Array.append(scan.due, { entry, delivery }) : scan.due,
       };
     },
   ).due;
@@ -342,14 +342,14 @@ const claimIn = (
   now: DateTime.Utc,
 ): [ReadonlyArray<Claim>, State] => {
   const leaseUntil = DateTime.addDuration(now, request.leaseFor);
-  const chosen = Arr.take(
-    Arr.sort(
-      Arr.flatMap(request.subscriptions, (subscription) => dueFor(state, subscription, now)),
+  const chosen = Array.take(
+    Array.sort(
+      Array.flatMap(request.subscriptions, (subscription) => dueFor(state, subscription, now)),
       bySequence,
     ),
     Math.max(0, request.limit),
   );
-  const leased = Arr.map(
+  const leased = Array.map(
     chosen,
     ({ entry, delivery }) =>
       [
@@ -366,7 +366,7 @@ const claimIn = (
         }),
       ] as const,
   );
-  const claims = Arr.map(
+  const claims = Array.map(
     leased,
     ([entry, delivery]) =>
       new Claim({
@@ -377,7 +377,7 @@ const claimIn = (
         envelope: entry.envelope,
       }),
   );
-  const deliveries = Arr.reduce(leased, state.deliveries, (all, [entry, delivery]) =>
+  const deliveries = Array.reduce(leased, state.deliveries, (all, [entry, delivery]) =>
     HashMap.set(all, deliveryKey(entry.sequence, delivery.subscriber), delivery),
   );
   return [claims, { entries: state.entries, deliveries }];
@@ -418,15 +418,15 @@ const released = (
 
 /** The dead letters of the in-memory state, oldest entry first. */
 const deadIn = (state: State): ReadonlyArray<DeadLetter> => {
-  const dead = Arr.filter(
+  const dead = Array.filter(
     HashMap.toValues(state.deliveries),
     (delivery) => delivery.status === "dead",
   );
-  return Arr.flatMap(state.entries, (entry) =>
-    Arr.flatMap(
-      Arr.filter(dead, (delivery) => delivery.sequence === entry.sequence),
+  return Array.flatMap(state.entries, (entry) =>
+    Array.flatMap(
+      Array.filter(dead, (delivery) => delivery.sequence === entry.sequence),
       (delivery: Delivery) =>
-        Arr.fromOption(
+        Array.fromOption(
           Option.map(
             delivery.lastError,
             (error: DeliveryError) =>
@@ -443,7 +443,7 @@ const deadIn = (state: State): ReadonlyArray<DeadLetter> => {
   );
 };
 
-const byName = Arr.sortBy(Order.mapInput(Order.String, ({ name }: Subscription) => name));
+const byName = Array.sortBy(Order.mapInput(Order.String, ({ name }: Subscription) => name));
 
 /** What the subscribers have still to handle of a tenant's events, oldest entry first. */
 const undeliveredIn = (
@@ -451,11 +451,11 @@ const undeliveredIn = (
   tenantId: Tenancy.TenantId,
   subscriptions: ReadonlyArray<Subscription>,
 ): ReadonlyArray<Undelivered> =>
-  Arr.flatMap(
-    Arr.filter(state.entries, ({ envelope }) => envelope.tenantId === tenantId),
+  Array.flatMap(
+    Array.filter(state.entries, ({ envelope }) => envelope.tenantId === tenantId),
     ({ sequence, envelope }) =>
-      Arr.flatMap(
-        byName(Arr.filter(subscriptions, ({ types }) => types.includes(envelope.type))),
+      Array.flatMap(
+        byName(Array.filter(subscriptions, ({ types }) => types.includes(envelope.type))),
         ({ name }) => {
           const { status, attempts, retryAt, lastError } = deliveryOf(state, sequence, name);
           return status === "dispatched" || status === "discarded"
@@ -496,7 +496,7 @@ export const makeMemory: Effect.Effect<Outbox["Service"]> = Effect.map(
         UnitOfWork.stage(
           UnitOfWork.memoryJournal,
           TxRef.update(state, (current) => ({
-            entries: Arr.append(current.entries, {
+            entries: Array.append(current.entries, {
               sequence: current.entries.length + 1,
               envelope,
             }),

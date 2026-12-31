@@ -13,9 +13,9 @@ import * as Rules from "@thomasfosterau/effect-biz/ledger/Rules";
 import type * as Revision from "@thomasfosterau/effect-biz/Revision";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import type * as Result from "effect/Result";
@@ -55,10 +55,11 @@ export const periods = (
             const row = yield* load(companyId, companyId, revision);
             const { to, event } = yield* decide(booksOf(row), yield* companies.get(companyId));
             const next = new BooksRow({ ...fieldsOf(row), ...to });
-            if (Eq.equals(next, row)) return booksOf(row);
+            if (Equal.equals(next, row)) return booksOf(row);
             const stored = yield* books.update(next);
             const { version } = stored.audit;
             yield* recorder.record(event({ kind: Period.ENTITY, id: companyId, version }));
+
             return booksOf(stored);
           }),
         );
@@ -97,14 +98,15 @@ export const periods = (
         to: CalendarDate.CalendarDate,
       ) {
         const all = yield* totals(company, { to });
-        const known = yield* accounts.getMany(Arr.map(all, ({ accountId }) => accountId));
+        const known = yield* accounts.getMany(Array.map(all, ({ accountId }) => accountId));
+
         const nominal = HashSet.fromIterable<string>(
-          Arr.map(
-            Arr.filter(known, ({ kind }) => kind === "income" || kind === "expense"),
+          Array.map(
+            Array.filter(known, ({ kind }) => kind === "income" || kind === "expense"),
             ({ id }) => id,
           ),
         );
-        return Arr.filter(all, ({ accountId }) => HashSet.has(nominal, accountId));
+        return Array.filter(all, ({ accountId }) => HashSet.has(nominal, accountId));
       });
 
       return {
@@ -113,6 +115,7 @@ export const periods = (
         year: Effect.fnUntraced(function* ({ on } = {}) {
           const company = yield* companies.get(yield* Tenancy.currentCompany);
           const current = booksOf(yield* books.get(company.id));
+
           return Closing.yearOn(company.fiscalYearStart, current, on ?? (yield* todayAt(company)));
         }),
         configure: ({ latePostings, retainedEarningsId }, revision) =>
@@ -121,6 +124,7 @@ export const periods = (
               if (retainedEarningsId !== undefined) {
                 yield* checkRetainedEarnings(id, retainedEarningsId);
               }
+
               return {
                 to: {
                   ...(latePostings !== undefined && { latePostings }),
@@ -163,11 +167,11 @@ export const periods = (
                 retained,
                 company.baseCurrency,
               );
-              yield* Arr.isReadonlyArrayEmpty(lines)
+              yield* Array.isReadonlyArrayEmpty(lines)
                 ? Effect.void
                 : Effect.fromResult(Rules.checkBalance(lines));
               const journal = yield* Effect.transposeOption(
-                Arr.isReadonlyArrayEmpty(lines)
+                Array.isReadonlyArrayEmpty(lines)
                   ? Option.none()
                   : Option.some(
                       insertPosted(company, {
@@ -180,6 +184,7 @@ export const periods = (
                       }),
                     ),
               );
+
               const closingJournalId: Option.Option<Journal.JournalId> = Option.map(
                 journal,
                 ({ id }) => id,
@@ -216,6 +221,7 @@ export const periods = (
                   }),
                 ),
               );
+
               return {
                 to: next,
                 event: happened(PeriodEvent.YearReopened, {

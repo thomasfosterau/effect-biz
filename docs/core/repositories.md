@@ -111,13 +111,13 @@ console.log(names); // ["Cleo", "Ben", "Ava"]
 
 ```ts skip-type-checking
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Layer from "effect/Layer";
 
 layer(Layer.merge(layerMemory, Id.layerSequential), { buildPerTest: true })(
   "Contacts contract",
   (it) => {
-    Arr.forEach(Testing.repositoryContract(subject), (contractCase) =>
+    Array.forEach(Testing.repositoryContract(subject), (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },

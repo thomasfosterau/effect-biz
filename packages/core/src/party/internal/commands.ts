@@ -3,12 +3,12 @@ import * as Entity from "../../Entity.js";
 import * as Extension from "../../Extension.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Party from "../Party.js";
@@ -50,12 +50,12 @@ const leadersOf = (
   wanted: Option.Option<string>,
 ): HashSet.HashSet<string> =>
   HashSet.fromIterable(
-    Arr.map(
-      R.values(Arr.groupBy(members, ({ group }) => group)),
+    Array.map(
+      Record.values(Array.groupBy(members, ({ group }) => group)),
       (group) =>
-        Arr.findFirst(group, ({ id }) => Option.contains(wanted, id)).pipe(
-          Option.orElse(() => Arr.findFirst(group, ({ isLeader }) => isLeader)),
-          Option.getOrElse(() => Arr.headNonEmpty(group)),
+        Array.findFirst(group, ({ id }) => Option.contains(wanted, id)).pipe(
+          Option.orElse(() => Array.findFirst(group, ({ isLeader }) => isLeader)),
+          Option.getOrElse(() => Array.headNonEmpty(group)),
         ).id,
     ),
   );
@@ -66,10 +66,10 @@ export const settleAddresses = (
   wanted: Option.Option<Party.PartyAddressId> = Option.none(),
 ): ReadonlyArray<Party.PartyAddress> => {
   const leaders = leadersOf(
-    Arr.map(addresses, ({ id, type, isDefault }) => ({ id, group: type, isLeader: isDefault })),
+    Array.map(addresses, ({ id, type, isDefault }) => ({ id, group: type, isLeader: isDefault })),
     wanted,
   );
-  return Arr.map(
+  return Array.map(
     addresses,
     (each) =>
       new Party.PartyAddress({
@@ -85,14 +85,14 @@ export const settleContactMechanisms = (
   wanted: Option.Option<Party.ContactMechanismId> = Option.none(),
 ): ReadonlyArray<Party.ContactMechanism> => {
   const leaders = leadersOf(
-    Arr.map(mechanisms, ({ id, kind, isPreferred }) => ({
+    Array.map(mechanisms, ({ id, kind, isPreferred }) => ({
       id,
       group: kind,
       isLeader: isPreferred,
     })),
     wanted,
   );
-  return Arr.map(
+  return Array.map(
     mechanisms,
     (each) =>
       new Party.ContactMechanism({
@@ -229,7 +229,7 @@ const member = <A extends { readonly id: string }>(
   id: string,
 ): Effect.Effect<A, BizError.NotFound> =>
   Effect.fromOption(
-    Arr.findFirst(members, (each) => each.id === id),
+    Array.findFirst(members, (each) => each.id === id),
     () => new BizError.NotFound({ entity: kind, id }),
   );
 
@@ -237,12 +237,12 @@ const member = <A extends { readonly id: string }>(
 const replace = <A extends { readonly id: string }>(
   members: ReadonlyArray<A>,
   next: A,
-): ReadonlyArray<A> => Arr.map(members, (each) => (each.id === next.id ? next : each));
+): ReadonlyArray<A> => Array.map(members, (each) => (each.id === next.id ? next : each));
 
 const without = <A extends { readonly id: string }>(
   members: ReadonlyArray<A>,
   id: string,
-): ReadonlyArray<A> => Arr.filter(members, (each) => each.id !== id);
+): ReadonlyArray<A> => Array.filter(members, (each) => each.id !== id);
 
 /** The id to lead its group, when the input asks for it. */
 const wantedBy = <I extends string>(id: I, isWanted = false): Option.Option<I> =>
@@ -264,16 +264,16 @@ const contactKey = ({ kind, value }: Party.ContactMechanism): string =>
 
 /** Whether two addresses are one, whatever their ids and labels. */
 const isSameAddress = (left: Party.PartyAddress, right: Party.PartyAddress): boolean =>
-  left.type === right.type && Eq.equals(left.address, right.address);
+  left.type === right.type && Equal.equals(left.address, right.address);
 
 type Addressed = Pick<Party.Party, "addresses">;
 
 const allAddresses = (parties: ReadonlyArray<Addressed>) =>
-  Arr.flatMap(parties, ({ addresses }) => addresses);
+  Array.flatMap(parties, ({ addresses }) => addresses);
 
 /** The addresses of parties being merged, each once per type, the first party's first. */
 const mergeAddresses = (parties: ReadonlyArray<Addressed>): ReadonlyArray<Party.PartyAddress> =>
-  Arr.dedupeWith(allAddresses(parties), isSameAddress);
+  Array.dedupeWith(allAddresses(parties), isSameAddress);
 
 /** The id of the address that stands for one of them once the parties are merged. */
 export const mergedAddressId = (
@@ -281,8 +281,8 @@ export const mergedAddressId = (
   id: Party.PartyAddressId,
 ): Party.PartyAddressId => {
   const all = allAddresses(parties);
-  return Arr.findFirst(all, (each) => each.id === id).pipe(
-    Option.flatMap((dropped) => Arr.findFirst(all, (kept) => isSameAddress(kept, dropped))),
+  return Array.findFirst(all, (each) => each.id === id).pipe(
+    Option.flatMap((dropped) => Array.findFirst(all, (kept) => isSameAddress(kept, dropped))),
     Option.match({ onNone: () => id, onSome: (kept) => kept.id }),
   );
 };
@@ -293,8 +293,8 @@ const repoint = (
   mergedIds: ReadonlyArray<Party.PartyId>,
   survivorId: Party.PartyId,
 ): ReadonlyArray<Party.Relationship> =>
-  Arr.dedupeWith(
-    Arr.map(relationships, (each) =>
+  Array.dedupeWith(
+    Array.map(relationships, (each) =>
       mergedIds.includes(each.partyId)
         ? new Party.Relationship({ ...Struct.omit(each, ["partyId"]), partyId: survivorId })
         : each,
@@ -333,19 +333,19 @@ export const aggregate = entity.aggregate
     const next = {
       details: input.details ?? current.details,
       displayName: nextDisplayName(current, input),
-      identifiers: Arr.dedupe(input.identifiers ?? current.identifiers),
-      tags: Arr.dedupe(input.tags ?? current.tags),
+      identifiers: Array.dedupe(input.identifiers ?? current.identifiers),
+      tags: Array.dedupe(input.tags ?? current.tags),
       extensions: {
         ...Struct.omit(current.extensions, input.removeExtensions ?? []),
         ...input.extensions,
       },
     };
-    const changed = Arr.filter(
+    const changed = Array.filter(
       Struct.keys(next),
-      (field) => !Eq.equals(next[field], current[field]),
+      (field) => !Equal.equals(next[field], current[field]),
     );
     return Effect.succeed(
-      Arr.isReadonlyArrayNonEmpty(changed)
+      Array.isReadonlyArrayNonEmpty(changed)
         ? Decision.accept(Type.patch(party, next), [
             PartyEvent.Updated.happened({ partyId: id, changed, extensions: publishable }),
           ])
@@ -365,7 +365,7 @@ export const aggregate = entity.aggregate
     Effect.succeed(
       party.fields.roles.includes(role)
         ? Decision.accept(
-            Type.patch(party, { roles: Arr.filter(party.fields.roles, (each) => each !== role) }),
+            Type.patch(party, { roles: Array.filter(party.fields.roles, (each) => each !== role) }),
             [PartyEvent.RoleRemoved.happened({ partyId: id, role })],
           )
         : Decision.unchanged,
@@ -482,12 +482,12 @@ export const aggregate = entity.aggregate
       );
     }
     const { kind, partyId } = relationship;
-    const others = Arr.filter(
+    const others = Array.filter(
       party.fields.relationships,
       (each) => each.kind !== kind || each.partyId !== partyId,
     );
     return Effect.succeed(
-      Arr.some(party.fields.relationships, Eq.equals(relationship))
+      Array.some(party.fields.relationships, Equal.equals(relationship))
         ? Decision.unchanged
         : Decision.accept(Type.patch(party, { relationships: [...others, relationship] }), [
             PartyEvent.Related.happened({ partyId: id, relatedId: partyId, kind }),
@@ -495,7 +495,7 @@ export const aggregate = entity.aggregate
     );
   })
   .handles(Unrelate, (party, { kind, partyId }, { id }) => {
-    const others = Arr.filter(
+    const others = Array.filter(
       party.fields.relationships,
       (each) => each.kind !== kind || each.partyId !== partyId,
     );
@@ -517,7 +517,7 @@ export const aggregate = entity.aggregate
       );
     }
     return Effect.succeed(
-      Arr.some(party.fields.accounts, Eq.equals(account))
+      Array.some(party.fields.accounts, Equal.equals(account))
         ? Decision.unchanged
         : Decision.accept(Type.patch(party, { accounts: [...party.fields.accounts, account] }), [
             PartyEvent.AccountLinked.happened({ partyId: id, account }),
@@ -526,10 +526,10 @@ export const aggregate = entity.aggregate
   })
   .handles(UnlinkAccount, (party, { account }, { id }) =>
     Effect.succeed(
-      Arr.some(party.fields.accounts, Eq.equals(account))
+      Array.some(party.fields.accounts, Equal.equals(account))
         ? Decision.accept(
             Type.patch(party, {
-              accounts: Arr.filter(party.fields.accounts, (each) => !Eq.equals(each, account)),
+              accounts: Array.filter(party.fields.accounts, (each) => !Equal.equals(each, account)),
             }),
             [PartyEvent.AccountUnlinked.happened({ partyId: id, account })],
           )
@@ -539,13 +539,13 @@ export const aggregate = entity.aggregate
   .handles(Absorb, (party, { merged, choices, publishable }, { id }) => {
     const survivor = { ...party.fields, id };
     const all = [survivor, ...merged] as const;
-    const mergedIds = Arr.map(merged, (each) => each.id);
+    const mergedIds = Array.map(merged, (each) => each.id);
     const chosen = (choice: Option.Option<Party.PartyId>) =>
       Option.getOrElse(
-        Arr.findFirst(all, (each) => Option.contains(choice, each.id)),
+        Array.findFirst(all, (each) => Option.contains(choice, each.id)),
         () => survivor,
       );
-    const extensions = Arr.reduce(
+    const extensions = Array.reduce(
       [chosen(Option.fromUndefinedOr(choices.extensions)), ...all].toReversed(),
       survivor.extensions,
       (taken, each) => ({ ...taken, ...each.extensions }),
@@ -556,29 +556,31 @@ export const aggregate = entity.aggregate
           details: chosen(Option.fromUndefinedOr(choices.details)).details,
           displayName: chosen(Option.fromUndefinedOr(choices.displayName ?? choices.details))
             .displayName,
-          roles: Arr.dedupe(Arr.flatMap(all, ({ roles }) => roles)),
-          identifiers: Arr.dedupe(Arr.flatMap(all, ({ identifiers }) => identifiers)),
+          roles: Array.dedupe(Array.flatMap(all, ({ roles }) => roles)),
+          identifiers: Array.dedupe(Array.flatMap(all, ({ identifiers }) => identifiers)),
           addresses: settleAddresses(mergeAddresses(all)),
           contactMechanisms: settleContactMechanisms(
-            Arr.dedupeWith(
-              Arr.flatMap(all, ({ contactMechanisms }) => contactMechanisms),
+            Array.dedupeWith(
+              Array.flatMap(all, ({ contactMechanisms }) => contactMechanisms),
               (left, right) => left.kind === right.kind && contactKey(left) === contactKey(right),
             ),
           ),
           relationships: repoint(
-            Arr.flatMap(all, ({ relationships }) => relationships),
+            Array.flatMap(all, ({ relationships }) => relationships),
             mergedIds,
             id,
           ).filter(({ partyId }) => partyId !== id),
-          accounts: Arr.dedupe(Arr.flatMap(all, ({ accounts }) => accounts)),
-          tags: Arr.dedupe(Arr.flatMap(all, ({ tags }) => tags)),
+          accounts: Array.dedupe(Array.flatMap(all, ({ accounts }) => accounts)),
+          tags: Array.dedupe(Array.flatMap(all, ({ tags }) => tags)),
           extensions,
         }),
         [
           PartyEvent.Merged.happened({
             partyId: id,
             mergedIds,
-            extensions: R.filter(extensions, (_, namespace) => publishable.includes(namespace)),
+            extensions: Record.filter(extensions, (_, namespace) =>
+              publishable.includes(namespace),
+            ),
           }),
         ],
       ),
@@ -599,16 +601,16 @@ export const aggregate = entity.aggregate
     ),
   )
   .handles(Repoint, (party, { mergedIds, survivorId }, { id }) => {
-    const moved = Arr.filter(party.fields.relationships, ({ partyId }) =>
+    const moved = Array.filter(party.fields.relationships, ({ partyId }) =>
       mergedIds.includes(partyId),
     );
     return Effect.succeed(
-      Arr.isReadonlyArrayNonEmpty(moved)
+      Array.isReadonlyArrayNonEmpty(moved)
         ? Decision.accept(
             Type.patch(party, {
               relationships: repoint(party.fields.relationships, mergedIds, survivorId),
             }),
-            Arr.flatMap(moved, ({ kind, partyId }) => [
+            Array.flatMap(moved, ({ kind, partyId }) => [
               PartyEvent.Unrelated.happened({ partyId: id, relatedId: partyId, kind }),
               PartyEvent.Related.happened({ partyId: id, relatedId: survivorId, kind }),
             ]),

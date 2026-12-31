@@ -8,7 +8,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
@@ -55,6 +55,7 @@ export const layer: Layer.Layer<TaxEstimates.TaxEstimates, never, Taxes.Taxes | 
     Effect.gen(function* () {
       const taxes = yield* Taxes.Taxes;
       const profiles = yield* Profiles.Profiles;
+
       const taxOn = Effect.fn("SalesTax.estimate")(function* ({
         companyId,
         customerId,
@@ -74,14 +75,15 @@ export const layer: Layer.Layer<TaxEstimates.TaxEstimates, never, Taxes.Taxes | 
           currency,
           isTaxInclusive,
           ...(Option.isSome(treatment) && { treatment: treatment.value }),
-          lines: Arr.map(lines, ({ id, amount, taxCategory }) => ({
+          lines: Array.map(lines, ({ id, amount, taxCategory }) => ({
             id,
             amount,
             ...(Option.isSome(taxCategory) && { category: taxCategory.value }),
           })),
         });
+
         return HashMap.fromIterable(
-          Arr.zipWith(lines, calculated.lines, ({ id }, { tax }) => [id, tax] as const),
+          Array.zipWith(lines, calculated.lines, ({ id }, { tax }) => [id, tax] as const),
         );
       });
       return {

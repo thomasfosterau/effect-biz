@@ -13,7 +13,7 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Revision from "@thomasfosterau/effect-biz/Revision";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -73,16 +73,17 @@ type JournalRow = Journal.Journal & Audit.Audited & { readonly journal: Journal.
 
 /** The order that a query asks for, as one of its rows. */
 const sortOf = <A>(sort: ReadonlyArray<Query.Sort<A>> = []) =>
-  Arr.map(sort, ({ field, direction = "asc" }) => ({ field, direction }));
+  Array.map(sort, ({ field, direction = "asc" }) => ({ field, direction }));
 
 /** The things of one kind that a ledger keeps. */
 const shelf = Effect.fnUntraced(function* <A extends Kept>(entity: string) {
   const all = yield* Ref.make<ReadonlyArray<A>>([]);
+
   /** The company's. */
   const list = Effect.flatMap(Tenancy.currentCompany, (companyId) =>
     Effect.map(
       Ref.get(all),
-      Arr.filter((each) => each.companyId === companyId),
+      Array.filter((each) => each.companyId === companyId),
     ),
   );
   return {
@@ -90,7 +91,7 @@ const shelf = Effect.fnUntraced(function* <A extends Kept>(entity: string) {
     load: (id: A["id"], revision?: Revision.Revision) =>
       Effect.flatMap(list, (each) =>
         Effect.fromOption(
-          Arr.findFirst(each, (one) => one.id === id),
+          Array.findFirst(each, (one) => one.id === id),
           () => new BizError.NotFound({ entity, id }),
         ),
       ).pipe(
@@ -108,12 +109,12 @@ const shelf = Effect.fnUntraced(function* <A extends Kept>(entity: string) {
         ),
       ),
     nextId: Effect.map(Ref.get(all), ({ length }) => `${entity}-${length + 1}`),
-    add: (next: A) => Effect.as(Ref.update(all, Arr.append(next)), next),
+    add: (next: A) => Effect.as(Ref.update(all, Array.append(next)), next),
     save: (next: A) =>
       Effect.as(
         Ref.update(
           all,
-          Arr.map((each) => (each.id === next.id ? next : each)),
+          Array.map((each) => (each.id === next.id ? next : each)),
         ),
         next,
       ),
@@ -151,6 +152,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
           actual: Option.getOrElse(books.revision, () => "none"),
         }),
     );
+
     return books;
   });
   const saveBooks = (from: Period.Books, change: Partial<Period.Books>) => {
@@ -190,13 +192,15 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
 
   const posted = Effect.map(
     journals.list,
-    Arr.filter(({ status }) => status === "posted"),
+    Array.filter(({ status }) => status === "posted"),
   );
 
   /** What was posted to each account. */
   const sums = (isCounted: (journal: Journal.Journal) => boolean) =>
     Effect.map(posted, (all) =>
-      Rules.sumsOf(Arr.flatMap(Arr.filter(all, isCounted), (each: Journal.Journal) => each.lines)),
+      Rules.sumsOf(
+        Array.flatMap(Array.filter(all, isCounted), (each: Journal.Journal) => each.lines),
+      ),
     );
   const sumIn = (id: Account.AccountId, isCounted: (journal: Journal.Journal) => boolean) =>
     Effect.map(sums(isCounted), (all) =>
@@ -235,7 +239,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
     journal: Journal.Journal,
     entry: Pick<Journal.Journal, "date"> & Partial<Journal.Journal>,
   ) {
-    const isReversed = Arr.some(yield* journals.list, ({ reversesId }) =>
+    const isReversed = Array.some(yield* journals.list, ({ reversesId }) =>
       Option.contains(reversesId, journal.id),
     );
     yield* Effect.fromResult(Rules.checkReversal(journal, { on: entry.date, isReversed }));
@@ -251,7 +255,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
   const recorded = (key: Journal.Key) =>
     Effect.map(
       journals.list,
-      Arr.findFirst((each) => Option.contains(each.key, key)),
+      Array.findFirst((each) => Option.contains(each.key, key)),
     );
 
   const findJournals = Effect.fnUntraced(function* (
@@ -260,30 +264,31 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
   ) {
     /** Whether a journal has one of the values asked for, if any are. */
     const isOneOf = <V>(has: ReadonlyArray<V>, wanted?: ReadonlyArray<V>) =>
-      wanted === undefined || Arr.some(wanted, (each) => has.includes(each));
-    const rows = Arr.filter(
+      wanted === undefined || Array.some(wanted, (each) => has.includes(each));
+    const rows = Array.filter(
       yield* journals.list,
       ({ status, lines, key, source, reversesId }) =>
         (accountIds === undefined || status === "posted") &&
         isOneOf(
-          Arr.map(lines, ({ accountId }) => accountId),
+          Array.map(lines, ({ accountId }) => accountId),
           accountIds,
         ) &&
         isOneOf(Option.toArray(key), keys) &&
         isOneOf(
-          Arr.map(Option.toArray(source), ({ entityId }) => entityId),
+          Array.map(Option.toArray(source), ({ entityId }) => entityId),
           sourceIds,
         ) &&
         isOneOf(Option.toArray(reversesId), reversesIds),
     );
     const page = yield* Effect.fromResult(
       Query.run<JournalRow>(
-        Arr.map(rows, (journal) => ({ ...fieldsOf(journal), audit: auditOf(false), journal })),
+        Array.map(rows, (journal) => ({ ...fieldsOf(journal), audit: auditOf(false), journal })),
         { ...query, sort: sortOf(query.sort) },
         request,
       ),
     );
-    return { ...page, items: Arr.map(page.items, ({ journal }) => journalOf(journal)) };
+
+    return { ...page, items: Array.map(page.items, ({ journal }) => journalOf(journal)) };
   });
 
   const closed = <A>(
@@ -327,14 +332,14 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
       const known = yield* accounts.list;
       yield* Effect.fromResult(Closing.checkRetainedEarnings(retained, known));
       const all = yield* sums(({ date }) => date <= endsOn);
-      const totals = Arr.flatMap(known, ({ id, kind }) =>
+      const totals = Array.flatMap(known, ({ id, kind }) =>
         kind === "income" || kind === "expense"
-          ? Arr.map(Option.toArray(HashMap.get(all, id)), (sum) => ({ accountId: id, ...sum }))
+          ? Array.map(Option.toArray(HashMap.get(all, id)), (sum) => ({ accountId: id, ...sum }))
           : [],
       );
       const lines = Closing.closingLines(totals, retained, AUD);
       const journal = yield* Effect.transposeOption(
-        Arr.isReadonlyArrayEmpty(lines)
+        Array.isReadonlyArrayEmpty(lines)
           ? Option.none()
           : Option.some(
               write({
@@ -391,6 +396,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             revision: firstRevision,
           });
           yield* check(next);
+
           return accountOf(yield* accounts.add(next));
         }),
         update: Effect.fnUntraced(function* (id, input, revision) {
@@ -415,7 +421,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             Effect.catchTag("ConcurrencyConflict", Effect.die),
           ),
         find: Effect.fnUntraced(function* (query, request) {
-          const rows = Arr.map(yield* accounts.list, (account) => ({
+          const rows = Array.map(yield* accounts.list, (account) => ({
             ...fieldsOf(account),
             audit: auditOf(account.isArchived),
             account,
@@ -423,7 +429,8 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
           const page = yield* Effect.fromResult(
             Query.run<AccountRow>(rows, { ...query, sort: sortOf(query.sort) }, request),
           );
-          return { ...page, items: Arr.map(page.items, ({ account }) => accountOf(account)) };
+
+          return { ...page, items: Array.map(page.items, ({ account }) => accountOf(account)) };
         }),
       }),
     ),
@@ -432,13 +439,13 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
       Journals.make({
         comparesRevisions,
         create: ({ date = today, description, lines }) =>
-          Effect.map(write({ date, description, lines: Arr.map(lines, priced) }), journalOf),
+          Effect.map(write({ date, description, lines: Array.map(lines, priced) }), journalOf),
         update: Effect.fnUntraced(function* (id, { lines, ...input }, revision) {
           const journal = yield* journals.load(id, revision);
           yield* expecting(Journal.ENTITY, journal, ["draft"], "update");
           return yield* saveJournal(journal, {
             ...input,
-            ...(lines !== undefined && { lines: Arr.map(lines, priced) }),
+            ...(lines !== undefined && { lines: Array.map(lines, priced) }),
           });
         }),
         post: Effect.fnUntraced(function* (id, caller, revision) {
@@ -460,6 +467,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             Rules.violation("recorded-by-module", "The module that recorded it takes it back"),
           );
           yield* open(date, caller);
+
           return journalOf(yield* takeBack(journal, { date, ...input }));
         }),
         get: (id) =>
@@ -475,8 +483,9 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
         record: Effect.fnUntraced(function* ({ key, date, description, ...input }) {
           const before = yield* recorded(key);
           if (Option.isSome(before)) return journalOf(before.value);
-          const lines = Arr.map(input.lines, priced);
+          const lines = Array.map(input.lines, priced);
           yield* checkLines(lines, "module");
+
           return journalOf(
             yield* write({
               status: "posted",
@@ -496,6 +505,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             () => new BizError.NotFound({ entity: Journal.ENTITY, id: retracts }),
           );
           const on = latest(yield* openDay(date), journal.date);
+
           return journalOf(yield* takeBack(journal, { date: on, key: Option.some(key) }));
         }),
       }),
@@ -505,18 +515,19 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
       Balances.make({
         trialBalance: Effect.fnUntraced(function* ({ asAt = today } = {}) {
           const all = yield* sums(({ date }) => date <= asAt);
-          const byCode = Arr.sortBy(O.mapInput(O.String, ({ code }: Account.Account) => code));
-          const rows = Arr.flatMap(byCode(yield* accounts.list), ({ id, code, name, kind }) => {
+          const byCode = Array.sortBy(O.mapInput(O.String, ({ code }: Account.Account) => code));
+          const rows = Array.flatMap(byCode(yield* accounts.list), ({ id, code, name, kind }) => {
             const { debit, credit } = Rules.net(
               Option.getOrElse(HashMap.get(all, id), () => Rules.nothing),
             );
             return debit === credit ? [] : [{ accountId: id, code, name, kind, debit, credit }];
           });
-          const { debit, credit } = Arr.reduce(rows, Rules.nothing, Rules.plus);
+
+          const { debit, credit } = Array.reduce(rows, Rules.nothing, Rules.plus);
           return {
             companyId: yield* Tenancy.currentCompany,
             asAt,
-            rows: Arr.map(rows, (row) => ({
+            rows: Array.map(rows, (row) => ({
               ...row,
               debit: Money.fromMinorUnits(row.debit, AUD),
               credit: Money.fromMinorUnits(row.credit, AUD),
@@ -537,11 +548,12 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             },
             { ...(limit !== undefined && { limit }), ...(cursor !== undefined && { cursor }) },
           );
+
           return {
             accountId,
             opening: Rules.balanceOf(yield* sumIn(accountId, ({ date }) => date < from), AUD),
             closing: Rules.balanceOf(yield* sumIn(accountId, ({ date }) => date <= to), AUD),
-            entries: Arr.map(page.items, ({ id, lines, number, date, description, source }) => {
+            entries: Array.map(page.items, ({ id, lines, number, date, description, source }) => {
               const { debit, credit } = Option.getOrElse(
                 HashMap.get(Rules.sumsOf(lines), accountId),
                 () => Rules.nothing,
@@ -599,6 +611,7 @@ export const layerMappings = Layer.effect(
           revision: after(before),
         });
         yield* Ref.update(all, HashMap.set(next.companyId, next));
+
         return next;
       }),
     });

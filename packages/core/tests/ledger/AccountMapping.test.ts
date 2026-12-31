@@ -6,7 +6,7 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -110,7 +110,7 @@ const problems = Effect.map(
   AccountMappings.AccountMappings.use((mappings) => mappings.readiness({ module: "shop" })),
   ({ isReady, lines }) => ({
     isReady,
-    problems: Arr.map(lines, (line) => Arr.map(line.problems, ({ problem }) => problem)),
+    problems: Array.map(lines, (line) => Array.map(line.problems, ({ problem }) => problem)),
   }),
 );
 
@@ -203,7 +203,7 @@ layer(mapped, { buildPerTest: true })("What a company maps", (it) => {
         const dispatcher = yield* Dispatcher.make([yield* posting], { maxAttempts: 1 });
         yield* dispatcher.drain;
         const dead = yield* outbox.deadLetters;
-        expect(Arr.map(dead, ({ error }) => error.message)).toEqual([
+        expect(Array.map(dead, ({ error }) => error.message)).toEqual([
           "ledger.account-mapping-missing: No account is mapped for shop.takings",
         ]);
         expect((yield* journals.find({})).items).toEqual([]);
@@ -212,7 +212,7 @@ layer(mapped, { buildPerTest: true })("What a company maps", (it) => {
         yield* Effect.forEach(dead, (each) => outbox.redeliver(each), { concurrency: 1 });
         yield* dispatcher.drain;
         const { items } = yield* journals.find({ keys: ["sale/1"] });
-        expect(Arr.map(items, ({ status }) => status)).toEqual(["posted"]);
+        expect(Array.map(items, ({ status }) => status)).toEqual(["posted"]);
         expect(yield* outbox.deadLetters).toEqual([]);
       }),
     ),

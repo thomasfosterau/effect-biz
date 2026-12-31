@@ -12,7 +12,7 @@
 
 import { assert, describe, expect, onTestFinished, vi } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -47,6 +47,7 @@ const digest = (
     const mac = yield* awaitTestPromise(() =>
       crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${payload}`)),
     );
+
     return [...new Uint8Array(mac)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   });
 
@@ -88,6 +89,7 @@ const refusal = (
 ): Effect.Effect<Option.Option<string>> =>
   Effect.gen(function* () {
     const result = yield* verifySignature(payload, header, options);
+
     if (Result.isSuccess(result)) return Option.none();
     expect(result.failure).toBeInstanceOf(SignatureVerificationError);
     return Option.some(result.failure.message);
@@ -463,7 +465,7 @@ describe("Webhook.verify", () => {
 
 describe("the event vocabulary", () => {
   it("recognises exactly the handled types", () => {
-    Arr.forEach(Webhook.handledEventTypes, (type) => {
+    Array.forEach(Webhook.handledEventTypes, (type) => {
       expect(Webhook.isHandledEventType(type)).toBe(true);
     });
     expect(Webhook.isHandledEventType("customer.created")).toBe(false);

@@ -17,10 +17,10 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import { fieldsOf, happened, refuseIf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { approving } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -35,7 +35,7 @@ const isAt =
   (other: Pick<Stocktake.CountLine, "locationId" | "variantId" | "lotId">) =>
     one.locationId === other.locationId &&
     one.variantId === other.variantId &&
-    Eq.equals(one.lotId, other.lotId);
+    Equal.equals(one.lotId, other.lotId);
 
 const serviceOf = ({
   correcting: {
@@ -63,7 +63,7 @@ const serviceOf = ({
       Effect.fnUntraced(function* (book, blank) {
         yield* book.warehouseOf(warehouseId);
         const levels = yield* levelsOf(book);
-        yield* refuseIf(!Arr.isReadonlyArrayNonEmpty(levels), () =>
+        yield* refuseIf(!Array.isReadonlyArrayNonEmpty(levels), () =>
           violation("nothing-to-count", "There is nothing there to count"),
         );
         yield* refuseIf(levels.length > StockRecord.maxLines, () =>
@@ -98,6 +98,7 @@ const serviceOf = ({
           submission: Option.none(),
           postingId: Option.none(),
         });
+
         return {
           next,
           events: [happened(StocktakeEvent.Opened, StocktakeEvent.payloadOf(next))],
@@ -121,19 +122,20 @@ const serviceOf = ({
       const places =
         locationIds === undefined
           ? undefined
-          : Arr.flatMap(locationIds, (id) => Location.within(tree, id));
-      const narrowed = Arr.filter(
+          : Array.flatMap(locationIds, (id) => Location.within(tree, id));
+      const narrowed = Array.filter(
         levels,
         ({ locationId, variantId }) =>
-          (places === undefined || Arr.contains(places, locationId)) &&
-          (variantIds === undefined || Arr.contains(variantIds, variantId)),
+          (places === undefined || Array.contains(places, locationId)) &&
+          (variantIds === undefined || Array.contains(variantIds, variantId)),
       );
       if (categoryIds === undefined) return narrowed;
-      const products = yield* book.productsFor(Arr.map(narrowed, ({ variantId }) => variantId));
-      return Arr.filter(narrowed, ({ variantId }) =>
+      const products = yield* book.productsFor(Array.map(narrowed, ({ variantId }) => variantId));
+
+      return Array.filter(narrowed, ({ variantId }) =>
         Option.exists(
           Option.flatMap(HashMap.get(products, variantId), ({ categoryId }) => categoryId),
-          (id) => Arr.contains(categoryIds, id),
+          (id) => Array.contains(categoryIds, id),
         ),
       );
     });
@@ -145,7 +147,7 @@ const serviceOf = ({
   ) {
     const now = yield* DateTime.now;
     const classes = HashMap.fromIterable(
-      Arr.map(
+      Array.map(
         yield* classify(books.entries, companyId, DateTime.subtract(now, { days: classDays })),
         (each) => [each.variantId, each.class] as const,
       ),
@@ -156,8 +158,9 @@ const serviceOf = ({
         page,
       ),
     );
+
     const isOpen = (level: StockLevel.StockLevel) =>
-      Arr.some(counting, ({ lines }) => Arr.some(lines, isAt(level)));
+      Array.some(counting, ({ lines }) => Array.some(lines, isAt(level)));
     const isDue = ({ variantId, countedAt }: StockLevel.StockLevel) => {
       const days = every[Option.getOrElse(HashMap.get(classes, variantId), () => "c" as const)];
       return (
@@ -165,9 +168,9 @@ const serviceOf = ({
         DateTime.isLessThanOrEqualTo(countedAt.value, DateTime.subtract(now, { days }))
       );
     };
-    return Arr.take(
-      Arr.sort(
-        Arr.filter(
+    return Array.take(
+      Array.sort(
+        Array.filter(
           yield* heldIn(warehouseId, companyId),
           (level) => isDue(level) && !isOpen(level),
         ),
@@ -189,7 +192,8 @@ const serviceOf = ({
     }),
     openDue: Effect.fnUntraced(function* (input) {
       const due = yield* dueIn(yield* Tenancy.currentCompany, input);
-      return Arr.isReadonlyArrayNonEmpty(due)
+
+      return Array.isReadonlyArrayNonEmpty(due)
         ? Option.some(Stocktake.asCounted(yield* open(input, () => Effect.succeed(due))))
         : Option.none();
     }),
@@ -208,10 +212,11 @@ const serviceOf = ({
               const product = yield* book.productOf(variantId);
               const lot = yield* book.lotFor(line, product, index, true);
               const { amount, unit } = yield* book.inBase(product, line.quantity);
+
               const what = { locationId, variantId, lotId: Option.map(lot, (each) => each.id) };
               const counted = { counted: Option.some(amount), mark };
-              return Arr.some(so, isAt(what))
-                ? Arr.map(so, (each) => (isAt(what)(each) ? { ...each, ...counted } : each))
+              return Array.some(so, isAt(what))
+                ? Array.map(so, (each) => (isAt(what)(each) ? { ...each, ...counted } : each))
                 : [
                     ...so,
                     {
@@ -224,6 +229,7 @@ const serviceOf = ({
                   ];
             }),
           );
+
           const next = new Stocktake.Stocktake({ ...fieldsOf(stocktake), lines });
           return {
             next,
@@ -231,6 +237,7 @@ const serviceOf = ({
           };
         }),
       );
+
       return Stocktake.asCounted(stored);
     }),
     submit: Effect.fnUntraced(function* (id, options = {}, version) {
@@ -240,7 +247,7 @@ const serviceOf = ({
         ["counting"],
         Effect.fnUntraced(function* (book, stocktake) {
           yield* refuseIf(
-            !leaveUncounted && Arr.some(stocktake.lines, ({ counted }) => Option.isNone(counted)),
+            !leaveUncounted && Array.some(stocktake.lines, ({ counted }) => Option.isNone(counted)),
             () => violation("not-counted", "Some of it is not counted yet", { stocktakeId: id }),
           );
           const value = yield* valueOfStocktake(book, stocktake);
@@ -252,6 +259,7 @@ const serviceOf = ({
             ? yield* ask(Stocktake.ENTITY, id, { amount: value }, comment)
             : Option.none();
           if (Option.isNone(submission)) return yield* postStocktake(book, valued);
+
           const next = new Stocktake.Stocktake({
             ...fieldsOf(valued),
             status: "submitted",
@@ -271,6 +279,7 @@ const serviceOf = ({
         ["counting", "submitted"],
         Effect.fnUntraced(function* (_book, stocktake) {
           yield* withdraw(stocktake.submission);
+
           const next = new Stocktake.Stocktake({
             ...fieldsOf(stocktake),
             status: "cancelled",
@@ -288,7 +297,8 @@ const serviceOf = ({
     }),
     find: Effect.fnUntraced(function* (query, request) {
       const { items, ...page } = yield* repository.find(query, request);
-      return { ...page, items: Arr.map(items, Stocktake.asCounted) };
+
+      return { ...page, items: Array.map(items, Stocktake.asCounted) };
     }),
   };
 };

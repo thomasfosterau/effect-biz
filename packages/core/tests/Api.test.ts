@@ -11,7 +11,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as OpenApi from "effect/http-api/OpenApi";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as Schema from "effect/Schema";
 import * as Api from "../src/Api.ts";
@@ -163,7 +163,7 @@ describe("a list request", () => {
 describe("the OpenAPI document", () => {
   it("tags operations by module and names them module.entity.command", () => {
     const { paths, tags } = OpenApi.fromApi(HostApi);
-    const operations = R.toEntries(paths).flatMap(([path, { get, post, patch }]) =>
+    const operations = Record.toEntries(paths).flatMap(([path, { get, post, patch }]) =>
       [get, post, patch].flatMap((operation) =>
         operation === undefined
           ? []
@@ -173,7 +173,7 @@ describe("the OpenAPI document", () => {
                 id: operation.operationId,
                 tags: operation.tags,
                 parameters: operation.parameters.map(({ name }) => name),
-                responses: R.toEntries(operation.responses).map(([status, response]) =>
+                responses: Record.toEntries(operation.responses).map(([status, response]) =>
                   [status, ...schemasOf(response)].join(" "),
                 ),
               },

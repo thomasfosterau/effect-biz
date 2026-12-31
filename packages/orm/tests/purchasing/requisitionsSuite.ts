@@ -1,7 +1,7 @@
 /** What requisitions do, whatever stores their data. */
 import { expect } from "vite-plus/test";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
@@ -91,7 +91,9 @@ export const requisitionsSuite = <Failure>(storage: Storage<Failure>): void =>
           rejected: Option.none(),
         });
         const events = yield* takeEvents(PurchaseRequisitionEvent);
-        expect(Arr.map(events, ({ type }) => type.replace("purchasing.requisition.", ""))).toEqual([
+        expect(
+          Array.map(events, ({ type }) => type.replace("purchasing.requisition.", "")),
+        ).toEqual([
           "created",
           "submitted",
           "rejected",
@@ -173,7 +175,7 @@ export const requisitionsSuite = <Failure>(storage: Storage<Failure>): void =>
           .pipe(as("lee"));
         const needed = yield* requisitions.create({ requestedForId: other });
         const idsOf = (query: Parameters<typeof requisitions.find>[0]) =>
-          Effect.map(requisitions.find(query), ({ items }) => Arr.map(items, ({ id }) => id));
+          Effect.map(requisitions.find(query), ({ items }) => Array.map(items, ({ id }) => id));
         expect(yield* idsOf({ partyIds: [clay] })).toEqual([supplied.id]);
         expect(yield* idsOf({ partyIds: [kiln, other] })).toEqual([received.id, needed.id]);
         expect(yield* idsOf({ requesterIds: ["lee"] })).toEqual([received.id]);

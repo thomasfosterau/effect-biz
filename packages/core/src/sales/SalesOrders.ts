@@ -13,7 +13,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -341,10 +341,10 @@ const inState = (
 ) => expecting(SalesOrder.ENTITY, order, allowed, command);
 
 const isHeldFor = ({ holds }: SalesOrder.SalesOrder, kind: SalesOrder.HoldKind) =>
-  Arr.some(holds, (each) => each.kind === kind && Option.isNone(each.released));
+  Array.some(holds, (each) => each.kind === kind && Option.isNone(each.released));
 
 const checkUninvoiced = (order: SalesOrder.SalesOrder, input: SalesOrder.AmendInput) => {
-  const invoiced = Arr.findFirst(
+  const invoiced = Array.findFirst(
     input.lines ?? [],
     ({ lineId, unitPrice }) => unitPrice !== undefined && Orders.isInvoiced(order, lineId),
   );
@@ -392,6 +392,7 @@ const serviceOf = ({
       Effect.gen(function* () {
         yield* inState(current, ["draft"], command);
         const { lines, ...rest } = yield* changesOf(Writing.asDocument(current), company);
+
         return decided(
           current,
           { ...rest, ...others, ...(lines !== undefined && { lines: yield* orderLines(lines) }) },
@@ -427,6 +428,7 @@ const serviceOf = ({
       checksCredit && !isHeldFor(order, "credit")
         ? yield* creditProblem(order, company)
         : Option.none<string>();
+
     return Option.isSome(problem) ? [...pricing, yield* newHold("credit", problem)] : pricing;
   });
 
@@ -466,7 +468,7 @@ const serviceOf = ({
       Writing.asDocument(order).lines,
       (line) =>
         Option.match(
-          Arr.findFirst(updates, ({ lineId }) => lineId === line.id),
+          Array.findFirst(updates, ({ lineId }) => lineId === line.id),
           {
             onNone: () => Effect.succeed(Drafting.agreedOf(line)),
             onSome: ({ lineId: _, ...update }) =>
@@ -484,12 +486,13 @@ const serviceOf = ({
       { ...fieldsOf(Writing.asDocument(order)), discount: Option.none() },
       [...kept, ...added],
     );
-    const isNew = ({ id }: Line.Line) => Arr.some(added, (each) => each.id === id);
+    const isNew = ({ id }: Line.Line) => Array.some(added, (each) => each.id === id);
     const lines = [
       ...Orders.merged(order.lines, drafted.lines),
-      ...(yield* orderLines(Arr.filter(drafted.lines, isNew))),
+      ...(yield* orderLines(Array.filter(drafted.lines, isNew))),
     ];
     yield* Effect.fromResult(Orders.checkFloors(order, lines));
+
     return { lines, totals: drafted.totals };
   });
 
@@ -506,6 +509,7 @@ const serviceOf = ({
           yield* store
             .record(stored, [happened(event, named(stored))])
             .pipe(Tenancy.withCompany(stored.companyId));
+
           return stored;
         }),
       );
@@ -525,7 +529,7 @@ const serviceOf = ({
       Effect.gen(function* () {
         yield* inState(current, [...Orders.active, "closed"], command);
         const movements = yield* movementsOf(current);
-        const isStarting = Arr.some(
+        const isStarting = Array.some(
           movements,
           ({ kind }) => kind === "reserved" || kind === "picked",
         );
@@ -592,7 +596,7 @@ const serviceOf = ({
                 extensions: {},
                 // It is in the lines, and is not taken off those added later.
                 discount: Option.none(),
-                lines: Arr.map(
+                lines: Array.map(
                   quotation.lines,
                   (line) => new Line.Line({ ...fieldsOf(line), isFixed: true }),
                 ),
@@ -610,6 +614,7 @@ const serviceOf = ({
                 }),
               ],
             });
+
             return order;
           }).pipe(Tenancy.withCompany(companyId));
         }),
@@ -633,19 +638,20 @@ const serviceOf = ({
           ...query,
           in: {
             ...query.in,
-            status: Arr.filter(wanted, (status) => Arr.contains(Orders.unfulfilled, status)),
+            status: Array.filter(wanted, (status) => Array.contains(Orders.unfulfilled, status)),
           },
         },
         request,
       );
+
       return {
-        items: Arr.map(items, ({ id, number, customerId, status, requestedOn, lines }) => ({
+        items: Array.map(items, ({ id, number, customerId, status, requestedOn, lines }) => ({
           orderId: id,
           number,
           customerId,
           status,
           requestedOn,
-          lines: Arr.filter(Arr.map(lines, bookLineOf), isOpen),
+          lines: Array.filter(Array.map(lines, bookLineOf), isOpen),
         })),
         nextCursor,
       };
@@ -733,6 +739,7 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* inState(current, Orders.unfulfilled, "hold");
+
           return Orders.hold(current, [yield* newHold("manual", Option.some(reason))]);
         }),
       );
@@ -764,7 +771,7 @@ const serviceOf = ({
       yield* authorize("amend", id);
       const setsPrice =
         Documents.setsPrice(input.add ?? []) ||
-        Arr.some(input.lines ?? [], ({ unitPrice }) => unitPrice !== undefined);
+        Array.some(input.lines ?? [], ({ unitPrice }) => unitPrice !== undefined);
       if (setsPrice) yield* authorize("override-price", id);
       const { reason, lines, add, ...header } = input;
       return yield* change(store.load(id, version), (current, company) =>
@@ -775,6 +782,7 @@ const serviceOf = ({
             ...((lines !== undefined || add !== undefined) &&
               (yield* amendedLines(current, company, input))),
           };
+
           const next = Orders.settled(current, changes);
           const isDearer = BigDecimal.isGreaterThan(
             next.totals.basePayable.amount,
@@ -804,6 +812,7 @@ const serviceOf = ({
           );
           const lines = Orders.merged(current.lines, settled.lines, true);
           yield* Effect.fromResult(Orders.checkFloors(current, lines));
+
           return Orders.cancelled(
             current,
             { lines, totals: settled.totals },
@@ -838,6 +847,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["fulfilled"], "close");
           const stamp = yield* Audit.stamp;
+
           return decided(
             current,
             { closed: Option.some({ ...stamp, reason: Option.none() }) },

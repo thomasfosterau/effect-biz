@@ -1,10 +1,10 @@
 import { expect, it } from "vite-plus/test";
 import * as PersonalData from "@thomasfosterau/effect-biz/PersonalData";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Party from "../../src/party/Party.ts";
 
 it("marks every personal field of a party", () => {
-  const personal = R.filter(
+  const personal = Record.filter(
     {
       displayName: Party.Party.fields.displayName,
       givenName: Party.Person.fields.givenName,
@@ -17,5 +17,5 @@ it("marks every personal field of a party", () => {
     },
     (schema) => !PersonalData.isPersonal(schema),
   );
-  expect(R.keys(personal)).toEqual([]);
+  expect(Record.keys(personal)).toEqual([]);
 });

@@ -16,7 +16,7 @@ import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
 import type * as Parties from "../party/Parties.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -147,13 +147,14 @@ const serviceOf = ({
       Unit.ratio(known, next.unit, product.baseUnit, SupplierProduct.packagingOf(next, product)),
       () => Unit.undefinedConversion(next.unit, product.baseUnit),
     );
+
     return next;
   });
 
   const ranked = (variantId: Product.VariantId) =>
     everyPage((request) => terms.find({ eq: { variantId } }, request)).pipe(
       Effect.catchTag("ValidationError", Effect.die),
-      Effect.map((found) => Arr.sort(found, SupplierProduct.Rank)),
+      Effect.map((found) => Array.sort(found, SupplierProduct.Rank)),
     );
 
   return {
@@ -216,7 +217,8 @@ const serviceOf = ({
         (each) => Effect.fromResult(SupplierProduct.offerOf(each, product, known, request)),
         { concurrency: 1 },
       );
-      return Arr.getSomes(offers);
+
+      return Array.getSomes(offers);
     }),
   };
 };

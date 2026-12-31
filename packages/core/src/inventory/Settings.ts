@@ -12,7 +12,7 @@
  */
 
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as Category from "../catalogue/Category.js";
@@ -142,7 +142,7 @@ export const methodFor = (
 ): Option.Option<Method> =>
   Option.map(valuation, ({ method, categories }) =>
     Option.getOrElse(
-      Option.flatMap(categoryId, (id) => R.get(categories, id)),
+      Option.flatMap(categoryId, (id) => Record.get(categories, id)),
       () => method,
     ),
   );

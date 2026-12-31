@@ -1,6 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -35,7 +35,7 @@ const memory = NumberSequence.layerMemory.pipe(
 layer(memory, { buildPerTest: true, excludeTestServices: true })(
   "the numbering contract over Memory",
   (it) => {
-    Arr.forEach(Testing.numberSequencesContract(), (contractCase) =>
+    Array.forEach(Testing.numberSequencesContract(), (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },
@@ -217,7 +217,7 @@ layer(memory)("NumberSequence over Memory", (it) => {
       expect(second.audit.version).toBe(2);
       expect(yield* NumberSequence.get(company.id, invoice)).toEqual(second);
       expect(
-        Arr.map(yield* NumberSequence.list(company.id), (definition) => definition.documentType),
+        Array.map(yield* NumberSequence.list(company.id), (definition) => definition.documentType),
       ).toEqual([invoice, order]);
       expect(yield* take(company.id)).toBe("B-02");
     }).pipe(Tenancy.withTenant(tenant), Actor.withActor(actor)),

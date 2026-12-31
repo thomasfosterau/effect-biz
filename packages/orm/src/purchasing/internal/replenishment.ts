@@ -16,9 +16,9 @@ import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import * as SuggestionEvent from "@thomasfosterau/effect-biz/purchasing/SuggestionEvent";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 
@@ -39,8 +39,8 @@ const currencyOf = ({ proposed }: Suggestion.Suggestion) =>
 const isTogether = (left: Suggestion.Suggestion, right: Suggestion.Suggestion) =>
   left.companyId === right.companyId &&
   left.warehouseId === right.warehouseId &&
-  Eq.equals(left.supplierId, right.supplierId) &&
-  Eq.equals(currencyOf(left), currencyOf(right));
+  Equal.equals(left.supplierId, right.supplierId) &&
+  Equal.equals(currencyOf(left), currencyOf(right));
 
 const isOneCompany = (left: Suggestion.Suggestion, right: Suggestion.Suggestion) =>
   left.companyId === right.companyId;
@@ -48,16 +48,16 @@ const isOneCompany = (left: Suggestion.Suggestion, right: Suggestion.Suggestion)
 const groupsBy = (
   suggestions: ReadonlyArray<Suggestion.Suggestion>,
   isSame: typeof isTogether,
-): ReadonlyArray<Arr.NonEmptyReadonlyArray<Suggestion.Suggestion>> =>
-  Arr.map(Arr.dedupeWith(suggestions, isSame), (first) => [
+): ReadonlyArray<Array.NonEmptyReadonlyArray<Suggestion.Suggestion>> =>
+  Array.map(Array.dedupeWith(suggestions, isSame), (first) => [
     first,
-    ...Arr.filter(suggestions, (each) => each !== first && isSame(first, each)),
+    ...Array.filter(suggestions, (each) => each !== first && isSame(first, each)),
   ]);
 
 const groupOf = (
-  suggestions: Arr.NonEmptyReadonlyArray<Suggestion.Suggestion>,
+  suggestions: Array.NonEmptyReadonlyArray<Suggestion.Suggestion>,
 ): Suggestion.Group => {
-  const first = Arr.headNonEmpty(suggestions);
+  const first = Array.headNonEmpty(suggestions);
   const currency = currencyOf(first);
   return {
     supplierId: first.supplierId,
@@ -66,8 +66,8 @@ const groupOf = (
     total: Option.map(currency, (code) =>
       totalOf(
         code,
-        Arr.map(
-          Arr.flatMap(suggestions, ({ proposed }) => Option.toArray(proposed)),
+        Array.map(
+          Array.flatMap(suggestions, ({ proposed }) => Option.toArray(proposed)),
           ({ total }) => total,
         ),
       ),
@@ -83,7 +83,7 @@ const destinationOf = ({ warehouseId }: Suggestion.Suggestion): Document.Destina
 
 /** The earliest day that any of some suggestions is needed. */
 const neededBy = (suggestions: ReadonlyArray<Suggestion.Suggestion>) =>
-  Arr.head(Arr.sort(Arr.getSomes(Arr.map(suggestions, (each) => each.neededBy)), O.String));
+  Array.head(Array.sort(Array.getSomes(Array.map(suggestions, (each) => each.neededBy)), O.String));
 
 /** What accepted a suggestion. */
 type Became = Partial<Pick<Suggestion.Suggestion, "orderId" | "requisitionId">>;
@@ -95,20 +95,21 @@ const serviceOf = ({
   unitOfWork,
 }: Effect.Success<typeof dependencies>): Replenishment.Implementation => {
   const loadAll = (ids: ReadonlyArray<Suggestion.SuggestionId>) =>
-    Effect.forEach(Arr.dedupe(ids), (id) => store.load(id), { concurrency: 1 });
+    Effect.forEach(Array.dedupe(ids), (id) => store.load(id), { concurrency: 1 });
 
   /** Those that are to be settled; what was settled so before is left alone. */
   const openIn = Effect.fnUntraced(function* (
     suggestions: ReadonlyArray<Suggestion.Suggestion>,
     status: "accepted" | "dismissed",
   ) {
-    const rest = Arr.filter(suggestions, (each) => each.status !== status);
+    const rest = Array.filter(suggestions, (each) => each.status !== status);
     yield* Effect.forEach(
       rest,
       (each) =>
         expecting(Suggestion.ENTITY, each, ["open"], status === "accepted" ? "accept" : "dismiss"),
       { concurrency: 1, discard: true },
     );
+
     return rest;
   });
 
@@ -145,14 +146,14 @@ const serviceOf = ({
   const acceptWith = <E, R>(
     ids: ReadonlyArray<Suggestion.SuggestionId>,
     open: (
-      suggestions: Arr.NonEmptyReadonlyArray<Suggestion.Suggestion>,
+      suggestions: Array.NonEmptyReadonlyArray<Suggestion.Suggestion>,
     ) => Effect.Effect<Became, E, R>,
   ) =>
     UnitOfWork.within(
       unitOfWork,
       Effect.gen(function* () {
         const suggestions = yield* openIn(yield* loadAll(ids), "accepted");
-        if (!Arr.isReadonlyArrayNonEmpty(suggestions)) return;
+        if (!Array.isReadonlyArrayNonEmpty(suggestions)) return;
         const became = yield* open(suggestions);
         yield* Effect.forEach(
           suggestions,
@@ -162,13 +163,13 @@ const serviceOf = ({
       }),
     );
 
-  const intoOrder = (group: Arr.NonEmptyReadonlyArray<Suggestion.Suggestion>) =>
+  const intoOrder = (group: Array.NonEmptyReadonlyArray<Suggestion.Suggestion>) =>
     Effect.gen(function* () {
       const orderId = yield* drafting.generate(PurchaseOrder.PurchaseOrderId);
       yield* acceptWith(
-        Arr.map(group, ({ id }) => id),
+        Array.map(group, ({ id }) => id),
         Effect.fnUntraced(function* (suggestions) {
-          const first = Arr.headNonEmpty(suggestions);
+          const first = Array.headNonEmpty(suggestions);
           if (Option.isNone(first.proposed)) {
             return yield* violation("no-price", "Nobody has a price for it", {
               variantId: first.variantId,
@@ -180,30 +181,34 @@ const serviceOf = ({
             .open(company, orderId, {
               supplierId,
               input: { currency: total.currency, deliverTo: destinationOf(first) },
-              wanted: Arr.map(suggestions, ({ variantId, quantity }) => ({ variantId, quantity })),
+              wanted: Array.map(suggestions, ({ variantId, quantity }) => ({
+                variantId,
+                quantity,
+              })),
             })
             .pipe(Tenancy.withCompany(company.id));
+
           return { orderId: Option.some(orderId) };
         }),
       );
     });
 
-  const intoRequisition = (group: Arr.NonEmptyReadonlyArray<Suggestion.Suggestion>) =>
+  const intoRequisition = (group: Array.NonEmptyReadonlyArray<Suggestion.Suggestion>) =>
     Effect.gen(function* () {
       const requisitionId = yield* drafting.generate(PurchaseRequisition.PurchaseRequisitionId);
       const { kind, id } = yield* Actor.current;
       yield* acceptWith(
-        Arr.map(group, (each) => each.id),
+        Array.map(group, (each) => each.id),
         Effect.fnUntraced(function* (suggestions) {
-          const company = yield* companies.get(Arr.headNonEmpty(suggestions).companyId);
+          const company = yield* companies.get(Array.headNonEmpty(suggestions).companyId);
           const needed = neededBy(suggestions);
           yield* asking
             .open(company, requisitionId, new DomainEvent.ActorRef({ kind, id }), {
-              source: Arr.every(suggestions, ({ source }) => source === "planning")
+              source: Array.every(suggestions, ({ source }) => source === "planning")
                 ? "planning"
                 : "replenishment",
               ...(Option.isSome(needed) && { neededBy: needed.value }),
-              lines: Arr.map(suggestions, (each) => ({
+              lines: Array.map(suggestions, (each) => ({
                 variantId: each.variantId,
                 quantity: each.quantity,
                 deliverTo: destinationOf(each),
@@ -211,6 +216,7 @@ const serviceOf = ({
               })),
             })
             .pipe(Tenancy.withCompany(company.id));
+
           return { requisitionId: Option.some(requisitionId) };
         }),
       );
@@ -233,7 +239,8 @@ const serviceOf = ({
         },
         request,
       );
-      return { items: Arr.map(groupsBy(items, isTogether), groupOf), nextCursor };
+
+      return { items: Array.map(groupsBy(items, isTogether), groupOf), nextCursor };
     }),
     accept: Effect.fnUntraced(function* ({ ids, as = "orders" }) {
       const suggestions = yield* openIn(yield* loadAll(ids), "accepted");

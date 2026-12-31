@@ -10,7 +10,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -136,7 +136,7 @@ export const nextSequence = (
   entries: ReadonlyArray<RateEntry>,
   wanted: ExchangeRate.Request,
 ): number =>
-  Arr.reduce(Arr.filter(entries, isFor(wanted)), 0, (last, { sequence }) =>
+  Array.reduce(Array.filter(entries, isFor(wanted)), 0, (last, { sequence }) =>
     Math.max(last, sequence),
   ) + 1;
 
@@ -170,10 +170,10 @@ export const unsaid = (
   entries: ReadonlyArray<RateEntry>,
   published: ReadonlyArray<ExchangeRate.ExchangeRate>,
 ): ReadonlyArray<ExchangeRate.ExchangeRate> =>
-  Arr.filter(published, (each) => {
-    const said = Arr.last(
-      Arr.sort(
-        Arr.filter(entries, (entry) => isFor(each)(entry) && entry.source === each.source),
+  Array.filter(published, (each) => {
+    const said = Array.last(
+      Array.sort(
+        Array.filter(entries, (entry) => isFor(each)(entry) && entry.source === each.source),
         bySequence,
       ),
     );

@@ -43,6 +43,7 @@ const makePlaces = Effect.fnUntraced(function* () {
     },
     searchable: ["code"],
   });
+
   return {
     warehouses: yield* Repository.make({
       table: tables.warehouses,
@@ -104,6 +105,7 @@ const makeStock = Effect.fnUntraced(function* () {
       isEmpty: "boolean",
     },
   });
+
   return {
     lots: {
       ...lots,
@@ -185,6 +187,7 @@ const makeValuation = Effect.fnUntraced(function* () {
       postedAt: "timestamp",
     },
   });
+
   return {
     costs: yield* Repository.make({
       table: tables.costs,
@@ -221,6 +224,7 @@ const makeDocuments = Effect.fnUntraced(function* () {
     filterable: { companyId: "id", number: "text", warehouseId: "id", status: "text" },
     searchable: ["number"],
   });
+
   return {
     receipts: {
       ...receipts,

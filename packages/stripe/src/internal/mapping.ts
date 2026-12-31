@@ -22,10 +22,10 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 // `Schema` is imported by subpath, as a namespace, and what the schemas read
@@ -93,7 +93,7 @@ const Secret = /* @__PURE__ */ Schema.Union([
   Schema.String,
   /* @__PURE__ */ Schema.declare(
     (value): value is Redacted.Redacted =>
-      Redacted.isRedacted(value) && P.isString(Redacted.value(value)),
+      Redacted.isRedacted(value) && Predicate.isString(Redacted.value(value)),
   ),
 ]);
 
@@ -221,7 +221,7 @@ const StripeList = <S extends Schema.Top>(item: S) =>
 // ---------------------------------------------------------------------------
 
 /** The id of a possibly-expanded reference. */
-const refId = (ref: typeof Ref.Type): string => (P.isString(ref) ? ref : ref.id);
+const refId = (ref: typeof Ref.Type): string => (Predicate.isString(ref) ? ref : ref.id);
 
 /** The id of a possibly-expanded reference that may be absent. */
 const idOf = (value: Option.Option<typeof Ref.Type>): Option.Option<string> =>
@@ -424,7 +424,7 @@ const partialPageDecoder = <
     Option.map(Option.all(list.data.map(map)), (data) => ({
       data,
       hasMore: list.has_more,
-      nextCursor: list.has_more ? Option.map(Arr.last(data), (last) => last.id) : Option.none(),
+      nextCursor: list.has_more ? Option.map(Array.last(data), (last) => last.id) : Option.none(),
     })),
   );
 

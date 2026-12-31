@@ -10,12 +10,12 @@
  * Nothing here names a vendor; no test reaches a live API.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
@@ -43,7 +43,7 @@ const bodyFields = (init?: RequestInit): Pick<CapturedRequest, "body" | "form"> 
       });
 
 const textOf = (raw: BodyInit): Option.Option<string> =>
-  P.isString(raw)
+  Predicate.isString(raw)
     ? Option.some(raw)
     : raw instanceof Uint8Array
       ? Option.some(new TextDecoder().decode(raw))
@@ -170,18 +170,18 @@ export const reachableFrom = (root: Error) => {
   const seen = new WeakSet();
   /** Visit one breadth-first level of values, then the level below it. */
   const visit = (level: ReadonlyArray<unknown>): void =>
-    Arr.match(level, {
+    Array.match(level, {
       onEmpty: () => undefined,
       onNonEmpty: (values) =>
         visit(
-          Arr.flatMap(values, (value) => {
-            if (P.isString(value)) strings.push(value);
-            if (!P.isObjectKeyword(value) || seen.has(value)) return [];
+          Array.flatMap(values, (value) => {
+            if (Predicate.isString(value)) strings.push(value);
+            if (!Predicate.isObjectKeyword(value) || seen.has(value)) return [];
             seen.add(value);
             objects.push(value);
-            const entries = P.isMap(value)
+            const entries = Predicate.isMap(value)
               ? [...value.keys(), ...value.values()]
-              : P.isSet(value)
+              : Predicate.isSet(value)
                 ? [...value.values()]
                 : [];
             const own = Reflect.ownKeys(value).flatMap((key) => {

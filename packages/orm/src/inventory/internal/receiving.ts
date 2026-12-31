@@ -15,7 +15,7 @@ import * as StockReceiptEvent from "@thomasfosterau/effect-biz/inventory/StockRe
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import { fieldsOf, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -40,6 +40,7 @@ export const placeOf = Effect.fnUntraced(function* (
   { outcome, locationId }: Pick<StockReceipt.ReceiptLine, "outcome" | "locationId">,
 ) {
   const { defaults } = yield* book.warehouseOf(warehouseId);
+
   return placeIn(
     warehouseId,
     Option.getOrElse(locationId, () => (outcome === "held" ? defaults.quality : defaults.stock)),
@@ -88,7 +89,7 @@ export const receiving = Effect.map(
       book: Book,
       inputs: ReadonlyArray<StockReceipt.LineInput>,
     ) {
-      yield* book.productsFor(Arr.map(inputs, ({ variantId }) => variantId));
+      yield* book.productsFor(Array.map(inputs, ({ variantId }) => variantId));
       return yield* Effect.forEach(
         inputs,
         Effect.fnUntraced(function* (line) {
@@ -134,6 +135,7 @@ export const receiving = Effect.map(
       const unitCost = Option.flatMap(incoming, (each) => each.unitCost);
       if (Option.isSome(line.unitCost) || Option.isNone(unitCost)) return line.unitCost;
       const { amount } = yield* baseOf(book, line);
+
       return Option.map(
         Decimal.divide(
           BigDecimal.multiply(unitCost.value.amount, amount),
@@ -151,14 +153,14 @@ export const receiving = Effect.map(
         receipt.lines,
         Effect.fnUntraced(function* (line) {
           const incoming = Option.flatMap(line.sourceLineId, (lineId) =>
-            Arr.findFirst(expected, (each) => each.lineId === lineId),
+            Array.findFirst(expected, (each) => each.lineId === lineId),
           );
           return { line, incoming, unitCost: yield* costFrom(book, line, incoming) };
         }),
         { concurrency: 1 },
       );
       const isIn = ({ line: { outcome } }: (typeof comings)[number]) => outcome !== "rejected";
-      const taken = Arr.filter(comings, isIn);
+      const taken = Array.filter(comings, isIn);
       const moving = yield* Effect.forEach(
         taken,
         Effect.fnUntraced(function* ({ line, unitCost }) {
@@ -174,16 +176,17 @@ export const receiving = Effect.map(
         }),
         { concurrency: 1 },
       );
-      const posting = yield* Arr.isReadonlyArrayNonEmpty(moving)
+      const posting = yield* Array.isReadonlyArrayNonEmpty(moving)
         ? Effect.asSome(book.post({ kind, source: sourceOf(receipt), lines: moving }))
         : Effect.succeedNone;
-      const awaited = Arr.flatMap(taken, ({ line, incoming }) =>
+      const awaited = Array.flatMap(taken, ({ line, incoming }) =>
         Option.toArray(Option.map(incoming, (each) => ({ line, incoming: each }))),
       );
       const arrived = yield* Effect.forEach(
         awaited,
         Effect.fnUntraced(function* ({ line, incoming }) {
           const { amount } = yield* baseOf(book, line);
+
           return { incoming, quantity: amount };
         }),
         { concurrency: 1 },
@@ -197,6 +200,7 @@ export const receiving = Effect.map(
         postingId: Option.map(posting, ({ id }) => id),
         posted: Option.some({ ...(yield* Audit.stamp), reason: Option.none() }),
       });
+
       return {
         next,
         events: [

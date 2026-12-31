@@ -11,7 +11,7 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Page from "./Page.js";
 
 /** Added to an exponent so it is never negative: a decimal's scale is a safe integer. */
@@ -46,9 +46,9 @@ const ofNumber = (value: number): string =>
 /** The sort key of a query value. */
 export const of = (value: Page.Key): string =>
   Match.value(value).pipe(
-    Match.when(P.isString, (text) => `0${text}`),
-    Match.when(P.isNumber, (number) => `1${ofNumber(number)}`),
-    Match.when(P.isBoolean, (flag) => (flag ? "21" : "20")),
+    Match.when(Predicate.isString, (text) => `0${text}`),
+    Match.when(Predicate.isNumber, (number) => `1${ofNumber(number)}`),
+    Match.when(Predicate.isBoolean, (flag) => (flag ? "21" : "20")),
     Match.when(DateTime.isDateTime, (time) => `3${ofNumber(DateTime.toEpochMillis(time))}`),
     Match.orElse((decimal) => `4${ofDecimal(decimal)}`),
   );

@@ -1,14 +1,14 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as HashSet from "effect/HashSet";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as TicketsHttpApi from "../../src/service/HttpApi.ts";
 import * as TicketsRpc from "../../src/service/Rpc.ts";
@@ -52,10 +52,10 @@ const isRecord: (value: Schema.Json) => value is Schema.JsonObject = Schema.is(
 
 /** A document without {@link ENVELOPE}, which would be nearly all of it. */
 const withoutEnvelope = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) return Arr.map(value, withoutEnvelope);
+  if (isList(value)) return Array.map(value, withoutEnvelope);
   return isRecord(value)
-    ? R.map(
-        R.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
+    ? Record.map(
+        Record.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
         withoutEnvelope,
       )
     : value;
@@ -70,7 +70,7 @@ describe("the contract", () => {
   });
 
   it("has nowhere in a customer's schemas for what only staff see", () => {
-    const rpcs = Array.from(TicketsRpc.CustomerRpcs.requests.values(), (rpc) => [
+    const rpcs = globalThis.Array.from(TicketsRpc.CustomerRpcs.requests.values(), (rpc) => [
       Schema.toJsonSchemaDocument(rpc.payloadSchema),
       Schema.toJsonSchemaDocument(rpc.successSchema),
     ]);
@@ -270,7 +270,7 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
         type StaffQuery = NonNullable<Parameters<(typeof staff)["ticket.list"]>[0]>["query"];
         const subjects = (query: StaffQuery) =>
           Effect.map(staff["ticket.list"]({ query }), ({ data }) =>
-            Arr.map(data, ({ attributes }) => attributes.subject),
+            Array.map(data, ({ attributes }) => attributes.subject),
           );
         const sort = [{ field: "number", direction: "asc" }] as const;
         expect(yield* subjects({ requesterId: sam, sort })).toEqual(["First", "Second"]);
@@ -292,7 +292,7 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
         const mine = (filter: Pick<MyQuery, "filter">) =>
           Effect.map(
             http["customer-tickets"]["ticket.list"]({ query: { latestBy: "opened", ...filter } }),
-            ({ data }) => Arr.map(data, ({ attributes }) => attributes.subject),
+            ({ data }) => Array.map(data, ({ attributes }) => attributes.subject),
           );
         expect(yield* mine({})).toHaveLength(2);
         expect(yield* mine({ filter: Filter.eq("status", "resolved") })).toEqual(["First"]);
@@ -316,7 +316,7 @@ layer(host, { buildPerTest: true })("tickets over HTTP", (it) => {
           headers: {},
           payload: { meta: { ...request, email } },
         });
-        expect(R.keys(receipt.meta).toSorted()).toEqual(["number", "ticketId"]);
+        expect(Record.keys(receipt.meta).toSorted()).toEqual(["number", "ticketId"]);
 
         yield* signIn(user("ana"));
         const suggested = yield* http.tickets["ticket.suggest-requesters"]({

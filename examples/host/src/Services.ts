@@ -72,7 +72,7 @@ import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -107,7 +107,7 @@ const answers = Layer.mergeAll(
   // No module keeps what customers owe yet.
   CreditExposure.layerNone,
   // What the modules that post to the ledger need accounts for.
-  PostingNeeds.layer(Arr.appendAll(LedgerLink.needs, TaxAccounts.needs)),
+  PostingNeeds.layer(Array.appendAll(LedgerLink.needs, TaxAccounts.needs)),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({

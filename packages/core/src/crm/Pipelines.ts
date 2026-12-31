@@ -21,7 +21,7 @@ import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import type * as Parties from "../party/Parties.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -153,7 +153,7 @@ const serviceOf = ({
         new Pipeline.Stage({
           ...rest,
           id: stageId,
-          requiredFields: Arr.dedupe(requiredFields ?? []),
+          requiredFields: Array.dedupe(requiredFields ?? []),
           rotsAfterDays: Option.fromUndefinedOr(rotsAfterDays),
           isRetired: isRetired ?? false,
         }),
@@ -173,6 +173,7 @@ const serviceOf = ({
           verb === "archive" ? PipelineEvent.Archived : PipelineEvent.Restored,
           pipeline,
         );
+
         return pipeline;
       }),
     );
@@ -194,6 +195,7 @@ const serviceOf = ({
       yield* transact(
         Effect.andThen(pipelines.insert(pipeline), record(PipelineEvent.Created, pipeline)),
       ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
       return pipeline;
     }),
     get: Effect.fn("Pipelines.get")(function* (id) {
@@ -212,10 +214,10 @@ const serviceOf = ({
           ? {}
           : { stages: yield* Effect.forEach(given, settle, { concurrency: 1 }) };
       const { stages: held } = yield* pipelines.get(id);
-      const named = Arr.flatMap(given ?? [], (stage) => Arr.fromNullishOr(stage.id));
+      const named = Array.flatMap(given ?? [], (stage) => Array.fromNullishOr(stage.id));
       if (
-        Arr.dedupe(named).length < named.length ||
-        !Arr.every(named, (stageId) => Option.isSome(Pipeline.stageOf({ stages: held }, stageId)))
+        Array.dedupe(named).length < named.length ||
+        !Array.every(named, (stageId) => Option.isSome(Pipeline.stageOf({ stages: held }, stageId)))
       ) {
         return yield* BizError.invalid(["stages"], "Names a stage twice, or one it has not");
       }

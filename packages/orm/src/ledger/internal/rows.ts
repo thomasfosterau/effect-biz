@@ -1,6 +1,6 @@
 /** What reads and writes the rows of a company's ledger. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
@@ -45,6 +45,7 @@ export const loader =
       if (!isOwn(id)) return yield* missing;
       const row = yield* get(id);
       if (row.companyId !== companyId) return yield* missing;
+
       const actual = revisionOf(row);
       return revision === undefined || revision === actual
         ? row
@@ -53,4 +54,4 @@ export const loader =
 
 /** The order that a query of the ledger asks for, as one of its rows. */
 export const sortOf = <A>(sort: ReadonlyArray<Query.Sort<A>> = []) =>
-  Arr.map(sort, ({ field, direction = "asc" }) => ({ field, direction }));
+  Array.map(sort, ({ field, direction = "asc" }) => ({ field, direction }));

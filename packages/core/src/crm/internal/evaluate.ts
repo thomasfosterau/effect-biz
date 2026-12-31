@@ -7,7 +7,7 @@ import * as Party from "../../party/Party.js";
 import type * as PartyRepository from "../../party/PartyRepository.js";
 import * as Profile from "../../party/Profile.js";
 import type * as ProfileRepository from "../../party/ProfileRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -42,6 +42,7 @@ const cursorOf = (id: Party.PartyId): Page.Cursor =>
 const startOf = Effect.fnUntraced(function* ({ cursor }: Page.Request) {
   if (cursor === undefined) return Option.none<Party.PartyId>();
   const { id } = yield* Effect.fromResult(Page.decodeCursor(cursor, SORT));
+
   return isPartyId(id)
     ? Option.some(id)
     : yield* BizError.invalid(["cursor"], "Not a cursor for this query");
@@ -57,11 +58,11 @@ const conditionOf = ({ namespace, fields }: Segment.ExtensionCriterion): Extensi
 const isWithin =
   ({ roles, tags, locations }: Segment.Criteria) =>
   (party: Party.Party): boolean =>
-    (roles === undefined || Arr.some(roles, (role) => party.roles.includes(role))) &&
-    (tags === undefined || Arr.some(tags, (tag) => party.tags.includes(tag))) &&
+    (roles === undefined || Array.some(roles, (role) => party.roles.includes(role))) &&
+    (tags === undefined || Array.some(tags, (tag) => party.tags.includes(tag))) &&
     (locations === undefined ||
-      Arr.some(party.addresses, ({ address }) =>
-        Arr.some(
+      Array.some(party.addresses, ({ address }) =>
+        Array.some(
           locations,
           ({ country, subdivision }) =>
             address.country === country &&
@@ -71,15 +72,15 @@ const isWithin =
 
 /** The only value of a criterion, which the query can look for. */
 const only = <A>(values: ReadonlyArray<A> = []) =>
-  values.length === 1 ? Option.getOrUndefined(Arr.head(values)) : undefined;
+  values.length === 1 ? Option.getOrUndefined(Array.head(values)) : undefined;
 
 /** The parties that these records are about. */
 const about = (
   parties: ReadonlyArray<Party.Party>,
   records: ReadonlyArray<{ readonly partyId: Party.PartyId }>,
 ) => {
-  const ids = HashSet.fromIterable(Arr.map(records, ({ partyId }) => partyId));
-  return Arr.filter(parties, ({ id }) => HashSet.has(ids, id));
+  const ids = HashSet.fromIterable(Array.map(records, ({ partyId }) => partyId));
+  return Array.filter(parties, ({ id }) => HashSet.has(ids, id));
 };
 
 /** Some of the parties a segment may hold, and the last id read when there may be more. */
@@ -108,11 +109,12 @@ export const evaluator = ({
     { companyId, groups }: Segment.CustomerGroups,
   ) {
     const held = yield* profiles.customers.getMany(
-      Arr.map(found, ({ id }) => Profile.profileIdOf(companyId, id)),
+      Array.map(found, ({ id }) => Profile.profileIdOf(companyId, id)),
     );
+
     return about(
       found,
-      Arr.filter(
+      Array.filter(
         held,
         ({ group, audit }) =>
           Option.isNone(audit.archivedAt) && Option.exists(group, (each) => groups.includes(each)),
@@ -125,17 +127,18 @@ export const evaluator = ({
     found: ReadonlyArray<Party.Party>,
     { pipelineId, stageIds }: Segment.OpportunityStages,
   ) {
-    const partyIds = Arr.map(found, ({ id }) => id);
+    const partyIds = Array.map(found, ({ id }) => id);
     const held = yield* everyPage((request) =>
       opportunities.find(
         { partyIds, eq: { status: "open", pipelineId }, in: { stageId: stageIds } },
         request,
       ),
     );
+
     return about(
       found,
-      Arr.flatMap(held, ({ partyId, contactId }) =>
-        Arr.map([partyId, ...Option.toArray(contactId)], (id) => ({ partyId: id })),
+      Array.flatMap(held, ({ partyId, contactId }) =>
+        Array.map([partyId, ...Option.toArray(contactId)], (id) => ({ partyId: id })),
       ),
     );
   });
@@ -146,8 +149,9 @@ export const evaluator = ({
     { atLeastDaysAgo, atMostDaysAgo }: Segment.LastOrdered,
   ) {
     const now = yield* DateTime.now;
-    const last = yield* lastOrders.lastOrderedAt(Arr.map(found, ({ id }) => id));
-    return Arr.filter(found, ({ id }) =>
+    const last = yield* lastOrders.lastOrderedAt(Array.map(found, ({ id }) => id));
+
+    return Array.filter(found, ({ id }) =>
       Option.exists(
         HashMap.get(last, id),
         (at) =>
@@ -165,11 +169,12 @@ export const evaluator = ({
     channel: Consent.Channel,
   ) {
     const held = yield* consents.getMany(
-      Arr.map(found, ({ id }) => Consent.consentIdOf(id, channel)),
+      Array.map(found, ({ id }) => Consent.consentIdOf(id, channel)),
     );
+
     return about(
       found,
-      Arr.filter(held, ({ status }) => status === "granted"),
+      Array.filter(held, ({ status }) => status === "granted"),
     );
   });
 
@@ -191,7 +196,7 @@ export const evaluator = ({
         ...(kind !== undefined && { kind }),
         ...(role !== undefined && { role }),
         ...(tag !== undefined && { tag }),
-        extensions: Arr.map(extensions, conditionOf),
+        extensions: Array.map(extensions, conditionOf),
       };
       return Effect.fnUntraced(function* (after: Option.Option<Party.PartyId>, limit: number) {
         const { items, nextCursor } = yield* parties.find(
@@ -201,7 +206,7 @@ export const evaluator = ({
           }),
           { limit },
         );
-        const within = Arr.filter(items, isWithin(criteria));
+        const within = Array.filter(items, isWithin(criteria));
         const grouped =
           customerGroups === undefined ? within : yield* inGroups(within, customerGroups);
         const staged =
@@ -209,22 +214,24 @@ export const evaluator = ({
         const batch: Batch = {
           parties:
             lastOrdered === undefined ? staged : yield* lastOrderedWithin(staged, lastOrdered),
-          next: Option.andThen(nextCursor, () => Option.map(Arr.last(items), ({ id }) => id)),
+          next: Option.andThen(nextCursor, () => Option.map(Array.last(items), ({ id }) => id)),
         };
+
         return batch;
       });
     }),
     Match.tag("Static", ({ partyIds }) =>
       Effect.fnUntraced(function* (after: Option.Option<Party.PartyId>, limit: number) {
-        const rest = Arr.filter(partyIds, (id) => !Option.exists(after, (last) => id <= last));
-        const ids = Arr.take(rest, limit);
+        const rest = Array.filter(partyIds, (id) => !Option.exists(after, (last) => id <= last));
+        const ids = Array.take(rest, limit);
         const found = yield* parties.getMany(ids);
+
         const batch: Batch = {
-          parties: Arr.filter(
+          parties: Array.filter(
             found,
             ({ mergedInto, audit }) => Option.isNone(mergedInto) && Option.isNone(audit.archivedAt),
           ),
-          next: rest.length > ids.length ? Arr.last(ids) : Option.none(),
+          next: rest.length > ids.length ? Array.last(ids) : Option.none(),
         };
         return batch;
       }),
@@ -249,10 +256,11 @@ export const evaluator = ({
     ): Effect.fn.Return<Page.Page<Party.Party>, ReadError, Tenancy.TenantContext> {
       const batch = yield* read(after, size);
       const consented = yield* Effect.reduce(channels, () => batch.parties, consenting);
-      const items = Arr.appendAll(taken, consented);
+
+      const items = Array.appendAll(taken, consented);
       if (items.length > limit) {
-        const kept = Arr.take(items, limit);
-        return { items: kept, nextCursor: Option.map(Arr.last(kept), ({ id }) => cursorOf(id)) };
+        const kept = Array.take(items, limit);
+        return { items: kept, nextCursor: Option.map(Array.last(kept), ({ id }) => cursorOf(id)) };
       }
       return Option.isSome(batch.next) && items.length < limit && batches > 1
         ? yield* collect(batch.next, items, batches - 1)

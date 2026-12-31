@@ -17,7 +17,7 @@ import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Duration from "effect/Duration";
 import * as Option from "effect/Option";
@@ -166,7 +166,7 @@ export type Rule = typeof Rule.Type;
 export const Rules = Schema.NonEmptyArray(Rule).check(
   Schema.makeFilter(
     (rules: ReadonlyArray<Rule>) =>
-      Arr.dedupe(Arr.map(rules, ({ name }) => name)).length === rules.length,
+      Array.dedupe(Array.map(rules, ({ name }) => name)).length === rules.length,
     {
       identifier: "Rules_distinct",
       title: "Distinct rules",
@@ -238,7 +238,7 @@ const isWithin = (
 const hasOne = (wanted: Option.Option<ReadonlyArray<string>>, had: ReadonlyArray<string>) =>
   Option.match(wanted, {
     onNone: () => true,
-    onSome: (values) => Arr.some(had, (value) => values.includes(value)),
+    onSome: (values) => Array.some(had, (value) => values.includes(value)),
   });
 
 const given = Option.fromUndefinedOr;
@@ -248,8 +248,8 @@ const fits = (when: Conditions, attributes: Attributes): boolean =>
     onNone: () => true,
     onSome: (range) => Option.exists(given(attributes.amount), (amount) => isWithin(range, amount)),
   }) &&
-  hasOne(given(when.departments), Arr.fromNullishOr(attributes.department)) &&
-  hasOne(given(when.costCentres), Arr.fromNullishOr(attributes.costCentre)) &&
+  hasOne(given(when.departments), Array.fromNullishOr(attributes.department)) &&
+  hasOne(given(when.costCentres), Array.fromNullishOr(attributes.costCentre)) &&
   hasOne(given(when.requesterRoles), attributes.requesterRoles ?? []) &&
   hasOne(given(when.categories), attributes.categories ?? []);
 
@@ -280,4 +280,4 @@ const fits = (when: Conditions, attributes: Attributes): boolean =>
  * ```
  */
 export const ruleFor = (rules: ReadonlyArray<Rule>, attributes: Attributes): Option.Option<Rule> =>
-  Arr.findFirst(rules, ({ when = {} }) => fits(when, attributes));
+  Array.findFirst(rules, ({ when = {} }) => fits(when, attributes));

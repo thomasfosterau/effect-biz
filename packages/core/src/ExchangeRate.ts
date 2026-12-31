@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -145,14 +145,14 @@ export const resolve = (
       }),
     );
   }
-  const known = Arr.filter(rates, (each) => each.on <= on);
-  const opposite = Arr.filter(known, (each) => each.from === to && each.to === from);
+  const known = Array.filter(rates, (each) => each.on <= on);
+  const opposite = Array.filter(known, (each) => each.from === to && each.to === from);
   // The pair itself comes last, so that it wins over its opposite on one day.
   const candidates = [
-    ...Arr.getSomes(Arr.map(opposite, invert)),
-    ...Arr.filter(known, (each) => each.from === from && each.to === to),
+    ...Array.getSomes(Array.map(opposite, invert)),
+    ...Array.filter(known, (each) => each.from === from && each.to === to),
   ];
-  return Arr.last(Arr.sort(candidates, byDay));
+  return Array.last(Array.sort(candidates, byDay));
 };
 
 /** What {@link resolve} gives, or the `core.no-exchange-rate` that {@link ExchangeRates} refuses with. */

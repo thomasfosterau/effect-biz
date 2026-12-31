@@ -9,7 +9,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -19,8 +19,8 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -439,6 +439,7 @@ export const tokenCache: Effect.Effect<TokenCache> = /* @__PURE__ */ Effect.map(
     cached: Effect.gen(function* () {
       const current = yield* Ref.get(ref);
       const now = yield* Clock.currentTimeMillis;
+
       return Option.filter(current, (stored) => stored.expiresAt - REFRESH_MARGIN_MS > now).pipe(
         Option.map((stored) => stored.token),
       );
@@ -480,9 +481,9 @@ export type OmitUndefined<T> = {
  */
 export function omitUndefined<T extends object>(record: T): OmitUndefined<T>;
 export function omitUndefined<T extends object>(record: T): object {
-  return R.fromEntries(
-    Arr.map(
-      Arr.filter(Struct.keys(record), (key) => record[key] !== undefined),
+  return Record.fromEntries(
+    Array.map(
+      Array.filter(Struct.keys(record), (key) => record[key] !== undefined),
       (key): readonly [string, unknown] => [key, record[key]],
     ),
   );
@@ -501,7 +502,7 @@ export const checkId = (
   resource: string,
   id: string,
 ): Effect.Effect<void, PaymentInvalidRequestError> =>
-  P.isString(id) && id !== ""
+  Predicate.isString(id) && id !== ""
     ? Effect.void
     : Effect.fail(
         new PaymentInvalidRequestError({
@@ -517,7 +518,7 @@ export const checkId = (
  * Internal, and exempt from semver: see the module documentation.
  */
 export const stringField = (cause: unknown, field: string): Option.Option<string> =>
-  P.hasProperty(cause, field) && P.isString(cause[field])
+  Predicate.hasProperty(cause, field) && Predicate.isString(cause[field])
     ? Option.some(cause[field])
     : Option.none();
 

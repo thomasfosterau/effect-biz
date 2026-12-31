@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import { HttpClientRequest } from "effect/http";
@@ -27,7 +27,7 @@ const indexArrayQuery = (
   if (at === -1) return request;
   const entries = [...new URLSearchParams(request.url.slice(at + 1))];
   if (!entries.some(([key]) => key.endsWith("[]"))) return request;
-  const [, pairs] = Arr.mapAccum(
+  const [, pairs] = Array.mapAccum(
     entries,
     HashMap.empty<string, number>(),
     (counts, [key, value]): readonly [HashMap.HashMap<string, number>, string] => {

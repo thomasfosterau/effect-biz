@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
@@ -24,7 +24,7 @@ const SRC = new URL("../src/", import.meta.url);
 const runtimeImportsOf = (source: string): ReadonlyArray<string> => {
   const statement =
     /^(?:import|export)\s+(type\s+)?([^"';]*?)\s*from\s+"([^"]+)";|^import\s+"([^"]+)";/gms;
-  return Arr.filterMap(Arr.fromIterable(source.matchAll(statement)), (match) => {
+  return Array.filterMap(Array.fromIterable(source.matchAll(statement)), (match) => {
     const [, typeOnly, clause = "", from, bare] = match;
     if (bare !== undefined) return Result.succeed(bare);
     if (typeOnly !== undefined || from === undefined) return Result.failVoid;
@@ -99,7 +99,8 @@ const entryPoints = Effect.fn("entryPoints")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const names = yield* fs.readDirectory(yield* path.fromFileUrl(SRC));
-  return Arr.filter(names, (name) => name.endsWith(".ts"));
+
+  return Array.filter(names, (name) => name.endsWith(".ts"));
 });
 
 layer(NodeServices.layer)("the stripe SDK is optional", (it) => {
@@ -121,7 +122,7 @@ layer(NodeServices.layer)("the stripe SDK is optional", (it) => {
       const leaks = yield* Effect.forEach(entries, (entry) => reaches(entry, "stripe"), {
         concurrency: 8,
       });
-      expect(Arr.getSomes(leaks)).toEqual([]);
+      expect(Array.getSomes(leaks)).toEqual([]);
     }),
   );
 });

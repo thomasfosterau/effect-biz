@@ -37,7 +37,7 @@ import type * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/work
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import type * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -112,11 +112,11 @@ const user = (name: string) => eq(Auth.Entity.ref("User", name));
 const but = (
   { ids }: { readonly ids: ReadonlyArray<string> },
   denied: ReadonlyArray<string>,
-): ReadonlyArray<string> => Arr.difference(ids, denied);
+): ReadonlyArray<string> => Array.difference(ids, denied);
 
 /** Ana does everything, Bo decides, and Lee asks for things and orders none. */
 const policiesFor = (all: typeof catalogues) => [
-  ...Arr.map(Arr.dedupe(Arr.map(all, ({ entityType }) => entityType)), (entityType) =>
+  ...Array.map(Array.dedupe(Array.map(all, ({ entityType }) => entityType)), (entityType) =>
     Auth.Policy.permit({
       id: `ana-manages-${entityType}`,
       principal: user("ana"),
@@ -128,7 +128,7 @@ const policiesFor = (all: typeof catalogues) => [
     principal: user("bo"),
     resource: isType(Approvals.actions.entityType),
   }),
-  ...Arr.map(
+  ...Array.map(
     [
       PurchaseRequisitions.actions.entityType,
       Approvals.actions.entityType,
@@ -141,7 +141,7 @@ const policiesFor = (all: typeof catalogues) => [
         resource: isType(entityType),
       }),
   ),
-  ...Arr.map(but(PurchaseOrders.actions, ["purchase-order:create"]), (id) =>
+  ...Array.map(but(PurchaseOrders.actions, ["purchase-order:create"]), (id) =>
     Auth.Policy.permit({
       id: `lee-${id}`,
       principal: user("lee"),
@@ -251,6 +251,7 @@ export const newSupplier = Effect.fnUntraced(function* (
   const profiles = yield* Profiles.Profiles;
   const id = yield* Catalogue.newSupplier(legalName);
   yield* profiles.setSupplierProfile(yield* Tenancy.currentCompany, id, profile);
+
   return id;
 });
 
@@ -303,6 +304,7 @@ export const newRange = Effect.fnUntraced(function* () {
   yield* sells(clay, mug, "4", { isPreferred: true, supplierSku: "CL-MUG" });
   yield* sells(kiln, mug, "5");
   yield* sells(clay, nib, "24", { unit: Catalogue.unit("DZN"), leadTimeDays: 10 });
+
   return { clay, kiln, mug, nib };
 });
 
@@ -353,7 +355,7 @@ export const first = <A>(found: ReadonlyArray<A>): A => at({ lines: found }, 0);
 
 /** A line of a document by its place. */
 export const at = <L>({ lines }: { readonly lines: ReadonlyArray<L> }, index: number): L =>
-  Option.getOrElse(Arr.get(lines, index), () => expect.unreachable(`There is no line ${index}`));
+  Option.getOrElse(Array.get(lines, index), () => expect.unreachable(`There is no line ${index}`));
 
 /** An order of the supplier for the Sydney warehouse, sent to them. */
 export const sentOrder = Effect.fnUntraced(function* (

@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -237,7 +237,7 @@ export const shortageOf = (
   on: CalendarDate.CalendarDate,
 ): Option.Option<BigDecimal.BigDecimal> => {
   const day = on.slice(5);
-  const season = Arr.findFirst(rule.seasons, (each) => isIn(each, day));
+  const season = Array.findFirst(rule.seasons, (each) => isIn(each, day));
   const { policy, safetyStock = rule.safetyStock } = Option.getOrElse(
     season,
     (): Pick<Season, "policy" | "safetyStock"> => rule,

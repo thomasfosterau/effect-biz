@@ -11,7 +11,7 @@
  */
 
 import * as AuditTrail from "../AuditTrail.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as CalendarDate from "../CalendarDate.js";
@@ -96,11 +96,11 @@ export const fulfilmentOf = (
   shippingMethod: order.shippingMethod,
   requestedOn: order.requestedOn,
   shouldShipComplete: order.shouldShipComplete,
-  lines: Arr.map(lines, ({ id, kind, requestedOn, parts }) => ({
+  lines: Array.map(lines, ({ id, kind, requestedOn, parts }) => ({
     lineId: id,
     kind,
     requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
-    parts: Arr.map(parts, ({ variantId, productId, quantity }) => ({
+    parts: Array.map(parts, ({ variantId, productId, quantity }) => ({
       variantId,
       productId,
       quantity,
@@ -116,9 +116,9 @@ export const chargedOf = (
   ...payloadOf(order),
   currency: order.currency,
   isTaxInclusive: order.isTaxInclusive,
-  lines: Arr.flatMap(charges, (charge) =>
-    Arr.map(
-      Arr.filter(order.lines, ({ id }) => id === charge.lineId),
+  lines: Array.flatMap(charges, (charge) =>
+    Array.map(
+      Array.filter(order.lines, ({ id }) => id === charge.lineId),
       ({ quantity, variantId, taxCategory }) => ({
         ...charge,
         unit: quantity.unit,

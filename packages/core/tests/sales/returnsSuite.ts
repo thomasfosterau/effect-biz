@@ -5,7 +5,7 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -59,6 +59,7 @@ const shipped = Effect.fnUntraced(function* (amount: string) {
   const order = yield* newOrder([lineFor(shop.mug, amount), hoursOf("1")], shop.customerId);
   yield* orders.recordFulfilment(order.id, [ship(at(order, 0), amount)]);
   yield* invoicing.request(order.id);
+
   return { ...shop, order, line: at(order, 0) };
 });
 
@@ -70,7 +71,7 @@ const back = (
 
 /** What was received of all that a return's lines are for. */
 const all = ({ lines }: SalesReturn.SalesReturn) => ({
-  lines: Arr.map(lines, ({ id, quantity: each }) => ({ id, quantity: each.amount })),
+  lines: Array.map(lines, ({ id, quantity: each }) => ({ id, quantity: each.amount })),
 });
 
 /** Registers the cases over one storage. */
@@ -89,7 +90,7 @@ export const returnsSuite = <Failure>(storage: Storage<Failure>): void =>
         const credit = yield* Effect.fromOption(completed.credit);
         expect([amountOf(credit.fee), amountOf(credit.total)]).toEqual(["3", "27"]);
         const events = yield* takeEvents(SalesReturnEvent);
-        expect(Arr.map(events, ({ type }) => type.replace("sales.return.", ""))).toEqual([
+        expect(Array.map(events, ({ type }) => type.replace("sales.return.", ""))).toEqual([
           "requested",
           "approved",
           "received",
@@ -118,7 +119,7 @@ export const returnsSuite = <Failure>(storage: Storage<Failure>): void =>
         const work = at(order, 1);
         const asked = yield* returns.request({ orderId, lines: [back(line, "3")] });
         const { id } = asked;
-        const lineId = (yield* Effect.fromOption(Arr.head(asked.lines))).id;
+        const lineId = (yield* Effect.fromOption(Array.head(asked.lines))).id;
         const some = (amount: string, disposition?: SalesReturn.Disposition) => ({
           lines: [
             {
@@ -175,7 +176,7 @@ export const returnsSuite = <Failure>(storage: Storage<Failure>): void =>
         // What never came can be sent back later.
         const { lines } = yield* orders.get(orderId);
         const { returning, returned } = at({ lines }, 0);
-        expect(Arr.map([returning, returned], (each) => BigDecimal.format(each))).toEqual([
+        expect(Array.map([returning, returned], (each) => BigDecimal.format(each))).toEqual([
           "0",
           "2",
         ]);
@@ -193,7 +194,7 @@ export const returnsSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(yield* refusalOf(returns.approve(id))).toBe("InvalidTransition");
         const again = yield* returns.request(input);
         const { items } = yield* returns.find({ eq: { orderId: order.id, status: "requested" } });
-        expect(Arr.map(items, (each) => each.id)).toEqual([again.id]);
+        expect(Array.map(items, (each) => each.id)).toEqual([again.id]);
       }));
 
     test("are replaced by an order that costs nothing, or mended, without a credit", () =>
@@ -211,7 +212,7 @@ export const returnsSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(done.credit).toEqual(Option.none());
         const replacement = yield* orders.get(yield* Effect.fromOption(done.replacementOrderId));
         expect(replacement).toMatchObject({ status: "draft", returnId: Option.some(id) });
-        expect(Arr.map(replacement.lines, (each) => show(each.quantity))).toEqual(["2 EA"]);
+        expect(Array.map(replacement.lines, (each) => show(each.quantity))).toEqual(["2 EA"]);
         expect(amountOf(replacement.totals.payable)).toBe("0");
         const confirmed = yield* orders.confirm(replacement.id);
         expect(confirmed.status).toBe("confirmed");
@@ -254,7 +255,7 @@ export const returnsSuite = <Failure>(storage: Storage<Failure>): void =>
           ),
         );
         yield* takeEvents(SalesReturnEvent);
-        const event = yield* Effect.fromOption(Arr.head(yield* handleAll(subscriber)));
+        const event = yield* Effect.fromOption(Array.head(yield* handleAll(subscriber)));
         yield* subscriber.handle(event);
         const events = yield* takeEvents(SalesReturnEvent);
         expect(events).toMatchObject([
@@ -320,7 +321,7 @@ export const followingSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* handleAll(yield* SalesSubscriber.refreshProducts);
         expect([
           at(yield* orders.get(draft.id), 0).description,
-          (yield* Effect.fromOption(Arr.head((yield* quotations.get(quotation.id)).lines)))
+          (yield* Effect.fromOption(Array.head((yield* quotations.get(quotation.id)).lines)))
             .description,
           at(yield* orders.get(order.id), 0).description,
         ]).toEqual(["Tall mug", "Tall mug", "Mug"]);

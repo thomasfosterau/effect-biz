@@ -1,10 +1,10 @@
 /** What the services and subscribers of every domain module do alike. */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -52,7 +52,7 @@ export const holds = <A>(condition: Option.Option<A>, test: (value: A) => boolea
 export const isAmong =
   (value: Option.Option<string>) =>
   (values: ReadonlyArray<string>): boolean =>
-    Option.exists(value, (each) => Arr.contains(values, each));
+    Option.exists(value, (each) => Array.contains(values, each));
 
 /** The `find` of a repository in memory, with conditions of its own. */
 export const findIn =
@@ -65,7 +65,7 @@ export const findIn =
     Effect.flatMap(Memory.rows(store), (rows) =>
       Effect.fromResult(
         Query.run<A>(
-          Arr.filter(HashMap.toValues(rows), (row) => matches(row, query)),
+          Array.filter(HashMap.toValues(rows), (row) => matches(row, query)),
           query,
           request,
           options,
@@ -82,7 +82,7 @@ export const everyPage = <A, E, R>(
     Option.match(nextCursor, {
       onNone: () => Effect.succeed(items),
       onSome: (cursor) =>
-        Effect.map(everyPage(read, { ...request, cursor }), Arr.prependAll(items)),
+        Effect.map(everyPage(read, { ...request, cursor }), Array.prependAll(items)),
     }),
   );
 
@@ -143,6 +143,7 @@ export const documents = <A extends Audit.Audited, K extends A["id"] & string>(
     /** The document, which must be at the version given, if any. */
     load: Effect.fnUntraced(function* (id: K, version?: number) {
       const stored = yield* repository.get(id);
+
       const { version: actual } = stored.audit;
       return version === undefined || version === actual
         ? stored
@@ -152,13 +153,15 @@ export const documents = <A extends Audit.Audited, K extends A["id"] & string>(
     insert: Effect.fnUntraced(function* ({ next, events }: Decided<A>) {
       yield* repository.insert(next).pipe(Effect.catchTag("AlreadyExists", Effect.die));
       yield* record(next, events);
+
       return next;
     }),
     /** Stores what was decided of a document, unless nothing changed. */
     save: Effect.fnUntraced(function* (current: A, { next, events }: Decided<A>) {
-      if (Eq.equals(next, current)) return current;
+      if (Equal.equals(next, current)) return current;
       const stored = yield* repository.update(next);
       yield* record(stored, events);
+
       return stored;
     }),
   };
@@ -193,7 +196,7 @@ export const expecting = <S extends string>(
   allowed: ReadonlyArray<S>,
   command: string,
 ): Effect.Effect<void, BizError.InvalidTransition> =>
-  Arr.contains(allowed, status)
+  Array.contains(allowed, status)
     ? Effect.void
     : Effect.fail(new BizError.InvalidTransition({ entity, id, from: status, command }));
 

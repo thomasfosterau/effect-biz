@@ -19,7 +19,7 @@ import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEve
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -49,9 +49,9 @@ export const requestDropships: Effect.Effect<
           source: "dropship",
           deliverTo: { _tag: "Customer", partyId: shipToId },
           ...(Option.isSome(requestedOn) && { neededBy: requestedOn.value }),
-          lines: Arr.flatMap(lines, ({ lineId, parts }) =>
-            Arr.flatMap(parts, ({ variantId, quantity }) =>
-              Arr.map(Option.toArray(variantId), (variant) => ({
+          lines: Array.flatMap(lines, ({ lineId, parts }) =>
+            Array.flatMap(parts, ({ variantId, quantity }) =>
+              Array.map(Option.toArray(variantId), (variant) => ({
                 variantId: variant,
                 quantity,
                 sales: { orderId, lineId },
@@ -72,8 +72,8 @@ export const shipDropships: ReturnType<typeof SalesSubscriber.recordFulfilment> 
     "purchasing.ship-dropships",
     [PurchaseOrderEvent.Shipped],
     ({ payload: { lines } }) =>
-      Arr.flatMap(lines, ({ sales, variantId, quantity }) =>
-        Arr.map(Option.toArray(sales), ({ orderId, lineId }) => ({
+      Array.flatMap(lines, ({ sales, variantId, quantity }) =>
+        Array.map(Option.toArray(sales), ({ orderId, lineId }) => ({
           orderId,
           movements: [
             {

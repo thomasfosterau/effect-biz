@@ -7,7 +7,7 @@ import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -32,11 +32,12 @@ import {
 import { type Storage, suite } from "./suites.ts";
 
 const events = Effect.map(takeEvents(eventsOf(ActivityEvent)), (found) =>
-  Arr.map(found, ({ type }) => type.replace("crm.activity.", "")),
+  Array.map(found, ({ type }) => type.replace("crm.activity.", "")),
 );
 
 const newParty = Effect.fnUntraced(function* (name: string) {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.create({ details: organisation(name) })).id;
 });
 
@@ -59,12 +60,14 @@ const pagesOf = (
       (cursor) => pagesOf(id, { ...request, cursor }),
       { concurrency: 1 },
     );
-    return [Arr.map(page.items, ({ title }) => title), ...Arr.flatten(rest)];
+
+    return [Array.map(page.items, ({ title }) => title), ...Array.flatten(rest)];
   });
 
 /** An activity at version 1, as one of the variants a query tells apart. */
 const newActivity = Effect.fnUntraced(function* (variant: Partial<Activity.Activity> = {}) {
   const audit = yield* Audit.created;
+
   return new Activity.Activity({
     id: yield* Id.generate(Activity.ActivityId),
     type: "task",
@@ -90,7 +93,7 @@ const beta = Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000d2");
 
 export const activitiesSuite = <E>(storage: Storage<E>): void =>
   suite("activities", storage, (test) => {
-    Arr.forEach(
+    Array.forEach(
       Testing.repositoryContract({
         repository: Effect.service(ActivityRepository.ActivityRepository),
         make: newActivity(),
@@ -138,20 +141,22 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
           (query) =>
             Effect.map(repository.find(query), ({ items }) => ({
               query,
-              ids: Arr.map(items, ({ id }) => id),
+              ids: Array.map(items, ({ id }) => id),
             })),
           { concurrency: 1 },
         );
         expect(found).toEqual(
-          Arr.map(cases, (query) => ({
+          Array.map(cases, (query) => ({
             query,
-            ids: Arr.map(
-              Arr.filter(all, (each) => ActivityRepository.matches(each, query)),
+            ids: Array.map(
+              Array.filter(all, (each) => ActivityRepository.matches(each, query)),
               ({ id }) => id,
             ),
           })),
         );
-        expect(Arr.map(found, ({ ids }) => ids.length)).toEqual([2, 1, 2, 0, 1, 1, 1, 1, 2, 1, 0]);
+        expect(Array.map(found, ({ ids }) => ids.length)).toEqual([
+          2, 1, 2, 0, 1, 1, 1, 1, 2, 1, 0,
+        ]);
       }).pipe(as("ana")));
 
     test("takes a task from planned to done, and back", () =>
@@ -238,7 +243,7 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
         expect(yield* activities.raiseReminders).toBe(1);
         expect(yield* activities.raiseReminders).toBe(0);
         expect(
-          Arr.map(yield* takeEvents([ActivityEvent.ReminderDue]), ({ payload }) => payload),
+          Array.map(yield* takeEvents([ActivityEvent.ReminderDue]), ({ payload }) => payload),
         ).toMatchObject([{ activityId: due.id, assignee: lee }]);
         yield* TestClock.adjust("2 hours");
         expect(yield* activities.raiseReminders).toBe(1);
@@ -261,10 +266,10 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
         // At hour 3: billing, then crm, then sales, each by id.
         const all = ["i2", "c3", "i1", "p1", "c1", "c2", "o1", "o2", "q1"];
         yield* Effect.forEach(
-          Arr.range(1, all.length + 1),
+          Array.range(1, all.length + 1),
           (limit) =>
             Effect.map(pagesOf(id, { limit }), (pages) => {
-              expect(pages).toEqual(Arr.chunksOf(all, limit));
+              expect(pages).toEqual(Array.chunksOf(all, limit));
             }),
           { concurrency: 1 },
         );
@@ -288,7 +293,7 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
           { limit: 2, cursor: yield* Effect.fromOption(first.nextCursor) },
         );
         expect(
-          Arr.map([...first.items, ...second.items], (entry) => [entry.source, entry.title]),
+          Array.map([...first.items, ...second.items], (entry) => [entry.source, entry.title]),
         ).toEqual([
           ["billing", "i2"],
           ["billing", "i1"],
@@ -310,7 +315,8 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
         yield* log("note");
         const titles = Effect.fn("titles")(function* (types: ReadonlyArray<string>) {
           const { items } = yield* timeline.forParty(id, { types });
-          return Arr.map(items, ({ title }) => title);
+
+          return Array.map(items, ({ title }) => title);
         });
         expect(yield* titles(["crm.call", "sales.order-confirmed"])).toEqual(["o1", "o2", "call"]);
         expect(yield* titles(["billing.paid"])).toEqual(["p1"]);
@@ -335,7 +341,7 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
         yield* parties.merge(merged, [earlier]);
         yield* parties.merge(survivor, [merged]);
         const calls = Effect.map(timeline.forParty(earlier, { types: ["crm.call"] }), ({ items }) =>
-          Arr.map(items, ({ title }) => title),
+          Array.map(items, ({ title }) => title),
         );
         expect(yield* calls).toEqual(["Called"]);
         yield* handleAll(yield* ActivitySubscriber.repointMerged);
@@ -365,7 +371,7 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
           [partyId, yield* Effect.fromOption(contactId)],
           (id) =>
             Effect.map(timeline.forParty(id, { types: ["crm.call"] }), ({ items }) =>
-              Arr.map(items, ({ title }) => title),
+              Array.map(items, ({ title }) => title),
             ),
           { concurrency: 1 },
         );
@@ -399,7 +405,7 @@ export const activitiesSuite = <E>(storage: Storage<E>): void =>
           timeline.forParty(id, {}, { cursor }).pipe(as("ana")),
         ]);
         expect(refusals).toEqual([
-          ...Arr.replicate("Forbidden", 10),
+          ...Array.replicate("Forbidden", 10),
           "NotFound",
           "NotFound",
           "ValidationError",

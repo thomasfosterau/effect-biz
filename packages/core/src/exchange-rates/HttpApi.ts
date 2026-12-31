@@ -121,6 +121,7 @@ export const rateHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListRateEntries, query);
       const page = yield* Internal.findRateEntries(request);
+
       return JsonApi.collectionOf(
         page,
         resourceOf,

@@ -11,13 +11,13 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as BizError from "./BizError.js";
 import * as Country from "./Country.js";
 import * as PersonalData from "./PersonalData.js";
@@ -122,12 +122,12 @@ export class AddressFormats extends Context.Service<
 
 /** The default layout: the lines, then the locality, subdivision and postcode on one. */
 const printPlain = (address: Address): ReadonlyArray<string> =>
-  Arr.filter(
+  Array.filter(
     [
       ...address.lines,
-      Arr.getSomes([address.locality, address.subdivision, address.postcode]).join(" "),
+      Array.getSomes([address.locality, address.subdivision, address.postcode]).join(" "),
     ],
-    Str.isNonEmpty,
+    String.isNonEmpty,
   );
 
 const issue = (part: string, message: string): BizError.Issue =>
@@ -135,15 +135,15 @@ const issue = (part: string, message: string): BizError.Issue =>
 
 /** Every way an address breaks its country's format. */
 const problemsOf = (address: Address, format: AddressFormat): ReadonlyArray<BizError.Issue> => [
-  ...Arr.map(
-    Arr.filter(format.required ?? [], (part) => Option.isNone(address[part])),
+  ...Array.map(
+    Array.filter(format.required ?? [], (part) => Option.isNone(address[part])),
     (part) => issue(part, `Required in ${format.country}`),
   ),
   ...Option.match(address.subdivision, {
     onNone: () => [],
     onSome: (code) =>
       format.subdivisions === undefined ||
-      Arr.some(format.subdivisions, (subdivision) => subdivision.code === code)
+      Array.some(format.subdivisions, (subdivision) => subdivision.code === code)
         ? []
         : [issue("subdivision", `Not a subdivision of ${format.country}`)],
   }),
@@ -159,7 +159,7 @@ const problemsOf = (address: Address, format: AddressFormat): ReadonlyArray<BizE
 /** A registry of the formats given; of two for one country, the last wins. */
 export const makeFormats = (formats: ReadonlyArray<AddressFormat>): AddressFormats["Service"] => {
   const known = HashMap.fromIterable(
-    Arr.map(formats, (format): readonly [Country.CountryCode, AddressFormat] => [
+    Array.map(formats, (format): readonly [Country.CountryCode, AddressFormat] => [
       format.country,
       format,
     ]),
@@ -174,7 +174,7 @@ export const makeFormats = (formats: ReadonlyArray<AddressFormat>): AddressForma
             onSome: (format) => problemsOf(address, format),
           })
         : [issue("country", "Not an ISO 3166-1 country")];
-      return Arr.isReadonlyArrayNonEmpty(issues)
+      return Array.isReadonlyArrayNonEmpty(issues)
         ? Result.fail(new BizError.ValidationError({ issues }))
         : Result.succeed(address);
     },
@@ -183,7 +183,7 @@ export const makeFormats = (formats: ReadonlyArray<AddressFormat>): AddressForma
       const lines = Option.getOrElse(layout, () => printPlain)(address);
       return options?.from === address.country
         ? lines
-        : Arr.append(lines, Country.displayName(address.country).toUpperCase());
+        : Array.append(lines, Country.displayName(address.country).toUpperCase());
     },
   });
 };

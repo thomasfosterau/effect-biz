@@ -1,6 +1,6 @@
 /** What the commands on a requisition decide. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Money from "../../Money.js";
@@ -32,8 +32,8 @@ export const estimateOf = (
 ): Money.Money =>
   totalOf(
     currency,
-    Arr.flatMap(lines, ({ quantity, estimatedPrice }) =>
-      Arr.map(Option.toArray(estimatedPrice), (price) =>
+    Array.flatMap(lines, ({ quantity, estimatedPrice }) =>
+      Array.map(Option.toArray(estimatedPrice), (price) =>
         Money.round(
           Money.multiply(price, quantity.amount),
           new Rounding.RoundingPolicy({ mode, scale: Currency.minorUnits(currency) }),
@@ -75,16 +75,16 @@ export const looseLines = (
 ) => {
   const wanted =
     lineIds === undefined
-      ? Arr.filter(requisition.lines, isLoose)
-      : Arr.filter(requisition.lines, ({ id }) => Arr.contains(lineIds, id));
-  if (!Arr.isReadonlyArrayNonEmpty(wanted) || !Arr.every(wanted, isLoose)) {
+      ? Array.filter(requisition.lines, isLoose)
+      : Array.filter(requisition.lines, ({ id }) => Array.contains(lineIds, id));
+  if (!Array.isReadonlyArrayNonEmpty(wanted) || !Array.every(wanted, isLoose)) {
     return Effect.fail(
       violation("already-sourced", "It is on an order or out for quotation already", {
         requisitionId: requisition.id,
       }),
     );
   }
-  return lineIds !== undefined && wanted.length !== Arr.dedupe(lineIds).length
+  return lineIds !== undefined && wanted.length !== Array.dedupe(lineIds).length
     ? Effect.fail(
         violation("unknown-line", "The requisition has no such line", {
           requisitionId: requisition.id,
@@ -103,12 +103,12 @@ export const linked = (
   to: Linked,
 ): Decided<Requisition> => {
   const isLinked = (id: PurchaseRequisition.LineId) =>
-    Arr.some(
+    Array.some(
       links,
       ({ requisitionId, lineId }) => requisitionId === requisition.id && lineId === id,
     );
   const next = settledRequisition(requisition, {
-    lines: Arr.map(requisition.lines, (line) => (isLinked(line.id) ? { ...line, ...to } : line)),
+    lines: Array.map(requisition.lines, (line) => (isLinked(line.id) ? { ...line, ...to } : line)),
   });
   const isSourced = next.status === "sourced" && requisition.status !== "sourced";
   return {

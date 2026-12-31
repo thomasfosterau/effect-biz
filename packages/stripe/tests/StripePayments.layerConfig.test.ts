@@ -5,7 +5,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Option from "effect/Option";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import {
   BillingPortal,
   CheckoutSession,
@@ -114,7 +114,7 @@ layer(configured())("StripePayments.layerConfig", (it) => {
   );
 
   it.effect.each(
-    R.toEntries<string, Effect.Effect<unknown, PaymentsError, Capabilities>>(everyCall),
+    Record.toEntries<string, Effect.Effect<unknown, PaymentsError, Capabilities>>(everyCall),
   )("fails %s with PaymentsUnavailable while the key is absent", ([_, call]) =>
     Effect.gen(function* () {
       const { calls, served } = stubbed();
@@ -136,6 +136,7 @@ layer(configured())("StripePayments.layerConfig", (it) => {
         const before = yield* Effect.flip(Customer.retrieve("cus_1").pipe(withConfig({})));
         const during = yield* Customer.retrieve("cus_1").pipe(withConfig({ STRIPE_API_KEY: KEY }));
         const after = yield* Effect.flip(Customer.retrieve("cus_1").pipe(withConfig({})));
+
         return { before, during, after };
       });
       const { before, during, after } = yield* program().pipe(served);

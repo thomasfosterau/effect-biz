@@ -17,7 +17,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
 import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -54,7 +54,7 @@ import { type Storage, suite } from "./suites.ts";
 
 const events = Effect.map(
   takeEvents([...eventsOf(PipelineEvent), ...eventsOf(OpportunityEvent)]),
-  (found) => Arr.map(found, ({ type }) => type.replace("crm.", "")),
+  (found) => Array.map(found, ({ type }) => type.replace("crm.", "")),
 );
 
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
@@ -80,11 +80,13 @@ const newPipeline = Effect.fnUntraced(function* () {
     ],
   });
   const stages = yield* Schema.decodeUnknownEffect(ThreeStages)(pipeline.stages);
+
   return { pipeline, stages };
 });
 
 const newParty = Effect.fnUntraced(function* (name: string) {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.create({ details: organisation(name) })).id;
 });
 
@@ -97,7 +99,7 @@ const pathsOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
         Schema.Struct({ issues: Schema.Array(Schema.Struct({ path: Schema.Unknown })) }),
       ),
     ),
-    Effect.map(({ issues }) => Arr.map(issues, ({ path }) => path)),
+    Effect.map(({ issues }) => Array.map(issues, ({ path }) => path)),
   );
 
 const acme = Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000d1");
@@ -111,6 +113,7 @@ const newOpportunity = Effect.fnUntraced(function* (
   variant: Partial<Opportunity.Opportunity> = {},
 ) {
   const audit = yield* Audit.created;
+
   return new Opportunity.Opportunity({
     id: yield* Id.generate(Opportunity.OpportunityId),
     companyId: company,
@@ -174,7 +177,7 @@ const amountsOf = ({ count, total, weighted }: Forecast.Line) => [
 
 export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
   suite("opportunities", storage, (test) => {
-    Arr.forEach(
+    Array.forEach(
       Testing.repositoryContract({
         repository: Effect.service(OpportunityRepository.OpportunityRepository),
         make: newOpportunity(),
@@ -231,9 +234,9 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
           cases,
           ([query, count]) =>
             Effect.map(repository.find(query), ({ items }) => {
-              const found = Arr.map(items, ({ id }) => id);
-              const expected = Arr.map(
-                Arr.filter(all, (each) => OpportunityRepository.matches(each, query)),
+              const found = Array.map(items, ({ id }) => id);
+              const expected = Array.map(
+                Array.filter(all, (each) => OpportunityRepository.matches(each, query)),
                 ({ id }) => id,
               );
               expect({ query, found }).toEqual({ query, found: expected });
@@ -258,7 +261,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
             keep(negotiation),
           ],
         });
-        expect(Arr.map(updated.stages, ({ name, isRetired }) => [name, isRetired])).toEqual([
+        expect(Array.map(updated.stages, ({ name, isRetired }) => [name, isRetired])).toEqual([
           ["Proposal", true],
           ["Qualified", false],
           ["Trial", false],
@@ -267,7 +270,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         const update = (given: Pipeline.UpdateInput) => pipelines.update(pipeline.id, given);
         const removed = yield* Effect.flip(update({ stages: [keep(qualified)] }));
         expect(removed).toMatchObject({ code: "crm.stage-removed" });
-        const everything = Arr.map(updated.stages, keep);
+        const everything = Array.map(updated.stages, keep);
         expect(
           yield* refusalsOf([
             update({ stages: [keep(qualified), ...everything] }),
@@ -330,7 +333,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         yield* opportunities.move(id, { stageId: negotiation.id });
         yield* opportunities.move(id, { stageId: negotiation.id });
         const won = yield* opportunities.win(id, { reason: "service", note: "They like us." });
-        expect(Arr.map(won.history, ({ stageId }) => stageId)).toEqual([
+        expect(Array.map(won.history, ({ stageId }) => stageId)).toEqual([
           qualified.id,
           proposal.id,
           negotiation.id,
@@ -343,7 +346,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
             opportunities.update(id, { name: "Fifty chairs" }),
             opportunities.move(id, { stageId: qualified.id }),
           ]),
-        ).toEqual(Arr.replicate("InvalidTransition", 4));
+        ).toEqual(Array.replicate("InvalidTransition", 4));
 
         const reopened = yield* opportunities.reopen(id);
         expect(reopened).toMatchObject({ status: "open", closing: Option.none() });
@@ -433,17 +436,17 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         yield* opportunities.archive(mistake.id);
 
         const all = yield* opportunities.forecast({ pipelineId: pipeline.id });
-        expect(Arr.map(all.totals, amountsOf)).toEqual([
+        expect(Array.map(all.totals, amountsOf)).toEqual([
           [3, "4200.05 AUD", "1650.005 AUD"],
           [1, "500 NZD", "400 NZD"],
         ]);
-        expect(Arr.map(all.stages, (line) => [line.stageId, ...amountsOf(line)])).toEqual([
+        expect(Array.map(all.stages, (line) => [line.stageId, ...amountsOf(line)])).toEqual([
           [qualified.id, 2, "1200.05 AUD", "150.005 AUD"],
           [proposal.id, 1, "3000 AUD", "1500 AUD"],
           [negotiation.id, 1, "500 NZD", "400 NZD"],
         ]);
         expect(
-          Arr.map(all.owners, (line) => [
+          Array.map(all.owners, (line) => [
             Option.getOrNull(Option.map(line.owner, ({ id }) => id)),
             ...amountsOf(line),
           ]),
@@ -460,7 +463,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
           from: day("2026-03-16"),
           to: april,
         });
-        expect(Arr.map(team.totals, amountsOf)).toEqual([[1, "200 AUD", "50 AUD"]]);
+        expect(Array.map(team.totals, amountsOf)).toEqual([[1, "200 AUD", "50 AUD"]]);
         expect(team.unvalued).toBe(0);
       }).pipe(as("ana")));
 
@@ -493,10 +496,10 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
           to: later.openedAt,
         });
         expect(metrics).toMatchObject({ opened: 4, open: 2, won: 1, lost: 1 });
-        expect(Arr.map(metrics.wonValue, show)).toEqual(["1000 AUD"]);
+        expect(Array.map(metrics.wonValue, show)).toEqual(["1000 AUD"]);
         expect(metrics.averageTimeToWin).toEqual(Option.some(Duration.days(5)));
         expect(
-          Arr.map(metrics.stages, ({ averageTime, ...stage }) => ({
+          Array.map(metrics.stages, ({ averageTime, ...stage }) => ({
             ...stage,
             hours: Option.getOrNull(Option.map(averageTime, Duration.toHours)),
           })),
@@ -529,7 +532,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         yield* open("Called", proposal);
         yield* open("Never rots", negotiation);
         const rotting = Effect.map(opportunities.findRotting(pipeline.id), ({ items }) =>
-          Arr.map(items, ({ name }) => name),
+          Array.map(items, ({ name }) => name),
         );
         yield* TestClock.adjust("8 days");
         expect(yield* rotting).toEqual(["Cold", "Called"]);
@@ -538,7 +541,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
           type: "call",
           subject: "Called",
           relatedTo: [
-            ...Arr.map(called.items, ({ id }) => ({ type: "Opportunity", id })),
+            ...Array.map(called.items, ({ id }) => ({ type: "Opportunity", id })),
             { type: "Opportunity", id: cold.id, system: "another" },
             { type: "Opportunity", id: "not an id" },
           ],
@@ -602,7 +605,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
         const now = yield* Effect.forEach(all, ({ id }) => opportunities.get(id), {
           concurrency: 1,
         });
-        expect(Arr.map(now, ({ status }) => status)).toEqual([
+        expect(Array.map(now, ({ status }) => status)).toEqual([
           "won",
           "lost",
           "open",
@@ -666,7 +669,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
             segments.preview({
               opportunityStages: { pipelineId: pipeline.id, stageIds: [stage.id] },
             }),
-            ({ items }) => Arr.map(items, ({ displayName }) => displayName),
+            ({ items }) => Array.map(items, ({ displayName }) => displayName),
           );
         expect(yield* inStage(qualified)).toEqual(["Buyer", "Contact"]);
         expect(yield* inStage(proposal)).toEqual([]);
@@ -727,7 +730,7 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
             opportunities.forecast(forecast),
             opportunities.metrics(forecast),
           ]).pipe(as("lee")),
-        ).toEqual(Arr.replicate("Forbidden", 19));
+        ).toEqual(Array.replicate("Forbidden", 19));
         expect(
           yield* refusalsOf([
             pipelines.get(pipeline.id),
@@ -735,6 +738,6 @@ export const opportunitiesSuite = <E>(storage: Storage<E>): void =>
             opportunities.forecast(forecast),
             opportunities.create(input),
           ]).pipe(as("ana", otherTenant)),
-        ).toEqual(Arr.replicate("NotFound", 4));
+        ).toEqual(Array.replicate("NotFound", 4));
       }));
   });

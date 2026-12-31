@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
@@ -22,7 +22,7 @@ const V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 const generated = (count: number, millis: number, seed: string) =>
   Effect.gen(function* () {
     yield* TestClock.setTime(millis);
-    return yield* Effect.all(Arr.replicate(Id.generate(PartyId), count), { concurrency: 1 });
+    return yield* Effect.all(Array.replicate(Id.generate(PartyId), count), { concurrency: 1 });
   }).pipe(Random.withSeed(seed));
 
 describe("Id.make", () => {
@@ -50,7 +50,7 @@ describe("Id.make", () => {
     Effect.gen(function* () {
       const error = yield* Effect.flip(BizError.decodeUnknown(PartyId)(bad));
       expect(error).toBeInstanceOf(BizError.ValidationError);
-      expect(Arr.isReadonlyArrayNonEmpty(error.issues)).toBe(true);
+      expect(Array.isReadonlyArrayNonEmpty(error.issues)).toBe(true);
     }),
   );
 });
@@ -61,7 +61,7 @@ layer(Id.layer, { buildPerTest: true })("Id.layer", (it) => {
     Effect.gen(function* () {
       const ids = yield* generated(5000, 1_730_000_000_000, "monotonic");
       expect(ids.every((id) => V7.test(id) && Schema.is(PartyId)(id))).toBe(true);
-      expect(Arr.sort(ids, Order.String)).toEqual(ids);
+      expect(Array.sort(ids, Order.String)).toEqual(ids);
       expect(HashSet.size(HashSet.fromIterable(ids))).toBe(ids.length);
     }),
   );

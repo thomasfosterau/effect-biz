@@ -5,8 +5,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Exit from "effect/Exit";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Redacted from "effect/Redacted";
 import { FetchHttpClient } from "effect/http";
@@ -54,7 +54,7 @@ const decodeModule = Schema.decodeUnknownSync(
   Schema.Record(
     Schema.String,
     // Every generated module exports its operations as functions of this shape.
-    Schema.declare((value): value is Exported => P.isFunction(value)),
+    Schema.declare((value): value is Exported => Predicate.isFunction(value)),
   ),
 );
 
@@ -92,7 +92,7 @@ const run = (
 
 const BODY = { id: "obj_1", object: "stub", livemode: false };
 
-describe.each(R.toEntries(modules))("%s", (subpath, operations) => {
+describe.each(Record.toEntries(modules))("%s", (subpath, operations) => {
   testLayer(neverRetried)((it) => {
     it.effect.each(operations.map((operation) => [operation.exported, operation] as const))(
       "%s reaches its route with the pinned Stripe-Version",
@@ -180,7 +180,7 @@ testLayer(neverRetried)("the resources published for every remaining operation",
       const [request] = calls;
       expect(request?.url.pathname).toBe("/v1/credit_notes");
       expect(request?.headers.get("content-type")).toBe("application/x-www-form-urlencoded");
-      expect(R.fromEntries(new URLSearchParams(request?.body))).toEqual({
+      expect(Record.fromEntries(new URLSearchParams(request?.body))).toEqual({
         invoice: "in_1",
         memo: "Goodwill",
         "metadata[order]": "42",

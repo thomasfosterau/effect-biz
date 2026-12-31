@@ -10,7 +10,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
@@ -179,6 +179,6 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Restored,
   AuditTrail.tracked(Merged, {
     touches: ({ mergedIds }) =>
-      Arr.map(mergedIds, (entityId) => ({ entityKind: Party.ENTITY, entityId })),
+      Array.map(mergedIds, (entityId) => ({ entityKind: Party.ENTITY, entityId })),
   }),
 ]);

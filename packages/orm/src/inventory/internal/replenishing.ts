@@ -21,7 +21,7 @@ import {
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -75,12 +75,13 @@ export const replenishing = Effect.map(
     ) {
       const there = yield* availabilityOf({
         companyId,
-        variantIds: Arr.dedupe(Arr.map(those, ({ variantId }) => variantId)),
-        warehouseIds: Arr.dedupe(Arr.map(those, ({ warehouseId }) => warehouseId)),
+        variantIds: Array.dedupe(Array.map(those, ({ variantId }) => variantId)),
+        warehouseIds: Array.dedupe(Array.map(those, ({ warehouseId }) => warehouseId)),
       });
-      return Arr.map(those, (rule) => {
+
+      return Array.map(those, (rule) => {
         const projected = Option.match(
-          Arr.findFirst(
+          Array.findFirst(
             there,
             (each) => each.variantId === rule.variantId && each.warehouseId === rule.warehouseId,
           ),
@@ -94,7 +95,7 @@ export const replenishing = Effect.map(
     const settle = Effect.fnUntraced(function* ({
       rule,
       short,
-    }: Arr.ReadonlyArray.Infer<Effect.Success<ReturnType<typeof shortagesOf>>>) {
+    }: Array.ReadonlyArray.Infer<Effect.Success<ReturnType<typeof shortagesOf>>>) {
       if (Option.isSome(short) && Option.isNone(rule.signal)) {
         const signal = {
           id: yield* Effect.provideService(
@@ -135,6 +136,7 @@ export const replenishing = Effect.map(
           ],
         });
       }
+
       return rule;
     });
 
@@ -145,8 +147,8 @@ export const replenishing = Effect.map(
         const { companyId } = which;
         const today = yield* todayAt(yield* companies.get(companyId));
         const found = yield* Effect.forEach(
-          Arr.chunksOf(
-            Arr.map(yield* rulesOf(which), ({ id }) => id),
+          Array.chunksOf(
+            Array.map(yield* rulesOf(which), ({ id }) => id),
             atOnce,
           ),
           (some) =>
@@ -161,14 +163,16 @@ export const replenishing = Effect.map(
             ),
           { concurrency: 1 },
         );
-        return Arr.filter(Arr.flatten(found), ({ signal }) => Option.isSome(signal));
+
+        return Array.filter(Array.flatten(found), ({ signal }) => Option.isSome(signal));
       }),
       /** What the rules find too little of now, whatever was signalled. */
       needsOf: Effect.fnUntraced(function* (which: RulesOf) {
         const { companyId } = which;
         const today = yield* todayAt(yield* companies.get(companyId));
         const those = yield* rulesOf(which);
-        return Arr.flatMap(yield* shortagesOf(companyId, those, today), ({ rule, short }) =>
+
+        return Array.flatMap(yield* shortagesOf(companyId, those, today), ({ rule, short }) =>
           Option.toArray(Option.map(short, (quantity) => ({ rule, quantity }))),
         );
       }),

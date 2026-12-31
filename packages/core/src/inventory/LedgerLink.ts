@@ -26,7 +26,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -119,7 +119,7 @@ interface Part {
 
 const isWith = (move: Option.Option<StockMove.StockMove>, outside: StockRecord.Outside) =>
   Option.exists(move, ({ from, to }) =>
-    Arr.some([from, to], (place) => !StockRecord.isLocation(place) && place.outside === outside),
+    Array.some([from, to], (place) => !StockRecord.isLocation(place) && place.outside === outside),
   );
 
 /** What the other side of a move is of. */
@@ -166,14 +166,14 @@ const partsOf = (
     onSome: (productCategory) => ({ productCategory }),
   });
   const warehouse = Option.flatMap(move, ({ from, to }) =>
-    Arr.findFirst([from, to], StockRecord.isLocation),
+    Array.findFirst([from, to], StockRecord.isLocation),
   );
   const facts: AccountMapping.Facts = {
     ...category,
     ...(Option.isSome(warehouse) && { warehouse: warehouse.value.warehouseId }),
     ...(Option.isSome(source) && { documentType: source.value.kind }),
   };
-  return Arr.filter(
+  return Array.filter(
     [
       { purpose: purposes.stock, facts: category, amount: total.amount },
       { purpose: purposes.variance, facts, amount: variance.amount },
@@ -213,18 +213,19 @@ const linesOf = Effect.fnUntraced(function* (
       })),
     { concurrency: 1 },
   );
-  return Arr.match(sums, {
+
+  return Array.match(sums, {
     onEmpty: () => [],
     onNonEmpty: (all) =>
-      Arr.map(
-        Arr.groupWith(
-          Arr.sort(all, bySide),
+      Array.map(
+        Array.groupWith(
+          Array.sort(all, bySide),
           (left, right) => left.accountId === right.accountId && left.side === right.side,
         ),
         (same): Journal.LineInput => ({
           accountId: same[0].accountId,
           side: same[0].side,
-          amount: Money.make(BigDecimal.sumAll(Arr.map(same, ({ amount }) => amount)), currency),
+          amount: Money.make(BigDecimal.sumAll(Array.map(same, ({ amount }) => amount)), currency),
         }),
       ),
   });
@@ -232,9 +233,9 @@ const linesOf = Effect.fnUntraced(function* (
 
 /** What a journal is for, by why stock changed: `"Stock: receipt, true-up"`. */
 const descriptionOf = (entries: ReadonlyArray<Entry>) =>
-  `Stock: ${Arr.join(
-    Arr.dedupe(
-      Arr.map(entries, ({ kind, moveKind }) =>
+  `Stock: ${Array.join(
+    Array.dedupe(
+      Array.map(entries, ({ kind, moveKind }) =>
         kind === "in" || kind === "out" ? Option.getOrElse(moveKind, () => kind) : kind,
       ),
     ),
@@ -295,7 +296,7 @@ export const postValuations: Effect.Effect<
     );
     const stock = yield* Stock.Stock;
     const moves = HashMap.fromIterable(
-      Arr.map(
+      Array.map(
         yield* everyPage((page) =>
           stock.moves(
             { eq: { companyId, postingId: StockMove.PostingId.make(aggregate.id) } },
@@ -306,7 +307,7 @@ export const postValuations: Effect.Effect<
       ),
     );
     const lines = yield* linesOf(
-      Arr.flatMap(entries, (entry) =>
+      Array.flatMap(entries, (entry) =>
         partsOf(
           entry,
           Option.flatMap(entry.moveId, (id) => HashMap.get(moves, id)),
@@ -316,7 +317,7 @@ export const postValuations: Effect.Effect<
       rules,
       company.baseCurrency,
     );
-    if (!Arr.isReadonlyArrayNonEmpty(lines)) return;
+    if (!Array.isReadonlyArrayNonEmpty(lines)) return;
     const date = yield* dateAt(company, occurredAt);
     yield* JournalRecorder.JournalRecorder.use((recorder) =>
       recorder.record({
@@ -404,7 +405,7 @@ const activityOf = (
   Balances.Balances.use(({ activity }) =>
     everyPage((page) =>
       Effect.map(activity(accountId, { ...page, to }), ({ entries, nextCursor }) => ({
-        items: Arr.map(entries, ({ source, debit, credit }) => ({
+        items: Array.map(entries, ({ source, debit, credit }) => ({
           source,
           valuation: Decimal.zero,
           ledger: BigDecimal.subtract(debit.amount, credit.amount),
@@ -444,7 +445,7 @@ export const reconcile = Effect.fn("LedgerLink.reconcile")(function* (input: Rec
   const at = yield* endOf(company, asAt);
   const accountIds =
     input.accountIds ??
-    Arr.flatMap(
+    Array.flatMap(
       (yield* AccountMappings.AccountMappings.use(({ mapping }) => mapping)).rules,
       (rule) => (rule.purpose === purposes.stock ? [rule.accountId] : []),
     );
@@ -453,18 +454,19 @@ export const reconcile = Effect.fn("LedgerLink.reconcile")(function* (input: Rec
     valuations.entries({ eq: { companyId }, range: { postedAt: { lte: at } } }, page),
   );
   const posted = yield* Effect.forEach(
-    Arr.dedupe(accountIds),
+    Array.dedupe(accountIds),
     (accountId) => activityOf(accountId, asAt),
     { concurrency: 1 },
   );
-  const bySource = Arr.reduce(
+
+  const bySource = Array.reduce(
     [
-      ...Arr.map(entries, ({ source, total }) => ({
+      ...Array.map(entries, ({ source, total }) => ({
         source: Option.map(source, sourceRef),
         valuation: total.amount,
         ledger: Decimal.zero,
       })),
-      ...Arr.flatten(posted),
+      ...Array.flatten(posted),
     ],
     HashMap.empty<string, Amounts>(),
     (all, each) =>
@@ -487,19 +489,19 @@ export const reconcile = Effect.fn("LedgerLink.reconcile")(function* (input: Rec
           ),
       ),
   );
-  const sums = Arr.map(
-    Arr.sortWith(HashMap.entries(bySource), ([key]) => key, O.String),
+  const sums = Array.map(
+    Array.sortWith(HashMap.entries(bySource), ([key]) => key, O.String),
     ([, each]) => each,
   );
   const inBase = (amount: BigDecimal.BigDecimal) => Money.make(amount, company.baseCurrency);
-  const valuation = BigDecimal.sumAll(Arr.map(sums, (each) => each.valuation));
-  const ledger = BigDecimal.sumAll(Arr.map(sums, (each) => each.ledger));
+  const valuation = BigDecimal.sumAll(Array.map(sums, (each) => each.valuation));
+  const ledger = BigDecimal.sumAll(Array.map(sums, (each) => each.ledger));
   return {
     asAt,
     valuation: inBase(valuation),
     ledger: inBase(ledger),
     difference: inBase(BigDecimal.subtract(ledger, valuation)),
-    differences: Arr.flatMap(sums, (each) =>
+    differences: Array.flatMap(sums, (each) =>
       BigDecimal.equals(each.valuation, each.ledger)
         ? []
         : [

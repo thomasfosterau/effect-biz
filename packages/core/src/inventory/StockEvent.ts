@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as AuditTrail from "../AuditTrail.js";
 import * as Schema from "effect/Schema";
@@ -68,6 +68,6 @@ export const Posted = DomainEvent.make(
 export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
   AuditTrail.tracked(Posted, {
     touches: ({ source }) =>
-      Arr.map(Option.toArray(source), ({ kind, id }) => ({ entityKind: kind, entityId: id })),
+      Array.map(Option.toArray(source), ({ kind, id }) => ({ entityKind: kind, entityId: id })),
   }),
 ]);

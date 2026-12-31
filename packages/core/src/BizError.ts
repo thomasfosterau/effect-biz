@@ -18,11 +18,11 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 
@@ -107,7 +107,7 @@ export class ValidationError extends Schema.TaggedError<
   override get message(): string {
     return this.issues
       .map((issue) =>
-        Arr.match(issue.path, {
+        Array.match(issue.path, {
           onEmpty: () => issue.message,
           onNonEmpty: (path) => `${path.join(".")}: ${issue.message}`,
         }),
@@ -343,8 +343,8 @@ const formatter = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /** A formatter path segment as an {@link Issue} path segment: an index stays a number, any other key is its text. */
 const pathSegment = (segment: PropertyKey | { readonly key: PropertyKey }): string | number => {
-  const key = P.hasProperty(segment, "key") ? segment.key : segment;
-  return P.isNumber(key) ? key : String(key);
+  const key = Predicate.hasProperty(segment, "key") ? segment.key : segment;
+  return Predicate.isNumber(key) ? key : String(key);
 };
 
 /** The {@link ValidationError} for a `Schema` failure, one {@link Issue} per problem. */
@@ -353,7 +353,7 @@ export const fromSchemaError = (error: Schema.SchemaError): ValidationError =>
     issues: formatter(error.issue).issues.map(
       (issue) =>
         new Issue({
-          path: Arr.map(issue.path ?? [], pathSegment),
+          path: Array.map(issue.path ?? [], pathSegment),
           message: issue.message,
         }),
     ),
@@ -376,7 +376,7 @@ export const invalid = (path: ReadonlyArray<string | number>, message: string): 
  */
 export const at = (error: ValidationError, path: ReadonlyArray<string | number>): ValidationError =>
   new ValidationError({
-    issues: Arr.map(
+    issues: Array.map(
       error.issues,
       (issue) => new Issue({ path: [...path, ...issue.path], message: issue.message }),
     ),

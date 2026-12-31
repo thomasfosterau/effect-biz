@@ -14,13 +14,13 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -49,23 +49,23 @@ const generate = Effect.fn("generateResources")(function* () {
     ...unread.map((name) => `${name} is exported by Distilled, but its declaration was not read`),
     ...planned.problems,
   ];
-  if (Arr.isReadonlyArrayNonEmpty(problems)) {
+  if (Array.isReadonlyArrayNonEmpty(problems)) {
     return yield* new PlanError({
       message: `The resource plan has problems:\n${problems.join("\n")}`,
     });
   }
   const files = yield* render(planned, distilled.version);
   yield* Effect.forEach(
-    R.toEntries(files),
+    Record.toEntries(files),
     ([file, code]) => fs.writeFileString(path.join(root, file), code),
     {
       concurrency: "unbounded",
       discard: true,
     },
   );
-  const exposed = R.values(planned.modules).reduce((sum, module) => sum + module.length, 0);
+  const exposed = Record.values(planned.modules).reduce((sum, module) => sum + module.length, 0);
   return yield* Console.log(
-    `Wrote ${R.size(files)} resource modules: ${exposed} operations exposed, ${planned.unexposed.length} left unexposed`,
+    `Wrote ${Record.size(files)} resource modules: ${exposed} operations exposed, ${planned.unexposed.length} left unexposed`,
   );
 });
 

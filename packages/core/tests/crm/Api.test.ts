@@ -7,14 +7,14 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type * as Forecast from "../../src/crm/Forecast.ts";
 import * as CrmRpc from "../../src/crm/Rpc.ts";
@@ -34,10 +34,10 @@ const isRecord: (value: Schema.Json) => value is Schema.JsonObject = Schema.is(
 
 /** A document without {@link ENVELOPE}, which would be nearly all of it. */
 const withoutEnvelope = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) return Arr.map(value, withoutEnvelope);
+  if (isList(value)) return Array.map(value, withoutEnvelope);
   return isRecord(value)
-    ? R.map(
-        R.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
+    ? Record.map(
+        Record.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
         withoutEnvelope,
       )
     : value;
@@ -51,11 +51,15 @@ const percent = (value: string) => new Percentage.Percentage({ value: Decimal.ma
 const aud = (amount: string) => Money.make(Decimal.make(amount), Currency.make("AUD"));
 
 const weighted = (lines: ReadonlyArray<Forecast.Line>) =>
-  Arr.map(lines, (line) => `${BigDecimal.format(line.weighted.amount)} ${line.weighted.currency}`);
+  Array.map(
+    lines,
+    (line) => `${BigDecimal.format(line.weighted.amount)} ${line.weighted.currency}`,
+  );
 
 /** Parties, as the host's own pages would enter them. */
 const newParty = Effect.fnUntraced(function* (details: Party.Details, labels: Array<string> = []) {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.create({ details, tags: labels })).id;
 });
 
@@ -80,8 +84,11 @@ describe("the contract", () => {
   });
 
   it("offers the same commands on both surfaces", () => {
-    const http = Arr.flatMap(R.values(paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(Record.values(paths), ({ get, post, patch }) =>
+      Array.map(
+        Array.filter([get, post, patch], Predicate.isNotUndefined),
+        ({ operationId }) => operationId,
+      ),
     );
     // RPC has the one list; HTTP keeps what is personal out of its URL.
     expect(http.toSorted()).toEqual(
@@ -90,8 +97,8 @@ describe("the contract", () => {
   });
 
   it("answers a website's form with nothing", () => {
-    expect(R.keys(paths["/leads/capture"]?.post?.responses ?? {})).toContain("204");
-    const answers = Array.from(CrmRpc.LeadFormRpcs.requests.values(), (rpc) =>
+    expect(Record.keys(paths["/leads/capture"]?.post?.responses ?? {})).toContain("204");
+    const answers = globalThis.Array.from(CrmRpc.LeadFormRpcs.requests.values(), (rpc) =>
       Schema.toJsonSchemaDocument(rpc.successSchema),
     );
     expect(encodeJson(answers)).not.toMatch(/"properties"/);
@@ -111,19 +118,19 @@ layer(host, { buildPerTest: true })("the CRM over HTTP", (it) => {
       const found = yield* http.leads["lead.search"]({
         payload: { meta: { query: {}, page: {}, holding: { email: "SAM@example.com" } } },
       });
-      const lead = yield* Effect.fromOption(Arr.head(found.data));
+      const lead = yield* Effect.fromOption(Array.head(found.data));
       const params = { id: lead.id };
       yield* http.leads["lead.assign"]({ params, payload: { meta: { owner: lee, version: 1 } } });
       const mine = yield* http.leads["lead.list"]({
         query: { ownerType: "User", ownerId: "lee", filter: Filter.eq("status", "new") },
       });
-      expect(Arr.map(mine.data, ({ id }) => id)).toEqual([lead.id]);
+      expect(Array.map(mine.data, ({ id }) => id)).toEqual([lead.id]);
 
       const { data: pipeline } = yield* http.opportunities["pipeline.create"]({
         headers,
         payload: { data: { type: "pipelines", attributes: newPipeline } },
       });
-      const proposal = yield* Effect.fromOption(Arr.last(pipeline.attributes.stages));
+      const proposal = yield* Effect.fromOption(Array.last(pipeline.attributes.stages));
       const { data: opened } = yield* http.opportunities["opportunity.convert-lead"]({
         headers,
         params,
@@ -176,7 +183,7 @@ layer(host, { buildPerTest: true })("the CRM over HTTP", (it) => {
         { concurrency: 1 },
       );
       yield* Effect.forEach(
-        Arr.take(partyIds, 2),
+        Array.take(partyIds, 2),
         (id) =>
           marketing["consent.grant"]({
             params: { id },
@@ -198,16 +205,18 @@ layer(host, { buildPerTest: true })("the CRM over HTTP", (it) => {
       expect([everyone.data.length, agreed.data.length, paged.data.length]).toEqual([3, 2, 1]);
       expect(paged.links?.next).toMatch(/\/segments\/.*\/parties\?.*consent=email/);
 
-      const gone = yield* Effect.fromOption(Arr.head(partyIds));
+      const gone = yield* Effect.fromOption(Array.head(partyIds));
       const stopped = yield* marketing["consent.unsubscribe"]({
         params: { id: gone },
         payload: { meta: { source: "unsubscribe-link" } },
       });
-      expect(Arr.map(stopped.data, ({ attributes }) => attributes.status)).toContain("withdrawn");
+      expect(Array.map(stopped.data, ({ attributes }) => attributes.status)).toContain("withdrawn");
       const preview = yield* marketing["segment.preview"]({
         payload: { meta: { criteria: { tags: ["vip"] }, options: { consent: "email" } } },
       });
-      expect(Arr.map(preview.data, ({ id }) => id)).toEqual(Arr.drop(Arr.take(partyIds, 2), 1));
+      expect(Array.map(preview.data, ({ id }) => id)).toEqual(
+        Array.drop(Array.take(partyIds, 2), 1),
+      );
     }).pipe(as("ana")),
   );
 
@@ -230,19 +239,21 @@ layer(host, { buildPerTest: true })("the CRM over HTTP", (it) => {
       const calls = yield* activities["activity.list"]({
         query: { partyId: id, filter: Filter.eq("activityType", "call") },
       });
-      expect(Arr.map(calls.data, ({ attributes }) => attributes.subject)).toEqual([
+      expect(Array.map(calls.data, ({ attributes }) => attributes.subject)).toEqual([
         "Asked for a price",
       ]);
       const leeDoes = yield* activities["activity.list"]({
         query: { assigneeType: "User", assigneeId: "lee" },
       });
-      expect(Arr.map(leeDoes.data, ({ attributes }) => attributes.activityType)).toEqual(["task"]);
+      expect(Array.map(leeDoes.data, ({ attributes }) => attributes.activityType)).toEqual([
+        "task",
+      ]);
 
       const timeline = yield* activities["timeline.for-party"]({
         params: { id },
         query: { entryType: "sales.order-confirmed", page: { size: 1 } },
       });
-      expect(Arr.map(timeline.data, (entry) => entry.id)).toEqual(["sales:o1"]);
+      expect(Array.map(timeline.data, (entry) => entry.id)).toEqual(["sales:o1"]);
       expect(timeline.links?.next).toContain("entryType=sales.order-confirmed");
     }).pipe(as("ana")),
   );
@@ -296,7 +307,7 @@ layer(host, { buildPerTest: true })("the CRM over RPC", (it) => {
         page: {},
         holding: { email: "sam@example.com" },
       });
-      const { id: leadId } = yield* Effect.fromOption(Arr.head(items));
+      const { id: leadId } = yield* Effect.fromOption(Array.head(items));
       const pipeline = yield* rpc["opportunities.pipeline.create"](newPipeline);
       const { lead, opportunity } = yield* rpc["opportunities.opportunity.convert-lead"]({
         leadId,
@@ -309,7 +320,7 @@ layer(host, { buildPerTest: true })("the CRM over RPC", (it) => {
         page: {},
         holding: { partyIds: [opportunity.partyId] },
       });
-      expect(Arr.map(listed.items, ({ id }) => id)).toEqual([opportunity.id]);
+      expect(Array.map(listed.items, ({ id }) => id)).toEqual([opportunity.id]);
       const forecast = yield* rpc["opportunities.opportunity.forecast"]({
         pipelineId: pipeline.id,
       });
@@ -336,7 +347,7 @@ layer(host, { buildPerTest: true })("the CRM over RPC", (it) => {
         filter: {},
         page: { limit: 1 },
       });
-      expect(Arr.map(timeline.items, ({ title }) => title)).toEqual(["i2"]);
+      expect(Array.map(timeline.items, ({ title }) => title)).toEqual(["i2"]);
     }).pipe(as("ana")),
   );
 
