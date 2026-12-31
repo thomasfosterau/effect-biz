@@ -90,6 +90,18 @@
       "types": "./dist/Event.d.ts",
       "default": "./dist/Event.js"
     },
+    "./V2.Signals.AccountActivity": {
+      "types": "./dist/V2.Signals.AccountActivity.d.ts",
+      "default": "./dist/V2.Signals.AccountActivity.js"
+    },
+    "./V2.Signals.AccountEvaluation": {
+      "types": "./dist/V2.Signals.AccountEvaluation.d.ts",
+      "default": "./dist/V2.Signals.AccountEvaluation.js"
+    },
+    "./V2.Signals.AccountSignal": {
+      "types": "./dist/V2.Signals.AccountSignal.d.ts",
+      "default": "./dist/V2.Signals.AccountSignal.js"
+    },
     "./WebhookEndpoint": {
       "types": "./dist/WebhookEndpoint.d.ts",
       "default": "./dist/WebhookEndpoint.js"
@@ -133,6 +145,22 @@
     "./Terminal.Reader": {
       "types": "./dist/Terminal.Reader.d.ts",
       "default": "./dist/Terminal.Reader.js"
+    },
+    "./Terminal.DeployPlan": {
+      "types": "./dist/Terminal.DeployPlan.d.ts",
+      "default": "./dist/Terminal.DeployPlan.js"
+    },
+    "./Terminal.DeviceAsset": {
+      "types": "./dist/Terminal.DeviceAsset.d.ts",
+      "default": "./dist/Terminal.DeviceAsset.js"
+    },
+    "./Terminal.DeviceAssetVersion": {
+      "types": "./dist/Terminal.DeviceAssetVersion.d.ts",
+      "default": "./dist/Terminal.DeviceAssetVersion.js"
+    },
+    "./Terminal.DeviceDeployGroup": {
+      "types": "./dist/Terminal.DeviceDeployGroup.d.ts",
+      "default": "./dist/Terminal.DeviceDeployGroup.js"
     },
     "./Terminal.Location": {
       "types": "./dist/Terminal.Location.d.ts",
@@ -561,6 +589,10 @@
     "./V2.Core.AccountToken": {
       "types": "./dist/V2.Core.AccountToken.d.ts",
       "default": "./dist/V2.Core.AccountToken.js"
+    },
+    "./V2.Core.ClaimableSandbox": {
+      "types": "./dist/V2.Core.ClaimableSandbox.d.ts",
+      "default": "./dist/V2.Core.ClaimableSandbox.js"
     },
     "./V2.Core.Event": {
       "types": "./dist/V2.Core.Event.d.ts",

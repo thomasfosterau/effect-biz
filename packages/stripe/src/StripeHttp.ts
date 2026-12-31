@@ -19,11 +19,9 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
-import type * as Schema from "effect/Schema";
-import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 import { ResponseValidation } from "@distilled.cloud/core/response-validation";
 import { Credentials, type Config as StripeCredentials } from "@distilled.cloud/stripe/Credentials";
-import { type StripeRequestOptions, withRequestOptions } from "@distilled.cloud/stripe/Protocol";
 import { Retry } from "@distilled.cloud/stripe/Retry";
 import {
   PaymentConfigError,
@@ -136,7 +134,8 @@ export type Operation<I, O, E> = (
 /**
  * The client the resource modules and capability layers run on. `call` runs
  * one Distilled operation under the request policy above and resolves to the
- * response JSON as Distilled read it, **unchecked**: Distilled validates
+ * response JSON as Distilled read it, **unchecked**, with the members it marks
+ * sensitive (a `client_secret`) wrapped in `Redacted`: Distilled validates
  * nothing in lenient mode, so a capability layer decodes the fields it maps,
  * and a resource module returns it typed as Distilled's output. Tests can
  * provide a fake {@link StripeHttp.call}.
@@ -149,7 +148,7 @@ export class StripeHttp extends Context.Service<
       operation: Operation<I, O, E>,
       input: I,
       options?: CallOptions,
-    ) => Effect.Effect<Schema.Json, PaymentsError>;
+    ) => Effect.Effect<unknown, PaymentsError>;
   }
 >()("@effect-biz/stripe/StripeHttp") {}
 
@@ -158,8 +157,8 @@ type Observed = ObservedResponse;
 
 /** One attempt's outcome, before it is judged. */
 type Outcome = Data.TaggedEnum<{
-  /** A 2xx with a JSON body, which Distilled took as a success. */
-  Success: { readonly body: Schema.Json };
+  /** A 2xx with a JSON body, as Distilled read it: its secrets are `Redacted`. */
+  Success: { readonly body: unknown };
   /** A response that decides the outcome: a non-2xx, or a 2xx that is not JSON. */
   Response: Observed;
   /** No response: a connection failure or a timeout. */
@@ -236,22 +235,22 @@ const failureOf = (cause: unknown): Outcome => {
  * The outcome of one attempt. A response, once seen, decides it whatever
  * Distilled made of it: a non-2xx is classified from its status, headers and
  * body, and a 2xx whose body is not JSON fails as one. A 2xx with a JSON body
- * succeeds with that body, unless Distilled failed on it (`failure`) or the
- * attempt timed out.
+ * is what Distilled made of it (`result`): a success, its own failure, or a
+ * timeout.
  */
-const judge = (failure: Option.Option<Outcome>, observed: Option.Option<Observed>): Outcome =>
+const judge = (result: Outcome, observed: Option.Option<Observed>): Outcome =>
   Option.match(observed, {
     onNone: () =>
-      Option.getOrElse(failure, () =>
-        Outcome.Transport({ message: "no response was observed", cause: undefined }),
-      ),
+      Outcome.$is("Success")(result)
+        ? Outcome.Transport({ message: "no response was observed", cause: undefined })
+        : result,
     onSome: (response) =>
       // A 2xx without a JSON body decides it whether Distilled succeeded or,
       // from 1.0.0-rc.18, failed with its own `StripeParseError`.
       isOk(response.status)
         ? Option.match(response.body, {
             onNone: () => Outcome.Response(response),
-            onSome: (body) => Option.getOrElse(failure, () => Outcome.Success({ body })),
+            onSome: () => result,
           })
         : Outcome.Response(response),
   });
@@ -273,7 +272,7 @@ const responseError = ({ status, headers, body }: Observed): PaymentsError =>
 const REJECTED = { message: "The Stripe request failed", code: "StripeUnknownError" };
 
 /** Judge a final outcome, after `retries` retries: the JSON of a 2xx, or a neutral error. */
-const settle = (outcome: Outcome, retries: number): Effect.Effect<Schema.Json, PaymentsError> =>
+const settle = (outcome: Outcome, retries: number): Effect.Effect<unknown, PaymentsError> =>
   Outcome.$match(outcome, {
     Success: ({ body }) => Effect.succeed(body),
     Response: (response) => Effect.fail(responseError(response)),
@@ -298,6 +297,24 @@ interface MakeOptions extends Omit<StripeHttpConfig, "apiKey" | "baseUrl"> {
   readonly credentials: Effect.Effect<StripeCredentials, PaymentsError>;
 }
 
+/**
+ * A request with the headers of `options`, in place of Distilled's own. It
+ * gives every write without an `idempotencyKey` a new one each time the
+ * operation runs, so each attempt here would be another write: that key goes,
+ * whether or not `options` has one.
+ */
+const withRequestOptions =
+  ({ apiVersion, idempotencyKey, stripeAccount }: RequestOptions) =>
+  (request: HttpClientRequest.HttpClientRequest): HttpClientRequest.HttpClientRequest =>
+    HttpClientRequest.setHeaders(
+      HttpClientRequest.removeHeader(request, "Idempotency-Key"),
+      omitUndefined({
+        "Idempotency-Key": idempotencyKey,
+        "Stripe-Account": stripeAccount,
+        "Stripe-Version": apiVersion,
+      }),
+    );
+
 /** Build the client over the `HttpClient` in context. */
 const makeWith = (
   options: MakeOptions,
@@ -319,7 +336,7 @@ const makeWith = (
     const attempt = <I, O, E>(
       operation: Operation<I, O, E>,
       input: I,
-      requestOptions: StripeRequestOptions,
+      requestOptions: RequestOptions,
       credentials: StripeCredentials,
       generatedKey?: string,
     ): Effect.Effect<Outcome> =>
@@ -328,17 +345,18 @@ const makeWith = (
         // Keep what the classification needs of the response, read before
         // Distilled reads it.
         const watched = yield* observeResponses(
-          HttpClient.mapRequest(http, (request) => v2(deleteParamsToQuery(request))),
+          HttpClient.mapRequest(http, (request) =>
+            v2(withRequestOptions(requestOptions)(deleteParamsToQuery(request))),
+          ),
         );
         const init = yield* Effect.serviceOption(FetchHttpClient.RequestInit);
-        const failure = yield* operation(input).pipe(
+        const result = yield* operation(input).pipe(
           // Every typed failure becomes an outcome to judge; defects stay
-          // defects. A success carries none: its body is the one observed.
+          // defects.
           Effect.match({
-            onSuccess: () => Option.none<Outcome>(),
-            onFailure: (cause) => Option.some(failureOf(cause)),
+            onSuccess: (body): Outcome => Outcome.Success({ body }),
+            onFailure: failureOf,
           }),
-          withRequestOptions(requestOptions),
           Effect.provideService(Credentials, Effect.succeed(credentials)),
           Effect.provideService(HttpClient.HttpClient, watched.client),
           Effect.provideService(Retry, NO_RETRY),
@@ -348,16 +366,16 @@ const makeWith = (
             redirect: "error",
           }),
           Effect.timeoutOption(timeout),
-          Effect.map(Option.getOrElse(() => Option.some(timedOut))),
+          Effect.map(Option.getOrElse(() => timedOut)),
         );
 
-        return judge(failure, yield* watched.last);
+        return judge(result, yield* watched.last);
       });
 
     const run = (
       once: Effect.Effect<Outcome>,
       retries: number,
-    ): Effect.Effect<Schema.Json, PaymentsError> =>
+    ): Effect.Effect<unknown, PaymentsError> =>
       Effect.flatMap(once, (outcome) =>
         retries < maxRetries && isRetryable(outcome)
           ? Effect.andThen(backoff(retries, retryAfterOfOutcome(outcome)), run(once, retries + 1))
@@ -389,11 +407,11 @@ const makeWith = (
         method !== "GET" && maxRetries > 0
           ? `effect-payments-retry-${yield* Effect.sync(() => globalThis.crypto.randomUUID())}`
           : undefined;
-      const requestOptions: StripeRequestOptions = {
+      const requestOptions: RequestOptions = omitUndefined({
         apiVersion: callOptions.apiVersion ?? apiVersion,
         idempotencyKey: callOptions.idempotencyKey ?? (method === "POST" ? generated : undefined),
         stripeAccount,
-      };
+      });
       return yield* run(attempt(operation, input, requestOptions, credentials, generated), 0);
     });
 
@@ -411,17 +429,7 @@ export const layerFromContext: Layer.Layer<StripeHttp, never, Credentials | Http
     StripeHttp,
     /* @__PURE__ */ Effect.flatMap(Credentials, (credentials) =>
       makeWith({
-        // Distilled's `Credentials` may fail with its own `ConfigError`
-        // (from `@distilled.cloud/stripe` 1.0.0-rc.18): at call time, an
-        // unconfigured key, which the neutral channel calls unavailable.
-        credentials: Effect.mapError(
-          credentials,
-          (error) =>
-            new PaymentsUnavailable({
-              message: error.message,
-              provider: Option.some(PROVIDER),
-            }),
-        ),
+        credentials,
       }),
     ),
   );

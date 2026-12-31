@@ -384,7 +384,7 @@ const toBillingPortalSession = (
 // ---------------------------------------------------------------------------
 
 /**
- * Decode a response body with `schema` and map it, failing with
+ * Decode the body a call resolves to with `schema` and map it, failing with
  * {@link PaymentProviderError} when it does not decode or when `map` answers
  * `None`.
  */
@@ -394,10 +394,12 @@ const partialDecoder =
     schema: S,
     map: (value: S["Type"]) => Option.Option<A>,
   ) =>
-  (body: Schema.Json): Effect.Effect<A, PaymentProviderError> =>
-    Schema.decodeEffect(schema)(body).pipe(
-      Effect.mapError((cause) => malformed(what, cause)),
-      Effect.flatMap((value) => Effect.fromOption(map(value), () => malformed(what))),
+  <E, R>(response: Effect.Effect<unknown, E, R>): Effect.Effect<A, E | PaymentProviderError, R> =>
+    Effect.flatMap(response, (body) =>
+      Schema.decodeUnknownEffect(schema)(body).pipe(
+        Effect.mapError((cause) => malformed(what, cause)),
+        Effect.flatMap((value) => Effect.fromOption(map(value), () => malformed(what))),
+      ),
     );
 
 /** {@link partialDecoder} for a mapping that always yields a value. */

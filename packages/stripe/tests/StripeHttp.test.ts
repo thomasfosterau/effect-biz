@@ -16,6 +16,7 @@ import {
 } from "@thomasfosterau/effect-biz/Payments";
 import * as Customer from "../src/Customer.ts";
 import * as File from "../src/File.ts";
+import * as PaymentIntent from "../src/PaymentIntent.ts";
 import * as Person from "../src/Person.ts";
 import * as Subscription from "../src/Subscription.ts";
 import * as V2CoreAccount from "../src/V2.Core.Account.ts";
@@ -101,6 +102,17 @@ layer(stripeHttp())("resource modules over StripeHttp", (it) => {
       expect(calls[0]?.body).toBe("cancel_at_period_end=true");
       expect(calls[0]?.headers.get("authorization")).toBe(`Bearer ${TEST_KEY}`);
       expect(calls[0]?.headers.get("stripe-version")).toBe(DISTILLED_API_VERSION);
+    }),
+  );
+
+  it.effect("hands back a secret Distilled marks sensitive as Redacted", () =>
+    Effect.gen(function* () {
+      const { result } = over(PaymentIntent.retrieve("pi_1"), () =>
+        jsonResponse(200, { id: "pi_1", client_secret: "pi_1_secret_test" }),
+      );
+      const intent = yield* result;
+      assert(Redacted.isRedacted(intent.client_secret), "the client secret is Redacted");
+      expect(Redacted.value(intent.client_secret)).toBe("pi_1_secret_test");
     }),
   );
 
@@ -490,7 +502,10 @@ layer(stripeHttp())("the /v2 request policy", (it) => {
       );
       yield* result;
       expect(calls[0]?.url.pathname).toBe("/v2/core/accounts/acct_1");
-      expect(calls[0]?.url.search).toBe("?include[0]=identity&include[1]=configuration.customer");
+      expect([...(calls[0]?.url.searchParams ?? [])]).toEqual([
+        ["include[0]", "identity"],
+        ["include[1]", "configuration.customer"],
+      ]);
     }),
   );
 
@@ -506,29 +521,20 @@ layer(stripeHttp())("the /v2 request policy", (it) => {
       );
       yield* result;
       expect(calls[0]?.url.pathname).toBe("/v2/core/events");
-      expect(calls[0]?.url.search).toBe(
-        "?limit=2&object_id=ed%20%281%29" +
-          "&types[0]=v1.billing.meter.error_report_triggered" +
-          "&types[1]=v2.core.event_destination.ping",
-      );
+      expect([...(calls[0]?.url.searchParams ?? [])]).toEqual([
+        ["limit", "2"],
+        ["object_id", "ed (1)"],
+        ["types[0]", "v1.billing.meter.error_report_triggered"],
+        ["types[1]", "v2.core.event_destination.ping"],
+      ]);
     }),
   );
 
-  it.effect("leaves a /v2 query without arrays as Distilled sent it", () =>
-    Effect.gen(function* () {
-      const { result, calls } = over(V2CoreEvent.list({ limit: 2, object_id: "ed (1)" }), () =>
-        jsonResponse(200, { data: [], next_page_url: null, previous_page_url: null }),
-      );
-      yield* result;
-      expect(calls[0]?.url.search).toBe("?limit=2&object_id=ed+%281%29");
-    }),
-  );
-
-  it.effect("leaves a /v1 GET's array query params as Distilled sends them", () =>
+  it.effect("indexes a /v1 GET's array query params too", () =>
     Effect.gen(function* () {
       const { result, calls } = over(Customer.retrieve("cus_1", { expand: ["default_source"] }));
       yield* result;
-      expect([...(calls[0]?.url.searchParams ?? [])]).toEqual([["expand[]", "default_source"]]);
+      expect([...(calls[0]?.url.searchParams ?? [])]).toEqual([["expand[0]", "default_source"]]);
     }),
   );
 });
