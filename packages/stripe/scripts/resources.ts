@@ -43,7 +43,7 @@ import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { getAnn, getProps, hasPropAnn, nameOf } from "@distilled.cloud/core/protocol-http";
-import { httpSymbol, labelSymbol } from "@distilled.cloud/core/trait";
+import { headerSymbol, httpSymbol, labelSymbol } from "@distilled.cloud/core/trait";
 import type { Exported, Operation } from "./distilled.ts";
 import { format } from "vite-plus/fmt";
 
@@ -172,6 +172,10 @@ export const RESOURCES: ReadonlyArray<Resource> = [
   { subpath: "TaxRate", paths: ["/v1/tax_rates"] },
   { subpath: "Terminal.Configuration", paths: ["/v1/terminal/configurations"] },
   { subpath: "Terminal.ConnectionToken", paths: ["/v1/terminal/connection_tokens"] },
+  { subpath: "Terminal.DeployPlan", paths: ["/v1/terminal/deploy_plans"] },
+  { subpath: "Terminal.DeviceAsset", paths: ["/v1/terminal/device_assets"] },
+  { subpath: "Terminal.DeviceAssetVersion", paths: ["/v1/terminal/device_asset_versions"] },
+  { subpath: "Terminal.DeviceDeployGroup", paths: ["/v1/terminal/device_deploy_groups"] },
   { subpath: "Terminal.Location", paths: ["/v1/terminal/locations"] },
   { subpath: "Terminal.OnboardingLink", paths: ["/v1/terminal/onboarding_links"] },
   { subpath: "Terminal.Reader", paths: ["/v1/terminal/readers"] },
@@ -205,6 +209,7 @@ export const RESOURCES: ReadonlyArray<Resource> = [
     paths: ["/v2/core/accounts/{account_id}/person_tokens"],
   },
   { subpath: "V2.Core.AccountToken", paths: ["/v2/core/account_tokens"] },
+  { subpath: "V2.Core.ClaimableSandbox", paths: ["/v2/core/claimable_sandboxes"] },
   { subpath: "V2.Core.Event", paths: ["/v2/core/events"] },
   { subpath: "V2.Core.EventDestination", paths: ["/v2/core/event_destinations"] },
   { subpath: "V2.Core.Vault.GbBankAccount", paths: ["/v2/core/vault/gb_bank_accounts"] },
@@ -255,6 +260,9 @@ export const RESOURCES: ReadonlyArray<Resource> = [
     subpath: "V2.MoneyManagement.TransactionEntry",
     paths: ["/v2/money_management/transaction_entries"],
   },
+  { subpath: "V2.Signals.AccountActivity", paths: ["/v2/signals/account_activities"] },
+  { subpath: "V2.Signals.AccountEvaluation", paths: ["/v2/signals/account_evaluations"] },
+  { subpath: "V2.Signals.AccountSignal", paths: ["/v2/signals/account_signals"] },
   { subpath: "WebhookEndpoint", paths: ["/v1/webhook_endpoints"] },
 ];
 
@@ -363,9 +371,11 @@ export interface DistilledOperation {
   readonly path: string;
   /** The input members bound to path ids, in path order. */
   readonly ids: ReadonlyArray<string>;
-  /** The input members beyond the path ids (the params), in declaration order. */
+  /** The input members sent as headers (`idempotencyKey`), which {@link RequestOptions} sets instead. */
+  readonly headers: ReadonlyArray<string>;
+  /** The input members beyond the path ids and the headers (the params), in declaration order. */
   readonly members: ReadonlyArray<string>;
-  /** Whether the input has members beyond the path ids, and whether any is required. */
+  /** Whether the input has such members, and whether any is required. */
   readonly params: "none" | "optional" | "required";
   /** Whether the output is a page (`{ data, has_more }`, or `/v2`'s `{ data, next_page_url }`). */
   readonly list: boolean;
@@ -862,8 +872,9 @@ export const readOperations = (
       member: String(prop.name),
       at: http.uri.indexOf(`{${nameOf(prop, labelSymbol)}}`),
     }));
-    const labelled = HashSet.fromIterable(labels);
-    const others = props.filter((prop) => !HashSet.has(labelled, prop));
+    const headers = props.filter((prop) => hasPropAnn(prop, headerSymbol));
+    const placed = HashSet.fromIterable([...labels, ...headers]);
+    const others = props.filter((prop) => !HashSet.has(placed, prop));
     const outputNames = HashSet.fromIterable(
       getProps(operation.output.ast).map((prop) => String(prop.name)),
     );
@@ -877,6 +888,7 @@ export const readOperations = (
         tokens,
         Order.mapInput(Order.Number, (token: (typeof tokens)[number]) => token.at),
       ).map((token) => token.member),
+      headers: headers.map((prop) => String(prop.name)),
       members: others.map((prop) => String(prop.name)),
       params: Array.match(others, {
         onEmpty: () => "none" as const,
@@ -917,7 +929,7 @@ const quoted: (value: string) => string = Schema.encodeSync(Schema.fromJsonStrin
 const signatureOf = (operation: Planned): readonly [string, string] => {
   const ids = operation.ids.map((id) => `${id}: string`);
   const retyped = retypedOf(PARAM_TYPES, operation.name);
-  const omitted = [...operation.ids, ...retyped.map(([member]) => member)];
+  const omitted = [...operation.ids, ...operation.headers, ...retyped.map(([member]) => member)];
   const base = Array.match(omitted, {
     onEmpty: () => `Distilled.${operation.input}`,
     onNonEmpty: (members) =>

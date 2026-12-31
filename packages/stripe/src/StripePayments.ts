@@ -23,7 +23,6 @@ import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import type * as Schema from "effect/Schema";
 import type { HttpClient } from "effect/http";
 import type { Credentials } from "@distilled.cloud/stripe/Credentials";
 import {
@@ -113,7 +112,7 @@ import {
 /**
  * The Stripe API version every capability layer pins in `Stripe-Version`
  * unless configured: the one the pinned `@distilled.cloud/stripe` release's
- * schemas are generated from (`2026-10-28.endive` for `1.0.0-rc.20`). It moves
+ * schemas are generated from (`2026-12-16.endive` for `1.0.0-rc.25`). It moves
  * whenever this package moves its Distilled pin, so create the webhook
  * endpoints whose events a program reads beside the capabilities at this
  * version. The resource modules and `StripeHttp` pin the same one.
@@ -142,7 +141,7 @@ const call =
     method: Method,
     operation: Operation<I, O, E>,
     input: I,
-    decode: (body: Schema.Json) => Effect.Effect<A, PaymentsError>,
+    decode: (response: Effect.Effect<unknown, PaymentsError>) => Effect.Effect<A, PaymentsError>,
     options: {
       readonly id?: readonly [resource: string, id: string];
       readonly idempotencyKey?: string;
@@ -160,7 +159,7 @@ const call =
             omitUndefined({ idempotencyKey: Option.getOrUndefined(key) }),
           ),
         ),
-        Effect.flatMap(decode),
+        decode,
       ),
     );
 
