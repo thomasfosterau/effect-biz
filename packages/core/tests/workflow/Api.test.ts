@@ -1,13 +1,13 @@
 import { it, layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import { describe, expect } from "vite-plus/test";
 import type * as ApprovalRequest from "../../src/workflow/ApprovalRequest.ts";
 import * as ApprovalRpc from "../../src/workflow/Rpc.ts";
@@ -36,8 +36,11 @@ const newPolicy = {
 
 describe("the contract", () => {
   it("offers the same commands on both surfaces, and submitting on neither", () => {
-    const http = Arr.flatMap(R.values(paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(Record.values(paths), ({ get, post, patch }) =>
+      Array.map(
+        Array.filter([get, post, patch], Predicate.isNotUndefined),
+        ({ operationId }) => operationId,
+      ),
     );
     const rpc = [...ApprovalRpc.ApprovalRpcs.requests.keys()].toSorted();
     expect(http.toSorted()).toEqual(rpc);
@@ -95,7 +98,7 @@ layer(host, { buildPerTest: true })("the approvals over HTTP", (it) => {
       const listed = yield* http["policy.list"]({
         query: { filter: Filter.eq("companyId", company) },
       });
-      expect(Arr.map(listed.data, ({ id }) => id)).toEqual([other]);
+      expect(Array.map(listed.data, ({ id }) => id)).toEqual([other]);
       yield* http["policy.restore"]({ params, ...at(3) });
       const { data: read } = yield* http["policy.get"]({ params, query: {} });
       expect(read.meta?.version).toBe(4);
@@ -115,7 +118,7 @@ layer(host, { buildPerTest: true })("the approvals over HTTP", (it) => {
       });
       yield* signIn("max");
       const waiting = yield* http["request.pending"]({ query: {} });
-      expect(Arr.map(waiting.data, (each) => each.id)).toEqual([id]);
+      expect(Array.map(waiting.data, (each) => each.id)).toEqual([id]);
       const { data: given } = yield* http["request.approve"]({
         params,
         payload: { meta: { comment: "Fine.", version: 1 } },
@@ -150,7 +153,9 @@ layer(host, { buildPerTest: true })("the approvals over HTTP", (it) => {
           filter: Filter.isIn("status", ["rejected", "withdrawn"]),
         },
       });
-      expect(Arr.map(listed.data, (each) => each.id).toSorted()).toEqual([id, again.id].toSorted());
+      expect(Array.map(listed.data, (each) => each.id).toSorted()).toEqual(
+        [id, again.id].toSorted(),
+      );
       const { data: read } = yield* http["request.get"]({ params, query: {} });
       expect(read.attributes).toEqual(refused.attributes);
 
@@ -212,7 +217,7 @@ layer(host, { buildPerTest: true })("the approvals over RPC", (it) => {
       });
       yield* signIn("sam");
       const withdrawn = yield* rpc["approvals.request.withdraw"]({ id: third.id });
-      expect(Arr.map([done, rejected, withdrawn], statusOf)).toEqual([
+      expect(Array.map([done, rejected, withdrawn], statusOf)).toEqual([
         "approved",
         "rejected",
         "withdrawn",
@@ -231,7 +236,7 @@ layer(host, { buildPerTest: true })("the approvals over RPC", (it) => {
         page: {},
         holding: { from: user("kim") },
       });
-      expect(Option.isSome((yield* Effect.fromOption(Arr.head(delegations.items))).endsAt)).toBe(
+      expect(Option.isSome((yield* Effect.fromOption(Array.head(delegations.items))).endsAt)).toBe(
         true,
       );
     }),

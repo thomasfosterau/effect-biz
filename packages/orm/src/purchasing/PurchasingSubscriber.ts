@@ -38,10 +38,10 @@ import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 
@@ -156,7 +156,7 @@ export const recordReceipts = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
           changeOrder(orderStore.load(orderId), (order) =>
             Effect.gen(function* () {
               yield* expecting(PurchaseOrder.ENTITY, order, recordable, "receive");
-              const receipt = { kind, reference, lines: Arr.map(lines, Orders.receivedLine) };
+              const receipt = { kind, reference, lines: Array.map(lines, Orders.receivedLine) };
               return yield* Effect.fromResult(
                 Orders.received(order, receipt, yield* Audit.stamp, false),
               );
@@ -248,7 +248,7 @@ export const recordNeeds = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
   ).pipe(PurchasingStores.provide);
 
 const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.OrderLine) =>
-  Eq.equals(left.supplierProductId, right.supplierProductId);
+  Equal.equals(left.supplierProductId, right.supplierProductId);
 
 /**
  * Keeps what an order that was sent pays (`purchasing.order.sent`) as the last
@@ -272,8 +272,8 @@ export const recordLastPrices: Effect.Effect<
       const terms = yield* SupplierProductRepository.SupplierProductRepository;
       const recorder = yield* EventRecorder.EventRecorder;
       const { lines, orderedOn: on } = yield* orders.get(orderId);
-      const priced = Arr.dedupeWith(
-        Arr.filter(lines, ({ supplierProductId }) => Option.isSome(supplierProductId)),
+      const priced = Array.dedupeWith(
+        Array.filter(lines, ({ supplierProductId }) => Option.isSome(supplierProductId)),
         isOnSameTerms,
       );
       yield* Effect.forEach(
@@ -310,7 +310,7 @@ const naming = <A extends { readonly id: string }, E, R>(
   reads: ReadonlyArray<Effect.Effect<ReadonlyArray<A>, E, R>>,
 ) =>
   Effect.map(Effect.all(reads, { concurrency: 1 }), (found) =>
-    Arr.dedupeWith(Arr.flatten(found), (left, right) => left.id === right.id),
+    Array.dedupeWith(Array.flatten(found), (left, right) => left.id === right.id),
   );
 
 /**
@@ -335,7 +335,7 @@ export const repointMerged: Effect.Effect<
       const suggestions = yield* PurchasingStores.from("suggestions");
       const parties = yield* PartyRepository.PartyRepository;
       const { id: survivorId } = yield* PartyRepository.survivorOf(parties, partyId);
-      const moved = (id: Party.PartyId) => (Arr.contains(mergedIds, id) ? survivorId : id);
+      const moved = (id: Party.PartyId) => (Array.contains(mergedIds, id) ? survivorId : id);
       const movedIn = Option.map(moved);
       const snapshotOf = (snapshot: PartySnapshot.PartySnapshot) =>
         new PartySnapshot.PartySnapshot({
@@ -374,7 +374,7 @@ export const repointMerged: Effect.Effect<
               ...fieldsOf(each),
               requestedForId: movedIn(each.requestedForId),
               deliverTo: destinationOf(each.deliverTo),
-              lines: Arr.map(each.lines, (line) => ({
+              lines: Array.map(each.lines, (line) => ({
                 ...line,
                 supplierId: movedIn(line.supplierId),
                 deliverTo: destinationOf(line.deliverTo),
@@ -389,9 +389,9 @@ export const repointMerged: Effect.Effect<
           requests.update(
             new RequestForQuotation.RequestForQuotation({
               ...fieldsOf(each),
-              supplierIds: Arr.dedupe(Arr.map(each.supplierIds, moved)),
-              quotes: Arr.map(each.quotes, supplied),
-              lines: Arr.map(each.lines, (line) => ({
+              supplierIds: Array.dedupe(Array.map(each.supplierIds, moved)),
+              quotes: Array.map(each.quotes, supplied),
+              lines: Array.map(each.lines, (line) => ({
                 ...line,
                 award: Option.map(line.award, supplied),
               })),

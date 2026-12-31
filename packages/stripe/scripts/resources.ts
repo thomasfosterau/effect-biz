@@ -34,13 +34,13 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { getAnn, getProps, hasPropAnn, nameOf } from "@distilled.cloud/core/protocol-http";
 import { httpSymbol, labelSymbol } from "@distilled.cloud/core/trait";
@@ -345,11 +345,11 @@ const PARAM_TYPES = {
 const retypedOf = (
   paramTypes: ParamTypes,
   name: string,
-): ReadonlyArray<readonly [string, string]> => R.toEntries(paramTypes[name] ?? R.empty());
+): ReadonlyArray<readonly [string, string]> => Record.toEntries(paramTypes[name] ?? Record.empty());
 
 /** The override of the operation Distilled names `name`, if there is one. */
 const overrideOf = (name: string, overrides: Overrides = OVERRIDES): Option.Option<Override> =>
-  R.get(overrides, name);
+  Record.get(overrides, name);
 
 /** One Distilled operation, as the planner reads it. */
 export interface DistilledOperation {
@@ -609,7 +609,7 @@ const NAMERS = {
 
 /** The rule for a shape, if it has one. */
 const namerOf = (pattern: string, namers: Namers = NAMERS): Option.Option<Namer> =>
-  R.get(namers, pattern);
+  Record.get(namers, pattern);
 
 /** The rule's name for an operation, from the rest of its path. */
 const ruleName = (
@@ -673,14 +673,14 @@ const wireProblems = (operation: DistilledOperation): ReadonlyArray<string> =>
 const staleEntries = (operations: ReadonlyArray<DistilledOperation>): ReadonlyArray<string> => {
   const known = HashSet.fromIterable(operations.map((operation) => operation.name));
   return [
-    ...R.keys(OVERRIDES)
+    ...Record.keys(OVERRIDES)
       .filter((name) => !HashSet.has(known, name))
       .map((name) => `OVERRIDES names ${name}, which Distilled no longer has`),
-    ...R.toEntries(PARAM_TYPES).flatMap(([name, members]) => {
+    ...Record.toEntries(PARAM_TYPES).flatMap(([name, members]) => {
       const operation = operations.find((candidate) => candidate.name === name);
       return operation === undefined
         ? [`PARAM_TYPES names ${name}, which Distilled no longer has`]
-        : R.keys(members)
+        : Record.keys(members)
             .filter((member) => !operation.members.includes(member))
             .map(
               (member) =>
@@ -736,8 +736,8 @@ const plannedIn = (decisions: ReadonlyArray<Decision>, subpath: string): Readonl
 
 /** Planned operations by exported name, as `String.prototype.localeCompare` orders them. */
 const byExported: Order.Order<Planned> = Order.mapInput(
-  Order.make((a: string, b: string) => {
-    const compared = a.localeCompare(b);
+  Order.make((left: string, right: string) => {
+    const compared = left.localeCompare(right);
     return compared < 0 ? -1 : compared > 0 ? 1 : 0;
   }),
   (planned: Planned) => planned.exported,
@@ -764,9 +764,9 @@ export const plan = (operations: ReadonlyArray<DistilledOperation>): Plan => {
           ]
         : [],
   );
-  const modules = R.fromEntries(
+  const modules = Record.fromEntries(
     subpaths.map(
-      (subpath) => [subpath, Arr.sort(plannedIn(decisions, subpath), byExported)] as const,
+      (subpath) => [subpath, Array.sort(plannedIn(decisions, subpath), byExported)] as const,
     ),
   );
   return {
@@ -777,8 +777,8 @@ export const plan = (operations: ReadonlyArray<DistilledOperation>): Plan => {
     problems: [
       ...staleEntries(operations),
       ...decisionProblems,
-      ...R.toEntries(modules).flatMap(([subpath, planned]) =>
-        Arr.isReadonlyArrayEmpty(planned) ? [`${subpath} would export no operation`] : [],
+      ...Record.toEntries(modules).flatMap(([subpath, planned]) =>
+        Array.isReadonlyArrayEmpty(planned) ? [`${subpath} would export no operation`] : [],
       ),
     ],
   };
@@ -808,12 +808,12 @@ const OPERATION =
 export const runtimeOperations = (
   distilled: Readonly<Record<string, Exported>>,
 ): ReadonlyArray<string> =>
-  Arr.sort(
-    R.keys(distilled).filter((name) => {
+  Array.sort(
+    Record.keys(distilled).filter((name) => {
       const value = distilled[name];
       // An operation carries its schemas as `input` / `output`: an own getter
       // up to 1.0.0-rc.15, inherited from 1.0.0-rc.18 (`OperationSchemas`).
-      return P.isFunction(value) && "input" in value && "output" in value;
+      return Predicate.isFunction(value) && "input" in value && "output" in value;
     }),
     Order.String,
   );
@@ -873,12 +873,12 @@ export const readOperations = (
       output,
       method: http.method,
       path: http.uri,
-      ids: Arr.sort(
+      ids: Array.sort(
         tokens,
         Order.mapInput(Order.Number, (token: (typeof tokens)[number]) => token.at),
       ).map((token) => token.member),
       members: others.map((prop) => String(prop.name)),
-      params: Arr.match(others, {
+      params: Array.match(others, {
         onEmpty: () => "none" as const,
         onNonEmpty: (members) =>
           members.some((prop) => prop.type.context?.isOptional !== true)
@@ -918,12 +918,12 @@ const signatureOf = (operation: Planned): readonly [string, string] => {
   const ids = operation.ids.map((id) => `${id}: string`);
   const retyped = retypedOf(PARAM_TYPES, operation.name);
   const omitted = [...operation.ids, ...retyped.map(([member]) => member)];
-  const base = Arr.match(omitted, {
+  const base = Array.match(omitted, {
     onEmpty: () => `Distilled.${operation.input}`,
     onNonEmpty: (members) =>
       `Omit<Distilled.${operation.input}, ${members.map(quoted).join(" | ")}>`,
   });
-  const rest = Arr.match(retyped, {
+  const rest = Array.match(retyped, {
     onEmpty: () => base,
     onNonEmpty: (members) =>
       `${base} & { ${members.map(([member, type]) => `readonly ${member}: ${type}`).join("; ")} }`,
@@ -985,8 +985,8 @@ const renderModule = (
   operations: ReadonlyArray<Planned>,
   version: string,
 ): string => {
-  const types = Arr.sort(
-    Arr.dedupe(operations.flatMap((operation) => [operation.input, operation.output])).filter(
+  const types = Array.sort(
+    Array.dedupe(operations.flatMap((operation) => [operation.input, operation.output])).filter(
       (name) => !HashSet.has(KEYWORDS, name),
     ),
     Order.String,
@@ -1057,7 +1057,7 @@ export const render = (
 ): Effect.Effect<Readonly<Record<string, string>>, FormatError> =>
   Effect.map(
     Effect.forEach(
-      R.toEntries(planned.modules),
+      Record.toEntries(planned.modules),
       ([subpath, operations]) => {
         const file = `src/${subpath}.ts`;
         return Effect.tryPromise({
@@ -1065,7 +1065,7 @@ export const render = (
           catch: (cause) => new FormatError({ file, messages: [String(cause)] }),
         }).pipe(
           Effect.flatMap(({ code, errors }) =>
-            Arr.match(errors, {
+            Array.match(errors, {
               onEmpty: () => Effect.succeed([file, code] as const),
               onNonEmpty: (refused) =>
                 Effect.fail(
@@ -1077,5 +1077,5 @@ export const render = (
       },
       { concurrency: "unbounded" },
     ),
-    (files) => R.fromEntries(files),
+    (files) => Record.fromEntries(files),
   );

@@ -1,6 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 import {
   Enumeration,
@@ -43,7 +43,7 @@ describe("Enumeration", () => {
       [Price.PriceType, "recurring"],
       [Price.RecurringInterval, "week"],
     ] as const;
-    Arr.forEach(cases, ([schema, known]) => {
+    Array.forEach(cases, ([schema, known]) => {
       const decode = Schema.decodeUnknownSync(schema);
       expect(decode(known)).toBe(known);
       expect(decode(Enumeration.other("new"))).toEqual({ _tag: "Other", raw: "new" });

@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import { FetchHttpClient } from "effect/http";
 import {
@@ -67,6 +67,7 @@ const requestOf = (
     const stub = stubStripe(() => ({}));
     // The empty answer fails the decode; the request was recorded before that.
     yield* Effect.exit(operation.pipe(Effect.provideService(FetchHttpClient.Fetch, stub.fetch)));
+
     return {
       idempotencyKey: Option.fromNullishOr(stub.calls[0]?.headers.get("idempotency-key")),
       count: stub.calls.length,
@@ -228,7 +229,7 @@ layer(Layer.provide(noRetries, FetchHttpClient.layer))(
     const createWithRetry = (key?: IdempotencyKey.IdempotencyKey) =>
       Customer.create({ email: "a@example.com", ...omitUndefined({ idempotencyKey: key }) }).pipe(
         Effect.retry({
-          while: (error) => P.isTagged(error, "PaymentNetworkError"),
+          while: (error) => Predicate.isTagged(error, "PaymentNetworkError"),
           times: 1,
         }),
       );
@@ -260,7 +261,7 @@ layer(Layer.provide(noRetries, FetchHttpClient.layer))(
           }).pipe(
             Effect.retry({
               while: (error) =>
-                P.isTagged(error, "PaymentProviderError") &&
+                Predicate.isTagged(error, "PaymentProviderError") &&
                 Option.exists(error.statusCode, (status) => status >= 500),
               times: 1,
             }),

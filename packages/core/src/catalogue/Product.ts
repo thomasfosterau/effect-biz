@@ -16,7 +16,7 @@ import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Percentage from "../Percentage.js";
 import * as Quantity from "../Quantity.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -457,7 +457,7 @@ export type VariantInput = typeof VariantInput.Type;
 export const variantOf = (
   { variants }: Pick<Product, "variants">,
   id: VariantId,
-): Option.Option<Variant> => Arr.findFirst(variants, (variant) => variant.id === id);
+): Option.Option<Variant> => Array.findFirst(variants, (variant) => variant.id === id);
 
 /** What two SKUs are compared by. */
 export const skuKey = (sku: string): string => sku.trim().toLowerCase();

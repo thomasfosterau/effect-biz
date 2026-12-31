@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
@@ -16,7 +16,7 @@ export const warehousesSuite = <E>(storage: Storage<E>): void =>
         const locations = yield* Locations.Locations;
         const sydney = yield* newWarehouse("SYD");
         const { items } = yield* locations.find({ eq: { warehouseId: sydney.id } });
-        expect(Arr.map(items, ({ kind }) => kind).toSorted()).toEqual(
+        expect(Array.map(items, ({ kind }) => kind).toSorted()).toEqual(
           [...Location.Kind.literals].toSorted(),
         );
         expect(yield* refusalOf(newWarehouse("syd"))).toBe("AlreadyExists");
@@ -46,14 +46,18 @@ export const warehousesSuite = <E>(storage: Storage<E>): void =>
         const { id: warehouseId } = yield* newWarehouse("SYD");
         const add = (code: string, parentId?: Location.LocationId) =>
           locations.create({ warehouseId, code, ...(parentId !== undefined && { parentId }) });
-        const a = yield* add("A");
-        const b = yield* add("B");
-        const shelf = yield* add("A-1", a.id);
+        const firstLocation = yield* add("A");
+        const secondLocation = yield* add("B");
+        const shelf = yield* add("A-1", firstLocation.id);
         const bin = yield* add("A-1-1", shelf.id);
-        yield* locations.move(shelf.id, Option.some(b.id));
+        yield* locations.move(shelf.id, Option.some(secondLocation.id));
         const { items } = yield* locations.find({ eq: { warehouseId } });
-        expect(Location.pathOf(Location.treeOf(items), bin.id)).toEqual([bin.id, shelf.id, b.id]);
-        expect(yield* refusalOf(locations.move(b.id, Option.some(bin.id)))).toBe(
+        expect(Location.pathOf(Location.treeOf(items), bin.id)).toEqual([
+          bin.id,
+          shelf.id,
+          secondLocation.id,
+        ]);
+        expect(yield* refusalOf(locations.move(secondLocation.id, Option.some(bin.id)))).toBe(
           "inventory.location-cycle",
         );
       }));

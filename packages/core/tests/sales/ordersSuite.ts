@@ -4,7 +4,7 @@ import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -43,7 +43,7 @@ import { type Storage, suite } from "./suites.ts";
 /** The types of the events of orders since the last call. */
 const typesOf = Effect.map(
   takeEvents(SalesOrderEvent),
-  Arr.map(({ type }) => type.replace("sales.order.", "")),
+  Array.map(({ type }) => type.replace("sales.order.", "")),
 );
 
 /** Registers the cases over one storage. */
@@ -73,7 +73,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         }: Pick<typeof order, "totals"> & {
           readonly lines: ReadonlyArray<Line.Line | SalesOrder.OrderLine>;
         }) => ({
-          lines: Arr.map(lines, (line) => [
+          lines: Array.map(lines, (line) => [
             line.id,
             line.description,
             show(line.quantity),
@@ -91,7 +91,9 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         expect((yield* quotations.get(id)).orderId).toEqual(Option.some(order.id));
         expect(yield* refusalOf(orders.createFromQuotation(id))).toBe("sales.quotation-converted");
         const converted = yield* takeEvents({ Converted: QuotationEvent.Converted });
-        expect(Arr.map(converted, ({ payload }) => payload)).toMatchObject([{ orderId: order.id }]);
+        expect(Array.map(converted, ({ payload }) => payload)).toMatchObject([
+          { orderId: order.id },
+        ]);
         // What was agreed on stays, whatever else is added.
         const more = yield* orders.addLine(order.id, lineFor(mug, "1"));
         expect(soldOf(more).lines.slice(0, 3)).toEqual(soldOf(quotation).lines);
@@ -123,7 +125,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         const order = yield* orders.confirm(id);
         expect([order.status, order.isReleased]).toEqual(["confirmed", true]);
         const events = yield* takeEvents(SalesOrderEvent);
-        expect(Arr.map(events, ({ type }) => type)).toEqual([
+        expect(Array.map(events, ({ type }) => type)).toEqual([
           "sales.order.confirmed",
           "sales.order.dropship-requested",
         ]);
@@ -146,11 +148,11 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           { concurrency: 1 },
         );
         const partsOf = (told: Option.Option<typeof Told.Type>) =>
-          Arr.map(
+          Array.map(
             Option.match(told, { onNone: () => [], onSome: ({ lines }) => lines }),
             ({ kind, parts }) => [
               kind,
-              ...Arr.map(parts, (part) => [
+              ...Array.map(parts, (part) => [
                 part.variantId === mug.variantId,
                 part.quantity.amount,
                 part.quantity.unit,
@@ -184,7 +186,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         });
         const cleared = yield* orders.update(asked.id, { paymentTerms: Option.none() });
         expect(
-          Arr.map([asked, told, cleared], ({ shouldShipComplete, invoicing, paymentTerms }) => [
+          Array.map([asked, told, cleared], ({ shouldShipComplete, invoicing, paymentTerms }) => [
             shouldShipComplete,
             invoicing,
             Option.getOrElse(paymentTerms, () => "none"),
@@ -220,9 +222,9 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* typesOf;
         const over = yield* newOrder([lineFor(mug, "1")], customerId);
         expect([over.status, over.isReleased]).toEqual(["on-hold", false]);
-        expect(Arr.map(over.holds, ({ kind }) => kind)).toEqual(["credit"]);
+        expect(Array.map(over.holds, ({ kind }) => kind)).toEqual(["credit"]);
         expect(yield* typesOf).toEqual(["created", "held"]);
-        const hold = yield* Effect.fromOption(Arr.head(over.holds));
+        const hold = yield* Effect.fromOption(Array.head(over.holds));
         expect(yield* refusalOf(orders.releaseHold(over.id, hold.id))).toBe(
           "sales.approval-pending",
         );
@@ -246,7 +248,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         const customerId = yield* newCustomer("Late Pty Ltd");
         yield* profiles.placeOnCreditHold(yield* Tenancy.currentCompany, customerId);
         const { holds } = yield* newOrder([lineFor(mug)], customerId);
-        expect(Arr.map(holds, ({ kind }) => kind)).toEqual(["credit"]);
+        expect(Array.map(holds, ({ kind }) => kind)).toEqual(["credit"]);
       }));
 
     test("go on hold for a price that is too low, which releasing it approves", () =>
@@ -256,11 +258,11 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         const { customerId, mug } = yield* newShop();
         const cheap = lineFor(mug, "1", { unitPrice: money("5"), priceReason: "Chipped" });
         const { id, holds } = yield* newOrder([cheap], customerId);
-        expect(Arr.map(holds, ({ kind }) => kind)).toEqual(["pricing"]);
+        expect(Array.map(holds, ({ kind }) => kind)).toEqual(["pricing"]);
         yield* Ref.set(approval, "approved");
         const released = yield* orders.releaseHold(
           id,
-          (yield* Effect.fromOption(Arr.head(holds))).id,
+          (yield* Effect.fromOption(Array.head(holds))).id,
         );
         expect([released.status, at(released, 0).approval]).toEqual(["confirmed", "given"]);
         // An amendment that leaves the price alone does not ask again.
@@ -292,7 +294,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           ),
         ).toEqual(["sales.on-hold", "sales.on-hold"]);
         yield* Ref.set(approval, "approved");
-        yield* orders.releaseHold(id, (yield* Effect.fromOption(Arr.head(held.holds))).id);
+        yield* orders.releaseHold(id, (yield* Effect.fromOption(Array.head(held.holds))).id);
         expect(yield* refusalOf(orders.recordFulfilment(id, reserve))).toBe("Accepted");
         expect(yield* typesOf).toEqual(["held", "released", "progressed"]);
       }));
@@ -315,17 +317,17 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         });
         expect(yield* typesOf).toEqual(["amended"]);
         expect(
-          Arr.map(amended.lines, (line) => [show(line.quantity), amountOf(line.total)]),
+          Array.map(amended.lines, (line) => [show(line.quantity), amountOf(line.total)]),
         ).toEqual([
           ["3 EA", "30"],
           ["1 EA", "8"],
         ]);
         expect(amountOf(amended.totals.payable)).toBe("41.8");
         expect(
-          Arr.map(amended.amendments, ({ revision, reason, changes }) => ({
+          Array.map(amended.amendments, ({ revision, reason, changes }) => ({
             revision,
             reason: Option.getOrElse(reason, () => ""),
-            changes: Arr.map(changes, ({ field, from, to }) => [
+            changes: Array.map(changes, ({ field, from, to }) => [
               field,
               Option.getOrElse(from, () => ""),
               Option.getOrElse(to, () => ""),
@@ -401,7 +403,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         const rest = yield* orders.cancel(part.id);
         expect(rest.status).toBe("fulfilled");
         expect(
-          Arr.map(rest.lines, ({ quantity: left, cancelled, total }) => [
+          Array.map(rest.lines, ({ quantity: left, cancelled, total }) => [
             show(left),
             BigDecimal.format(cancelled),
             amountOf(total),
@@ -432,8 +434,8 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(partly.status).toBe("in-fulfilment");
         const [entry] = (yield* orders.orderBook({})).items;
         expect(
-          Arr.map(entry?.lines ?? [], (line) =>
-            Arr.map(
+          Array.map(entry?.lines ?? [], (line) =>
+            Array.map(
               [line.ordered, line.reserved, line.picked, line.shipped, line.delivered],
               (each) => BigDecimal.format(each),
             ),
@@ -485,7 +487,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* orders.create({ customerId: browsing, lines });
         yield* orders.deliver(
           over.id,
-          Arr.map(over.lines, ({ id }) => ({ lineId: id, quantity: decimal("1") })),
+          Array.map(over.lines, ({ id }) => ({ lineId: id, quantity: decimal("1") })),
         );
         yield* orders.close(over.id);
         yield* orders.archive(over.id);
@@ -494,7 +496,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           port.lastOrderedAt([customerId, other, browsing]),
         );
         const latest = Option.map(last.confirmed, (mark) => mark.at);
-        expect(Arr.map([customerId, other, browsing], (id) => HashMap.get(found, id))).toEqual([
+        expect(Array.map([customerId, other, browsing], (id) => HashMap.get(found, id))).toEqual([
           latest,
           latest,
           Option.none(),
@@ -510,7 +512,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(yield* refusalOf(orders.confirm(draft.id))).toBe("sales.no-lines");
         expect(yield* refusalOf(orders.archive(live.id))).toBe("InvalidTransition");
         yield* orders.archive(draft.id);
-        expect(Arr.map((yield* orders.find({})).items, ({ id }) => id)).toEqual([live.id]);
+        expect(Array.map((yield* orders.find({})).items, ({ id }) => id)).toEqual([live.id]);
         expect((yield* orders.restore(draft.id)).status).toBe("draft");
       }));
   });

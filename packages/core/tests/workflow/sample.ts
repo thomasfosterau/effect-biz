@@ -79,6 +79,7 @@ const workflows = TenantWorkflow.toLayer(Order, ({ orderId }) =>
         const company = yield* Effect.serviceOption(Tenancy.CompanyContext);
         const { correlationId } = yield* DomainEvent.CurrentCorrelation;
         const actor = yield* Actor.current;
+
         return [
           decision,
           yield* Tenancy.currentTenant,

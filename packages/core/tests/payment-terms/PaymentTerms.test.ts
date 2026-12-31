@@ -1,13 +1,13 @@
 /** Unit: what core promises of the service, whatever provider is beneath it. */
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as RpcTest from "effect/rpc/RpcTest";
 import { expect } from "vite-plus/test";
@@ -87,7 +87,7 @@ layer(host, { buildPerTest: true })("payment terms over any provider", (it) => {
         "payment-terms.terms.archive": "PaymentTerms.archive",
         "payment-terms.terms.restore": "PaymentTerms.restore",
       });
-      expect(R.keys(http).toSorted()).toEqual(R.keys(rpc).toSorted());
+      expect(Record.keys(http).toSorted()).toEqual(Record.keys(rpc).toSorted());
       expect(http).toMatchObject({
         ...rpc,
         "payment-terms.terms.schedule": expect.any(String),
@@ -106,7 +106,9 @@ layer(host, { buildPerTest: true })("payment terms over any provider", (it) => {
         payload: { meta: request },
       });
       expect(over.instalments.length).toBeGreaterThan(0);
-      expect(Arr.map(meta.instalments, paymentOf)).toEqual(Arr.map(over.instalments, paymentOf));
+      expect(Array.map(meta.instalments, paymentOf)).toEqual(
+        Array.map(over.instalments, paymentOf),
+      );
       expect(yield* asked).toEqual(["PaymentTerms.named", "PaymentTerms.named"]);
     }).pipe(as("ana")),
   );

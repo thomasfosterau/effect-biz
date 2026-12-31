@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Attributes from "../../src/catalogue/Attributes.ts";
@@ -36,6 +36,7 @@ const newStock = Effect.fnUntraced(function* () {
   const list = yield* PriceLists.PriceLists.use((lists) =>
     lists.create({ name: "Retail", currency: AUD, isTaxInclusive: false }),
   );
+
   return {
     productId: id,
     variantId,
@@ -107,7 +108,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       const ids = yield* newStock();
 
       const ofUnit = { params: { id: ids.unitId } };
-      const unitStates = Arr.map(
+      const unitStates = Array.map(
         [
           yield* catalogue["unit.update"]({
             ...ofUnit,
@@ -125,13 +126,13 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(unitStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(unitStates).toEqual(Array.map(worked(1), Option.some));
       const units = yield* catalogue["unit.list"]({ query: { page: { size: 1 } } });
       const theUnit = yield* catalogue["unit.get"]({ ...ofUnit, query: {} });
       expect(units.data).toEqual([theUnit.data]);
 
       const ofCategory = { params: { id: ids.categoryId } };
-      const categoryStates = Arr.map(
+      const categoryStates = Array.map(
         [
           yield* catalogue["category.update"]({
             ...ofCategory,
@@ -155,13 +156,13 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(categoryStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(categoryStates).toEqual(Array.map(worked(1), Option.some));
       const categorys = yield* catalogue["category.list"]({ query: { page: { size: 1 } } });
       const theCategory = yield* catalogue["category.get"]({ ...ofCategory, query: {} });
       expect(categorys.data).toEqual([theCategory.data]);
 
       const ofAttribute = { params: { id: ids.attributeId } };
-      const attributeStates = Arr.map(
+      const attributeStates = Array.map(
         [
           yield* catalogue["attribute.update"]({
             ...ofAttribute,
@@ -185,13 +186,13 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(attributeStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(attributeStates).toEqual(Array.map(worked(1), Option.some));
       const attributes = yield* catalogue["attribute.list"]({ query: { page: { size: 1 } } });
       const theAttribute = yield* catalogue["attribute.get"]({ ...ofAttribute, query: {} });
       expect(attributes.data).toEqual([theAttribute.data]);
 
       const ofProduct = { params: { id: ids.productId } };
-      const productStates = Arr.map(
+      const productStates = Array.map(
         [
           yield* catalogue["product.update"]({
             ...ofProduct,
@@ -209,13 +210,13 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(productStates).toEqual(Arr.map(worked(2), Option.some));
+      expect(productStates).toEqual(Array.map(worked(2), Option.some));
       const products = yield* catalogue["product.list"]({ query: { page: { size: 1 } } });
       const theProduct = yield* catalogue["product.get"]({ ...ofProduct, query: {} });
       expect(products.data).toEqual([theProduct.data]);
 
       const ofSupplierProduct = { params: { id: ids.termsId } };
-      const supplierProductStates = Arr.map(
+      const supplierProductStates = Array.map(
         [
           yield* supply["supplier-product.update"]({
             ...ofSupplierProduct,
@@ -239,7 +240,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(supplierProductStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(supplierProductStates).toEqual(Array.map(worked(1), Option.some));
       const supplierProducts = yield* supply["supplier-product.list"]({
         query: { page: { size: 1 } },
       });
@@ -250,7 +251,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       expect(supplierProducts.data).toEqual([theSupplierProduct.data]);
 
       const ofPriceList = { params: { id: ids.listId } };
-      const priceListStates = Arr.map(
+      const priceListStates = Array.map(
         [
           yield* pricing["price-list.update"]({
             ...ofPriceList,
@@ -274,13 +275,13 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(priceListStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(priceListStates).toEqual(Array.map(worked(1), Option.some));
       const priceLists = yield* pricing["price-list.list"]({ query: { page: { size: 1 } } });
       const thePriceList = yield* pricing["price-list.get"]({ ...ofPriceList, query: {} });
       expect(priceLists.data).toEqual([thePriceList.data]);
 
       const ofPriceListItem = { params: { id: ids.itemId } };
-      const priceListItemStates = Arr.map(
+      const priceListItemStates = Array.map(
         [
           yield* pricing["price-list-item.update"]({
             ...ofPriceListItem,
@@ -304,7 +305,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(priceListItemStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(priceListItemStates).toEqual(Array.map(worked(1), Option.some));
       const priceListItems = yield* pricing["price-list-item.list"]({
         query: { page: { size: 1 } },
       });
@@ -315,7 +316,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       expect(priceListItems.data).toEqual([thePriceListItem.data]);
 
       const ofDiscountRule = { params: { id: ids.ruleId } };
-      const discountRuleStates = Arr.map(
+      const discountRuleStates = Array.map(
         [
           yield* pricing["discount-rule.update"]({
             ...ofDiscountRule,
@@ -339,7 +340,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
         ],
         ({ data }) => Option.map(Option.fromUndefinedOr(data.meta), stateOf),
       );
-      expect(discountRuleStates).toEqual(Arr.map(worked(1), Option.some));
+      expect(discountRuleStates).toEqual(Array.map(worked(1), Option.some));
       const discountRules = yield* pricing["discount-rule.list"]({ query: { page: { size: 1 } } });
       const theDiscountRule = yield* pricing["discount-rule.get"]({ ...ofDiscountRule, query: {} });
       expect(discountRules.data).toEqual([theDiscountRule.data]);
@@ -352,7 +353,7 @@ layer(host, { buildPerTest: true })("each command over HTTP", (it) => {
       const theirs = yield* pricing["price-list-item.list"]({
         query: { filter: Filter.eq("priceListId", ids.listId) },
       });
-      expect(Arr.map(theirs.data, ({ id }) => id)).toEqual([ids.itemId]);
+      expect(Array.map(theirs.data, ({ id }) => id)).toEqual([ids.itemId]);
     }).pipe(as("ana")),
   );
 });
@@ -373,7 +374,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["catalogue.unit.archive"]({ id: ids.unitId, version: 2 }),
         yield* rpc["catalogue.unit.restore"]({ id: ids.unitId }),
       ];
-      expect(Arr.map(unitStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(unitStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect((yield* rpc["catalogue.unit.list"]({ query: {}, page: { limit: 1 } })).items).toEqual([
         yield* rpc["catalogue.unit.get"]({ id: ids.unitId }),
       ]);
@@ -387,7 +388,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["catalogue.category.archive"]({ id: ids.categoryId, version: 2 }),
         yield* rpc["catalogue.category.restore"]({ id: ids.categoryId }),
       ];
-      expect(Arr.map(categoryStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(categoryStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect(
         (yield* rpc["catalogue.category.list"]({ query: {}, page: { limit: 1 } })).items,
       ).toEqual([yield* rpc["catalogue.category.get"]({ id: ids.categoryId })]);
@@ -401,7 +402,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["catalogue.attribute.archive"]({ id: ids.attributeId, version: 2 }),
         yield* rpc["catalogue.attribute.restore"]({ id: ids.attributeId }),
       ];
-      expect(Arr.map(attributeStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(attributeStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect(
         (yield* rpc["catalogue.attribute.list"]({ query: {}, page: { limit: 1 } })).items,
       ).toEqual([yield* rpc["catalogue.attribute.get"]({ id: ids.attributeId })]);
@@ -415,7 +416,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["catalogue.product.archive"]({ id: ids.productId, version: 3 }),
         yield* rpc["catalogue.product.restore"]({ id: ids.productId }),
       ];
-      expect(Arr.map(productStates, ({ audit }) => stateOf(audit))).toEqual(worked(2));
+      expect(Array.map(productStates, ({ audit }) => stateOf(audit))).toEqual(worked(2));
       expect(
         (yield* rpc["catalogue.product.list"]({ query: {}, page: { limit: 1 } })).items,
       ).toEqual([yield* rpc["catalogue.product.get"]({ id: ids.productId })]);
@@ -429,7 +430,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["supplier-products.supplier-product.archive"]({ id: ids.termsId, version: 2 }),
         yield* rpc["supplier-products.supplier-product.restore"]({ id: ids.termsId }),
       ];
-      expect(Arr.map(supplierProductStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(supplierProductStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect(
         (yield* rpc["supplier-products.supplier-product.list"]({ query: {}, page: { limit: 1 } }))
           .items,
@@ -444,7 +445,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["pricing.price-list.archive"]({ id: ids.listId, version: 2 }),
         yield* rpc["pricing.price-list.restore"]({ id: ids.listId }),
       ];
-      expect(Arr.map(priceListStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(priceListStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect(
         (yield* rpc["pricing.price-list.list"]({ query: {}, page: { limit: 1 } })).items,
       ).toEqual([yield* rpc["pricing.price-list.get"]({ id: ids.listId })]);
@@ -458,7 +459,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["pricing.price-list-item.archive"]({ id: ids.itemId, version: 2 }),
         yield* rpc["pricing.price-list-item.restore"]({ id: ids.itemId }),
       ];
-      expect(Arr.map(priceListItemStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(priceListItemStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect(
         (yield* rpc["pricing.price-list-item.list"]({ query: {}, page: { limit: 1 } })).items,
       ).toEqual([yield* rpc["pricing.price-list-item.get"]({ id: ids.itemId })]);
@@ -472,7 +473,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         yield* rpc["pricing.discount-rule.archive"]({ id: ids.ruleId, version: 2 }),
         yield* rpc["pricing.discount-rule.restore"]({ id: ids.ruleId }),
       ];
-      expect(Arr.map(discountRuleStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
+      expect(Array.map(discountRuleStates, ({ audit }) => stateOf(audit))).toEqual(worked(1));
       expect(
         (yield* rpc["pricing.discount-rule.list"]({ query: {}, page: { limit: 1 } })).items,
       ).toEqual([yield* rpc["pricing.discount-rule.get"]({ id: ids.ruleId })]);
@@ -494,7 +495,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         decimals: 0,
       });
       const all = yield* rpc["catalogue.unit.all"]();
-      expect(Arr.map(all, ({ code }) => code)).toContain(roll.code);
+      expect(Array.map(all, ({ code }) => code)).toContain(roll.code);
       const half = yield* rpc["catalogue.unit.convert"]({
         quantity: quantity("1500", "GRM"),
         to: unit("KGM"),
@@ -522,7 +523,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         input: { axes: [{ attributeId, values: ["S", "L"] }] },
         version: 1,
       });
-      const { id: variantId } = yield* Effect.fromOption(Arr.last(variants));
+      const { id: variantId } = yield* Effect.fromOption(Array.last(variants));
       yield* rpc["catalogue.product.update-variant"]({
         id: productId,
         variantId,
@@ -534,7 +535,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         page: {},
         holding: { barcodes: ["9300675024235"] },
       });
-      expect(Arr.map(scanned.items, ({ id }) => id)).toEqual([productId]);
+      expect(Array.map(scanned.items, ({ id }) => id)).toEqual([productId]);
 
       const { id: kitId, variants: kits } = yield* rpc["catalogue.product.create"]({
         name: "Pair",
@@ -546,12 +547,12 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         },
       });
       yield* rpc["catalogue.product.activate"]({ id: kitId });
-      const pair = yield* Effect.fromOption(Arr.head(kits));
+      const pair = yield* Effect.fromOption(Array.head(kits));
       const lines = yield* rpc["catalogue.product.explode-kit"]({
         variantId: pair.id,
         quantity: quantity("1"),
       });
-      expect(Arr.map(lines, (line) => [line.variantId, show(line.quantity)])).toEqual([
+      expect(Array.map(lines, (line) => [line.variantId, show(line.quantity)])).toEqual([
         [variantId, "2 EA"],
       ]);
       expect(yield* rpc["catalogue.product.kit-availability"]({ variantId: pair.id })).toEqual(
@@ -565,14 +566,14 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         prices: [{ price: money("4"), validity: {} }],
       });
       const sellers = yield* rpc["supplier-products.supplier-product.for-variant"]({ variantId });
-      expect(Arr.map(sellers, ({ id }) => id)).toEqual([terms.id]);
+      expect(Array.map(sellers, ({ id }) => id)).toEqual([terms.id]);
       const offers = yield* rpc["supplier-products.supplier-product.offers"]({
         variantId,
         quantity: quantity("3"),
         currency: AUD,
         on: day("2026-07-15"),
       });
-      expect(Arr.map(offers, ({ total }) => show(total))).toEqual(["12 AUD"]);
+      expect(Array.map(offers, ({ total }) => show(total))).toEqual(["12 AUD"]);
 
       const { id: priceListId } = yield* rpc["pricing.price-list.create"]({
         name: "Retail",
@@ -597,7 +598,7 @@ layer(host, { buildPerTest: true })("each command over RPC", (it) => {
         on: day("2026-07-15"),
         lines: [{ variantId, quantity: quantity("2") }],
       });
-      expect(Arr.map(quote.lines, ({ total }) => show(total))).toEqual(["15 AUD"]);
+      expect(Array.map(quote.lines, ({ total }) => show(total))).toEqual(["15 AUD"]);
     }).pipe(as("ana")),
   );
 });

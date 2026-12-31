@@ -14,7 +14,7 @@ import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import type * as Parties from "../party/Parties.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -98,7 +98,7 @@ const serviceOf = ({ repository, tools }: Effect.Success<typeof dependencies>): 
       const input = yield* validated(Attribute.UpdateInput, raw);
       yield* authorize("update", id);
       return yield* change(id, Option.fromUndefinedOr(version), (attribute) =>
-        Arr.every(attribute.values, ({ code }) =>
+        Array.every(attribute.values, ({ code }) =>
           Option.isSome(Attribute.valueOf({ values: input.values ?? attribute.values }, code)),
         )
           ? Effect.succeed(new Attribute.Attribute(patched(attribute, input)))

@@ -50,11 +50,11 @@ import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -124,7 +124,7 @@ type Dependencies = Effect.Success<typeof dependencies>;
 const rulesIn = (settings: InventoryStores["Service"]["settings"], companyId: Tenancy.CompanyId) =>
   Effect.map(
     rowsOf((page) => settings.find({ eq: { companyId } }, page)),
-    (rows): Settings.Rules => Option.getOrElse(Arr.head(rows), () => Settings.unset),
+    (rows): Settings.Rules => Option.getOrElse(Array.head(rows), () => Settings.unset),
   );
 
 /** How amounts of the company's money are rounded. */
@@ -191,7 +191,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
   /** The products of some variants, each of which is kept in stock. */
   const productsFor = Effect.fnUntraced(function* (variantIds: ReadonlyArray<Product.VariantId>) {
     const before = yield* Ref.get(known);
-    const missing = Arr.filter(Arr.dedupe(variantIds), (id) => !HashMap.has(before, id));
+    const missing = Array.filter(Array.dedupe(variantIds), (id) => !HashMap.has(before, id));
     const found = yield* productsOf(deps.products, missing);
     yield* Effect.forEach(
       missing,
@@ -220,11 +220,11 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
   /** Locations by id, archived ones too. */
   const locationsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<Location.LocationId>) {
     const before = yield* Ref.get(places);
-    const missing = Arr.filter(Arr.dedupe(ids), (id) => !HashMap.has(before, id));
-    if (!Arr.isReadonlyArrayNonEmpty(missing)) return before;
+    const missing = Array.filter(Array.dedupe(ids), (id) => !HashMap.has(before, id));
+    if (!Array.isReadonlyArrayNonEmpty(missing)) return before;
     const found = yield* deps.locations.getMany(missing);
     return yield* Ref.updateAndGet(places, (all) =>
-      Arr.reduce(found, all, (taken, each) => HashMap.set(taken, each.id, each)),
+      Array.reduce(found, all, (taken, each) => HashMap.set(taken, each.id, each)),
     );
   });
 
@@ -233,7 +233,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     const before = HashMap.get(yield* Ref.get(buildings), warehouseId);
     if (Option.isSome(before)) return before.value;
     const warehouse = yield* Effect.fromOption(
-      Arr.findFirst(
+      Array.findFirst(
         yield* deps.warehouses.getMany([warehouseId]),
         (each) => each.companyId === companyId,
       ),
@@ -245,6 +245,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
       });
     }
     yield* Ref.update(buildings, HashMap.set(warehouseId, warehouse));
+
     return warehouse;
   });
 
@@ -278,19 +279,19 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     locationIds: ReadonlyArray<Location.LocationId>,
     lotIds: ReadonlyArray<Lot.LotId>,
   ) {
-    if (!Arr.isReadonlyArrayNonEmpty(locationIds)) return;
+    if (!Array.isReadonlyArrayNonEmpty(locationIds)) return;
     const all = yield* Ref.get(known);
     const isTracked = (id: Product.VariantId) =>
       Option.exists(HashMap.get(all, id), ({ tracking }) => tracking.mode !== "none");
     const [tracked, plain] = [
-      Arr.filter(variantIds, isTracked),
-      Arr.filter(variantIds, (id) => !isTracked(id)),
+      Array.filter(variantIds, isTracked),
+      Array.filter(variantIds, (id) => !isTracked(id)),
     ];
     const read = (
       ids: ReadonlyArray<Product.VariantId>,
       more: { lotIds?: ReadonlyArray<string> },
     ) =>
-      Arr.isReadonlyArrayNonEmpty(ids)
+      Array.isReadonlyArrayNonEmpty(ids)
         ? Effect.flatMap(
             rowsOf((page) =>
               deps.levels.find(
@@ -325,13 +326,14 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     { warehouseId, locationId }: Pick<StockLevel.StockLevel, "warehouseId" | "locationId">,
     { variantId, lotId, unit }: Pick<StockLevel.StockLevel, "variantId" | "lotId" | "unit">,
   ) {
-    const found = Arr.findFirst(
+    const found = Array.findFirst(
       yield* levels.all,
       (each) =>
         each.locationId === locationId &&
         each.variantId === variantId &&
-        Eq.equals(each.lotId, lotId),
+        Equal.equals(each.lotId, lotId),
     );
+
     if (Option.isSome(found)) return found.value;
     return new StockLevel.StockLevel({
       id: yield* generate(StockLevel.LevelId),
@@ -399,14 +401,14 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
       );
     }
     const isIt = (each: Lot.Lot) => each.variantId === variantId && each.code === lot.code;
-    if (Option.isNone(Arr.findFirst(yield* lots.all, isIt))) {
+    if (Option.isNone(Array.findFirst(yield* lots.all, isIt))) {
       yield* lots.take(
         yield* rowsOf((page) =>
           deps.lots.find({ eq: { companyId, variantId, code: lot.code } }, page),
         ),
       );
     }
-    const found = Arr.findFirst(yield* lots.all, isIt);
+    const found = Array.findFirst(yield* lots.all, isIt);
     if (Option.isSome(found)) return found;
     if (!isArriving) {
       return yield* violation("unknown-lot", "The variant has no such lot", {
@@ -414,6 +416,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         code: lot.code,
       });
     }
+
     return Option.some(yield* register(variantId, tracking, lot, at));
   });
 
@@ -440,6 +443,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
       audit: yield* Audit.created,
     });
     yield* lots.put(lot, [happened(LotEvent.Registered, LotEvent.payloadOf(lot))]);
+
     return lot;
   });
 
@@ -484,12 +488,13 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         Costing.unitCostRounding,
       ),
     );
+
     return Decimal.divide(all.amount, amount, Costing.unitCostRounding);
   });
 
   /** Takes in hand what the stock of some variants is worth. */
   const takeCosts = (variantIds: ReadonlyArray<Product.VariantId>) =>
-    Arr.isReadonlyArrayNonEmpty(variantIds)
+    Array.isReadonlyArrayNonEmpty(variantIds)
       ? Effect.flatMap(
           rowsOf((page) =>
             deps.costs.find({ eq: { companyId }, in: { variantId: variantIds } }, page),
@@ -503,7 +508,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     product: Product.Product,
     variantId: Product.VariantId,
   ) {
-    const found = Arr.findFirst(yield* costs.all, (each) => each.variantId === variantId);
+    const found = Array.findFirst(yield* costs.all, (each) => each.variantId === variantId);
     if (Option.isSome(found)) return found.value;
     const method = yield* Effect.fromOption(Settings.methodFor(rules, product.categoryId), () =>
       violation(
@@ -512,6 +517,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         { companyId },
       ),
     );
+
     return new StockCost.StockCost({
       ...Costing.nothing(method),
       id: yield* generate(StockCost.CostId),
@@ -560,6 +566,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
       audit: yield* Audit.created,
     });
     yield* deps.entries.insert(row).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
     return row;
   });
 
@@ -569,11 +576,11 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     source: Option.Option<StockRecord.Source>,
     entries: ReadonlyArray<ValuationEntry.ValuationEntry>,
   ) =>
-    Arr.isReadonlyArrayNonEmpty(entries)
+    Array.isReadonlyArrayNonEmpty(entries)
       ? recorder.record(
           ValuationEvent.Posted.of({
             aggregate: { kind: ValuationEvent.AGGREGATE, id, version: 1 },
-            payload: { companyId, source, entries: Arr.map(entries, ValuationEvent.entryOf) },
+            payload: { companyId, source, entries: Array.map(entries, ValuationEvent.entryOf) },
           }),
         )
       : Effect.void;
@@ -626,6 +633,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
       total: received.value,
       variance: received.variance,
     });
+
     return BigDecimal.isZero(received.trueUp)
       ? [arrived]
       : [
@@ -640,11 +648,11 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
   });
 
   const post = Effect.fnUntraced(function* ({ kind, source, reason, lines }: Post) {
-    const variantIds = Arr.dedupe(Arr.map(lines, ({ variantId }) => variantId));
+    const variantIds = Array.dedupe(Array.map(lines, ({ variantId }) => variantId));
     yield* productsFor(variantIds);
-    const inside = Arr.dedupe(
-      Arr.flatMap(lines, ({ from, to }) =>
-        Arr.flatMap([from, to], (place) =>
+    const inside = Array.dedupe(
+      Array.flatMap(lines, ({ from, to }) =>
+        Array.flatMap([from, to], (place) =>
           StockRecord.isLocation(place) ? [place.locationId] : [],
         ),
       ),
@@ -654,7 +662,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
       lines,
       Effect.fnUntraced(function* (line, index) {
         const { from, to } = line;
-        if (Eq.equals(from, to)) {
+        if (Equal.equals(from, to)) {
           return yield* invalid(["lines", String(index), "to"], "It is there already");
         }
         if (!StockRecord.isLocation(from) && !StockRecord.isLocation(to)) {
@@ -675,6 +683,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
             variantId: line.variantId,
           });
         }
+
         return { line, product, lot, quantity };
       }),
       { concurrency: 1 },
@@ -682,7 +691,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     yield* takeLevels(
       variantIds,
       inside,
-      Arr.flatMap(resolved, ({ lot }) => Option.toArray(Option.map(lot, ({ id }) => id))),
+      Array.flatMap(resolved, ({ lot }) => Option.toArray(Option.map(lot, ({ id }) => id))),
     );
     yield* takeCosts(variantIds);
     const postingId = yield* generate(StockMove.PostingId);
@@ -728,11 +737,12 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         });
         yield* deps.moves.insert(move).pipe(Effect.catchTag("AlreadyExists", Effect.die));
         const entries = yield* value(move, product, yield* costOf(line, quantity.amount));
+
         return { move, entries };
       }),
       { concurrency: 1 },
     );
-    const moves = Arr.map(posted, ({ move }) => move);
+    const moves = Array.map(posted, ({ move }) => move);
     const touched = yield* levels.all;
     yield* recorder.record(
       StockEvent.Posted.of({
@@ -742,7 +752,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
           companyId,
           kind,
           source: Option.fromUndefinedOr(source),
-          moves: Arr.map(moves, (move) => ({
+          moves: Array.map(moves, (move) => ({
             moveId: move.id,
             variantId: move.variantId,
             lotId: move.lotId,
@@ -750,13 +760,13 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
             from: move.from,
             to: move.to,
           })),
-          negative: Arr.map(
-            Arr.filter(
+          negative: Array.map(
+            Array.filter(
               touched,
               ({ onHand, variantId, locationId }) =>
                 BigDecimal.isNegative(onHand) &&
-                Arr.contains(variantIds, variantId) &&
-                Arr.contains(inside, locationId),
+                Array.contains(variantIds, variantId) &&
+                Array.contains(inside, locationId),
             ),
             ({ variantId, locationId, onHand }) => ({ variantId, locationId, onHand }),
           ),
@@ -766,8 +776,9 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     yield* announce(
       postingId,
       Option.fromUndefinedOr(source),
-      Arr.flatMap(posted, ({ entries }) => entries),
+      Array.flatMap(posted, ({ entries }) => entries),
     );
+
     return { id: postingId, moves } satisfies StockMove.Posting;
   });
 
@@ -846,14 +857,14 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     amount: BigDecimal.BigDecimal,
     isIt: (allocation: Reservation.Allocation) => boolean = () => true,
   ) {
-    if (!Arr.isReadonlyArrayNonEmpty(current.allocations) || BigDecimal.isZero(amount)) {
+    if (!Array.isReadonlyArrayNonEmpty(current.allocations) || BigDecimal.isZero(amount)) {
       return current.allocations;
     }
     const product = yield* productOf(current.variantId);
     yield* takeStock(current.warehouseId, [current.variantId]);
     const kept = yield* Effect.reduce(
-      Arr.reverse(current.allocations),
-      () => ({ rest: amount, allocations: Arr.empty<Reservation.Allocation>() }),
+      Array.reverse(current.allocations),
+      () => ({ rest: amount, allocations: Array.empty<Reservation.Allocation>() }),
       Effect.fnUntraced(function* (taken, allocation) {
         const part = isIt(allocation)
           ? BigDecimal.min(allocation.quantity, taken.rest)
@@ -868,6 +879,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
           ),
           { reserved: BigDecimal.negate(part) },
         );
+
         const quantity = BigDecimal.subtract(allocation.quantity, part);
         return {
           rest: BigDecimal.subtract(taken.rest, part),
@@ -877,6 +889,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         };
       }),
     );
+
     return kept.allocations;
   });
 
@@ -884,11 +897,11 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
   const trim = Effect.fnUntraced(function* (level: StockLevel.StockLevel) {
     yield* takeOpen(level.warehouseId, [level.variantId]);
     const isIt = ({ locationId, lotId }: Reservation.Allocation) =>
-      locationId === level.locationId && Eq.equals(lotId, level.lotId);
-    const holders = Arr.sort(
-      Arr.filter(
+      locationId === level.locationId && Equal.equals(lotId, level.lotId);
+    const holders = Array.sort(
+      Array.filter(
         yield* reservations.all,
-        (each) => each.variantId === level.variantId && Arr.some(each.allocations, isIt),
+        (each) => each.variantId === level.variantId && Array.some(each.allocations, isIt),
       ),
       O.flip(strategy.demand),
     );

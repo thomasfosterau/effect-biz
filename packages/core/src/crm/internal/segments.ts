@@ -3,12 +3,12 @@ import * as Entity from "../../Entity.js";
 import * as Party from "../../party/Party.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Order";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Segment from "../Segment.js";
@@ -41,7 +41,7 @@ export class Repoint extends Schema.TaggedClass<Repoint, { readonly brand: uniqu
 export type Command = Update | ChangeMembers | Repoint;
 
 const inIdOrder = (ids: Iterable<Party.PartyId>): ReadonlyArray<Party.PartyId> =>
-  Arr.sort(ids, O.String);
+  Array.sort(ids, O.String);
 
 /** The members after some leave and others join, and which did. */
 const changed = (
@@ -66,7 +66,7 @@ const settle = (
   segmentId: Segment.SegmentId,
   { partyIds, added, removed }: ReturnType<typeof changed>,
 ) =>
-  Arr.isReadonlyArrayEmpty(added) && Arr.isReadonlyArrayEmpty(removed)
+  Array.isReadonlyArrayEmpty(added) && Array.isReadonlyArrayEmpty(removed)
     ? Decision.unchanged
     : Decision.accept(Type.patch(segment, { definition: new Segment.Static({ partyIds }) }), [
         SegmentEvent.MembersChanged.happened({ segmentId, added, removed }),
@@ -77,12 +77,13 @@ export const aggregate = entity.aggregate
   .handles(Update, (segment, { input }, { id }) =>
     Effect.gen(function* () {
       const { fields } = segment;
-      if (input.criteria !== undefined && P.isTagged(fields.definition, "Static")) {
+      if (input.criteria !== undefined && Predicate.isTagged(fields.definition, "Static")) {
         return yield* new BizError.BusinessRuleViolation({
           code: "crm.segment-static",
           reason: "A static segment has members, not criteria",
         });
       }
+
       const next = {
         name: input.name ?? fields.name,
         description: input.description ?? fields.description,
@@ -92,7 +93,7 @@ export const aggregate = entity.aggregate
             : new Segment.Dynamic({ criteria: input.criteria }),
         requiresConsent: input.requiresConsent ?? fields.requiresConsent,
       };
-      return Eq.equals(next, Struct.pick(fields, Struct.keys(next)))
+      return Equal.equals(next, Struct.pick(fields, Struct.keys(next)))
         ? Decision.unchanged
         : Decision.accept(Type.patch(segment, next), [
             SegmentEvent.Updated.happened({ segmentId: id }),
@@ -102,12 +103,13 @@ export const aggregate = entity.aggregate
   .handles(ChangeMembers, (segment, command, { id }) =>
     Effect.gen(function* () {
       const { definition } = segment.fields;
-      if (!P.isTagged(definition, "Static")) {
+      if (!Predicate.isTagged(definition, "Static")) {
         return yield* new BizError.BusinessRuleViolation({
           code: "crm.segment-dynamic",
           reason: "A dynamic segment has criteria, not members",
         });
       }
+
       const next = changed(definition.partyIds, command);
       return next.partyIds.length > Segment.maxMembers
         ? yield* new BizError.BusinessRuleViolation({
@@ -120,8 +122,8 @@ export const aggregate = entity.aggregate
   .handles(Repoint, (segment, { mergedIds, survivorId }, { id }) => {
     const { definition } = segment.fields;
     return Effect.succeed(
-      P.isTagged(definition, "Static") &&
-        Arr.some(mergedIds, (each) => definition.partyIds.includes(each))
+      Predicate.isTagged(definition, "Static") &&
+        Array.some(mergedIds, (each) => definition.partyIds.includes(each))
         ? settle(
             segment,
             id,

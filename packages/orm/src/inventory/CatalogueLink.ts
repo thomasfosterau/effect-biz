@@ -18,7 +18,7 @@ import { Costing } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -57,15 +57,15 @@ export const layerUsage: Layer.Layer<
   Effect.map(using, ({ moves, availabilityOf }) =>
     InventoryUsage.InventoryUsage.of({
       hasStock: (variantIds) =>
-        Arr.isReadonlyArrayNonEmpty(variantIds)
+        Array.isReadonlyArrayNonEmpty(variantIds)
           ? moves.find({ in: { variantId: variantIds } }, { limit: 1 }).pipe(
-              Effect.map(({ items }) => Arr.isReadonlyArrayNonEmpty(items)),
+              Effect.map(({ items }) => Array.isReadonlyArrayNonEmpty(items)),
               Effect.catchTag("ValidationError", Effect.die),
             )
           : Effect.succeed(false),
       available: (variantIds) =>
         Effect.map(availabilityOf({ variantIds }), (rows) =>
-          Arr.reduce(
+          Array.reduce(
             rows,
             HashMap.empty<(typeof variantIds)[number], BigDecimal.BigDecimal>(),
             (sums, { variantId, available }) =>
@@ -107,7 +107,7 @@ export const layerCosts: Layer.Layer<
   Effect.map(costing, ({ costs, rates }) =>
     ProductCosts.ProductCosts.of({
       costs: Effect.fnUntraced(function* ({ variantIds, currency, on }) {
-        if (!Arr.isReadonlyArrayNonEmpty(variantIds)) return HashMap.empty();
+        if (!Array.isReadonlyArrayNonEmpty(variantIds)) return HashMap.empty();
         const company = yield* Effect.serviceOption(Tenancy.CompanyContext);
         const rows = yield* rowsOf((page) =>
           costs.find(
@@ -121,7 +121,7 @@ export const layerCosts: Layer.Layer<
         const known = yield* Effect.forEach(
           rows,
           Effect.fnUntraced(function* (row) {
-            const isOnly = !Arr.some(
+            const isOnly = !Array.some(
               rows,
               ({ id, variantId }) => variantId === row.variantId && id !== row.id,
             );
@@ -131,6 +131,7 @@ export const layerCosts: Layer.Layer<
               Effect.asSome,
               Effect.catchTag("BusinessRuleViolation", () => Effect.succeedNone),
             );
+
             return Option.map(
               rate,
               (each) =>
@@ -142,7 +143,8 @@ export const layerCosts: Layer.Layer<
           }),
           { concurrency: 1 },
         );
-        return HashMap.fromIterable(Arr.getSomes(known));
+
+        return HashMap.fromIterable(Array.getSomes(known));
       }),
     }),
   ),

@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -163,7 +163,7 @@ const named = ({ id, number, companyId, supplierId, currency }: PurchaseOrder.Pu
 export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
   ...named(each),
   status: each.status,
-  lines: Arr.map(each.lines, (one) => ({
+  lines: Array.map(each.lines, (one) => ({
     lineId: one.id,
     variantId: one.variantId,
     description: one.description,
@@ -181,7 +181,7 @@ export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
     taxCategory: one.taxCategory,
     isOverBilled: isOverBilled(one),
   })),
-  isOverBilled: Arr.some(each.lines, isOverBilled),
+  isOverBilled: Array.some(each.lines, isOverBilled),
 });
 
 /** What was accepted of an order and is not billed, rounded to the currency. */
@@ -191,8 +191,8 @@ export const unbilledOf = (
 ): Unbilled => {
   const { currency } = each;
   const policy = new Rounding.RoundingPolicy({ mode, scale: Currency.minorUnits(currency) });
-  const lines = Arr.map(
-    Arr.filter(each.lines, (one) => BigDecimal.isPositive(outstandingOf(one))),
+  const lines = Array.map(
+    Array.filter(each.lines, (one) => BigDecimal.isPositive(outstandingOf(one))),
     (one) => {
       const outstanding = outstandingOf(one);
       const goods = Money.round(Money.multiply(netPriceOf(one), outstanding), policy);
@@ -212,7 +212,7 @@ export const unbilledOf = (
     lines,
     total: totalOf(
       currency,
-      Arr.map(lines, ({ amount }) => amount),
+      Array.map(lines, ({ amount }) => amount),
     ),
   };
 };

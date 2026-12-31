@@ -31,7 +31,7 @@ import * as Party from "../party/Party.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -183,7 +183,7 @@ export const statusOf = ({
 }): Status => {
   if (Option.isSome(closed)) return "closed";
   if (Option.isSome(approved)) {
-    return Arr.every(lines, ({ orderId }) => Option.isSome(orderId)) ? "sourced" : "approved";
+    return Array.every(lines, ({ orderId }) => Option.isSome(orderId)) ? "sourced" : "approved";
   }
   if (Option.isSome(submission)) return "submitted";
   return Option.isSome(rejected) ? "rejected" : "draft";

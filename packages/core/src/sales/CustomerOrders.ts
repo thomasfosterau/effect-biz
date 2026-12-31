@@ -8,7 +8,7 @@
 
 import * as LastOrders from "../party/LastOrders.js";
 import { everyPage } from "../internal/service.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -18,7 +18,7 @@ import * as SalesOrder from "./SalesOrder.js";
 import * as SalesOrderRepository from "./SalesOrderRepository.js";
 
 /** The orders that were placed and still stand. */
-const placed = Arr.filter(
+const placed = Array.filter(
   SalesOrder.Status.literals,
   (status) => status !== "draft" && status !== "cancelled",
 );
@@ -61,12 +61,13 @@ export const layerLastOrders: Layer.Layer<
   LastOrders.LastOrders,
   Effect.map(Effect.service(SalesOrderRepository.SalesOrderRepository), (orders) => ({
     lastOrderedAt: Effect.fn("CustomerOrders.lastOrderedAt")(function* (partyIds) {
-      if (!Arr.isReadonlyArrayNonEmpty(partyIds)) return HashMap.empty();
+      if (!Array.isReadonlyArrayNonEmpty(partyIds)) return HashMap.empty();
       const found = yield* everyPage((page) =>
         orders.find({ in: { customerId: partyIds, status: placed }, archived: "include" }, page),
       ).pipe(Effect.catchTag("ValidationError", Effect.die));
-      return Arr.reduce(
-        Arr.flatMap(found, ({ customerId, confirmed }) =>
+
+      return Array.reduce(
+        Array.flatMap(found, ({ customerId, confirmed }) =>
           Option.toArray(Option.map(confirmed, ({ at }) => ({ customerId, at }))),
         ),
         HashMap.empty<(typeof found)[number]["customerId"], DateTime.Utc>(),

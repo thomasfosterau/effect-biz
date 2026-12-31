@@ -25,11 +25,11 @@ import type * as Page from "../Page.js";
 import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -171,7 +171,7 @@ interface Asked {
 
 /** Whether an account may not answer, as it is the one that asks. */
 const isBarred = ({ requester, allowsSelfApproval }: Asked, account: Account.Account): boolean =>
-  !allowsSelfApproval && Eq.equals(account, requester);
+  !allowsSelfApproval && Equal.equals(account, requester);
 
 const serviceOf = ({
   requests,
@@ -205,24 +205,25 @@ const serviceOf = ({
         manager: () => Effect.map(chart.managerOf(asked.requester), Option.toArray),
         "department-head": () => Effect.map(headFor(asked), Option.toArray),
       }),
-      Effect.map(Arr.filter((account) => !isBarred(asked, account))),
+      Effect.map(Array.filter((account) => !isBarred(asked, account))),
     );
 
   /** A policy's step as a request keeps it, with everybody named. */
   const settle = Effect.fnUntraced(function* (step: ApprovalPolicy.Step, asked: Asked) {
     const approvers = yield* approversOf(step.approvers, asked);
-    if (!Arr.isReadonlyArrayNonEmpty(approvers)) {
+    if (!Array.isReadonlyArrayNonEmpty(approvers)) {
       return yield* refuse("approval.no-approver", `Nobody may approve the step ${step.name}`);
     }
+
     return {
       name: step.name,
       mode: step.approvers.kind === "accounts" ? step.approvers.mode : "any",
-      assignments: Arr.map(approvers, (approver) => Commands.assign(approver)),
+      assignments: Array.map(approvers, (approver) => Commands.assign(approver)),
       escalation: Option.flatMap(Option.fromUndefinedOr(step.escalation), ({ after, to }) =>
         Option.map(
           Option.liftPredicate(
-            Arr.filter(to, (each) => !isBarred(asked, each)),
-            Arr.isArrayNonEmpty,
+            Array.filter(to, (each) => !isBarred(asked, each)),
+            Array.isArrayNonEmpty,
           ),
           (others) => ({ after, to: others }),
         ),
@@ -238,7 +239,7 @@ const serviceOf = ({
   ) {
     const documentType = document.entityKind;
     const { items } = yield* policies.find({ eq: { companyId, documentType } }, { limit: 1 });
-    const policy = yield* Option.match(Arr.head(items), {
+    const policy = yield* Option.match(Array.head(items), {
       onNone: () => refuse("approval.no-policy", `The company has no policy for ${documentType}`),
       onSome: Effect.succeed,
     });
@@ -246,6 +247,7 @@ const serviceOf = ({
       onNone: () => refuse("approval.no-rule", "No rule of the policy is for this document"),
       onSome: Effect.succeed,
     });
+
     return { policy, rule };
   });
 
@@ -260,8 +262,8 @@ const serviceOf = ({
   }: ApprovalRequest.Request) {
     const aggregate = { kind: ApprovalRequest.ENTITY, id, version: audit.version };
     const named = { requestId: id, companyId, document };
-    const to = Arr.flatMap(Option.toArray(Arr.head(steps)), ({ assignments }) =>
-      Arr.map(assignments, ({ approver }) => approver),
+    const to = Array.flatMap(Option.toArray(Array.head(steps)), ({ assignments }) =>
+      Array.map(assignments, ({ approver }) => approver),
     );
     yield* recorder.record(
       ApprovalEvent.Requested.of({ aggregate, payload: { ...named, step: 0, to } }),
@@ -277,7 +279,7 @@ const serviceOf = ({
   const delegatorsTo = (account: Account.Account, now: DateTime.Utc) =>
     Effect.map(
       everyPage((request) => delegations.find({ to: account, activeAt: now }, request)),
-      Arr.map(({ from }) => from),
+      Array.map(({ from }) => from),
     );
 
   /** Runs a request's own command, which the caller has authorised. */
@@ -319,7 +321,7 @@ const serviceOf = ({
             { document, eq: { status: "pending" } },
             { limit: 1 },
           );
-          if (Arr.isReadonlyArrayNonEmpty(waiting.items)) {
+          if (Array.isReadonlyArrayNonEmpty(waiting.items)) {
             return yield* refuse(
               "approval.already-pending",
               "The document waits for approval already",
@@ -332,7 +334,7 @@ const serviceOf = ({
             (step) => settle(step, { requester: by, attributes, allowsSelfApproval }),
             { concurrency: 1 },
           );
-          const isApproved = !Arr.isReadonlyArrayNonEmpty(steps);
+          const isApproved = !Array.isReadonlyArrayNonEmpty(steps);
           const requested = Commands.entry(
             { action: "requested", at, by },
             { comment: Option.fromUndefinedOr(input.comment) },
@@ -360,6 +362,7 @@ const serviceOf = ({
           });
           yield* requests.insert(request).pipe(Effect.catchTag("AlreadyExists", Effect.die));
           yield* recordRequested(request);
+
           return request;
         }),
       );
@@ -393,13 +396,13 @@ const serviceOf = ({
     withdraw: Effect.fn("Approvals.withdraw")(function* (id, version) {
       const by = yield* caller;
       const { requestedBy } = yield* requests.get(id);
-      yield* authorize(Eq.equals(requestedBy, by) ? "request" : "withdraw", id);
+      yield* authorize(Equal.equals(requestedBy, by) ? "request" : "withdraw", id);
       return yield* execute(id, new Commands.Withdraw({ by, at: yield* DateTime.now }), version);
     }),
     reassign: Effect.fn("Approvals.reassign")(function* (id, raw, version) {
       const { from, to, comment } = yield* validated(ApprovalRequest.ReassignInput, raw);
       const by = yield* caller;
-      yield* authorize(Eq.equals(from, by) ? "decide" : "reassign", id);
+      yield* authorize(Equal.equals(from, by) ? "decide" : "reassign", id);
       const command = new Commands.Reassign({
         by,
         at: yield* DateTime.now,

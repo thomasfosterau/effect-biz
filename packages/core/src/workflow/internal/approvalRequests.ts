@@ -2,9 +2,9 @@ import * as BizError from "../../BizError.js";
 import * as Entity from "../../Entity.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Account from "../Account.js";
@@ -91,10 +91,10 @@ const isApproved = ({ answer }: ApprovalRequest.Assignment): boolean =>
 
 /** Whether a step has the approvals it needs: any one escalation approver's is enough. */
 const isSettled = ({ mode, assignments }: ApprovalRequest.Step): boolean => {
-  const asked = Arr.filter(assignments, ({ isEscalation }) => !isEscalation);
+  const asked = Array.filter(assignments, ({ isEscalation }) => !isEscalation);
   return (
-    Arr.some(assignments, (each) => each.isEscalation && isApproved(each)) ||
-    (mode === "any" ? Arr.some(asked, isApproved) : Arr.every(asked, isApproved))
+    Array.some(assignments, (each) => each.isEscalation && isApproved(each)) ||
+    (mode === "any" ? Array.some(asked, isApproved) : Array.every(asked, isApproved))
   );
 };
 
@@ -117,7 +117,7 @@ const named = (
 
 /** The step a pending request is at, or a refusal of the command for one that is decided. */
 const stepOf = (id: string, { status, steps, currentStep }: Fields, command: string) =>
-  Effect.fromOption(Option.filter(Arr.get(steps, currentStep), () => status === "pending")).pipe(
+  Effect.fromOption(Option.filter(Array.get(steps, currentStep), () => status === "pending")).pipe(
     Effect.mapError(
       () =>
         new BizError.InvalidTransition({
@@ -130,11 +130,11 @@ const stepOf = (id: string, { status, steps, currentStep }: Fields, command: str
   );
 
 const withStep = ({ steps, currentStep }: Fields, step: ApprovalRequest.Step) =>
-  Arr.map(steps, (each, index) => (index === currentStep ? step : each));
+  Array.map(steps, (each, index) => (index === currentStep ? step : each));
 
 const isOpen = ({ answer }: ApprovalRequest.Assignment) => Option.isNone(answer);
 
-const accountsOf = Arr.map(({ approver }: ApprovalRequest.Assignment) => approver);
+const accountsOf = Array.map(({ approver }: ApprovalRequest.Assignment) => approver);
 
 /** A request's aggregate, deciding every command of `./Approvals`. */
 export const aggregate = entity.aggregate
@@ -143,31 +143,34 @@ export const aggregate = entity.aggregate
       const { fields } = request;
       const step = yield* stepOf(id, fields, outcome === "approved" ? "approve" : "reject");
       const isTheirs = (each: ApprovalRequest.Assignment) =>
-        isOpen(each) && Arr.contains([by, ...delegators], each.approver);
-      const theirs = accountsOf(Arr.filter(step.assignments, isTheirs));
-      if (!Arr.isReadonlyArrayNonEmpty(theirs)) {
+        isOpen(each) && Array.contains([by, ...delegators], each.approver);
+      const theirs = accountsOf(Array.filter(step.assignments, isTheirs));
+      if (!Array.isReadonlyArrayNonEmpty(theirs)) {
         return yield* refuse("approval.not-approver", "The request does not wait for this account");
       }
-      if (!fields.allowsSelfApproval && Eq.equals(by, fields.requestedBy)) {
+      if (!fields.allowsSelfApproval && Equal.equals(by, fields.requestedBy)) {
         return yield* refuse(
           "approval.self-approval",
           "Whoever asked for the approval may not answer it",
         );
       }
+
       const answered = {
         ...step,
-        assignments: Arr.map(step.assignments, (each) =>
+        assignments: Array.map(step.assignments, (each) =>
           isTheirs(each) ? { ...each, answer: Option.some({ outcome, by, at }) } : each,
         ),
       };
       const { currentStep } = fields;
-      const history = Arr.append(
+      const history = Array.append(
         fields.history,
         entry(
           { action: outcome, at, by },
           {
             step: Option.some(currentStep),
-            onBehalfOf: Arr.dedupe(Arr.filter(theirs, (approver) => !Eq.equals(approver, by))),
+            onBehalfOf: Array.dedupe(
+              Array.filter(theirs, (approver) => !Equal.equals(approver, by)),
+            ),
             comment: said,
           },
         ),
@@ -183,7 +186,7 @@ export const aggregate = entity.aggregate
       if (!isSettled(answered)) {
         return Decision.accept(Type.patch(request, next), [given]);
       }
-      return Option.match(Arr.get(fields.steps, currentStep + 1), {
+      return Option.match(Array.get(fields.steps, currentStep + 1), {
         onNone: () =>
           Decision.accept(Type.patch(request, { ...next, status: outcome }), [
             given,
@@ -204,11 +207,12 @@ export const aggregate = entity.aggregate
     Effect.gen(function* () {
       const { fields } = request;
       yield* stepOf(id, fields, "withdraw");
+
       const step = fields.currentStep;
       return Decision.accept(
         Type.patch(request, {
           status: "withdrawn",
-          history: Arr.append(
+          history: Array.append(
             fields.history,
             entry({ action: "withdrawn", at, by }, { step: Option.some(step) }),
           ),
@@ -222,20 +226,21 @@ export const aggregate = entity.aggregate
       const { fields } = request;
       const step = yield* stepOf(id, fields, "reassign");
       const isFrom = (each: ApprovalRequest.Assignment) =>
-        isOpen(each) && Eq.equals(each.approver, from);
-      if (!Arr.some(step.assignments, isFrom)) {
+        isOpen(each) && Equal.equals(each.approver, from);
+      if (!Array.some(step.assignments, isFrom)) {
         return yield* refuse("approval.not-approver", "The request does not wait for this account");
       }
-      if (Arr.contains(accountsOf(step.assignments), to)) {
+      if (Array.contains(accountsOf(step.assignments), to)) {
         return yield* refuse("approval.already-approver", "The step has this approver already");
       }
-      if (!fields.allowsSelfApproval && Eq.equals(to, fields.requestedBy)) {
+      if (!fields.allowsSelfApproval && Equal.equals(to, fields.requestedBy)) {
         return yield* refuse(
           "approval.self-approval",
           "Whoever asked for the approval may not answer it",
         );
       }
-      const assignments = Arr.map(step.assignments, (each) =>
+
+      const assignments = Array.map(step.assignments, (each) =>
         isFrom(each)
           ? { ...each, approver: to, original: Option.orElseSome(each.original, () => from) }
           : each,
@@ -244,7 +249,7 @@ export const aggregate = entity.aggregate
       return Decision.accept(
         Type.patch(request, {
           steps: withStep(fields, { ...step, assignments }),
-          history: Arr.append(
+          history: Array.append(
             fields.history,
             entry(
               { action: "reassigned", at, by },
@@ -265,7 +270,7 @@ export const aggregate = entity.aggregate
   .handles(Escalate, (request, { at, step: index }, { id }) => {
     const { fields } = request;
     const due = Option.filter(
-      Arr.get(fields.steps, index),
+      Array.get(fields.steps, index),
       ({ isEscalated }) =>
         fields.status === "pending" && fields.currentStep === index && !isEscalated,
     );
@@ -282,10 +287,10 @@ export const aggregate = entity.aggregate
                   isEscalated: true,
                   assignments: [
                     ...step.assignments,
-                    ...Arr.map(to, (account) => assign(account, true)),
+                    ...Array.map(to, (account) => assign(account, true)),
                   ],
                 }),
-                history: Arr.append(
+                history: Array.append(
                   fields.history,
                   entry({ action: "escalated", at, by: system }, { step: Option.some(index), to }),
                 ),

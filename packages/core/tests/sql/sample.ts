@@ -156,6 +156,7 @@ const roundTrip = (id: string, row: typeof full | typeof empty) =>
     const written: typeof Row.Type = { ...row, id: Id.make(id) };
     yield* insert(written);
     const read = yield* load(written.id);
+
     return { written, read };
   });
 

@@ -1,7 +1,7 @@
 /** Reads several services share. None checks a policy: its caller has. */
 import type * as Page from "../../Page.js";
 import type * as Query from "../../Query.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -38,16 +38,16 @@ export const productsOf = (
   products: ProductRepository.Port,
   variantIds: ReadonlyArray<Product.VariantId>,
 ) => {
-  const wanted = Arr.dedupe(variantIds);
-  return Arr.isReadonlyArrayNonEmpty(wanted)
+  const wanted = Array.dedupe(variantIds);
+  return Array.isReadonlyArrayNonEmpty(wanted)
     ? everyPage((request: Page.Request) =>
         products.find({ variantIds: wanted, archived: "include" }, request),
       ).pipe(
         Effect.catchTag("ValidationError", Effect.die),
         Effect.map((found): ByVariant =>
           HashMap.fromIterable(
-            Arr.flatMap(found, (product) =>
-              Arr.map(product.variants, ({ id }) => [id, product] as const),
+            Array.flatMap(found, (product) =>
+              Array.map(product.variants, ({ id }) => [id, product] as const),
             ),
           ),
         ),
@@ -70,15 +70,17 @@ export const reachable = (
 > =>
   Effect.flatMap(productsOf(products, variantIds), (read) => {
     const all = HashMap.union(found, read);
-    const next = Arr.filter(
-      Arr.flatMap(Arr.fromIterable(HashMap.values(read)), componentsOf),
+    const next = Array.filter(
+      Array.flatMap(Array.fromIterable(HashMap.values(read)), componentsOf),
       (id) => !HashMap.has(all, id),
     );
-    return Arr.isReadonlyArrayNonEmpty(next) ? reachable(products, next, all) : Effect.succeed(all);
+    return Array.isReadonlyArrayNonEmpty(next)
+      ? reachable(products, next, all)
+      : Effect.succeed(all);
   });
 
 /** Every variant that may be a component of a product. */
 const componentsOf = ({ kit }: Product.Product): ReadonlyArray<Product.VariantId> =>
-  Arr.flatMap(Option.toArray(kit), ({ components }) =>
-    Arr.flatMap(components, ({ choices }) => Arr.map(choices, ({ variantId }) => variantId)),
+  Array.flatMap(Option.toArray(kit), ({ components }) =>
+    Array.flatMap(components, ({ choices }) => Array.map(choices, ({ variantId }) => variantId)),
   );

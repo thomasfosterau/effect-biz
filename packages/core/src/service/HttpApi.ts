@@ -23,7 +23,7 @@ import * as Group from "@thomasfosterau/effect-jsonapi/Group";
 import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
@@ -381,15 +381,17 @@ const statusesOf = ({
   eq,
   in: among,
 }: (typeof Internal.ListTickets.Type)["query"]): Option.Option<ReadonlyArray<Ticket.Status>> =>
-  Arr.match(
-    Arr.getSomes([
-      Option.fromUndefinedOr(eq?.status).pipe(Option.map(Arr.of)),
+  Array.match(
+    Array.getSomes([
+      Option.fromUndefinedOr(eq?.status).pipe(Option.map(Array.of)),
       Option.fromUndefinedOr(among?.status),
     ]),
     {
       onEmpty: Option.none,
       onNonEmpty: ([first, ...rest]) =>
-        Option.some(Arr.reduce(rest, first, (all, statuses) => Arr.intersection(all, statuses))),
+        Option.some(
+          Array.reduce(rest, first, (all, statuses) => Array.intersection(all, statuses)),
+        ),
     },
   );
 
@@ -425,6 +427,7 @@ export const staffHandlers: JsonApi.HandlersOf<
           ...(Option.isSome(assignee) && { assignee: assignee.value }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         ticketOf,
@@ -474,7 +477,7 @@ export const staffHandlers: JsonApi.HandlersOf<
   "ticket.link-verified-guest": ({ payload: { meta } }) =>
     Effect.map(
       Internal.asStaff((tickets) => tickets.linkVerifiedGuest(meta.email, meta.partyId)),
-      (linked) => Handlers.collection(Arr.map(linked, ticketOf)),
+      (linked) => Handlers.collection(Array.map(linked, ticketOf)),
     ),
   "message.list": ({ params, query }) =>
     Effect.map(
@@ -550,6 +553,7 @@ export const customerHandlers: JsonApi.HandlersOf<
           request.page,
         ),
       );
+
       return JsonApi.collectionOf(
         page,
         customerTicketOf,

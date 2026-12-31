@@ -18,7 +18,7 @@ import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Quantity from "../Quantity.js";
 import * as Rounding from "../Rounding.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -173,7 +173,7 @@ export type Units = HashMap.HashMap<Quantity.UnitCode, Definition>;
 
 /** The {@link standard} units and these, by code. A standard unit's code is only ever its own. */
 export const unitsOf = (added: ReadonlyArray<Definition>): Units =>
-  HashMap.fromIterable(Arr.map([...added, ...standard], (each) => [each.code, each] as const));
+  HashMap.fromIterable(Array.map([...added, ...standard], (each) => [each.code, each] as const));
 
 /** What one of a product's own units holds: a box (`XBX`) of 12 `EA`. */
 export const Pack = Schema.Struct({
@@ -235,18 +235,18 @@ const toBase = (
   { baseUnit, packs }: Packaging,
   code: Quantity.UnitCode,
 ): Option.Option<Ratio> => {
-  const packed = Arr.map(packs, ({ unit: pack, factor }) => ({
+  const packed = Array.map(packs, ({ unit: pack, factor }) => ({
     pack,
     ratio: { numerator: factor, denominator: one },
   }));
   return Option.firstSomeOf([
     code === baseUnit ? Option.some({ numerator: one, denominator: one }) : Option.none(),
     Option.map(
-      Arr.findFirst(packed, ({ pack }) => pack === code),
+      Array.findFirst(packed, ({ pack }) => pack === code),
       ({ ratio }) => ratio,
     ),
     withinCategory(units, code, baseUnit),
-    ...Arr.map(packed, ({ pack, ratio }) =>
+    ...Array.map(packed, ({ pack, ratio }) =>
       Option.map(withinCategory(units, code, pack), (within) => times(within, ratio)),
     ),
   ]);
@@ -345,6 +345,7 @@ export const convert = (
     const found = yield* Result.fromOption(ratio(units, quantity.unit, to, packaging), () =>
       undefinedConversion(quantity.unit, to),
     );
+
     const numerator = BigDecimal.multiply(quantity.amount, found.numerator);
     // A unit's factor is never zero, so there is always a quotient.
     const amount = Option.getOrElse(

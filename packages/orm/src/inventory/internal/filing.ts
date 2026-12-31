@@ -55,6 +55,7 @@ export const filing = Effect.map(
                 const blank = { companyId, number, audit: yield* Audit.created };
                 const stored = yield* store.insert(yield* make(book, blank));
                 yield* book.commit(options);
+
                 return stored;
               }),
             ),
@@ -79,6 +80,7 @@ export const filing = Effect.map(
                 const book = yield* books.open(current.companyId);
                 const stored = yield* store.save(current, yield* decide(book, current));
                 yield* book.commit(options);
+
                 return stored;
               }).pipe(Tenancy.withCompany(current.companyId));
             }),

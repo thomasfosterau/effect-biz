@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -159,20 +159,21 @@ export const calculate = (
       readonly gross: Money.Money;
     }>,
   ) => ({
-    net: money(BigDecimal.sumAll(Arr.map(parts, ({ net }) => net.amount))),
-    tax: money(BigDecimal.sumAll(Arr.map(parts, ({ tax }) => tax.amount))),
-    gross: money(BigDecimal.sumAll(Arr.map(parts, ({ gross }) => gross.amount))),
+    net: money(BigDecimal.sumAll(Array.map(parts, ({ net }) => net.amount))),
+    tax: money(BigDecimal.sumAll(Array.map(parts, ({ tax }) => tax.amount))),
+    gross: money(BigDecimal.sumAll(Array.map(parts, ({ gross }) => gross.amount))),
   });
   const nothing = HashMap.empty<TaxCode.TaxCodeId, BigDecimal.BigDecimal>();
 
   return Result.gen(function* () {
     yield* Money.sum(
       currency,
-      Arr.map(lines, ({ amount }) => amount),
+      Array.map(lines, ({ amount }) => amount),
     );
-    yield* Result.all(Arr.map(lines, ({ amount }) => Money.toMinorUnits(amount)));
+    yield* Result.all(Array.map(lines, ({ amount }) => Money.toMinorUnits(amount)));
+
     // By document, a line's tax is what it adds to the tax of the lines before it of its code.
-    const [, done] = Arr.mapAccum(lines, nothing, (sums, { id, amount, code, percentage }) => {
+    const [, done] = Array.mapAccum(lines, nothing, (sums, { id, amount, code, percentage }) => {
       const before = Option.getOrElse(HashMap.get(sums, code.id), () => Decimal.zero);
       const after = BigDecimal.sum(before, amount.amount);
       const tax = BigDecimal.subtract(
@@ -191,14 +192,14 @@ export const calculate = (
         },
       ];
     });
-    const codes = Arr.map(
-      Arr.dedupeWith(done, (left, right) => left.taxCodeId === right.taxCodeId),
+    const codes = Array.map(
+      Array.dedupeWith(done, (left, right) => left.taxCodeId === right.taxCodeId),
       ({ taxCodeId, code, kind, percentage }) => ({
         taxCodeId,
         code,
         kind,
         percentage,
-        ...totalOf(Arr.filter(done, (each) => each.taxCodeId === taxCodeId)),
+        ...totalOf(Array.filter(done, (each) => each.taxCodeId === taxCodeId)),
       }),
     );
     return new Calculation({ lines: done, codes, ...totalOf(done) });

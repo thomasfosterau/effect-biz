@@ -5,7 +5,7 @@ import type { InventoryStores } from "./stores.js";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -39,7 +39,8 @@ export const classify = Effect.fnUntraced(function* (
   const out = yield* rowsOf((page) =>
     entries.find({ eq: { companyId, kind: "out" }, range: { postedAt: { gte: since } } }, page),
   );
-  const byVariant = Arr.reduce(
+
+  const byVariant = Array.reduce(
     out,
     HashMap.empty<Product.VariantId, BigDecimal.BigDecimal>(),
     (all, { variantId, total }) =>
@@ -52,17 +53,17 @@ export const classify = Effect.fnUntraced(function* (
         ),
       ),
   );
-  const ranked = Arr.sort(
-    Arr.map(Arr.fromIterable(HashMap.entries(byVariant)), ([variantId, value]) => ({
+  const ranked = Array.sort(
+    Array.map(Array.fromIterable(HashMap.entries(byVariant)), ([variantId, value]) => ({
       variantId,
       value,
     })),
     mostFirst,
   );
-  const total = BigDecimal.sumAll(Arr.map(ranked, ({ value }) => value));
-  return Arr.reduce(
+  const total = BigDecimal.sumAll(Array.map(ranked, ({ value }) => value));
+  return Array.reduce(
     ranked,
-    { before: Decimal.zero, all: Arr.empty<Classified>() },
+    { before: Decimal.zero, all: Array.empty<Classified>() },
     ({ before, all }, each) => {
       const isWithin = (share: BigDecimal.BigDecimal) =>
         BigDecimal.isLessThan(before, BigDecimal.multiply(total, share));

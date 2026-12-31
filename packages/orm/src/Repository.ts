@@ -18,9 +18,9 @@ import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
 import type * as Type from "@thomasfosterau/effect-domain/Type";
 import type { Expr } from "@thomasfosterau/effect-orm/Expr";
 import * as Table from "@thomasfosterau/effect-orm/Table";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Effect from "effect/Effect";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Tables from "./Tables.js";
 
@@ -117,18 +117,18 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
   never,
   SqlClient.SqlClient | Dialect.Dialect | SqlUnitOfWork.Committer
 > => {
-  const columns = R.filter(
+  const columns = Record.filter(
     Table.getColumns(table),
-    (_, field) => !Arr.contains(Tables.reserved, field),
+    (_, field) => !Array.contains(Tables.reserved, field),
   );
   return SqlRepository.make({
     ...options,
     table: Table.qualifiedName(table),
     // SAFETY: `TableFor` requires a column of each field's type, and a column's schema is the
     // codec it was declared with.
-    fields: () => R.map(columns, ({ schema }) => schema) as SqlRepository.Fields<A>,
+    fields: () => Record.map(columns, ({ schema }) => schema) as SqlRepository.Fields<A>,
     // SAFETY: the same columns, by the same fields.
-    columns: R.map(columns, ({ name }) => name) as {
+    columns: Record.map(columns, ({ name }) => name) as {
       readonly [K in keyof SqlRepository.Fields<A>]?: string;
     },
   });

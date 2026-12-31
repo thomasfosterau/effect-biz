@@ -1,9 +1,9 @@
 import * as Entity from "../../Entity.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -82,7 +82,7 @@ export const payloadOf = ({
 
 /** Whether the fields already hold every one of the terms. */
 const holds = <T extends object>(fields: T, terms: { readonly [K in keyof T]?: T[K] }): boolean =>
-  Arr.every(Struct.keys(terms), (field) => Eq.equals(fields[field], terms[field]));
+  Array.every(Struct.keys(terms), (field) => Equal.equals(fields[field], terms[field]));
 
 /** A customer profile's aggregate, deciding every command of this module. */
 export const customerAggregate = customerEntity.aggregate

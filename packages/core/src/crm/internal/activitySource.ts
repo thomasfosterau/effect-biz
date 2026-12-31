@@ -1,5 +1,5 @@
 import * as TimelineSource from "../../party/TimelineSource.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -30,12 +30,12 @@ export const activitySource = (
   name: NAME,
   read: Effect.fnUntraced(function* ({ partyIds, types, at, afterId, limit }) {
     const own = Option.map(Option.fromUndefinedOr(types), (each) =>
-      Arr.map(
-        Arr.filter(each, (type) => type.startsWith(PREFIX)),
+      Array.map(
+        Array.filter(each, (type) => type.startsWith(PREFIX)),
         (type) => type.slice(PREFIX.length),
       ),
     );
-    if (Option.exists(own, Arr.isReadonlyArrayEmpty)) return [];
+    if (Option.exists(own, Array.isReadonlyArrayEmpty)) return [];
     const { items } = yield* (
       activities
         .find(
@@ -54,6 +54,7 @@ export const activitySource = (
         // The query is this module's own.
         .pipe(Effect.catchTag("ValidationError", Effect.die))
     );
-    return Arr.map(items, entryOf);
+
+    return Array.map(items, entryOf);
   }),
 });

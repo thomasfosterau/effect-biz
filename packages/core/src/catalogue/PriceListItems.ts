@@ -14,14 +14,14 @@ import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
 import type * as Parties from "../party/Parties.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Category from "./Category.js";
 import * as CategoryRepository from "./CategoryRepository.js";
 import { violation } from "./internal/products.js";
@@ -90,14 +90,15 @@ const checkBreaks = (
   breaks: PriceListItem.Breaks,
 ): Effect.Effect<void, BizError.BusinessRuleViolation> => {
   if (
-    Arr.some(
+    Array.some(
       breaks,
-      ({ pricing }) => P.isTagged(pricing, "Fixed") && pricing.price.currency !== currency,
+      ({ pricing }) => Predicate.isTagged(pricing, "Fixed") && pricing.price.currency !== currency,
     )
   ) {
     return violation("currency-differs", `The price list is in ${currency}`, { currency });
   }
-  return Option.isNone(base) && Arr.some(breaks, ({ pricing }) => P.isTagged(pricing, "OffBase"))
+  return Option.isNone(base) &&
+    Array.some(breaks, ({ pricing }) => Predicate.isTagged(pricing, "OffBase"))
     ? violation("no-base-list", "The price list is not based on another")
     : Effect.void;
 };
@@ -143,6 +144,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           const variantId = yield* BizError.decodeUnknown(Product.VariantId)(targetId);
           const found = HashMap.get(yield* productsOf(products, [variantId]), variantId);
+
           return Option.isSome(found)
             ? found
             : yield* new BizError.NotFound({ entity: "Variant", id: variantId });
@@ -173,7 +175,7 @@ const serviceOf = ({
             { concurrency: 1 },
           );
           const { items } = yield* repository.find({ eq: { priceListId, targetId, unit } });
-          if (Arr.isReadonlyArrayNonEmpty(items)) {
+          if (Array.isReadonlyArrayNonEmpty(items)) {
             return yield* violation(
               "item-exists",
               "The price list has an item for that in the unit already",
@@ -200,6 +202,7 @@ const serviceOf = ({
       return yield* change(id, Option.fromUndefinedOr(version), (current) =>
         Effect.gen(function* () {
           yield* checkBreaks(yield* lists.get(current.priceListId), breaks);
+
           return new PriceListItem.PriceListItem(patched(current, { breaks }));
         }),
       );

@@ -1,6 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
@@ -42,7 +42,7 @@ describe("Decimal schema", () => {
   });
 
   it("round-trips every power of ten from 1e-12 to 1e15 without losing precision", () => {
-    const powers = Arr.map(Arr.range(-12, 15), (exponent) => BigDecimal.make(1n, -exponent));
+    const powers = Array.map(Array.range(-12, 15), (exponent) => BigDecimal.make(1n, -exponent));
     expect(powers.every((value) => BigDecimal.equals(decode(encode(value)), value))).toBe(true);
     expect(encode(decode("1000000000000000.000000000001"))).toBe("1000000000000000.000000000001");
   });
@@ -96,16 +96,21 @@ describe("Decimal helpers", () => {
   it.effect("addition is commutative and associative", () =>
     Effect.gen(function* () {
       expect(
-        yield* counterexample(triples, ({ a, b }) =>
-          BigDecimal.equals(BigDecimal.sum(a, b), BigDecimal.sum(b, a)),
+        yield* counterexample(triples, ({ a: firstBigDecimal, b: secondBigDecimal }) =>
+          BigDecimal.equals(
+            BigDecimal.sum(firstBigDecimal, secondBigDecimal),
+            BigDecimal.sum(secondBigDecimal, firstBigDecimal),
+          ),
         ),
       ).toEqual(Option.none());
       expect(
-        yield* counterexample(triples, ({ a, b, c }) =>
-          BigDecimal.equals(
-            BigDecimal.sum(BigDecimal.sum(a, b), c),
-            BigDecimal.sum(a, BigDecimal.sum(b, c)),
-          ),
+        yield* counterexample(
+          triples,
+          ({ a: firstBigDecimal, b: secondBigDecimal, c: thirdBigDecimal }) =>
+            BigDecimal.equals(
+              BigDecimal.sum(BigDecimal.sum(firstBigDecimal, secondBigDecimal), thirdBigDecimal),
+              BigDecimal.sum(firstBigDecimal, BigDecimal.sum(secondBigDecimal, thirdBigDecimal)),
+            ),
         ),
       ).toEqual(Option.none());
     }),
@@ -114,8 +119,11 @@ describe("Decimal helpers", () => {
   it.effect("multiplication is commutative", () =>
     Effect.gen(function* () {
       expect(
-        yield* counterexample(triples, ({ a, b }) =>
-          BigDecimal.equals(BigDecimal.multiply(a, b), BigDecimal.multiply(b, a)),
+        yield* counterexample(triples, ({ a: firstBigDecimal, b: secondBigDecimal }) =>
+          BigDecimal.equals(
+            BigDecimal.multiply(firstBigDecimal, secondBigDecimal),
+            BigDecimal.multiply(secondBigDecimal, firstBigDecimal),
+          ),
         ),
       ).toEqual(Option.none());
     }),

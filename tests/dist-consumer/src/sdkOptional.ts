@@ -14,9 +14,9 @@
  * `dist/` its build edges produce.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { distOf, report, runCheck } from "./dist.ts";
 
@@ -57,11 +57,11 @@ const pathTo = (
   };
   /** Read `file` (once) and follow its specifiers in order, stopping at the first path found. */
   const walk = (file: string, trail: ReadonlyArray<string>, seen: ReadonlyArray<string>): Walk =>
-    Arr.contains(seen, file)
+    Array.contains(seen, file)
       ? { found: undefined, seen }
-      : Arr.reduce(
+      : Array.reduce(
           specifiersOf(read(file)),
-          { found: undefined, seen: Arr.append(seen, file) },
+          { found: undefined, seen: Array.append(seen, file) },
           (state: Walk, specifier) => step(state, specifier, trail),
         );
   return walk(entry, [entry], []).found;
@@ -78,7 +78,7 @@ const Manifest = Schema.Struct({
 
 const check = Effect.gen(function* () {
   const { read, manifest } = yield* distOf("stripe", ".js", Manifest);
-  const entries = Arr.map(R.values(manifest.exports), (target) =>
+  const entries = Array.map(Record.values(manifest.exports), (target) =>
     target.default.replace("./dist/", ""),
   );
   const leaks = entries

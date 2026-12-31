@@ -4,11 +4,11 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Parties from "../../src/party/Parties.ts";
 import * as Party from "../../src/party/Party.ts";
@@ -130,8 +130,8 @@ export const partiesSuite = (store: Store): void =>
         const chosen = yield* parties.update(party.id, { displayName: "Our Zenith" });
         const kept = yield* parties.update(party.id, { details: organisation("Nadir Pty Ltd") });
         expect([chosen.displayName, kept.displayName]).toEqual(["Our Zenith", "Our Zenith"]);
-        const changed = Arr.map(
-          Arr.filter(yield* takeEvents(), ({ type }) => type === "party.updated"),
+        const changed = Array.map(
+          Array.filter(yield* takeEvents(), ({ type }) => type === "party.updated"),
           ({ payload, aggregate }) => [payload, aggregate.version],
         );
         expect(changed).toEqual([
@@ -157,9 +157,9 @@ export const partiesSuite = (store: Store): void =>
         const three = yield* add("shipping", "3 Third St");
         const [first, second, third] = three.addresses.map((each) => each.id);
         const defaultsOf = (party: Party.Party) =>
-          R.fromEntries(
-            Arr.map(
-              Arr.filter(party.addresses, ({ isDefault }) => isDefault),
+          Record.fromEntries(
+            Array.map(
+              Array.filter(party.addresses, ({ isDefault }) => isDefault),
               (each) => [each.type, each.id] as const,
             ),
           );
@@ -310,7 +310,7 @@ export const partiesSuite = (store: Store): void =>
             "party.archived",
             "party.restored",
           ]);
-          const versions = Arr.map(events, ({ aggregate }) => aggregate.version);
+          const versions = Array.map(events, ({ aggregate }) => aggregate.version);
           expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
           expect((yield* parties.get(id)).audit.version).toBe(8);
         }).pipe(as("ana")),
@@ -415,10 +415,10 @@ export const partiesSuite = (store: Store): void =>
           extensions: yield* Loyalty.of({ tier: "silver" }),
         });
         const both = yield* parties.update(id, { extensions: yield* Birthday.of("1990-01-01") });
-        expect(R.keys(both.extensions).toSorted()).toEqual(["acme.birthday", "acme.loyalty"]);
+        expect(Record.keys(both.extensions).toSorted()).toEqual(["acme.birthday", "acme.loyalty"]);
         const one = yield* parties.update(id, { removeExtensions: ["acme.birthday"] });
         expect(yield* Loyalty.get(one)).toEqual(Option.some({ tier: "silver" }));
-        expect(R.keys(one.extensions)).toEqual(["acme.loyalty"]);
+        expect(Record.keys(one.extensions)).toEqual(["acme.loyalty"]);
       }).pipe(as("ana")),
     );
 
@@ -550,17 +550,17 @@ export const partiesPolicySuite = (store: Store): void =>
               merge: Effect.asVoid(parties.merge(id, [Party.PartyId.make(mechanismId)])),
             };
             // Every method of the service but the two that ask for `party:read`, so a new one cannot be missed.
-            expect(R.keys(denied).toSorted()).toEqual(
-              R.keys({ ...parties })
+            expect(Record.keys(denied).toSorted()).toEqual(
+              Record.keys({ ...parties })
                 .filter((name) => name !== "get" && name !== "snapshot")
                 .toSorted(),
             );
             const errors = yield* Effect.forEach(
-              R.toEntries(denied),
+              Record.toEntries(denied),
               ([name, call]) => Effect.map(Effect.flip(call), ({ _tag }) => [name, _tag] as const),
               { concurrency: 1 },
             ).pipe(as("reader"));
-            expect(errors).toEqual(R.keys(denied).map((name) => [name, "Forbidden"]));
+            expect(errors).toEqual(Record.keys(denied).map((name) => [name, "Forbidden"]));
             expect(yield* parties.get(id).pipe(as("reader"))).toEqual(party);
             const unread = yield* Effect.all(
               [

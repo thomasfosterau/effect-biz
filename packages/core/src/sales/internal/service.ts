@@ -1,6 +1,6 @@
 /** What only this module's services share. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as BizError from "../../BizError.js";
 import type * as Party from "../../party/Party.js";
@@ -16,7 +16,7 @@ export const partiesOf = ({
   Document,
   "customerId" | "contactId" | "billTo" | "shipTo"
 >): ReadonlyArray<Party.PartyId> =>
-  Arr.dedupe([customerId, ...Option.toArray(contactId), billTo.partyId, shipTo.partyId]);
+  Array.dedupe([customerId, ...Option.toArray(contactId), billTo.partyId, shipTo.partyId]);
 
 /** A rule of the module that a command would break. */
 export const violation = (

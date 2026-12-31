@@ -15,7 +15,7 @@ import type * as Page from "../Page.js";
 import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -35,9 +35,10 @@ const findAll = (
   Effect.gen(function* () {
     const tickets = yield* TicketRepository.TicketRepository;
     const { items, nextCursor } = yield* tickets.find(query, request);
+
     return Option.match(nextCursor, {
       onNone: () => Effect.succeed(items),
-      onSome: (cursor) => Effect.map(findAll(query, { cursor }), Arr.prependAll(items)),
+      onSome: (cursor) => Effect.map(findAll(query, { cursor }), Array.prependAll(items)),
     });
   }).pipe(Effect.flatten);
 
@@ -99,13 +100,13 @@ export const repointMerged: Effect.Effect<
     const { mergedIds } = payload;
     const { id: survivorId } = yield* PartyRepository.survivorOf(parties, payload.partyId);
     const found = yield* Effect.forEach(
-      Arr.flatMap(mergedIds, (id) => [{ requester: id }, { organisation: id }]),
+      Array.flatMap(mergedIds, (id) => [{ requester: id }, { organisation: id }]),
       (query) => findAll(query),
       { concurrency: 1 },
     );
     const command = new Commands.Repoint({ mergedIds, survivorId });
     yield* Effect.forEach(
-      Arr.dedupe(Arr.map(Arr.flatten(found), ({ id }) => id)),
+      Array.dedupe(Array.map(Array.flatten(found), ({ id }) => id)),
       (id) => tickets.execute(Commands.aggregate, id, command),
       { concurrency: 1, discard: true },
     );

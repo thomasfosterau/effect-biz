@@ -18,7 +18,7 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
@@ -1107,14 +1107,14 @@ const reservationDocument = Effect.map((each: Reservation.Reservation) =>
   Handlers.data(reservationOf(each)),
 );
 const reservationList = Effect.map((all: ReadonlyArray<Reservation.Reservation>) =>
-  Handlers.collection(Arr.map(all, reservationOf)),
+  Handlers.collection(Array.map(all, reservationOf)),
 );
 const incomingList = Effect.map((all: ReadonlyArray<IncomingStock.IncomingStock>) =>
-  Handlers.collection(Arr.map(all, incomingOf)),
+  Handlers.collection(Array.map(all, incomingOf)),
 );
 const costDocument = Effect.map((each: StockCost.StockCost) => Handlers.data(costOf(each)));
 const entryList = Effect.map((all: ReadonlyArray<ValuationEntry.ValuationEntry>) =>
-  Handlers.collection(Arr.map(all, entryOf)),
+  Handlers.collection(Array.map(all, entryOf)),
 );
 const receiptDocument = Effect.map((each: StockReceipt.StockReceipt) =>
   Handlers.data(receiptOf(each)),
@@ -1129,14 +1129,14 @@ const stocktakeDocument = Effect.map((each: Stocktake.Stocktake) =>
   Handlers.data(stocktakeOf(each)),
 );
 const stocktakeList = Effect.map((all: ReadonlyArray<Stocktake.Stocktake>) =>
-  Handlers.collection(Arr.map(all, stocktakeOf)),
+  Handlers.collection(Array.map(all, stocktakeOf)),
 );
 const shipmentDocument = Effect.map((each: Shipment.Shipment) => Handlers.data(shipmentOf(each)));
 const ruleDocument = Effect.map((each: ReplenishmentRule.ReplenishmentRule) =>
   Handlers.data(ruleOf(each)),
 );
 const ruleList = Effect.map((all: ReadonlyArray<ReplenishmentRule.ReplenishmentRule>) =>
-  Handlers.collection(Arr.map(all, ruleOf)),
+  Handlers.collection(Array.map(all, ruleOf)),
 );
 
 /**
@@ -1183,6 +1183,7 @@ export const warehouseHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListWarehouses, query);
       const page = yield* Internal.findWarehouses(request);
+
       return JsonApi.collectionOf(
         page,
         warehouseOf,
@@ -1219,6 +1220,7 @@ export const warehouseHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(query.parentId !== undefined && { parentIds: [query.parentId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         locationOf,
@@ -1248,7 +1250,9 @@ export const warehouseHandlers: JsonApi.HandlersOf<
     ),
   "settings.get": () =>
     Internal.withInventorySettings((settings) => settings.get).pipe(
-      Effect.map((settings) => Handlers.collection(Arr.map(Option.toArray(settings), settingsOf))),
+      Effect.map((settings) =>
+        Handlers.collection(Array.map(Option.toArray(settings), settingsOf)),
+      ),
     ),
   "settings.configure": ({ payload: { meta } }) =>
     Effect.map(
@@ -1284,6 +1288,7 @@ export const stockHandlers: JsonApi.HandlersOf<
           ...(query.reversesId !== undefined && { reversesIds: [query.reversesId] }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         moveOf,
@@ -1298,6 +1303,7 @@ export const stockHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(query.lotId !== undefined && { lotIds: [query.lotId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         levelOf,
@@ -1325,6 +1331,7 @@ export const stockHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(query.expiresBy !== undefined && { expiresBy: query.expiresBy }) },
       });
+
       return JsonApi.collectionOf(
         page,
         lotOf,
@@ -1357,6 +1364,7 @@ export const stockHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListReservations, query);
       const page = yield* Internal.findReservations(request);
+
       return JsonApi.collectionOf(
         page,
         reservationOf,
@@ -1370,6 +1378,7 @@ export const stockHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListIncoming, query);
       const page = yield* Internal.findIncoming(request);
+
       return JsonApi.collectionOf(
         page,
         incomingOf,
@@ -1405,6 +1414,7 @@ export const valuationHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(query.moveId !== undefined && { moveIds: [query.moveId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         entryOf,
@@ -1416,6 +1426,7 @@ export const valuationHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListCosts, query);
       const page = yield* Internal.findCosts(request);
+
       return JsonApi.collectionOf(
         page,
         costOf,
@@ -1447,6 +1458,7 @@ export const documentHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(query.originId !== undefined && { originIds: [query.originId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         receiptOf,
@@ -1488,6 +1500,7 @@ export const documentHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTransfers, query);
       const page = yield* Internal.findTransfers(request);
+
       return JsonApi.collectionOf(
         page,
         transferOf,
@@ -1533,6 +1546,7 @@ export const documentHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListAdjustments, query);
       const page = yield* Internal.findAdjustments(request);
+
       return JsonApi.collectionOf(
         page,
         adjustmentOf,
@@ -1571,6 +1585,7 @@ export const documentHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListStocktakes, query);
       const page = yield* Internal.findStocktakes(request);
+
       return JsonApi.collectionOf(
         page,
         stocktakeOf,
@@ -1610,6 +1625,7 @@ export const shipmentHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(query.documentId !== undefined && { documentIds: [query.documentId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         shipmentOf,
@@ -1690,6 +1706,7 @@ export const ruleHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListRules, query);
       const page = yield* Internal.findRules(request);
+
       return JsonApi.collectionOf(
         page,
         ruleOf,

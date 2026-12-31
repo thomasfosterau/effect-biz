@@ -9,7 +9,7 @@ Install `@thomasfosterau/effect-auth` too, an optional peer of the package that 
 `Inventory.layer` provides every service of inventory, over the tables that `Inventory.module` makes. `keepMugs` is the inventory guide's own example, which knows nothing of either:
 
 ```ts
-import { Array as Arr, BigDecimal, Effect, Layer, Option } from "effect";
+import { Array, BigDecimal, Effect, Layer, Option } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Company from "@thomasfosterau/effect-biz/Company";
@@ -67,7 +67,7 @@ const keepMugs = Effect.gen(function* () {
   const stock = yield* Stock.Stock;
 
   const mug = yield* products.create({ name: "Mug", kind: "stocked", baseUnit: EACH });
-  const { id: variantId } = yield* Effect.fromOption(Arr.head(mug.variants));
+  const { id: variantId } = yield* Effect.fromOption(Array.head(mug.variants));
 
   // A company says how its stock is valued once, before anything moves.
   yield* settings.configure({ valuation: { method: "fifo" } });

@@ -2,13 +2,13 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Attribute from "../../src/catalogue/Attribute.ts";
 import { clients, host, HostApi, rpcs, sendRpc, signIn, user } from "./Api.fixtures.ts";
@@ -39,10 +39,10 @@ const isRecord: (value: Schema.Json) => value is Schema.JsonObject = Schema.is(
 
 /** A document without {@link ENVELOPE}, which would be nearly all of it. */
 const withoutEnvelope = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) return Arr.map(value, withoutEnvelope);
+  if (isList(value)) return Array.map(value, withoutEnvelope);
   return isRecord(value)
-    ? R.map(
-        R.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
+    ? Record.map(
+        Record.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
         withoutEnvelope,
       )
     : value;
@@ -71,8 +71,11 @@ describe("the contract", () => {
   });
 
   it("offers the same commands on both surfaces", () => {
-    const http = Arr.flatMap(R.values(paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(Record.values(paths), ({ get, post, patch }) =>
+      Array.map(
+        Array.filter([get, post, patch], Predicate.isNotUndefined),
+        ({ operationId }) => operationId,
+      ),
     );
     // RPC has the one list; HTTP has a search for what does not fit its URL.
     expect(http.toSorted()).toEqual(
@@ -113,11 +116,11 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
         catalogue["unit.archive"]({ ...ofRoll, ...at(2) }),
         catalogue["unit.restore"]({ ...ofRoll, ...at(3) }),
       ]);
-      expect(Arr.map(steps, ({ data }) => data.meta?.version)).toEqual([2, 3, 4]);
+      expect(Array.map(steps, ({ data }) => data.meta?.version)).toEqual([2, 3, 4]);
       const found = yield* catalogue["unit.list"]({ query: { searchText: "full" } });
-      expect(Arr.map(found.data, ({ attributes }) => attributes.code)).toEqual(["ROLL"]);
+      expect(Array.map(found.data, ({ attributes }) => attributes.code)).toEqual(["ROLL"]);
       const { units } = (yield* catalogue["unit.all"]({})).meta;
-      expect(Arr.map(units, ({ code }) => code)).toEqual(expect.arrayContaining(["ROLL", "KGM"]));
+      expect(Array.map(units, ({ code }) => code)).toEqual(expect.arrayContaining(["ROLL", "KGM"]));
       const converted = yield* catalogue["unit.convert"]({
         payload: { meta: { quantity: quantity("2", "KGM"), to: unit("GRM") } },
       });
@@ -225,7 +228,7 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
           meta: { axes: [{ attributeId: size.id, values: ["S", "L"] }], version: 1 },
         },
       });
-      const large = yield* Effect.fromOption(Arr.last(wider.attributes.variants));
+      const large = yield* Effect.fromOption(Array.last(wider.attributes.variants));
       yield* catalogue["product.update-variant"]({
         params: { ...params, variantId: large.id },
         payload: { meta: { sku: Option.some("TEE-XL"), version: 2 } },
@@ -238,7 +241,7 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
         catalogue["product.list"]({ query: { filter: Filter.eq("status", "draft") } }),
         catalogue["product.list"]({ query: { barcode: "9300675024235" } }),
       ]);
-      expect(Arr.map(listed, ({ data }) => data.length)).toEqual([1, 1, 0, 0]);
+      expect(Array.map(listed, ({ data }) => data.length)).toEqual([1, 1, 0, 0]);
       const searched = yield* catalogue["product.search"]({
         payload: {
           meta: {
@@ -248,7 +251,7 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
           },
         },
       });
-      expect(Arr.map(searched.data, ({ id }) => id)).toEqual([tee.id]);
+      expect(Array.map(searched.data, ({ id }) => id)).toEqual([tee.id]);
 
       const { data: gift } = yield* catalogue["product.create"]({
         headers,
@@ -267,13 +270,13 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
           },
         },
       });
-      const boxed = yield* Effect.fromOption(Arr.head(gift.attributes.variants));
+      const boxed = yield* Effect.fromOption(Array.head(gift.attributes.variants));
       yield* catalogue["product.activate"]({ params: { id: gift.id }, ...at(1) });
       yield* stocked(large.id, "7");
       const exploded = yield* catalogue["product.explode-kit"]({
         payload: { meta: { variantId: boxed.id, quantity: quantity("3") } },
       });
-      expect(Arr.map(exploded.meta.lines, (line) => show(line.quantity))).toEqual(["6 EA"]);
+      expect(Array.map(exploded.meta.lines, (line) => show(line.quantity))).toEqual(["6 EA"]);
       const { available } = (yield* catalogue["product.kit-availability"]({
         payload: { meta: { variantId: boxed.id } },
       })).meta;
@@ -299,12 +302,12 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
           meta: { variantId: large.id, quantity: quantity("5"), currency: AUD, on: today },
         },
       });
-      expect(Arr.map(offers.meta.offers, ({ total }) => show(total))).toEqual(["20 AUD"]);
+      expect(Array.map(offers.meta.offers, ({ total }) => show(total))).toEqual(["20 AUD"]);
       const sellers = yield* supply["supplier-product.for-variant"]({
         params: { id: large.id },
         query: {},
       });
-      expect(Arr.map(sellers.data, ({ id }) => id)).toEqual([terms.id]);
+      expect(Array.map(sellers.data, ({ id }) => id)).toEqual([terms.id]);
 
       const { data: retail } = yield* pricing["price-list.create"]({
         headers,
@@ -356,7 +359,7 @@ layer(host, { buildPerTest: true })("the catalogue over HTTP", (it) => {
           },
         },
       });
-      expect(Arr.map(meta.lines, ({ total }) => show(total))).toEqual(["18 AUD", "18 AUD"]);
+      expect(Array.map(meta.lines, ({ total }) => show(total))).toEqual(["18 AUD", "18 AUD"]);
       const nothing = yield* Effect.flip(
         pricing.quote({
           payload: {

@@ -2,8 +2,8 @@ import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as PurchaseOrders from "../../src/purchasing/PurchaseOrders.ts";
@@ -139,8 +139,8 @@ layer(hostOver(services), { buildPerTest: true })("purchasing over any provider"
       `);
       // A body can't say that a line has a variant or a description: the sample has neither.
       const refused = ": ValidationError: Give a variant or a description, and not both";
-      const others = R.filter(http, (outcome, name) => outcome !== rpc[name]);
-      expect(R.map(others, (outcome) => outcome.split("\n")[0])).toEqual({
+      const others = Record.filter(http, (outcome, name) => outcome !== rpc[name]);
+      expect(Record.map(others, (outcome) => outcome.split("\n")[0])).toEqual({
         "purchase-orders.purchase-order.add-line": refused,
         "purchase-requisitions.purchase-requisition.add-line": refused,
         "requests-for-quotation.request-for-quotation.add-line": refused,
@@ -153,7 +153,7 @@ layer(hostOver(services), { buildPerTest: true })("purchasing over any provider"
       yield* signIn(user("lee"));
       const { http, rpc } = yield* everything;
       expect(
-        R.filter({ ...http, ...rpc }, (outcome) => !Str.startsWith(": Forbidden")(outcome)),
+        Record.filter({ ...http, ...rpc }, (outcome) => !String.startsWith(": Forbidden")(outcome)),
       ).toEqual({});
     }).pipe(as("ana")),
   );

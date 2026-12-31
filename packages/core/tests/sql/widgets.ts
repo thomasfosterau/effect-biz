@@ -14,7 +14,7 @@ import type * as Repository from "@thomasfosterau/effect-biz/Repository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Testing from "@thomasfosterau/effect-biz/Testing";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -144,12 +144,12 @@ export const tablesLayer: Layer.Layer<never, never, SqlClient.SqlClient | Dialec
   Layer.effectDiscard(createTables);
 
 /** A widget's fields, from a seed. */
-export const widgetFields = (n: number) => ({
-  name: `Widget ${n}`,
-  code: `W-${n}`,
-  price: Decimal.make(`${n}.50`),
-  madeAt: DateTime.makeUnsafe(`2026-01-${n.toString().padStart(2, "0")}T00:00:00Z`),
-  weight: n / 4,
+export const widgetFields = (count: number) => ({
+  name: `Widget ${count}`,
+  code: `W-${count}`,
+  price: Decimal.make(`${count}.50`),
+  madeAt: DateTime.makeUnsafe(`2026-01-${count.toString().padStart(2, "0")}T00:00:00Z`),
+  weight: count / 4,
   extensions: {},
 });
 
@@ -158,6 +158,7 @@ export const newWidget = Effect.fn("newWidget")(function* (
   fields: Omit<ReturnType<typeof widgetFields>, "extensions"> & Pick<Widget, "extensions">,
 ) {
   const id = yield* Id.generate(WidgetId);
+
   return new Widget({ ...fields, id, audit: yield* Audit.created });
 });
 
@@ -212,4 +213,4 @@ export const workSubject: Testing.UnitOfWorkSubject<
 
 /** Every widget of a list, by name, for assertions. */
 export const namesOf = (widgets: ReadonlyArray<Widget>): ReadonlyArray<string> =>
-  Arr.map(widgets, (widget) => widget.name);
+  Array.map(widgets, (widget) => widget.name);

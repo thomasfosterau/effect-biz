@@ -26,7 +26,7 @@ import type * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as ProfileRepository from "../party/ProfileRepository.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -244,6 +244,7 @@ const serviceOf = ({
         const current = version ?? (yield* segments.get(id)).audit.version;
         const segment = yield* segments[verb](id, current);
         yield* record(verb === "archive" ? SegmentEvent.Archived : SegmentEvent.Restored, segment);
+
         return segment;
       }),
     );
@@ -270,6 +271,7 @@ const serviceOf = ({
       yield* transact(
         Effect.andThen(segments.insert(segment), record(SegmentEvent.Created, segment)),
       ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
       return segment;
     }),
     get: Effect.fn("Segments.get")(function* (id) {
@@ -291,11 +293,11 @@ const serviceOf = ({
       return yield* transact(
         Effect.gen(function* () {
           const found = yield* Effect.forEach(
-            Arr.dedupe(partyIds),
+            Array.dedupe(partyIds),
             (each) => PartyRepository.survivorOf(parties, each),
             { concurrency: 1 },
           );
-          const add = Arr.map(found, (party) => party.id);
+          const add = Array.map(found, (party) => party.id);
           return yield* execute(id, new Commands.ChangeMembers({ add, remove: [] }), version);
         }),
       );
@@ -316,7 +318,7 @@ const serviceOf = ({
       yield* authorize("evaluate", id);
       yield* authorizeParties("list", "*");
       const { definition, requiresConsent } = yield* segments.get(id);
-      const channels = [...Option.toArray(requiresConsent), ...Arr.fromNullishOr(consent)];
+      const channels = [...Option.toArray(requiresConsent), ...Array.fromNullishOr(consent)];
       return yield* evaluate(definition, channels, request);
     }),
     preview: Effect.fn("Segments.preview")(function* (raw, options, request) {
@@ -326,7 +328,7 @@ const serviceOf = ({
       yield* authorizeParties("list", "*");
       return yield* evaluate(
         new Segment.Dynamic({ criteria }),
-        Arr.fromNullishOr(consent),
+        Array.fromNullishOr(consent),
         request,
       );
     }),

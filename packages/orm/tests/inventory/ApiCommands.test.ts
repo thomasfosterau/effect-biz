@@ -3,7 +3,7 @@ import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { clients, host, signIn, user } from "./Api.fixtures.ts";
@@ -38,12 +38,13 @@ const opened = Effect.fnUntraced(function* () {
   yield* signIn(user("ana"));
   const { sydney, mug } = yield* newShelf();
   const companyId = yield* Tenancy.currentCompany;
+
   return { sydney, mug, companyId, variantId: mug.variantId, shelf: sydney.defaults.stock };
 });
 
 const versionsOf = (
   answers: ReadonlyArray<{ readonly data: { readonly meta?: { readonly version: number } } }>,
-) => Arr.map(answers, ({ data }) => data.meta?.version);
+) => Array.map(answers, ({ data }) => data.meta?.version);
 
 interface Answer {
   readonly data: {
@@ -52,20 +53,21 @@ interface Answer {
   };
 }
 const storyOf = (steps: ReadonlyArray<Answer>) =>
-  Arr.map(steps, ({ data }) => `${data.attributes.status} ${data.meta?.version}`);
+  Array.map(steps, ({ data }) => `${data.attributes.status} ${data.meta?.version}`);
 
 interface Audited {
   readonly audit: { readonly version: number };
 }
-const versionsIn = (steps: ReadonlyArray<Audited>) => Arr.map(steps, ({ audit }) => audit.version);
+const versionsIn = (steps: ReadonlyArray<Audited>) =>
+  Array.map(steps, ({ audit }) => audit.version);
 
 interface Entity extends Audited {
   readonly status: string;
 }
 const statesOf = (steps: ReadonlyArray<Entity>) =>
-  Arr.map(steps, ({ status, audit }) => `${status} ${audit.version}`);
+  Array.map(steps, ({ status, audit }) => `${status} ${audit.version}`);
 
-const idsOf = (items: ReadonlyArray<{ readonly id: string }>) => Arr.map(items, ({ id }) => id);
+const idsOf = (items: ReadonlyArray<{ readonly id: string }>) => Array.map(items, ({ id }) => id);
 
 layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
   it.effect("sets up warehouses and their locations", () =>
@@ -207,9 +209,9 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
       });
       expect(idsOf(moves.data)).toEqual([first(posting.meta.moves).id]);
       const levels = yield* inventory["stock.levels"]({ query: { ...of, lotId: lot.id } });
-      expect(Arr.map(levels.data, (each) => amountOf({ amount: each.attributes.onHand }))).toEqual([
-        "5",
-      ]);
+      expect(
+        Array.map(levels.data, (each) => amountOf({ amount: each.attributes.onHand })),
+      ).toEqual(["5"]);
       const requested = yield* inventory["reservation.request"]({
         payload: {
           meta: {
@@ -242,7 +244,7 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
         payload: { meta: { companyId, variantIds: [variantId] } },
       });
       expect(
-        Arr.map(meta.availability, ({ available, projected }) => [
+        Array.map(meta.availability, ({ available, projected }) => [
           amountOf({ amount: available }),
           amountOf({ amount: projected }),
         ]),
@@ -254,7 +256,7 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
       const released = yield* inventory["reservation.release"]({
         payload: { meta: { companyId, demand: "sales-order", documentId: "A" } },
       });
-      expect(Arr.map(released.data, ({ attributes }) => attributes.status)).toEqual(["released"]);
+      expect(Array.map(released.data, ({ attributes }) => attributes.status)).toEqual(["released"]);
       const listed = yield* inventory["reservation.list"]({
         query: { filter: Filter.eq("documentId", "A") },
       });
@@ -280,7 +282,7 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
         headers,
         payload: { meta: { companyId, postingIds: [id], cost: money("5"), basis: "quantity" } },
       });
-      expect(Arr.map(landed.data, ({ attributes }) => show(attributes.total))).toEqual(["5 AUD"]);
+      expect(Array.map(landed.data, ({ attributes }) => show(attributes.total))).toEqual(["5 AUD"]);
       const entries = yield* valuation["valuation.entries"]({
         query: { moveId: first(moves).id, filter: Filter.eq("kind", "in") },
       });
@@ -511,7 +513,7 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
       const { meta: wave } = yield* shipments["shipment.pick-list"]({
         payload: { meta: { ids: [data.id] } },
       });
-      expect(Arr.map(wave.tasks, (task) => amountOf(task.quantity))).toEqual(["6"]);
+      expect(Array.map(wave.tasks, (task) => amountOf(task.quantity))).toEqual(["6"]);
       const steps = yield* inOrder([
         shipments["shipment.update"]({
           params,
@@ -535,7 +537,7 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
       ]);
       expect(storyOf(steps)).toEqual(["draft 2", "picking 3", "picking 4", "packed 5"]);
       const { meta: quoted } = yield* shipments["shipment.quote"]({ params });
-      expect(Arr.map(quoted.quotes, ({ price }) => show(price))).toEqual(["12 AUD"]);
+      expect(Array.map(quoted.quotes, ({ price }) => show(price))).toEqual(["12 AUD"]);
       const sent = yield* inOrder([
         shipments["shipment.book"]({
           params,
@@ -600,7 +602,7 @@ layer(host, { buildPerTest: true })("inventory over HTTP", (it) => {
       expect(versionsOf(steps)).toEqual([2, 3, 4]);
       const signalled = yield* replenishment["rule.evaluate"]({ payload: { meta: {} } });
       expect(
-        Arr.map(signalled.data, ({ attributes }) =>
+        Array.map(signalled.data, ({ attributes }) =>
           amountOf({ amount: some(attributes.signal).quantity }),
         ),
       ).toEqual(["20"]);
@@ -936,7 +938,7 @@ layer(host, { buildPerTest: true })("inventory over RPC", (it) => {
       ]);
       expect(statesOf(steps)).toEqual(["draft 2", "picking 3", "picking 4", "packed 5"]);
       const quotes = yield* rpc["shipments.shipment.quote"]({ id });
-      expect(Arr.map(quotes, ({ price }) => show(price))).toEqual(["12 AUD"]);
+      expect(Array.map(quotes, ({ price }) => show(price))).toEqual(["12 AUD"]);
       const sent = yield* inOrder([
         rpc["shipments.shipment.book"]({
           id,

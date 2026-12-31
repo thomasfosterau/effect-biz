@@ -13,14 +13,14 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as BizError from "./BizError.js";
 import * as PersonalData from "./PersonalData.js";
 
@@ -87,20 +87,20 @@ export class IdentifierSchemes extends Context.Service<
 /** A scheme no locale package describes: any value that is not blank. */
 const permissive = (scheme: string): Scheme => ({
   scheme,
-  normalise: Str.trim,
-  validate: Str.isNonEmpty,
+  normalise: String.trim,
+  validate: String.isNonEmpty,
 });
 
 /** A registry of the schemes given; of two with one name, the last wins. */
 export const makeSchemes = (schemes: ReadonlyArray<Scheme>): IdentifierSchemes["Service"] => {
   const known = HashMap.fromIterable(
-    Arr.map(schemes, (scheme): readonly [string, Scheme] => [scheme.scheme, scheme]),
+    Array.map(schemes, (scheme): readonly [string, Scheme] => [scheme.scheme, scheme]),
   );
   return IdentifierSchemes.of({
     parse: ({ scheme, value }) => {
       const rule = Option.getOrElse(HashMap.get(known, scheme), () => permissive(scheme));
       const normalised = rule.normalise(value);
-      return Str.isNonEmpty(normalised) && rule.validate(normalised)
+      return String.isNonEmpty(normalised) && rule.validate(normalised)
         ? Result.succeed(new Identifier({ scheme, value: normalised }))
         : Result.fail(BizError.invalid(["value"], `Not a valid ${scheme}`));
     },

@@ -24,13 +24,13 @@
  */
 
 import type * as Identifier from "../Identifier.js";
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Party from "./Party.js";
 import * as PartyRepository from "./PartyRepository.js";
 
@@ -115,20 +115,20 @@ const PUBLIC_MAIL = HashSet.fromIterable([
 
 /** A name's words, in lower case without accents or punctuation. */
 const wordsOf = (name: string): ReadonlyArray<string> =>
-  Arr.filter(
+  Array.filter(
     name
       .normalize("NFKD")
       .replaceAll(/[\p{M}'’.]/gu, "")
       .toLowerCase()
       .split(/[^\p{L}\p{N}]+/u),
-    Str.isNonEmpty,
+    String.isNonEmpty,
   );
 
 /** The words that tell a name apart; all of them when it has no others. */
 const tellingWords = (name: string): ReadonlyArray<string> => {
   const words = wordsOf(name);
-  const telling = Arr.filter(words, (word) => !HashSet.has(LEGAL_FORMS, word));
-  return Arr.isReadonlyArrayNonEmpty(telling) ? telling : words;
+  const telling = Array.filter(words, (word) => !HashSet.has(LEGAL_FORMS, word));
+  return Array.isReadonlyArrayNonEmpty(telling) ? telling : words;
 };
 
 /** The names to compare a party by. */
@@ -140,8 +140,8 @@ const namesOf = (details: Party.Details): ReadonlyArray<string> =>
 
 /** Every pair of neighbouring letters of a name, its words in order. */
 const pairsOf = (name: string): ReadonlyArray<string> => {
-  const letters = Arr.fromIterable(tellingWords(name).toSorted().join(" "));
-  return Arr.zipWith(letters, letters.slice(1), (left, right) => left + right);
+  const letters = Array.fromIterable(tellingWords(name).toSorted().join(" "));
+  return Array.zipWith(letters, letters.slice(1), (left, right) => left + right);
 };
 
 /** How alike two names are, from 0 to 1: the share of letter pairs in common (Dice's coefficient). */
@@ -149,9 +149,9 @@ const likeness = (left: string, right: string): number => {
   const mine = pairsOf(left);
   const theirs = pairsOf(right);
   const total = mine.length + theirs.length;
-  if (total === 0) return Eq.equals(tellingWords(left), tellingWords(right)) ? 1 : 0;
+  if (total === 0) return Equal.equals(tellingWords(left), tellingWords(right)) ? 1 : 0;
   // Each pair of theirs is matched once.
-  const unmatched = Arr.reduce(mine, theirs, (rest, pair) => {
+  const unmatched = Array.reduce(mine, theirs, (rest, pair) => {
     const at = rest.indexOf(pair);
     return at === -1 ? rest : rest.toSpliced(at, 1);
   });
@@ -159,21 +159,21 @@ const likeness = (left: string, right: string): number => {
 };
 
 const valuesOf = ({ contactMechanisms = [] }: Draft, kind: Party.ContactKind) =>
-  Arr.map(
-    Arr.filter(contactMechanisms, (each) => each.kind === kind),
+  Array.map(
+    Array.filter(contactMechanisms, (each) => each.kind === kind),
     ({ value }) => value.toLowerCase(),
   );
 
 const domainsOf = (draft: Draft): ReadonlyArray<string> =>
-  Arr.filter(
-    Arr.map(valuesOf(draft, "email"), (email) => email.slice(email.lastIndexOf("@") + 1)),
+  Array.filter(
+    Array.map(valuesOf(draft, "email"), (email) => email.slice(email.lastIndexOf("@") + 1)),
     (domain) => !HashSet.has(PUBLIC_MAIL, domain),
   );
 
-const phonesOf = (draft: Draft) => Arr.map(valuesOf(draft, "phone"), PartyRepository.phoneKey);
+const phonesOf = (draft: Draft) => Array.map(valuesOf(draft, "phone"), PartyRepository.phoneKey);
 
 const share = <A>(left: ReadonlyArray<A>, right: ReadonlyArray<A>): boolean =>
-  Arr.isReadonlyArrayNonEmpty(Arr.intersection(left, right));
+  Array.isReadonlyArrayNonEmpty(Array.intersection(left, right));
 
 /** What a kind of evidence is worth, between parties of a kind. */
 const weightOf = (reason: Reason, kind: Party.Kind): number =>
@@ -189,8 +189,8 @@ const weightOf = (reason: Reason, kind: Party.Kind): number =>
 
 /** What a draft and a party of the same kind have in common. */
 const reasonsOf = (draft: Draft, party: Party.Party): ReadonlyArray<Reason> => {
-  const isLikeNamed = Arr.some(namesOf(draft.details), (left) =>
-    Arr.some(namesOf(party.details), (right) => likeness(left, right) >= LIKE_NAME),
+  const isLikeNamed = Array.some(namesOf(draft.details), (left) =>
+    Array.some(namesOf(party.details), (right) => likeness(left, right) >= LIKE_NAME),
   );
   // Colleagues share a switchboard and a domain, and are not one person.
   const canShareWork = isLikeNamed || draft.details._tag === "Organisation";
@@ -201,8 +201,8 @@ const reasonsOf = (draft: Draft, party: Party.Party): ReadonlyArray<Reason> => {
     ["phone", canShareWork && share(phonesOf(draft), phonesOf(party))],
     ["email-domain", canShareWork && share(domainsOf(draft), domainsOf(party))],
   ];
-  return Arr.map(
-    Arr.filter(evidence, ([, holds]) => holds),
+  return Array.map(
+    Array.filter(evidence, ([, holds]) => holds),
     ([reason]) => reason,
   );
 };
@@ -216,7 +216,7 @@ export const compare = (draft: Draft, party: Party.Party): Option.Option<Candida
   const kind = party.details._tag;
   if (draft.details._tag !== kind || draft.id === party.id) return Option.none();
   const reasons = reasonsOf(draft, party);
-  const doubt = Arr.reduce(reasons, 1, (left, reason) => left * (1 - weightOf(reason, kind)));
+  const doubt = Array.reduce(reasons, 1, (left, reason) => left * (1 - weightOf(reason, kind)));
   return Option.liftPredicate(
     { party, score: 1 - doubt, reasons },
     ({ score }) => score >= MINIMUM_SCORE,
@@ -267,7 +267,7 @@ const ranking: O.Order<Candidate> = O.combine(
  * ```
  */
 export const rank = (draft: Draft, parties: ReadonlyArray<Party.Party>): ReadonlyArray<Candidate> =>
-  Arr.sort(Arr.getSomes(Arr.map(parties, (party) => compare(draft, party))), ranking);
+  Array.sort(Array.getSomes(Array.map(parties, (party) => compare(draft, party))), ranking);
 
 /** How many of a name's words {@link queriesFor} searches for. */
 const SEARCHED_WORDS = 3;
@@ -279,20 +279,23 @@ const SEARCHED_WORDS = 3;
  */
 export const queriesFor = (draft: Draft): ReadonlyArray<PartyRepository.PartyQuery> => {
   // As written, accents and all: that is what a search compares.
-  const written = Arr.flatMap(namesOf(draft.details), (name) =>
+  const written = Array.flatMap(namesOf(draft.details), (name) =>
     name.toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u),
   );
-  const words = Arr.sort(
-    Arr.filter(Arr.dedupe(written), (word) => word.length > 1 && !HashSet.has(LEGAL_FORMS, word)),
+  const words = Array.sort(
+    Array.filter(
+      Array.dedupe(written),
+      (word) => word.length > 1 && !HashSet.has(LEGAL_FORMS, word),
+    ),
     O.mapInput(O.flip(O.Number), (word: string) => word.length),
   ).slice(0, SEARCHED_WORDS);
   const queries: ReadonlyArray<PartyRepository.PartyQuery> = [
-    ...Arr.map(draft.identifiers ?? [], (identifier) => ({ identifier })),
-    ...Arr.map(valuesOf(draft, "email"), (email) => ({ email })),
-    ...Arr.map(valuesOf(draft, "phone"), (phone) => ({ phone })),
-    ...Arr.map(words, (search) => ({ search })),
+    ...Array.map(draft.identifiers ?? [], (identifier) => ({ identifier })),
+    ...Array.map(valuesOf(draft, "email"), (email) => ({ email })),
+    ...Array.map(valuesOf(draft, "phone"), (phone) => ({ phone })),
+    ...Array.map(words, (search) => ({ search })),
   ];
-  return Arr.map(queries, (query) => ({
+  return Array.map(queries, (query) => ({
     ...query,
     kind: draft.details._tag,
     archived: "include" as const,

@@ -15,7 +15,7 @@
 import * as Authorization from "../Authorization.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -145,7 +145,7 @@ export const resolver: Effect.Effect<
   resolve: Effect.fn("TicketAccess.resolve")(function* (refs) {
     const tenant = yield* currentTenant;
     // `Ticket::"*"`, which a list is authorised on, is no ticket.
-    const ids = Arr.getSomes(Arr.map(refs, ({ id }) => Option.liftPredicate(id, isTicketId)));
+    const ids = Array.getSomes(Array.map(refs, ({ id }) => Option.liftPredicate(id, isTicketId)));
     const found = yield* tickets.getMany(ids).pipe(
       Effect.provideService(Tenancy.TenantContext, tenant),
       Effect.mapError(
@@ -153,6 +153,7 @@ export const resolver: Effect.Effect<
           new Auth.Errors.AuthError({ message: "The tickets could not be read to resolve one" }),
       ),
     );
-    return Arr.map(found, Scope.entityOf);
+
+    return Array.map(found, Scope.entityOf);
   }),
 }));

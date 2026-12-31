@@ -23,7 +23,7 @@ import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 
@@ -80,12 +80,12 @@ interface Where {
 /** Looks whether some warehouses have enough of what changed there. */
 const look = (companyId: Tenancy.CompanyId, changed: ReadonlyArray<Where>) =>
   Effect.gen(function* () {
-    if (!Arr.isReadonlyArrayNonEmpty(changed)) return;
+    if (!Array.isReadonlyArrayNonEmpty(changed)) return;
     const { evaluate } = yield* replenishing;
     yield* evaluate({
       companyId,
-      warehouseIds: Arr.dedupe(Arr.map(changed, ({ warehouseId }) => warehouseId)),
-      variantIds: Arr.dedupe(Arr.map(changed, ({ variantId }) => variantId)),
+      warehouseIds: Array.dedupe(Array.map(changed, ({ warehouseId }) => warehouseId)),
+      variantIds: Array.dedupe(Array.map(changed, ({ variantId }) => variantId)),
     });
   });
 
@@ -124,8 +124,8 @@ export const evaluateRules: Effect.Effect<
       Match.when({ type: "inventory.move.posted" }, ({ payload: { companyId, moves } }) =>
         look(
           companyId,
-          Arr.flatMap(moves, ({ from, to, variantId }) =>
-            Arr.map(Arr.filter([from, to], StockRecord.isLocation), ({ warehouseId }) => ({
+          Array.flatMap(moves, ({ from, to, variantId }) =>
+            Array.map(Array.filter([from, to], StockRecord.isLocation), ({ warehouseId }) => ({
               warehouseId,
               variantId,
             })),

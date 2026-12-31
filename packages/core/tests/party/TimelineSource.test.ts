@@ -1,7 +1,7 @@
 import { it } from "@effect/vitest";
 import { describe, expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -44,11 +44,11 @@ describe("fromEntries", () => {
     ["at a time, after an id", { at: { gte: time(2), lte: time(2) }, afterId: "a2" }, ["b2"]],
     ["as many as asked for", { limit: 2 }, ["a3", "a2"]],
   ];
-  Arr.forEach(cases, ([name, request, expected]) =>
+  Array.forEach(cases, ([name, request, expected]) =>
     it.effect(`reads ${name}`, () =>
       Effect.gen(function* () {
         const found = yield* source.read({ partyIds: [acme, beta], limit: 10, ...request });
-        expect(Arr.map(found, ({ id }) => id)).toEqual(expected);
+        expect(Array.map(found, ({ id }) => id)).toEqual(expected);
       }).pipe(Tenancy.withTenant(tenant)),
     ),
   );

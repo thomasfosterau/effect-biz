@@ -1,7 +1,7 @@
 import { assert, describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -9,7 +9,7 @@ import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { installed } from "../scripts/distilled.ts";
 import {
@@ -61,7 +61,7 @@ const Manifest = Schema.fromJsonString(
 
 /** Strings in code-unit order, as `Array.prototype.sort` orders them by default. */
 const sorted = (strings: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Arr.sort(strings, Order.String);
+  Array.sort(strings, Order.String);
 
 /** Exported names, by resource subpath. */
 type Kept = Readonly<Record<string, ReadonlyArray<string>>>;
@@ -139,7 +139,7 @@ describe("the resource tables", () => {
       ),
     ).toEqual([]);
     expect(UNEXPOSED.filter(({ reason }) => reason.trim() === "")).toEqual([]);
-    expect(R.size(OVERRIDES)).toBeGreaterThan(0);
+    expect(Record.size(OVERRIDES)).toBeGreaterThan(0);
   });
 });
 
@@ -158,10 +158,10 @@ layer(testLayer)("the resource plan", (it) => {
     Effect.gen(function* () {
       const { distilled, planned } = yield* Generator;
       expect(planned.problems).toEqual([]);
-      const exposed = R.values(planned.modules)
+      const exposed = Record.values(planned.modules)
         .flat()
         .map((operation) => operation.name);
-      expect(Arr.dedupe(exposed).length).toBe(exposed.length);
+      expect(Array.dedupe(exposed).length).toBe(exposed.length);
       expect(sorted([...exposed, ...planned.unexposed])).toEqual(
         runtimeOperations(distilled.module),
       );
@@ -224,7 +224,7 @@ layer(testLayer)("the resource plan", (it) => {
   it.effect("reports a PARAM_TYPES member its operation no longer takes", () =>
     Effect.gen(function* () {
       const { operations } = yield* Generator;
-      const stale = Arr.map(operations, (operation) =>
+      const stale = Array.map(operations, (operation) =>
         operation.name === "CreateFile"
           ? { ...operation, members: operation.members.filter((member) => member !== "file") }
           : operation,
@@ -238,7 +238,7 @@ layer(testLayer)("the resource plan", (it) => {
   it.effect("has a module for every resource subpath the package publishes, and nothing else", () =>
     Effect.gen(function* () {
       const manifest = yield* Schema.decodeEffect(Manifest)(yield* readSource("package.json"));
-      const published = R.keys(manifest.exports).map((key) => key.replace(/^\.\/?/, ""));
+      const published = Record.keys(manifest.exports).map((key) => key.replace(/^\.\/?/, ""));
       const resources = RESOURCES.map((resource) => resource.subpath);
       expect(sorted(published.filter((key) => !resources.includes(key)))).toEqual([
         "",
@@ -254,12 +254,12 @@ layer(testLayer)("the resource plan", (it) => {
   it.effect("keeps every name a module exported before", () =>
     Effect.gen(function* () {
       const { planned } = yield* Generator;
-      R.toEntries(KEPT).forEach(([subpath, names]) => {
+      Record.toEntries(KEPT).forEach(([subpath, names]) => {
         const exported = (planned.modules[subpath] ?? []).map((operation) => operation.exported);
         expect(exported, subpath).toEqual(expect.arrayContaining([...names]));
       });
       const subpaths = HashSet.fromIterable(RESOURCES.map((resource) => resource.subpath));
-      expect(R.keys(KEPT).filter((subpath) => !HashSet.has(subpaths, subpath))).toEqual([]);
+      expect(Record.keys(KEPT).filter((subpath) => !HashSet.has(subpaths, subpath))).toEqual([]);
     }),
   );
 
@@ -317,7 +317,7 @@ layer(testLayer)("the resource plan", (it) => {
   it.effect("reports a /v2 DELETE that takes params, which would go out as a JSON body", () =>
     Effect.gen(function* () {
       const { operations } = yield* Generator;
-      const withParams = Arr.map(operations, (operation) =>
+      const withParams = Array.map(operations, (operation) =>
         operation.name === "DeleteCoreEventDestination"
           ? { ...operation, members: ["reason"], params: "optional" as const }
           : operation,
@@ -383,9 +383,9 @@ layer(testLayer)("the generated resource modules", (it) => {
     Effect.gen(function* () {
       const { distilled, planned } = yield* Generator;
       const files = yield* render(planned, distilled.version);
-      expect(R.size(files)).toBe(RESOURCES.length);
+      expect(Record.size(files)).toBe(RESOURCES.length);
       yield* Effect.forEach(
-        R.toEntries(files),
+        Record.toEntries(files),
         ([file, code]) =>
           Effect.map(readSource(file), (onDisk) => {
             expect(onDisk, `${file} is stale: run generate:resources`).toBe(code);
@@ -401,7 +401,7 @@ layer(testLayer)("the generated resource modules", (it) => {
       const path = yield* Path.Path;
       const names = yield* fs.readDirectory(yield* path.fromFileUrl(new URL("src/", PACKAGE)));
       const generated = yield* Effect.filter(
-        Arr.filter(names, (name) => name.endsWith(".ts")),
+        Array.filter(names, (name) => name.endsWith(".ts")),
         (name) =>
           Effect.map(readSource(`src/${name}`), (source) =>
             source.includes("Generated by `scripts/generate-resources.ts`"),

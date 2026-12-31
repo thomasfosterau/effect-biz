@@ -1,6 +1,6 @@
 /** What a kit is picked as, worked out from products read already. */
 import * as Quantity from "../../Quantity.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -31,8 +31,8 @@ export const partsOf = (
 ): Result.Result<ReadonlyArray<Part>, BusinessRuleViolation> =>
   Result.map(
     Result.all(
-      Arr.map(components, ({ id, choices, isOptional }) => {
-        const selection = Arr.findFirst(selections, ({ componentId }) => componentId === id);
+      Array.map(components, ({ id, choices, isOptional }) => {
+        const selection = Array.findFirst(selections, ({ componentId }) => componentId === id);
         if (isOptional && Option.isNone(selection)) return Result.succeed([]);
         const wanted = Option.flatMap(selection, ({ variantId }) =>
           Option.fromUndefinedOr(variantId),
@@ -48,7 +48,7 @@ export const partsOf = (
                 ),
           onSome: (variantId) =>
             Option.match(
-              Arr.findFirst(choices, (choice) => choice.variantId === variantId),
+              Array.findFirst(choices, (choice) => choice.variantId === variantId),
               {
                 onNone: () =>
                   Result.fail(
@@ -63,7 +63,7 @@ export const partsOf = (
         });
       }),
     ),
-    Arr.flatten,
+    Array.flatten,
   );
 
 /** So many times a quantity. */
@@ -81,7 +81,7 @@ export const explode = (
 ): Result.Result<ReadonlyArray<Kit.Line>, BusinessRuleViolation> =>
   Result.gen(function* () {
     const product = yield* productIn(found, variantId);
-    if (Arr.contains(path, product.id)) {
+    if (Array.contains(path, product.id)) {
       return yield* Result.fail(violation("kit-cycle", "A kit is a component of itself"));
     }
     const based = yield* Unit.convert(units, quantity, product.baseUnit, { packaging: product });
@@ -90,12 +90,13 @@ export const explode = (
     }
     const parts = yield* partsOf(product.kit.value, selections);
     const lines = yield* Result.all(
-      Arr.map(parts, ({ choice }) =>
+      Array.map(parts, ({ choice }) =>
         explode(found, units, choice.variantId, scaled(choice.quantity, based.amount), selections, [
           ...path,
           product.id,
         ]),
       ),
     );
-    return Arr.flatten(lines);
+
+    return Array.flatten(lines);
   });

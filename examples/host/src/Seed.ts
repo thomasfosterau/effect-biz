@@ -55,7 +55,7 @@ import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Demo from "./Demo.ts";
@@ -188,6 +188,7 @@ const addProduct = Effect.fnUntraced(function* (item: (typeof range)[number]) {
     taxCategory: "standard",
   });
   const { variants } = yield* products.activate(id);
+
   return { ...item, variantId: variants[0].id };
 });
 
@@ -233,6 +234,7 @@ const addParties = Effect.fn("Seed.addParties")(function* () {
     roles: ["supplier"],
     contactMechanisms: [{ kind: "email", value: "orders@timber-mesh.example" }],
   });
+
   return { customerId: customer.id, supplierId: supplier.id };
 });
 
@@ -412,7 +414,7 @@ const stock = Effect.fnUntraced(function* (
   const receipts = yield* Receipts.Receipts;
   const { id } = yield* receipts.create({
     warehouseId,
-    lines: Arr.map(products, ({ variantId, cost }) => ({
+    lines: Array.map(products, ({ variantId, cost }) => ({
       variantId,
       quantity: new Quantity.Quantity({ amount: Decimal.make("20"), unit: EACH }),
       unitCost: money(cost, "AUD"),
@@ -461,7 +463,7 @@ const addChart = Effect.fnUntraced(function* () {
   });
   const idOf = (code: string) =>
     Effect.map(
-      Effect.fromOption(Arr.findFirst(added, (account) => account.code === code)),
+      Effect.fromOption(Array.findFirst(added, (account) => account.code === code)),
       ({ id }) => id,
     );
   // Where closing a year takes its profit or loss.

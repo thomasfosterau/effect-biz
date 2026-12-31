@@ -15,7 +15,7 @@ import * as StockReceiptEvent from "@thomasfosterau/effect-biz/inventory/StockRe
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import { fieldsOf, happened, refuseIf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -24,7 +24,7 @@ const dependencies = Effect.all({ receiving }, { concurrency: 1 });
 
 const lineOf = ({ lines }: StockReceipt.StockReceipt, id: StockRecord.LineId) =>
   Effect.fromOption(
-    Arr.findFirst(lines, (line) => line.id === id),
+    Array.findFirst(lines, (line) => line.id === id),
     () => new BizError.NotFound({ entity: "StockReceiptLine", id }),
   );
 
@@ -40,7 +40,7 @@ const serviceOf = ({
     kind: StockMove.Kind,
     lines: ReadonlyArray<Line>,
   ) {
-    if (!Arr.isReadonlyArrayNonEmpty(lines)) return;
+    if (!Array.isReadonlyArrayNonEmpty(lines)) return;
     const { moves } = yield* book.post({ kind, source: sourceOf(receipt), lines });
     yield* afterMoves(book, moves);
   });
@@ -68,8 +68,9 @@ const serviceOf = ({
     );
     const { defaults } = yield* book.warehouseOf(receipt.warehouseId);
     const from = yield* placeOf(book, receipt.warehouseId, line);
+
     const unit = { unit: line.quantity.unit };
-    const parts = Arr.filter(
+    const parts = Array.filter(
       [
         { amount: accepted, to: input.locationId ?? defaults.stock, outcome: "accepted" as const },
         { amount: rejected, to: defaults.scrap, outcome: "rejected" as const },
@@ -78,7 +79,7 @@ const serviceOf = ({
     );
     return {
       line: { ...line, inspected },
-      moving: Arr.map(parts, ({ amount, to, outcome }): Line => ({
+      moving: Array.map(parts, ({ amount, to, outcome }): Line => ({
         kind: outcome === "rejected" ? "scrap" : "transfer",
         variantId: line.variantId,
         quantity: new Quantity.Quantity({ amount, ...unit }),
@@ -115,7 +116,7 @@ const serviceOf = ({
           const origin = Option.fromUndefinedOr(input.origin);
           const lines =
             input.lines ??
-            Arr.flatMap(
+            Array.flatMap(
               yield* expectedOf(book, origin),
               (each): ReadonlyArray<StockReceipt.LineInput> => {
                 const amount = IncomingStock.openOf(each);
@@ -130,7 +131,7 @@ const serviceOf = ({
                   : [];
               },
             );
-          yield* refuseIf(!Arr.isReadonlyArrayNonEmpty(lines), () =>
+          yield* refuseIf(!Array.isReadonlyArrayNonEmpty(lines), () =>
             violation("nothing-expected", "Nothing is expected here of that document"),
           );
           const next = new StockReceipt.StockReceipt({
@@ -145,6 +146,7 @@ const serviceOf = ({
             posted: Option.none(),
             cancelled: Option.none(),
           });
+
           return {
             next,
             events: [happened(StockReceiptEvent.Created, StockReceiptEvent.payloadOf(next))],
@@ -162,6 +164,7 @@ const serviceOf = ({
             ...(reference !== undefined && { reference }),
             ...(lines !== undefined && { lines: yield* linesFor(book, lines) }),
           });
+
           return {
             next,
             events: [happened(StockReceiptEvent.Updated, StockReceiptEvent.payloadOf(next))],
@@ -174,7 +177,7 @@ const serviceOf = ({
     }),
     inspect: Effect.fnUntraced(function* (id, input, version) {
       yield* refuseIf(
-        Arr.dedupe(Arr.map(input.lines, ({ lineId }) => lineId)).length < input.lines.length,
+        Array.dedupe(Array.map(input.lines, ({ lineId }) => lineId)).length < input.lines.length,
         () => violation("same-line", "Name each line once"),
       );
       return yield* change(
@@ -190,14 +193,15 @@ const serviceOf = ({
             book,
             receipt,
             "transfer",
-            Arr.flatMap(done, ({ moving }) => moving),
+            Array.flatMap(done, ({ moving }) => moving),
           );
+
           const next = new StockReceipt.StockReceipt({
             ...fieldsOf(receipt),
-            lines: Arr.map(receipt.lines, (line) =>
+            lines: Array.map(receipt.lines, (line) =>
               Option.getOrElse(
-                Arr.findFirst(
-                  Arr.map(done, (each) => each.line),
+                Array.findFirst(
+                  Array.map(done, (each) => each.line),
                   (each) => each.id === line.id,
                 ),
                 () => line,
@@ -209,7 +213,7 @@ const serviceOf = ({
             events: [
               happened(StockReceiptEvent.Inspected, {
                 ...StockReceiptEvent.payloadOf(next),
-                lines: Arr.flatMap(done, ({ found }) => found),
+                lines: Array.flatMap(done, ({ found }) => found),
               }),
             ],
           };
@@ -230,6 +234,7 @@ const serviceOf = ({
               yield* refuseIf(line.outcome !== "accepted", () =>
                 violation("not-accepted", "Only goods that were accepted are put away", { lineId }),
               );
+
               return {
                 variantId: line.variantId,
                 quantity: quantity ?? line.quantity,
@@ -242,6 +247,7 @@ const serviceOf = ({
             { concurrency: 1 },
           );
           yield* relocate(book, receipt, "transfer", lines);
+
           return { next: receipt, events: [] };
         }),
       );
@@ -259,6 +265,7 @@ const serviceOf = ({
               reason: Option.fromUndefinedOr(reason),
             }),
           });
+
           return {
             next,
             events: [happened(StockReceiptEvent.Cancelled, StockReceiptEvent.payloadOf(next))],

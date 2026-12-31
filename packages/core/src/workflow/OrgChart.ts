@@ -12,13 +12,13 @@
 
 import type * as BizError from "../BizError.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type * as Account from "./Account.js";
 
 /** Who an organisation chart can name; `None` when there is nobody. */
@@ -85,9 +85,9 @@ export const layerStatic = (chart: {
     managerOf: (account) =>
       Effect.succeed(
         Option.map(
-          Arr.findFirst(chart.managers, (each) => Eq.equals(each.account, account)),
+          Array.findFirst(chart.managers, (each) => Equal.equals(each.account, account)),
           ({ manager }) => manager,
         ),
       ),
-    headOf: (department) => Effect.succeed(R.get(chart.heads, department)),
+    headOf: (department) => Effect.succeed(Record.get(chart.heads, department)),
   });

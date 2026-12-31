@@ -13,10 +13,10 @@ import {
   patched,
   refuseIf,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Repository from "../../Repository.js";
 import { tables } from "./tables.js";
 
@@ -39,7 +39,7 @@ export const paymentTerms = Effect.fnUntraced(function* () {
   const coded = (code: PaymentTerm.Code) =>
     Effect.map(
       everyPage((request) => repository.find({ archived: "include" }, request)),
-      Arr.findFirst((each) => Str.toLowerCase(each.code) === Str.toLowerCase(code)),
+      Array.findFirst((each) => String.toLowerCase(each.code) === String.toLowerCase(code)),
     );
 
   const implementation: PaymentTerms.Implementation = {

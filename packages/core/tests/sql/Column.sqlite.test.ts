@@ -2,7 +2,7 @@ import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Column from "../../src/sql/Column.ts";
 import * as Testing from "../../src/sql/Testing.ts";
@@ -20,9 +20,9 @@ layer(Testing.layerSqlite, { buildPerTest: true })("the sample table on SQLite",
     Effect.gen(function* () {
       yield* createTable;
       const { written, read } = yield* roundTrips.full;
-      expect(Eq.equals(read, written), "read back equals written").toBe(true);
+      expect(Equal.equals(read, written), "read back equals written").toBe(true);
       // The comparison is by value: a different decimal is not equal.
-      expect(Eq.equals(read, { ...written, amount: Decimal.make("1") })).toBe(false);
+      expect(Equal.equals(read, { ...written, amount: Decimal.make("1") })).toBe(false);
     }),
   );
 
@@ -30,7 +30,7 @@ layer(Testing.layerSqlite, { buildPerTest: true })("the sample table on SQLite",
     Effect.gen(function* () {
       yield* createTable;
       const { written, read } = yield* roundTrips.empty;
-      expect(Eq.equals(read, written), "read back equals written").toBe(true);
+      expect(Equal.equals(read, written), "read back equals written").toBe(true);
     }),
   );
 

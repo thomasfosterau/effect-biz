@@ -3,7 +3,7 @@ import { expect } from "vite-plus/test";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -39,15 +39,15 @@ const Shipped = DomainEvent.make(
 
 /** What was asked for so far, as quantities and amounts of each line. */
 const askedOf = ({ invoiceRequests }: SalesOrder.SalesOrder) =>
-  Arr.map(invoiceRequests, ({ charges }) =>
-    Arr.map(charges, ({ quantity: each, amount }) => [BigDecimal.format(each), amountOf(amount)]),
+  Array.map(invoiceRequests, ({ charges }) =>
+    Array.map(charges, ({ quantity: each, amount }) => [BigDecimal.format(each), amountOf(amount)]),
   );
 
 const total = (order: SalesOrder.SalesOrder) =>
   BigDecimal.format(
     BigDecimal.sumAll(
-      Arr.flatMap(order.invoiceRequests, ({ charges }) =>
-        Arr.map(charges, ({ amount }) => amount.amount),
+      Array.flatMap(order.invoiceRequests, ({ charges }) =>
+        Array.map(charges, ({ amount }) => amount.amount),
       ),
     ),
   );
@@ -55,7 +55,7 @@ const total = (order: SalesOrder.SalesOrder) =>
 /** Registers the cases over one storage. */
 export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
   suite("Invoicing", storage, (test) => {
-    Arr.forEach(
+    Array.forEach(
       [
         // Three mugs at 10 and two hours at 95, less a dollar in all.
         [
@@ -144,7 +144,7 @@ export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
         const invoicing = yield* Invoicing.Invoicing;
         const orders = yield* SalesOrders.SalesOrders;
         const { customerId } = yield* newShop();
-        const milestones = Arr.map(["Design", "Build", "Handover"], (name) => ({
+        const milestones = Array.map(["Design", "Build", "Handover"], (name) => ({
           name,
           weight: decimal("1"),
         }));
@@ -183,12 +183,12 @@ export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
         const { id, lines } = yield* newOrder([lineFor(mug, "4")], customerId, {
           invoicing: "manual",
         });
-        const lineId = (yield* Effect.fromOption(Arr.head(lines))).id;
+        const lineId = (yield* Effect.fromOption(Array.head(lines))).id;
         const some = (amount: string) => [{ lineId, quantity: decimal(amount) }];
         const held = yield* orders.placeHold(id, "Checking");
         expect(yield* refusalOf(invoicing.request(id))).toBe("sales.on-hold");
         yield* Ref.set(approval, "approved");
-        yield* orders.releaseHold(id, (yield* Effect.fromOption(Arr.head(held.holds))).id);
+        yield* orders.releaseHold(id, (yield* Effect.fromOption(Array.head(held.holds))).id);
         expect(yield* refusalOf(invoicing.request(id, some("5")))).toBe("sales.not-invoiceable");
         yield* takeEvents(SalesOrderEvent);
         const asked = yield* invoicing.request(id, some("1"));
@@ -197,7 +197,7 @@ export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
           type: "sales.order.invoice-requested",
           payload: { currency: "AUD", lines: [{ quantity: "1", unit: "EA", taxCategory: "gst" }] },
         });
-        const requestId = (yield* Effect.fromOption(Arr.head(asked.invoiceRequests))).id;
+        const requestId = (yield* Effect.fromOption(Array.head(asked.invoiceRequests))).id;
         yield* invoicing.recordInvoiced(id, requestId, "INV-1");
         // Finance may say so twice, and not something else.
         yield* invoicing.recordInvoiced(id, requestId, "INV-1");
@@ -210,7 +210,7 @@ export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(yield* refusalOf(invoicing.request(id))).toBe("sales.nothing-to-invoice");
         yield* invoicing.withdraw(
           id,
-          (yield* Effect.fromOption(Arr.last(rest.invoiceRequests))).id,
+          (yield* Effect.fromOption(Array.last(rest.invoiceRequests))).id,
         );
         const [open] = yield* invoicing.invoiceable(id);
         expect(open === undefined ? "" : amountOf(open.amount)).toBe("30");
@@ -259,7 +259,7 @@ export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
           ({ payload: { orderId, lines } }) => [
             {
               orderId,
-              movements: Arr.map(lines, (line) => ({ ...line, kind: "shipped" as const })),
+              movements: Array.map(lines, (line) => ({ ...line, kind: "shipped" as const })),
             },
           ],
         );
@@ -274,7 +274,7 @@ export const invoicingSuite = <Failure>(storage: Storage<Failure>): void =>
             }),
           ),
         );
-        const event = yield* Effect.fromOption(Arr.head(yield* handleAll(subscriber)));
+        const event = yield* Effect.fromOption(Array.head(yield* handleAll(subscriber)));
         yield* subscriber.handle(event);
         const shipped = yield* orders.get(id);
         expect([

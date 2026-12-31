@@ -43,6 +43,7 @@ const sqlite = Layer.unwrap(
         ),
       onSome: Effect.succeed,
     });
+
     return SqliteClient.layer({ filename });
   }),
 );

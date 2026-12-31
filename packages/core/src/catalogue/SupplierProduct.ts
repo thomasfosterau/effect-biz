@@ -18,7 +18,7 @@ import * as Money from "../Money.js";
 import * as Quantity from "../Quantity.js";
 import * as Rounding from "../Rounding.js";
 import * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -233,7 +233,7 @@ export const packagingOf = (
   { baseUnit, packs }: Unit.Packaging,
 ): Unit.Packaging => ({
   baseUnit,
-  packs: [...Arr.map(Option.toArray(contents), (factor) => ({ unit, factor })), ...packs],
+  packs: [...Array.map(Option.toArray(contents), (factor) => ({ unit, factor })), ...packs],
 });
 
 /** The least that is at least `amount`, the minimum, and a multiple. */
@@ -264,7 +264,7 @@ const priceOn = (
   currency: Currency.CurrencyCode,
   on: CalendarDate.CalendarDate,
 ) => {
-  const holding = Arr.filter(
+  const holding = Array.filter(
     prices,
     (each) =>
       each.price.currency === currency &&
@@ -272,10 +272,13 @@ const priceOn = (
       BigDecimal.isLessThanOrEqualTo(leastOf(each), amount),
   );
   return Option.orElse(
-    Option.map(Arr.last(Arr.sort(holding, O.mapInput(BigDecimal.Order, leastOf))), ({ price }) => ({
-      price,
-      isLastPrice: false,
-    })),
+    Option.map(
+      Array.last(Array.sort(holding, O.mapInput(BigDecimal.Order, leastOf))),
+      ({ price }) => ({
+        price,
+        isLastPrice: false,
+      }),
+    ),
     () =>
       Option.map(
         Option.filter(lastPrice, ({ price }) => price.currency === currency),

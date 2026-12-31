@@ -12,7 +12,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -181,7 +181,7 @@ const serviceOf = ({
     const { currency, isTaxInclusive } = order;
     const nothing = Money.make(Decimal.zero, currency);
     const lines = yield* Effect.forEach(
-      Arr.filter(order.lines, ({ id }) => Arr.some(wanted, ({ lineId }) => lineId === id)),
+      Array.filter(order.lines, ({ id }) => Array.some(wanted, ({ lineId }) => lineId === id)),
       (line) =>
         Effect.map(
           drafts.generate(Line.LineId),
@@ -235,6 +235,7 @@ const serviceOf = ({
       Option.none(),
       { id, returnId: Option.some(returnId) },
     );
+
     return id;
   });
 
@@ -253,6 +254,7 @@ const serviceOf = ({
             ({ lineId, quantity, reason, disposition, note }) =>
               Effect.gen(function* () {
                 const line = yield* Documents.lineOf(order, lineId);
+
                 return {
                   id: yield* drafts.generate(SalesReturn.ReturnLineId),
                   lineId,
@@ -327,6 +329,7 @@ const serviceOf = ({
         "approve",
         Effect.fnUntraced(function* (current, stored) {
           const stamp = yield* Audit.stamp;
+
           const next = new SalesReturn.SalesReturn({
             ...fieldsOf(current),
             status: "approved",
@@ -348,7 +351,7 @@ const serviceOf = ({
         ["requested", "approved"],
         "reject",
         Effect.fnUntraced(function* (current, order) {
-          if (!Arr.every(current.lines, ({ received }) => BigDecimal.isZero(received))) {
+          if (!Array.every(current.lines, ({ received }) => BigDecimal.isZero(received))) {
             return yield* violation("already-received", "Some of it came back: settle it instead");
           }
           const next = new SalesReturn.SalesReturn({
@@ -356,6 +359,7 @@ const serviceOf = ({
             status: "rejected",
             closed: Option.some({ ...(yield* Audit.stamp), reason }),
           });
+
           return {
             order: unchanged(Returns.unexpected(order, current.lines)),
             returned: { next, events: [happened(SalesReturnEvent.Rejected, named(next))] },
@@ -383,7 +387,7 @@ const serviceOf = ({
         Effect.fnUntraced(function* (current, order, company) {
           const credit = Returns.creditOf(order, current, restockingFee, company.rounding.mode);
           const replaced = Returns.replacedOf(order, current);
-          const replacementOrderId = Arr.isReadonlyArrayNonEmpty(replaced)
+          const replacementOrderId = Array.isReadonlyArrayNonEmpty(replaced)
             ? Option.some(yield* replace(order, company, replaced, id))
             : Option.none<SalesOrder.SalesOrderId>();
           const next = new SalesReturn.SalesReturn({
@@ -397,8 +401,9 @@ const serviceOf = ({
             replacementOrderId,
           });
           const at = yield* DateTime.now;
+
           const events = [
-            ...Arr.map(Option.toArray(credit), ({ charges, fee, total }) =>
+            ...Array.map(Option.toArray(credit), ({ charges, fee, total }) =>
               happened(SalesReturnEvent.CreditRequested, {
                 ...named(next),
                 currency: order.currency,

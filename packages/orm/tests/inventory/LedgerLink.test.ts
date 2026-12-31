@@ -18,7 +18,7 @@ import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPosti
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -49,7 +49,7 @@ import {
 import { sqlite, storesIn } from "./sql.ts";
 
 /** All that the subscriber may do. */
-const grants = Arr.map(
+const grants = Array.map(
   [
     Stock.actions.action("read"),
     AccountMappings.actions.action("read"),
@@ -93,10 +93,10 @@ const newAccount = (name: string, kind: Account.Kind) =>
 const mapAccounts = Effect.fnUntraced(function* (but: ReadonlyArray<AccountMapping.Purpose> = []) {
   const mappings = yield* AccountMappings.AccountMappings;
   const rules = yield* Effect.forEach(
-    Arr.filter(LedgerLink.needs, ({ purpose }) => !Arr.contains(but, purpose)),
+    Array.filter(LedgerLink.needs, ({ purpose }) => !Array.contains(but, purpose)),
     ({ purpose, kinds }) =>
       Effect.map(
-        newAccount(purpose.replace("inventory.", ""), Arr.headNonEmpty(kinds)),
+        newAccount(purpose.replace("inventory.", ""), Array.headNonEmpty(kinds)),
         ({ id: accountId }) => ({ purpose, accountId }),
       ),
     { concurrency: 1 },
@@ -116,7 +116,7 @@ const booked = Effect.fnUntraced(function* () {
   const { items: accounts } = yield* Accounts.Accounts.use(({ find }) => find({}));
   const nameOf = (id: Account.AccountId) =>
     Option.match(
-      Arr.findFirst(accounts, (each) => each.id === id),
+      Array.findFirst(accounts, (each) => each.id === id),
       { onNone: () => id, onSome: ({ name }) => name },
     );
   const events = yield* handleAll(yield* LedgerLink.postValuations);
@@ -125,13 +125,14 @@ const booked = Effect.fnUntraced(function* () {
     ({ aggregate }) => journals.find({ keys: [`inventory.valuation/${aggregate.id}`] }),
     { concurrency: 1 },
   );
-  return Arr.map(
-    Arr.flatMap(posted, ({ items }) => items),
+
+  return Array.map(
+    Array.flatMap(posted, ({ items }) => items),
     ({ description, lines }) =>
-      Arr.join(
+      Array.join(
         [
           description,
-          ...Arr.map(
+          ...Array.map(
             lines,
             ({ accountId, side, amount }) =>
               `${nameOf(accountId)} ${side === "debit" ? "" : "-"}${amountOf(amount)}`,
@@ -145,6 +146,7 @@ const booked = Effect.fnUntraced(function* () {
 /** What stock is worth, what the ledger says, and how many documents they do not agree on. */
 const compared = Effect.fnUntraced(function* (input?: LedgerLink.ReconcileInput) {
   const { valuation, ledger, differences } = yield* LedgerLink.reconcile(input);
+
   return [amountOf(valuation), amountOf(ledger), differences.length];
 });
 
@@ -310,7 +312,7 @@ layer(host, { buildPerTest: true })("inventory and the ledger", (it) => {
       yield* issue(perth, wine, "1");
       yield* issue(sydney, mug, "1");
       const journals = yield* booked();
-      expect(Arr.map(journals, (each) => each.split(" | ").toSorted())).toEqual([
+      expect(Array.map(journals, (each) => each.split(" | ").toSorted())).toEqual([
         ["Stock: receipt", "cellar 4", "imports -8", "stock 4"],
         ["Stock: receipt", "goods-received -4", "stock 4"],
         ["Stock: issue", "cellar -4", "west 4"],
@@ -352,7 +354,7 @@ layer(host, { buildPerTest: true })("inventory and the ledger", (it) => {
         const [envelope] = yield* handleAll(subscriber);
         if (envelope !== undefined) yield* subscriber.handle(envelope);
         const { items } = yield* Journals.Journals.use(({ find }) => find({}));
-        expect(Arr.map(items, ({ date }) => date)).toEqual(["1970-01-02"]);
+        expect(Array.map(items, ({ date }) => date)).toEqual(["1970-01-02"]);
         expect(yield* compared({ asAt: day("1970-01-01") })).toEqual(["0", "0", 0]);
         expect(yield* compared({ asAt: day("1970-01-02") })).toEqual(["40", "40", 0]);
       }).pipe(inCompany),
@@ -393,7 +395,7 @@ layer(host, { buildPerTest: true })("inventory and the ledger", (it) => {
       yield* received("D-2");
       const { rules } = yield* AccountMappings.AccountMappings.use(({ mapping }) => mapping);
       const accountFor = (purpose: AccountMapping.Purpose) =>
-        first(Arr.filter(rules, (rule) => rule.purpose === purpose)).accountId;
+        first(Array.filter(rules, (rule) => rule.purpose === purpose)).accountId;
       yield* recorder.record({
         key: "by-another-module",
         source: { entityKind: "Bill", entityId: "B-1" },
@@ -411,7 +413,7 @@ layer(host, { buildPerTest: true })("inventory and the ledger", (it) => {
       const { difference, differences } = yield* LedgerLink.reconcile();
       expect(BigDecimal.isZero(difference.amount)).toBe(true);
       expect(
-        Arr.map(differences, ({ source, valuation, ledger }) => [
+        Array.map(differences, ({ source, valuation, ledger }) => [
           Option.map(source, ({ entityId }) => entityId),
           amountOf(valuation),
           amountOf(ledger),

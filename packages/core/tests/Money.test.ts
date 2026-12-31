@@ -1,6 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as BigDecimal from "effect/BigDecimal";
@@ -52,18 +52,33 @@ describe("Money arithmetic", () => {
 
   it.effect("addition is commutative and associative", () =>
     Effect.gen(function* () {
-      const m = (amount: BigDecimal.BigDecimal) => Money.make(amount, aud);
+      const callback = (amount: BigDecimal.BigDecimal) => Money.make(amount, aud);
       expect(
-        yield* counterexample(triples, ({ a, b }) =>
-          Money.Equivalence(succeeded(Money.add(m(a), m(b))), succeeded(Money.add(m(b), m(a)))),
+        yield* counterexample(triples, ({ a: firstBigDecimal, b: secondBigDecimal }) =>
+          Money.Equivalence(
+            succeeded(Money.add(callback(firstBigDecimal), callback(secondBigDecimal))),
+            succeeded(Money.add(callback(secondBigDecimal), callback(firstBigDecimal))),
+          ),
         ),
       ).toEqual(Option.none());
       expect(
-        yield* counterexample(triples, ({ a, b, c }) =>
-          Money.Equivalence(
-            succeeded(Money.add(succeeded(Money.add(m(a), m(b))), m(c))),
-            succeeded(Money.add(m(a), succeeded(Money.add(m(b), m(c))))),
-          ),
+        yield* counterexample(
+          triples,
+          ({ a: firstBigDecimal, b: secondBigDecimal, c: thirdBigDecimal }) =>
+            Money.Equivalence(
+              succeeded(
+                Money.add(
+                  succeeded(Money.add(callback(firstBigDecimal), callback(secondBigDecimal))),
+                  callback(thirdBigDecimal),
+                ),
+              ),
+              succeeded(
+                Money.add(
+                  callback(firstBigDecimal),
+                  succeeded(Money.add(callback(secondBigDecimal), callback(thirdBigDecimal))),
+                ),
+              ),
+            ),
         ),
       ).toEqual(Option.none());
     }),
@@ -79,13 +94,13 @@ describe("Money arithmetic", () => {
 
   it("orders by currency then value, and compares value and currency for equivalence", () => {
     expect(Order.isLessThan(Money.Order)(money("1.5"), money("1.51"))).toBe(true);
-    expect(Arr.sort([money("3"), money("-1"), money("2")], Money.Order).map(text)).toEqual([
+    expect(Array.sort([money("3"), money("-1"), money("2")], Money.Order).map(text)).toEqual([
       "-1",
       "2",
       "3",
     ]);
     expect(
-      Arr.sort([money("1", usd), money("3"), money("0.5", usd), money("2")], Money.Order).map(
+      Array.sort([money("1", usd), money("3"), money("0.5", usd), money("2")], Money.Order).map(
         (value) => `${value.currency} ${text(value)}`,
       ),
     ).toEqual(["AUD 2", "AUD 3", "USD 0.5", "USD 1"]);
@@ -145,10 +160,10 @@ describe("minor units", () => {
 });
 
 describe("Money.allocate", () => {
-  const split = (amount: string, ratios: Arr.NonEmptyReadonlyArray<string>, currency = aud) =>
+  const split = (amount: string, ratios: Array.NonEmptyReadonlyArray<string>, currency = aud) =>
     Money.allocate(
       money(amount, currency),
-      Arr.map(ratios, Decimal.make),
+      Array.map(ratios, Decimal.make),
       Money.halfEven(currency),
     );
   const parts = (...args: Parameters<typeof split>) => succeeded(split(...args)).map(text);
@@ -174,7 +189,7 @@ describe("Money.allocate", () => {
 
   it("rounds the total with the policy given, which must reach whole minor units", () => {
     const half = (scale: number) => new Rounding.RoundingPolicy({ mode: "half-from-zero", scale });
-    const ratios = Arr.make(Decimal.make("1"), Decimal.make("0"));
+    const ratios = Array.make(Decimal.make("1"), Decimal.make("0"));
     const allocate = (scale: number) => Money.allocate(money("10.005"), ratios, half(scale));
     expect(succeeded(allocate(2)).map(text)).toEqual(["10.01", "0"]);
     expect(succeeded(allocate(0)).map(text)).toEqual(["10", "0"]);
@@ -194,7 +209,9 @@ describe("Money.allocate", () => {
         yield* counterexample(allocations, ({ minor, first, rest, currency }) => {
           const code = Currency.make(currency);
           const total = Money.fromMinorUnits(BigInt(minor), code);
-          const ratios = Arr.map(Arr.make(first, ...rest), (n) => BigDecimal.fromBigInt(BigInt(n)));
+          const ratios = Array.map(Array.make(first, ...rest), (count) =>
+            BigDecimal.fromBigInt(BigInt(count)),
+          );
           const allocated = Money.allocate(total, ratios, Money.halfEven(code));
           const summed = Result.flatMap(allocated, (all) => Money.sum(code, all));
           return (

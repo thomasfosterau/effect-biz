@@ -23,6 +23,7 @@ const setUp = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`CREATE TABLE counters (id TEXT PRIMARY KEY, version INTEGER NOT NULL)`;
   yield* sql`INSERT INTO counters (id, version) VALUES ('a', 1), ('b', 1)`;
+
   return sql;
 }).pipe(Effect.orDie);
 

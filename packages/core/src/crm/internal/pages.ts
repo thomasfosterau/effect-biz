@@ -1,5 +1,5 @@
 import * as Page from "../../Page.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -12,6 +12,6 @@ export const everyPage = <A, E, R>(
     Option.match(nextCursor, {
       onNone: () => Effect.succeed(items),
       onSome: (cursor) =>
-        Effect.map(everyPage(read, { ...request, cursor }), Arr.prependAll(items)),
+        Effect.map(everyPage(read, { ...request, cursor }), Array.prependAll(items)),
     }),
   );

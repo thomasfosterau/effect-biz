@@ -6,7 +6,7 @@ import {
   happened,
   patched,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -62,7 +62,7 @@ export const accounts = ({
       const allOf = (companyId: Tenancy.CompanyId) =>
         everyPage((page) => repository.find({ eq: { companyId }, archived: "include" }, page)).pipe(
           Effect.catchTag("ValidationError", Effect.die),
-          Effect.map(Arr.map(accountOf)),
+          Effect.map(Array.map(accountOf)),
         );
 
       const check = (row: AccountRow) =>
@@ -92,6 +92,7 @@ export const accounts = ({
                 audit: yield* Audit.created,
               });
               yield* check(next);
+
               const events = [happened(AccountEvent.Created, AccountEvent.payloadOf(next))];
               return accountOf(yield* store.insert({ next, events }));
             }),
@@ -105,6 +106,7 @@ export const accounts = ({
               const row = yield* load(companyId, id, revision);
               const next = new AccountRow(patched(row, input));
               yield* check(next);
+
               const events = [happened(AccountEvent.Updated, AccountEvent.payloadOf(next))];
               return accountOf(yield* store.save(row, { next, events }));
             }),
@@ -117,12 +119,13 @@ export const accounts = ({
             Effect.gen(function* () {
               const row = yield* load(companyId, id, revision);
               const totals = yield* journals.totals({ companyId, accountId: id });
-              const posted = Arr.reduce(totals, Rules.nothing, Rules.plus);
+              const posted = Array.reduce(totals, Rules.nothing, Rules.plus);
               yield* Effect.fromResult(Rules.checkArchiving(row, yield* allOf(companyId), posted));
               const stored = yield* repository.archive(id, row.audit.version);
               yield* store.record(stored, [
                 happened(AccountEvent.Archived, AccountEvent.payloadOf(stored)),
               ]);
+
               return accountOf(stored);
             }),
           );
@@ -138,12 +141,14 @@ export const accounts = ({
               yield* store.record(stored, [
                 happened(AccountEvent.Restored, AccountEvent.payloadOf(stored)),
               ]);
+
               return accountOf(stored);
             }),
           );
         }),
         get: Effect.fnUntraced(function* (id) {
           const companyId = yield* Tenancy.currentCompany;
+
           return accountOf(
             yield* load(companyId, id).pipe(Effect.catchTag("ConcurrencyConflict", Effect.die)),
           );
@@ -154,7 +159,8 @@ export const accounts = ({
             { ...query, eq: { ...query.eq, companyId }, sort: sortOf(query.sort) },
             request,
           );
-          return { ...page, items: Arr.map(page.items, accountOf) };
+
+          return { ...page, items: Array.map(page.items, accountOf) };
         }),
       };
     },

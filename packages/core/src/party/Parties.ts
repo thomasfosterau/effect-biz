@@ -30,17 +30,17 @@ import * as Page from "../Page.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Duplicate from "./Duplicate.js";
 import * as Commands from "./internal/commands.js";
 import * as ProfileMerge from "./internal/mergeProfiles.js";
@@ -348,8 +348,8 @@ const checkMerge = (
     ...(mergedIds.includes(id)
       ? [new BizError.Issue({ path: ["mergedIds"], message: "Must not name the survivor" })]
       : []),
-    ...Arr.map(
-      Arr.filter(["details", "displayName", "extensions"] as const, (field) => {
+    ...Array.map(
+      Array.filter(["details", "displayName", "extensions"] as const, (field) => {
         const chosen = choices[field];
         return chosen !== undefined && chosen !== id && !mergedIds.includes(chosen);
       }),
@@ -357,7 +357,7 @@ const checkMerge = (
         new BizError.Issue({ path: ["choices", field], message: "Not a party in the merge" }),
     ),
   ];
-  return Arr.isReadonlyArrayNonEmpty(issues)
+  return Array.isReadonlyArrayNonEmpty(issues)
     ? Effect.fail(new BizError.ValidationError({ issues }))
     : Effect.void;
 };
@@ -374,10 +374,10 @@ const profileAddress = (
 > =>
   purpose === "remittance"
     ? Effect.map(suppliers.getMany([id]), (found) =>
-        Option.flatMap(Arr.head(found), ({ remittanceAddressId }) => remittanceAddressId),
+        Option.flatMap(Array.head(found), ({ remittanceAddressId }) => remittanceAddressId),
       )
     : Effect.map(customers.getMany([id]), (found) =>
-        Option.flatMap(Arr.head(found), ({ billingAddressId, shippingAddressId }) =>
+        Option.flatMap(Array.head(found), ({ billingAddressId, shippingAddressId }) =>
           purpose === "billing" ? billingAddressId : shippingAddressId,
         ),
       );
@@ -451,7 +451,7 @@ const serviceOf = ({
       identifiers,
       (identifier) =>
         Effect.flatMap(repository.find({ identifier, archived: "include" }), ({ items }) =>
-          Arr.every(items, (party) => party.id === id)
+          Array.every(items, (party) => party.id === id)
             ? Effect.void
             : Effect.fail(
                 new BizError.AlreadyExists({ entity: "PartyIdentifier", key: identifier.scheme }),
@@ -469,7 +469,7 @@ const serviceOf = ({
   /** The same, refusing a merged party: failing here drops the write it staged. */
   const execute = (id: Party.PartyId, command: CommandOf, version?: number) =>
     Effect.flatMap(executeAny(id, command, version), (party) =>
-      Commands.ensureNotMerged(party, Str.uncapitalize(command._tag)),
+      Commands.ensureNotMerged(party, String.uncapitalize(command._tag)),
     );
 
   /** A party's own command as one authorised transaction, for those no business rule refuses. */
@@ -497,6 +497,7 @@ const serviceOf = ({
               payload: { partyId: id },
             }),
           );
+
           return party;
         }),
       ),
@@ -540,7 +541,7 @@ const serviceOf = ({
     ) =>
       Effect.map(
         Effect.forEach(all, ({ id }) => find(id), { concurrency: 1 }),
-        Arr.flatten,
+        Array.flatten,
       );
     const customers = yield* ofAll((partyId) =>
       everyPage((request) => profiles.customers.find({ eq: { partyId } }, request)),
@@ -549,12 +550,12 @@ const serviceOf = ({
       everyPage((request) => profiles.suppliers.find({ eq: { partyId } }, request)),
     );
     yield* Effect.forEach(
-      R.values(Arr.groupBy(customers, ({ companyId }) => companyId)),
+      Record.values(Array.groupBy(customers, ({ companyId }) => companyId)),
       ProfileMerge.customers(profiles.customers, recorder, survivor.id, keptFor),
       { concurrency: 1, discard: true },
     );
     yield* Effect.forEach(
-      R.values(Arr.groupBy(suppliers, ({ companyId }) => companyId)),
+      Record.values(Array.groupBy(suppliers, ({ companyId }) => companyId)),
       ProfileMerge.suppliers(profiles.suppliers, recorder, survivor.id, keptFor),
       { concurrency: 1, discard: true },
     );
@@ -564,7 +565,7 @@ const serviceOf = ({
   const prepare = Effect.fnUntraced(function* (input: Party.CreateInput) {
     const id = yield* generate(Party.PartyId);
     yield* authorize("create", id);
-    const identifiers = Arr.dedupe(yield* checkIdentifiers(input.identifiers ?? []));
+    const identifiers = Array.dedupe(yield* checkIdentifiers(input.identifiers ?? []));
     const extensions = yield* registry.validate(Party.ENTITY, input.extensions ?? {});
     const addresses = yield* Effect.forEach(
       input.addresses ?? [],
@@ -585,16 +586,17 @@ const serviceOf = ({
         ),
       { concurrency: 1 },
     );
+
     return {
       id,
       displayName: input.displayName ?? Party.displayNameOf(input.details),
       details: input.details,
-      roles: Arr.dedupe(input.roles ?? []),
+      roles: Array.dedupe(input.roles ?? []),
       identifiers,
       addresses: Commands.settleAddresses(addresses),
       contactMechanisms: Commands.settleContactMechanisms(contactMechanisms),
       accounts: [],
-      tags: Arr.dedupe(input.tags ?? []),
+      tags: Array.dedupe(input.tags ?? []),
       extensions,
       mergedInto: Option.none(),
     };
@@ -634,6 +636,7 @@ const serviceOf = ({
         ),
       { concurrency: 1, discard: true },
     );
+
     return party;
   });
 
@@ -642,7 +645,7 @@ const serviceOf = ({
 
   /** A side ready for its transaction, authorised. A new party's failures are addressed under `path`. */
   const sideOf = (side: Party.ContactInput["person"], verb: Verb, path: ReadonlyArray<string>) =>
-    P.isString(side)
+    Predicate.isString(side)
       ? Effect.as(authorize(verb, side), side)
       : prepare(side).pipe(
           Effect.catchTag("ValidationError", (error) => Effect.fail(BizError.at(error, path))),
@@ -650,9 +653,9 @@ const serviceOf = ({
 
   /** Refuses two new parties that would share an identifier, which no store has seen yet. */
   const checkShared = (left: Side, right: Side) =>
-    P.isString(left) || P.isString(right)
+    Predicate.isString(left) || Predicate.isString(right)
       ? Effect.void
-      : Option.match(Arr.head(Arr.intersection(left.identifiers, right.identifiers)), {
+      : Option.match(Array.head(Array.intersection(left.identifiers, right.identifiers)), {
           onNone: () => Effect.void,
           onSome: ({ scheme }) =>
             Effect.fail(new BizError.AlreadyExists({ entity: "PartyIdentifier", key: scheme })),
@@ -660,7 +663,7 @@ const serviceOf = ({
 
   /** The party of a side, in its transaction. */
   const resolve = Effect.fnUntraced(function* (side: Side) {
-    return P.isString(side)
+    return Predicate.isString(side)
       ? yield* Commands.ensureNotMerged(yield* repository.get(side), "addContact")
       : yield* store(side);
   });
@@ -670,13 +673,14 @@ const serviceOf = ({
     side: Side,
     relationship: Party.Relationship,
   ) {
-    if (!P.isString(side)) return yield* store(side, [relationship]);
+    if (!Predicate.isString(side)) return yield* store(side, [relationship]);
     const person = yield* resolve(side);
+
     const { kind, partyId, role, title } = relationship;
     const isKnown =
       Option.isNone(role) &&
       Option.isNone(title) &&
-      Arr.some(person.relationships, (each) => each.kind === kind && each.partyId === partyId);
+      Array.some(person.relationships, (each) => each.kind === kind && each.partyId === partyId);
     return isKnown ? person : yield* execute(side, new Commands.Relate({ relationship }));
   });
 
@@ -707,6 +711,7 @@ const serviceOf = ({
             title: Option.fromUndefinedOr(title),
           });
           const contact = yield* resolveRelated(personSide, relationship);
+
           return Party.isPerson(contact)
             ? { organisation: contactOf, person: contact }
             : yield* new BizError.BusinessRuleViolation({
@@ -823,7 +828,7 @@ const serviceOf = ({
         unitOfWork,
         Effect.gen(function* () {
           const { items } = yield* repository.find({ account, archived: "include" });
-          if (Arr.some(items, (party) => party.id !== id)) {
+          if (Array.some(items, (party) => party.id !== id)) {
             return yield* new BizError.AlreadyExists({ entity: "PartyAccount", key: account.type });
           }
           return yield* execute(id, new Commands.LinkAccount({ account }), version);
@@ -844,8 +849,8 @@ const serviceOf = ({
       yield* authorize("list", "*");
       const normalised = {
         ...draft,
-        identifiers: Arr.getSomes(
-          Arr.map(draft.identifiers ?? [], (each) => Result.getSuccess(schemes.parse(each))),
+        identifiers: Array.getSomes(
+          Array.map(draft.identifiers ?? [], (each) => Result.getSuccess(schemes.parse(each))),
         ),
       };
       const found = yield* Effect.forEach(
@@ -854,13 +859,14 @@ const serviceOf = ({
           Effect.map(repository.find(query, { limit: Page.maxLimit }), ({ items }) => items),
         { concurrency: 1 },
       );
+
       return Duplicate.rank(
         normalised,
-        Arr.dedupeWith(Arr.flatten(found), (left, right) => left.id === right.id),
+        Array.dedupeWith(Array.flatten(found), (left, right) => left.id === right.id),
       );
     }),
     merge: Effect.fn("Parties.merge")(function* (id, rawIds, rawChoices, version) {
-      const mergedIds = Arr.dedupe(yield* validated(MergedIds, rawIds));
+      const mergedIds = Array.dedupe(yield* validated(MergedIds, rawIds));
       const choices = yield* validated(Party.MergeChoices, rawChoices ?? {});
       yield* checkMerge(id, mergedIds, choices);
       yield* Effect.forEach([id, ...mergedIds], (each) => authorize("merge", each), {
@@ -874,14 +880,14 @@ const serviceOf = ({
           const merged = yield* Effect.forEach(mergedIds, (each) => repository.get(each), {
             concurrency: 1,
           });
-          if (Arr.some(merged, ({ details }) => details._tag !== survivor.details._tag)) {
+          if (Array.some(merged, ({ details }) => details._tag !== survivor.details._tag)) {
             return yield* new BizError.BusinessRuleViolation({
               code: "party.merge-kinds-differ",
               reason: "An organisation and a person cannot be merged",
             });
           }
           // An account that moves acts as the survivor from then on.
-          if (Arr.some(merged, ({ accounts }) => Arr.isReadonlyArrayNonEmpty(accounts))) {
+          if (Array.some(merged, ({ accounts }) => Array.isReadonlyArrayNonEmpty(accounts))) {
             yield* authorize("link-account", id);
           }
           const holders = yield* Effect.forEach(mergedIds, (relatedTo) => findAll({ relatedTo }), {
@@ -899,14 +905,14 @@ const serviceOf = ({
             { concurrency: 1, discard: true },
           );
           yield* Effect.forEach(
-            Arr.filter(
-              Arr.dedupeWith(Arr.flatten(holders), (left, right) => left.id === right.id),
+            Array.filter(
+              Array.dedupeWith(Array.flatten(holders), (left, right) => left.id === right.id),
               (holder) => holder.id !== id && !mergedIds.includes(holder.id),
             ),
             (holder) => execute(holder.id, new Commands.Repoint({ mergedIds, survivorId: id })),
             { concurrency: 1, discard: true },
           );
-          const extensions = Arr.reduce(merged, survivor.extensions, (taken, each) => ({
+          const extensions = Array.reduce(merged, survivor.extensions, (taken, each) => ({
             ...taken,
             ...each.extensions,
           }));
@@ -915,7 +921,7 @@ const serviceOf = ({
             new Commands.Absorb({
               merged,
               choices,
-              publishable: R.keys(registry.publishable(Party.ENTITY, extensions)),
+              publishable: Record.keys(registry.publishable(Party.ENTITY, extensions)),
             }),
             version ?? survivor.audit.version,
           );
@@ -928,6 +934,7 @@ const serviceOf = ({
         companyId === undefined
           ? Option.none()
           : yield* profileAddress(profiles, Profile.profileIdOf(companyId, party.id), purpose);
+
       const address = PartySnapshot.addressFor(party, purpose, named);
       return new PartySnapshot.PartySnapshot({
         partyId: party.id,

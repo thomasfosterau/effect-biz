@@ -6,7 +6,7 @@
 import { defineConfig } from "vite-plus";
 import { recommended } from "@effect/tsgo/oxlint-presets";
 import effect from "@enfect/oxlint";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 
 /**
  * `@effect/tsgo`'s `recommended` preset with no warn tier: every rule it turns
@@ -14,7 +14,7 @@ import * as R from "effect/Record";
  */
 const effectTsgo: typeof recommended = {
   ...recommended,
-  rules: R.map(recommended.rules ?? {}, (level) => (level === "warn" ? "error" : level)),
+  rules: Record.map(recommended.rules ?? {}, (level) => (level === "warn" ? "error" : level)),
 };
 
 /** Every published package, in dependency order. A new package adds itself here. */
@@ -80,6 +80,11 @@ export default defineConfig({
       perf: "error",
     },
     rules: {
+      // `DomainEvent.make`, `Id.make`, `Money.make`, `Repository.make` and the
+      // rest define schemas, values and the repositories that a module's own layer
+      // assembles, not services to provide; the rule matches the `make` name
+      // alone.
+      "effect/no-service-constructor-imports": "off",
       // `Schema.Number` admits NaN and Infinity; use `Schema.Finite` / `Schema.Int`.
       "effecttsgo/schema-number": "error",
       // Entities and errors are nominal: `Schema.Class<Self, { readonly brand: unique symbol }>`.
@@ -170,7 +175,7 @@ export default defineConfig({
           "effect/no-length-comparison": "off",
           "effect/no-runtime-typeof": "off",
           "effect/no-unsafe-dictionary-type": "off",
-          "effect/prefer-arr-match": "off",
+          "effect/prefer-array-match": "off",
           "effect/prefer-effect-is": "off",
         },
       },

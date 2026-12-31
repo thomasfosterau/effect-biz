@@ -315,6 +315,7 @@ export const approvalHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withPolicies((policies) =>
         policies.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         policyOf,
@@ -365,6 +366,7 @@ export const approvalHandlers: JsonApi.HandlersOf<
           ...(Option.isSome(requestedBy) && { requestedBy: requestedBy.value }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         requestOf,
@@ -411,6 +413,7 @@ export const approvalHandlers: JsonApi.HandlersOf<
           ...(query.activeAt !== undefined && { activeAt: query.activeAt }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         delegationOf,

@@ -8,7 +8,7 @@
  */
 
 import * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
@@ -87,11 +87,11 @@ export const standingOf = (
   { customerIds, groups, channels }: Audience,
   { customerId, group, channel }: Buyer,
 ): Option.Option<Standing> => {
-  const isForChannel = Arr.isReadonlyArrayNonEmpty(channels);
+  const isForChannel = Array.isReadonlyArrayNonEmpty(channels);
   if (isForChannel && !names(channels, channel)) return Option.none();
   if (names(customerIds, customerId)) return Option.some({ by: "customer", isForChannel });
   if (names(groups, group)) return Option.some({ by: "group", isForChannel });
-  return Arr.isReadonlyArrayEmpty(customerIds) && Arr.isReadonlyArrayEmpty(groups)
+  return Array.isReadonlyArrayEmpty(customerIds) && Array.isReadonlyArrayEmpty(groups)
     ? Option.some({ by: "everyone", isForChannel })
     : Option.none();
 };

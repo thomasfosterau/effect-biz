@@ -10,7 +10,7 @@
 
 import * as Option from "effect/Option";
 import * as AuditTrail from "../AuditTrail.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
 import * as Currency from "../Currency.js";
@@ -115,7 +115,7 @@ export const Completed = DomainEvent.make(
 /** What of an order's goods comes back, for the events that say so. */
 export const goodsOf = (each: SalesReturn.SalesReturn, lines: Goods["lines"]): Goods => ({
   ...payloadOf(each),
-  lines: Arr.filter(lines, ({ id }) => Arr.some(each.lines, (line) => line.id === id)),
+  lines: Array.filter(lines, ({ id }) => Array.some(each.lines, (line) => line.id === id)),
 });
 
 const touches = ({ orderId }: typeof Named.Type) => [
@@ -135,7 +135,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   AuditTrail.tracked(Completed, {
     touches: (payload) => [
       ...touches(payload),
-      ...Arr.map(Option.toArray(payload.replacementOrderId), (entityId) => ({
+      ...Array.map(Option.toArray(payload.replacementOrderId), (entityId) => ({
         entityKind: SalesOrder.ENTITY,
         entityId,
       })),

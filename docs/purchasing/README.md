@@ -13,7 +13,7 @@ The guides: [requisitions](requisitions.md), [requests for quotation](quotations
 A kiln that is asked for, approved, ordered, received and matched:
 
 ```ts
-import { Array as Arr, BigDecimal, Effect } from "effect";
+import { Array, BigDecimal, Effect } from "effect";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Money from "@thomasfosterau/effect-biz/Money";
@@ -54,7 +54,7 @@ export const buy = Effect.gen(function* () {
 
   // One draft for each supplier: here there is one.
   const drafts = yield* orders.createFromRequisition(asked.id);
-  const draft = yield* Effect.fromOption(Arr.head(drafts));
+  const draft = yield* Effect.fromOption(Array.head(drafts));
   yield* orders.submit(draft.id);
   const { id, lines } = yield* orders.send(draft.id);
 

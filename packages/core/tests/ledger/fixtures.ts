@@ -6,7 +6,7 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -41,8 +41,8 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything, Kim everything but post to a closed period; Lee does nothing. */
 const policies = [
-  ...Arr.flatMap(catalogues, ({ entityType }) =>
-    Arr.map(["ana", "kim"], (user) =>
+  ...Array.flatMap(catalogues, ({ entityType }) =>
+    Array.map(["ana", "kim"], (user) =>
       Auth.Policy.permit({
         id: `${user}-manages-${entityType}`,
         principal: eq(Auth.Entity.ref("User", user)),
@@ -79,7 +79,7 @@ const waitingPostings = Layer.effect(
     list: (to) =>
       Effect.map(
         Ref.get(waiting),
-        Arr.filter(({ date }) =>
+        Array.filter(({ date }) =>
           Option.match(date, { onNone: () => true, onSome: (on) => on <= to }),
         ),
       ),

@@ -19,7 +19,7 @@ import type * as Page from "../Page.js";
 import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -105,13 +105,13 @@ export const matches = (party: Party.Party, query: PartyQuery): boolean => {
   return (
     (query.mergedInto !== undefined || Option.isNone(party.mergedInto)) &&
     (query.kind === undefined || party.details._tag === query.kind) &&
-    Arr.every(Lookups.conditionsOf(query), (condition) =>
-      Arr.some(held, (each) => Lookups.isSame(each, condition)),
+    Array.every(Lookups.conditionsOf(query), (condition) =>
+      Array.some(held, (each) => Lookups.isSame(each, condition)),
     ) &&
     Option.match(Lookups.searchOf(query), {
       onNone: () => true,
       onSome: (text) =>
-        Arr.some(held, ({ kind, value }) => kind === "name" && value.includes(text)),
+        Array.some(held, ({ kind, value }) => kind === "name" && value.includes(text)),
     })
   );
 };
@@ -167,7 +167,7 @@ export const layerMemory: Layer.Layer<PartyRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (party) => matches(party, query)),
+              Array.filter(HashMap.toValues(rows), (party) => matches(party, query)),
               // `matches` has searched every name already.
               Struct.omit(query, ["search"]),
               request,

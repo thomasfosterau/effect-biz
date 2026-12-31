@@ -36,7 +36,7 @@
 
 import * as BizError from "../BizError.js";
 import * as UnitOfWork from "../UnitOfWork.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -178,7 +178,7 @@ const conflictOf = (guard: Guard): Effect.Effect<never, UnitOfWork.CommitFailure
 
 /** The guard of the write at `index`, if it has one. */
 const guardAt = (writes: ReadonlyArray<Write>, index: number): Option.Option<Guard> =>
-  Option.flatMap(Arr.get(writes, index), (write) => write.guard);
+  Option.flatMap(Array.get(writes, index), (write) => write.guard);
 
 /** Checks a guarded statement's returned rows against its guard. */
 const check = (
@@ -199,7 +199,7 @@ const check = (
 const transactional =
   (sql: SqlClient.SqlClient): Committer["Service"]["commit"] =>
   (writes) =>
-    Arr.isReadonlyArrayEmpty(writes)
+    Array.isReadonlyArrayEmpty(writes)
       ? Effect.void
       : sql
           .withTransaction(
@@ -232,7 +232,7 @@ const markerPattern = /\$effect-biz-guard:(\d+)/;
 
 /** The index of the write whose guard raised, when the batch failed on one. */
 const failedGuard = (error: SqlError.SqlError): Option.Option<number> =>
-  Arr.findFirst(SqlFailure.messagesOf(error), (message) => markerPattern.test(message)).pipe(
+  Array.findFirst(SqlFailure.messagesOf(error), (message) => markerPattern.test(message)).pipe(
     Option.flatMap((message) => Option.fromNullishOr(markerPattern.exec(message)?.[1])),
     Option.map(Number),
   );
@@ -259,11 +259,11 @@ const guardStatement = (
 const batched =
   (sql: SqlClient.SqlClient, batch: Batch["Service"]): Committer["Service"]["commit"] =>
   (writes) =>
-    Arr.isReadonlyArrayEmpty(writes)
+    Array.isReadonlyArrayEmpty(writes)
       ? Effect.void
       : batch
           .run(
-            Arr.flatMap(writes, (write, index) =>
+            Array.flatMap(writes, (write, index) =>
               Option.match(write.guard, {
                 onNone: () => [write.statement],
                 onSome: (guard) => [write.statement, guardStatement(sql, index, guard.rows)],
@@ -360,6 +360,7 @@ export const layer = (
             ),
         }),
       );
+
       return contextOf(commit, options);
     }),
   );
@@ -377,6 +378,7 @@ export const layerBatch = (
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const batch = yield* Batch;
+
       return contextOf(batched(sql, batch), options);
     }),
   );

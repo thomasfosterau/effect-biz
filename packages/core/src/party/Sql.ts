@@ -16,7 +16,7 @@ import * as Dialect from "../sql/Dialect.js";
 import * as SqlRepository from "../sql/SqlRepository.js";
 import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -76,7 +76,7 @@ const lookupTable = (sql: SqlClient.SqlClient, dialect: Dialect.Info, table: str
           // Fewer rows when another party has an identifier or an account. SQLite needs the
           // `WHERE` to tell the `ON CONFLICT` from a join's `ON`.
           statement: sql`INSERT INTO ${sql(table)} (tenant_id, party_id, kind, qualifier, value) SELECT CAST(${tenantId} AS ${id}), CAST(${party.id} AS ${id}), ${entries} WHERE true ON CONFLICT DO NOTHING RETURNING party_id`,
-          rows: Arr.length(lookups),
+          rows: Array.length(lookups),
         },
       ];
     },
@@ -166,6 +166,7 @@ export const layer: Layer.Layer<
         ...Internal.partyOptions(names.parties),
         alongside: lookups.write,
       });
+
       return PartyRepository.PartyRepository.of({
         ...repository,
         find: (query, request = {}) =>
@@ -173,8 +174,8 @@ export const layer: Layer.Layer<
             findWhere(Struct.omit(query, ["search"]), request, [
               ...(query.mergedInto === undefined ? [sql`merged_into IS NULL`] : []),
               ...(query.kind === undefined ? [] : [sql`details ->> '_tag' = ${query.kind}`]),
-              ...Arr.map(Lookups.conditionsOf(query), (each) => lookups.holding(tenantId, each)),
-              ...Arr.map(Option.toArray(Lookups.searchOf(query)), (text) =>
+              ...Array.map(Lookups.conditionsOf(query), (each) => lookups.holding(tenantId, each)),
+              ...Array.map(Option.toArray(Lookups.searchOf(query)), (text) =>
                 lookups.named(tenantId, text),
               ),
             ]),
@@ -186,6 +187,7 @@ export const layer: Layer.Layer<
     ProfileRepository.ProfileRepository,
     Effect.gen(function* () {
       const names = yield* Internal.names;
+
       return ProfileRepository.ProfileRepository.of({
         customers: yield* SqlRepository.make(Internal.customerOptions(names.customers)),
         suppliers: yield* SqlRepository.make(Internal.supplierOptions(names.suppliers)),

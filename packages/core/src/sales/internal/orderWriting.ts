@@ -1,6 +1,6 @@
 /** Writes orders: what the services that make them, or change their lines, share. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -68,7 +68,10 @@ export const changing = Effect.map(
 /** An order's lines as those of any document. */
 export const asDocument = <D extends { readonly lines: ReadonlyArray<SalesOrder.OrderLine> }>(
   order: D,
-) => ({ ...fieldsOf(order), lines: Arr.map(order.lines, (line) => new Line.Line(fieldsOf(line))) });
+) => ({
+  ...fieldsOf(order),
+  lines: Array.map(order.lines, (line) => new Line.Line(fieldsOf(line))),
+});
 
 /** What only an order has, for one that is new. */
 export type Origin = Pick<SalesOrder.SalesOrder, "id"> &
@@ -99,9 +102,10 @@ export const makeWriting = Effect.map(
         return [{ ...notStarted, variantId, productId: Option.none(), quantity }];
       }
       const lines = yield* kits.explode({ variantId: variantId.value, quantity, selections });
+
       const needs = Kit.needsOf(lines);
-      return Arr.map(
-        Arr.dedupeWith(lines, (left, right) => left.variantId === right.variantId),
+      return Array.map(
+        Array.dedupeWith(lines, (left, right) => left.variantId === right.variantId),
         (line) => ({
           ...notStarted,
           variantId: Option.some(line.variantId),

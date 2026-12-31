@@ -33,7 +33,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -111,13 +111,13 @@ interface Segment {
 
 /** A pattern's pieces, in order: a `{…}` without nested braces is a token, the rest is text. */
 const segmentsOf = (pattern: string): ReadonlyArray<Segment> =>
-  Arr.map(pattern.split(/(\{[^{}]*\})/), (piece, index): Segment =>
+  Array.map(pattern.split(/(\{[^{}]*\})/), (piece, index): Segment =>
     index % 2 === 1 ? { kind: "token", value: piece.slice(1, -1) } : { kind: "text", value: piece },
   );
 
 /** The token names of a pattern, in order. */
 const tokensOf = (pattern: string): ReadonlyArray<string> =>
-  Arr.filterMap(segmentsOf(pattern), (segment) =>
+  Array.filterMap(segmentsOf(pattern), (segment) =>
     segment.kind === "token" ? Result.succeed(segment.value) : Result.failVoid,
   );
 
@@ -125,17 +125,20 @@ const tokensOf = (pattern: string): ReadonlyArray<string> =>
 const patternProblem = (pattern: string): Option.Option<string> => {
   const segments = segmentsOf(pattern);
   const tokens = tokensOf(pattern);
-  return Arr.head(
-    Arr.getSomes([
+  return Array.head(
+    Array.getSomes([
       Option.map(
-        Arr.findFirst(segments, (segment) => segment.kind === "text" && /[{}]/.test(segment.value)),
+        Array.findFirst(
+          segments,
+          (segment) => segment.kind === "text" && /[{}]/.test(segment.value),
+        ),
         () => "a brace outside a token",
       ),
       Option.map(
-        Arr.findFirst(tokens, (name) => !isToken(name)),
+        Array.findFirst(tokens, (name) => !isToken(name)),
         (name) => `unknown token {${name}}`,
       ),
-      Arr.filter(tokens, (name) => name === "#").length === 1
+      Array.filter(tokens, (name) => name === "#").length === 1
         ? Option.none()
         : Option.some("exactly one {#} counter token is required"),
     ]),
@@ -193,7 +196,7 @@ export const Padding = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 
 export type Padding = typeof Padding.Type;
 
 const hasAny = (tokens: ReadonlyArray<string>, wanted: ReadonlyArray<Token>): boolean =>
-  Arr.some(wanted, (token) => Arr.contains(tokens, token));
+  Array.some(wanted, (token) => Array.contains(tokens, token));
 
 /** The tokens each reset period's pattern needs, as alternatives per group. */
 const periodTokens: Record<ResetPeriod, ReadonlyArray<ReadonlyArray<Token>>> = {
@@ -210,15 +213,15 @@ const definitionProblem = (fields: {
   readonly companyCode: Option.Option<string>;
 }): Option.Option<string> => {
   const tokens = tokensOf(fields.pattern);
-  const missing = Arr.findFirst(periodTokens[fields.reset], (group) => !hasAny(tokens, group));
-  return Arr.head(
-    Arr.getSomes([
+  const missing = Array.findFirst(periodTokens[fields.reset], (group) => !hasAny(tokens, group));
+  return Array.head(
+    Array.getSomes([
       Option.map(
         missing,
         (group) =>
-          `a ${fields.reset} sequence's pattern needs ${Arr.map(group, (token) => `{${token}}`).join(" or ")}`,
+          `a ${fields.reset} sequence's pattern needs ${Array.map(group, (token) => `{${token}}`).join(" or ")}`,
       ),
-      Arr.contains(tokens, "COMPANY") && Option.isNone(fields.companyCode)
+      Array.contains(tokens, "COMPANY") && Option.isNone(fields.companyCode)
         ? Option.some("a pattern with {COMPANY} needs a companyCode")
         : Option.none(),
     ]),
@@ -382,7 +385,7 @@ export const format = (
   value: number,
 ): DocumentNumber =>
   DocumentNumber.make(
-    Arr.map(segmentsOf(definition.pattern), (segment) => {
+    Array.map(segmentsOf(definition.pattern), (segment) => {
       if (segment.kind === "text") {
         return segment.value;
       }
@@ -640,6 +643,7 @@ export const define: (
         audit: yield* Audit.created,
       });
       yield* definitions.insert(definition);
+
       return definition;
     }),
   );
@@ -667,9 +671,9 @@ const makeDefinitions = Effect.map(
       get: (companyId, documentType) => repository.get(keyOf(companyId, documentType)),
       list: (companyId) =>
         Effect.map(Memory.rows(store), (rows) =>
-          Arr.sortWith(
-            Arr.filter(
-              Arr.fromIterable(HashMap.values(rows)),
+          Array.sortWith(
+            Array.filter(
+              Array.fromIterable(HashMap.values(rows)),
               (row) => row.companyId === companyId,
             ),
             (row) => row.documentType,
@@ -680,6 +684,7 @@ const makeDefinitions = Effect.map(
       update: (definition) =>
         Effect.gen(function* () {
           const stored = yield* repository.get(definitionEntity.keyOf(definition));
+
           return stored.id === definition.id
             ? // Nothing archives a definition, so it is never refused as archived.
               yield* Effect.catchTag(repository.update(definition), "InvalidTransition", Effect.die)
@@ -807,6 +812,7 @@ export const make = (
     const definitions = yield* SequenceDefinitions;
     const companies = yield* Company.CompanyRepository;
     const unitOfWork = yield* UnitOfWork.UnitOfWork;
+
     return NumberSequences.of({
       next: (companyId, documentType) =>
         UnitOfWork.within(
@@ -822,6 +828,7 @@ export const make = (
             const value = yield* definition.mode === "gaps-allowed"
               ? counters.increment(key)
               : counters.take(key);
+
             return format(definition, period, value);
           }),
         ),

@@ -16,7 +16,7 @@ import * as EntityRef from "../EntityRef.js";
 import * as Id from "../Id.js";
 import * as PersonalData from "../PersonalData.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Account from "./Account.js";
@@ -239,10 +239,10 @@ export const waitingOn = ({
   currentStep,
 }: Pick<Request, "status" | "steps" | "currentStep">): ReadonlyArray<Account.Account> =>
   status === "pending"
-    ? Arr.dedupe(
-        Arr.flatMap(Option.toArray(Arr.get(steps, currentStep)), ({ assignments }) =>
-          Arr.map(
-            Arr.filter(assignments, ({ answer }) => Option.isNone(answer)),
+    ? Array.dedupe(
+        Array.flatMap(Option.toArray(Array.get(steps, currentStep)), ({ assignments }) =>
+          Array.map(
+            Array.filter(assignments, ({ answer }) => Option.isNone(answer)),
             ({ approver }) => approver,
           ),
         ),

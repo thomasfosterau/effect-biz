@@ -117,6 +117,7 @@ const createParties: Migrator.Migration = {
     const dialect = yield* Dialect.current;
     const { parties, lookups } = yield* names;
     const { prefix } = yield* Tables.Current;
+
     const id = sql.literal(dialect.idType);
     const json = sql.literal(dialect.jsonType);
     return [
@@ -162,6 +163,7 @@ const createProfiles: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const dialect = yield* Dialect.current;
     const { customers, suppliers } = yield* names;
+
     const id = sql.literal(dialect.idType);
     const json = sql.literal(dialect.jsonType);
     // A profile's id is its company's and its party's, so it is text on every dialect.
@@ -204,6 +206,7 @@ const addOrderTerms: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const { booleanType } = yield* Dialect.current;
     const { customers } = yield* names;
+
     return [
       sql`ALTER TABLE ${sql(customers)} ADD COLUMN should_ship_complete ${sql.literal(booleanType)}`,
       sql`ALTER TABLE ${sql(customers)} ADD COLUMN invoicing text`,
@@ -216,6 +219,7 @@ const addPaymentTerms: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const { customers, suppliers } = yield* names;
+
     return [
       sql`ALTER TABLE ${sql(customers)} ADD COLUMN payment_terms text`,
       sql`ALTER TABLE ${sql(suppliers)} ADD COLUMN payment_terms text`,
@@ -228,6 +232,7 @@ const addTaxTreatment: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const { customers, suppliers } = yield* names;
+
     return [
       sql`ALTER TABLE ${sql(customers)} ADD COLUMN tax_treatment text`,
       sql`ALTER TABLE ${sql(suppliers)} ADD COLUMN tax_treatment text`,

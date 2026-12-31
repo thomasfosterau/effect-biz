@@ -15,7 +15,7 @@ import type * as Page from "../Page.js";
 import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
 import type * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -68,11 +68,11 @@ export const matches = (
   query: OpportunityQuery,
 ): boolean =>
   holds(Option.fromUndefinedOr(query.partyIds), (ids) =>
-    Arr.some(ids, (id) => partyId === id || Option.contains(contactId, id)),
+    Array.some(ids, (id) => partyId === id || Option.contains(contactId, id)),
   ) &&
   holds(Option.fromUndefinedOr(query.owners), (owners) =>
     Option.exists(owner, ({ type, id }) =>
-      Arr.some(owners, (each) => each.type === type && each.id === id),
+      Array.some(owners, (each) => each.type === type && each.id === id),
     ),
   ) &&
   holds(Option.fromUndefinedOr(query.closing), ({ from, to }) =>
@@ -82,7 +82,7 @@ export const matches = (
     ),
   ) &&
   holds(Option.fromUndefinedOr(query.inactive), (inactive) =>
-    Arr.some(
+    Array.some(
       inactive,
       (each) => each.stageId === stageId && DateTime.isLessThan(lastActivityAt, each.before),
     ),
@@ -135,7 +135,7 @@ export const layerMemory: Layer.Layer<OpportunityRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (each) => matches(each, query)),
+              Array.filter(HashMap.toValues(rows), (each) => matches(each, query)),
               query,
               request,
               { searchable: ["name"] },

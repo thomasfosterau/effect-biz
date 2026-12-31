@@ -13,7 +13,7 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type * as BizError from "../BizError.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as Accounts from "./Accounts.js";
@@ -98,10 +98,11 @@ export function layer({
 }: Options<Registry>): Layer.Layer<Services, unknown, unknown> {
   return Layer.effectContext(
     Effect.gen(function* () {
-      const built = yield* Effect.all(R.map(providers, Layer.build), { concurrency: 1 });
+      const built = yield* Effect.all(Record.map(providers, Layer.build), { concurrency: 1 });
+
       /** The current company's provider. A name that is not in the registry is a mistake of the host's. */
       const current = Effect.flatMap(choose, (name) =>
-        Effect.orDie(Effect.fromOption(R.get(built, name))),
+        Effect.orDie(Effect.fromOption(Record.get(built, name))),
       );
       /** Calls a service of the current company's provider. */
       const calling =

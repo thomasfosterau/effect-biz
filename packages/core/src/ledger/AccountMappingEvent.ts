@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -41,8 +41,8 @@ export const payloadOf = (
   after: ReadonlyArray<AccountMapping.Rule>,
 ): typeof Payload.Type => ({
   companyId,
-  set: Arr.difference(after, before),
-  removed: Arr.difference(before, after),
+  set: Array.difference(after, before),
+  removed: Array.difference(before, after),
 });
 
 /** The event of account mappings for `AuditTrail.subscriber`. */

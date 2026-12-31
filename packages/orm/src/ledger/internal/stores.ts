@@ -17,7 +17,7 @@ import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
 import { and, eq, gte, lte, sql as expression } from "@thomasfosterau/effect-orm/Expr";
 import * as Table from "@thomasfosterau/effect-orm/Table";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -87,22 +87,26 @@ const makeJournals = Effect.fnUntraced(function* () {
         ? Effect.map(
             Statements.insertAll(
               postings,
-              Arr.map(HashMap.toEntries(Rules.sumsOf(lines)), ([accountId, { debit, credit }]) => ({
-                tenantId,
-                companyId,
-                journalId: id,
-                accountId,
-                date,
-                currency,
-                debit,
-                credit,
-              })),
+              Array.map(
+                HashMap.toEntries(Rules.sumsOf(lines)),
+                ([accountId, { debit, credit }]) => ({
+                  tenantId,
+                  companyId,
+                  journalId: id,
+                  accountId,
+                  date,
+                  currency,
+                  debit,
+                  credit,
+                }),
+              ),
               (some) => db.insert(postings).values(some),
             ),
-            Arr.map((statement) => ({ statement })),
+            Array.map((statement) => ({ statement })),
           )
         : [],
   });
+
   return {
     get,
     getMany,
@@ -258,6 +262,7 @@ const makeBooks = Effect.fnUntraced(function* () {
             .returning({ id: books.id }),
         ),
       );
+
       return new BooksRow({ ...Struct.omit(row, ["audit"]), audit });
     }),
     /**
@@ -275,6 +280,7 @@ const makeBooks = Effect.fnUntraced(function* () {
         tenantId,
         sql`UPDATE ${table} SET version = version WHERE tenant_id = ${tenantId} AND id = ${id} AND version = ${row.audit.version} RETURNING id`,
       );
+
       return row;
     }),
     /**
@@ -297,7 +303,7 @@ const makeBooks = Effect.fnUntraced(function* () {
             ),
           ),
       );
-      const count = Option.match(Arr.head(counted), {
+      const count = Option.match(Array.head(counted), {
         onNone: () => 0,
         onSome: (each) => Number(each.count),
       });

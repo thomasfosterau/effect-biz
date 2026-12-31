@@ -2,7 +2,7 @@ import { expect } from "vite-plus/test";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -102,7 +102,7 @@ const act = Effect.fnUntraced(function* (
       ),
     ),
     Match.when("reverse", () =>
-      Option.match(Arr.get(posted, which), {
+      Option.match(Array.get(posted, which), {
         onNone: () => Effect.succeed(nothing),
         onSome: (postingId) => Effect.map(stock.reverse({ postingId }), ({ id }) => [id]),
       }),
@@ -131,31 +131,32 @@ const reckon = Effect.fnUntraced(function* ({ variantId }: What) {
   });
   const { items: costs } = yield* valuations.costs({ eq: { variantId } });
   const { items: promised } = yield* reservations.find({ eq: { variantId } });
+
   const total = (amounts: ReadonlyArray<BigDecimal.BigDecimal>) =>
     BigDecimal.format(BigDecimal.sumAll(amounts));
   return {
-    levels: Arr.sort(
-      Arr.map(
-        Arr.filter(levels, ({ onHand }) => !BigDecimal.isZero(onHand)),
+    levels: Array.sort(
+      Array.map(
+        Array.filter(levels, ({ onHand }) => !BigDecimal.isZero(onHand)),
         text,
       ),
       O.String,
     ),
-    ledger: Arr.sort(Arr.map(held, text), O.String),
-    onHand: total(Arr.map(levels, ({ onHand }) => onHand)),
-    valued: total(Arr.map(lines, ({ quantity: valued }) => valued)),
-    worth: total(Arr.map(lines, ({ value }) => value)),
-    layers: total(Arr.flatMap(costs, ({ layers }) => Arr.map(layers, ({ value }) => value))),
-    reserved: total(Arr.map(levels, ({ reserved }) => reserved)),
+    ledger: Array.sort(Array.map(held, text), O.String),
+    onHand: total(Array.map(levels, ({ onHand }) => onHand)),
+    valued: total(Array.map(lines, ({ quantity: valued }) => valued)),
+    worth: total(Array.map(lines, ({ value }) => value)),
+    layers: total(Array.flatMap(costs, ({ layers }) => Array.map(layers, ({ value }) => value))),
+    reserved: total(Array.map(levels, ({ reserved }) => reserved)),
     promised: total(
-      Arr.flatMap(promised, ({ allocations }) => Arr.map(allocations, (each) => each.quantity)),
+      Array.flatMap(promised, ({ allocations }) => Array.map(allocations, (each) => each.quantity)),
     ),
-    isOver: Arr.some(levels, (level) => BigDecimal.isNegative(StockLevel.availableOf(level))),
+    isOver: Array.some(levels, (level) => BigDecimal.isNegative(StockLevel.availableOf(level))),
   };
 });
 
 const agrees = (found: Effect.Success<ReturnType<typeof reckon>>) =>
-  Arr.join(found.levels, ", ") === Arr.join(found.ledger, ", ") &&
+  Array.join(found.levels, ", ") === Array.join(found.ledger, ", ") &&
   found.onHand === found.valued &&
   found.worth === found.layers &&
   found.reserved === found.promised &&
@@ -185,9 +186,10 @@ export const ledgerSuite = <E>(storage: Storage<E>): void =>
               (posted, step) =>
                 act(step, sydney, perth, mug, posted).pipe(
                   Effect.catchTag("BusinessRuleViolation", () => Effect.succeed([])),
-                  Effect.map(Arr.prependAll(posted)),
+                  Effect.map(Array.prependAll(posted)),
                 ),
             );
+
             return agrees(yield* reckon(mug));
           }),
           { runs: 20, seed: 42 },
@@ -200,11 +202,11 @@ export const ledgerSuite = <E>(storage: Storage<E>): void =>
         const { sydney, mug } = yield* newShelf();
         yield* receive(sydney, mug, "10");
         const outcomes = yield* Effect.all(
-          Arr.makeBy(8, () => refusalOf(insisting(issue(sydney, mug, "3")))),
+          Array.makeBy(8, () => refusalOf(insisting(issue(sydney, mug, "3")))),
           { concurrency: atOnce(storage) },
           // One that loses waits before it tries again.
         ).pipe(TestClock.withLive);
-        expect(Arr.filter(outcomes, (each) => each === "Accepted")).toHaveLength(3);
+        expect(Array.filter(outcomes, (each) => each === "Accepted")).toHaveLength(3);
         expect(yield* levelsOf(mug)).toEqual(["1 (0)"]);
         expect(agrees(yield* reckon(mug))).toBe(true);
       }));
@@ -214,7 +216,7 @@ export const ledgerSuite = <E>(storage: Storage<E>): void =>
         const { sydney, mug } = yield* newShelf();
         yield* receive(sydney, mug, "10");
         yield* Effect.all(
-          Arr.makeBy(6, (index) => insisting(need(sydney, mug, `D${index}`, "3"))),
+          Array.makeBy(6, (index) => insisting(need(sydney, mug, `D${index}`, "3"))),
           { concurrency: atOnce(storage) },
         ).pipe(TestClock.withLive);
         expect(yield* levelsOf(mug)).toEqual(["10 (10)"]);

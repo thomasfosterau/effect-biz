@@ -15,7 +15,7 @@ import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -103,8 +103,8 @@ export const paymentTermsSuite = <E>({ name, database, guard }: On<E>): void =>
           { concurrency: "unbounded" },
         ).pipe(TestClock.withLive);
         expect(
-          Arr.sort(
-            Arr.map(
+          Array.sort(
+            Array.map(
               outcomes,
               Result.match({ onSuccess: () => "Created", onFailure: ({ _tag }) => _tag }),
             ),

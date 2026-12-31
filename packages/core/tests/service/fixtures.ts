@@ -26,7 +26,7 @@ import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -64,8 +64,8 @@ const policies = [
     principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
     resource: Auth.Policy.isType(Party.ENTITY),
   }),
-  ...Arr.map(
-    Arr.filter(TicketAccess.actions.ids, (id) => !id.startsWith("ticket:customer-")),
+  ...Array.map(
+    Array.filter(TicketAccess.actions.ids, (id) => !id.startsWith("ticket:customer-")),
     (id) =>
       Auth.Policy.permit({
         id: `staff-${id}`,
@@ -198,12 +198,14 @@ export const newPerson = Effect.fn("newPerson")(function* (givenName: string, us
     }),
     contactMechanisms: [{ kind: "email", value: `${givenName.toLowerCase()}@example.com` }],
   });
+
   return user === undefined ? id : (yield* parties.linkAccount(id, { type: "User", id: user })).id;
 });
 
 /** Creates an organisation. */
 export const newOrganisation = Effect.fn("newOrganisation")(function* (legalName: string) {
   const parties = yield* Parties.Parties;
+
   const details = new Party.Organisation({ legalName, tradingNames: [] });
   return (yield* parties.create({ details })).id;
 });
@@ -226,10 +228,11 @@ const take = Effect.fn("take")(function* (
     limit: 500,
     leaseFor: "1 minute",
   });
-  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  if (!Array.isReadonlyArrayNonEmpty(claims)) return [];
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
-  return Arr.appendAll(
-    Arr.map(claims, ({ envelope }) => envelope),
+
+  return Array.appendAll(
+    Array.map(claims, ({ envelope }) => envelope),
     yield* take(name, types),
   );
 });
@@ -237,7 +240,7 @@ const take = Effect.fn("take")(function* (
 /** Every ticket event recorded for the tenant since the last call. */
 export const takeEvents = take(
   "test",
-  Arr.map(TICKET_EVENTS, ({ type }) => type),
+  Array.map(TICKET_EVENTS, ({ type }) => type),
 );
 
 /** Handles every merge of parties since the last call, in the order given. */
@@ -254,6 +257,7 @@ export const handleMerges = Effect.fn("handleMerges")(function* (
 /** A guest's ticket, at version 1. */
 export const newTicket = Effect.fn("newTicket")(function* () {
   const audit = yield* Audit.created;
+
   return new Ticket.Ticket({
     id: yield* Id.generate(Ticket.TicketId),
     companyId: yield* Id.generate(Tenancy.CompanyId),

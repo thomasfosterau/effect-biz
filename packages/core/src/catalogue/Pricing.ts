@@ -27,13 +27,13 @@ import type * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as Profile from "../party/Profile.js";
 import * as ProfileRepository from "../party/ProfileRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as CategoryRepository from "./CategoryRepository.js";
 import * as DiscountRuleRepository from "./DiscountRuleRepository.js";
@@ -144,6 +144,7 @@ const serviceOf = (
       Effect.map(({ group: known }) => known),
       Effect.catchTag("NotFound", () => Effect.succeed(Option.none<string>())),
     );
+
     return { customerId, group };
   });
 
@@ -162,20 +163,20 @@ const serviceOf = (
           ),
         { concurrency: 1 },
       ),
-      (found) => HashMap.fromIterable(Arr.getSomes(found)),
+      (found) => HashMap.fromIterable(Array.getSomes(found)),
     );
 
   /** What the products cost, in the currency of each list that prices by it. */
   const costsFor = (book: Pick<Engine.Book, "lists" | "items" | "products" | "request">) => {
-    const byCost = Arr.map(
-      Arr.filter(book.items, ({ breaks }) =>
-        Arr.some(breaks, ({ pricing }) => P.isTagged(pricing, "CostPlus")),
+    const byCost = Array.map(
+      Array.filter(book.items, ({ breaks }) =>
+        Array.some(breaks, ({ pricing }) => Predicate.isTagged(pricing, "CostPlus")),
       ),
       ({ priceListId }) => priceListId,
     );
-    const currencies = Arr.dedupe(
-      Arr.map(
-        Arr.filter(book.lists, ({ id }: PriceList.PriceList) => Arr.contains(byCost, id)),
+    const currencies = Array.dedupe(
+      Array.map(
+        Array.filter(book.lists, ({ id }: PriceList.PriceList) => Array.contains(byCost, id)),
         ({ currency }) => currency,
       ),
     );
@@ -185,7 +186,7 @@ const serviceOf = (
         (currency) =>
           Effect.map(
             costs.costs({
-              variantIds: Arr.fromIterable(HashMap.keys(book.products)),
+              variantIds: Array.fromIterable(HashMap.keys(book.products)),
               currency,
               on: book.request.on,
             }),
@@ -226,11 +227,11 @@ const serviceOf = (
       const tree = yield* treeIn(categories);
       const found = yield* reachable(
         products,
-        Arr.map(request.lines, ({ variantId }) => variantId),
+        Array.map(request.lines, ({ variantId }) => variantId),
       );
       const holding = Engine.listsFor({ request, buyer, lists: allLists });
-      const listIds = Arr.dedupe(
-        Arr.flatMap(holding, ({ list }) => Engine.withBases(allLists, list)),
+      const listIds = Array.dedupe(
+        Array.flatMap(holding, ({ list }) => Engine.withBases(allLists, list)),
       );
       const held = yield* everyPage((page) =>
         items.find(
@@ -251,16 +252,17 @@ const serviceOf = (
         rates: HashMap.empty(),
         digits: { mode: rounding, unitPrice: unitPriceDigits },
       };
+
       const quoted = Engine.quoteOf(book);
-      const others = Arr.filter(
-        Arr.dedupe(Arr.map(holding, ({ list }) => list.currency)),
+      const others = Array.filter(
+        Array.dedupe(Array.map(holding, ({ list }) => list.currency)),
         (currency) => currency !== request.currency,
       );
       // Rates are asked for only once a price is wanting without them.
       return Result.isFailure(quoted) &&
         quoted.failure.code === "catalogue.no-price" &&
         otherCurrencies === "convert" &&
-        Arr.isReadonlyArrayNonEmpty(others)
+        Array.isReadonlyArrayNonEmpty(others)
         ? yield* Effect.fromResult(
             Engine.quoteOf({ ...book, rates: yield* ratesFrom(others, request) }),
           )

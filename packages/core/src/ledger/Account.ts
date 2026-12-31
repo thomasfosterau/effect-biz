@@ -10,7 +10,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -145,7 +145,7 @@ export const isWithin = (
   groupId: AccountId,
 ): boolean => {
   const parents = HashMap.fromIterable(
-    Arr.map(accounts, (each) => [each.id, each.parentId] as const),
+    Array.map(accounts, (each) => [each.id, each.parentId] as const),
   );
   // Each step takes one off what is left, so that a circle ends too.
   const climb = (at: AccountId, left: number): boolean =>

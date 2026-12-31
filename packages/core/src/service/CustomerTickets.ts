@@ -20,7 +20,7 @@ import * as NumberSequence from "../NumberSequence.js";
 import type * as Page from "../Page.js";
 import * as Party from "../party/Party.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -259,7 +259,7 @@ const serviceOf = (
       const { organisationId } = input;
       if (
         organisationId !== undefined &&
-        !Arr.some(
+        !Array.some(
           party.relationships,
           ({ kind, partyId }) => kind === "contact-of" && partyId === organisationId,
         )
@@ -282,10 +282,12 @@ const serviceOf = (
         extensions: {},
         attachments: input.attachments ?? [],
       });
+
       return viewOf(ticket);
     }),
     get: Effect.fn("CustomerTickets.get")(function* (id) {
       yield* see(id);
+
       return viewOf(yield* tickets.get(id));
     }),
     find: Effect.fn("CustomerTickets.find")(function* (query, request) {
@@ -303,7 +305,8 @@ const serviceOf = (
         },
         request,
       );
-      return { items: Arr.map(items, viewOf), nextCursor };
+
+      return { items: Array.map(items, viewOf), nextCursor };
     }),
     messages: Effect.fn("CustomerTickets.messages")(function* (id, request) {
       yield* see(id);
@@ -311,7 +314,8 @@ const serviceOf = (
         { eq: { ticketId: id, visibility: "customer" } },
         request,
       );
-      return { items: Arr.map(items, messageViewOf), nextCursor };
+
+      return { items: Array.map(items, messageViewOf), nextCursor };
     }),
     attachment: Effect.fn("CustomerTickets.attachment")(function* (id, attachmentId) {
       yield* see(id);
@@ -328,6 +332,7 @@ const serviceOf = (
         input,
         () => new Ticket.Customer({ partyId: Option.some(partyId) }),
       );
+
       return messageViewOf(message);
     }),
   };

@@ -4,7 +4,7 @@
  */
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
@@ -25,9 +25,10 @@ const creates = (id: string, table: string, column = "body", ...more: ReadonlyAr
   statements: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const name = yield* Tables.name(table);
+
     return [
       sql`CREATE TABLE ${sql(name)} (id integer PRIMARY KEY, ${sql(column)} text)`,
-      ...Arr.map(more, (rest) => sql`${sql.literal(rest)} ${sql(name)} (id) VALUES (1)`),
+      ...Array.map(more, (rest) => sql`${sql.literal(rest)} ${sql(name)} (id) VALUES (1)`),
     ];
   }),
 });
@@ -70,7 +71,7 @@ export const migratorSuite = <E>(options: {
     it.effect("plans without writing, and applies only what is new", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);
-        expect(Arr.map(yield* Migrator.plan([parties]), (step) => step.id)).toEqual([
+        expect(Array.map(yield* Migrator.plan([parties]), (step) => step.id)).toEqual([
           "0001_parties",
         ]);
         yield* Migrator.run([parties]);
@@ -90,7 +91,7 @@ export const migratorSuite = <E>(options: {
         const changed = new Migrator.MigrationChanged({ module: "parties", id: "0001_parties" });
         expect(yield* Effect.flip(Migrator.run([edited, orders]))).toEqual(changed);
         expect(yield* Effect.flip(Migrator.plan([edited, orders]))).toEqual(changed);
-        expect(Arr.map(yield* Migrator.plan([parties, orders]), (step) => step.module)).toEqual([
+        expect(Array.map(yield* Migrator.plan([parties, orders]), (step) => step.module)).toEqual([
           "orders",
         ]);
       }),
@@ -119,14 +120,14 @@ export const migratorSuite = <E>(options: {
       Effect.gen(function* () {
         yield* guard(ctx);
         const applied = yield* Effect.all(
-          Arr.makeBy(5, () => Migrator.run([parties, orders])),
+          Array.makeBy(5, () => Migrator.run([parties, orders])),
           {
             concurrency: "unbounded",
           },
         );
         expect(
-          Arr.sort(
-            Arr.map(Arr.flatten(applied), (step) => step.id),
+          Array.sort(
+            Array.map(Array.flatten(applied), (step) => step.id),
             Order.String,
           ),
         ).toEqual(["0001_orders", "0001_parties"]);
@@ -142,6 +143,7 @@ export const migratorSuite = <E>(options: {
             id: "0001_widgets",
             statements: Effect.gen(function* () {
               const sql = yield* SqlClient.SqlClient;
+
               return [
                 sql`CREATE TABLE ${sql(table)} (id text PRIMARY KEY, tenant_id text, widget_code text)`,
                 ...(yield* SqlRepository.indexes({ ...allWidgets, table }, ["code"])),

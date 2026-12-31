@@ -28,7 +28,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -352,8 +352,8 @@ export const progressOf = (
   { kind, parts, quantity }: Pick<OrderLine, "kind" | "parts" | "quantity">,
   stage: Stage,
 ): BigDecimal.BigDecimal => {
-  const shares = Arr.map(
-    Arr.filter(parts, (part) => !BigDecimal.isZero(part.quantity.amount)),
+  const shares = Array.map(
+    Array.filter(parts, (part) => !BigDecimal.isZero(part.quantity.amount)),
     (part) =>
       BigDecimal.isGreaterThanOrEqualTo(part[stage], part.quantity.amount)
         ? quantity.amount
@@ -366,7 +366,7 @@ export const progressOf = (
             () => Decimal.zero,
           ),
   );
-  return Arr.isReadonlyArrayNonEmpty(shares) ? Arr.min(shares, BigDecimal.Order) : Decimal.zero;
+  return Array.isReadonlyArrayNonEmpty(shares) ? Array.min(shares, BigDecimal.Order) : Decimal.zero;
 };
 
 /** How much of a line is fulfilled: shipped, or delivered when it is a service. */
@@ -378,8 +378,8 @@ export const fulfilledOf = (
 export const lineStatusOf = (line: Pick<OrderLine, "kind" | "parts" | "quantity">): LineStatus => {
   if (BigDecimal.isZero(line.quantity.amount)) return "cancelled";
   if (BigDecimal.equals(fulfilledOf(line), line.quantity.amount)) return "fulfilled";
-  const isStarted = Arr.some(line.parts, ({ picked, shipped, delivered }) =>
-    Arr.some([picked, shipped, delivered], BigDecimal.isPositive),
+  const isStarted = Array.some(line.parts, ({ picked, shipped, delivered }) =>
+    Array.some([picked, shipped, delivered], BigDecimal.isPositive),
   );
   return isStarted ? "in-fulfilment" : "open";
 };
@@ -395,7 +395,7 @@ export interface StatusSource extends Pick<
 
 /** Whether an order has a hold that was not released. */
 export const isHeld = ({ holds }: Pick<SalesOrder, "holds">): boolean =>
-  Arr.some(holds, ({ released }) => Option.isNone(released));
+  Array.some(holds, ({ released }) => Option.isNone(released));
 
 /**
  * Where an order is in its life, by the module's table.
@@ -415,11 +415,11 @@ export const statusOf = (order: StatusSource): Status => {
   if (Option.isSome(order.closed)) return "closed";
   if (Option.isNone(order.confirmed)) return "draft";
   if (isHeld(order)) return "on-hold";
-  const statuses = Arr.map(order.lines, lineStatusOf);
-  if (Arr.every(statuses, (status) => status === "fulfilled" || status === "cancelled")) {
+  const statuses = Array.map(order.lines, lineStatusOf);
+  if (Array.every(statuses, (status) => status === "fulfilled" || status === "cancelled")) {
     return "fulfilled";
   }
-  return Arr.some(statuses, (status) => status === "fulfilled" || status === "in-fulfilment")
+  return Array.some(statuses, (status) => status === "fulfilled" || status === "in-fulfilment")
     ? "in-fulfilment"
     : "confirmed";
 };
@@ -517,7 +517,7 @@ export const AmendInput = Schema.Struct({
     ).check(
       Schema.makeFilter(
         (lines: ReadonlyArray<{ readonly lineId: string }>) =>
-          Arr.dedupe(Arr.map(lines, ({ lineId }) => lineId)).length === lines.length,
+          Array.dedupe(Array.map(lines, ({ lineId }) => lineId)).length === lines.length,
         {
           identifier: "LineChanges",
           title: "Changes to lines",

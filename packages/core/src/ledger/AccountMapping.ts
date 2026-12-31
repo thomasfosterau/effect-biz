@@ -13,13 +13,13 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import type * as BizError from "../BizError.js";
 import * as Revision from "../Revision.js";
 import * as Tenancy from "../Tenancy.js";
@@ -242,21 +242,21 @@ export type ReadinessInput = typeof ReadinessInput.Type;
 type Named = RemoveInput["rules"][number];
 
 const isSame = (left: Named, right: Named): boolean =>
-  left.purpose === right.purpose && Eq.equals(left.when ?? {}, right.when ?? {});
+  left.purpose === right.purpose && Equal.equals(left.when ?? {}, right.when ?? {});
 
 /** The rules without some of them. */
 export const removed = (
   rules: ReadonlyArray<Rule>,
   { rules: gone }: RemoveInput,
 ): ReadonlyArray<Rule> =>
-  Arr.filter(rules, (rule) => !Arr.some(gone, (each) => isSame(rule, each)));
+  Array.filter(rules, (rule) => !Array.some(gone, (each) => isSame(rule, each)));
 
 /** The rules with some set. Of two that are for the same, the last counts. */
 export const set = (
   rules: ReadonlyArray<Rule>,
   { rules: given }: SetInput,
 ): Result.Result<ReadonlyArray<Rule>, BizError.BusinessRuleViolation> => {
-  const next = Arr.reduce(given, rules, (all, { purpose, accountId, when = {} }) => [
+  const next = Array.reduce(given, rules, (all, { purpose, accountId, when = {} }) => [
     ...removed(all, { rules: [{ purpose, when }] }),
     { purpose, when, accountId },
   ]);
@@ -269,7 +269,7 @@ export const set = (
 
 /** What some facts or conditions say, in the order that they count. */
 const stated = (facts: Facts): ReadonlyArray<readonly [keyof Facts, string]> =>
-  Arr.flatMap(precedence, (name) => {
+  Array.flatMap(precedence, (name) => {
     const each = facts[name];
     return each === undefined ? [] : [[name, each] as const];
   });
@@ -278,12 +278,12 @@ const matches =
   ({ purpose, facts = {} }: ResolveInput) =>
   (rule: Rule): boolean =>
     rule.purpose === purpose &&
-    Arr.every(stated(rule.when), ([name, each]) => each === facts[name]);
+    Array.every(stated(rule.when), ([name, each]) => each === facts[name]);
 
 /** Which facts a rule is about, so that the one that wins comes first. */
 const byPrecedence = O.mapInput(O.flip(O.String), ({ when }: Rule) =>
-  Arr.join(
-    Arr.map(precedence, (name) => (when[name] === undefined ? "0" : "1")),
+  Array.join(
+    Array.map(precedence, (name) => (when[name] === undefined ? "0" : "1")),
     "",
   ),
 );
@@ -319,17 +319,17 @@ export const resolve = (
   rules: ReadonlyArray<Rule>,
   input: ResolveInput,
 ): Result.Result<Resolution, BizError.BusinessRuleViolation> =>
-  Arr.match(Arr.sort(Arr.filter(rules, matches(input)), byPrecedence), {
+  Array.match(Array.sort(Array.filter(rules, matches(input)), byPrecedence), {
     onEmpty: () => {
       const { purpose, facts = {} } = input;
-      const known = Arr.join(
-        Arr.map(stated(facts), ([name, each]) => `${name} ${each}`),
+      const known = Array.join(
+        Array.map(stated(facts), ([name, each]) => `${name} ${each}`),
         ", ",
       );
       return Result.fail(
         violation(
           "account-mapping-missing",
-          `No account is mapped for ${purpose}${Str.isNonEmpty(known) ? ` (${known})` : ""}`,
+          `No account is mapped for ${purpose}${String.isNonEmpty(known) ? ` (${known})` : ""}`,
           { purpose, ...facts },
         ),
       );
@@ -348,7 +348,7 @@ const problemWith = (
     onSome: ({ isArchived, isGroup, kind }) => {
       if (isArchived) return Option.some("account-archived");
       if (isGroup) return Option.some("account-is-group");
-      return Arr.contains(kinds, kind) ? Option.none() : Option.some("other-kind");
+      return Array.contains(kinds, kind) ? Option.none() : Option.some("other-kind");
     },
   });
 
@@ -362,20 +362,20 @@ export const readinessOf = (
   needs: ReadonlyArray<Need>,
   known: ReadonlyArray<Account.Account>,
 ): Readiness => {
-  const lines = Arr.map(needs, (need): ReadinessLine => {
-    const own = Arr.filter(rules, ({ purpose }) => purpose === need.purpose);
-    const isForAll = Arr.some(own, ({ when }) => Arr.isReadonlyArrayEmpty(stated(when)));
+  const lines = Array.map(needs, (need): ReadinessLine => {
+    const own = Array.filter(rules, ({ purpose }) => purpose === need.purpose);
+    const isForAll = Array.some(own, ({ when }) => Array.isReadonlyArrayEmpty(stated(when)));
     const uncovered: ReadonlyArray<Problem> = isForAll
       ? []
-      : [Arr.isReadonlyArrayEmpty(own) ? "no-rule" : "no-rule-for-the-rest"];
-    const broken = Arr.flatMap(
-      Arr.dedupe(Arr.map(own, ({ accountId }) => accountId)),
+      : [Array.isReadonlyArrayEmpty(own) ? "no-rule" : "no-rule-for-the-rest"];
+    const broken = Array.flatMap(
+      Array.dedupe(Array.map(own, ({ accountId }) => accountId)),
       (accountId) =>
-        Arr.map(
+        Array.map(
           Option.toArray(
             problemWith(
               need,
-              Arr.findFirst(known, ({ id }) => id === accountId),
+              Array.findFirst(known, ({ id }) => id === accountId),
             ),
           ),
           (problem) => ({ problem, accountId: Option.some(accountId) }),
@@ -383,14 +383,14 @@ export const readinessOf = (
     );
     return {
       ...need,
-      isReady: Arr.isReadonlyArrayEmpty(broken) && (need.isOptional || isForAll),
+      isReady: Array.isReadonlyArrayEmpty(broken) && (need.isOptional || isForAll),
       problems: [
-        ...Arr.map(uncovered, (problem) => ({ problem, accountId: Option.none() })),
+        ...Array.map(uncovered, (problem) => ({ problem, accountId: Option.none() })),
         ...broken,
       ],
     };
   });
-  return { isReady: Arr.every(lines, ({ isReady }) => isReady), lines };
+  return { isReady: Array.every(lines, ({ isReady }) => isReady), lines };
 };
 
 /** Refuses a rule whose account is not of a kind that some module posts its purpose to. */
@@ -399,12 +399,12 @@ export const checkKinds = (
   needs: ReadonlyArray<Need>,
   known: ReadonlyArray<Account.Account>,
 ): Result.Result<void, BizError.BusinessRuleViolation> => {
-  const wrong = Arr.findFirst(rules, ({ purpose, accountId }) =>
-    Arr.some(
+  const wrong = Array.findFirst(rules, ({ purpose, accountId }) =>
+    Array.some(
       needs,
       (need) =>
         need.purpose === purpose &&
-        Arr.some(known, ({ id, kind }) => id === accountId && !Arr.contains(need.kinds, kind)),
+        Array.some(known, ({ id, kind }) => id === accountId && !Array.contains(need.kinds, kind)),
     ),
   );
   return Option.match(wrong, {

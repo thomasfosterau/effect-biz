@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { PaymentInvalidRequestError } from "@thomasfosterau/effect-biz/Payments";
@@ -17,7 +17,7 @@ export const checkOptions = (options: {
   readonly apiVersion?: string;
 }): Effect.Effect<void, PaymentInvalidRequestError> =>
   Option.match(
-    Arr.findFirst(
+    Array.findFirst(
       ["idempotencyKey", "stripeAccount", "apiVersion"] as const,
       (name) => options[name] === "",
     ),

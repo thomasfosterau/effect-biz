@@ -17,7 +17,7 @@ import * as BizError from "../BizError.js";
 import type * as Quantity from "../Quantity.js";
 import type * as Rounding from "../Rounding.js";
 import type * as Parties from "../party/Parties.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -134,7 +134,8 @@ const serviceOf = ({ units, products, tools }: Effect.Success<typeof dependencie
     all: Effect.gen(function* () {
       yield* authorize("list", "*");
       const every = yield* unitsIn(units, "exclude");
-      return Arr.fromIterable(HashMap.values(every));
+
+      return Array.fromIterable(HashMap.values(every));
     }).pipe(Effect.withSpan("Units.all")),
     convert: Effect.fn("Units.convert")(function* (quantity, to, { productId, rounding } = {}) {
       yield* authorize("list", "*");

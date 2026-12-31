@@ -22,7 +22,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import type * as ApprovalPolicies from "./ApprovalPolicies.js";
@@ -108,7 +108,7 @@ const check = ({
   startsAt,
   endsAt,
 }: Pick<Delegation.Delegation, "from" | "to" | "startsAt" | "endsAt">) => {
-  if (Eq.equals(from, to)) {
+  if (Equal.equals(from, to)) {
     return Effect.fail(BizError.invalid(["to"], "Nobody answers for themselves"));
   }
   return Option.exists(endsAt, DateTime.isLessThanOrEqualTo(startsAt))
@@ -129,7 +129,7 @@ const serviceOf = ({
     from: Delegation.Delegation["from"],
     id: string,
   ) {
-    yield* authorize(Eq.equals(from, yield* caller) ? "delegate" : "manage", id);
+    yield* authorize(Equal.equals(from, yield* caller) ? "delegate" : "manage", id);
   });
 
   return {
@@ -162,6 +162,7 @@ const serviceOf = ({
           ),
         ),
       ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
       return delegation;
     }),
     end: Effect.fn("Delegations.end")(function* (id, version) {

@@ -36,14 +36,14 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -110,8 +110,8 @@ export const ports = Layer.mergeAll(
       estimate: ({ lines }) =>
         Effect.succeedSome(
           HashMap.fromIterable(
-            Arr.map(
-              Arr.filter(lines, ({ taxCategory }) => Option.contains(taxCategory, "gst")),
+            Array.map(
+              Array.filter(lines, ({ taxCategory }) => Option.contains(taxCategory, "gst")),
               ({ id, amount }) =>
                 [
                   id,
@@ -158,16 +158,16 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; Lee sells, and may not set a price. */
 const policies = [
-  ...Arr.map(catalogues, ({ entityType }) =>
+  ...Array.map(catalogues, ({ entityType }) =>
     Auth.Policy.permit({
       id: `ana-manages-${entityType}`,
       principal: eq(Auth.Entity.ref("User", "ana")),
       resource: isType(entityType),
     }),
   ),
-  ...Arr.map(
-    Arr.flatMap(catalogues, ({ entityType, ids }) =>
-      Arr.map(ids, (id): readonly [string, string] => [entityType, id]),
+  ...Array.map(
+    Array.flatMap(catalogues, ({ entityType, ids }) =>
+      Array.map(ids, (id): readonly [string, string] => [entityType, id]),
     ).filter(([, id]) => !id.endsWith(":override-price")),
     ([entityType, id]) =>
       Auth.Policy.permit({
@@ -289,6 +289,7 @@ const newCompany = Effect.fnUntraced(function* (documents: typeof numbered) {
       NumberSequence.define({ companyId: id, documentType, pattern: pattern(prefix) }),
     { concurrency: 1, discard: true },
   );
+
   return id;
 });
 
@@ -337,6 +338,7 @@ export const newCustomer = Effect.fnUntraced(function* (
     ],
   });
   yield* profiles.setCustomerProfile(yield* Tenancy.currentCompany, id, profile);
+
   return id;
 });
 
@@ -363,6 +365,7 @@ export const newProduct = Effect.fnUntraced(function* (
       breaks: [{ from: decimal("0"), pricing: { _tag: "Fixed", price: price.value.each } }],
     });
   }
+
   return made;
 });
 
@@ -372,6 +375,7 @@ export const newShop = Effect.fnUntraced(function* () {
   const list = yield* newList();
   const price = (each: string) => Option.some({ list, each: money(each) });
   const mug = yield* newProduct("Mug", price("10"), { sku: "MUG" });
+
   return { customerId, list, price, mug };
 });
 
@@ -401,10 +405,11 @@ const takeAll = Effect.fnUntraced(function* (
     limit: 500,
     leaseFor: "1 minute",
   });
-  if (!Arr.isReadonlyArrayNonEmpty(claims)) return [];
+  if (!Array.isReadonlyArrayNonEmpty(claims)) return [];
   yield* Effect.forEach(claims, outbox.markDispatched, { concurrency: 1, discard: true });
-  return Arr.appendAll(
-    Arr.map(claims, ({ envelope }) => envelope),
+
+  return Array.appendAll(
+    Array.map(claims, ({ envelope }) => envelope),
     yield* takeAll(name, types),
   );
 });
@@ -413,6 +418,7 @@ const takeAll = Effect.fnUntraced(function* (
 export const handleAll = Effect.fnUntraced(function* (subscriber: Subscriber.Subscriber) {
   const events = yield* takeAll(subscriber.name, subscriber.types);
   yield* Effect.forEach(events, subscriber.handle, { concurrency: 1, discard: true });
+
   return events;
 });
 
@@ -420,7 +426,7 @@ export const handleAll = Effect.fnUntraced(function* (subscriber: Subscriber.Sub
 export const takeEvents = <A>(events: Readonly<Record<string, A>>) =>
   takeAll(
     "test",
-    Arr.filterMap(R.values(events), (event) =>
+    Array.filterMap(Record.values(events), (event) =>
       Schema.is(Schema.Struct({ type: Schema.String }))(event)
         ? Result.succeed(event.type)
         : Result.failVoid,

@@ -8,7 +8,7 @@ import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -49,13 +49,15 @@ const remote = Layer.effect(
   Effect.gen(function* () {
     const recorder = yield* JournalRecorder.JournalRecorder;
     const faults = yield* Faults;
-    const next = Ref.modify(faults, (all) => [Arr.head(all), Arr.drop(all, 1)]);
+
+    const next = Ref.modify(faults, (all) => [Array.head(all), Array.drop(all, 1)]);
     return {
       ...recorder,
       record: Effect.fnUntraced(function* (input) {
         const fault = yield* next;
         if (Option.contains(fault, "down")) return yield* outage;
         const journal = yield* recorder.record(input);
+
         return Option.contains(fault, "lost") ? yield* outage : journal;
       }),
     };
@@ -138,6 +140,7 @@ const sell = Effect.fnUntraced(function* () {
       }),
     ),
   );
+
   return { receivable, sales };
 });
 
@@ -153,7 +156,7 @@ const deliver = Effect.fnUntraced(function* () {
 /** What the company's sales come to in its ledger. */
 const sold = Balances.Balances.use((balances) =>
   Effect.map(balances.trialBalance({ asAt: today }), ({ rows }) =>
-    Arr.map(rows, ({ code, debit, credit }) => `${code} ${amountOf(debit)}/${amountOf(credit)}`),
+    Array.map(rows, ({ code, debit, credit }) => `${code} ${amountOf(debit)}/${amountOf(credit)}`),
   ),
 );
 const once = ["110 10/0", "200 0/10"];
@@ -163,11 +166,12 @@ const waiting = Effect.fnUntraced(function* () {
   const outbox = yield* Outbox.Outbox;
   const companyId = yield* Tenancy.currentCompany;
   const all = yield* outbox.undelivered([yield* posting]);
-  return Arr.filter(all, ({ envelope }) => Option.contains(envelope.companyId, companyId));
+
+  return Array.filter(all, ({ envelope }) => Option.contains(envelope.companyId, companyId));
 });
 const reasons = Effect.map(
   waiting(),
-  Arr.map(({ status, error }) => [status, Option.getOrUndefined(error)?.tag]),
+  Array.map(({ status, error }) => [status, Option.getOrUndefined(error)?.tag]),
 );
 
 /** Sends again what was given up on. */
@@ -177,9 +181,9 @@ const sendAgain = Effect.fnUntraced(function* () {
   yield* deliver();
 });
 
-Arr.forEach(["books", "remote"] as const, (name) => {
+Array.forEach(["books", "remote"] as const, (name) => {
   layer(services, { buildPerTest: true })(`The contract, for a company that chose ${name}`, (it) =>
-    Arr.forEach(Testing.contract({ denied: asLee, clerk: asKim }), (each) =>
+    Array.forEach(Testing.contract({ denied: asLee, clerk: asKim }), (each) =>
       it.effect(each.name, () => inCompanyOn(name)(each.run)),
     ),
   );

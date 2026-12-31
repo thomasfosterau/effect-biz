@@ -13,7 +13,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -99,7 +99,7 @@ export const makeCalendars = (
   calendars: ReadonlyArray<HolidayCalendar>,
 ): HolidayCalendars["Service"] => {
   const known = HashMap.fromIterable(
-    Arr.map(calendars, (calendar): readonly [Country.CountryCode, HolidayCalendar] => [
+    Array.map(calendars, (calendar): readonly [Country.CountryCode, HolidayCalendar] => [
       calendar.country,
       calendar,
     ]),
@@ -115,10 +115,11 @@ export const makeCalendars = (
       : Option.match(HashMap.get(known, region.country), {
           onNone: () => [],
           onSome: ({ holidays }) =>
-            Arr.sort(
-              Arr.filter(
-                Arr.flatMap(Arr.range(CalendarDate.year(start), CalendarDate.year(end)), (year) =>
-                  holidays(year, Option.fromUndefinedOr(region.subdivision)),
+            Array.sort(
+              Array.filter(
+                Array.flatMap(
+                  Array.range(CalendarDate.year(start), CalendarDate.year(end)),
+                  (year) => holidays(year, Option.fromUndefinedOr(region.subdivision)),
                 ),
                 ({ date }) => date >= start && date <= end,
               ),
@@ -134,7 +135,7 @@ export const makeCalendars = (
         );
         return (
           !Option.getOrElse(weekend, () => WEEKEND).includes(CalendarDate.weekday(date)) &&
-          Arr.isReadonlyArrayEmpty(between(date, date, region))
+          Array.isReadonlyArrayEmpty(between(date, date, region))
         );
       }),
     holidaysBetween: (start, end, region) => Effect.sync(() => between(start, end, region)),

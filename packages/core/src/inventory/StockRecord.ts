@@ -9,7 +9,7 @@
  */
 
 import * as BigDecimal from "effect/BigDecimal";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
@@ -168,4 +168,4 @@ export type Place = typeof Place.Type;
 export type Inside = Extract<Place, { readonly _tag: "Location" }>;
 
 /** Whether an end of a move is in a warehouse. */
-export const isLocation = (place: Place): place is Inside => P.isTagged(place, "Location");
+export const isLocation = (place: Place): place is Inside => Predicate.isTagged(place, "Location");

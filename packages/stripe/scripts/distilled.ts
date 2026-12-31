@@ -67,5 +67,6 @@ export const installed = Effect.fn("installed")(function* () {
     declarations: yield* read("./services/stripe.d.ts"),
     version: yield* installedVersion,
   };
+
   return result;
 });

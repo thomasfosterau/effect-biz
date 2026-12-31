@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
@@ -141,7 +141,7 @@ export const documentsSuite = <E>(storage: Storage<E>): void => {
         expect(yield* worthOf(mug)).toBe("4 worth 16");
         const closed = yield* transfers.close(id);
         expect(closed.status).toBe("received");
-        expect(Arr.map(yield* takeEvents(StockTransferEvent), ({ type }) => type)).toContain(
+        expect(Array.map(yield* takeEvents(StockTransferEvent), ({ type }) => type)).toContain(
           "inventory.transfer.received",
         );
       }));
@@ -179,8 +179,9 @@ export const documentsSuite = <E>(storage: Storage<E>): void => {
       const { id } = yield* adjustments.create({
         warehouseId: sydney.id,
         reason: "damaged",
-        lines: Arr.map(changes, line),
+        lines: Array.map(changes, line),
       });
+
       return { id, sydney, mug, adjustments, line };
     });
 
@@ -218,7 +219,7 @@ export const documentsSuite = <E>(storage: Storage<E>): void => {
         yield* receive(sydney, nib, "1");
         const locationId = sydney.defaults.stock;
         const opened = yield* stocktakes.open({ warehouseId: sydney.id, isBlind: true });
-        expect(Arr.map(opened.lines, ({ expected }) => expected)).toEqual([
+        expect(Array.map(opened.lines, ({ expected }) => expected)).toEqual([
           Option.none(),
           Option.none(),
         ]);
@@ -232,7 +233,7 @@ export const documentsSuite = <E>(storage: Storage<E>): void => {
         yield* count(nib, "1");
         const posted = yield* stocktakes.submit(opened.id);
         expect(
-          Arr.map(posted.lines, (line) => amountOf({ amount: some(Stocktake.varianceOf(line)) })),
+          Array.map(posted.lines, (line) => amountOf({ amount: some(Stocktake.varianceOf(line)) })),
         ).toEqual(expect.arrayContaining(["-1", "0"]));
         expect(yield* levelsOf(mug)).toEqual(["6 (0)"]);
         expect(yield* levelsOf(nib)).toEqual(["1 (0)"]);
@@ -287,7 +288,7 @@ export const documentsSuite = <E>(storage: Storage<E>): void => {
         yield* stocktakes.submit(all.id);
         yield* TestClock.adjust("8 days");
         const due = some(yield* stocktakes.openDue(cycle));
-        expect(Arr.map(due.lines, ({ variantId }) => variantId)).toEqual([mug.variantId]);
+        expect(Array.map(due.lines, ({ variantId }) => variantId)).toEqual([mug.variantId]);
       }));
   });
 };

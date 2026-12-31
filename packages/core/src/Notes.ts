@@ -19,10 +19,10 @@
 
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -180,12 +180,12 @@ const aggregate = entity.aggregate
       format: input.format ?? fields.format,
     };
     const { entityKind, entityId } = fields;
-    const changed = Arr.filter(
+    const changed = Array.filter(
       ["body", "format"] as const,
-      (field) => !Eq.equals(next[field], fields[field]),
+      (field) => !Equal.equals(next[field], fields[field]),
     );
     return Effect.succeed(
-      Arr.isReadonlyArrayNonEmpty(changed)
+      Array.isReadonlyArrayNonEmpty(changed)
         ? Decision.accept(Type.patch(note, next), [
             Edited.happened({ noteId: id, entityKind, entityId, changed }),
           ])
@@ -290,6 +290,7 @@ const make = Effect.fnUntraced(function* () {
           ),
         ),
       ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
       return note;
     }),
     edit: Effect.fn("Notes.edit")(function* (id, raw, version) {

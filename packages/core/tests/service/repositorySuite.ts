@@ -7,7 +7,7 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -90,7 +90,7 @@ export const repositorySuite = <E>({
 }: Storage<E>): void => {
   const services = Layer.merge(stores, Id.layerSequential);
   layer(services, { buildPerTest: true })(`the ticket repository ${name}`, (it) => {
-    Arr.forEach(contract, (contractCase) =>
+    Array.forEach(contract, (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
 
@@ -113,7 +113,7 @@ export const repositorySuite = <E>({
         yield* Tenancy.withTenant(seed, otherTenant);
         const stored = yield* seed;
         // The database gives back every field as it was written.
-        expect(yield* tickets.getMany(Arr.map(stored, ({ id }) => id))).toEqual(stored);
+        expect(yield* tickets.getMany(Array.map(stored, ({ id }) => id))).toEqual(stored);
 
         yield* Effect.forEach(
           queries,
@@ -128,7 +128,7 @@ export const repositorySuite = <E>({
               const found = [...first.items, ...rest];
               expect(found, label).toHaveLength(count);
               expect(
-                Arr.every(found, (ticket) => TicketRepository.matches(ticket, query)),
+                Array.every(found, (ticket) => TicketRepository.matches(ticket, query)),
                 label,
               ).toBe(true);
             }),

@@ -12,7 +12,7 @@ import type * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/Rat
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import { documents, everyPage, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Repository from "../../Repository.js";
 import { tables } from "./tables.js";
@@ -67,7 +67,7 @@ export const rateEntries = Effect.fnUntraced(function* () {
         },
         { limit: 1 },
       ),
-      ({ items }) => Arr.map(items, RateEntry.rateOf),
+      ({ items }) => Array.map(items, RateEntry.rateOf),
     ).pipe(Effect.catchTag("ValidationError", Effect.die));
 
   const rate = Effect.fnUntraced(function* (request: ExchangeRate.Request) {
@@ -75,7 +75,7 @@ export const rateEntries = Effect.fnUntraced(function* () {
     const rates = yield* Effect.all([lastBy(from, to, on), lastBy(to, from, on)], {
       concurrency: 1,
     });
-    return yield* Effect.fromResult(ExchangeRate.answer(Arr.flatten(rates), request));
+    return yield* Effect.fromResult(ExchangeRate.answer(Array.flatten(rates), request));
   });
 
   const implementation: RateEntries.Implementation = {
@@ -97,7 +97,7 @@ export const rateEntries = Effect.fnUntraced(function* () {
       UnitOfWork.within(
         unitOfWork,
         Effect.gen(function* () {
-          const days = Arr.dedupe(Arr.map(published, ({ on }) => on));
+          const days = Array.dedupe(Array.map(published, ({ on }) => on));
           const before = yield* everyPage((request) =>
             repository.find({ in: { on: days } }, request),
           );
@@ -105,8 +105,9 @@ export const rateEntries = Effect.fnUntraced(function* () {
             RateEntry.unsaid(before, published),
             (): ReadonlyArray<RateEntry.RateEntry> => [],
             (added, each) =>
-              Effect.map(add([...before, ...added], each), (entry) => Arr.append(added, entry)),
+              Effect.map(add([...before, ...added], each), (entry) => Array.append(added, entry)),
           );
+
           return { entered, unchanged: published.length - entered.length };
         }),
       ),

@@ -27,9 +27,9 @@ import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 
 const dependencies = Effect.all(
@@ -52,16 +52,16 @@ const inState = (
 
 /** What some requisitions all say; `None` when they differ. */
 const shared = (said: ReadonlyArray<Option.Option<string>>): Option.Option<string> =>
-  Option.flatMap(Arr.head(said), (first) =>
-    Arr.every(said, (each) => Eq.equals(each, first)) ? first : Option.none(),
+  Option.flatMap(Array.head(said), (first) =>
+    Array.every(said, (each) => Equal.equals(each, first)) ? first : Option.none(),
   );
 
 /** Whether two lines won are for one thing. */
 const isSameThing = (left: Quoting.Won, right: Quoting.Won) =>
-  Eq.equals(left.line.variantId, right.line.variantId);
+  Equal.equals(left.line.variantId, right.line.variantId);
 
 const linksOf = (lines: ReadonlyArray<RequestForQuotation.RfqLine>) =>
-  Arr.flatMap(lines, ({ requisition }) => Option.toArray(requisition));
+  Array.flatMap(lines, ({ requisition }) => Option.toArray(requisition));
 
 const serviceOf = ({
   repository,
@@ -84,7 +84,8 @@ const serviceOf = ({
     const found = yield* Effect.forEach(ids, (id) => drafting.supplierOf(company, id), {
       concurrency: 1,
     });
-    return Arr.dedupe(Arr.map(found, ({ id }) => id));
+
+    return Array.dedupe(Array.map(found, ({ id }) => id));
   });
 
   /** New lines that no requisition asks for. */
@@ -92,7 +93,7 @@ const serviceOf = ({
     inputs: ReadonlyArray<RequestForQuotation.LineInput>,
   ) {
     const catalogue = yield* drafting.catalogueOf(
-      Arr.flatMap(inputs, ({ variantId }) => (variantId === undefined ? [] : [variantId])),
+      Array.flatMap(inputs, ({ variantId }) => (variantId === undefined ? [] : [variantId])),
     );
     return yield* Effect.forEach(
       inputs,
@@ -102,6 +103,7 @@ const serviceOf = ({
             variantId === undefined
               ? description
               : (yield* Effect.fromResult(drafting.purchasable(catalogue, variantId))).name;
+
           return {
             id: yield* drafting.generate(RequestForQuotation.LineId),
             variantId: Option.fromUndefinedOr(variantId),
@@ -166,7 +168,7 @@ const serviceOf = ({
       validity: { from: today, ...(Option.isSome(validUntil) && { until: validUntil.value }) },
     };
     const lead = Option.isSome(leadTimeDays) ? { leadTimeDays: leadTimeDays.value } : {};
-    const known = Arr.findFirst(
+    const known = Array.findFirst(
       yield* drafting.termsFor(variantId, supplierId),
       ({ unit }) => unit === line.quantity.unit,
     );
@@ -198,7 +200,8 @@ const serviceOf = ({
     const today = yield* todayAt(company);
     const won = yield* Effect.fromResult(Quoting.winnersOf(current, wanted, today));
     // One that all of is awarded is closed: asking for the same again is no error.
-    if (Arr.isReadonlyArrayNonEmpty(won)) yield* inState(current, ["sent"], "award");
+    if (Array.isReadonlyArrayNonEmpty(won)) yield* inState(current, ["sent"], "award");
+
     return { current, company, today, won };
   });
 
@@ -215,11 +218,11 @@ const serviceOf = ({
       unitOfWork,
       Effect.gen(function* () {
         const { current, company, today, won } = yield* remaining(id, { lines: wanted });
-        if (!Arr.isReadonlyArrayNonEmpty(won)) return Option.none();
-        const { line, quote } = Arr.headNonEmpty(won);
-        const lines = Arr.map(won, (each) => each.line);
+        if (!Array.isReadonlyArrayNonEmpty(won)) return Option.none();
+        const { line, quote } = Array.headNonEmpty(won);
+        const lines = Array.map(won, (each) => each.line);
         const asked = yield* Effect.forEach(
-          Arr.dedupe(Arr.map(linksOf(lines), ({ requisitionId }) => requisitionId)),
+          Array.dedupe(Array.map(linksOf(lines), ({ requisitionId }) => requisitionId)),
           (requisitionId) => requisitionStore.load(requisitionId),
           { concurrency: 1 },
         );
@@ -232,20 +235,20 @@ const serviceOf = ({
               currency: quote.unitPrice.currency,
               ...(Option.isSome(line.deliverTo) && { deliverTo: line.deliverTo.value }),
               ...Writing.chargedTo({
-                department: shared(Arr.map(asked, ({ department }) => department)),
-                costCentre: shared(Arr.map(asked, ({ costCentre }) => costCentre)),
+                department: shared(Array.map(asked, ({ department }) => department)),
+                costCentre: shared(Array.map(asked, ({ costCentre }) => costCentre)),
               }),
             },
-            wanted: Arr.map(won, (each) =>
+            wanted: Array.map(won, (each) =>
               Quoting.wantedOfQuote(
                 each,
                 Option.map(each.quote.leadTimeDays, (days) => CalendarDate.addDays(today, days)),
               ),
             ),
           });
-          const awarded = Arr.map(current.lines, (each) =>
+          const awarded = Array.map(current.lines, (each) =>
             Option.match(
-              Arr.findFirst(won, (one) => one.line.id === each.id),
+              Array.findFirst(won, (one) => one.line.id === each.id),
               {
                 onNone: () => each,
                 onSome: (one) => ({
@@ -256,7 +259,8 @@ const serviceOf = ({
             ),
           );
           const isOver =
-            current.status !== "closed" && Arr.every(awarded, ({ award }) => Option.isSome(award));
+            current.status !== "closed" &&
+            Array.every(awarded, ({ award }) => Option.isSome(award));
           const { next } = Quoting.changedRequest(
             current,
             {
@@ -276,14 +280,14 @@ const serviceOf = ({
                 ...about,
                 supplierId,
                 orderId,
-                lineIds: Arr.map(lines, (each) => each.id),
+                lineIds: Array.map(lines, (each) => each.id),
               }),
               ...(isOver ? [happened(RequestForQuotationEvent.Closed, about)] : []),
             ],
           });
           if (shouldUpdateTerms) {
             yield* Effect.forEach(
-              Arr.dedupeWith(won, isSameThing),
+              Array.dedupeWith(won, isSameThing),
               (each) => keepTerms(each, today),
               {
                 concurrency: 1,
@@ -291,6 +295,7 @@ const serviceOf = ({
               },
             );
           }
+
           return Option.some(order);
         }).pipe(Tenancy.withCompany(company.id));
       }),
@@ -312,6 +317,7 @@ const serviceOf = ({
           yield* store
             .record(stored, [happened(event, RequestForQuotationEvent.payloadOf(stored))])
             .pipe(Tenancy.withCompany(stored.companyId));
+
           return stored;
         }),
       );
@@ -326,11 +332,11 @@ const serviceOf = ({
         Effect.gen(function* () {
           const company = yield* companies.get(companyId);
           const asked = yield* Effect.forEach(
-            Arr.dedupeWith(input.requisitions ?? [], (left, right) => left.id === right.id),
+            Array.dedupeWith(input.requisitions ?? [], (left, right) => left.id === right.id),
             (each) => linesFor(companyId, each),
             { concurrency: 1 },
           );
-          const lines = [...Arr.flatten(asked), ...(yield* linesOf(input.lines ?? []))];
+          const lines = [...Array.flatten(asked), ...(yield* linesOf(input.lines ?? []))];
           const next = new RequestForQuotation.RequestForQuotation({
             id,
             companyId,
@@ -372,6 +378,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "update");
           const given = yield* registry.validate(RequestForQuotation.ENTITY, extensions ?? {});
+
           return Quoting.changedRequest(
             current,
             {
@@ -391,6 +398,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "add-line");
           const lines = [...current.lines, ...(yield* linesOf([input]))];
+
           return Quoting.changedRequest(current, { lines }, RequestForQuotationEvent.Updated);
         }),
       );
@@ -401,7 +409,8 @@ const serviceOf = ({
           yield* inState(current, ["draft"], "remove-line");
           const line = yield* Effect.fromResult(Quoting.requestLineOf(current, lineId));
           yield* release([line]);
-          const lines = Arr.filter(current.lines, (each) => each.id !== lineId);
+
+          const lines = Array.filter(current.lines, (each) => each.id !== lineId);
           return Quoting.changedRequest(current, { lines }, RequestForQuotationEvent.Updated);
         }),
       );
@@ -410,13 +419,14 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "send");
-          if (!Arr.isReadonlyArrayNonEmpty(current.lines)) {
+          if (!Array.isReadonlyArrayNonEmpty(current.lines)) {
             return yield* violation("no-lines", "There is nothing on it");
           }
-          if (!Arr.isReadonlyArrayNonEmpty(current.supplierIds)) {
+          if (!Array.isReadonlyArrayNonEmpty(current.supplierIds)) {
             return yield* violation("no-supplier", "Say whom to ask");
           }
           const sent = Option.some({ ...(yield* Audit.stamp), reason: Option.none() });
+
           const { next } = Quoting.changedRequest(
             current,
             { status: "sent", sent },
@@ -460,7 +470,8 @@ const serviceOf = ({
               ),
             { concurrency: 1 },
           );
-          return Arr.isReadonlyArrayNonEmpty(quotes)
+
+          return Array.isReadonlyArrayNonEmpty(quotes)
             ? yield* Effect.fromResult(Quoting.quoted(current, quotes))
             : { next: current, events: [] };
         }),
@@ -470,7 +481,7 @@ const serviceOf = ({
       const current = yield* repository.get(id);
       const on = yield* todayAt(yield* companies.get(current.companyId));
       const known = yield* Effect.forEach(
-        Arr.dedupe(Arr.map(current.quotes, ({ unitPrice }) => unitPrice.currency)),
+        Array.dedupe(Array.map(current.quotes, ({ unitPrice }) => unitPrice.currency)),
         (from) => rates.rate({ from, to: current.currency, on }),
         { concurrency: 1 },
       );
@@ -484,9 +495,10 @@ const serviceOf = ({
             Quoting.ranked(current, line, {
               on,
               rates: known,
-              suppliers: Arr.map(suppliers, ({ supplierId }) => supplierId),
+              suppliers: Array.map(suppliers, ({ supplierId }) => supplierId),
             }),
           );
+
           return { lineId: line.id, quotes };
         }),
         { concurrency: 1 },
@@ -500,21 +512,23 @@ const serviceOf = ({
         (group) =>
           orderFor(id, {
             ...input,
-            lines: Arr.map(group, ({ line, quote }) => ({ lineId: line.id, quoteId: quote.id })),
+            lines: Array.map(group, ({ line, quote }) => ({ lineId: line.id, quoteId: quote.id })),
           }),
         { concurrency: 1 },
       );
-      return Arr.getSomes(orders);
+
+      return Array.getSomes(orders);
     }),
     close: Effect.fnUntraced(function* (id, reason, version) {
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* inState(current, ["draft", "sent"], "close");
-          yield* release(Arr.filter(current.lines, ({ award }) => Option.isNone(award)));
+          yield* release(Array.filter(current.lines, ({ award }) => Option.isNone(award)));
           const closed = Option.some({
             ...(yield* Audit.stamp),
             reason: Option.fromUndefinedOr(reason),
           });
+
           return Quoting.changedRequest(
             current,
             { status: "closed", closed },

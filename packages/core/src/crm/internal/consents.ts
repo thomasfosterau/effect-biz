@@ -2,10 +2,10 @@ import * as BizError from "../../BizError.js";
 import * as Entity from "../../Entity.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
@@ -63,39 +63,39 @@ const byTime = O.combine(
 
 /** Whether two changes are one: whoever recorded it. */
 const isSameChange = (left: Consent.Change, right: Consent.Change): boolean =>
-  Eq.equals(Struct.omit(left, ["by"]), Struct.omit(right, ["by"]));
+  Equal.equals(Struct.omit(left, ["by"]), Struct.omit(right, ["by"]));
 
 /** The change of some, oldest first, that a party's consent rests on: inferred consent neither ends a withdrawal nor weakens express consent. */
-const decidingOf = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>): Consent.Change =>
-  Arr.reduce(Arr.tailNonEmpty(changes), Arr.headNonEmpty(changes), (current, next) =>
+const decidingOf = (changes: Array.NonEmptyReadonlyArray<Consent.Change>): Consent.Change =>
+  Array.reduce(Array.tailNonEmpty(changes), Array.headNonEmpty(changes), (current, next) =>
     Option.contains(next.basis, "inferred") && !Option.contains(current.basis, "inferred")
       ? current
       : next,
   );
 
 /** What is left of some changes, in the order they were made and each once, with the one they rest on. */
-export const recorded = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>) => {
-  const ordered = Arr.sort(Arr.dedupeWith(changes, isSameChange), byTime);
+export const recorded = (changes: Array.NonEmptyReadonlyArray<Consent.Change>) => {
+  const ordered = Array.sort(Array.dedupeWith(changes, isSameChange), byTime);
   const deciding = decidingOf(ordered);
   const { status, basis } = deciding;
   return { state: { status, basis, changes: ordered }, deciding };
 };
 
 /** The state a party's own changes, oldest first, leave it in. */
-const stateOf = (changes: Arr.NonEmptyReadonlyArray<Consent.Change>): State => {
-  const { status, basis } = Arr.lastNonEmpty(changes);
+const stateOf = (changes: Array.NonEmptyReadonlyArray<Consent.Change>): State => {
+  const { status, basis } = Array.lastNonEmpty(changes);
   return { status, basis, changes };
 };
 
 /** The state of two parties' changes made one: withdrawn if either is, else on the better basis. */
 export const combined = (left: State, right: State): State => {
-  const changes = Arr.sort(Arr.dedupe([...left.changes, ...right.changes]), byTime);
+  const changes = Array.sort(Array.dedupe([...left.changes, ...right.changes]), byTime);
   const states = [left, right];
-  return Arr.some(states, ({ status }) => status === "withdrawn")
+  return Array.some(states, ({ status }) => status === "withdrawn")
     ? { status: "withdrawn", basis: Option.none(), changes }
     : {
         status: "granted",
-        basis: Arr.some(states, ({ basis }) => Option.contains(basis, "express"))
+        basis: Array.some(states, ({ basis }) => Option.contains(basis, "express"))
           ? Option.some("express")
           : left.basis,
         changes,
@@ -107,11 +107,11 @@ const isRepeated = (current: State, { status, basis, wordingVersion }: Consent.C
   if (current.status !== status) return false;
   if (status === "withdrawn") return true;
   const wasExpress = Option.contains(current.basis, "express");
-  const last = Arr.last(current.changes);
+  const last = Array.last(current.changes);
   return (
     (wasExpress && Option.contains(basis, "inferred")) ||
-    (Eq.equals(current.basis, basis) &&
-      Option.exists(last, (each) => Eq.equals(each.wordingVersion, wordingVersion)))
+    (Equal.equals(current.basis, basis) &&
+      Option.exists(last, (each) => Equal.equals(each.wordingVersion, wordingVersion)))
   );
 };
 
@@ -124,8 +124,8 @@ export const withMerge = (
   { at, by }: Pick<Consent.Change, "at" | "by">,
 ): State["changes"] =>
   state.status === "withdrawn" &&
-  Option.exists(Arr.last(state.changes), ({ status }) => status === "granted")
-    ? Arr.append(
+  Option.exists(Array.last(state.changes), ({ status }) => status === "granted")
+    ? Array.append(
         state.changes,
         new Consent.Change({
           status: "withdrawn",
@@ -151,7 +151,7 @@ export const aggregate = entity.aggregate
           }),
         )
       : Effect.succeed(
-          Decision.accept(Type.patch(consent, stateOf(Arr.append(changes, change))), [
+          Decision.accept(Type.patch(consent, stateOf(Array.append(changes, change))), [
             ConsentEvent.Changed.happened({
               partyId,
               channel,
@@ -165,13 +165,13 @@ export const aggregate = entity.aggregate
   .handles(Record, (consent, { changes }) => {
     const { partyId, channel, status, basis } = consent.fields;
     // A merge recorded before it left a change of its own is taken to have been just after the last one.
-    const stored = Option.match(Arr.last(consent.fields.changes), {
+    const stored = Option.match(Array.last(consent.fields.changes), {
       onNone: () => consent.fields.changes,
       onSome: (last) => withMerge(consent.fields, last),
     });
-    const { state, deciding } = recorded(Arr.appendAll(stored, changes));
+    const { state, deciding } = recorded(Array.appendAll(stored, changes));
     if (state.changes.length === stored.length) return Effect.succeed(Decision.unchanged);
-    const isSame = state.status === status && Eq.equals(state.basis, basis);
+    const isSame = state.status === status && Equal.equals(state.basis, basis);
     return Effect.succeed(
       Decision.accept(
         Type.patch(consent, state),
@@ -192,9 +192,10 @@ export const aggregate = entity.aggregate
   .handles(Absorb, (consent, absorbed) => {
     const { partyId, channel, status, basis } = consent.fields;
     const both = combined(consent.fields, absorbed);
-    if (Eq.equals(both.changes, consent.fields.changes)) return Effect.succeed(Decision.unchanged);
+    if (Equal.equals(both.changes, consent.fields.changes))
+      return Effect.succeed(Decision.unchanged);
     const next = { ...both, changes: withMerge(both, absorbed) };
-    const isSame = next.status === status && Eq.equals(next.basis, basis);
+    const isSame = next.status === status && Equal.equals(next.basis, basis);
     return Effect.succeed(
       Decision.accept(
         Type.patch(consent, next),

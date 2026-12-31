@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Parties from "../../src/party/Parties.ts";
@@ -21,7 +21,7 @@ import { type Store, suite } from "./stores.ts";
 const identifiers = [new Identifier.Identifier({ scheme: "AU.TEST", value: "123456" })];
 
 const failures = <A, E>(outcomes: ReadonlyArray<Result.Result<A, E>>): ReadonlyArray<E> =>
-  Arr.getSomes(Arr.map(outcomes, Result.getFailure));
+  Array.getSomes(Array.map(outcomes, Result.getFailure));
 
 export const uniqueSuite = (store: Store): void =>
   suite(store)("uniqueness", (it) => {
@@ -52,7 +52,7 @@ export const uniqueSuite = (store: Store): void =>
           ({ id }) => Effect.result(parties.linkAccount(id, { type: "User", id: "u1" })),
           { concurrency: "unbounded" },
         );
-        expect(Arr.map(failures(outcomes), ({ _tag }) => _tag)).toEqual(["AlreadyExists"]);
+        expect(Array.map(failures(outcomes), ({ _tag }) => _tag)).toEqual(["AlreadyExists"]);
       }).pipe(as("ana")),
     );
 
@@ -75,7 +75,9 @@ export const uniqueSuite = (store: Store): void =>
     it.effect("stores a party with more to look up than D1 binds in one statement", () =>
       Effect.gen(function* () {
         const repository = yield* PartyRepository.PartyRepository;
-        const party = withFields(yield* newParty(), { tags: Arr.makeBy(150, (n) => `tag ${n}`) });
+        const party = withFields(yield* newParty(), {
+          tags: Array.makeBy(150, (index) => `tag ${index}`),
+        });
         yield* repository.insert(party);
         expect((yield* repository.find({ tag: "tag 149" })).items).toEqual([party]);
       }).pipe(as("ana")),

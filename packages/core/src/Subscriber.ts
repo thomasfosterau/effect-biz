@@ -32,14 +32,14 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Tracer from "effect/Tracer";
 import * as TxRef from "effect/TxRef";
@@ -168,7 +168,7 @@ const decodeFor = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
 ): Effect.Effect<DomainEvent.EventOf<Ds[number]>, BizError.ValidationError> =>
   Effect.flatMap(
     Effect.fromOption(
-      Arr.findFirst(events, (event) => event.type === envelope.type),
+      Array.findFirst(events, (event) => event.type === envelope.type),
       () =>
         new BizError.ValidationError({
           issues: [
@@ -187,15 +187,23 @@ export const deliveryError = <E>(cause: Cause.Cause<E>): Outbox.DeliveryError =>
   Result.match(Cause.findError(cause), {
     onSuccess: (error) =>
       new Outbox.DeliveryError({
-        tag: P.hasProperty(error, "_tag") && P.isString(error._tag) ? error._tag : "Error",
-        message: P.hasProperty(error, "message") && P.isString(error.message) ? error.message : "",
+        tag:
+          Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag)
+            ? error._tag
+            : "Error",
+        message:
+          Predicate.hasProperty(error, "message") && Predicate.isString(error.message)
+            ? error.message
+            : "",
       }),
     onFailure: () =>
       new Outbox.DeliveryError({
         tag: "Defect",
         message: Result.match(Cause.findDefect(cause), {
           onSuccess: (defect) =>
-            P.hasProperty(defect, "name") && P.isString(defect.name) ? defect.name : "unknown",
+            Predicate.hasProperty(defect, "name") && Predicate.isString(defect.name)
+              ? defect.name
+              : "unknown",
           onFailure: () => "unknown",
         }),
       }),
@@ -272,7 +280,7 @@ export const make = <const Ds extends ReadonlyArray<DomainEvent.Any>, E, R = nev
       });
     return {
       name,
-      types: Arr.map(events, (event) => event.type),
+      types: Array.map(events, (event) => event.type),
       handle: (envelope) =>
         UnitOfWork.transaction(handleOnce(envelope)).pipe(
           DomainEvent.causedBy(envelope),

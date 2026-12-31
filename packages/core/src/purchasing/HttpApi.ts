@@ -18,7 +18,7 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as Schema from "effect/Schema";
@@ -596,10 +596,10 @@ const orderDocument = Effect.map((order: PurchaseOrder.PurchaseOrder) =>
   Handlers.data(orderOf(order)),
 );
 const orderList = Effect.map((orders: ReadonlyArray<PurchaseOrder.PurchaseOrder>) =>
-  Handlers.collection(Arr.map(orders, orderOf)),
+  Handlers.collection(Array.map(orders, orderOf)),
 );
 const suggestionList = Effect.map((suggestions: ReadonlyArray<Suggestion.Suggestion>) =>
-  Handlers.collection(Arr.map(suggestions, suggestionOf)),
+  Handlers.collection(Array.map(suggestions, suggestionOf)),
 );
 
 /**
@@ -655,6 +655,7 @@ export const requisitionHandlers: JsonApi.HandlersOf<
           ...(partyId !== undefined && { partyIds: [partyId] }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         requisitionOf,
@@ -728,6 +729,7 @@ export const requestHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(supplierId !== undefined && { supplierIds: [supplierId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         requestOf,
@@ -803,6 +805,7 @@ export const orderHandlers: JsonApi.HandlersOf<
           ...(customerId !== undefined && { customerIds: [customerId] }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         orderOf,
@@ -895,6 +898,7 @@ export const receivingHandlers: JsonApi.HandlersOf<
         ...Struct.pick(query, ["companyId", "supplierId"]),
         ...request,
       });
+
       return JsonApi.collectionOf(
         page,
         unbilledOf,
@@ -919,6 +923,7 @@ export const suggestionHandlers: JsonApi.HandlersOf<
         ...request,
         holding: { ...(supplierId !== undefined && { supplierIds: [supplierId] }) },
       });
+
       return JsonApi.collectionOf(
         page,
         suggestionOf,

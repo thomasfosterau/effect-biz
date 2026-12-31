@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Account from "@thomasfosterau/effect-biz/ledger/Account";
@@ -94,7 +94,7 @@ export const accountsSuite = <E>(storage: Storage<E>): void =>
             { concurrency: 1 },
           ),
         );
-        expect(Arr.dedupe(refusals)).toEqual(["NotFound"]);
+        expect(Array.dedupe(refusals)).toEqual(["NotFound"]);
         expect((yield* inCompany(accounts.find({}))).items).toEqual([]);
         expect((yield* inCompany(journals.find({}))).items).toEqual([]);
         const elsewhere = Account.AccountId.make("acct_1");

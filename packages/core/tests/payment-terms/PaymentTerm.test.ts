@@ -1,7 +1,7 @@
 /** Unit: when a document is due, and how its total is split. */
 import { it } from "@effect/vitest";
 import { describe, expect } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Money from "../../src/Money.ts";
@@ -24,7 +24,7 @@ const scheduled = (terms: Terms, on: string, total: Money.Money) =>
   );
 
 const paymentsOf = ({ instalments }: PaymentTerm.Schedule) =>
-  Arr.map(instalments, ({ dueOn, amount }) => `${dueOn} ${show(amount)}`);
+  Array.map(instalments, ({ dueOn, amount }) => `${dueOn} ${show(amount)}`);
 
 describe("when something is due", () => {
   it.each([

@@ -18,7 +18,7 @@
  */
 
 import * as BizError from "../BizError.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -161,7 +161,7 @@ export type InvalidModules = MissingModule | ModuleCycle | DuplicateName;
 
 /** The first name that is there twice. */
 const repeated = (names: ReadonlyArray<string>): Option.Option<string> =>
-  Arr.findFirst(names, (name, index) => names.indexOf(name) !== index);
+  Array.findFirst(names, (name, index) => names.indexOf(name) !== index);
 
 /** The modules with each after those it depends on, and otherwise in the order given. */
 const inOrder = (
@@ -171,19 +171,19 @@ const inOrder = (
     placed: ReadonlyArray<Module>,
     left: ReadonlyArray<Module>,
   ): Result.Result<ReadonlyArray<Module>, ModuleCycle> => {
-    if (Arr.isReadonlyArrayEmpty(left)) {
+    if (Array.isReadonlyArrayEmpty(left)) {
       return Result.succeed(placed);
     }
-    const isPlaced = (name: string) => Arr.some(placed, (module) => module.name === name);
+    const isPlaced = (name: string) => Array.some(placed, (module) => module.name === name);
     return Option.match(
-      Arr.findFirst(left, (module) => Arr.every(module.dependsOn, isPlaced)),
+      Array.findFirst(left, (module) => Array.every(module.dependsOn, isPlaced)),
       {
         onNone: () =>
-          Result.fail(new ModuleCycle({ modules: Arr.map(left, (module) => module.name) })),
+          Result.fail(new ModuleCycle({ modules: Array.map(left, (module) => module.name) })),
         onSome: (next) =>
           place(
-            Arr.append(placed, next),
-            Arr.filter(left, (module) => module !== next),
+            Array.append(placed, next),
+            Array.filter(left, (module) => module !== next),
           ),
       },
     );
@@ -195,24 +195,24 @@ const inOrder = (
 const ordered = (
   modules: ReadonlyArray<Module>,
 ): Result.Result<ReadonlyArray<Module>, InvalidModules> => {
-  const names = Arr.map(modules, (module) => module.name);
+  const names = Array.map(modules, (module) => module.name);
   const duplicate = Option.orElse(repeated(names), () =>
     repeated(
-      Arr.flatMap(modules, (module) =>
-        Arr.map(module.migrations, (migration) => `${module.name}/${migration.id}`),
+      Array.flatMap(modules, (module) =>
+        Array.map(module.migrations, (migration) => `${module.name}/${migration.id}`),
       ),
     ),
   );
-  const missing = Arr.flatMap(modules, (module) =>
-    Arr.map(
-      Arr.filter(module.dependsOn, (name) => !Arr.contains(names, name)),
+  const missing = Array.flatMap(modules, (module) =>
+    Array.map(
+      Array.filter(module.dependsOn, (name) => !Array.contains(names, name)),
       (name) => new MissingModule({ module: name, requiredBy: module.name }),
     ),
   );
   return Option.match(duplicate, {
     onSome: (name) => Result.fail(new DuplicateName({ repeated: name })),
     onNone: () =>
-      Option.match(Arr.head(missing), {
+      Option.match(Array.head(missing), {
         onSome: (error) => Result.fail(error),
         onNone: () => inOrder(modules),
       }),
@@ -243,12 +243,12 @@ const checksumOf = (statements: ReadonlyArray<Statement.Statement<object>>) =>
     Effect.orDie(
       Effect.tryPromise({
         try: () =>
-          crypto.subtle.digest("SHA-256", encoder.encode(Arr.map(statements, textOf).join("\n"))),
+          crypto.subtle.digest("SHA-256", encoder.encode(Array.map(statements, textOf).join("\n"))),
         catch: (cause) => new Cause.UnknownError(cause),
       }),
     ),
     (digest) =>
-      Arr.map(Arr.fromIterable(new Uint8Array(digest)), (byte) =>
+      Array.map(Array.fromIterable(new Uint8Array(digest)), (byte) =>
         byte.toString(16).padStart(2, "0"),
       ).join(""),
   );
@@ -260,8 +260,9 @@ const stepOf = (module: Module, migration: Migration) =>
       module: module.name,
       id: migration.id,
       checksum: yield* checksumOf(statements),
-      statements: Arr.map(statements, (statement) => statement.compile(true)[0]),
+      statements: Array.map(statements, (statement) => statement.compile(true)[0]),
     };
+
     return { planned, statements };
   });
 
@@ -284,14 +285,14 @@ const recorded = Effect.gen(function* () {
       sql`SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = ${table}`,
     d1: () => sql`SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = ${table}`,
   });
-  const rows = Arr.isReadonlyArrayEmpty(present)
+  const rows = Array.isReadonlyArrayEmpty(present)
     ? Option.none()
     : Option.some(yield* sql`SELECT module, id, checksum FROM ${sql(table)}`.withoutTransform);
   return yield* Effect.transposeOption(
     Option.map(rows, (found) =>
       Effect.map(
         Effect.orDie(Schema.decodeUnknownEffect(Schema.Array(Recorded))(found)),
-        (decoded) => HashMap.fromIterable(Arr.map(decoded, (row) => [keyOf(row), row.checksum])),
+        (decoded) => HashMap.fromIterable(Array.map(decoded, (row) => [keyOf(row), row.checksum])),
       ),
     ),
   );
@@ -315,8 +316,8 @@ const pending = (modules: ReadonlyArray<Module>) =>
   Effect.gen(function* () {
     const sorted = yield* Effect.fromResult(ordered(modules));
     const steps: ReadonlyArray<Step> = yield* Effect.forEach(
-      Arr.flatMap(sorted, (module) =>
-        Arr.map(module.migrations, (migration) => stepOf(module, migration)),
+      Array.flatMap(sorted, (module) =>
+        Array.map(module.migrations, (migration) => stepOf(module, migration)),
       ),
       (step) => step,
       { concurrency: 1 },
@@ -331,6 +332,7 @@ const pending = (modules: ReadonlyArray<Module>) =>
         ),
       { concurrency: 1 },
     );
+
     return { steps: left, hasTable: Option.isSome(checksums) };
   });
 
@@ -344,7 +346,7 @@ export const plan = (
   ReadonlyArray<Planned>,
   InvalidModules | MigrationChanged | BizError.Unavailable,
   SqlClient.SqlClient | Dialect.Dialect
-> => Effect.map(pending(modules), ({ steps }) => Arr.map(steps, (step) => step.planned));
+> => Effect.map(pending(modules), ({ steps }) => Array.map(steps, (step) => step.planned));
 
 /**
  * What a batch starts with: on Postgres, a wait for any other migrator's
@@ -414,7 +416,7 @@ const apply = (step: Step) =>
       .commit([
         ...(yield* exclusively()),
         record,
-        ...Arr.map(step.statements, SqlUnitOfWork.unguarded),
+        ...Array.map(step.statements, SqlUnitOfWork.unguarded),
       ])
       .pipe(
         Effect.as(Option.some<Applied>({ module, id })),
@@ -498,11 +500,12 @@ export const run = (
 > =>
   Effect.gen(function* () {
     const { steps, hasTable } = yield* pending(modules);
-    if (Arr.isReadonlyArrayEmpty(steps)) {
+    if (Array.isReadonlyArrayEmpty(steps)) {
       return [];
     }
     if (!hasTable) {
       yield* createTable();
     }
-    return Arr.getSomes(yield* Effect.forEach(steps, apply, { concurrency: 1 }));
+
+    return Array.getSomes(yield* Effect.forEach(steps, apply, { concurrency: 1 }));
   }).pipe(Effect.withSpan("Migrator.run"));

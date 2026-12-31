@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
@@ -43,14 +43,14 @@ interface Answer {
   };
 }
 const storyOf = (steps: ReadonlyArray<Answer>) =>
-  Arr.map(steps, ({ data }) => [data.attributes.status, data.meta?.version]);
+  Array.map(steps, ({ data }) => [data.attributes.status, data.meta?.version]);
 
 interface Entity {
   readonly status: string;
   readonly audit: { readonly version: number };
 }
 const statesOf = (steps: ReadonlyArray<Entity>) =>
-  Arr.map(steps, ({ status, audit }) => [status, audit.version]);
+  Array.map(steps, ({ status, audit }) => [status, audit.version]);
 
 const received = (
   reference: string,
@@ -124,7 +124,7 @@ layer(host, { buildPerTest: true })("purchasing over HTTP", (it) => {
         payload: { meta: {} },
       });
       expect(
-        Arr.map(made.data, ({ attributes }) => [
+        Array.map(made.data, ({ attributes }) => [
           attributes.supplierId,
           show(attributes.totals.total),
         ]),
@@ -132,7 +132,7 @@ layer(host, { buildPerTest: true })("purchasing over HTTP", (it) => {
       const listed = yield* requisitions["purchase-requisition.list"]({
         query: { requesterId: "ana", partyId: clay, filter: Filter.eq("status", "sourced") },
       });
-      expect(Arr.map(listed.data, ({ id }) => id)).toEqual([data.id]);
+      expect(Array.map(listed.data, ({ id }) => id)).toEqual([data.id]);
       const from = yield* orders["purchase-order.list"]({ query: { requisitionId: data.id } });
       expect(from.data).toHaveLength(1);
       const { data: closed } = yield* requisitions["purchase-requisition.close"]({
@@ -198,18 +198,18 @@ layer(host, { buildPerTest: true })("purchasing over HTTP", (it) => {
         },
       });
       const { meta } = yield* requests["request-for-quotation.compare"]({ params });
-      expect(Arr.map(first(meta.lines).quotes, ({ total }) => show(total))).toEqual(["30 AUD"]);
+      expect(Array.map(first(meta.lines).quotes, ({ total }) => show(total))).toEqual(["30 AUD"]);
       const { data: made } = yield* requests["request-for-quotation.award"]({
         params,
         payload: {
           meta: { lines: [{ lineId: mugs.id, quoteId: first(quoted.attributes.quotes).id }] },
         },
       });
-      expect(Arr.map(made, ({ attributes }) => attributes.supplierId)).toEqual([kiln]);
+      expect(Array.map(made, ({ attributes }) => attributes.supplierId)).toEqual([kiln]);
       const listed = yield* requests["request-for-quotation.list"]({
         query: { supplierId: kiln, filter: Filter.eq("status", "closed") },
       });
-      expect(Arr.map(listed.data, ({ id }) => id)).toEqual([data.id]);
+      expect(Array.map(listed.data, ({ id }) => id)).toEqual([data.id]);
       yield* requests["request-for-quotation.archive"]({ params, ...about(7) });
       yield* requests["request-for-quotation.restore"]({ params, ...about(8) });
     }).pipe(inCompany),
@@ -307,7 +307,7 @@ layer(host, { buildPerTest: true })("purchasing over HTTP", (it) => {
       const open = yield* receiving["receiving.received-not-billed"]({
         query: { supplierId: clay },
       });
-      expect(Arr.map(open.data, ({ attributes }) => show(attributes.total))).toEqual(["24 AUD"]);
+      expect(Array.map(open.data, ({ attributes }) => show(attributes.total))).toEqual(["24 AUD"]);
       yield* receiving["receiving.record-bill"]({
         params,
         payload: {
@@ -368,19 +368,19 @@ layer(host, { buildPerTest: true })("purchasing over HTTP", (it) => {
       const { meta } = yield* suggestions["purchase-suggestion.grouped"]({
         payload: { meta: { supplierId: clay, warehouseId: "SYD" } },
       });
-      expect(Arr.map(meta.items, (each) => each.suggestions.length)).toEqual([2]);
-      const [mugs, nibs] = Arr.map(data, ({ id }) => id);
+      expect(Array.map(meta.items, (each) => each.suggestions.length)).toEqual([2]);
+      const [mugs, nibs] = Array.map(data, ({ id }) => id);
       const accepted = yield* suggestions["purchase-suggestion.accept"]({
-        payload: { meta: { ids: Arr.fromNullishOr(mugs) } },
+        payload: { meta: { ids: Array.fromNullishOr(mugs) } },
       });
       expect(Option.isSome(first(accepted.data).attributes.orderId)).toBe(true);
       yield* suggestions["purchase-suggestion.dismiss"]({
-        payload: { meta: { ids: Arr.fromNullishOr(nibs) } },
+        payload: { meta: { ids: Array.fromNullishOr(nibs) } },
       });
       const left = yield* suggestions["purchase-suggestion.list"]({
         query: { supplierId: clay, filter: Filter.eq("status", "dismissed") },
       });
-      expect(Arr.map(left.data, ({ id }) => id)).toEqual([nibs]);
+      expect(Array.map(left.data, ({ id }) => id)).toEqual([nibs]);
     }).pipe(inCompany),
   );
 });
@@ -447,14 +447,14 @@ layer(host, { buildPerTest: true })("purchasing over RPC", (it) => {
         page: {},
         holding: { requisitionIds: [id] },
       });
-      expect(Arr.map(from.items, (each) => each.id)).toEqual(Arr.map(made, (each) => each.id));
+      expect(Array.map(from.items, (each) => each.id)).toEqual(Array.map(made, (each) => each.id));
       yield* rpc["purchase-requisitions.purchase-requisition.close"]({ id, reason: "Done" });
       const listed = yield* rpc["purchase-requisitions.purchase-requisition.list"]({
         query: { eq: { status: "closed" } },
         page: {},
         holding: { requesterIds: ["ana"] },
       });
-      expect(Arr.map(listed.items, (each) => each.id)).toEqual([id]);
+      expect(Array.map(listed.items, (each) => each.id)).toEqual([id]);
     }).pipe(inCompany),
   );
 
@@ -498,12 +498,12 @@ layer(host, { buildPerTest: true })("purchasing over RPC", (it) => {
         version: 5,
       });
       const compared = yield* rpc["requests-for-quotation.request-for-quotation.compare"]({ id });
-      expect(Arr.map(first(compared).quotes, ({ total }) => show(total))).toEqual(["30 AUD"]);
+      expect(Array.map(first(compared).quotes, ({ total }) => show(total))).toEqual(["30 AUD"]);
       const made = yield* rpc["requests-for-quotation.request-for-quotation.award"]({
         id,
         input: { lines: [{ lineId: mugs.id, quoteId: first(quotes).id }] },
       });
-      expect(Arr.map(made, ({ supplierId }) => supplierId)).toEqual([kiln]);
+      expect(Array.map(made, ({ supplierId }) => supplierId)).toEqual([kiln]);
       const { id: other } = yield* rpc["requests-for-quotation.request-for-quotation.create"]({});
       const ended = yield* inOrder([
         rpc["requests-for-quotation.request-for-quotation.close"]({
@@ -524,7 +524,7 @@ layer(host, { buildPerTest: true })("purchasing over RPC", (it) => {
         page: {},
         holding: { supplierIds: [kiln] },
       });
-      expect(Arr.map(listed.items, (each) => each.id)).toEqual([id]);
+      expect(Array.map(listed.items, (each) => each.id)).toEqual([id]);
     }).pipe(inCompany),
   );
 
@@ -589,7 +589,7 @@ layer(host, { buildPerTest: true })("purchasing over RPC", (it) => {
         rpc["purchase-orders.purchase-order.reopen"]({ id, version: 16 }),
         rpc["purchase-orders.purchase-order.get"]({ id }),
       ]);
-      expect(Arr.map(statesOf(steps), ([status]) => status)).toEqual([
+      expect(Array.map(statesOf(steps), ([status]) => status)).toEqual([
         "draft",
         "draft",
         "draft",
@@ -608,7 +608,7 @@ layer(host, { buildPerTest: true })("purchasing over RPC", (it) => {
         "received",
       ]);
       const open = yield* rpc["purchase-receiving.receiving.received-not-billed"]({});
-      expect(Arr.map(open.items, ({ total }) => show(total))).toEqual(["24 AUD"]);
+      expect(Array.map(open.items, ({ total }) => show(total))).toEqual(["24 AUD"]);
       yield* rpc["purchase-receiving.receiving.record-bill"]({
         id,
         input: {
@@ -645,9 +645,9 @@ layer(host, { buildPerTest: true })("purchasing over RPC", (it) => {
       const { items } = yield* rpc["purchase-suggestions.purchase-suggestion.grouped"]({
         supplierId: clay,
       });
-      expect(Arr.flatMap(items, ({ suggestions }) => Arr.map(suggestions, (_) => _.id))).toEqual([
-        mugs.id,
-      ]);
+      expect(
+        Array.flatMap(items, ({ suggestions }) => Array.map(suggestions, (_) => _.id)),
+      ).toEqual([mugs.id]);
       const [accepted] = yield* rpc["purchase-suggestions.purchase-suggestion.accept"]({
         ids: [mugs.id],
         as: "requisition",

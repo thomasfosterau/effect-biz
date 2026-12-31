@@ -9,7 +9,7 @@
 
 import * as Audit from "../Audit.js";
 import * as Id from "../Id.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -44,7 +44,7 @@ export type Value = typeof Value.Type;
 const Values = Schema.NonEmptyArray(Value).check(
   Schema.makeFilter(
     (values: ReadonlyArray<Value>) =>
-      Arr.dedupe(Arr.map(values, ({ code }) => code)).length === values.length,
+      Array.dedupe(Array.map(values, ({ code }) => code)).length === values.length,
     {
       identifier: "AttributeValues",
       title: "Attribute values",
@@ -105,4 +105,4 @@ export type UpdateInput = typeof UpdateInput.Type;
 export const valueOf = (
   { values }: { readonly values: ReadonlyArray<Value> },
   code: string,
-): Option.Option<Value> => Arr.findFirst(values, (value) => value.code === code);
+): Option.Option<Value> => Array.findFirst(values, (value) => value.code === code);

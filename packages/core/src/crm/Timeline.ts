@@ -17,7 +17,7 @@ import * as Party from "../party/Party.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as TimelineSource from "../party/TimelineSource.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -132,6 +132,7 @@ const startOf = Effect.fnUntraced(function* ({ cursor }: Page.Request) {
     Schema.decodeUnknownEffect(Schema.toType(Keys))(keys),
     () => invalidCursor,
   );
+
   return Option.some(
     yield* Effect.mapError(
       Effect.fromOption(Option.all({ at, source, id: Option.some(id) })),
@@ -145,7 +146,7 @@ const serviceOf = (
   given: ReadonlyArray<TimelineSource.TimelineSource>,
 ): Service => {
   const authorize = authorizing(authorizer, actions);
-  const sources = Arr.prepend(given, activitySource(activities));
+  const sources = Array.prepend(given, activitySource(activities));
 
   /** The parties merged into this one, however many merges ago. */
   const mergedInto = (
@@ -159,9 +160,10 @@ const serviceOf = (
       const found = yield* everyPage((request) =>
         parties.find({ mergedInto: id, archived: "include" }, request),
       );
-      const ids = Arr.map(found, (party) => party.id);
+      const ids = Array.map(found, (party) => party.id);
       const earlier = yield* Effect.forEach(ids, mergedInto, { concurrency: 1 });
-      return Arr.appendAll(ids, Arr.flatten(earlier));
+
+      return Array.appendAll(ids, Array.flatten(earlier));
     });
 
   /** A source's next entries after a position, in its own order. */
@@ -185,10 +187,12 @@ const serviceOf = (
                 });
           const limit = request.limit - tied.length;
           const earlier = limit > 0 ? yield* read({ ...request, at: { lt: at }, limit }) : [];
-          return Arr.appendAll(tied, earlier);
+
+          return Array.appendAll(tied, earlier);
         }),
     });
-    return Arr.map(
+
+    return Array.map(
       found,
       (entry) => new Entry({ ...Struct.pick(entry, Struct.keys(entryFields)), source: name }),
     );
@@ -202,7 +206,7 @@ const serviceOf = (
       yield* authorize("read", id);
       const party = yield* PartyRepository.survivorOf(parties, id);
       const wanted: TimelineSource.Request = {
-        partyIds: Arr.prepend(yield* mergedInto(party.id), party.id),
+        partyIds: Array.prepend(yield* mergedInto(party.id), party.id),
         ...(types !== undefined && { types }),
         // One more than the page, to tell whether there is another.
         limit: limit + 1,
@@ -210,11 +214,13 @@ const serviceOf = (
       const found = yield* Effect.forEach(sources, (source) => readAfter(source, after, wanted), {
         concurrency: 1,
       });
-      const entries = Arr.sort(Arr.flatten(found), Order);
-      const items = Arr.take(entries, limit);
+
+      const entries = Array.sort(Array.flatten(found), Order);
+      const items = Array.take(entries, limit);
       return {
         items,
-        nextCursor: entries.length > limit ? Option.map(Arr.last(items), cursorOf) : Option.none(),
+        nextCursor:
+          entries.length > limit ? Option.map(Array.last(items), cursorOf) : Option.none(),
       };
     }),
   };
@@ -312,13 +318,14 @@ export const layer = <E, R>(
     Timeline,
     Effect.gen(function* () {
       const given = yield* sources;
-      const names = Arr.append(
-        Arr.map(given, ({ name }) => name),
+      const names = Array.append(
+        Array.map(given, ({ name }) => name),
         NAME,
       );
-      if (Arr.dedupe(names).length < names.length) {
+      if (Array.dedupe(names).length < names.length) {
         return yield* Effect.die(`Two timeline sources share a name: ${names.join(", ")}`);
       }
+
       return serviceOf(yield* dependencies, given);
     }),
   );

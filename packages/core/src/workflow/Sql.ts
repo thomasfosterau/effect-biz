@@ -16,7 +16,7 @@ import * as Dialect from "../sql/Dialect.js";
 import type * as Migrator from "../sql/Migrator.js";
 import * as SqlRepository from "../sql/SqlRepository.js";
 import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -72,6 +72,7 @@ const requests = Layer.effect(
         },
       ],
     });
+
     return ApprovalRequestRepository.ApprovalRequestRepository.of({
       ...repository,
       find: (query, page = {}) =>
@@ -79,7 +80,7 @@ const requests = Layer.effect(
           findWhere(
             query,
             page,
-            Arr.getSomes([
+            Array.getSomes([
               Option.map(
                 given(query.document),
                 ({ entityKind, entityId }) =>
@@ -111,13 +112,14 @@ const delegations = Layer.effect(
     const { findWhere, ...repository } = yield* SqlRepository.make(
       Internal.delegationOptions(names.delegations),
     );
+
     return DelegationRepository.DelegationRepository.of({
       ...repository,
       find: (query, page = {}) =>
         findWhere(
           query,
           page,
-          Arr.getSomes([
+          Array.getSomes([
             Option.map(
               given(query.from),
               ({ type, id }) => sql`approver_type = ${type} AND approver_id = ${id}`,

@@ -24,7 +24,7 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as Schema from "effect/Schema";
@@ -705,6 +705,7 @@ export const catalogueHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListUnits, query);
       const page = yield* Internal.withUnits((units) => units.find(request.query, request.page));
+
       return JsonApi.collectionOf(
         page,
         unitOf,
@@ -744,6 +745,7 @@ export const catalogueHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withCategories((categories) =>
         categories.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         categoryOf,
@@ -779,6 +781,7 @@ export const catalogueHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withAttributes((attributes) =>
         attributes.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         attributeOf,
@@ -819,6 +822,7 @@ export const catalogueHandlers: JsonApi.HandlersOf<
           ...(query.barcode !== undefined && { barcodes: [query.barcode] }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         productOf,
@@ -828,7 +832,7 @@ export const catalogueHandlers: JsonApi.HandlersOf<
     }),
   "product.search": ({ payload }) =>
     Effect.map(Internal.findProducts(payload.meta), ({ items, nextCursor }) => ({
-      ...Handlers.collection(Arr.map(items, productOf)),
+      ...Handlers.collection(Array.map(items, productOf)),
       meta: { nextCursor },
     })),
   "product.update": ({ params, payload: { data } }) =>
@@ -899,6 +903,7 @@ export const supplierProductHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withSupplierProducts((supplierProducts) =>
         supplierProducts.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         supplierProductOf,
@@ -925,7 +930,7 @@ export const supplierProductHandlers: JsonApi.HandlersOf<
   "supplier-product.for-variant": ({ params }) =>
     Effect.map(
       Internal.withSupplierProducts((supplierProducts) => supplierProducts.forVariant(params.id)),
-      (terms) => Handlers.collection(Arr.map(terms, supplierProductOf)),
+      (terms) => Handlers.collection(Array.map(terms, supplierProductOf)),
     ),
   "supplier-product.offers": ({ payload: { meta } }) =>
     Effect.map(
@@ -976,6 +981,7 @@ export const pricingHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withPriceLists((priceLists) =>
         priceLists.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         priceListOf,
@@ -1013,6 +1019,7 @@ export const pricingHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withPriceListItems((priceListItems) =>
         priceListItems.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         priceListItemOf,
@@ -1050,6 +1057,7 @@ export const pricingHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withDiscountRules((discountRules) =>
         discountRules.find(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         discountRuleOf,

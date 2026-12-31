@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
@@ -90,7 +90,7 @@ export const Restored = DomainEvent.make("crm.opportunity.restored", Named);
 export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
   AuditTrail.tracked(Created, {
     touches: ({ leadId }) =>
-      Arr.map(Option.toArray(leadId), (entityId) => ({ entityKind: Lead.ENTITY, entityId })),
+      Array.map(Option.toArray(leadId), (entityId) => ({ entityKind: Lead.ENTITY, entityId })),
   }),
   Updated,
   StageChanged,

@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Layer from "effect/Layer";
 import * as Testing from "../../src/ledger/Testing.ts";
 import { asKim, asLee, host, inCompany } from "./fixtures.ts";
@@ -10,15 +10,15 @@ const providers = [
   { name: "that can do less", isLesser: true },
 ];
 
-Arr.forEach(providers, ({ name, isLesser }) =>
+Array.forEach(providers, ({ name, isLesser }) =>
   layer(
     layerMappings.pipe(Layer.provideMerge(layerMemory({ isLesser })), Layer.provideMerge(host)),
     { buildPerTest: true },
   )(`The contract, on a provider ${name}`, (it) => {
-    Arr.forEach(Testing.contract({ denied: asLee, clerk: asKim }), (each) =>
+    Array.forEach(Testing.contract({ denied: asLee, clerk: asKim }), (each) =>
       it.effect(each.name, () => inCompany(each.run)),
     );
-    Arr.forEach(Testing.mappingContract({ denied: asLee }), (each) =>
+    Array.forEach(Testing.mappingContract({ denied: asLee }), (each) =>
       it.effect(each.name, () => inCompany(each.run)),
     );
   }),

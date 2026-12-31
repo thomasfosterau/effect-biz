@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
@@ -57,7 +57,7 @@ export const valuationsSuite = <E>(storage: Storage<E>): void =>
           },
         ]);
         const events = yield* takeEvents(ValuationEvent);
-        expect(Arr.map(events, ({ payload }) => payload)).toMatchObject([
+        expect(Array.map(events, ({ payload }) => payload)).toMatchObject([
           { entries: [{ total: { amount: "40", currency: "AUD" } }] },
           { entries: [{ total: { amount: "60", currency: "AUD" } }] },
           { entries: [{ total: { amount: "-70", currency: "AUD" } }] },
@@ -95,7 +95,10 @@ export const valuationsSuite = <E>(storage: Storage<E>): void =>
           basis: "quantity",
         });
         expect(
-          Arr.map(entries, ({ total, variance }) => `${show(total)}, ${show(variance)}`).toSorted(),
+          Array.map(
+            entries,
+            ({ total, variance }) => `${show(total)}, ${show(variance)}`,
+          ).toSorted(),
         ).toEqual(["30 AUD, 0 AUD", "5 AUD, 5 AUD"]);
         expect(yield* worthOf(mug)).toBe("5 worth 25");
         expect(yield* worthOf(plate)).toBe("30 worth 90");

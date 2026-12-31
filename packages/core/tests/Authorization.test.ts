@@ -2,13 +2,13 @@ import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Actor from "../src/Actor.ts";
 import * as Authorization from "../src/Authorization.ts";
 import * as BizError from "../src/BizError.ts";
@@ -281,7 +281,7 @@ describe("catalogue and model", () => {
       actions: { "widget:archive": { appliesTo: { principal: ["User"], resource: ["Widget"] } } },
     });
     expect(model.entities["System"]).toBe(Auth.System.declaration);
-    expect(R.keys(model.actions)).toContain("company:create");
+    expect(Record.keys(model.actions)).toContain("company:create");
   });
 
   it.effect("fails the Authorizer layer on a policy naming an undeclared action", () =>
@@ -345,7 +345,9 @@ layer(NodeFileSystem.layer)("the effect-auth boundary", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const entries = yield* fs.readDirectory(src.pathname, { recursive: true });
-      const files = Arr.filter(entries, (entry) => /^((payments|sql)\/.*|[^/]*)\.ts$/.test(entry));
+      const files = Array.filter(entries, (entry) =>
+        /^((payments|sql)\/.*|[^/]*)\.ts$/.test(entry),
+      );
       const importers = yield* Effect.filter(
         files,
         (file) =>
@@ -357,7 +359,7 @@ layer(NodeFileSystem.layer)("the effect-auth boundary", (it) => {
       expect(importers.toSorted()).toEqual(["Authorization.ts", "Provider.ts"]);
       const root = yield* fs.readFileString(new URL("index.ts", src).pathname);
       expect(
-        Arr.filter(importers, (file) => root.includes(`"./${file.replace(".ts", ".js")}"`)),
+        Array.filter(importers, (file) => root.includes(`"./${file.replace(".ts", ".js")}"`)),
       ).toEqual([]);
     }),
   );

@@ -161,6 +161,7 @@ const writer = Effect.fnUntraced(function* () {
   const sql = yield* SqlClient.SqlClient;
   const dialect = yield* Dialect.current;
   const { prefix } = yield* Tables.Current;
+
   const timestamp = sql.literal(dialect.timestampType);
   const id = sql.literal(dialect.idType);
   const json = sql.literal(dialect.jsonType);
@@ -220,6 +221,7 @@ const createQuotations: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, document: columns, audit, unique, sparse, extended } = yield* writer();
     const { quotations } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(quotations)} (
         ${columns},
@@ -261,6 +263,7 @@ const createOrders: Migrator.Migration = {
       extended,
     } = yield* writer();
     const { orders } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(orders)} (
         ${columns},
@@ -299,6 +302,7 @@ const createReturns: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, audit, unique } = yield* writer();
     const { returns } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(returns)} (
         id ${id} PRIMARY KEY,
@@ -330,6 +334,7 @@ const addPaymentTerms: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const { quotations, orders } = yield* names;
+
     return [
       sql`ALTER TABLE ${sql(quotations)} ADD COLUMN payment_terms text`,
       sql`ALTER TABLE ${sql(orders)} ADD COLUMN payment_terms text`,

@@ -15,7 +15,7 @@ import * as Audit from "../Audit.js";
 import * as Id from "../Id.js";
 import * as Percentage from "../Percentage.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import type * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -169,4 +169,4 @@ export type UpdateInput = typeof UpdateInput.Type;
  * ```
  */
 export const stageOf = ({ stages }: Pick<Pipeline, "stages">, id: StageId): Option.Option<Stage> =>
-  Arr.findFirst(stages, (stage) => stage.id === id);
+  Array.findFirst(stages, (stage) => stage.id === id);

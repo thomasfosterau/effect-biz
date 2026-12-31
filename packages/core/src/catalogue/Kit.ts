@@ -8,7 +8,7 @@
  */
 
 import * as Quantity from "../Quantity.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -81,7 +81,7 @@ export type ExplodeRequest = typeof ExplodeRequest.Type;
 export const needsOf = (
   lines: ReadonlyArray<Pick<Line, "variantId" | "quantity">>,
 ): HashMap.HashMap<Product.VariantId, BigDecimal.BigDecimal> =>
-  Arr.reduce(
+  Array.reduce(
     lines,
     HashMap.empty<Product.VariantId, BigDecimal.BigDecimal>(),
     (needs, { variantId, quantity }) =>

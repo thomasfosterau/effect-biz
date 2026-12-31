@@ -388,6 +388,7 @@ export const ledgerHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListAccounts, query);
       const page = yield* Internal.findAccounts(request);
+
       return JsonApi.collectionOf(
         page,
         accountOf,
@@ -436,6 +437,7 @@ export const ledgerHandlers: JsonApi.HandlersOf<
           ...(query.reversesId !== undefined && { reversesIds: [query.reversesId] }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         journalOf,

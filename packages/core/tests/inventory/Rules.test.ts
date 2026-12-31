@@ -1,6 +1,6 @@
 /** Unit: the rules that a provider takes from core, which hold whatever keeps the stock. */
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -52,7 +52,8 @@ describe("who is served first", () => {
     each: ReadonlyArray<readonly [id: string, priority: number, requestedOn?: string]>,
   ) {
     const sample = yield* sampleOf(Reservation.Reservation);
-    return Arr.map(each, ([id, priority, requestedOn]) => ({
+
+    return Array.map(each, ([id, priority, requestedOn]) => ({
       ...fieldsOf(sample),
       id: Reservation.ReservationId.make(idOf(id)),
       priority,
@@ -65,7 +66,8 @@ describe("who is served first", () => {
     const level = yield* sampleOf(StockLevel.StockLevel);
     const location = yield* sampleOf(Location.Location);
     const lot = yield* sampleOf(Lot.Lot);
-    return Arr.map(each, ([id, expiresOn]) => ({
+
+    return Array.map(each, ([id, expiresOn]) => ({
       level,
       location,
       lot: Option.map(Option.fromUndefinedOr(id), (last) => ({
@@ -76,7 +78,9 @@ describe("who is served first", () => {
     }));
   });
   const lotsOf = (sorted: ReadonlyArray<AllocationStrategy.Candidate>) =>
-    Arr.map(sorted, ({ lot }) => Option.getOrUndefined(Option.map(lot, ({ id }) => id.slice(-1))));
+    Array.map(sorted, ({ lot }) =>
+      Option.getOrUndefined(Option.map(lot, ({ id }) => id.slice(-1))),
+    );
 
   it.effect("those wanted soonest, and those of no day last", () =>
     Effect.gen(function* () {
@@ -86,7 +90,7 @@ describe("who is served first", () => {
         ["3", 0, "2026-01-01"],
       ]);
       const by = (order: typeof AllocationStrategy.byPriority) =>
-        Arr.map(Arr.sort(waiting, order), ({ id }) => id.slice(-1)).join("");
+        Array.map(Array.sort(waiting, order), ({ id }) => id.slice(-1)).join("");
       expect(by(AllocationStrategy.byRequestedDate)).toBe("321");
       expect(by(AllocationStrategy.byPriority)).toBe("231");
     }),
@@ -95,11 +99,11 @@ describe("who is served first", () => {
   it.effect("with what expires first, or came first", () =>
     Effect.gen(function* () {
       const stock = yield* candidates([[], ["1"], ["2", "2026-02-01"], ["3", "2026-01-01"]]);
-      expect(lotsOf(Arr.sort(stock, AllocationStrategy.firstExpired)).slice(0, 2)).toEqual([
+      expect(lotsOf(Array.sort(stock, AllocationStrategy.firstExpired)).slice(0, 2)).toEqual([
         "3",
         "2",
       ]);
-      expect(lotsOf(Arr.sort(stock, AllocationStrategy.firstIn))).toEqual([
+      expect(lotsOf(Array.sort(stock, AllocationStrategy.firstIn))).toEqual([
         undefined,
         "1",
         "2",
@@ -128,6 +132,7 @@ describe("what to pick", () => {
   ) {
     const sample = yield* sampleOf(Shipment.Shipment);
     const line = yield* sampleOf(Shipment.ShipmentLine);
+
     return new Shipment.Shipment({
       ...fieldsOf(sample),
       status,
@@ -143,7 +148,7 @@ describe("what to pick", () => {
     });
   });
   const textOf = (picks: ReadonlyArray<Reservation.Allocation>) =>
-    Arr.map(
+    Array.map(
       picks,
       ({ locationId, quantity }) => `${BigDecimal.format(quantity)} at ${locationId.slice(-1)}`,
     );
@@ -181,7 +186,7 @@ describe("what to pick", () => {
           allocation("1", "2"),
           allocation("2", "1"),
         ]);
-        const line = yield* Effect.fromOption(Arr.head(lines));
+        const line = yield* Effect.fromOption(Array.head(lines));
         const { picks } = Picking.withPick(line, allocation("1", "4"));
         expect(textOf(picks)).toEqual(["1 at 2", "4 at 1"]);
         expect(textOf(Picking.withPick(line, allocation("2", "0")).picks)).toEqual(["2 at 1"]);
@@ -221,7 +226,7 @@ describe("a blind stocktake", () => {
       const line = yield* sampleOf(Stocktake.CountLine);
       const lines = [{ ...line, expected: Option.some(decimal("5")) }];
       const seen = (status: Stocktake.Stocktake["status"], isBlind: boolean) =>
-        Arr.map(
+        Array.map(
           Stocktake.asCounted(
             new Stocktake.Stocktake({ ...fieldsOf(sample), lines, status, isBlind }),
           ).lines,

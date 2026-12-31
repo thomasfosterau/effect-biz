@@ -13,7 +13,7 @@ import * as EventRecorder from "../EventRecorder.js";
 import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Consent from "./Consent.js";
@@ -77,12 +77,12 @@ export const absorbMerged: Effect.Effect<
     /** Settles one channel of every party in the merge. */
     const settle = Effect.fnUntraced(function* (channel: Consent.Channel) {
       const merged = yield* consents.getMany(
-        Arr.map(payload.mergedIds, (each) => Consent.consentIdOf(each, channel)),
+        Array.map(payload.mergedIds, (each) => Consent.consentIdOf(each, channel)),
       );
-      if (!Arr.isReadonlyArrayNonEmpty(merged)) return;
-      const state = Arr.reduce(
-        Arr.tailNonEmpty(merged),
-        Commands.stateOfConsent(Arr.headNonEmpty(merged)),
+      if (!Array.isReadonlyArrayNonEmpty(merged)) return;
+      const state = Array.reduce(
+        Array.tailNonEmpty(merged),
+        Commands.stateOfConsent(Array.headNonEmpty(merged)),
         Commands.combined,
       );
       const { status, basis } = state;
@@ -90,7 +90,7 @@ export const absorbMerged: Effect.Effect<
       const { id: by } = yield* Actor.current;
       const id = Consent.consentIdOf(partyId, channel);
       const stored = yield* consents.getMany([id]);
-      if (Arr.isReadonlyArrayNonEmpty(stored)) {
+      if (Array.isReadonlyArrayNonEmpty(stored)) {
         yield* consents.execute(Commands.aggregate, id, new Commands.Absorb({ ...state, at, by }));
         return;
       }

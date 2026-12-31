@@ -20,10 +20,10 @@ import * as TaxCodeEvent from "@thomasfosterau/effect-biz/tax/TaxCodeEvent";
 import type * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import type * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Repository from "../../Repository.js";
 import { tables } from "./tables.js";
 
@@ -53,7 +53,7 @@ export const implementations = Effect.fnUntraced(function* () {
   const settingsOf = (companyId: Tenancy.CompanyId) =>
     settingsRepository.find({ eq: { companyId } }, { limit: 1 }).pipe(
       Effect.catchTag("ValidationError", Effect.die),
-      Effect.map(({ items }) => Arr.head(items)),
+      Effect.map(({ items }) => Array.head(items)),
     );
 
   /** The codes of a company, which has few, so all are read. */
@@ -72,9 +72,9 @@ export const implementations = Effect.fnUntraced(function* () {
       return yield* transact(
         Effect.gen(function* () {
           yield* refuseIf(
-            Arr.some(
+            Array.some(
               yield* codesOf(companyId),
-              ({ code }) => Str.toLowerCase(code) === Str.toLowerCase(input.code),
+              ({ code }) => String.toLowerCase(code) === String.toLowerCase(input.code),
             ),
             () => new BizError.AlreadyExists({ entity: TaxCode.ENTITY, key: input.code }),
           );
@@ -94,7 +94,7 @@ export const implementations = Effect.fnUntraced(function* () {
           const current = yield* settingsOf(companyId);
           yield* refuseIf(
             Option.exists(current, ({ rules }) =>
-              Arr.some(rules, ({ taxCodeId }) => taxCodeId === id),
+              Array.some(rules, ({ taxCodeId }) => taxCodeId === id),
             ),
             () =>
               new BizError.BusinessRuleViolation({

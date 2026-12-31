@@ -17,7 +17,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Eq from "effect/Equivalence";
 import * as HashSet from "effect/HashSet";
@@ -25,7 +25,7 @@ import * as O from "effect/Order";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { BusinessRuleViolation } from "./BizError.js";
 import { CurrencyCode, minorUnits } from "./Currency.js";
 import { Decimal } from "./Decimal.js";
@@ -116,7 +116,7 @@ export const sum = (
   currency: CurrencyCode,
   amounts: Iterable<Money>,
 ): Result.Result<Money, BusinessRuleViolation> =>
-  Arr.reduce(amounts, start(currency), (total, amount) =>
+  Array.reduce(amounts, start(currency), (total, amount) =>
     Result.flatMap(total, (running) => add(running, amount)),
   );
 
@@ -176,10 +176,10 @@ const invalidRatios = (reason: string): BusinessRuleViolation =>
 
 /** The integer weights of ratios at their common scale. */
 const weights = (
-  ratios: Arr.NonEmptyReadonlyArray<BigDecimal.BigDecimal>,
-): Arr.NonEmptyReadonlyArray<bigint> => {
-  const scale = Math.max(0, ...Arr.map(ratios, (ratio) => BigDecimal.normalize(ratio).scale));
-  return Arr.map(ratios, (ratio) => BigDecimal.scale(ratio, scale).value);
+  ratios: Array.NonEmptyReadonlyArray<BigDecimal.BigDecimal>,
+): Array.NonEmptyReadonlyArray<bigint> => {
+  const scale = Math.max(0, ...Array.map(ratios, (ratio) => BigDecimal.normalize(ratio).scale));
+  return Array.map(ratios, (ratio) => BigDecimal.scale(ratio, scale).value);
 };
 
 /** One ratio's position and its remainder after the whole-unit split. */
@@ -191,14 +191,14 @@ interface Share {
 /** Splits a non-negative whole number of minor units by weights (largest remainder). */
 const split = (
   total: bigint,
-  weight: Arr.NonEmptyReadonlyArray<bigint>,
-): Arr.NonEmptyReadonlyArray<bigint> => {
-  const denominator = Arr.reduce(weight, 0n, (a, b) => a + b);
-  const floors = Arr.map(weight, (w) => (total * w) / denominator);
-  const leftover = Number(total - Arr.reduce(floors, 0n, (a, b) => a + b));
+  weight: Array.NonEmptyReadonlyArray<bigint>,
+): Array.NonEmptyReadonlyArray<bigint> => {
+  const denominator = Array.reduce(weight, 0n, (result, second) => result + second);
+  const floors = Array.map(weight, (value) => (total * value) / denominator);
+  const leftover = Number(total - Array.reduce(floors, 0n, (result, floor) => result + floor));
   const bumped = HashSet.fromIterable(
-    Arr.sort(
-      Arr.map(weight, (w, index) => ({ index, remainder: (total * w) % denominator })),
+    Array.sort(
+      Array.map(weight, (value, index) => ({ index, remainder: (total * value) % denominator })),
       O.combine(
         O.mapInput(O.flip(O.BigInt), (entry: Share) => entry.remainder),
         O.mapInput(O.Number, (entry: Share) => entry.index),
@@ -207,7 +207,7 @@ const split = (
       .slice(0, leftover)
       .map((entry) => entry.index),
   );
-  return Arr.map(floors, (floor, index) => (HashSet.has(bumped, index) ? floor + 1n : floor));
+  return Array.map(floors, (floor, index) => (HashSet.has(bumped, index) ? floor + 1n : floor));
 };
 
 /**
@@ -221,18 +221,19 @@ const split = (
  */
 export const allocate = (
   money: Money,
-  ratios: Arr.NonEmptyReadonlyArray<BigDecimal.BigDecimal>,
+  ratios: Array.NonEmptyReadonlyArray<BigDecimal.BigDecimal>,
   policy: RoundingPolicy,
-): Result.Result<Arr.NonEmptyReadonlyArray<Money>, BusinessRuleViolation> => {
+): Result.Result<Array.NonEmptyReadonlyArray<Money>, BusinessRuleViolation> => {
   const weight = weights(ratios);
-  if (weight.some((w) => w < 0n)) return Result.fail(invalidRatios("A ratio must not be negative"));
-  if (Arr.reduce(weight, 0n, (a, b) => a + b) === 0n) {
+  if (weight.some((value) => value < 0n))
+    return Result.fail(invalidRatios("A ratio must not be negative"));
+  if (Array.reduce(weight, 0n, (total, second) => total + second) === 0n) {
     return Result.fail(invalidRatios("The ratios must not sum to zero"));
   }
   return Result.map(toMinorUnits(round(money, policy)), (total) => {
     const negative = total < 0n;
     const parts = split(negative ? -total : total, weight);
-    return Arr.map(parts, (part) => fromMinorUnits(negative ? -part : part, money.currency));
+    return Array.map(parts, (part) => fromMinorUnits(negative ? -part : part, money.currency));
   });
 };
 
@@ -248,7 +249,7 @@ export const isNegative = (money: Money): boolean => BigDecimal.isNegative(money
  * sorts after `2 AUD`.
  */
 export const Order: O.Order<Money> = O.combine(
-  O.mapInput(Str.Order, (money: Money) => money.currency),
+  O.mapInput(String.Order, (money: Money) => money.currency),
   O.mapInput(BigDecimal.Order, (money: Money) => money.amount),
 );
 

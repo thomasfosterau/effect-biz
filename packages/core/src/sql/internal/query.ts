@@ -15,12 +15,12 @@ import * as Page from "../../Page.js";
 import * as Query from "../../Query.js";
 import type * as Tenancy from "../../Tenancy.js";
 import type * as ExtQuery from "@thomasfosterau/effect-ext/Query";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -141,7 +141,7 @@ const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 /** A list as the JSON array `json_each` reads: a number keeps an exponent, so it is read as `REAL`, exactly. */
 const jsonArray = (values: ReadonlyArray<Bound>): string =>
-  `[${Arr.map(values, (value) => (P.isNumber(value) ? value.toExponential() : toJson(value))).join()}]`;
+  `[${Array.map(values, (value) => (Predicate.isNumber(value) ? value.toExponential() : toJson(value))).join()}]`;
 
 /**
  * Whether a column is one of `values`. SQLite and D1 bind the list as one
@@ -150,7 +150,7 @@ const jsonArray = (values: ReadonlyArray<Bound>): string =>
 export const anyOf = (
   { sql, dialect }: Pick<Spec, "sql" | "dialect">,
   column: Fragment,
-  values: Arr.NonEmptyReadonlyArray<Bound>,
+  values: Array.NonEmptyReadonlyArray<Bound>,
 ): Fragment =>
   dialect === "postgres"
     ? sql`${column} IN ${sql.in(values)}`
@@ -191,6 +191,7 @@ const compareClause = (spec: Spec, { field, op, value }: ExtQuery.Compare) =>
   Effect.gen(function* () {
     const filterable = yield* checkedField(spec, field);
     const encoded = yield* checkedValue(filterable, keyOf(value));
+
     const operator = spec.sql.literal(operators[op]);
     // Equality is of the stored value; an ordering comparison is of what the column orders by.
     return op === "eq" || op === "ne"
@@ -208,7 +209,8 @@ const inClause = (spec: Spec, { field, values }: ExtQuery.In) =>
         concurrency: 1,
       },
     );
-    return Arr.isReadonlyArrayNonEmpty(encoded)
+
+    return Array.isReadonlyArrayNonEmpty(encoded)
       ? anyOf(spec, spec.sql`${spec.sql(filterable.column)}`, encoded)
       : spec.sql.literal("1 = 0");
   });
@@ -236,7 +238,7 @@ const clause = (spec: Spec, expr: ExtQuery.Expr): Effect.Effect<Fragment> =>
     Exists: ({ relationship }) => Effect.die(`${relationship} is not a relationship`),
     And: ({ filters }) => Effect.map(clauses(spec, filters), (all): Fragment => spec.sql.and(all)),
     Or: ({ filters }) =>
-      Arr.isReadonlyArrayNonEmpty(filters)
+      Array.isReadonlyArrayNonEmpty(filters)
         ? Effect.map(clauses(spec, filters), (any): Fragment => spec.sql.or(any))
         : Effect.succeed(spec.sql.literal("1 = 0")),
     Not: ({ filter }) => Effect.map(clause(spec, filter), (inner) => spec.sql`NOT (${inner})`),
@@ -247,13 +249,13 @@ const extensionField = (
   { sql, dialect }: Spec,
   column: string,
   path: readonly [namespace: string, field: string],
-  values: Arr.NonEmptyReadonlyArray<Extension.Scalar>,
+  values: Array.NonEmptyReadonlyArray<Extension.Scalar>,
 ): Fragment => {
   const [namespace, field] = path;
   if (dialect === "postgres") {
     // Containment, which one GIN index on the column serves for every extension.
     return sql.or(
-      Arr.map(
+      Array.map(
         values,
         (value) =>
           sql`${sql(column)} @> CAST(${toJson({ [namespace]: { [field]: value } })} AS jsonb)`,
@@ -263,16 +265,16 @@ const extensionField = (
   const at = `$."${namespace}"."${field}"`;
   const type = sql`json_type(${sql(column)}, ${at})`;
   // SQLite reads a JSON boolean as 1 or 0, so its type tells it from a number.
-  const [flags, scalars] = Arr.partition(values, (value) =>
-    P.isBoolean(value) ? Result.succeed(`${value}`) : Result.fail(value),
+  const [flags, scalars] = Array.partition(values, (value) =>
+    Predicate.isBoolean(value) ? Result.succeed(`${value}`) : Result.fail(value),
   );
   return sql.or([
-    ...(Arr.isReadonlyArrayNonEmpty(scalars)
+    ...(Array.isReadonlyArrayNonEmpty(scalars)
       ? [
           sql`(${type} NOT IN ('true', 'false') AND ${anyOf({ sql, dialect }, sql`json_extract(${sql(column)}, ${at})`, scalars)})`,
         ]
       : []),
-    ...(Arr.isReadonlyArrayNonEmpty(flags) ? [anyOf({ sql, dialect }, type, flags)] : []),
+    ...(Array.isReadonlyArrayNonEmpty(flags) ? [anyOf({ sql, dialect }, type, flags)] : []),
   ]);
 };
 
@@ -281,15 +283,15 @@ const extensionClauses = (
   spec: Spec,
   conditions: ReadonlyArray<Extension.Condition>,
 ): Effect.Effect<ReadonlyArray<Fragment>, BizError.ValidationError> =>
-  Arr.isReadonlyArrayNonEmpty(conditions)
+  Array.isReadonlyArrayNonEmpty(conditions)
     ? Effect.map(
         Effect.fromOption(spec.extensions, () =>
           issue(["extensions"], "Not a filterable field of this repository"),
         ),
         (column) =>
-          Arr.flatMap(conditions, ({ extension, fields }) =>
-            Arr.map(fields, ({ name, values }) =>
-              Arr.isReadonlyArrayNonEmpty(values)
+          Array.flatMap(conditions, ({ extension, fields }) =>
+            Array.map(fields, ({ name, values }) =>
+              Array.isReadonlyArrayNonEmpty(values)
                 ? extensionField(spec, column, [extension.namespace, name], values)
                 : spec.sql.literal("1 = 0"),
             ),
@@ -305,8 +307,8 @@ const checkPosition = <A>(
 ): Effect.Effect<void, BizError.ValidationError> => {
   const sort = query.sort ?? [];
   const values: ReadonlyArray<readonly [string, Option.Option<Page.Key>]> = [
-    ...Arr.zip(
-      Arr.map(sort, ({ field }) => field),
+    ...Array.zip(
+      Array.map(sort, ({ field }) => field),
       keys,
     ),
     ["id", Option.some(id)],
@@ -369,14 +371,14 @@ export const select = <A>(
     }
     const lowered = Query.lower(
       query,
-      { searchable: Arr.fromIterable(HashMap.keys(spec.searchable)) },
+      { searchable: Array.fromIterable(HashMap.keys(spec.searchable)) },
       position,
     );
     const where = sql.and([
       yield* clause(spec, lowered.filter),
       ...(yield* extensionClauses(spec, query.extensions ?? [])),
       // Each in brackets, so that an `OR` in one stays inside it.
-      ...Arr.map(conditions, (condition) => sql`(${condition})`),
+      ...Array.map(conditions, (condition) => sql`(${condition})`),
     ]);
     const orderBy = yield* Effect.forEach(
       lowered.sort,
@@ -388,6 +390,7 @@ export const select = <A>(
         ),
       { concurrency: 1 },
     );
+
     return {
       statement: sql`SELECT * FROM ${sql(spec.table)} WHERE tenant_id = ${tenantId} AND ${where} ORDER BY ${sql.csv(orderBy)} LIMIT ${limit + 1}`,
       limit,

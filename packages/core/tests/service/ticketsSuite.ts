@@ -10,12 +10,12 @@ import * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
@@ -47,7 +47,7 @@ const article = new Ticket.ArticleRef({
 const guest = { ...request, email: "sam@example.com", name: "Sam" };
 
 const bodies = ({ items }: { readonly items: ReadonlyArray<Ticket.TicketMessage> }) =>
-  Arr.map(items, ({ author, body }) => [Ticket.sideOf(author), body]);
+  Array.map(items, ({ author, body }) => [Ticket.sideOf(author), body]);
 
 const isInvalid = Schema.is(BizError.ValidationError);
 
@@ -65,7 +65,7 @@ const filesOn = ({
   items,
 }: {
   readonly items: ReadonlyArray<Pick<Ticket.MessageWithAttachments, "attachments">>;
-}) => Arr.map(items, ({ attachments }) => Arr.map(attachments, ({ name }) => name));
+}) => Array.map(items, ({ attachments }) => Array.map(attachments, ({ name }) => name));
 
 /** Where a run of the suite keeps its data, and what skips a case when that is not there. */
 export interface Storage<E> {
@@ -189,7 +189,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           yield* Effect.flip(tickets.linkArticle(id, { ...link, messageId: note.id })),
         ).toMatchObject({ code: "service.article-on-note" });
         const other = yield* tickets.open({ ...request, requesterId, channel: "web" });
-        const elsewhere = Arr.head((yield* tickets.messages(other.id)).items);
+        const elsewhere = Array.head((yield* tickets.messages(other.id)).items);
         const messageId = (yield* Effect.fromOption(elsewhere)).id;
         expect(yield* Effect.flip(tickets.linkArticle(id, { ...link, messageId }))).toEqual(
           new BizError.NotFound({ entity: "TicketMessage", id: messageId }),
@@ -292,8 +292,8 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const [first, second] = yield* takeEvents;
         expect([first?.actor.kind, first?.actor.id]).toEqual(["system", "contact-form"]);
         // Nothing recorded tells them apart either.
-        expect(R.keys({ ...Object(first?.payload) })).toEqual(
-          R.keys({ ...Object(second?.payload) }),
+        expect(Record.keys({ ...Object(first?.payload) })).toEqual(
+          Record.keys({ ...Object(second?.payload) }),
         );
         expect(first?.payload).toMatchObject({ requesterId: null });
       }).pipe(withCompany, as("ana")));
@@ -334,7 +334,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
       Effect.gen(function* () {
         const tickets = yield* Tickets.Tickets;
         const sam = yield* newPerson("Sam", "sam");
-        yield* Effect.forEach(Arr.range(1, 51), () => tickets.openAsGuest(guest).pipe(asForm), {
+        yield* Effect.forEach(Array.range(1, 51), () => tickets.openAsGuest(guest).pipe(asForm), {
           concurrency: 1,
           discard: true,
         });
@@ -360,7 +360,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const open = { ...request, channel: "web" };
         yield* tickets.open({ ...open, requesterId: sam });
         yield* Effect.forEach(
-          Arr.range(1, 51),
+          Array.range(1, 51),
           () => tickets.open({ ...open, requesterId: duplicate, organisationId: acmeAgain }),
           { concurrency: 1, discard: true },
         );
@@ -396,7 +396,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const { id } = yield* open(first);
         yield* parties.merge(second, [first]);
         yield* parties.merge(last, [second]);
-        yield* handleMerges(Arr.reverse);
+        yield* handleMerges(Array.reverse);
         expect((yield* tickets.get(id)).requester).toMatchObject({ partyId: last });
         // One opened for, or linked to, a merged party names the survivor from the start.
         expect((yield* open(first)).requester).toMatchObject({ partyId: last });
@@ -428,7 +428,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         yield* tickets.setStatus(id, "open");
         const events = yield* takeEvents;
         // Every event the package has, so a new one cannot be missed.
-        expect(Arr.dedupe(events.map(({ type }) => type)).toSorted()).toEqual(
+        expect(Array.dedupe(events.map(({ type }) => type)).toSorted()).toEqual(
           TICKET_EVENTS.map(({ type }) => type).toSorted(),
         );
         const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(events);
@@ -464,13 +464,13 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           linkVerifiedGuest: Effect.asVoid(tickets.linkVerifiedGuest(guest.email, sam)),
         };
         // Every method of the service, so a new one cannot be missed.
-        expect(R.keys(denied).toSorted()).toEqual(R.keys({ ...tickets }).toSorted());
+        expect(Record.keys(denied).toSorted()).toEqual(Record.keys({ ...tickets }).toSorted());
         const errors = yield* Effect.forEach(
-          R.toEntries(denied),
+          Record.toEntries(denied),
           ([name, call]) => Effect.map(Effect.flip(call), ({ _tag }) => [name, _tag] as const),
           { concurrency: 1 },
         ).pipe(as("sam"));
-        expect(errors).toEqual(R.keys(denied).map((name) => [name, "Forbidden"]));
+        expect(errors).toEqual(Record.keys(denied).map((name) => [name, "Forbidden"]));
         expect((yield* tickets.get(id)).audit.version).toBe(1);
         expect(yield* takeEvents).toHaveLength(1);
       }).pipe(withCompany, as("ana")));
@@ -562,7 +562,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
             Effect.flip(tickets.openAsGuest({ ...guest, attachments }).pipe(asForm)),
             (error) => (isInvalid(error) ? error.issues.map(({ path }) => path) : [error._tag]),
           );
-        expect(yield* pathsOf(Arr.replicate(screenshot, 4))).toEqual([["attachments"]]);
+        expect(yield* pathsOf(Array.replicate(screenshot, 4))).toEqual([["attachments"]]);
         expect(yield* pathsOf([large])).toEqual([["attachments"]]);
         expect(yield* pathsOf([{ ...screenshot, contentType: "IMAGE/PNG; q=1" }, log])).toEqual([
           ["attachments", 1, "contentType"],
@@ -673,6 +673,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const canSee = (user: string) =>
           Effect.gen(function* () {
             const got = yield* Effect.isSuccess(customers.get(id));
+
             return [got, (yield* customers.find({})).items.length];
           }).pipe(as(user));
         expect([yield* canSee("sam"), yield* canSee("max")]).toEqual([
@@ -784,20 +785,20 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
             Option.match(nextCursor, {
               onNone: () => Effect.succeed(items),
               onSome: (cursor) =>
-                Effect.map(pagesOf(id, { ...page, cursor }), Arr.prependAll(items)),
+                Effect.map(pagesOf(id, { ...page, cursor }), Array.prependAll(items)),
             }),
           );
         const read = yield* Effect.forEach(
-          Arr.cartesian([sam, acme], [1, 2, 3, 50]),
+          Array.cartesian([sam, acme], [1, 2, 3, 50]),
           ([id, limit]) => pagesOf(id, { limit }),
           { concurrency: 1 },
         );
         expect(
-          Arr.map(
+          Array.map(
             read,
-            Arr.map(({ title }) => title),
+            Array.map(({ title }) => title),
           ),
-        ).toEqual(Arr.map(read, () => all));
+        ).toEqual(Array.map(read, () => all));
         expect(read[0]?.[0]).toMatchObject({
           type: "service.ticket-reopened",
           source: "service",

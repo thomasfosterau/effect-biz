@@ -90,6 +90,7 @@ const writer = Effect.fnUntraced(function* () {
   const sql = yield* SqlClient.SqlClient;
   const dialect = yield* Dialect.current;
   const { prefix } = yield* Tables.Current;
+
   const timestamp = sql.literal(dialect.timestampType);
   return {
     sql,
@@ -114,6 +115,7 @@ const createPolicies: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, boolean, audit, index } = yield* writer();
     const { policies } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(policies)} (
         id ${id} PRIMARY KEY,
@@ -134,6 +136,7 @@ const createRequests: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, boolean, timestamp, audit, index } = yield* writer();
     const { requests, waiting } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(requests)} (
         id ${id} PRIMARY KEY,
@@ -177,6 +180,7 @@ const createDelegations: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, timestamp, audit, index } = yield* writer();
     const { delegations } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(delegations)} (
         id ${id} PRIMARY KEY,

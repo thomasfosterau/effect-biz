@@ -27,14 +27,14 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Actor from "./Actor.js";
 import * as Api from "./Api.js";
 import * as BizError from "./BizError.js";
@@ -57,7 +57,7 @@ const denialReason = Match.type<Auth.Policy.Decision["reason"]>().pipe(
 const traceOf = (decision: Auth.Policy.Decision): BizError.DecisionTrace =>
   new BizError.DecisionTrace({
     reason: denialReason(decision.reason),
-    determining: Arr.map(
+    determining: Array.map(
       decision.determining,
       (outcome) =>
         new BizError.DeterminingPolicy({
@@ -189,7 +189,7 @@ export const catalogue = <const Resource extends string, const Verb extends stri
   options: CatalogueOptions<Resource, Verb>,
 ): Catalogue<Resource, Verb> => {
   const action = (verb: Verb): `${Resource}:${Verb}` => `${options.resource}:${verb}`;
-  return { ...options, ids: Arr.map(options.verbs, action), action };
+  return { ...options, ids: Array.map(options.verbs, action), action };
 };
 
 /**
@@ -215,8 +215,8 @@ export const fragment = (
   principals: ReadonlyArray<string>,
 ): Auth.AuthorizationModel.Model => ({
   entities: { [entry.entityType]: entry.declaration ?? {} },
-  actions: R.fromEntries(
-    Arr.map(entry.ids, (id): readonly [string, Auth.AuthorizationModel.ActionDecl] => [
+  actions: Record.fromEntries(
+    Array.map(entry.ids, (id): readonly [string, Auth.AuthorizationModel.ActionDecl] => [
       id,
       { appliesTo: { principal: principals, resource: [entry.entityType] } },
     ]),
@@ -248,9 +248,9 @@ export interface ModelOptions {
  * an undeclared action fails the layer instead of never matching.
  */
 export const model = (options: ModelOptions): Auth.AuthorizationModel.Model => {
-  const fragments = Arr.map(options.catalogues, (entry) => fragment(entry, options.principals));
-  const principals = R.fromEntries(
-    Arr.map(
+  const fragments = Array.map(options.catalogues, (entry) => fragment(entry, options.principals));
+  const principals = Record.fromEntries(
+    Array.map(
       options.principals,
       (type): readonly [string, Auth.AuthorizationModel.EntityTypeDecl] => [
         type,
@@ -260,15 +260,15 @@ export const model = (options: ModelOptions): Auth.AuthorizationModel.Model => {
   );
   return Auth.AuthorizationModel.make({
     entities: {
-      ...Arr.reduce(fragments, principals, (entities, part) => ({
+      ...Array.reduce(fragments, principals, (entities, part) => ({
         ...entities,
         ...part.entities,
       })),
       ...options.entities,
     },
-    actions: Arr.reduce(
+    actions: Array.reduce(
       fragments,
-      R.empty<string, Auth.AuthorizationModel.ActionDecl>(),
+      Record.empty<string, Auth.AuthorizationModel.ActionDecl>(),
       (actions, part) => ({ ...actions, ...part.actions }),
     ),
   });
@@ -282,15 +282,15 @@ export type Resolvers = Readonly<Record<string, Resolver>>;
 
 /** The references' keys, as effect-auth keys them. */
 const keysOf = (refs: ReadonlyArray<Auth.Entity.EntityRef>): HashSet.HashSet<string> =>
-  HashSet.fromIterable(Arr.map(refs, Auth.Entity.refKey));
+  HashSet.fromIterable(Array.map(refs, Auth.Entity.refKey));
 
 /** The references not yet in `seen`, each once. */
 const unseen = (
   refs: ReadonlyArray<Auth.Entity.EntityRef>,
   seen: HashSet.HashSet<string>,
 ): ReadonlyArray<Auth.Entity.EntityRef> =>
-  Arr.dedupeWith(
-    Arr.filter(refs, (ref) => !HashSet.has(seen, Auth.Entity.refKey(ref))),
+  Array.dedupeWith(
+    Array.filter(refs, (ref) => !HashSet.has(seen, Auth.Entity.refKey(ref))),
     Auth.Entity.refEquals,
   );
 
@@ -301,15 +301,15 @@ const resolveByType = (
 ): Effect.Effect<ReadonlyArray<Auth.Entity.Entity>, Auth.Errors.AuthError> =>
   Effect.map(
     Effect.forEach(
-      R.toEntries(Arr.groupBy(refs, (ref) => ref.type)),
+      Record.toEntries(Array.groupBy(refs, (ref) => ref.type)),
       ([type, group]) =>
-        Option.match(R.get(resolvers, type), {
+        Option.match(Record.get(resolvers, type), {
           onNone: () => Effect.succeed<ReadonlyArray<Auth.Entity.Entity>>([]),
           onSome: (resolver) => resolver.resolve(group),
         }),
       { concurrency: "unbounded" },
     ),
-    Arr.flatten,
+    Array.flatten,
   );
 
 /**
@@ -323,18 +323,22 @@ const closure = (
   asked: HashSet.HashSet<string>,
   found: ReadonlyArray<Auth.Entity.Entity>,
 ): Effect.Effect<ReadonlyArray<Auth.Entity.Entity>, Auth.Errors.AuthError> =>
-  Arr.isReadonlyArrayNonEmpty(pending)
+  Array.isReadonlyArrayNonEmpty(pending)
     ? Effect.flatMap(resolveByType(resolvers, pending), (resolved) => {
-        const foundKeys = keysOf(Arr.map(found, (entity) => entity.ref));
-        const fresh = Arr.dedupeWith(
-          Arr.filter(resolved, (entity) => !HashSet.has(foundKeys, Auth.Entity.refKey(entity.ref))),
-          (a: Auth.Entity.Entity, b: Auth.Entity.Entity) => Auth.Entity.refEquals(a.ref, b.ref),
+        const foundKeys = keysOf(Array.map(found, (entity) => entity.ref));
+        const fresh = Array.dedupeWith(
+          Array.filter(
+            resolved,
+            (entity) => !HashSet.has(foundKeys, Auth.Entity.refKey(entity.ref)),
+          ),
+          (left: Auth.Entity.Entity, right: Auth.Entity.Entity) =>
+            Auth.Entity.refEquals(left.ref, right.ref),
         );
-        const all = Arr.appendAll(found, fresh);
+        const all = Array.appendAll(found, fresh);
         const nowAsked = HashSet.union(asked, keysOf(pending));
-        const seen = HashSet.union(nowAsked, keysOf(Arr.map(all, (entity) => entity.ref)));
+        const seen = HashSet.union(nowAsked, keysOf(Array.map(all, (entity) => entity.ref)));
         const parents = unseen(
-          Arr.flatMap(fresh, (entity) => entity.parents),
+          Array.flatMap(fresh, (entity) => entity.parents),
           seen,
         );
         return closure(resolvers, parents, nowAsked, all);

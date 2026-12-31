@@ -1,6 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -41,7 +41,7 @@ const contractCases = Testing.eventsContract(widgetSubject(Effect.service(Widget
 layer(Layer.merge(eventsLayer, widgetsLayer), { buildPerTest: true, excludeTestServices: true })(
   "the events contract over the in-memory outbox and inbox",
   (it) => {
-    Arr.forEach(contractCases, (contractCase) =>
+    Array.forEach(contractCases, (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },
@@ -57,11 +57,11 @@ const asTenant = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 const flaky = (failures: Ref.Ref<number>, handled: Ref.Ref<number>) =>
   Subscriber.make("test.flaky", [OrderConfirmed], () =>
     Effect.flatMap(
-      Ref.getAndUpdate(failures, (n) => n - 1),
+      Ref.getAndUpdate(failures, (count) => count - 1),
       (left) =>
         left > 0
           ? Effect.fail(new BizError.Unavailable({ service: "warehouse" }))
-          : Ref.update(handled, (n) => n + 1),
+          : Ref.update(handled, (count) => count + 1),
     ),
   );
 
@@ -134,12 +134,12 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
         limit: 10,
         leaseFor: Duration.seconds(30),
       };
-      const first = yield* Effect.fromOption(Arr.head(yield* box.claimBatch(request)));
+      const first = yield* Effect.fromOption(Array.head(yield* box.claimBatch(request)));
       expect(first.attempts).toBe(1);
       expect(yield* box.claimBatch({ ...request, owner: "relay-b" })).toEqual([]);
       yield* TestClock.adjust("30 seconds");
       const second = yield* Effect.fromOption(
-        Arr.head(yield* box.claimBatch({ ...request, owner: "relay-b" })),
+        Array.head(yield* box.claimBatch({ ...request, owner: "relay-b" })),
       );
       expect([second.owner, second.attempts]).toEqual(["relay-b", 2]);
       // The first relay's late settlements change nothing: the lease is relay-b's.
@@ -171,7 +171,7 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
         limit: 2,
         leaseFor: "1 minute",
       });
-      expect(Arr.map(claims, (claim) => claim.envelope.aggregate.id)).toEqual(["o-1", "o-2"]);
+      expect(Array.map(claims, (claim) => claim.envelope.aggregate.id)).toEqual(["o-1", "o-2"]);
       expect(
         yield* box.claimBatch({ owner: "x", subscriptions: [], leaseFor: 0, limit: 5 }),
       ).toEqual([]);
@@ -187,7 +187,10 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
         const reserve = yield* Subscriber.make("test.reserve", [OrderConfirmed], (event) =>
           Effect.gen(function* () {
             const context = yield* Effect.serviceOption(Tenancy.CompanyContext);
-            yield* Ref.update(companies, Arr.append(Option.map(context, (c) => c.companyId)));
+            yield* Ref.update(
+              companies,
+              Array.append(Option.map(context, (current) => current.companyId)),
+            );
             const actorId = (yield* Actor.current).id;
             expect(actorId).toBe("test.reserve");
             yield* EventRecorder.record(
@@ -201,7 +204,7 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
         const watch = yield* Subscriber.make("test.watch", [StockReserved], (event) =>
           Effect.flatMap(outbox, () =>
             Ref.update(seen, (all) =>
-              Arr.append(
+              Array.append(
                 all,
                 new DomainEvent.Envelope({ ...eventFields(event), payload: event.payload }),
               ),
@@ -218,7 +221,7 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
         yield* dispatcher.drain;
         const reserved = yield* Ref.get(seen);
         const fromFirst = yield* Effect.fromOption(
-          Arr.findFirst(reserved, (envelope) => envelope.aggregate.id === "r-o-1"),
+          Array.findFirst(reserved, (envelope) => envelope.aggregate.id === "r-o-1"),
         );
         expect(fromFirst.correlationId).toBe("request-7");
         expect(fromFirst.causationId).toEqual(Option.some(first.eventId));
@@ -259,7 +262,7 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
     Effect.gen(function* () {
       const handled = yield* Ref.make(0);
       const counting = Subscriber.make("test.counting", [OrderConfirmed], () =>
-        Ref.update(handled, (n) => n + 1),
+        Ref.update(handled, (count) => count + 1),
       );
       const relay = Dispatcher.layer(Effect.all([counting], { concurrency: 1 }), {
         pollInterval: "5 seconds",
@@ -283,7 +286,7 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
       const handled = yield* Ref.make(0);
       const wakes = yield* Queue.unbounded<void, BizError.Unavailable>();
       const counting = Subscriber.make("test.woken", [OrderConfirmed], () =>
-        Ref.update(handled, (n) => n + 1),
+        Ref.update(handled, (count) => count + 1),
       );
       yield* Layer.build(
         Dispatcher.layer(Effect.all([counting], { concurrency: 1 }), {
@@ -334,7 +337,7 @@ const failingOutbox = Layer.effect(
       append: () => Effect.void,
       claimBatch: () =>
         Effect.andThen(
-          Ref.update(claims, (n) => n + 1),
+          Ref.update(claims, (count) => count + 1),
           Effect.fail(unavailable),
         ),
       markDispatched: () => Effect.void,
@@ -369,7 +372,11 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher.layerOnDemand", (it) => {
       const handled = yield* Ref.make(0);
       const onDemand = Dispatcher.layerOnDemand(
         Effect.all(
-          [Subscriber.make("test.c", [OrderConfirmed], () => Ref.update(handled, (n) => n + 1))],
+          [
+            Subscriber.make("test.c", [OrderConfirmed], () =>
+              Ref.update(handled, (count) => count + 1),
+            ),
+          ],
           { concurrency: 1 },
         ),
       );

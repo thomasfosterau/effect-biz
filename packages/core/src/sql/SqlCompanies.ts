@@ -51,6 +51,7 @@ export const migration: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const table = yield* Tables.name(TABLE);
     const dialect = yield* Dialect.current;
+
     const id = sql.literal(dialect.idType);
     const json = sql.literal(dialect.jsonType);
     const timestamp = sql.literal(dialect.timestampType);
@@ -136,6 +137,7 @@ export const layer: Layer.Layer<
   Company.CompanyRepository,
   Effect.gen(function* () {
     const companies = yield* SqlRepository.make(optionsFor(yield* Tables.name(TABLE)));
+
     return Company.CompanyRepository.of({
       ...companies,
       list: Rows.everyPage((request) => companies.find({}, request)),

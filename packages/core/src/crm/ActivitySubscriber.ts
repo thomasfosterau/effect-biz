@@ -11,7 +11,7 @@ import * as EventRecorder from "../EventRecorder.js";
 import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as ActivityRepository from "./ActivityRepository.js";
@@ -95,7 +95,7 @@ export const followConverted: Effect.Effect<Subscriber.Subscriber, never, Requir
       const parties = yield* PartyRepository.PartyRepository;
       const { leadId, partyId, contactId } = payload;
       const add = yield* Effect.forEach(
-        Arr.prepend(Option.toArray(contactId), partyId),
+        Array.prepend(Option.toArray(contactId), partyId),
         (id) => Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id),
         { concurrency: 1 },
       );

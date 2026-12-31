@@ -2,7 +2,7 @@ import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -36,7 +36,7 @@ describe("parseSignatureHeader", () => {
         candidates: Arbitrary.array(hexDigests, { minLength: 1, maxLength: 4 }),
       });
       const failing = yield* counterexample(signatures, ({ timestamp, candidates }) =>
-        Eq.equals(
+        Equal.equals(
           parseSignatureHeader(
             [`t=${timestamp}`, ...candidates.map((hex) => `v1=${hex}`)].join(","),
           ),
@@ -80,6 +80,7 @@ describe("parseSignatureHeader", () => {
               secret,
             }),
           );
+
           return Exit.isFailure(verified);
         }),
       );

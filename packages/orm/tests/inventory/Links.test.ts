@@ -6,7 +6,7 @@ import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
@@ -79,22 +79,24 @@ const settle: Effect.Effect<
   Effect.Services<typeof subscribers> | Effect.Services<ReturnType<typeof handleAll>>
 > = Effect.gen(function* () {
   const handled = yield* Effect.forEach(yield* subscribers, handleAll, { concurrency: 1 });
-  if (Arr.some(handled, Arr.isReadonlyArrayNonEmpty)) yield* settle;
+  if (Array.some(handled, Array.isReadonlyArrayNonEmpty)) yield* settle;
 }).pipe(Effect.orDie);
 
 /** Sydney, and a shop that sells mugs from it. */
 const opened = Effect.fnUntraced(function* () {
   yield* configure();
+
   return { sydney: yield* newWarehouse("SYD"), ...(yield* Sales.newShop()) };
 });
 
 /** What was done of an order's parts: `"reserved/picked/shipped/delivered"`. */
 const progressOf = Effect.fnUntraced(function* (id: SalesOrder.SalesOrderId) {
   const { lines } = yield* SalesOrders.SalesOrders.use((orders) => orders.get(id));
-  return Arr.flatMap(lines, ({ parts }) =>
-    Arr.map(parts, ({ reserved, picked, shipped, delivered }) =>
-      Arr.join(
-        Arr.map([reserved, picked, shipped, delivered], (amount) => amountOf({ amount })),
+
+  return Array.flatMap(lines, ({ parts }) =>
+    Array.map(parts, ({ reserved, picked, shipped, delivered }) =>
+      Array.join(
+        Array.map([reserved, picked, shipped, delivered], (amount) => amountOf({ amount })),
         "/",
       ),
     ),
@@ -280,7 +282,7 @@ layer(host, { buildPerTest: true })("inventory and purchasing", (it) => {
       yield* settle;
       const tally = Effect.map(orders.get(id), ({ lines }) => {
         const { received, held, rejected } = first(lines);
-        return Arr.map([received, held, rejected], (amount) => amountOf({ amount }));
+        return Array.map([received, held, rejected], (amount) => amountOf({ amount }));
       });
       expect(yield* tally).toEqual(["1", "0.5", "0.5"]);
       expect((yield* coming).open).toBe("6");
@@ -317,7 +319,7 @@ layer(host, { buildPerTest: true })("inventory and purchasing", (it) => {
       expect(items).toHaveLength(1);
       expect(first(items)).toMatchObject({ variantId: mug.variantId, warehouseId: sydney.id });
       const needed = yield* needs(yield* Tenancy.currentCompany, "replenishment");
-      expect(Arr.map(needed, (each) => amountOf(each.quantity))).toEqual(["20"]);
+      expect(Array.map(needed, (each) => amountOf(each.quantity))).toEqual(["20"]);
     }).pipe(inCompany),
   );
 });

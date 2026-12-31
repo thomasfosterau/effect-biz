@@ -14,7 +14,7 @@
 import type * as BizError from "../BizError.js";
 import type * as Query from "../Query.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Order";
@@ -66,7 +66,7 @@ export class TimelineEntry extends Schema.Class<TimelineEntry, { readonly brand:
 /** Which entries a source is asked for. Every condition must hold. */
 export interface Request {
   /** Entries of any of these parties: the one asked for, and those merged into it, whose ids older records keep. */
-  readonly partyIds: Arr.NonEmptyReadonlyArray<Party.PartyId>;
+  readonly partyIds: Array.NonEmptyReadonlyArray<Party.PartyId>;
   /** Only entries of these types; of every type when it is left out. */
   readonly types?: ReadonlyArray<string>;
   /** Only entries that happened within these bounds. */
@@ -149,10 +149,10 @@ export const fromEntries = (
   name,
   read: ({ partyIds, types, at = {}, afterId, limit }) =>
     Effect.map(Effect.forEach(partyIds, entriesOf, { concurrency: 1 }), (found) =>
-      Arr.take(
-        Arr.sort(
-          Arr.filter(
-            Arr.flatten(found),
+      Array.take(
+        Array.sort(
+          Array.filter(
+            Array.flatten(found),
             (entry) =>
               (types === undefined || types.includes(entry.type)) &&
               isWithin(entry.at, at) &&

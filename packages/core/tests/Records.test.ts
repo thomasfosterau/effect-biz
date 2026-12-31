@@ -1,12 +1,12 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -48,30 +48,31 @@ const attach = (input: Partial<Attachments.AddInput> = {}) =>
   );
 
 /** A blob store in memory, whose blobs the test can see and change. */
-class Bucket extends Context.Service<Bucket, Ref.Ref<R.ReadonlyRecord<string, Uint8Array>>>()(
+class Bucket extends Context.Service<Bucket, Ref.Ref<Record.ReadonlyRecord<string, Uint8Array>>>()(
   "test/Bucket",
 ) {}
 
-const layerBucket = Layer.effect(Bucket, Ref.make<R.ReadonlyRecord<string, Uint8Array>>({}));
+const layerBucket = Layer.effect(Bucket, Ref.make<Record.ReadonlyRecord<string, Uint8Array>>({}));
 
 const bucketStore = (put: Effect.Effect<void, BizError.Unavailable> = Effect.void) =>
   Layer.effect(
     BlobStore.BlobStore,
     Effect.map(Effect.service(Bucket), (bucket) =>
       BlobStore.BlobStore.of({
-        put: (key, { content }) => Effect.andThen(Ref.update(bucket, R.set(key, content)), put),
-        get: (key) => Effect.map(Ref.get(bucket), R.get(key)),
-        delete: (key) => Ref.update(bucket, R.remove(key)),
+        put: (key, { content }) =>
+          Effect.andThen(Ref.update(bucket, Record.set(key, content)), put),
+        get: (key) => Effect.map(Ref.get(bucket), Record.get(key)),
+        delete: (key) => Ref.update(bucket, Record.remove(key)),
       }),
     ),
   );
 
 const keys = Effect.flatMap(Effect.service(Bucket), (bucket) =>
-  Effect.map(Ref.get(bucket), R.keys),
+  Effect.map(Ref.get(bucket), Record.keys),
 );
 
 layer(recordsLayer, fresh)("the records contract over Memory", (it) => {
-  Arr.forEach(Testing.recordsContract(), (contractCase) =>
+  Array.forEach(Testing.recordsContract(), (contractCase) =>
     it.effect(contractCase.name, () => contractCase.run),
   );
 });
@@ -107,13 +108,13 @@ layer(recordsLayer, fresh)(
       change: (attachment) =>
         new Attachments.Attachment({ ...Struct.omit(attachment, ["erased"]), erased: true }),
     });
-    Arr.forEach(notes, ({ name, run }) => it.effect(`notes: ${name}`, () => run));
-    Arr.forEach(attachments, ({ name, run }) => it.effect(`attachments: ${name}`, () => run));
+    Array.forEach(notes, ({ name, run }) => it.effect(`notes: ${name}`, () => run));
+    Array.forEach(attachments, ({ name, run }) => it.effect(`attachments: ${name}`, () => run));
   },
 );
 
 layer(BlobStore.layerMemory, fresh)("the blob store contract over Memory", (it) => {
-  Arr.forEach(Testing.blobStoreContract(), (contractCase) =>
+  Array.forEach(Testing.blobStoreContract(), (contractCase) =>
     it.effect(contractCase.name, () => contractCase.run),
   );
 });
@@ -220,7 +221,7 @@ describe("Attachments", () => {
       Effect.gen(function* () {
         const upload = yield* Effect.forkChild(attach());
         yield* Effect.repeat(Effect.andThen(Effect.yieldNow, keys), {
-          until: Arr.isReadonlyArrayNonEmpty,
+          until: Array.isReadonlyArrayNonEmpty,
         });
         yield* Fiber.interrupt(upload);
         expect(yield* keys).toEqual([]);
@@ -312,7 +313,10 @@ describe("AuditTrail", () => {
           (cursor) => Effect.flip(trail.of(record, { cursor })),
           { concurrency: 1 },
         );
-        expect(Arr.map(errors, ({ _tag }) => _tag)).toEqual(["ValidationError", "ValidationError"]);
+        expect(Array.map(errors, ({ _tag }) => _tag)).toEqual([
+          "ValidationError",
+          "ValidationError",
+        ]);
       }).pipe(asUser),
     );
   });
@@ -339,8 +343,8 @@ describe("Retention", () => {
         const notes = yield* Notes.Notes;
         const count = Page.maxLimit + 1;
         yield* Effect.forEach(
-          Arr.range(1, count),
-          (n) => notes.add({ entity: record, body: `note ${n}` }),
+          Array.range(1, count),
+          (total) => notes.add({ entity: record, body: `note ${total}` }),
           { concurrency: 1, discard: true },
         );
         const purged = yield* UnitOfWork.transaction(Retention.purge([record, record]));

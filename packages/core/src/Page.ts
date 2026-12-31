@@ -20,11 +20,11 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as BizError from "./BizError.js";
@@ -63,9 +63,9 @@ export type Key = string | number | boolean | DateTime.Utc | BigDecimal.BigDecim
 
 /** Whether a value is a {@link Key}. */
 export const isKey = (value: unknown): value is Key =>
-  P.isString(value) ||
-  P.isNumber(value) ||
-  P.isBoolean(value) ||
+  Predicate.isString(value) ||
+  Predicate.isNumber(value) ||
+  Predicate.isBoolean(value) ||
   (DateTime.isDateTime(value) && DateTime.isUtc(value)) ||
   BigDecimal.isBigDecimal(value);
 
@@ -108,13 +108,13 @@ const encodePayload = Schema.encodeSync(CursorPayload);
 const decodePayload = Schema.decodeUnknownResult(CursorPayload);
 
 const tag = (key: Key): TaggedKey => {
-  if (P.isString(key)) {
+  if (Predicate.isString(key)) {
     return ["s", key];
   }
-  if (P.isNumber(key)) {
+  if (Predicate.isNumber(key)) {
     return ["n", key];
   }
-  if (P.isBoolean(key)) {
+  if (Predicate.isBoolean(key)) {
     return ["b", key];
   }
   return DateTime.isDateTime(key) ? ["t", key] : ["d", key];
@@ -151,7 +151,7 @@ export const encodeCursor = (position: Position): Cursor =>
   Cursor.make(
     encodePayload({
       sort: position.sort,
-      keys: Arr.map(position.keys, Option.map(tag)),
+      keys: Array.map(position.keys, Option.map(tag)),
       id: position.id,
     }),
   );
@@ -170,7 +170,7 @@ export const decodeCursor = (
       payload.sort === sort
         ? Result.succeed({
             sort: payload.sort,
-            keys: Arr.map(payload.keys, Option.map(untag)),
+            keys: Array.map(payload.keys, Option.map(untag)),
             id: payload.id,
           })
         : Result.fail(invalidCursor()),

@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -16,11 +16,12 @@ import { type Storage, suite } from "./suites.ts";
 
 /** What each change recorded: its channel, what it became, and where. */
 const events = Effect.map(takeEvents([ConsentEvent.Changed]), (found) =>
-  Arr.map(found, ({ payload }) => payload),
+  Array.map(found, ({ payload }) => payload),
 );
 
 const newParty = Effect.fnUntraced(function* (name: string) {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.create({ details: organisation(name) })).id;
 });
 
@@ -49,7 +50,8 @@ const inferred: Consent.GrantInput = {
 
 const statusOf = Effect.fnUntraced(function* (partyId: Party.PartyId) {
   const consents = yield* Consents.Consents;
-  return Arr.map(yield* consents.forParty(partyId), ({ channel, status, basis }) => [
+
+  return Array.map(yield* consents.forParty(partyId), ({ channel, status, basis }) => [
     channel,
     status,
     Option.getOrNull(basis),
@@ -69,7 +71,7 @@ export const consentsSuite = <E>(storage: Storage<E>): void =>
         const [consent] = yield* consents.forParty(id);
         expect(consent?.status).toBe("withdrawn");
         expect(
-          Arr.map(consent?.changes ?? [], ({ status, source, wordingVersion, by }) => ({
+          Array.map(consent?.changes ?? [], ({ status, source, wordingVersion, by }) => ({
             status,
             source,
             wording: Option.getOrNull(wordingVersion),
@@ -165,7 +167,7 @@ export const consentsSuite = <E>(storage: Storage<E>): void =>
         ]);
         const [email] = yield* consents.forParty(merged);
         expect(email?.partyId).toBe(survivor);
-        expect(Arr.map(email?.changes ?? [], ({ source }) => source)).toEqual([
+        expect(Array.map(email?.changes ?? [], ({ source }) => source)).toEqual([
           "phone-call",
           "checkout",
           "party-merge",
@@ -189,7 +191,7 @@ export const consentsSuite = <E>(storage: Storage<E>): void =>
           changes: [withdrew, granted],
         });
         expect(imported.status).toBe("withdrawn");
-        expect(Arr.map(imported.changes, ({ at, status }) => [at, status])).toEqual([
+        expect(Array.map(imported.changes, ({ at, status }) => [at, status])).toEqual([
           [day(10), "granted"],
           [day(20), "withdrawn"],
         ]);

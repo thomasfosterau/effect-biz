@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import type * as Lot from "@thomasfosterau/effect-biz/inventory/Lot";
 import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
@@ -60,7 +60,7 @@ export const lotsSuite = <E>(storage: Storage<E>): void =>
         const sold = yield* issue(sydney, bread, "3", { lot: { code: "B-1" } });
         const lotOf = ({ moves }: typeof got): Lot.LotId => some(first(moves).lotId);
         const ids = (moves: ReadonlyArray<{ readonly id: string }>) =>
-          Arr.map(moves, ({ id }) => id).toSorted();
+          Array.map(moves, ({ id }) => id).toSorted();
         const forward = yield* lots.trace(lotOf(got), "forward");
         expect(ids(forward.lots)).toEqual([lotOf(got), lotOf(baked)].toSorted());
         expect(ids(forward.moves)).toContain(first(sold.moves).id);
@@ -80,6 +80,6 @@ export const lotsSuite = <E>(storage: Storage<E>): void =>
         yield* add("A", "1970-02-01");
         yield* add("B", "1970-06-01");
         const { items } = yield* lots.find({ eq: { variantId }, expiresBy: day("1970-03-01") });
-        expect(Arr.map(items, ({ code }) => code)).toEqual(["A"]);
+        expect(Array.map(items, ({ code }) => code)).toEqual(["A"]);
       }));
   });

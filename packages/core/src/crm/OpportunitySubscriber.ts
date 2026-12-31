@@ -13,7 +13,7 @@ import * as Subscriber from "../Subscriber.js";
 import * as PartyEvent from "../party/PartyEvent.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import * as QuotationEvent from "../sales/QuotationEvent.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -106,13 +106,13 @@ export const noteActivities: Effect.Effect<
       const activities = yield* ActivityRepository.ActivityRepository;
       const opportunities = yield* OpportunityRepository.OpportunityRepository;
       const { relatedTo, occurredAt } = yield* activities.get(payload.activityId);
-      const ids = Arr.filter(
-        Arr.flatMap(relatedTo, ({ type, id, system }) =>
+      const ids = Array.filter(
+        Array.flatMap(relatedTo, ({ type, id, system }) =>
           type === Opportunity.ENTITY && system === undefined ? [id] : [],
         ),
         isOpportunityId,
       );
-      const found = Arr.filter(
+      const found = Array.filter(
         yield* opportunities.getMany(ids),
         (each) => !Audit.isArchived(each),
       );
@@ -157,7 +157,7 @@ export const winAccepted: Effect.Effect<
         }),
       });
       yield* Effect.forEach(
-        Arr.filter(
+        Array.filter(
           found,
           (each) =>
             each.status === "open" &&

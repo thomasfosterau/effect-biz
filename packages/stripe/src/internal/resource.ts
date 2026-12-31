@@ -11,11 +11,11 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import type * as Schema from "effect/Schema";
 import {
   PaymentInvalidRequestError,
@@ -46,9 +46,11 @@ export interface Route<I> {
  */
 const pickOptions = (options?: RequestOptions): RequestOptions =>
   omitUndefined({
-    idempotencyKey: P.isString(options?.idempotencyKey) ? options.idempotencyKey : undefined,
-    stripeAccount: P.isString(options?.stripeAccount) ? options.stripeAccount : undefined,
-    apiVersion: P.isString(options?.apiVersion) ? options.apiVersion : undefined,
+    idempotencyKey: Predicate.isString(options?.idempotencyKey)
+      ? options.idempotencyKey
+      : undefined,
+    stripeAccount: Predicate.isString(options?.stripeAccount) ? options.stripeAccount : undefined,
+    apiVersion: Predicate.isString(options?.apiVersion) ? options.apiVersion : undefined,
   });
 
 /**
@@ -58,7 +60,10 @@ const pickOptions = (options?: RequestOptions): RequestOptions =>
  */
 const checkIds = <I>(route: Route<I>, input: I): Effect.Effect<void, PaymentInvalidRequestError> =>
   Option.match(
-    Arr.findFirstWithIndex(route.ids, (name) => !P.isString(input[name]) || input[name] === ""),
+    Array.findFirstWithIndex(
+      route.ids,
+      (name) => !Predicate.isString(input[name]) || input[name] === "",
+    ),
     {
       onNone: () => Effect.void,
       onSome: ([name, index]) =>
@@ -121,11 +126,11 @@ const isFile = (value: Param): value is Blob | Uint8Array | ArrayBuffer =>
 
 /** One upload parameter as Stripe's bracketed form fields (`file_link_data[create]`). */
 const fieldsOf = (key: string, value: Param): ReadonlyArray<readonly [string, Param]> => {
-  const entries = Array.isArray(value)
+  const entries = globalThis.Array.isArray(value)
     ? value.map((item, index) => [String(index), item] as const)
-    : isFile(value) || !P.isObject(value)
+    : isFile(value) || !Predicate.isObject(value)
       ? undefined
-      : R.toEntries(value);
+      : Record.toEntries(value);
   if (entries === undefined) return [[key, value]];
   return entries.flatMap(([name, item]) => fieldsOf(`${key}[${name}]`, item));
 };
@@ -165,8 +170,8 @@ export function upload<E>(
   options?: RequestOptions,
 ): Effect.Effect<unknown, PaymentsError, StripeHttp> {
   const { file, purpose, ...rest } = params;
-  const fields = R.fromEntries(
-    Arr.flatMap(R.toEntries(rest), ([key, value]) => fieldsOf(key, value)),
+  const fields = Record.fromEntries(
+    Array.flatMap(Record.toEntries(rest), ([key, value]) => fieldsOf(key, value)),
   );
   return send(
     (input) => distilled.run(input),

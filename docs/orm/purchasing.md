@@ -9,7 +9,7 @@ Install `@thomasfosterau/effect-auth` too, an optional peer of the package that 
 `Purchasing.layer` provides every service of purchasing, over the tables that `Purchasing.module` makes. `buy` is the purchasing guide's own example, which knows nothing of either:
 
 ```ts
-import { Array as Arr, BigDecimal, Effect, Layer, Option } from "effect";
+import { Array, BigDecimal, Effect, Layer, Option } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Company from "@thomasfosterau/effect-biz/Company";
@@ -79,7 +79,7 @@ const buy = Effect.gen(function* () {
 
   // One draft for each supplier: here there is one.
   const drafts = yield* orders.createFromRequisition(asked.id);
-  const draft = yield* Effect.fromOption(Arr.head(drafts));
+  const draft = yield* Effect.fromOption(Array.head(drafts));
   yield* orders.submit(draft.id);
   const { id, lines } = yield* orders.send(draft.id);
 

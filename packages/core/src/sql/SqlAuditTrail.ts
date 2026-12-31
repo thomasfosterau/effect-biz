@@ -9,7 +9,7 @@
 
 import * as AuditTrail from "../AuditTrail.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -32,6 +32,7 @@ export const migration: Migrator.Migration = {
     const sql = yield* SqlClient.SqlClient;
     const table = yield* Tables.name(TABLE);
     const dialect = yield* Dialect.current;
+
     const id = sql.literal(dialect.idType);
     return [
       // The key is the order a trail is read in, and holds an event once per record.
@@ -57,6 +58,7 @@ const make = Effect.fnUntraced(function* () {
   const committer = yield* SqlUnitOfWork.Committer;
   const columns = yield* Column.columns;
   const table = yield* Tables.name(TABLE);
+
   const encodeTime = (at: DateTime.Utc) => Effect.orDie(Schema.encodeEffect(columns.timestamp)(at));
   return AuditTrail.make({
     append: Effect.fnUntraced(function* (entry, entities) {
@@ -92,7 +94,8 @@ const make = Effect.fnUntraced(function* () {
         Effect.flatMap(Schema.decodeUnknownEffect(Rows)),
         Effect.catchTags({ SqlError: SqlFailure.raise, SchemaError: Effect.die }),
       );
-      return Arr.map(rows, ({ entry }) => entry);
+
+      return Array.map(rows, ({ entry }) => entry);
     }),
   });
 });

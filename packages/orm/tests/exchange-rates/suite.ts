@@ -17,7 +17,7 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -55,7 +55,7 @@ const source = Layer.effect(
       published: (on) =>
         Effect.map(
           Ref.get(rates),
-          Arr.filter((each) => each.on === on),
+          Array.filter((each) => each.on === on),
         ),
     }),
   ),
@@ -109,7 +109,7 @@ const rateOn = (from: Currency.CurrencyCode, to: Currency.CurrencyCode, on: stri
     }),
   );
 
-const recorded = Effect.map(takeEvents([RateEntryEvent.Entered]), Arr.length);
+const recorded = Effect.map(takeEvents([RateEntryEvent.Entered]), Array.length);
 
 /** Every rule of stored exchange rates, on one database. */
 export const exchangeRatesSuite = <E>({ name, database, guard }: On<E>): void =>
@@ -134,7 +134,7 @@ export const exchangeRatesSuite = <E>({ name, database, guard }: On<E>): void =>
         );
         // A correction is an entry of its own: those before it are as they were.
         const after = yield* RateEntries.RateEntries.use((entries) =>
-          entries.find({ in: { id: Arr.map(items, ({ id }) => id) } }),
+          entries.find({ in: { id: Array.map(items, ({ id }) => id) } }),
         );
         expect(after.items).toEqual(items);
         expect(yield* recorded).toBe(4);
@@ -171,12 +171,12 @@ export const exchangeRatesSuite = <E>({ name, database, guard }: On<E>): void =>
       Effect.gen(function* () {
         yield* guard(ctx);
         yield* publishes(published(USD, "0.65"), published(NZD, "1.09"));
-        const imports = yield* Effect.all(Arr.replicate(importDay(day("2026-06-30")), 4), {
+        const imports = yield* Effect.all(Array.replicate(importDay(day("2026-06-30")), 4), {
           concurrency: "unbounded",
         }).pipe(TestClock.withLive);
-        expect(Arr.flatMap(imports, ({ entered }) => entered)).toHaveLength(2);
+        expect(Array.flatMap(imports, ({ entered }) => entered)).toHaveLength(2);
         const { items } = yield* RateEntries.RateEntries.use((entries) => entries.find({}));
-        expect(Arr.map(items, ({ sequence }) => sequence)).toEqual([1, 1]);
+        expect(Array.map(items, ({ sequence }) => sequence)).toEqual([1, 1]);
       }).pipe(as("ana")),
     );
 

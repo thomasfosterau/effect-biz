@@ -6,7 +6,7 @@ import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -42,7 +42,9 @@ const issue = (id: string, date: string) =>
 const waitingTo = (to: string) =>
   WaitingPostings.WaitingPostings.use((waiting) => waiting.list(day(to))).pipe(
     Effect.map(
-      Arr.map(({ source, isDeadLettered }) => `${source.entityId}${isDeadLettered ? " dead" : ""}`),
+      Array.map(
+        ({ source, isDeadLettered }) => `${source.entityId}${isDeadLettered ? " dead" : ""}`,
+      ),
     ),
   );
 

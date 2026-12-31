@@ -1,8 +1,8 @@
 /** Works out what each shipment is to take of what is set aside. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Decimal from "../../Decimal.js";
@@ -17,19 +17,19 @@ const { subtract } = BigDecimal;
 type Allocations = ReadonlyArray<Reservation.Allocation>;
 
 const totalOf = (those: Allocations) =>
-  BigDecimal.sumAll(Arr.map(those, ({ quantity }) => quantity));
+  BigDecimal.sumAll(Array.map(those, ({ quantity }) => quantity));
 
 /** Whether two are of one lot in one location. */
 export const isAt =
   (one: Pick<Reservation.Allocation, "locationId" | "lotId">) =>
   (other: Pick<Reservation.Allocation, "locationId" | "lotId">): boolean =>
-    one.locationId === other.locationId && Eq.equals(one.lotId, other.lotId);
+    one.locationId === other.locationId && Equal.equals(one.lotId, other.lotId);
 
 /** Splits what there is in what is taken, up to an amount, and what is left. */
 const taking = (from: Allocations, amount: BigDecimal.BigDecimal) =>
-  Arr.reduce(
+  Array.reduce(
     from,
-    { taken: Arr.empty<Reservation.Allocation>(), left: Arr.empty<Reservation.Allocation>() },
+    { taken: Array.empty<Reservation.Allocation>(), left: Array.empty<Reservation.Allocation>() },
     ({ taken, left }, each) => {
       const quantity = BigDecimal.max(
         BigDecimal.min(each.quantity, subtract(amount, totalOf(taken))),
@@ -45,11 +45,11 @@ const taking = (from: Allocations, amount: BigDecimal.BigDecimal) =>
 
 /** What is left of allocations after some picks, each from its own place. */
 const without = (from: Allocations, picks: Allocations): Allocations =>
-  Arr.reduce(picks, from, (left, pick) => {
+  Array.reduce(picks, from, (left, pick) => {
     const isThere = isAt(pick);
     return [
-      ...Arr.filter(left, (each) => !isThere(each)),
-      ...taking(Arr.filter(left, isThere), pick.quantity).left,
+      ...Array.filter(left, (each) => !isThere(each)),
+      ...taking(Array.filter(left, isThere), pick.quantity).left,
     ];
   });
 
@@ -66,19 +66,19 @@ export const suggestionsFor = (
   shipments: ReadonlyArray<Shipment.Shipment>,
 ): HashMap.HashMap<string, Allocations> =>
   HashMap.fromIterable(
-    Arr.flatMap(reservations, ({ id, allocations }) => {
-      const mine = Arr.flatMap(shipments, (shipment) =>
-        Arr.flatMap(shipment.lines, (line) =>
+    Array.flatMap(reservations, ({ id, allocations }) => {
+      const mine = Array.flatMap(shipments, (shipment) =>
+        Array.flatMap(shipment.lines, (line) =>
           line.reservationId === id ? [{ shipment, line }] : [],
         ),
       );
       const free = without(
         allocations,
-        Arr.flatMap(mine, ({ line }) => line.picks),
+        Array.flatMap(mine, ({ line }) => line.picks),
       );
-      return Arr.reduce(
+      return Array.reduce(
         mine,
-        { free, given: Arr.empty<readonly [string, Allocations]>() },
+        { free, given: Array.empty<readonly [string, Allocations]>() },
         (so, { shipment, line }) => {
           const { taken, left } = taking(so.free, unpickedOf(shipment, line));
           return { free: left, given: [...so.given, [line.id, taken] as const] };
@@ -96,8 +96,8 @@ export const unclaimedOf = (
     subtract(
       Reservation.reservedOf(reservation),
       BigDecimal.sumAll(
-        Arr.flatMap(shipments, ({ lines }) =>
-          Arr.flatMap(lines, ({ reservationId, quantity }) =>
+        Array.flatMap(shipments, ({ lines }) =>
+          Array.flatMap(lines, ({ reservationId, quantity }) =>
             reservationId === reservation.id ? [quantity] : [],
           ),
         ),
@@ -114,7 +114,7 @@ export const withPick = (
   },
 ): Shipment.ShipmentLine => {
   const isThere = isAt(pick);
-  const others = Arr.filter(line.picks, (each) => !isThere(each));
+  const others = Array.filter(line.picks, (each) => !isThere(each));
   return {
     ...line,
     picks: BigDecimal.isPositive(pick.quantity) ? [...others, pick] : others,
@@ -126,8 +126,8 @@ export const picksOf = (
   shipments: ReadonlyArray<Shipment.Shipment>,
   suggestions: HashMap.HashMap<string, Allocations>,
 ) =>
-  Arr.flatMap(shipments, (shipment) =>
-    Arr.map(shipment.lines, (line) => {
+  Array.flatMap(shipments, (shipment) =>
+    Array.map(shipment.lines, (line) => {
       const picks = Option.getOrElse(HashMap.get(suggestions, line.id), (): Allocations => []);
       return {
         shipmentId: shipment.id,

@@ -14,10 +14,10 @@ import * as Memory from "../Memory.js";
 import type * as Page from "../Page.js";
 import * as Query from "../Query.js";
 import type * as Repository from "../Repository.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -50,10 +50,10 @@ export const matches = (request: ApprovalRequest.Request, query: RequestQuery): 
       request.document.entityKind === entityKind && request.document.entityId === entityId,
   ) &&
   holds(Option.fromUndefinedOr(query.requestedBy), (account) =>
-    Eq.equals(request.requestedBy, account),
+    Equal.equals(request.requestedBy, account),
   ) &&
   holds(Option.fromUndefinedOr(query.waitingOn), (accounts) =>
-    Arr.some(ApprovalRequest.waitingOn(request), (account) => Arr.contains(accounts, account)),
+    Array.some(ApprovalRequest.waitingOn(request), (account) => Array.contains(accounts, account)),
   );
 
 /** The shape of {@link ApprovalRequestRepository}. */
@@ -103,7 +103,7 @@ export const layerMemory: Layer.Layer<ApprovalRequestRepository> = Layer.effect(
         Effect.flatMap(Memory.rows(store), (rows) =>
           Effect.fromResult(
             Query.run(
-              Arr.filter(HashMap.toValues(rows), (each) => matches(each, query)),
+              Array.filter(HashMap.toValues(rows), (each) => matches(each, query)),
               query,
               request,
             ),

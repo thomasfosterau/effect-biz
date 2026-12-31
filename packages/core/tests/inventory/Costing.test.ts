@@ -1,7 +1,7 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -30,8 +30,8 @@ const step = (text: string) => {
 
 const run = Effect.fnUntraced(function* (state: Costing.State, steps: ReadonlyArray<string>) {
   return yield* Effect.reduce(
-    Arr.map(steps, step),
-    () => ({ state, value: amount("0"), out: Arr.empty<string>(), variance: amount("0") }),
+    Array.map(steps, step),
+    () => ({ state, value: amount("0"), out: Array.empty<string>(), variance: amount("0") }),
     Effect.fnUntraced(function* (so, { isIn, quantity, unitCost }) {
       if (isIn) {
         const done = yield* Effect.fromResult(
@@ -49,6 +49,7 @@ const run = Effect.fnUntraced(function* (state: Costing.State, steps: ReadonlyAr
         };
       }
       const done = yield* Effect.fromResult(Costing.issue(so.state, quantity, round));
+
       return {
         ...so,
         state: done.state,
@@ -126,7 +127,7 @@ describe("costing", () => {
           Effect.map(
             run(startOf(method), [
               "+1@1",
-              ...Arr.map(after, ({ isIn, quantity, cents: cost }) =>
+              ...Array.map(after, ({ isIn, quantity, cents: cost }) =>
                 isIn ? `+${quantity}@${cost / 100}` : `-${quantity}`,
               ),
             ]),

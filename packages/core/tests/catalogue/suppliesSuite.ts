@@ -2,7 +2,7 @@
 import { expect } from "vite-plus/test";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -29,7 +29,7 @@ import {
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
-const offered = Arr.map(
+const offered = Array.map(
   ({ quantity: ordered, unitPrice, total, isLastPrice, expectedOn }: SupplierProduct.Offer) =>
     [
       show(ordered),
@@ -178,13 +178,14 @@ export const suppliesSuite = <E>(storage: Storage<E>): void => {
           pricing: listed,
         },
       });
-      const picks = Arr.flatMap(Option.toArray(product.kit), ({ components }) =>
-        Arr.flatMap(components, ({ id: componentId, choices, isOptional }) => {
+
+      const picks = Array.flatMap(Option.toArray(product.kit), ({ components }) =>
+        Array.flatMap(components, ({ id: componentId, choices, isOptional }) => {
           if (isOptional) return [{ componentId }];
           return choices.length > 1 ? [{ componentId, variantId: oak.variantId }] : [];
         }),
       );
-      return { id, variantId, desk, top, leg, oak, lamp, picks, pickOak: Arr.take(picks, 1) };
+      return { id, variantId, desk, top, leg, oak, lamp, picks, pickOak: Array.take(picks, 1) };
     });
 
     test("takes a kit apart, and the kits within it", () =>
@@ -197,7 +198,7 @@ export const suppliesSuite = <E>(storage: Storage<E>): void => {
           selections: picks,
         });
         expect(
-          Arr.map(lines, ({ variantId: each, quantity: amount }) => [each, show(amount)]),
+          Array.map(lines, ({ variantId: each, quantity: amount }) => [each, show(amount)]),
         ).toEqual([
           [top.variantId, "6 EA"],
           [leg.variantId, "24 EA"],
@@ -217,7 +218,7 @@ export const suppliesSuite = <E>(storage: Storage<E>): void => {
             kits.explode({
               variantId,
               quantity: quantity("1"),
-              selections: Arr.map(pickOak, (pick) => ({ ...pick, variantId: lamp.variantId })),
+              selections: Array.map(pickOak, (pick) => ({ ...pick, variantId: lamp.variantId })),
             }),
             as("lee")(kits.explode({ variantId, quantity: quantity("1") })),
           ]),

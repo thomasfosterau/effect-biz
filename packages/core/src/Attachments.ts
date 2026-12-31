@@ -22,7 +22,7 @@
 
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -347,7 +347,7 @@ const make = Effect.fnUntraced(function* ({ maxBytes = defaultMaxBytes }: Option
             onSome: (cursor) =>
               Effect.map(
                 filesOn(entityKind, entityIds, { ...request, cursor }),
-                Arr.prependAll(items),
+                Array.prependAll(items),
               ),
           }),
         ),
@@ -388,6 +388,7 @@ const make = Effect.fnUntraced(function* ({ maxBytes = defaultMaxBytes }: Option
           ),
         ),
       );
+
       return attachment;
     }),
     get: Effect.fn("Attachments.get")((id) => attachments.get(id)),
@@ -406,13 +407,14 @@ const make = Effect.fnUntraced(function* ({ maxBytes = defaultMaxBytes }: Option
           details: Option.some({ attachmentId: id }),
         });
       }
+
       return content;
     }),
     list: Effect.fn("Attachments.list")(({ entityKind, entityId }, request) =>
       attachments.find({ eq: { entityKind, entityId, erased: false } }, request),
     ),
     listMany: Effect.fn("Attachments.listMany")((entityKind, entityIds) =>
-      Arr.isReadonlyArrayNonEmpty(entityIds)
+      Array.isReadonlyArrayNonEmpty(entityIds)
         ? filesOn(entityKind, entityIds, { limit: Page.maxLimit })
         : Effect.succeed([]),
     ),

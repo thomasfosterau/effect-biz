@@ -1,7 +1,7 @@
 /** Unit: the arithmetic of tax, over many documents. */
 import { it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -48,24 +48,25 @@ const bothWays = ({ amounts, basis, mode, currency: code }: typeof Document.Type
   Result.gen(function* () {
     const currency = Currency.make(code);
     const terms = { currency, basis, mode };
-    const lines = Arr.map(amounts, ({ minor, code: rate }, index) =>
+    const lines = Array.map(amounts, ({ minor, code: rate }, index) =>
       lineOf(String(index), Money.fromMinorUnits(BigInt(minor), currency), rate),
     );
     const exclusive = yield* Calculation.calculate(lines, { ...terms, isTaxInclusive: false });
     const inclusive = yield* Calculation.calculate(
-      Arr.zipWith(lines, exclusive.lines, (line, { gross }) => ({ ...line, amount: gross })),
+      Array.zipWith(lines, exclusive.lines, (line, { gross }) => ({ ...line, amount: gross })),
       { ...terms, isTaxInclusive: true },
     );
+
     return { exclusive, inclusive };
   });
 
 const same = Schema.toEquivalence(Calculation.Calculation);
 
 const totalOf = (amounts: ReadonlyArray<Money.Money>) =>
-  BigDecimal.sumAll(Arr.map(amounts, ({ amount }) => amount));
+  BigDecimal.sumAll(Array.map(amounts, ({ amount }) => amount));
 
 const taxesOf = ({ lines, tax }: Calculation.Calculation) => ({
-  lines: Arr.map(lines, (line) => show(line.tax)),
+  lines: Array.map(lines, (line) => show(line.tax)),
   tax: show(tax),
 });
 
@@ -87,11 +88,11 @@ describe("the tax on a document", () => {
       expect(
         yield* counterexample(documents, (document) =>
           Effect.map(Effect.fromResult(bothWays(document)), ({ inclusive }) =>
-            Arr.every(["net", "tax", "gross"] as const, (part) => {
+            Array.every(["net", "tax", "gross"] as const, (part) => {
               const total = inclusive[part].amount;
               return (
-                BigDecimal.equals(totalOf(Arr.map(inclusive.lines, Struct.get(part))), total) &&
-                BigDecimal.equals(totalOf(Arr.map(inclusive.codes, Struct.get(part))), total)
+                BigDecimal.equals(totalOf(Array.map(inclusive.lines, Struct.get(part))), total) &&
+                BigDecimal.equals(totalOf(Array.map(inclusive.codes, Struct.get(part))), total)
               );
             }),
           ),

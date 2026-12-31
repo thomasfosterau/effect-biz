@@ -1,11 +1,11 @@
 /** What the commands on an order decide. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
@@ -66,10 +66,10 @@ export const decided = (
 
 /** What tells the business to fulfil an order for the first time. */
 const releasedEvents = (order: Order): ReadonlyArray<Happened> => {
-  const dropped = Arr.filter(order.lines, ({ kind }) => kind === "dropship");
+  const dropped = Array.filter(order.lines, ({ kind }) => kind === "dropship");
   return [
     happened(SalesOrderEvent.Confirmed, SalesOrderEvent.fulfilmentOf(order)),
-    ...(Arr.isReadonlyArrayNonEmpty(dropped)
+    ...(Array.isReadonlyArrayNonEmpty(dropped)
       ? [happened(SalesOrderEvent.DropshipRequested, SalesOrderEvent.fulfilmentOf(order, dropped))]
       : []),
   ];
@@ -78,16 +78,16 @@ const releasedEvents = (order: Order): ReadonlyArray<Happened> => {
 /** What to say of an order that was held, or that nothing holds any more. */
 const holdEvents = (before: Order, next: Order): ReadonlyArray<Happened> => {
   const wasHeld = SalesOrder.isHeld(before);
-  const placed = Arr.filter(
+  const placed = Array.filter(
     next.holds,
     ({ id, released }) =>
-      Option.isNone(released) && !Arr.some(before.holds, (each) => each.id === id),
+      Option.isNone(released) && !Array.some(before.holds, (each) => each.id === id),
   );
-  if (Arr.isReadonlyArrayNonEmpty(placed)) {
+  if (Array.isReadonlyArrayNonEmpty(placed)) {
     return [
       happened(SalesOrderEvent.Held, {
         ...SalesOrderEvent.payloadOf(next),
-        kinds: Arr.dedupe(Arr.map(placed, ({ kind }) => kind)),
+        kinds: Array.dedupe(Array.map(placed, ({ kind }) => kind)),
       }),
     ];
   }
@@ -114,10 +114,10 @@ export const confirm = (
   { at, by }: Audit.Stamp,
   holds: ReadonlyArray<SalesOrder.Hold>,
 ): Result.Result<Decided<Order>, BizError.BusinessRuleViolation> => {
-  if (!Arr.isReadonlyArrayNonEmpty(order.lines)) {
+  if (!Array.isReadonlyArrayNonEmpty(order.lines)) {
     return refused("no-lines", "There is nothing on it");
   }
-  if (order.invoicing === "milestone" && !Arr.isReadonlyArrayNonEmpty(order.milestones)) {
+  if (order.invoicing === "milestone" && !Array.isReadonlyArrayNonEmpty(order.milestones)) {
     return refused("no-milestones", "An order invoiced by milestones needs at least one");
   }
   return Result.succeed(
@@ -137,16 +137,16 @@ export const release = (
 ): Result.Result<Decided<Order>, BizError.NotFound> =>
   Result.map(
     Result.fromOption(
-      Arr.findFirst(order.holds, (each) => each.id === id && Option.isNone(each.released)),
+      Array.findFirst(order.holds, (each) => each.id === id && Option.isNone(each.released)),
       () => new BizError.NotFound({ entity: "SalesHold", id }),
     ),
     ({ kind }) =>
       withHolds(order, {
-        holds: Arr.map(order.holds, (each) =>
+        holds: Array.map(order.holds, (each) =>
           each.id === id ? { ...each, released: Option.some(stamp) } : each,
         ),
         ...(kind === "pricing" && {
-          lines: Arr.map(order.lines, (line) =>
+          lines: Array.map(order.lines, (line) =>
             line.approval === "needed"
               ? new SalesOrder.OrderLine({ ...fieldsOf(line), approval: "given" })
               : line,
@@ -170,7 +170,7 @@ const partsFor = (
   { parts, quantity }: SalesOrder.OrderLine,
   to: BigDecimal.BigDecimal,
 ): ReadonlyArray<SalesOrder.Part> =>
-  Arr.map(parts, (part) => ({
+  Array.map(parts, (part) => ({
     ...part,
     quantity: new Quantity.Quantity({
       ...fieldsOf(part.quantity),
@@ -190,9 +190,9 @@ export const merged = (
   lines: ReadonlyArray<Line.Line>,
   isCancelled = false,
 ): ReadonlyArray<SalesOrder.OrderLine> =>
-  Arr.flatMap(lines, (line) =>
-    Arr.map(
-      Arr.filter(before, ({ id }) => id === line.id),
+  Array.flatMap(lines, (line) =>
+    Array.map(
+      Array.filter(before, ({ id }) => id === line.id),
       (was) => {
         const { amount } = line.quantity;
         return new SalesOrder.OrderLine({
@@ -213,7 +213,7 @@ const problemOf = (
   line: SalesOrder.OrderLine,
 ): Option.Option<BizError.BusinessRuleViolation> => {
   const details = { lineId: line.id };
-  const isBelowDone = Arr.some(line.parts, ({ quantity, shipped, delivered }) =>
+  const isBelowDone = Array.some(line.parts, ({ quantity, shipped, delivered }) =>
     isLessThan(quantity.amount, BigDecimal.max(shipped, delivered)),
   );
   if (isBelowDone) {
@@ -233,7 +233,7 @@ export const checkFloors = (
   order: Order,
   lines: ReadonlyArray<SalesOrder.OrderLine>,
 ): Result.Result<void, BizError.BusinessRuleViolation> =>
-  Option.match(Arr.head(Arr.getSomes(Arr.map(lines, (line) => problemOf(order, line)))), {
+  Option.match(Array.head(Array.getSomes(Array.map(lines, (line) => problemOf(order, line)))), {
     onNone: () => Result.void,
     onSome: Result.fail,
   });
@@ -245,7 +245,7 @@ const upTo = {
 
 /** How much of a line was begun: what cannot be cancelled any more, whole kits for a kit. */
 const begunOf = ({ kind, parts, quantity }: SalesOrder.OrderLine): BigDecimal.BigDecimal =>
-  Arr.reduce(parts, Decimal.zero, (most, part) =>
+  Array.reduce(parts, Decimal.zero, (most, part) =>
     BigDecimal.max(
       most,
       Option.getOrElse(
@@ -268,25 +268,25 @@ export const cancellable = (
   BizError.NotFound | BizError.BusinessRuleViolation | BizError.ValidationError
 > => {
   const quantities = Option.getOrElse(wanted, () =>
-    Arr.filter(
-      Arr.map(order.lines, (line) => ({
+    Array.filter(
+      Array.map(order.lines, (line) => ({
         lineId: line.id,
         quantity: subtract(line.quantity.amount, begunOf(line)),
       })),
       ({ quantity }) => BigDecimal.isPositive(quantity),
     ),
   );
-  if (!Arr.isReadonlyArrayNonEmpty(quantities)) {
+  if (!Array.isReadonlyArrayNonEmpty(quantities)) {
     return refused("nothing-to-cancel", "All of it was fulfilled or cancelled");
   }
-  const unknown = Arr.findFirst(
+  const unknown = Array.findFirst(
     quantities,
-    ({ lineId }) => !Arr.some(order.lines, ({ id }) => id === lineId),
+    ({ lineId }) => !Array.some(order.lines, ({ id }) => id === lineId),
   );
   if (Option.isSome(unknown)) {
     return Result.fail(new BizError.NotFound({ entity: "SalesLine", id: unknown.value.lineId }));
   }
-  const isTooMuch = Arr.some(order.lines, ({ id, quantity }) =>
+  const isTooMuch = Array.some(order.lines, ({ id, quantity }) =>
     isGreaterThan(quantityOf(quantities, id), quantity.amount),
   );
   return isTooMuch
@@ -300,8 +300,8 @@ export const quantityOf = (
   id: Line.LineId,
 ): BigDecimal.BigDecimal =>
   BigDecimal.sumAll(
-    Arr.map(
-      Arr.filter(quantities, ({ lineId }) => lineId === id),
+    Array.map(
+      Array.filter(quantities, ({ lineId }) => lineId === id),
       ({ quantity }) => quantity,
     ),
   );
@@ -312,7 +312,7 @@ export const reduced = (
   quantities: ReadonlyArray<SalesOrder.LineQuantity>,
   mode: Rounding.RoundingMode,
 ): ReadonlyArray<Line.Line> =>
-  Arr.map(lines, (line) => {
+  Array.map(lines, (line) => {
     const { amount } = line.quantity;
     const left = subtract(amount, quantityOf(quantities, line.id));
     return new Line.Line({
@@ -347,17 +347,17 @@ const differences = <Facts extends Readonly<Record<string, Option.Option<string>
   before: Facts,
   after: Facts,
 ): ReadonlyArray<SalesOrder.Change> =>
-  Arr.flatMap(R.toEntries(after), ([field, to]) => {
-    const from = Option.flatten(R.get(before, field));
-    return Eq.equals(from, to) ? [] : [{ lineId, field, from, to }];
+  Array.flatMap(Record.toEntries(after), ([field, to]) => {
+    const from = Option.flatten(Record.get(before, field));
+    return Equal.equals(from, to) ? [] : [{ lineId, field, from, to }];
   });
 
 /** What is different between an order and what it is to be. */
 const changesOf = (before: Order, after: Order): ReadonlyArray<SalesOrder.Change> => [
   ...differences(Option.none(), orderFacts(before), orderFacts(after)),
-  ...Arr.flatMap(after.lines, (line) =>
+  ...Array.flatMap(after.lines, (line) =>
     Option.match(
-      Arr.findFirst(before.lines, ({ id }) => id === line.id),
+      Array.findFirst(before.lines, ({ id }) => id === line.id),
       {
         onNone: () => [
           {
@@ -388,7 +388,7 @@ export const amended = (
   },
 ): Decided<Order> => {
   const recorded = changesOf(order, settled(order, changes));
-  if (!Arr.isReadonlyArrayNonEmpty(recorded)) return { next: order, events: [] };
+  if (!Array.isReadonlyArrayNonEmpty(recorded)) return { next: order, events: [] };
   return withHolds(
     order,
     {
@@ -414,7 +414,7 @@ export const cancelled = (
   made: Audit.Stamp,
   reason: Option.Option<string>,
 ): Decided<Order> =>
-  Arr.every(changes.lines, ({ quantity }) => BigDecimal.isZero(quantity.amount))
+  Array.every(changes.lines, ({ quantity }) => BigDecimal.isZero(quantity.amount))
     ? decided(order, { ...changes, cancelled: Option.some({ ...made, reason }) }, (next) => [
         happened(SalesOrderEvent.Cancelled, SalesOrderEvent.payloadOf(next)),
       ])
@@ -475,11 +475,11 @@ const lineMoved = (
 > => {
   const { variantId } = movement;
   const details = { lineId: line.id };
-  const index = Arr.findFirstIndex(line.parts, (part) =>
+  const index = Array.findFirstIndex(line.parts, (part) =>
     variantId === undefined ? line.parts.length === 1 : Option.contains(part.variantId, variantId),
   );
   const found = Option.flatMap(index, (at) =>
-    Option.map(Arr.get(line.parts, at), (part) => ({ at, part: moved(part, movement) })),
+    Option.map(Array.get(line.parts, at), (part) => ({ at, part: moved(part, movement) })),
   );
   if (Option.isNone(found)) {
     return Result.fail(BizError.invalid(["variantId"], "Not something the line ships"));
@@ -491,7 +491,7 @@ const lineMoved = (
   return Result.succeed(
     new SalesOrder.OrderLine({
       ...fieldsOf(line),
-      parts: Arr.map(line.parts, (each, position) => (position === at ? part : each)),
+      parts: Array.map(line.parts, (each, position) => (position === at ? part : each)),
     }),
   );
 };
@@ -507,11 +507,12 @@ const linesMoved = (
 ): Moved =>
   Result.gen(function* () {
     const line = yield* Result.fromOption(
-      Arr.findFirst(lines, ({ id }) => id === movement.lineId),
+      Array.findFirst(lines, ({ id }) => id === movement.lineId),
       () => new BizError.NotFound({ entity: "SalesLine", id: movement.lineId }),
     );
     const next = yield* lineMoved(line, movement);
-    return Arr.map(lines, (each) => (each.id === next.id ? next : each));
+
+    return Array.map(lines, (each) => (each.id === next.id ? next : each));
   });
 
 /** An order after some movements, in turn. */
@@ -523,7 +524,7 @@ export const progressed = (
   BizError.NotFound | BizError.BusinessRuleViolation | BizError.ValidationError
 > =>
   Result.map(
-    Arr.reduce<SalesOrder.Movement, Moved>(
+    Array.reduce<SalesOrder.Movement, Moved>(
       movements,
       Result.succeed(order.lines),
       (moving, movement) => Result.flatMap(moving, (lines) => linesMoved(lines, movement)),

@@ -9,7 +9,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
@@ -34,14 +34,14 @@ import {
 import { type Storage, suite } from "./suites.ts";
 
 const events = Effect.map(takeEvents(eventsOf(SegmentEvent)), (found) =>
-  Arr.map(found, ({ type }) => type.replace("crm.segment.", "")),
+  Array.map(found, ({ type }) => type.replace("crm.segment.", "")),
 );
 
 const AU = Country.CountryCode.make("AU");
 const NZ = Country.CountryCode.make("NZ");
 
 const names = ({ items }: Page.Page<Party.Party>) =>
-  Arr.map(items, ({ displayName }) => displayName);
+  Array.map(items, ({ displayName }) => displayName);
 
 const addressIn = (country: Country.CountryCode, subdivision?: string) => ({
   type: "postal" as const,
@@ -83,6 +83,7 @@ const newParty = Effect.fnUntraced(function* (
   input: Omit<Party.CreateInput, "details"> = {},
 ) {
   const parties = yield* Parties.Parties;
+
   return (yield* parties.create({ details: organisation(name), ...input })).id;
 });
 
@@ -103,7 +104,8 @@ const pagesOf = (
       (cursor) => pagesOf(id, { ...request, cursor }),
       { concurrency: 1 },
     );
-    return [names(page), ...Arr.flatten(rest)];
+
+    return [names(page), ...Array.flatten(rest)];
   });
 
 export const segmentsSuite = <E>(storage: Storage<E>): void =>
@@ -196,8 +198,9 @@ export const segmentsSuite = <E>(storage: Storage<E>): void =>
       Effect.gen(function* () {
         const segments = yield* Segments.Segments;
         const ids = yield* Effect.forEach(
-          Arr.range(1, 7),
-          (n) => newParty(`Party ${n}`, { tags: n % 2 === 0 ? ["even"] : ["odd", "prime"] }),
+          Array.range(1, 7),
+          (count) =>
+            newParty(`Party ${count}`, { tags: count % 2 === 0 ? ["even"] : ["odd", "prime"] }),
           { concurrency: 1 },
         );
         const saved = yield* segments.create({ name: "Odd", criteria: { tags: ["odd", "x"] } });
@@ -226,15 +229,15 @@ export const segmentsSuite = <E>(storage: Storage<E>): void =>
         const segments = yield* Segments.Segments;
         // Party 1 orders first and Party 6 last, a day apart; Party 1 orders again at the end.
         const ids = yield* Effect.forEach(
-          Arr.range(1, 6),
-          (n) => newParty(`Party ${n}`, { roles: ["customer"] }),
+          Array.range(1, 6),
+          (count) => newParty(`Party ${count}`, { roles: ["customer"] }),
           { concurrency: 1 },
         );
         yield* newParty("Never ordered", { roles: ["customer"] });
         yield* Effect.forEach(ids, (id) => Effect.andThen(order(id), TestClock.adjust("1 day")), {
           concurrency: 1,
         });
-        yield* order(yield* Effect.fromOption(Arr.head(ids)));
+        yield* order(yield* Effect.fromOption(Array.head(ids)));
 
         const lapsed = yield* segments.create({
           name: "Lapsed",
@@ -270,7 +273,7 @@ export const segmentsSuite = <E>(storage: Storage<E>): void =>
     test("stops a page after so many reads, and goes on from there", () =>
       Effect.gen(function* () {
         const segments = yield* Segments.Segments;
-        yield* Effect.forEach(Arr.range(1, 2001), (n) => newParty(`Party ${n}`), {
+        yield* Effect.forEach(Array.range(1, 2001), (count) => newParty(`Party ${count}`), {
           concurrency: 1,
           discard: true,
         });
@@ -382,6 +385,10 @@ export const segmentsSuite = <E>(storage: Storage<E>): void =>
           segments.evaluate(id).pipe(as("ana", otherTenant)),
           segments.create({ name: " " }).pipe(as("ana")),
         ]);
-        expect(refusals).toEqual([...Arr.replicate("Forbidden", 7), "NotFound", "ValidationError"]);
+        expect(refusals).toEqual([
+          ...Array.replicate("Forbidden", 7),
+          "NotFound",
+          "ValidationError",
+        ]);
       }));
   });

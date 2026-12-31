@@ -19,7 +19,7 @@ import * as PersonalData from "../PersonalData.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Product from "../catalogue/Product.js";
 import * as Party from "../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Lead from "./Lead.js";
@@ -170,9 +170,9 @@ const isGiven = {
   value: ({ value }: Pick<Opportunity, "value">) => Option.isSome(value),
   closeOn: ({ closeOn }: Pick<Opportunity, "closeOn">) => Option.isSome(closeOn),
   competitors: ({ competitors }: Pick<Opportunity, "competitors">) =>
-    Arr.isReadonlyArrayNonEmpty(competitors),
+    Array.isReadonlyArrayNonEmpty(competitors),
   productIds: ({ productIds }: Pick<Opportunity, "productIds">) =>
-    Arr.isReadonlyArrayNonEmpty(productIds),
+    Array.isReadonlyArrayNonEmpty(productIds),
 } satisfies {
   readonly [K in Pipeline.RequiredField]: (opportunity: Pick<Opportunity, K>) => boolean;
 };
@@ -182,7 +182,7 @@ export const missingFor = (
   opportunity: Pick<Opportunity, Pipeline.RequiredField>,
   { requiredFields }: Pick<Pipeline.Stage, "requiredFields">,
 ): ReadonlyArray<Pipeline.RequiredField> =>
-  Arr.filter(requiredFields, (field) => !isGiven[field](opportunity));
+  Array.filter(requiredFields, (field) => !isGiven[field](opportunity));
 
 /** What creating an opportunity for a party that is known takes, without the party. */
 const terms = {

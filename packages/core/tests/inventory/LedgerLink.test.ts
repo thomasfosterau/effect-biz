@@ -1,12 +1,12 @@
 /** Unit: which accounts each kind of entry is posted to, with stand-ins for stock and a ledger in memory. */
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
 import * as Audit from "../../src/Audit.ts";
@@ -36,8 +36,8 @@ import { layerMappings, layerMemory } from "../ledger/provider.ts";
 
 /** What the stand-ins answer with. */
 const kept = Ref.makeUnsafe({
-  moves: Arr.empty<StockMove.StockMove>(),
-  entries: Arr.empty<ValuationEntry.ValuationEntry>(),
+  moves: Array.empty<StockMove.StockMove>(),
+  entries: Array.empty<ValuationEntry.ValuationEntry>(),
 });
 
 const pageOf = <A>(items: ReadonlyArray<A>) => ({ items, nextCursor: Option.none() });
@@ -157,7 +157,7 @@ layer(linked, { buildPerTest: true })("stock in a ledger", (it) => {
           { concurrency: 1 },
         );
         yield* mappings.set({
-          rules: Arr.zipWith(LedgerLink.needs, accounts, ({ purpose }, { id: accountId }) => ({
+          rules: Array.zipWith(LedgerLink.needs, accounts, ({ purpose }, { id: accountId }) => ({
             purpose,
             accountId,
           })),
@@ -173,8 +173,8 @@ layer(linked, { buildPerTest: true })("stock in a ledger", (it) => {
         expect(yield* outbox.deadLetters).toEqual([]);
         const { rows } = yield* balances.trialBalance();
         expect(
-          R.fromEntries(
-            Arr.map(rows, ({ code, debit, credit }) => [
+          Record.fromEntries(
+            Array.map(rows, ({ code, debit, credit }) => [
               code,
               BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount)),
             ]),

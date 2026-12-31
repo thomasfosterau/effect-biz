@@ -35,7 +35,7 @@ import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscrib
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
@@ -54,8 +54,8 @@ const wanting: ReadonlyArray<SalesOrder.Status> = ["confirmed", "in-fulfilment"]
 /** Who an order is for. The key tells their addresses apart, and says nothing of where they are. */
 const recipientOf = ({ shipTo }: SalesOrder.SalesOrder) => ({
   partyId: shipTo.partyId,
-  ...(Arr.isReadonlyArrayNonEmpty(shipTo.addressLines) && {
-    addressKey: String(Hash.string(Arr.join(shipTo.addressLines, "\n"))),
+  ...(Array.isReadonlyArrayNonEmpty(shipTo.addressLines) && {
+    addressKey: String(Hash.string(Array.join(shipTo.addressLines, "\n"))),
   }),
 });
 
@@ -117,7 +117,7 @@ export const reserveOrders: Effect.Effect<
       const { companyId } = order;
       const document = { companyId, demand: "sales-order" as const, documentId: orderId };
       const warehouseId =
-        order.isReleased && Arr.contains(wanting, order.status)
+        order.isReleased && Array.contains(wanting, order.status)
           ? yield* warehouseOf(companyId, order.warehouseId, orderId)
           : Option.none();
       if (Option.isNone(warehouseId)) {
@@ -128,10 +128,10 @@ export const reserveOrders: Effect.Effect<
         );
         return;
       }
-      const needed = Arr.flatMap(order.lines, ({ id, kind, parts, requestedOn }) =>
+      const needed = Array.flatMap(order.lines, ({ id, kind, parts, requestedOn }) =>
         kind === "goods" || kind === "kit"
-          ? Arr.flatMap(parts, ({ variantId, quantity }) =>
-              Arr.map(Option.toArray(variantId), (variant) => ({
+          ? Array.flatMap(parts, ({ variantId, quantity }) =>
+              Array.map(Option.toArray(variantId), (variant) => ({
                 lineId: id,
                 variantId: variant,
                 quantity,
@@ -142,9 +142,9 @@ export const reserveOrders: Effect.Effect<
       );
       const known = yield* productsOf(
         products,
-        Arr.map(needed, ({ variantId }) => variantId),
+        Array.map(needed, ({ variantId }) => variantId),
       );
-      const lines = Arr.filter(needed, ({ variantId }) =>
+      const lines = Array.filter(needed, ({ variantId }) =>
         Option.exists(HashMap.get(known, variantId), ({ kind }) => kind === "stocked"),
       );
       yield* books.change(
@@ -154,7 +154,7 @@ export const reserveOrders: Effect.Effect<
             ...document,
             recipient: recipientOf(order),
             shipsComplete: order.shouldShipComplete,
-            lines: Arr.map(lines, ({ requestedOn, ...line }) => ({
+            lines: Array.map(lines, ({ requestedOn, ...line }) => ({
               ...line,
               warehouseId: warehouseId.value,
               ...(Option.isSome(requestedOn) && { requestedOn: requestedOn.value }),
@@ -224,7 +224,7 @@ export const recordDeliveries: Recorder = SalesSubscriber.recordFulfilment(
   "inventory.record-deliveries",
   [ShipmentEvent.Delivered],
   ({ payload: { lines } }) =>
-    Arr.flatMap(lines, ({ documentLineId, quantity, ...line }) =>
+    Array.flatMap(lines, ({ documentLineId, quantity, ...line }) =>
       fulfilmentOf({ ...line, lineId: documentLineId }, "delivered", quantity),
     ),
 );
@@ -269,12 +269,12 @@ export const receiveReturns: Effect.Effect<
       const warehouseId = yield* warehouseOf(companyId, order.warehouseId, orderId);
       const known = yield* productsOf(
         books.products,
-        Arr.flatMap(lines, ({ parts }) =>
-          Arr.flatMap(parts, ({ variantId }) => Option.toArray(variantId)),
+        Array.flatMap(lines, ({ parts }) =>
+          Array.flatMap(parts, ({ variantId }) => Option.toArray(variantId)),
         ),
       );
-      const came = Arr.flatMap(lines, ({ id, reason, disposition, parts }) =>
-        Arr.flatMap(parts, ({ variantId, quantity }) =>
+      const came = Array.flatMap(lines, ({ id, reason, disposition, parts }) =>
+        Array.flatMap(parts, ({ variantId, quantity }) =>
           Option.toArray(
             Option.map(
               Option.filter(
@@ -288,8 +288,8 @@ export const receiveReturns: Effect.Effect<
           ),
         ),
       );
-      if (Option.isNone(warehouseId) || !Arr.isReadonlyArrayNonEmpty(came)) return;
-      const isTracked = Arr.some(came, ({ product }) => product.tracking.mode !== "none");
+      if (Option.isNone(warehouseId) || !Array.isReadonlyArrayNonEmpty(came)) return;
+      const isTracked = Array.some(came, ({ product }) => product.tracking.mode !== "none");
       yield* receipts
         .create(
           Effect.fnUntraced(function* (book, blank) {
@@ -303,7 +303,7 @@ export const receiveReturns: Effect.Effect<
               reference: Option.none(),
               lines: yield* linesFor(
                 book,
-                Arr.map(came, ({ id, reason, disposition, quantity, variant }) => ({
+                Array.map(came, ({ id, reason, disposition, quantity, variant }) => ({
                   sourceLineId: id,
                   variantId: variant,
                   quantity,
@@ -319,6 +319,7 @@ export const receiveReturns: Effect.Effect<
             const created = happened(StockReceiptEvent.Created, StockReceiptEvent.payloadOf(draft));
             if (isTracked) return { next: draft, events: [created] };
             const { next, events } = yield* post(book, draft);
+
             return { next, events: [created, ...events] };
           }),
         )
@@ -340,7 +341,7 @@ export const layerShippingAddresses: Layer.Layer<
           onNone: () => Effect.succeedNone,
           onSome: (id) =>
             Effect.map(orders.getMany([id]), (found) =>
-              Option.map(Arr.head(found), ({ shipTo }) => shipTo),
+              Option.map(Array.head(found), ({ shipTo }) => shipTo),
             ),
         }),
     }),

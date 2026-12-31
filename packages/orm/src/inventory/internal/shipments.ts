@@ -24,7 +24,7 @@ import {
   type Happened,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -68,13 +68,13 @@ const holdAll = (
   packages: ReadonlyArray<Shipment.Package>,
   lines: ReadonlyArray<Shipment.ShipmentLine>,
 ) => {
-  const contents = Arr.flatMap(packages, (each) => each.contents);
+  const contents = Array.flatMap(packages, (each) => each.contents);
   return (
-    Arr.every(contents, ({ lineId }) => Arr.some(lines, ({ id }) => id === lineId)) &&
-    Arr.every(lines, ({ id, quantity }) =>
+    Array.every(contents, ({ lineId }) => Array.some(lines, ({ id }) => id === lineId)) &&
+    Array.every(lines, ({ id, quantity }) =>
       BigDecimal.equals(
         BigDecimal.sumAll(
-          Arr.flatMap(contents, (each) => (each.lineId === id ? [each.quantity] : [])),
+          Array.flatMap(contents, (each) => (each.lineId === id ? [each.quantity] : [])),
         ),
         quantity,
       ),
@@ -84,18 +84,18 @@ const holdAll = (
 
 const lineOf = (shipment: Shipment.Shipment, lineId: StockRecord.LineId) =>
   Effect.fromOption(
-    Arr.findFirst(shipment.lines, ({ id }) => id === lineId),
+    Array.findFirst(shipment.lines, ({ id }) => id === lineId),
     () => violation("unknown-line", "The shipment has no such line", { lineId }),
   );
 
 /** Refuses orders for different people, or for different addresses of theirs. */
 const recipientOf = (reservations: ReadonlyArray<Reservation.Reservation>) => {
-  const recipients = Arr.dedupe(Arr.map(reservations, ({ recipient }) => recipient));
+  const recipients = Array.dedupe(Array.map(reservations, ({ recipient }) => recipient));
   return Effect.as(
     refuseIf(recipients.length > 1, () =>
       violation("different-recipients", "What goes together goes to one address"),
     ),
-    Option.flatten(Arr.head(recipients)),
+    Option.flatten(Array.head(recipients)),
   );
 };
 
@@ -109,13 +109,13 @@ const checkComplete = (
     !reservation.isShort &&
     (reservation.warehouseId !== warehouseId ||
       BigDecimal.isZero(Reservation.openOf(reservation)) ||
-      Arr.some(
+      Array.some(
         lines,
         ({ reservationId, quantity }) =>
           reservationId === reservation.id &&
           BigDecimal.equals(quantity, Reservation.openOf(reservation)),
       ));
-  const partial = Arr.findFirst(
+  const partial = Array.findFirst(
     reservations,
     (each) => each.shipsComplete && each.status !== "released" && !isAll(each),
   );
@@ -140,7 +140,7 @@ const serviceOf = ({
     Effect.map(
       rowsOf((page) => repository.find({ documentIds, in: { status: Picking.waiting } }, page)),
       (all) =>
-        Arr.sort(
+        Array.sort(
           all,
           O.mapInput(O.String, ({ id }: Shipment.Shipment) => id),
         ),
@@ -148,11 +148,14 @@ const serviceOf = ({
 
   /** What each line of what waits for the orders of some shipments is to take next. */
   const suggestionsOf = Effect.fnUntraced(function* (shipments: ReadonlyArray<Shipment.Shipment>) {
-    const lines = Arr.flatMap(shipments, (each) => each.lines);
+    const lines = Array.flatMap(shipments, (each) => each.lines);
     const reservations = yield* books.reservations.getMany(
-      Arr.dedupe(Arr.map(lines, ({ reservationId }) => reservationId)),
+      Array.dedupe(Array.map(lines, ({ reservationId }) => reservationId)),
     );
-    const others = yield* waitingFor(Arr.dedupe(Arr.map(lines, ({ documentId }) => documentId)));
+    const others = yield* waitingFor(
+      Array.dedupe(Array.map(lines, ({ documentId }) => documentId)),
+    );
+
     return Picking.picksOf(shipments, Picking.suggestionsFor(reservations, others));
   });
 
@@ -162,7 +165,7 @@ const serviceOf = ({
     { warehouseId, documentIds, lines }: Shipment.CreateInput,
   ) {
     const others = yield* waitingFor(documentIds);
-    const free = Arr.flatMap(reservations, (reservation) => {
+    const free = Array.flatMap(reservations, (reservation) => {
       const quantity = Picking.unclaimedOf(reservation, others);
       return reservation.warehouseId === warehouseId && BigDecimal.isPositive(quantity)
         ? [{ reservation, quantity }]
@@ -170,7 +173,7 @@ const serviceOf = ({
     });
     if (lines === undefined) return free;
     yield* refuseIf(
-      Arr.dedupe(Arr.map(lines, ({ reservationId }) => reservationId)).length < lines.length,
+      Array.dedupe(Array.map(lines, ({ reservationId }) => reservationId)).length < lines.length,
       () => violation("same-reservation", "Name each reservation once"),
     );
     return yield* Effect.forEach(
@@ -178,7 +181,7 @@ const serviceOf = ({
       ({ reservationId, quantity }) =>
         Effect.fromOption(
           Option.map(
-            Arr.findFirst(
+            Array.findFirst(
               free,
               (each) =>
                 each.reservation.id === reservationId &&
@@ -201,7 +204,7 @@ const serviceOf = ({
     const leaving = yield* Effect.forEach(
       lines,
       Effect.fnUntraced(function* ({ id, reservationId, variantId, unit, picks }) {
-        return Arr.map(
+        return Array.map(
           yield* allocating.fulfil(book, reservationId, picks),
           ({ locationId, lotId, quantity, reserved }): Line => ({
             variantId,
@@ -219,14 +222,15 @@ const serviceOf = ({
     const posting = yield* book.post({
       kind: "issue",
       source: { kind: Shipment.ENTITY, id: shipment.id },
-      lines: Arr.flatten(leaving),
+      lines: Array.flatten(leaving),
     });
     // What was picked elsewhere leaves what was set aside to others.
     yield* allocating.allocate(
       book,
       warehouseId,
-      Arr.dedupe(Arr.map(lines, ({ variantId }) => variantId)),
+      Array.dedupe(Array.map(lines, ({ variantId }) => variantId)),
     );
+
     return posting;
   });
 
@@ -250,9 +254,10 @@ const serviceOf = ({
     yield* refuseIf(BigDecimal.isGreaterThan(Shipment.pickedOf(next), line.quantity), () =>
       violation("more-than-asked", "That is more than is to go", { lineId }),
     );
+
     return new Shipment.Shipment({
       ...fieldsOf(shipment),
-      lines: Arr.map(shipment.lines, (each) => (each.id === lineId ? next : each)),
+      lines: Array.map(shipment.lines, (each) => (each.id === lineId ? next : each)),
     });
   });
 
@@ -265,12 +270,12 @@ const serviceOf = ({
       const { warehouseId, documentIds } = input;
       const shipTo: Option.Option<PartySnapshot.PartySnapshot> =
         input.shipTo === undefined
-          ? yield* addresses.shipTo(Arr.headNonEmpty(documentIds))
+          ? yield* addresses.shipTo(Array.headNonEmpty(documentIds))
           : Option.some(input.shipTo);
       return yield* create(
         Effect.fnUntraced(function* (book, blank) {
           yield* book.warehouseOf(warehouseId);
-          const reservations = Arr.filter(
+          const reservations = Array.filter(
             yield* rowsOf((page) =>
               books.reservations.find(
                 {
@@ -283,7 +288,7 @@ const serviceOf = ({
             ({ status }) => status !== "released",
           );
           const wanted = yield* wantedOf(reservations, input);
-          yield* refuseIf(!Arr.isReadonlyArrayNonEmpty(wanted), () =>
+          yield* refuseIf(!Array.isReadonlyArrayNonEmpty(wanted), () =>
             violation("nothing-set-aside", "Nothing more is set aside there for these orders"),
           );
           yield* refuseIf(wanted.length > StockRecord.maxLines, () =>
@@ -311,7 +316,7 @@ const serviceOf = ({
             id: yield* book.generate(Shipment.ShipmentId),
             warehouseId,
             status: "draft",
-            recipient: yield* recipientOf(Arr.map(wanted, ({ reservation }) => reservation)),
+            recipient: yield* recipientOf(Array.map(wanted, ({ reservation }) => reservation)),
             shipTo,
             plannedOn: Option.fromUndefinedOr(input.plannedOn),
             lines,
@@ -322,6 +327,7 @@ const serviceOf = ({
             delivered: Option.none(),
             cancelled: Option.none(),
           });
+
           return {
             next,
             events: [happened(ShipmentEvent.Created, ShipmentEvent.payloadOf(next))],
@@ -353,26 +359,27 @@ const serviceOf = ({
       );
     }),
     pickList: Effect.fnUntraced(function* (ids) {
-      const shipments = yield* Effect.forEach(Arr.dedupe(ids), (id) => repository.get(id), {
+      const shipments = yield* Effect.forEach(Array.dedupe(ids), (id) => repository.get(id), {
         concurrency: 1,
       });
-      const open = Arr.filter(
+      const open = Array.filter(
         shipments,
         ({ status }) => status === "draft" || status === "picking",
       );
       const picks = yield* suggestionsOf(open);
       const locations = HashMap.fromIterable(
-        Arr.map(
+        Array.map(
           yield* books.locations.getMany(
-            Arr.dedupe(
-              Arr.flatMap(picks, (each) => Arr.map(each.picks, ({ locationId }) => locationId)),
+            Array.dedupe(
+              Array.flatMap(picks, (each) => Array.map(each.picks, ({ locationId }) => locationId)),
             ),
           ),
           ({ id, code }) => [id, code] as const,
         ),
       );
-      const tasks = Arr.flatMap(picks, ({ shipmentId, line, picks: those }) =>
-        Arr.map(those, ({ locationId, lotId, quantity }): Shipment.Task => ({
+
+      const tasks = Array.flatMap(picks, ({ shipmentId, line, picks: those }) =>
+        Array.map(those, ({ locationId, lotId, quantity }): Shipment.Task => ({
           shipmentId,
           lineId: line.id,
           locationId,
@@ -383,7 +390,7 @@ const serviceOf = ({
         })),
       );
       return {
-        tasks: Arr.sort(
+        tasks: Array.sort(
           tasks,
           O.combineAll([
             O.mapInput(O.String, ({ location }: Shipment.Task) => location),
@@ -391,7 +398,7 @@ const serviceOf = ({
             O.mapInput(O.String, ({ lineId }: Shipment.Task) => lineId),
           ]),
         ),
-        short: Arr.flatMap(picks, ({ shipmentId, line, short }) =>
+        short: Array.flatMap(picks, ({ shipmentId, line, short }) =>
           BigDecimal.isPositive(short) ? [{ shipmentId, lineId: line.id, quantity: short }] : [],
         ),
       };
@@ -403,23 +410,23 @@ const serviceOf = ({
         Effect.fnUntraced(function* (book, shipment) {
           const picks =
             lines === undefined
-              ? Arr.flatMap(yield* suggestionsOf([shipment]), ({ line, picks: those }) =>
-                  Arr.map(those, (each) => ({
+              ? Array.flatMap(yield* suggestionsOf([shipment]), ({ line, picks: those }) =>
+                  Array.map(those, (each) => ({
                     ...each,
                     lineId: line.id,
                     // What was picked there before is said again with it.
                     quantity: BigDecimal.sum(
                       each.quantity,
                       BigDecimal.sumAll(
-                        Arr.map(
-                          Arr.filter(line.picks, Picking.isAt(each)),
+                        Array.map(
+                          Array.filter(line.picks, Picking.isAt(each)),
                           ({ quantity }) => quantity,
                         ),
                       ),
                     ),
                   })),
                 )
-              : Arr.map(lines, ({ lotId, ...each }) => ({
+              : Array.map(lines, ({ lotId, ...each }) => ({
                   ...each,
                   lotId: Option.fromUndefinedOr(lotId),
                 }));
@@ -428,6 +435,7 @@ const serviceOf = ({
             () => shipment,
             (so, each) => pickLine(book, so, each),
           );
+
           return changed(picked, { status: "picking" }, updated);
         }),
       );
@@ -437,20 +445,21 @@ const serviceOf = ({
         { id, version, command: "pack" },
         ["picking"],
         Effect.fnUntraced(function* (_book, shipment) {
-          const lines = Arr.flatMap(shipment.lines, (line) => {
+          const lines = Array.flatMap(shipment.lines, (line) => {
             const quantity = Shipment.pickedOf(line);
             return BigDecimal.isPositive(quantity) ? [{ ...line, quantity }] : [];
           });
-          yield* refuseIf(!Arr.isReadonlyArrayNonEmpty(lines), () =>
+          yield* refuseIf(!Array.isReadonlyArrayNonEmpty(lines), () =>
             violation("nothing-picked", "Nothing was picked", { shipmentId: id }),
           );
-          const everything = Arr.map(lines, ({ id: lineId, quantity }) => ({ lineId, quantity }));
-          const packages = Arr.map(input.packages ?? [{ contents: everything }], packageOf);
+          const everything = Array.map(lines, ({ id: lineId, quantity }) => ({ lineId, quantity }));
+          const packages = Array.map(input.packages ?? [{ contents: everything }], packageOf);
           yield* refuseIf(!holdAll(packages, lines), () =>
             violation("not-as-picked", "The packages do not hold what was picked", {
               shipmentId: id,
             }),
           );
+
           return changed(shipment, { status: "packed", lines, packages }, (next) =>
             happened(ShipmentEvent.Packed, ShipmentEvent.filledOf(next)),
           );
@@ -483,9 +492,9 @@ const serviceOf = ({
                 trackingNumber: Option.some(label.trackingNumber),
                 label: label.label,
               }),
-              packages: Arr.map(current.packages, (each, index) => ({
+              packages: Array.map(current.packages, (each, index) => ({
                 ...each,
-                trackingNumber: Arr.get(label.packages, index),
+                trackingNumber: Array.get(label.packages, index),
               })),
             },
             updated,
@@ -499,6 +508,7 @@ const serviceOf = ({
         ["packed"],
         Effect.fnUntraced(function* (book, shipment) {
           const posting = yield* leave(book, shipment);
+
           return changed(
             shipment,
             {
@@ -535,6 +545,7 @@ const serviceOf = ({
         ["shipped"],
         Effect.fnUntraced(function* (_book, shipment) {
           const delivered = Option.some({ ...(yield* Audit.stamp), reason: Option.none() });
+
           return changed(shipment, { status: "delivered", delivered }, (next) =>
             happened(ShipmentEvent.Delivered, ShipmentEvent.filledOf(next)),
           );
@@ -550,6 +561,7 @@ const serviceOf = ({
             ...(yield* Audit.stamp),
             reason: Option.fromUndefinedOr(reason),
           });
+
           return changed(shipment, { status: "cancelled", cancelled }, (next) =>
             happened(ShipmentEvent.Cancelled, ShipmentEvent.payloadOf(next)),
           );
@@ -561,18 +573,19 @@ const serviceOf = ({
       const { lines, number, shipTo, carriage, packages, status } = shipment;
       const products = yield* productsOf(
         books.products,
-        Arr.map(lines, ({ variantId }) => variantId),
+        Array.map(lines, ({ variantId }) => variantId),
       );
       const reservations = yield* books.reservations.getMany(
-        Arr.dedupe(Arr.map(lines, ({ reservationId }) => reservationId)),
+        Array.dedupe(Array.map(lines, ({ reservationId }) => reservationId)),
       );
       const lots = yield* books.lots.getMany(
-        Arr.dedupe(
-          Arr.flatMap(lines, ({ picks }) =>
-            Arr.flatMap(picks, ({ lotId }) => Option.toArray(lotId)),
+        Array.dedupe(
+          Array.flatMap(lines, ({ picks }) =>
+            Array.flatMap(picks, ({ lotId }) => Option.toArray(lotId)),
           ),
         ),
       );
+
       const hasLeft = status === "shipped" || status === "delivered";
       return {
         shipmentId: id,
@@ -580,10 +593,10 @@ const serviceOf = ({
         shipTo,
         carriage,
         packages: packages.length,
-        lines: Arr.map(lines, ({ documentId, documentLineId, variantId, unit, ...line }) => {
+        lines: Array.map(lines, ({ documentId, documentLineId, variantId, unit, ...line }) => {
           const product = HashMap.get(products, variantId);
           const open = Option.match(
-            Arr.findFirst(reservations, (each) => each.id === line.reservationId),
+            Array.findFirst(reservations, (each) => each.id === line.reservationId),
             { onNone: () => Decimal.zero, onSome: Reservation.openOf },
           );
           const outstanding = hasLeft ? open : BigDecimal.subtract(open, line.quantity);
@@ -594,7 +607,7 @@ const serviceOf = ({
             name: Option.match(product, { onNone: () => "", onSome: ({ name }) => name }),
             sku: Option.flatMap(product, ({ variants }) =>
               Option.flatMap(
-                Arr.findFirst(variants, (each) => each.id === variantId),
+                Array.findFirst(variants, (each) => each.id === variantId),
                 ({ sku }) => sku,
               ),
             ),
@@ -603,9 +616,9 @@ const serviceOf = ({
               amount: BigDecimal.max(outstanding, Decimal.zero),
               unit,
             }),
-            lots: Arr.map(
-              Arr.filter(lots, (lot) =>
-                Arr.some(line.picks, ({ lotId }) => Option.contains(lotId, lot.id)),
+            lots: Array.map(
+              Array.filter(lots, (lot) =>
+                Array.some(line.picks, ({ lotId }) => Option.contains(lotId, lot.id)),
               ),
               ({ code }) => code,
             ),

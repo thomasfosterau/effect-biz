@@ -1,6 +1,6 @@
 /** What sending goods back does to a return and its order. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -39,7 +39,7 @@ const withLine = (
 ): Order =>
   new SalesOrder.SalesOrder({
     ...fieldsOf(order),
-    lines: Arr.map(order.lines, (line) =>
+    lines: Array.map(order.lines, (line) =>
       line.id === id ? new SalesOrder.OrderLine({ ...fieldsOf(line), ...changesOf(line) }) : line,
     ),
   });
@@ -50,10 +50,10 @@ export const expected = (
   lines: ReadonlyArray<ReturnLine>,
 ): Result.Result<Order, BizError.BusinessRuleViolation> =>
   Result.gen(function* () {
-    const next = Arr.reduce(lines, order, (each, { lineId, quantity }) =>
+    const next = Array.reduce(lines, order, (each, { lineId, quantity }) =>
       withLine(each, lineId, ({ returning }) => ({ returning: sum(returning, quantity.amount) })),
     );
-    const isTooMuch = Arr.some(
+    const isTooMuch = Array.some(
       next.lines,
       (line) =>
         BigDecimal.isPositive(line.returning) &&
@@ -72,7 +72,7 @@ export const expected = (
 
 /** An order that no longer expects what has not come back of a return. */
 export const unexpected = (order: Order, lines: ReadonlyArray<ReturnLine>): Order =>
-  Arr.reduce(lines, order, (next, { lineId, quantity, received }) =>
+  Array.reduce(lines, order, (next, { lineId, quantity, received }) =>
     withLine(next, lineId, ({ returning }) => ({
       returning: subtract(returning, subtract(quantity.amount, received)),
     })),
@@ -88,18 +88,18 @@ export const goods = (
 ): SalesReturnEvent.Goods =>
   SalesReturnEvent.goodsOf(
     each,
-    Arr.flatMap(each.lines, (line) => {
+    Array.flatMap(each.lines, (line) => {
       const amount = amountOf(line);
       if (!BigDecimal.isPositive(amount)) return [];
-      return Arr.map(
-        Arr.filter(order.lines, ({ id }) => id === line.lineId),
+      return Array.map(
+        Array.filter(order.lines, ({ id }) => id === line.lineId),
         ({ parts, quantity }) => ({
           id: line.id,
           lineId: line.lineId,
           reason: line.reason,
           disposition: line.disposition,
           quantity: new Quantity.Quantity({ amount, unit: line.quantity.unit }),
-          parts: Arr.map(parts, (part) => ({
+          parts: Array.map(parts, (part) => ({
             variantId: part.variantId,
             quantity: new Quantity.Quantity({
               unit: part.quantity.unit,
@@ -144,14 +144,15 @@ type Receiving = Result.Result<Progress, BizError.NotFound | BizError.BusinessRu
 const arrived = ({ after, back }: Progress, receipt: Receipt): Receiving =>
   Result.gen(function* () {
     const line = yield* Result.fromOption(
-      Arr.findFirst(back, ({ id }) => id === receipt.id),
+      Array.findFirst(back, ({ id }) => id === receipt.id),
       () => new BizError.NotFound({ entity: "SalesReturnLine", id: receipt.id }),
     );
     const next = yield* receivedOf(line, receipt);
+
     const { quantity } = receipt;
     const { disposition } = next;
     return {
-      back: Arr.map(back, (other) => (other.id === next.id ? next : other)),
+      back: Array.map(back, (other) => (other.id === next.id ? next : other)),
       after: withLine(after, line.lineId, ({ returning, returned, exchanged }) => ({
         returning: subtract(returning, quantity),
         returned: disposition === "repair" ? returned : sum(returned, quantity),
@@ -167,12 +168,15 @@ export const received = (
   { lines, isLast = false }: SalesReturn.ReceiveInput,
 ): Result.Result<Settled, BizError.NotFound | BizError.BusinessRuleViolation> =>
   Result.gen(function* () {
-    const { after, back } = yield* Arr.reduce<Receipt, Receiving>(
+    const { after, back } = yield* Array.reduce<Receipt, Receiving>(
       lines,
       Result.succeed({ after: order, back: each.lines }),
       (receiving, receipt) => Result.flatMap(receiving, (so) => arrived(so, receipt)),
     );
-    const isAll = Arr.every(back, (line) => BigDecimal.equals(line.received, line.quantity.amount));
+
+    const isAll = Array.every(back, (line) =>
+      BigDecimal.equals(line.received, line.quantity.amount),
+    );
     const isDone = isLast || isAll;
     const next = new SalesReturn.SalesReturn({
       ...fieldsOf(each),
@@ -181,8 +185,8 @@ export const received = (
     });
     const came = goods(order, next, (line) =>
       BigDecimal.sumAll(
-        Arr.map(
-          Arr.filter(lines, ({ id }) => id === line.id),
+        Array.map(
+          Array.filter(lines, ({ id }) => id === line.id),
           ({ quantity }) => quantity,
         ),
       ),
@@ -191,7 +195,7 @@ export const received = (
       order: { next: isDone ? unexpected(after, back) : after, events: [] },
       returned: {
         next,
-        events: Arr.isReadonlyArrayNonEmpty(came.lines)
+        events: Array.isReadonlyArrayNonEmpty(came.lines)
           ? [happened(SalesReturnEvent.Received, came)]
           : [],
       },
@@ -205,10 +209,10 @@ const cameBack = (
   dispositions: ReadonlyArray<SalesReturn.Disposition>,
 ): BigDecimal.BigDecimal =>
   BigDecimal.sumAll(
-    Arr.map(
-      Arr.filter(
+    Array.map(
+      Array.filter(
         lines,
-        ({ lineId, disposition }) => lineId === id && Arr.contains(dispositions, disposition),
+        ({ lineId, disposition }) => lineId === id && Array.contains(dispositions, disposition),
       ),
       ({ received: amount }) => amount,
     ),
@@ -224,7 +228,7 @@ export const creditOf = (
   fee: Option.Option<Percentage.Percentage>,
   mode: Rounding.RoundingMode,
 ): Option.Option<SalesReturn.ReturnCredit> => {
-  const credits = Arr.flatMap(order.lines, (line) => {
+  const credits = Array.flatMap(order.lines, (line) => {
     const back = cameBack(each, line.id, ["restock", "scrap"]);
     if (BigDecimal.isZero(back)) return [];
     const { quantity, amount } = Invoicing.creditable(order, line, mode);
@@ -255,27 +259,27 @@ export const creditOf = (
       },
     ];
   });
-  const charges = Arr.filter(
-    Arr.map(credits, ({ charge }) => charge),
+  const charges = Array.filter(
+    Array.map(credits, ({ charge }) => charge),
     ({ quantity, amount }) => Invoicing.isSome({ quantity, amount: amount.amount }),
   );
-  if (!Arr.isReadonlyArrayNonEmpty(charges)) return Option.none();
+  if (!Array.isReadonlyArrayNonEmpty(charges)) return Option.none();
   const { currency } = order;
   const kept = totalOf(
     currency,
-    Arr.map(credits, (credit) => credit.fee),
+    Array.map(credits, (credit) => credit.fee),
   );
   const credited = totalOf(
     currency,
-    Arr.map(charges, ({ amount }) => amount),
+    Array.map(charges, ({ amount }) => amount),
   );
   return Option.some({ charges, fee: kept, total: less(credited, kept) });
 };
 
 /** How much of each of an order's lines is to be sent again. */
 export const replacedOf = (order: Order, each: Return): ReadonlyArray<SalesOrder.LineQuantity> =>
-  Arr.filter(
-    Arr.map(order.lines, ({ id }) => ({ lineId: id, quantity: cameBack(each, id, ["replace"]) })),
+  Array.filter(
+    Array.map(order.lines, ({ id }) => ({ lineId: id, quantity: cameBack(each, id, ["replace"]) })),
     ({ quantity }) => BigDecimal.isPositive(quantity),
   );
 
@@ -287,9 +291,9 @@ export const valueOf = (
 ): Money.Money =>
   totalOf(
     order.currency,
-    Arr.flatMap(lines, ({ lineId, quantity }) =>
-      Arr.map(
-        Arr.filter(order.lines, ({ id }) => id === lineId),
+    Array.flatMap(lines, ({ lineId, quantity }) =>
+      Array.map(
+        Array.filter(order.lines, ({ id }) => id === lineId),
         (line) => shareOf(line.total, quantity.amount, line.quantity.amount, mode),
       ),
     ),

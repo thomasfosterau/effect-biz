@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -25,7 +25,7 @@ const widgetCases = Testing.repositoryContract(widgetSubject(Effect.service(Widg
 layer(Layer.merge(widgetsLayer, Id.layerSequential), { buildPerTest: true })(
   "the repository contract over Memory",
   (it) => {
-    Arr.forEach(widgetCases, (contractCase) =>
+    Array.forEach(widgetCases, (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },
@@ -34,7 +34,7 @@ layer(Layer.merge(widgetsLayer, Id.layerSequential), { buildPerTest: true })(
 layer(Layer.merge(widgetsLayer, Id.layer), { buildPerTest: true })(
   "the repository contract over Memory with UUIDv7 ids",
   (it) => {
-    Arr.forEach(widgetCases, (contractCase) =>
+    Array.forEach(widgetCases, (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },
@@ -44,6 +44,7 @@ const companyCases = Testing.repositoryContract({
   repository: Effect.service(Company.CompanyRepository),
   make: Effect.gen(function* () {
     const id = yield* Id.generate(Tenancy.CompanyId);
+
     return new Company.Company({
       id,
       legalName: "Example Pty Ltd",
@@ -65,7 +66,7 @@ const companyCases = Testing.repositoryContract({
 layer(Layer.merge(Company.layerMemory, Id.layerSequential), { buildPerTest: true })(
   "the repository contract over Company.layerMemory",
   (it) => {
-    Arr.forEach(companyCases, (contractCase) =>
+    Array.forEach(companyCases, (contractCase) =>
       it.effect(contractCase.name, () => contractCase.run),
     );
   },
@@ -97,11 +98,11 @@ layer(Layer.mergeAll(brokenLayer, Id.layerSequential), { buildPerTest: true })(
           (contractCase) => Effect.exit(contractCase.run),
           { concurrency: 1 },
         );
-        const failures = Arr.getSomes(Arr.map(exits, Exit.findErrorOption));
+        const failures = Array.getSomes(Array.map(exits, Exit.findErrorOption));
         expect(failures.length).toBeGreaterThanOrEqual(6);
-        expect(Arr.every(failures, (failure) => Schema.is(Testing.ContractFailure)(failure))).toBe(
-          true,
-        );
+        expect(
+          Array.every(failures, (failure) => Schema.is(Testing.ContractFailure)(failure)),
+        ).toBe(true);
         expect(failures[0]?.message).toMatch(/^insert stores an entity/);
       }),
     );

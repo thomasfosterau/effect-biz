@@ -28,7 +28,7 @@ import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -65,8 +65,8 @@ const { eq, isType } = Auth.Policy;
 
 /** Ana does everything, Kim everything but post to a closed period; Lee does nothing. */
 const policies = [
-  ...Arr.flatMap(catalogues, ({ entityType }) =>
-    Arr.map(["ana", "kim"], (user) =>
+  ...Array.flatMap(catalogues, ({ entityType }) =>
+    Array.map(["ana", "kim"], (user) =>
       Auth.Policy.permit({
         id: `${user}-manages-${entityType}`,
         principal: eq(Auth.Entity.ref("User", user)),
@@ -164,6 +164,7 @@ const newCompany = Effect.fnUntraced(function* () {
     documentType: Journal.documentType,
     pattern: NumberSequence.Pattern.make("J-{#}"),
   });
+
   return id;
 });
 
@@ -226,7 +227,8 @@ export const balancesAt = Effect.fnUntraced(function* (asAt: Journal.Journal["da
   if (!BigDecimal.equals(debit.amount, credit.amount)) {
     return yield* Effect.die("The two sides of the trial balance are not equal");
   }
-  return Arr.map(
+
+  return Array.map(
     rows,
     (row) =>
       `${row.code} ${BigDecimal.format(BigDecimal.subtract(row.debit.amount, row.credit.amount))}`,

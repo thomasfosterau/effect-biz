@@ -9,7 +9,7 @@ import {
   refuseIf,
   todayAt,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -101,6 +101,7 @@ export const posting = ({ accounts, journals: repository, books }: Stores) =>
         yield* refuseIf(base !== undefined && base.currency !== baseCurrency, () =>
           BizError.invalid(["lines", index, "base"], `Not in ${baseCurrency}`),
         );
+
         const policy = new Rounding.RoundingPolicy({
           mode: rounding.mode,
           scale: Currency.minorUnits(baseCurrency),
@@ -130,9 +131,10 @@ export const posting = ({ accounts, journals: repository, books }: Stores) =>
         companyId: Tenancy.CompanyId,
         named: ReadonlyArray<Account.AccountId>,
       ) {
-        const known = yield* accounts.getMany(Arr.dedupe(Arr.filter(named, isOwnAccount)));
-        return Arr.map(
-          Arr.filter(known, (each) => each.companyId === companyId),
+        const known = yield* accounts.getMany(Array.dedupe(Array.filter(named, isOwnAccount)));
+
+        return Array.map(
+          Array.filter(known, (each) => each.companyId === companyId),
           accountOf,
         );
       });
@@ -144,7 +146,7 @@ export const posting = ({ accounts, journals: repository, books }: Stores) =>
       ) {
         const known = yield* knownAmong(
           companyId,
-          Arr.map(lines, ({ accountId }) => accountId),
+          Array.map(lines, ({ accountId }) => accountId),
         );
         yield* Effect.fromResult(Rules.checkAccounts(lines, known, by));
       });
@@ -156,7 +158,7 @@ export const posting = ({ accounts, journals: repository, books }: Stores) =>
         by: "person" | "module",
       ) {
         yield* refuseIf(
-          Arr.some(lines, ({ amount }) => amount.currency !== baseCurrency),
+          Array.some(lines, ({ amount }) => amount.currency !== baseCurrency),
           () =>
             Rules.violation("other-currency", "A journal is in the company's base currency", {
               currency: baseCurrency,
@@ -228,7 +230,7 @@ export const posting = ({ accounts, journals: repository, books }: Stores) =>
         yield* Effect.fromResult(
           Rules.checkReversal(journal, {
             on: entry.date,
-            isReversed: Arr.isReadonlyArrayNonEmpty(items),
+            isReversed: Array.isReadonlyArrayNonEmpty(items),
           }),
         );
         return yield* enter(
@@ -327,6 +329,7 @@ export const journals = (
                   ? journal.lines
                   : yield* pricedLines(company, date, input.lines);
               yield* checkAccounts(company.id, lines, "person");
+
               const next = new JournalRow({
                 ...fieldsOf(journal),
                 date,
@@ -357,6 +360,7 @@ export const journals = (
                 currency: company.baseCurrency,
                 postedAt: Option.some(yield* DateTime.now),
               });
+
               return {
                 next,
                 events: [happened(JournalEvent.Posted, JournalEvent.payloadOf(next))],
@@ -370,6 +374,7 @@ export const journals = (
             load(companyId, id, revision),
             Effect.fnUntraced(function* (journal) {
               yield* expecting(Journal.ENTITY, journal, ["draft"], "cancel");
+
               const next = new JournalRow({ ...fieldsOf(journal), status: "cancelled" });
               return {
                 next,
@@ -413,6 +418,7 @@ export const journals = (
         }),
         get: Effect.fnUntraced(function* (id) {
           const companyId = yield* Tenancy.currentCompany;
+
           return journalOf(
             yield* load(companyId, id).pipe(Effect.catchTag("ConcurrencyConflict", Effect.die)),
           );
@@ -426,15 +432,16 @@ export const journals = (
               sort: sortOf(query.sort),
               // An id that is not one of this store's is of nothing in it.
               ...(query.accountIds !== undefined && {
-                accountIds: Arr.filter(query.accountIds, isOwnAccount),
+                accountIds: Array.filter(query.accountIds, isOwnAccount),
               }),
               ...(query.reversesIds !== undefined && {
-                reversesIds: Arr.filter(query.reversesIds, isOwn),
+                reversesIds: Array.filter(query.reversesIds, isOwn),
               }),
             },
             request,
           );
-          return { ...page, items: Arr.map(page.items, journalOf) };
+
+          return { ...page, items: Array.map(page.items, journalOf) };
         }),
       };
     },
@@ -451,7 +458,7 @@ export const recorder = (
       const recorded = (companyId: Tenancy.CompanyId, key: Journal.Key) =>
         repository.find({ eq: { companyId }, keys: [key] }, { limit: 1 }).pipe(
           Effect.catchTag("ValidationError", Effect.die),
-          Effect.map(({ items }) => Arr.head(items)),
+          Effect.map(({ items }) => Array.head(items)),
         );
 
       /** Records something once. */
@@ -464,6 +471,7 @@ export const recorder = (
           Effect.gen(function* () {
             const companyId = yield* Tenancy.currentCompany;
             const before = yield* recorded(companyId, key);
+
             return journalOf(
               Option.isSome(before)
                 ? before.value

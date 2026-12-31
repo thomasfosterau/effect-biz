@@ -11,7 +11,7 @@ import * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -50,11 +50,11 @@ const keyOfHeld = ({ variantId, locationId, lotId }: StockLevel.Held) =>
 
 /** Adds up what moves come to in each place, leaving out where that is nothing. */
 const addUp = (moves: ReadonlyArray<StockMove.StockMove>): ReadonlyArray<StockLevel.Held> =>
-  Arr.filter(
-    Arr.fromIterable(
+  Array.filter(
+    Array.fromIterable(
       HashMap.values(
-        Arr.reduce(
-          Arr.flatMap(moves, heldBy),
+        Array.reduce(
+          Array.flatMap(moves, heldBy),
           HashMap.empty<string, StockLevel.Held>(),
           (all, held) =>
             HashMap.modifyAt(all, keyOfHeld(held), (before) =>
@@ -85,10 +85,11 @@ const serviceOf = ({
   /** What a move that is taken back was worth, for one of it, when it left. */
   const costsOf = Effect.fnUntraced(function* (moves: ReadonlyArray<StockMove.StockMove>) {
     const entries = yield* rowsOf((page) =>
-      books.entries.find({ eq: { kind: "out" }, moveIds: Arr.map(moves, ({ id }) => id) }, page),
+      books.entries.find({ eq: { kind: "out" }, moveIds: Array.map(moves, ({ id }) => id) }, page),
     );
+
     return HashMap.fromIterable(
-      Arr.flatMap(entries, ({ moveId, unitCost }) =>
+      Array.flatMap(entries, ({ moveId, unitCost }) =>
         Option.toArray(Option.map(moveId, (id) => [id, unitCost.amount] as const)),
       ),
     );
@@ -101,6 +102,7 @@ const serviceOf = ({
         Effect.fnUntraced(function* (book) {
           const posting = yield* book.post(input);
           yield* afterMoves(book, posting.moves);
+
           return posting;
         }),
         (_book, posting) => Effect.succeed(posting),
@@ -113,11 +115,11 @@ const serviceOf = ({
           const moves = yield* rowsOf((page) =>
             books.moves.find({ eq: { postingId }, sort: [{ field: "id" }] }, page),
           );
-          if (!Arr.isReadonlyArrayNonEmpty(moves)) {
+          if (!Array.isReadonlyArrayNonEmpty(moves)) {
             return yield* violation("unknown-posting", "There is no such posting", { postingId });
           }
-          const { companyId, kind, source } = Arr.headNonEmpty(moves);
-          if (Option.exists(source, (each) => Arr.contains(StockMove.documents, each.kind))) {
+          const { companyId, kind, source } = Array.headNonEmpty(moves);
+          if (Option.exists(source, (each) => Array.contains(StockMove.documents, each.kind))) {
             return yield* violation(
               "posted-by-document",
               "A document posted it: put it right with another, such as an adjustment",
@@ -125,9 +127,9 @@ const serviceOf = ({
             );
           }
           const { items: before } = yield* books.moves
-            .find({ reversesIds: Arr.map(moves, ({ id }) => id) }, { limit: 1 })
+            .find({ reversesIds: Array.map(moves, ({ id }) => id) }, { limit: 1 })
             .pipe(Effect.catchTag("ValidationError", Effect.die));
-          if (Arr.isReadonlyArrayNonEmpty(before)) {
+          if (Array.isReadonlyArrayNonEmpty(before)) {
             return yield* violation("already-reversed", "It was taken back already", { postingId });
           }
           const costs = yield* costsOf(moves);
@@ -137,7 +139,7 @@ const serviceOf = ({
               kind,
               ...(Option.isSome(source) && { source: source.value }),
               ...(reason !== undefined && { reason }),
-              lines: Arr.map(Arr.reverse(moves), (move) => {
+              lines: Array.map(Array.reverse(moves), (move) => {
                 const cost = HashMap.get(costs, move.id);
                 return {
                   kind: move.kind,
@@ -153,6 +155,7 @@ const serviceOf = ({
             });
             yield* afterMoves(book, posting.moves);
             yield* book.commit();
+
             return posting;
           }).pipe(Tenancy.withCompany(companyId));
         }),
@@ -179,6 +182,7 @@ const serviceOf = ({
           page,
         ),
       );
+
       return addUp(moves);
     }),
   };

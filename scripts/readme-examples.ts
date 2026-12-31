@@ -21,7 +21,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
@@ -116,17 +116,17 @@ const args = process.argv.slice(2);
 /** A file is itself; a directory is every Markdown file directly in it. */
 const expand = (path: string): ReadonlyArray<string> =>
   statSync(path).isDirectory()
-    ? Arr.sort(
+    ? Array.sort(
         readdirSync(path).filter((name) => name.endsWith(".md")),
         Order.String,
       ).map((name) => join(path, name))
     : [path];
 
-const readmes = (Arr.isReadonlyArrayNonEmpty(args) ? args : ["README.md"])
+const readmes = (Array.isReadonlyArrayNonEmpty(args) ? args : ["README.md"])
   .flatMap(expand)
   .map(scanReadme);
 const errors = readmes.flatMap((readme) => readme.errors);
-if (Arr.isReadonlyArrayNonEmpty(errors)) {
+if (Array.isReadonlyArrayNonEmpty(errors)) {
   console.error(errors.join("\n"));
   process.exit(1);
 }

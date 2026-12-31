@@ -265,6 +265,7 @@ export const create: (
   const audit = yield* Audit.created;
   const company = new Company({ ...input, registrations, id, audit });
   yield* CompanyRepository.use((repository) => repository.insert(company));
+
   return company;
 });
 

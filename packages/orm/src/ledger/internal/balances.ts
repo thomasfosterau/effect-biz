@@ -1,7 +1,7 @@
 /** What is in a company's ledger, added up from the postings. None of it is stored, so it is never out of step. */
 
 import { refuseIf, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -26,7 +26,7 @@ export const totalsIn =
   ({ id, baseCurrency }: Company.Company, query: Omit<TotalsQuery, "companyId">) =>
     Effect.tap(journals.totals({ ...query, companyId: id }), (totals) =>
       refuseIf(
-        Arr.some(totals, ({ currency }) => currency !== baseCurrency),
+        Array.some(totals, ({ currency }) => currency !== baseCurrency),
         () =>
           Rules.violation(
             "other-currency",
@@ -51,17 +51,17 @@ export const balances = ({
         const company = yield* companies.get(companyId);
         const to = asAt ?? (yield* todayAt(company));
         const money = (minor: bigint) => Money.fromMinorUnits(minor, company.baseCurrency);
-        const left = Arr.filter(
+        const left = Array.filter(
           yield* totals(company, { to }),
           ({ debit, credit }) => debit !== credit,
         );
         const known = HashMap.fromIterable(
-          Arr.map(
-            yield* accounts.getMany(Arr.map(left, ({ accountId }) => accountId)),
+          Array.map(
+            yield* accounts.getMany(Array.map(left, ({ accountId }) => accountId)),
             (each) => [each.id, each] as const,
           ),
         );
-        const sides = Arr.map(left, (total) => ({
+        const sides = Array.map(left, (total) => ({
           accountId: total.accountId,
           ...Rules.net(total),
         }));
@@ -82,11 +82,12 @@ export const balances = ({
             ),
           { concurrency: 1 },
         );
-        const { debit, credit } = Arr.reduce(sides, Rules.nothing, Rules.plus);
+
+        const { debit, credit } = Array.reduce(sides, Rules.nothing, Rules.plus);
         return {
           companyId,
           asAt: to,
-          rows: Arr.sort(rows, byCode),
+          rows: Array.sort(rows, byCode),
           debit: money(debit),
           credit: money(credit),
         };
@@ -97,7 +98,7 @@ export const balances = ({
         const company = yield* companies.get(companyId);
         const until = { accountId, ...(to !== undefined && { to }) };
         const sumOf = (query: Omit<TotalsQuery, "companyId">) =>
-          Effect.map(totals(company, query), Arr.reduce(Rules.nothing, Rules.plus));
+          Effect.map(totals(company, query), Array.reduce(Rules.nothing, Rules.plus));
         const before =
           from === undefined
             ? Rules.nothing
@@ -120,11 +121,12 @@ export const balances = ({
             ...(cursor !== undefined && { cursor }),
           },
         );
+
         return {
           accountId,
           opening: Rules.balanceOf(before, company.baseCurrency),
           closing: Rules.balanceOf(Rules.plus(before, within), company.baseCurrency),
-          entries: Arr.map(items, (journal) => {
+          entries: Array.map(items, (journal) => {
             const { debit, credit } = Option.getOrElse(
               HashMap.get(Rules.sumsOf(journal.lines), accountId),
               () => Rules.nothing,

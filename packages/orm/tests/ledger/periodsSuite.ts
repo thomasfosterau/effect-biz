@@ -9,7 +9,7 @@ import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -41,6 +41,7 @@ const profitable = Effect.fnUntraced(function* () {
   const kept = yield* newAccount("400", "equity");
   yield* periods.configure({ retainedEarningsId: kept.id });
   yield* posted(today, between(chart.bank, chart.sales, "10"));
+
   return { ...chart, kept };
 });
 
@@ -58,7 +59,7 @@ const together = <A, E, R, B, E2, R2>(
     Effect.all(
       {
         one: Effect.exit(one),
-        others: Effect.all(Arr.map(others, Effect.exit), { concurrency: 4 }),
+        others: Effect.all(Array.map(others, Effect.exit), { concurrency: 4 }),
       },
       { concurrency: "unbounded" },
     ),
@@ -103,12 +104,12 @@ export const periodsSuite = <E>(storage: Storage<E>): void =>
         yield* periods.reopenYear({ endsOn });
         const events = [
           JournalEvent.Posted,
-          ...Arr.map(PeriodEvent.auditTrail, ({ event }) => event),
+          ...Array.map(PeriodEvent.auditTrail, ({ event }) => event),
         ];
         const undelivered = yield* outbox.undelivered([
-          { name: "test", types: Arr.map(events, ({ type }) => type) },
+          { name: "test", types: Array.map(events, ({ type }) => type) },
         ]);
-        const ours = Arr.map(undelivered, ({ envelope }) => envelope.type);
+        const ours = Array.map(undelivered, ({ envelope }) => envelope.type);
         expect(ours).toEqual([
           "ledger.books.configured",
           "ledger.journal.posted",
@@ -180,9 +181,9 @@ export const periodsSuite = <E>(storage: Storage<E>): void =>
           { accountId: sales.id, side: "credit", amount: money("15") },
         ]);
         expect(date).toBe("2026-02-01");
-        expect(Arr.map(lines, ({ amount }) => amountOf(amount))).toEqual(["15", "15"]);
+        expect(Array.map(lines, ({ amount }) => amountOf(amount))).toEqual(["15", "15"]);
         const original = yield* Effect.fromOption(
-          Option.flatMap(Arr.head(lines), (line) => line.original),
+          Option.flatMap(Array.head(lines), (line) => line.original),
         );
         expect(original.rate.on <= today).toBe(true);
       }));
@@ -193,7 +194,7 @@ export const periodsSuite = <E>(storage: Storage<E>): void =>
         const { bank, sales } = yield* profitable();
         const journals = yield* Journals.Journals;
         const drafts = yield* Effect.forEach(
-          Arr.range(1, 4),
+          Array.range(1, 4),
           (each) =>
             journals.create({
               date: today,
@@ -207,11 +208,11 @@ export const periodsSuite = <E>(storage: Storage<E>): void =>
             // Each that posts first makes it run again, and it gives up after some.
             Effect.retry({ times: 5, while: ({ _tag }) => _tag === "ConcurrencyConflict" }),
           ),
-          Arr.map(drafts, ({ id }) => journals.post(id)),
+          Array.map(drafts, ({ id }) => journals.post(id)),
         );
         const { closedYears } = yield* periods.books;
         expect(closedYears).toHaveLength(1);
-        const total = 10 + Arr.filter(others, Exit.isSuccess).length;
+        const total = 10 + Array.filter(others, Exit.isSuccess).length;
         expect(yield* balancesAt(endsOn)).toEqual([`100 ${total}`, `400 -${total}`]);
       }));
   });

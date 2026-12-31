@@ -14,7 +14,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
 import { and, eq } from "@thomasfosterau/effect-orm/Expr";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -114,13 +114,14 @@ const make = Effect.fn("Vouchers.make")(function* () {
         ? Effect.map(
             Statements.insertAll(
               lines,
-              Arr.map(row.lines, (line) => ({ ...line, tenantId, voucherId: row.id })),
+              Array.map(row.lines, (line) => ({ ...line, tenantId, voucherId: row.id })),
               (some) => db.insert(lines).values(some),
             ),
-            Arr.map((statement) => ({ statement })),
+            Array.map((statement) => ({ statement })),
           )
         : [],
   });
+
   return {
     ...repository,
     /** What the tenant's posted vouchers come to on each account. */
@@ -159,21 +160,22 @@ export const Posted = DomainEvent.make(
 );
 
 /** A voucher's fields, from a seed. */
-export const fields = (n: number) => ({
-  memo: `Voucher ${n}`,
+export const fields = (count: number) => ({
+  memo: `Voucher ${count}`,
   key: Option.none<string>(),
   number: Option.none<string>(),
   isPosted: false,
-  rate: Decimal.make(`${n}.5`),
-  weight: n / 4,
-  postedAt: DateTime.makeUnsafe(`2026-01-${n.toString().padStart(2, "0")}T00:00:00Z`),
-  lines: Arr.empty<typeof Line.Type>(),
+  rate: Decimal.make(`${count}.5`),
+  weight: count / 4,
+  postedAt: DateTime.makeUnsafe(`2026-01-${count.toString().padStart(2, "0")}T00:00:00Z`),
+  lines: Array.empty<typeof Line.Type>(),
   extensions: {},
 });
 
 /** A new voucher with these fields. */
 export const create = Effect.fn("create")(function* (given: Partial<ReturnType<typeof fields>>) {
   const id = yield* Id.generate(VoucherId);
+
   return new Row({ ...fields(1), ...given, id, audit: yield* Audit.created });
 });
 

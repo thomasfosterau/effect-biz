@@ -22,14 +22,14 @@
  */
 
 import * as ExtQuery from "@thomasfosterau/effect-ext/Query";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Audit from "./Audit.js";
 import type * as BizError from "./BizError.js";
 import * as Extension from "./Extension.js";
@@ -113,10 +113,10 @@ const nothing: ExtQuery.Expr = ExtQuery.or();
 const conditions = <C>(
   record: Readonly<Partial<Record<string, C>>>,
 ): ReadonlyArray<readonly [string, C]> =>
-  Arr.filterMap(R.toEntries(record), ([field, condition]) =>
+  Array.filterMap(Record.toEntries(record), ([field, condition]) =>
     // A key may be present and undefined for a caller outside this workspace's
     // `exactOptionalPropertyTypes`.
-    P.isUndefined(condition)
+    Predicate.isUndefined(condition)
       ? Result.failVoid
       : Result.succeed<readonly [string, C]>([field, condition]),
   );
@@ -134,14 +134,14 @@ const bounds = ["gt", "gte", "lt", "lte"] as const;
 
 /** The bounds a range gives, with the values they compare to. */
 const boundsOf = (range: Range<Value>) =>
-  Arr.filterMap(bounds, (op) =>
+  Array.filterMap(bounds, (op) =>
     Result.fromOption(
       Option.map(Option.fromNullishOr(range[op]), (value) => ({ op, value })),
       () => undefined,
     ),
   );
 
-const archivedFilter: R.ReadonlyRecord<Archived, ExtQuery.Expr> = {
+const archivedFilter: Record.ReadonlyRecord<Archived, ExtQuery.Expr> = {
   exclude: ExtQuery.not(present(archivedAtField)),
   include: ExtQuery.all,
   only: present(archivedAtField),
@@ -149,10 +149,10 @@ const archivedFilter: R.ReadonlyRecord<Archived, ExtQuery.Expr> = {
 
 const searchFilter = (search: string, fields: ReadonlyArray<string>): ExtQuery.Expr => {
   const value = search.trim().toLowerCase();
-  return Str.isEmpty(value)
+  return String.isEmpty(value)
     ? ExtQuery.all
     : ExtQuery.or(
-        ...Arr.map(fields, (field): ExtQuery.Expr => ({
+        ...Array.map(fields, (field): ExtQuery.Expr => ({
           _tag: "Text",
           field,
           op: "contains",
@@ -181,16 +181,16 @@ const keyset = (field: string, direction: Direction, key: Option.Option<Value>) 
 
 /** The rows strictly after a position: `k1 > ? OR (k1 = ? AND k2 > ?) OR … OR (… AND id > ?)`. */
 const afterFilter = <A>(query: Query<A>, position: Page.Position): ExtQuery.Expr => {
-  const keys = Arr.map(query.sort ?? [], ({ field, direction }, index) =>
-    keyset(field, direction ?? "asc", Option.flatten(Arr.get(position.keys, index))),
+  const keys = Array.map(query.sort ?? [], ({ field, direction }, index) =>
+    keyset(field, direction ?? "asc", Option.flatten(Array.get(position.keys, index))),
   );
-  const terms = Arr.append(
-    Arr.map(keys, ({ after }) => after),
+  const terms = Array.append(
+    Array.map(keys, ({ after }) => after),
     comparison("id", "gt", position.id),
   );
   return ExtQuery.or(
-    ...Arr.map(terms, (term, index) =>
-      ExtQuery.and(...Arr.map(Arr.take(keys, index), ({ equal }) => equal), term),
+    ...Array.map(terms, (term, index) =>
+      ExtQuery.and(...Array.map(Array.take(keys, index), ({ equal }) => equal), term),
     ),
   );
 };
@@ -219,21 +219,21 @@ export const lower = <A>(
 ): ExtQuery.Query<unknown> => ({
   filter: ExtQuery.and(
     archivedFilter[query.archived ?? "exclude"],
-    ...Arr.map(conditions<Value>(query.eq ?? {}), ([field, value]) =>
+    ...Array.map(conditions<Value>(query.eq ?? {}), ([field, value]) =>
       comparison(field, "eq", value),
     ),
-    ...Arr.map(
+    ...Array.map(
       conditions<ReadonlyArray<Value>>(query.in ?? {}),
       ([field, values]): ExtQuery.Expr => ({ _tag: "In", field, values }),
     ),
-    ...Arr.flatMap(conditions<Range<Value>>(query.range ?? {}), ([field, range]) =>
-      Arr.map(boundsOf(range), ({ op, value }) => comparison(field, op, value)),
+    ...Array.flatMap(conditions<Range<Value>>(query.range ?? {}), ([field, range]) =>
+      Array.map(boundsOf(range), ({ op, value }) => comparison(field, op, value)),
     ),
     searchFilter(query.search ?? "", options.searchable ?? []),
     ...Option.toArray(Option.map(position, (at) => afterFilter(query, at))),
   ),
-  sort: Arr.append(
-    Arr.map(query.sort ?? [], ({ field, direction }) => ({
+  sort: Array.append(
+    Array.map(query.sort ?? [], ({ field, direction }) => ({
       field,
       direction: direction ?? "asc",
     })),
@@ -258,24 +258,24 @@ export interface Reference {
  * allow-list can check each, and its values, before running {@link lower}.
  */
 export const references = <A>(query: Query<A>): ReadonlyArray<Reference> => [
-  ...Arr.map(query.sort ?? [], ({ field }, index) => ({
+  ...Array.map(query.sort ?? [], ({ field }, index) => ({
     field,
     path: ["sort", index, "field"],
     values: [],
   })),
-  ...Arr.map(conditions<Value>(query.eq ?? {}), ([field, value]) => ({
+  ...Array.map(conditions<Value>(query.eq ?? {}), ([field, value]) => ({
     field,
     path: ["eq", field],
     values: [value],
   })),
-  ...Arr.map(conditions<ReadonlyArray<Value>>(query.in ?? {}), ([field, values]) => ({
+  ...Array.map(conditions<ReadonlyArray<Value>>(query.in ?? {}), ([field, values]) => ({
     field,
     path: ["in", field],
     values,
   })),
-  ...Arr.flatMap(conditions<Range<Value>>(query.range ?? {}), ([field, range]) => [
+  ...Array.flatMap(conditions<Range<Value>>(query.range ?? {}), ([field, range]) => [
     { field, path: ["range", field], values: [] },
-    ...Arr.map(boundsOf(range), ({ op, value }) => ({
+    ...Array.map(boundsOf(range), ({ op, value }) => ({
       field,
       path: ["range", field, op],
       values: [value],
@@ -285,7 +285,7 @@ export const references = <A>(query: Query<A>): ReadonlyArray<Reference> => [
 
 /** The fingerprint of a query's sort, which its cursors carry: `"name:asc,createdOn:desc"`. */
 export const sortKey = <A>(query: Query<A>): string =>
-  Arr.map(query.sort ?? [], (sort) => `${sort.field}:${sort.direction ?? "asc"}`).join(",");
+  Array.map(query.sort ?? [], (sort) => `${sort.field}:${sort.direction ?? "asc"}`).join(",");
 
 /** The position a request continues after, decoded against the query's sort. */
 export const positionOf = <A>(
@@ -298,7 +298,9 @@ export const positionOf = <A>(
 
 /** A field's value, when it is a {@link Value}. */
 const fieldValue = (entity: Audit.Audited, field: string): Option.Option<Value> =>
-  P.hasProperty(entity, field) ? Option.liftPredicate(entity[field], Page.isKey) : Option.none();
+  Predicate.hasProperty(entity, field)
+    ? Option.liftPredicate(entity[field], Page.isKey)
+    : Option.none();
 
 /**
  * One page of rows already filtered and in the query's order, given one row
@@ -311,13 +313,13 @@ export const pageOf = <A extends Audit.Audited>(
   limit: number,
   rows: ReadonlyArray<A>,
 ): Page.Page<A> => {
-  const items = Arr.take(rows, limit);
+  const items = Array.take(rows, limit);
   const nextCursor =
     rows.length > limit
-      ? Option.map(Arr.last(items), (last) =>
+      ? Option.map(Array.last(items), (last) =>
           Page.encodeCursor({
             sort: sortKey(query),
-            keys: Arr.map(query.sort ?? [], (sort) => fieldValue(last, sort.field)),
+            keys: Array.map(query.sort ?? [], (sort) => fieldValue(last, sort.field)),
             id: last.id,
           }),
         )
@@ -338,11 +340,11 @@ interface Row<A> {
 
 const rowOf = <A extends Audit.Audited>(entity: A): Row<A> => ({
   entity,
-  key: R.filterMap({ ...entity }, (value) =>
+  key: Record.filterMap({ ...entity }, (value) =>
     Page.isKey(value) ? Result.succeed(SortKey.of(value)) : Result.failVoid,
   ),
-  text: R.filterMap({ ...entity }, (value) =>
-    P.isString(value) ? Result.succeed(value.toLowerCase()) : Result.failVoid,
+  text: Record.filterMap({ ...entity }, (value) =>
+    Predicate.isString(value) ? Result.succeed(value.toLowerCase()) : Result.failVoid,
   ),
   archived: Audit.isArchived(entity) ? Option.some(true) : Option.none(),
 });
@@ -367,12 +369,12 @@ const comparable = (expr: ExtQuery.Expr): ExtQuery.Expr =>
     In: (node) => ({
       ...node,
       field: keyField(node.field),
-      values: Arr.map(node.values, SortKey.ofUnknown),
+      values: Array.map(node.values, SortKey.ofUnknown),
     }),
     Text: (node) => ({ ...node, field: `text.${node.field}` }),
     Present: (node) => ({ ...node, field: keyField(node.field) }),
-    And: (node) => ({ ...node, filters: Arr.map(node.filters, comparable) }),
-    Or: (node) => ({ ...node, filters: Arr.map(node.filters, comparable) }),
+    And: (node) => ({ ...node, filters: Array.map(node.filters, comparable) }),
+    Or: (node) => ({ ...node, filters: Array.map(node.filters, comparable) }),
     Not: (node) => ({ ...node, filter: comparable(node.filter) }),
   });
 
@@ -383,10 +385,13 @@ const evaluate = <A extends Audit.Audited>(
   rows: Iterable<A>,
   query: ExtQuery.Query<unknown>,
 ): ReadonlyArray<A> =>
-  Arr.map(
-    ExtQuery.run(Arr.map(Arr.fromIterable(rows), rowOf))({
+  Array.map(
+    ExtQuery.run(Array.map(Array.fromIterable(rows), rowOf))({
       filter: comparable(query.filter),
-      sort: Arr.map(query.sort, ({ field, direction }) => ({ field: keyField(field), direction })),
+      sort: Array.map(query.sort, ({ field, direction }) => ({
+        field: keyField(field),
+        direction,
+      })),
       offset: query.offset,
       limit: query.limit,
     }),
@@ -398,11 +403,11 @@ const withExtensions = <A extends Audit.Audited>(
   rows: Iterable<A>,
   { extensions = [] }: { readonly extensions?: ReadonlyArray<Extension.Condition> },
 ): Iterable<A> =>
-  Arr.isReadonlyArrayNonEmpty(extensions)
-    ? Arr.filter(
-        Arr.fromIterable(rows),
+  Array.isReadonlyArrayNonEmpty(extensions)
+    ? Array.filter(
+        Array.fromIterable(rows),
         (row) =>
-          P.hasProperty(row, "extensions") &&
+          Predicate.hasProperty(row, "extensions") &&
           isExtensions(row.extensions) &&
           Extension.matches(row.extensions, extensions),
       )

@@ -1,5 +1,5 @@
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -38,6 +38,7 @@ const stamp = Effect.map(Clock.currentTimeMillis, (now) => ({
 const sentOrder = Effect.fnUntraced(function* () {
   const sample = yield* sampleOf(PurchaseOrder.PurchaseOrder);
   const line = yield* sampleOf(PurchaseOrder.OrderLine);
+
   const lineOf = (id: string, wanted: Partial<PurchaseOrder.OrderLine>) =>
     Orders.changedLine(
       new PurchaseOrder.OrderLine({
@@ -78,10 +79,10 @@ const sentOrder = Effect.fnUntraced(function* () {
 });
 
 const lineAt = ({ lines }: PurchaseOrder.PurchaseOrder, index: number) =>
-  Effect.orDie(Effect.fromOption(Arr.get(lines, index)));
+  Effect.orDie(Effect.fromOption(Array.get(lines, index)));
 
 const typesOf = (events: Decided<unknown>["events"]) =>
-  Arr.map(events, (happened) =>
+  Array.map(events, (happened) =>
     happened({ kind: "test", id: "1", version: 1 }).type.replace(/^purchasing\.[a-z]+\./, ""),
   );
 
@@ -432,6 +433,7 @@ describe("a request for quotation", () => {
       freight: Option.none(),
       validUntil: Option.none(),
     };
+
     return {
       line,
       request: new RequestForQuotation.RequestForQuotation({
@@ -480,7 +482,11 @@ describe("a request for quotation", () => {
         }),
       );
       expect(
-        Arr.map(ranked, (each) => [each.quoteId.slice(-1), show(each.landedPrice), each.isExpired]),
+        Array.map(ranked, (each) => [
+          each.quoteId.slice(-1),
+          show(each.landedPrice),
+          each.isExpired,
+        ]),
       ).toEqual([
         ["2", "4.25 AUD", false],
         ["1", "4.5 AUD", false],
@@ -497,7 +503,7 @@ describe("a request for quotation", () => {
       const old = yield* Effect.fromNullishOr(first);
       const again = { ...old, id: quoteId("4"), unitPrice: money("3") };
       const { next, events } = yield* Effect.fromResult(Quoting.quoted(asked, [again]));
-      expect(Arr.map(next.quotes, ({ id }) => id.slice(-1))).toEqual(["2", "3", "4"]);
+      expect(Array.map(next.quotes, ({ id }) => id.slice(-1))).toEqual(["2", "3", "4"]);
       expect(typesOf(events)).toEqual(["quoted"]);
       expect(refusalOf(Quoting.quoted(asked, [{ ...again, supplierId: supplier("9") }]))).toBe(
         "purchasing.not-invited",
@@ -540,7 +546,7 @@ describe("a request for quotation", () => {
       expect(refusalOf(winners(pick("9")))).toBe("NotFound");
       const won = yield* Effect.fromResult(winners(pick("2")));
       expect(Quoting.byOrder(won)).toHaveLength(1);
-      expect(Arr.map(won, (each) => Quoting.wantedOfQuote(each, Option.none()))).toMatchObject([
+      expect(Array.map(won, (each) => Quoting.wantedOfQuote(each, Option.none()))).toMatchObject([
         { quantity: quantity("10"), unitPrice: money("4.25") },
       ]);
     }),

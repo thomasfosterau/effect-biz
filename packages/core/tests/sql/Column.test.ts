@@ -5,7 +5,7 @@ import * as Arbitrary from "effect/Arbitrary";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -116,7 +116,7 @@ describe("a stored value reads back as it was", () => {
     Effect.gen(function* () {
       const codec = Column.timestamp(dialect);
       const failing = yield* counterexample(instants, (instant) =>
-        Eq.equals(Schema.decodeSync(codec)(Schema.encodeSync(codec)(instant)), instant),
+        Equal.equals(Schema.decodeSync(codec)(Schema.encodeSync(codec)(instant)), instant),
       );
       expect(failing).toEqual(Option.none());
     }),
@@ -150,7 +150,7 @@ describe("a stored value reads back as it was", () => {
   it.effect.each(dialects)("any JSON value on %s", (dialect) =>
     Effect.gen(function* () {
       const failing = yield* counterexample(Arbitrary.schema(Schema.Json), (value) =>
-        Eq.equals(throughJson(dialect, Schema.Json, value), value),
+        Equal.equals(throughJson(dialect, Schema.Json, value), value),
       );
       expect(failing).toEqual(Option.none());
     }),
@@ -161,7 +161,7 @@ describe("a stored value reads back as it was", () => {
       const lines = Arbitrary.all({ quantity: decimals, at: instants });
       const failing = yield* counterexample(lines, (line) => {
         const read = throughJson(dialect, Line, line);
-        return BigDecimal.equals(read.quantity, line.quantity) && Eq.equals(read.at, line.at);
+        return BigDecimal.equals(read.quantity, line.quantity) && Equal.equals(read.at, line.at);
       });
       expect(failing).toEqual(Option.none());
     }),

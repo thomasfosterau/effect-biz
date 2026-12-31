@@ -12,7 +12,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -66,9 +66,9 @@ const everyId = <I, E, R>(
     request: Page.Request,
   ): Effect.Effect<ReadonlyArray<I>, E, R> =>
     Effect.flatMap(list(request), ({ items, nextCursor }) => {
-      const all = Arr.appendAll(
+      const all = Array.appendAll(
         before,
-        Arr.map(items, ({ id }) => id),
+        Array.map(items, ({ id }) => id),
       );
       return Option.match(nextCursor, {
         onNone: () => Effect.succeed(all),
@@ -134,7 +134,7 @@ const everyId = <I, E, R>(
  * ```
  */
 export const purge: (
-  entities: Arr.NonEmptyReadonlyArray<EntityRef.EntityRef>,
+  entities: Array.NonEmptyReadonlyArray<EntityRef.EntityRef>,
 ) => Effect.Effect<
   Purge,
   BizError.ValidationError | BizError.ConcurrencyConflict | BizError.Unavailable,
@@ -145,7 +145,7 @@ export const purge: (
   | UnitOfWork.UnitOfWork
   | Tenancy.TenantContext
   | Actor.CurrentActor
-> = Effect.fn("Retention.purge")(function* (raw: Arr.NonEmptyReadonlyArray<EntityRef.EntityRef>) {
+> = Effect.fn("Retention.purge")(function* (raw: Array.NonEmptyReadonlyArray<EntityRef.EntityRef>) {
   const entities = yield* BizError.decodeUnknown(Schema.NonEmptyArray(EntityRef.EntityRef))(raw);
   const notes = yield* Notes.Notes;
   const attachments = yield* Attachments.Attachments;
@@ -161,8 +161,8 @@ export const purge: (
     { concurrency: 1 },
   );
   const toErase = {
-    notes: Arr.dedupe(Arr.flatten(noteIds)),
-    attachments: Arr.dedupe(Arr.flatten(attachmentIds)),
+    notes: Array.dedupe(Array.flatten(noteIds)),
+    attachments: Array.dedupe(Array.flatten(attachmentIds)),
   };
   // One that has just been listed is stored: nothing deletes it.
   yield* Effect.forEach(toErase.notes, (id) => notes.erase(id), {
@@ -185,5 +185,6 @@ export const purge: (
       Purged.of({ aggregate: { kind: "Purge", id: purgeId, version: 1 }, payload }),
     ),
   );
+
   return payload;
 });

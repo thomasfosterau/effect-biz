@@ -5,10 +5,10 @@
  * from an entry point through the local declaration chunks.
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { distOf } from "./dist.ts";
 
@@ -37,6 +37,7 @@ const Manifest = Schema.Struct({
 /** The declaration graph of `packages/<directory>/dist/`. */
 export const graphOf = Effect.fn("graphOf")(function* (directory: string) {
   const { read, manifest } = yield* distOf(directory, ".d.ts", Manifest);
+
   const specifiersIn = (file: string): ReadonlyArray<string> => {
     // Doc comments keep their `@example` imports, which a consumer never
     // resolves; `/// <reference>` directives are line comments, and kept.
@@ -52,23 +53,23 @@ export const graphOf = Effect.fn("graphOf")(function* (directory: string) {
    * walked (a worklist), each file appended once, in discovery order.
    */
   const walk = (reached: ReadonlyArray<string>, index: number): ReadonlyArray<string> =>
-    Option.match(Arr.get(reached, index), {
+    Option.match(Array.get(reached, index), {
       onNone: () => reached,
       onSome: (file) =>
         walk(
-          Arr.reduce(
-            Arr.map(
-              Arr.filter(specifiersIn(file), (item) => item.startsWith("./")),
+          Array.reduce(
+            Array.map(
+              Array.filter(specifiersIn(file), (item) => item.startsWith("./")),
               declarationOf,
             ),
             reached,
-            (acc, next) => (Arr.contains(acc, next) ? acc : Arr.append(acc, next)),
+            (acc, next) => (Array.contains(acc, next) ? acc : Array.append(acc, next)),
           ),
           index + 1,
         ),
     });
   const reachableFrom = (entry: string): ReadonlyArray<string> => walk([entry], 0);
-  const entries = Arr.map(R.values(manifest.exports), (target) =>
+  const entries = Array.map(Record.values(manifest.exports), (target) =>
     target.types.replace("./dist/", ""),
   );
   const graph: DeclarationGraph = { specifiersIn, reachableFrom, entries };

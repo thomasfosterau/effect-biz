@@ -79,16 +79,26 @@ export const mergeSuite = (store: Store): void =>
       Effect.gen(function* () {
         const parties = yield* Parties.Parties;
         const create = (name: string) => parties.create({ details: organisation(name) });
-        const [a, b, c] = [yield* create("A"), yield* create("B"), yield* create("C")];
+        const [firstParty, secondParty, thirdParty] = [
+          yield* create("A"),
+          yield* create("B"),
+          yield* create("C"),
+        ];
         const sam = yield* parties.create({ details: person("Sam", "Lee") });
-        yield* parties.relate(sam.id, { kind: "contact-of", partyId: a.id, role: "manager" });
-        yield* parties.relate(sam.id, { kind: "contact-of", partyId: b.id });
-        yield* parties.merge(b.id, [a.id]);
-        yield* parties.merge(c.id, [b.id]);
-        expect((yield* parties.get(a.id)).id).toBe(c.id);
-        const [holder] = (yield* parties.find({ relatedTo: c.id })).items;
-        expect(holder?.relationships).toMatchObject([{ kind: "contact-of", partyId: c.id }]);
-        expect((yield* parties.find({ relatedTo: a.id })).items).toEqual([]);
+        yield* parties.relate(sam.id, {
+          kind: "contact-of",
+          partyId: firstParty.id,
+          role: "manager",
+        });
+        yield* parties.relate(sam.id, { kind: "contact-of", partyId: secondParty.id });
+        yield* parties.merge(secondParty.id, [firstParty.id]);
+        yield* parties.merge(thirdParty.id, [secondParty.id]);
+        expect((yield* parties.get(firstParty.id)).id).toBe(thirdParty.id);
+        const [holder] = (yield* parties.find({ relatedTo: thirdParty.id })).items;
+        expect(holder?.relationships).toMatchObject([
+          { kind: "contact-of", partyId: thirdParty.id },
+        ]);
+        expect((yield* parties.find({ relatedTo: firstParty.id })).items).toEqual([]);
       }).pipe(as("ana")),
     );
 

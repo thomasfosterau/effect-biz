@@ -6,7 +6,7 @@
 
 import type * as Audit from "@thomasfosterau/effect-biz/Audit";
 import { type Happened, type documents } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -30,7 +30,7 @@ export const shelfFor = <A extends Audit.Audited, K extends A["id"] & string>(
     /** Takes rows in hand; one that is there already stays as it was changed. */
     take: (rows: ReadonlyArray<A>) =>
       Ref.update(held, (all) =>
-        Arr.reduce(rows, all, (taken, row) =>
+        Array.reduce(rows, all, (taken, row) =>
           HashMap.has(taken, row.id)
             ? taken
             : HashMap.set(taken, row.id, { stored: Option.some(row), next: row, events: [] }),
@@ -38,7 +38,7 @@ export const shelfFor = <A extends Audit.Audited, K extends A["id"] & string>(
       ),
     /** Every row in hand, as it is now. */
     all: Effect.map(Ref.get(held), (all) =>
-      Arr.map(Arr.fromIterable(HashMap.values(all)), ({ next }) => next),
+      Array.map(Array.fromIterable(HashMap.values(all)), ({ next }) => next),
     ),
     /** A row in hand, as it is now. */
     get: (id: K) =>
@@ -46,7 +46,7 @@ export const shelfFor = <A extends Audit.Audited, K extends A["id"] & string>(
     /** Rows as they are now, for rows as they were. */
     latest: (rows: ReadonlyArray<A>) =>
       Effect.map(Ref.get(held), (all) =>
-        Arr.map(rows, (row) =>
+        Array.map(rows, (row) =>
           Option.match(HashMap.get(all, row.id), { onNone: () => row, onSome: ({ next }) => next }),
         ),
       ),
@@ -67,8 +67,8 @@ export const shelfFor = <A extends Audit.Audited, K extends A["id"] & string>(
      * work that change the same rows then wait for each other, never both.
      */
     write: Effect.gen(function* () {
-      const rows = Arr.sort(
-        Arr.fromIterable(HashMap.values(yield* Ref.get(held))),
+      const rows = Array.sort(
+        Array.fromIterable(HashMap.values(yield* Ref.get(held))),
         O.mapInput(O.String, ({ next }: Held<A>) => next.id),
       );
       yield* Effect.forEach(

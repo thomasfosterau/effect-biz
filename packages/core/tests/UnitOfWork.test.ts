@@ -1,7 +1,7 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as HashMap from "effect/HashMap";
@@ -38,7 +38,7 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, UnitOfWork.layerMemory, Id.layer
   buildPerTest: true,
   excludeTestServices: true,
 })("the unit-of-work contract over Memory", (it) => {
-  Arr.forEach(workCases, (contractCase) => it.effect(contractCase.name, () => contractCase.run));
+  Array.forEach(workCases, (contractCase) => it.effect(contractCase.name, () => contractCase.run));
 });
 
 const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -117,7 +117,7 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, actorLayer), { buildPerTest: tru
           UnitOfWork.within(
             unitOfWork,
             Effect.gen(function* () {
-              yield* Ref.update(runs, (n) => n + 1);
+              yield* Ref.update(runs, (count) => count + 1);
               yield* widgets.update(row);
               yield* widgets.update(row);
             }),
@@ -207,7 +207,7 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, passThrough, Id.layerSequential)
           concurrency: 1,
         },
       );
-      const failures = Arr.getSomes(Arr.map(exits, Exit.findErrorOption));
+      const failures = Array.getSomes(Array.map(exits, Exit.findErrorOption));
       // Every case but the last, a conflict the command raises itself, which needs no transaction.
       expect(failures.map((failure) => failure.case)).toEqual(
         workCases.slice(0, -1).map((contractCase) => contractCase.name),

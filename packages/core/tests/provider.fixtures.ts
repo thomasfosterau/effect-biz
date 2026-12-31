@@ -1,5 +1,5 @@
 import * as Arbitrary from "effect/Arbitrary";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -9,7 +9,7 @@ import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import type * as Rpc from "effect/rpc/Rpc";
 import * as Schema from "effect/Schema";
@@ -41,10 +41,10 @@ export const implementationOf = <Implementation extends object>(
   Effect.map(StandIn, ({ asked, answer }) => {
     const member = (method: string) => {
       const ask = Effect.andThen(
-        Ref.update(asked, Arr.append(`${service}.${method}`)),
+        Ref.update(asked, Array.append(`${service}.${method}`)),
         Ref.get(answer),
       );
-      return Arr.contains(effects, method) ? ask : () => ask;
+      return Array.contains(effects, method) ? ask : () => ask;
     };
     return new Proxy<Implementation>(Object.create(null), {
       get: (_, method) => member(String(method)),
@@ -62,7 +62,7 @@ export const sampleOf = <A>(schema: Schema.Schema<A>): Effect.Effect<A> =>
         maxDiscards: 20_000,
       }),
     ),
-    (samples) => Effect.orDie(Effect.fromOption(Arr.head(samples))),
+    (samples) => Effect.orDie(Effect.fromOption(Array.head(samples))),
   );
 
 const named = Schema.decodeUnknownOption(
@@ -75,16 +75,17 @@ const leastOf = (schema: Schema.Top) =>
 
 /** A request of an endpoint, which names its resource by the same id in the path and the body. */
 const requestOf = Effect.fnUntraced(function* (endpoint: HttpApiEndpoint.Top) {
-  const bodies = Arr.flatMap([...endpoint.payload.values()], ({ schemas }) =>
-    Arr.fromIterable<Schema.Top>(schemas),
+  const bodies = Array.flatMap([...endpoint.payload.values()], ({ schemas }) =>
+    Array.fromIterable<Schema.Top>(schemas),
   );
-  const parts = R.getSomes({
+  const parts = Record.getSomes({
     params: Option.fromUndefinedOr(endpoint.params),
-    payload: Arr.head(bodies),
+    payload: Array.head(bodies),
   });
-  const request: Record<string, unknown> = yield* Effect.all(R.map(parts, sampleOf), {
+  const request: Record<string, unknown> = yield* Effect.all(Record.map(parts, sampleOf), {
     concurrency: 1,
   });
+
   return {
     ...request,
     ...(endpoint.query !== undefined && { query: yield* leastOf(endpoint.query) }),
@@ -129,6 +130,7 @@ export const callEverything = Effect.fnUntraced(function* <
     yield* Ref.set(answer, yield* sampleOf(success));
     const exit = yield* Effect.exit(call);
     const methods = (yield* Ref.get(asked)).join(", ");
+
     return Exit.isSuccess(exit) ? methods : `${methods}: ${Cause.pretty(exit.cause)}`;
   });
 
@@ -141,7 +143,7 @@ export const callEverything = Effect.fnUntraced(function* <
     { concurrency: 1 },
   );
 
-  const endpoints = Arr.empty<readonly [group: string, endpoint: HttpApiEndpoint.Top]>();
+  const endpoints = Array.empty<readonly [group: string, endpoint: HttpApiEndpoint.Top]>();
   HttpApi.reflect(api, {
     onGroup: () => undefined,
     onEndpoint: ({ group, endpoint }) => {
@@ -153,10 +155,12 @@ export const callEverything = Effect.fnUntraced(function* <
     Effect.fnUntraced(function* ([group, endpoint]) {
       const tag = `${group}.${endpoint.identifier}`;
       const { successSchema } = yield* Effect.fromNullishOr(rpcs.requests.get(tag));
+
       const call: Call = Reflect.get(Reflect.get(clients.http, group), endpoint.identifier);
       return [tag, yield* outcomeOf(successSchema, call(yield* requestOf(endpoint)))] as const;
     }),
     { concurrency: 1 },
   );
-  return { rpc: R.fromEntries(rpc), http: R.fromEntries(http) };
+
+  return { rpc: Record.fromEntries(rpc), http: Record.fromEntries(http) };
 });

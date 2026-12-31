@@ -18,10 +18,10 @@ import type { QueryError } from "@thomasfosterau/effect-orm/Connection";
 import { type Expr, sql as expression } from "@thomasfosterau/effect-orm/Expr";
 import type { ReturningQuery } from "@thomasfosterau/effect-orm/Query";
 import * as Table from "@thomasfosterau/effect-orm/Table";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as Statement from "effect/sql/Statement";
@@ -80,10 +80,13 @@ const maxParameters = 100;
 export const insertAll = <T extends Table.AnyTable>(
   table: T,
   rows: ReadonlyArray<Table.Insert<T>>,
-  insert: (rows: Arr.NonEmptyReadonlyArray<Table.Insert<T>>) => Query,
+  insert: (rows: Array.NonEmptyReadonlyArray<Table.Insert<T>>) => Query,
 ): Effect.Effect<ReadonlyArray<Statement.Statement<object>>, never, SqlClient.SqlClient> =>
   Effect.forEach(
-    Arr.chunksOf(rows, Math.max(1, Math.floor(maxParameters / R.size(Table.getColumns(table))))),
+    Array.chunksOf(
+      rows,
+      Math.max(1, Math.floor(maxParameters / Record.size(Table.getColumns(table)))),
+    ),
     (chunk) => statement(insert(chunk)),
     { concurrency: 1 },
   );
@@ -98,7 +101,7 @@ export const read = <A, R>(
 ): Effect.Effect<A, BizError.Unavailable, R> =>
   query.pipe(
     Effect.catch((error) =>
-      P.isTagged(error, "SqlError") ? StorageInternal.raise(error) : Effect.die(error),
+      Predicate.isTagged(error, "SqlError") ? StorageInternal.raise(error) : Effect.die(error),
     ),
   );
 

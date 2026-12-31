@@ -1,6 +1,6 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -33,7 +33,7 @@ const run = (query: Query.Query<Widget>, request: Page.Request = {}) =>
   Effect.fromResult(Query.run(rows, query, request, options));
 
 const namesOf = (query: Query.Query<Widget>, request: Page.Request = {}) =>
-  Effect.map(run(query, request), (page) => Arr.map(page.items, (row) => row.name));
+  Effect.map(run(query, request), (page) => Array.map(page.items, (row) => row.name));
 
 /** Every page of a query from `cursor` on, following the cursors. */
 const pagesFrom = (
@@ -44,15 +44,18 @@ const pagesFrom = (
   Effect.flatMap(
     run(
       query,
-      Option.match(cursor, { onNone: () => ({ limit }), onSome: (c) => ({ limit, cursor: c }) }),
+      Option.match(cursor, {
+        onNone: () => ({ limit }),
+        onSome: (current) => ({ limit, cursor: current }),
+      }),
     ),
     (page) =>
       Option.match(page.nextCursor, {
-        onNone: () => Effect.succeed(Arr.map(page.items, (row) => row.name)),
+        onNone: () => Effect.succeed(Array.map(page.items, (row) => row.name)),
         onSome: (next) =>
           Effect.map(pagesFrom(query, limit, Option.some(next)), (rest) =>
-            Arr.appendAll(
-              Arr.map(page.items, (row) => row.name),
+            Array.appendAll(
+              Array.map(page.items, (row) => row.name),
               rest,
             ),
           ),

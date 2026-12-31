@@ -19,10 +19,10 @@ import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/Purc
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import { approving } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 
@@ -57,7 +57,7 @@ interface Group {
 type Place = Pick<Group, "supplierId" | "deliverTo">;
 
 const isTogether = (left: Place, right: Place) =>
-  left.supplierId === right.supplierId && Eq.equals(left.deliverTo, right.deliverTo);
+  left.supplierId === right.supplierId && Equal.equals(left.deliverTo, right.deliverTo);
 
 const grouped = (
   { deliverTo: usual, id: requisitionId }: PurchaseRequisition.PurchaseRequisition,
@@ -66,7 +66,7 @@ const grouped = (
 ): Result.Result<ReadonlyArray<Group>, BizError.BusinessRuleViolation> =>
   Result.map(
     Result.all(
-      Arr.map(lines, (line) =>
+      Array.map(lines, (line) =>
         Result.map(
           Result.fromOption(
             Option.orElse(given, () => line.supplierId),
@@ -82,11 +82,11 @@ const grouped = (
       ),
     ),
     (each) =>
-      Arr.map(Arr.dedupeWith(each, isTogether), ({ supplierId, deliverTo }): Group => ({
+      Array.map(Array.dedupeWith(each, isTogether), ({ supplierId, deliverTo }): Group => ({
         supplierId,
         deliverTo,
-        lineIds: Arr.map(
-          Arr.filter(each, (other) => isTogether(other, { supplierId, deliverTo })),
+        lineIds: Array.map(
+          Array.filter(each, (other) => isTogether(other, { supplierId, deliverTo })),
           ({ lineId }) => lineId,
         ),
       })),
@@ -117,6 +117,7 @@ const serviceOf = ({
       Effect.gen(function* () {
         yield* inState(current, ["draft"], command);
         const changes = yield* changesOf(current, company);
+
         return Orders.named(current, changes, PurchaseOrderEvent.Updated);
       }),
     );
@@ -132,9 +133,10 @@ const serviceOf = ({
 
   /** What an approval policy's rules may ask of an order. */
   const attributesOf = Effect.fnUntraced(function* (order: PurchaseOrder.PurchaseOrder) {
-    const variantIds = Arr.flatMap(order.lines, ({ variantId }) => Option.toArray(variantId));
+    const variantIds = Array.flatMap(order.lines, ({ variantId }) => Option.toArray(variantId));
     const { productOf } = yield* drafting.catalogueOf(variantIds);
-    const categories = Arr.flatMap(variantIds, (id) =>
+
+    const categories = Array.flatMap(variantIds, (id) =>
       Option.toArray(
         Option.flatMap(Result.getSuccess(productOf(id)), ({ categoryId }) => categoryId),
       ),
@@ -142,7 +144,7 @@ const serviceOf = ({
     return {
       amount: order.totals.total,
       ...Writing.chargedTo(order),
-      categories: Arr.dedupe(categories),
+      categories: Array.dedupe(categories),
     };
   });
 
@@ -151,10 +153,10 @@ const serviceOf = ({
     { lines, supplierId, deliverTo, totals: { total } }: PurchaseOrder.PurchaseOrder,
     company: Company.Company,
   ) {
-    if (!Arr.isReadonlyArrayNonEmpty(lines)) {
+    if (!Array.isReadonlyArrayNonEmpty(lines)) {
       return yield* violation("no-lines", "There is nothing on it");
     }
-    if (Option.isNone(deliverTo) && Arr.some(lines, ({ kind }) => kind !== "direct")) {
+    if (Option.isNone(deliverTo) && Array.some(lines, ({ kind }) => kind !== "direct")) {
       return yield* violation("no-destination", "Say where the goods go");
     }
     const { profile } = yield* drafting.supplierOf(company, supplierId);
@@ -192,6 +194,7 @@ const serviceOf = ({
           yield* store
             .record(stored, [happened(event, PurchaseOrderEvent.payloadOf(stored))])
             .pipe(Tenancy.withCompany(stored.companyId));
+
           return stored;
         }),
       );
@@ -237,7 +240,7 @@ const serviceOf = ({
                   ...Writing.chargedTo(requisition),
                   ...(Option.isSome(deliverTo) && { deliverTo: deliverTo.value }),
                 },
-                wanted: Arr.map(lines, (line) => Requisitions.wantedOf(requisition, line)),
+                wanted: Array.map(lines, (line) => Requisitions.wantedOf(requisition, line)),
               }).pipe(Tenancy.withCompany(company.id));
             }),
           );
@@ -259,6 +262,7 @@ const serviceOf = ({
           const changes = { ...header, extensions: { ...current.extensions, ...given } };
           if (deliverTo === undefined) return changes;
           const next = yield* Effect.transposeOption(Option.map(deliverTo, drafting.destination));
+
           return {
             ...changes,
             ...(yield* snapshots(company, current.supplierId, next)),
@@ -280,8 +284,9 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* Effect.fromResult(Orders.checkCurrency(current, Orders.pricesIn(input)));
           const line = yield* Effect.fromResult(Orders.lineOf(current.lines, lineId));
+
           const next = Orders.changedLine(line, input, rounding.mode);
-          return { lines: Arr.map(current.lines, (each) => (each.id === lineId ? next : each)) };
+          return { lines: Array.map(current.lines, (each) => (each.id === lineId ? next : each)) };
         }),
       );
     }),
@@ -290,7 +295,8 @@ const serviceOf = ({
         Effect.gen(function* () {
           const line = yield* Effect.fromResult(Orders.lineOf(current.lines, lineId));
           yield* release([line]);
-          return { lines: Arr.filter(current.lines, (each) => each.id !== lineId) };
+
+          return { lines: Array.filter(current.lines, (each) => each.id !== lineId) };
         }),
       );
     }),
@@ -319,6 +325,7 @@ const serviceOf = ({
             ...(yield* Audit.stamp),
             total: current.totals.total,
           });
+
           return Orders.named(current, { rejected, approved }, PurchaseOrderEvent.Approved);
         }),
       );
@@ -332,6 +339,7 @@ const serviceOf = ({
           }
           yield* inState(current, ["submitted", "approved"], "revise");
           yield* approvals.withdraw(current.submission);
+
           return Orders.named(
             current,
             { submission: Option.none(), approved: Option.none() },
@@ -346,6 +354,7 @@ const serviceOf = ({
           yield* inState(current, ["approved"], "send");
           const { supplierId, deliverTo } = current;
           const sent = Option.some({ ...(yield* Audit.stamp), reason: Option.none() });
+
           return Orders.decided(
             current,
             { ...(yield* snapshots(company, supplierId, deliverTo)), sent },
@@ -368,7 +377,7 @@ const serviceOf = ({
             reason: Option.fromUndefinedOr(reason),
             header,
             lines,
-            added: Arr.isReadonlyArrayNonEmpty(addLines)
+            added: Array.isReadonlyArrayNonEmpty(addLines)
               ? yield* linesFor(company, current, addLines)
               : [],
           };
@@ -401,6 +410,7 @@ const serviceOf = ({
                 ),
               ),
           });
+
           return decided;
         }),
       );
@@ -425,11 +435,12 @@ const serviceOf = ({
           yield* release(
             next.status === "cancelled"
               ? next.lines
-              : Arr.filter(
+              : Array.filter(
                   Writing.emptied(next),
-                  (line) => !Arr.some(wasEmpty, (each) => each.id === line.id),
+                  (line) => !Array.some(wasEmpty, (each) => each.id === line.id),
                 ),
           );
+
           return decided;
         }),
       );
@@ -440,6 +451,7 @@ const serviceOf = ({
           yield* inState(current, ["received"], "close");
           yield* checkSettled(current);
           const closed = Option.some({ ...(yield* Audit.stamp), reason: Option.none() });
+
           return Orders.named(current, { closed }, PurchaseOrderEvent.Closed);
         }),
       );

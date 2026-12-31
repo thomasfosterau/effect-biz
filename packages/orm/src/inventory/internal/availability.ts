@@ -10,7 +10,7 @@ import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import * as Reservation from "@thomasfosterau/effect-biz/inventory/Reservation";
 import * as StockLevel from "@thomasfosterau/effect-biz/inventory/StockLevel";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -25,7 +25,7 @@ export interface Which {
 }
 
 const sumOf = <A>(rows: ReadonlyArray<A>, amountOf: (row: A) => BigDecimal.BigDecimal) =>
-  BigDecimal.sumAll(Arr.map(rows, amountOf));
+  BigDecimal.sumAll(Array.map(rows, amountOf));
 
 /** What adds up what there is. */
 export const availabilityReader = Effect.map(
@@ -41,7 +41,7 @@ export const availabilityReader = Effect.map(
   ({ levels, locations, reservations, incoming }) =>
     /** What each warehouse has of each variant, where it has or expects or owes any. */
     Effect.fnUntraced(function* ({ companyId, variantIds, warehouseIds, by }: Which) {
-      if (!Arr.isReadonlyArrayNonEmpty(variantIds)) return [];
+      if (!Array.isReadonlyArrayNonEmpty(variantIds)) return [];
       const eq = { ...(companyId !== undefined && { companyId }) };
       const within = {
         variantId: variantIds,
@@ -56,16 +56,17 @@ export const availabilityReader = Effect.map(
           page,
         ),
       );
-      const coming = Arr.filter(
+      const coming = Array.filter(
         yield* rowsOf((page) =>
           incoming.find({ eq: { ...eq, status: "expected" }, in: within }, page),
         ),
         ({ expectedOn }) => by === undefined || !Option.exists(expectedOn, (on) => on > by),
       );
-      const named = Arr.dedupe(Arr.map(there, ({ locationId }) => locationId));
+      const named = Array.dedupe(Array.map(there, ({ locationId }) => locationId));
       const known = HashMap.fromIterable(
-        Arr.map(yield* locations.getMany(named), (each) => [each.id, each] as const),
+        Array.map(yield* locations.getMany(named), (each) => [each.id, each] as const),
       );
+
       const isPickable = ({ locationId }: StockLevel.StockLevel) =>
         Option.exists(
           HashMap.get(known, locationId),
@@ -75,20 +76,20 @@ export const availabilityReader = Effect.map(
       const isSame = (left: Where, right: Where) =>
         left.variantId === right.variantId && left.warehouseId === right.warehouseId;
       const every: ReadonlyArray<Where> = [...there, ...wanted, ...coming];
-      return Arr.map(
-        Arr.dedupeWith(every, isSame),
+      return Array.map(
+        Array.dedupeWith(every, isSame),
         ({ variantId, warehouseId }): StockLevel.Availability => {
           const isIt = (each: Where) => isSame(each, { variantId, warehouseId });
-          const here = Arr.filter(there, isIt);
+          const here = Array.filter(there, isIt);
           const onHand = sumOf(here, (each) => each.onHand);
-          const arriving = sumOf(Arr.filter(coming, isIt), IncomingStock.openOf);
-          const outgoing = sumOf(Arr.filter(wanted, isIt), Reservation.openOf);
+          const arriving = sumOf(Array.filter(coming, isIt), IncomingStock.openOf);
+          const outgoing = sumOf(Array.filter(wanted, isIt), Reservation.openOf);
           return {
             variantId,
             warehouseId,
             onHand,
             reserved: sumOf(here, (each) => each.reserved),
-            available: sumOf(Arr.filter(here, isPickable), StockLevel.availableOf),
+            available: sumOf(Array.filter(here, isPickable), StockLevel.availableOf),
             incoming: arriving,
             outgoing,
             projected: BigDecimal.subtract(BigDecimal.sum(onHand, arriving), outgoing),

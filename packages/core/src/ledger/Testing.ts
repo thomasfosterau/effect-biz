@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -109,7 +109,8 @@ const balancesAt = Effect.fnUntraced(function* (asAt: CalendarDate.CalendarDate)
     BigDecimal.equals(debit.amount, credit.amount),
     "the two sides of the trial balance are equal",
   );
-  return Arr.map(
+
+  return Array.map(
     rows,
     (row) =>
       `${row.code} ${BigDecimal.format(BigDecimal.subtract(row.debit.amount, row.credit.amount))}`,
@@ -117,7 +118,7 @@ const balancesAt = Effect.fnUntraced(function* (asAt: CalendarDate.CalendarDate)
 });
 
 const showing = ({ money }: Setting, ...balances: ReadonlyArray<readonly [string, bigint]>) =>
-  Arr.map(balances, ([code, minor]) => `${code} ${BigDecimal.format(money(minor).amount)}`);
+  Array.map(balances, ([code, minor]) => `${code} ${BigDecimal.format(money(minor).amount)}`);
 
 const same = (actual: ReadonlyArray<string>, expected: ReadonlyArray<string>, rule: string) =>
   ensure(
@@ -164,7 +165,8 @@ const theYear = Periods.Periods.use((periods) => periods.year({ on: first })).pi
 const thePeriod = Effect.map(theYear, (year) =>
   Option.gen(function* () {
     const { periods } = yield* year;
-    const period = yield* Arr.findFirst(periods, ({ from, to }) => from <= first && first <= to);
+    const period = yield* Array.findFirst(periods, ({ from, to }) => from <= first && first <= to);
+
     return { ...period, next: CalendarDate.addDays(period.to, 1) };
   }),
 );
@@ -175,7 +177,7 @@ const statusAt = (on: CalendarDate.CalendarDate) =>
     Periods.Periods.use((periods) => periods.year({ on })),
     ({ periods }) =>
       Option.match(
-        Arr.findFirst(periods, ({ from, to }) => from <= on && on <= to),
+        Array.findFirst(periods, ({ from, to }) => from <= on && on <= to),
         { onNone: () => "missing", onSome: ({ status }: Period.Period) => status },
       ),
   );
@@ -189,6 +191,7 @@ const profitable = Effect.fnUntraced(function* ({ between }: Setting) {
   yield* post(first, between(bank, sales, 100n));
   yield* post(second, between(rent, bank, 30n));
   yield* periods.configure({ retainedEarningsId: kept.id });
+
   return { bank, sales, rent, kept };
 });
 
@@ -205,13 +208,13 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       );
       const { items } = yield* accounts.find({});
       yield* same(
-        Arr.map(items, ({ id }) => id).toSorted(),
+        Array.map(items, ({ id }) => id).toSorted(),
         [bank.id, sales.id, owed.id].toSorted(),
         "find gives every account",
       );
       const assets = yield* accounts.find({ eq: { code: "110" } });
       yield* same(
-        Arr.map(assets.items, ({ id }) => id),
+        Array.map(assets.items, ({ id }) => id),
         [owed.id],
         "find by code",
       );
@@ -278,7 +281,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       yield* ensure(archived.isArchived, "archive says that it is archived");
       const { items } = yield* accounts.find({});
       yield* ensure(
-        !Arr.some(items, (each) => each.id === bank.id),
+        !Array.some(items, (each) => each.id === bank.id),
         "find leaves archived accounts out",
       );
       yield* breaks(post(second, lines), "account-archived", "a posting to an archived account");
@@ -329,7 +332,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       const { bank, sales } = yield* chart;
       const [debit, credit] = [between(bank, sales, 100n), between(bank, sales, 99n)];
       yield* breaks(
-        post(first, [...Arr.take(debit, 1), ...Arr.drop(credit, 1)]),
+        post(first, [...Array.take(debit, 1), ...Array.drop(credit, 1)]),
         "unbalanced",
         "debits that are not equal to the credits",
       );
@@ -338,7 +341,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       yield* breaks(
         post(first, [
           { accountId, side: "debit", amount: money(100n) },
-          ...Arr.drop(between(bank, sales, 100n), 1),
+          ...Array.drop(between(bank, sales, 100n), 1),
         ]),
         "unknown-account",
         "an account that is not there",
@@ -360,7 +363,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       yield* breaks(journals.reverse(back.id), "is-a-reversal", "taking back what takes back");
       const found = yield* journals.find({ reversesIds: [id] });
       yield* same(
-        Arr.map(found.items, (each) => each.id),
+        Array.map(found.items, (each) => each.id),
         [back.id],
         "find by what is taken back",
       );
@@ -389,7 +392,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       yield* ensure(again.id === id, "a key that is recorded again gives the same journal");
       const found = yield* journals.find({ keys: ["invoice/1"], sourceIds: ["1"] });
       yield* same(
-        Arr.map(found.items, (each) => each.id),
+        Array.map(found.items, (each) => each.id),
         [id],
         "find by key and by document",
       );
@@ -426,10 +429,10 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         "a later day does not count",
       );
       const { opening, closing, entries } = yield* balances.activity(bank.id, { from: second });
-      const amounts = [opening, closing, ...Arr.map(entries, ({ debit }) => debit)];
+      const amounts = [opening, closing, ...Array.map(entries, ({ debit }) => debit)];
       yield* same(
-        Arr.map(amounts, ({ amount }) => BigDecimal.format(amount)),
-        Arr.map([100n, 125n, 25n], (minor) => BigDecimal.format(setting.money(minor).amount)),
+        Array.map(amounts, ({ amount }) => BigDecimal.format(amount)),
+        Array.map([100n, 125n, 25n], (minor) => BigDecimal.format(setting.money(minor).amount)),
         "the balance before, the one after, and what was posted between",
       );
       const all = yield* balances.activity(bank.id, { limit: 1 });
@@ -438,7 +441,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         onSome: (cursor) => balances.activity(bank.id, { limit: 1, cursor }),
       });
       yield* same(
-        Arr.map([...all.entries, ...rest.entries], ({ date }) => date),
+        Array.map([...all.entries, ...rest.entries], ({ date }) => date),
         [first, second],
         "the entries are by day, a page at a time",
       );
@@ -561,7 +564,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       yield* same(yield* balancesAt(endsOn), closed, "income and expense are at zero");
       yield* ensure((yield* statusAt(first)) === "locked", "its periods are locked");
       const { id } = yield* Effect.fromOption(
-        Option.flatMap(Arr.last(closedYears), ({ closingJournalId }) =>
+        Option.flatMap(Array.last(closedYears), ({ closingJournalId }) =>
           Option.map(closingJournalId, (journalId) => ({ id: journalId })),
         ),
       ).pipe(Effect.mapError(() => new Unmet({ reason: "the year says which journal closed it" })));
@@ -636,7 +639,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         discard: true,
       });
       const { items } = yield* accounts.find({ eq: { code: "900" } });
-      yield* ensure(Arr.isReadonlyArrayEmpty(items), "what was refused is not done");
+      yield* ensure(Array.isReadonlyArrayEmpty(items), "what was refused is not done");
       yield* ensure((yield* journals.get(id)).status === "draft", "a draft stays one");
     }),
   ],
@@ -675,7 +678,7 @@ export const contract = ({
       { accountId: credit.id, side: "credit", amount: money(minor) },
     ],
   };
-  return Arr.map(cases, ([name, body]) => ({
+  return Array.map(cases, ([name, body]) => ({
     name,
     run: Effect.mapError(body(setting), (error) => failureOf(name, error)),
   }));
@@ -686,8 +689,8 @@ export type MappingNeeds = AccountMappings.AccountMappings | Accounts.Accounts |
 
 /** The account that each rule of a mapping gives, by what it is for. */
 const rulesOf = ({ rules }: AccountMapping.AccountMapping) =>
-  Arr.map(rules, ({ purpose, when, accountId }) =>
-    Arr.join(
+  Array.map(rules, ({ purpose, when, accountId }) =>
+    Array.join(
       [purpose, ...Option.toArray(Option.fromUndefinedOr(when.productCategory)), accountId],
       " ",
     ),
@@ -705,7 +708,7 @@ const mappingCases: ReadonlyArray<
       const mappings = yield* AccountMappings.AccountMappings;
       const { bank, owed } = yield* chart;
       yield* ensure(
-        Arr.isReadonlyArrayEmpty((yield* mappings.mapping).rules),
+        Array.isReadonlyArrayEmpty((yield* mappings.mapping).rules),
         "a new company has no rules",
       );
       yield* breaks(mappings.resolve({ purpose }), "account-mapping-missing", "no rule");
@@ -757,7 +760,7 @@ const mappingCases: ReadonlyArray<
         discard: true,
       });
       yield* ensure(
-        Arr.isReadonlyArrayEmpty((yield* mappings.mapping).rules),
+        Array.isReadonlyArrayEmpty((yield* mappings.mapping).rules),
         "what was refused is not done",
       );
     }),
@@ -782,7 +785,7 @@ const mappingCases: ReadonlyArray<
 export const mappingContract = ({
   denied,
 }: Pick<Options, "denied">): ReadonlyArray<Case<MappingNeeds>> =>
-  Arr.map(mappingCases, ([name, body]) => ({
+  Array.map(mappingCases, ([name, body]) => ({
     name,
     run: Effect.mapError(body(denied), (error) => failureOf(name, error)),
   }));

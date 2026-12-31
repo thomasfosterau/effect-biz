@@ -3,7 +3,7 @@ import { layer } from "@effect/vitest";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -82,6 +82,7 @@ const other = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000b2");
 const seed = Effect.fn("seed")(function* () {
   const tickets = yield* Tickets;
   yield* tickets.insert({ id: "t1", subject: "Lost", isOpen: true, audit: yield* Audit.created });
+
   return tickets;
 });
 
@@ -94,7 +95,7 @@ const recorded = Effect.flatMap(Effect.service(Outbox.Outbox), (outbox) =>
       limit: 10,
       leaseFor: 0,
     }),
-    Arr.map(({ envelope }) => envelope),
+    Array.map(({ envelope }) => envelope),
   ),
 );
 

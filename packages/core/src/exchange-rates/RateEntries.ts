@@ -112,6 +112,7 @@ export const make = (
   Effect.gen(function* () {
     const authorize = authorizing(yield* Auth.Authorizer.Authorizer, actions);
     const source = yield* RateSource.RateSource;
+
     return {
       enter: Effect.fn("RateEntries.enter")(function* (raw) {
         const input = yield* validated(RateEntry.EnterInput, raw);

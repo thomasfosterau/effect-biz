@@ -18,12 +18,12 @@ import * as SqlRepository from "../sql/SqlRepository.js";
 import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import * as PartyRepository from "../party/PartyRepository.js";
 import type * as TimelineSource from "../party/TimelineSource.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as Statement from "effect/sql/Statement";
@@ -79,20 +79,20 @@ const recordLookup = (record: TimelineSource.RecordRef): Lookup =>
 
 const lookupsOfLead = (lead: Lead.Lead): ReadonlyArray<Lookup> => [
   lookup("lead-name", LeadRepository.searchText(lead)),
-  ...Arr.map(Option.toArray(lead.email), (email) =>
+  ...Array.map(Option.toArray(lead.email), (email) =>
     lookup("lead-email", LeadRepository.emailKey(email)),
   ),
-  ...Arr.map(Option.toArray(lead.phone), (phone) =>
+  ...Array.map(Option.toArray(lead.phone), (phone) =>
     lookup("lead-phone", PartyRepository.phoneKey(phone)),
   ),
-  ...Arr.flatMap(Option.toArray(lead.conversion), ({ partyId, contactId }) =>
-    Arr.map([partyId, ...Option.toArray(contactId)], (id) => lookup("lead-party", id)),
+  ...Array.flatMap(Option.toArray(lead.conversion), ({ partyId, contactId }) =>
+    Array.map([partyId, ...Option.toArray(contactId)], (id) => lookup("lead-party", id)),
   ),
 ];
 
 const lookupsOfActivity = ({ partyIds, relatedTo }: Activity.Activity): ReadonlyArray<Lookup> => [
-  ...Arr.map(partyIds, (id) => lookup("activity-party", id)),
-  ...Arr.map(relatedTo, recordLookup),
+  ...Array.map(partyIds, (id) => lookup("activity-party", id)),
+  ...Array.map(relatedTo, recordLookup),
 ];
 
 const toJson = Schema.encodeSync(
@@ -119,23 +119,23 @@ const tools = Effect.fnUntraced(function* () {
     types: Readonly<Record<K, string>>,
     values: ReadonlyArray<Readonly<Record<NoInfer<K>, string>>>,
   ) => {
-    const columns = R.toEntries<K, string>(types);
+    const columns = Record.toEntries<K, string>(types);
     const json = toJson(values);
     return isPostgres
       ? sql`SELECT ${sql.literal(
-          Arr.join(
-            Arr.map(columns, ([name]) => name),
+          Array.join(
+            Array.map(columns, ([name]) => name),
             ", ",
           ),
         )} FROM jsonb_to_recordset(CAST(${json} AS jsonb)) AS entry (${sql.literal(
-          Arr.join(
-            Arr.map(columns, ([name, type]) => `${name} ${type}`),
+          Array.join(
+            Array.map(columns, ([name, type]) => `${name} ${type}`),
             ", ",
           ),
         )})`
       : sql`SELECT ${sql.literal(
-          Arr.join(
-            Arr.map(columns, ([name]) => `json_extract(value, '$.${name}') AS ${name}`),
+          Array.join(
+            Array.map(columns, ([name]) => `json_extract(value, '$.${name}') AS ${name}`),
             ", ",
           ),
         )} FROM json_each(${json})`;
@@ -158,7 +158,7 @@ const tools = Effect.fnUntraced(function* () {
         {
           statement: sql`INSERT INTO ${table} (tenant_id, entity_id, kind, qualifier, value) SELECT CAST(${tenantId} AS ${id}), CAST(${entity.id} AS ${id}), entry.* FROM (${rows(
             lookupTypes,
-            Arr.map(lookupsOf(entity), ({ kind, qualifier, value }) => ({
+            Array.map(lookupsOf(entity), ({ kind, qualifier, value }) => ({
               kind,
               qualifier,
               value,
@@ -172,7 +172,7 @@ const tools = Effect.fnUntraced(function* () {
         tenantId,
         sql`(kind, qualifier, value) IN (${rows(
           lookupTypes,
-          Arr.map(lookups, ({ kind, qualifier, value }) => ({ kind, qualifier, value })),
+          Array.map(lookups, ({ kind, qualifier, value }) => ({ kind, qualifier, value })),
         )})`,
       ),
     /** Leads with this text, in lower case, in a name. */
@@ -207,7 +207,7 @@ const given = Option.fromUndefinedOr;
 
 const accountTypes = { type: "text", id: "text" };
 
-const openStatuses = Arr.map(Lead.OpenStatus.literals, (status) => `'${status}'`).join(", ");
+const openStatuses = Array.map(Lead.OpenStatus.literals, (status) => `'${status}'`).join(", ");
 
 const leads = Layer.effect(
   LeadRepository.LeadRepository,
@@ -217,6 +217,7 @@ const leads = Layer.effect(
       ...Internal.leadOptions(names.leads),
       alongside: write(lookupsOfLead),
     });
+
     return LeadRepository.LeadRepository.of({
       ...repository,
       find: (query, request = {}) =>
@@ -224,7 +225,7 @@ const leads = Layer.effect(
           findWhere(
             Struct.omit(query, ["search"]),
             request,
-            Arr.getSomes([
+            Array.getSomes([
               Option.map(
                 Option.filter(
                   Option.map(given(query.search), (text) => text.trim().toLowerCase()),
@@ -261,6 +262,7 @@ const activities = Layer.effect(
       ...Internal.activityOptions(names.activities),
       alongside: write(lookupsOfActivity),
     });
+
     return ActivityRepository.ActivityRepository.of({
       ...repository,
       find: (query, request = {}) =>
@@ -268,11 +270,11 @@ const activities = Layer.effect(
           findWhere(
             query,
             request,
-            Arr.getSomes([
+            Array.getSomes([
               Option.map(given(query.partyIds), (ids) =>
                 withAny(
                   tenantId,
-                  Arr.map(ids, (id) => lookup("activity-party", id)),
+                  Array.map(ids, (id) => lookup("activity-party", id)),
                 ),
               ),
               Option.map(given(query.relatedTo), (record) =>
@@ -298,6 +300,7 @@ const opportunities = Layer.effect(
     const { findWhere, ...repository } = yield* SqlRepository.make(
       Internal.opportunityOptions(names.opportunities),
     );
+
     const partyTypes = { id: idType };
     const inactiveTypes = { stage: idType, before: timestampType };
     return OpportunityRepository.OpportunityRepository.of({
@@ -306,16 +309,16 @@ const opportunities = Layer.effect(
         findWhere(
           query,
           request,
-          Arr.getSomes([
+          Array.getSomes([
             Option.map(given(query.partyIds), (ids) => {
-              const parties = Arr.map(ids, (id) => ({ id }));
+              const parties = Array.map(ids, (id) => ({ id }));
               return sql`(${among("party_id", partyTypes, parties)} OR ${among("contact_id", partyTypes, parties)})`;
             }),
             Option.map(given(query.owners), (owners) =>
               among(
                 "owner_type, owner_id",
                 accountTypes,
-                Arr.map(owners, ({ type, id }) => ({ type, id })),
+                Array.map(owners, ({ type, id }) => ({ type, id })),
               ),
             ),
             Option.map(given(query.closing), () => sql`close_on IS NOT NULL`),
@@ -324,7 +327,7 @@ const opportunities = Layer.effect(
             Option.map(given(query.inactive), (inactive) =>
               anyWhere(
                 inactiveTypes,
-                Arr.map(inactive, ({ stageId, before }) => ({
+                Array.map(inactive, ({ stageId, before }) => ({
                   stage: stageId,
                   before: DateTime.formatIso(before),
                 })),

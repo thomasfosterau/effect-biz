@@ -94,6 +94,7 @@ const quotations = Layer.effect(
     const { findWhere, ...repository } = yield* SqlRepository.make(
       Internal.quotationOptions((yield* Internal.names).quotations),
     );
+
     return QuotationRepository.QuotationRepository.of({
       ...repository,
       find: (query, request = {}) => findWhere(query, request, ofDocument(query)),
@@ -108,6 +109,7 @@ const orders = Layer.effect(
     const { findWhere, ...repository } = yield* SqlRepository.make(
       Internal.orderOptions((yield* Internal.names).orders),
     );
+
     return SalesOrderRepository.SalesOrderRepository.of({
       ...repository,
       find: (query, request = {}) =>

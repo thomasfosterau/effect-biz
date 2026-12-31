@@ -17,7 +17,7 @@ import * as BizError from "../BizError.js";
 import * as Extension from "../Extension.js";
 import type * as Quantity from "../Quantity.js";
 import type * as Parties from "../party/Parties.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -139,17 +139,17 @@ type Codes = Pick<ProductRepository.ProductQuery, "skus" | "barcodes">;
 const given = Option.fromUndefinedOr;
 
 const variantIdsOf = ({ variants }: Pick<Product.Product, "variants">) =>
-  Arr.map(variants, ({ id }) => id);
+  Array.map(variants, ({ id }) => id);
 
 /** Refuses the first text there is two of. */
 const checkUnique = (path: string, keys: ReadonlyArray<string>) =>
-  Arr.dedupe(keys).length === keys.length
+  Array.dedupe(keys).length === keys.length
     ? Effect.void
     : Effect.fail(BizError.invalid([path], "Two of the product's are the same"));
 
 /** The variants, which the combinations of some axes never leave none of. */
 const some = (variants: ReadonlyArray<Product.Variant>) =>
-  Effect.fromOption(Option.liftPredicate(variants, Arr.isReadonlyArrayNonEmpty), () =>
+  Effect.fromOption(Option.liftPredicate(variants, Array.isReadonlyArrayNonEmpty), () =>
     BizError.invalid(["axes"], "Make no variant"),
   );
 
@@ -184,18 +184,18 @@ const serviceOf = ({
     const known = yield* unitsIn(units);
     const { baseUnit, packs } = product;
     yield* Effect.fromResult(Unit.definitionOf(known, baseUnit));
-    const packUnits = Arr.map(packs, ({ unit }) => unit);
+    const packUnits = Array.map(packs, ({ unit }) => unit);
     yield* checkUnique("packs", [baseUnit, ...packUnits]);
     const used: ReadonlyArray<Quantity.UnitCode> = [
       ...packUnits,
       ...Option.toArray(product.salesUnit),
       ...Option.toArray(product.purchaseUnit),
-      ...Arr.flatMap(product.variants, ({ barcodes }) =>
-        Arr.flatMap(barcodes, ({ unit }) => Arr.fromNullishOr(unit)),
+      ...Array.flatMap(product.variants, ({ barcodes }) =>
+        Array.flatMap(barcodes, ({ unit }) => Array.fromNullishOr(unit)),
       ),
     ];
     yield* Effect.forEach(
-      Arr.dedupe(used),
+      Array.dedupe(used),
       (unit) =>
         Effect.andThen(
           Effect.fromResult(Unit.definitionOf(known, unit)),
@@ -209,14 +209,14 @@ const serviceOf = ({
 
   /** Refuses a SKU or a barcode that another product, or two variants, have. */
   const checkCodes = Effect.fnUntraced(function* ({ id, variants }: Product.Product) {
-    const skus = Arr.getSomes(Arr.map(variants, ({ sku }) => sku));
-    const barcodes = Arr.flatMap(variants, (variant) =>
-      Arr.map(variant.barcodes, ({ value }) => value),
+    const skus = Array.getSomes(Array.map(variants, ({ sku }) => sku));
+    const barcodes = Array.flatMap(variants, (variant) =>
+      Array.map(variant.barcodes, ({ value }) => value),
     );
-    yield* checkUnique("sku", Arr.map(skus, Product.skuKey));
-    yield* checkUnique("barcodes", Arr.map(barcodes, Barcode.keyOf));
+    yield* checkUnique("sku", Array.map(skus, Product.skuKey));
+    yield* checkUnique("barcodes", Array.map(barcodes, Barcode.keyOf));
     const taken = (keys: ReadonlyArray<string>, queryOf: (keys: ReadonlyArray<string>) => Codes) =>
-      Arr.match(keys, {
+      Array.match(keys, {
         onEmpty: () => Effect.void,
         onNonEmpty: () =>
           Effect.gen(function* () {
@@ -224,8 +224,8 @@ const serviceOf = ({
               { ...queryOf(keys), archived: "include" },
               { limit: 2 },
             );
-            const key = Arr.findFirst(keys, (each) =>
-              Arr.some(
+            const key = Array.findFirst(keys, (each) =>
+              Array.some(
                 items,
                 (other) => other.id !== id && ProductRepository.matches(other, queryOf([each])),
               ),
@@ -247,12 +247,12 @@ const serviceOf = ({
     if ((product.kind === "kit") !== Option.isSome(product.kit)) {
       return yield* BizError.invalid(["kit"], "A kit has components, and nothing else does");
     }
-    const choices = Arr.flatMap(Option.toArray(product.kit), ({ components }) =>
-      Arr.flatMap(components, (component) => component.choices),
+    const choices = Array.flatMap(Option.toArray(product.kit), ({ components }) =>
+      Array.flatMap(components, (component) => component.choices),
     );
     const found = yield* reachable(
       products,
-      Arr.map(choices, ({ variantId }) => variantId),
+      Array.map(choices, ({ variantId }) => variantId),
     );
     const known = yield* unitsIn(units);
     yield* Effect.forEach(
@@ -269,6 +269,7 @@ const serviceOf = ({
         }),
       { concurrency: 1, discard: true },
     );
+
     return HashMap.some(found, ({ id }) => id === product.id)
       ? yield* Commands.violation("kit-cycle", "A kit cannot be a component of itself")
       : product;
@@ -278,13 +279,13 @@ const serviceOf = ({
   const checkAxes = Effect.fnUntraced(function* (axes: ReadonlyArray<Product.Axis>) {
     yield* checkUnique(
       "axes",
-      Arr.map(axes, ({ attributeId }) => attributeId),
+      Array.map(axes, ({ attributeId }) => attributeId),
     );
     yield* Effect.forEach(
       axes,
       ({ attributeId, values }) =>
         Effect.flatMap(attributes.get(attributeId), (attribute) =>
-          Arr.every(values, (value) => Option.isSome(Attribute.valueOf(attribute, value)))
+          Array.every(values, (value) => Option.isSome(Attribute.valueOf(attribute, value)))
             ? Effect.void
             : Effect.fail(BizError.invalid(["axes"], `${attribute.name} has no such value`)),
         ),
@@ -304,6 +305,7 @@ const serviceOf = ({
     });
     yield* checkKit(product);
     yield* checkCodes(product);
+
     return product;
   });
 
@@ -329,7 +331,7 @@ const serviceOf = ({
     details: Pick<Product.Variant, "weight" | "dimensions">,
   ) {
     yield* checkAxes(axes);
-    const count = Arr.reduce(axes, 1, (product, { values }) => product * values.length);
+    const count = Array.reduce(axes, 1, (product, { values }) => product * values.length);
     if (count + held.length > Product.maxVariants) {
       return yield* Commands.violation(
         "too-many-variants",
@@ -338,11 +340,11 @@ const serviceOf = ({
     }
     const wanted = Commands.combinations(axes);
     const isWanted = ({ options }: Product.Variant) =>
-      Arr.some(wanted, (each) => Commands.hasOptions(each, options));
+      Array.some(wanted, (each) => Commands.hasOptions(each, options));
     const added = yield* Effect.forEach(
-      Arr.filter(
+      Array.filter(
         wanted,
-        (options) => !Arr.some(held, (variant) => Commands.hasOptions(options, variant.options)),
+        (options) => !Array.some(held, (variant) => Commands.hasOptions(options, variant.options)),
       ),
       (options) =>
         Effect.map(
@@ -352,7 +354,7 @@ const serviceOf = ({
               ...details,
               id,
               sku: Option.map(given(skuPrefix), (prefix) =>
-                [prefix, ...Arr.map(options, ({ value }) => value)].join("-"),
+                [prefix, ...Array.map(options, ({ value }) => value)].join("-"),
               ),
               options,
               barcodes: [],
@@ -361,8 +363,9 @@ const serviceOf = ({
         ),
       { concurrency: 1 },
     );
+
     return [
-      ...Arr.map(
+      ...Array.map(
         held,
         (variant) => new Product.Variant(patched(variant, { isRetired: !isWanted(variant) })),
       ),
@@ -383,7 +386,7 @@ const serviceOf = ({
         id,
         version,
         (product) =>
-          Arr.contains(from, product.status)
+          Array.contains(from, product.status)
             ? Effect.succeed(new Product.Product(patched(product, { status: to })))
             : Effect.fail(
                 new BizError.InvalidTransition({
@@ -403,8 +406,8 @@ const serviceOf = ({
       yield* registry.checkConditions(Product.ENTITY, query.extensions);
       if (within === undefined) return yield* find(query, request);
       const tree = yield* treeIn(categories);
-      const categoryIds = Arr.filter(Arr.fromIterable(HashMap.keys(tree)), (id) =>
-        Arr.contains(Category.pathOf(tree, id), within),
+      const categoryIds = Array.filter(Array.fromIterable(HashMap.keys(tree)), (id) =>
+        Array.contains(Category.pathOf(tree, id), within),
       );
       return yield* find({ ...query, categoryIds }, request);
     }),
@@ -502,6 +505,7 @@ const serviceOf = ({
               "The base unit and the tracking are fixed once there is stock",
             );
           }
+
           return next;
         }),
       );
@@ -532,7 +536,7 @@ const serviceOf = ({
           : checked(
               new Product.Product(
                 patched(product, {
-                  variants: Arr.map(product.variants, (variant) =>
+                  variants: Array.map(product.variants, (variant) =>
                     variant.id === variantId
                       ? new Product.Variant(patched(variant, input))
                       : variant,

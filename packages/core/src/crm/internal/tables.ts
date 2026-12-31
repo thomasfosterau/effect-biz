@@ -15,7 +15,7 @@ import type * as Migrator from "../../sql/Migrator.js";
 import * as SqlRepository from "../../sql/SqlRepository.js";
 import * as Tables from "../../sql/Tables.js";
 import * as Party from "../../party/Party.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Activity from "../Activity.js";
@@ -184,6 +184,7 @@ const writer = Effect.fnUntraced(function* () {
   const sql = yield* SqlClient.SqlClient;
   const dialect = yield* Dialect.current;
   const { prefix } = yield* Tables.Current;
+
   const id = sql.literal(dialect.idType);
   const json = sql.literal(dialect.jsonType);
   const timestamp = sql.literal(dialect.timestampType);
@@ -217,6 +218,7 @@ const createLookups: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, index } = yield* writer();
     const { lookups } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(lookups)} (
         tenant_id ${id} NOT NULL,
@@ -236,6 +238,7 @@ const createLeads: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, timestamp, audit, index, extensions } = yield* writer();
     const { leads } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(leads)} (
         id ${id} PRIMARY KEY,
@@ -271,6 +274,7 @@ const createConsents: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, audit } = yield* writer();
     const { consents } = yield* names;
+
     // A consent's id is its party's and its channel, so it is text on every dialect.
     return [
       sql`CREATE TABLE ${sql(consents)} (
@@ -293,6 +297,7 @@ const createSegments: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, audit } = yield* writer();
     const { segments } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(segments)} (
         id ${id} PRIMARY KEY,
@@ -313,6 +318,7 @@ const createActivities: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, timestamp, audit, index, extensions } = yield* writer();
     const { activities } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(activities)} (
         id ${id} PRIMARY KEY,
@@ -348,6 +354,7 @@ const createPipelines: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, audit } = yield* writer();
     const { pipelines } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(pipelines)} (
         id ${id} PRIMARY KEY,
@@ -367,6 +374,7 @@ const createOpportunities: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, id, json, timestamp, audit, index, extensions } = yield* writer();
     const { opportunities } = yield* names;
+
     return [
       sql`CREATE TABLE ${sql(opportunities)} (
         id ${id} PRIMARY KEY,
@@ -395,7 +403,7 @@ const createOpportunities: Migrator.Migration = {
       )`,
       ...(yield* SqlRepository.indexes(opportunityOptions(opportunities), ["openedAt", "partyId"])),
       ...extensions(opportunities, "opportunities"),
-      ...Arr.map(
+      ...Array.map(
         [
           ["opportunities_contact", "contact_id"],
           ["opportunities_owner", "owner_type, owner_id, status, close_on"],
@@ -413,6 +421,7 @@ const addOpportunityProducts: Migrator.Migration = {
   statements: Effect.gen(function* () {
     const { sql, json } = yield* writer();
     const { opportunities } = yield* names;
+
     return [
       sql`ALTER TABLE ${sql(opportunities)} ADD COLUMN product_ids ${json} NOT NULL DEFAULT '[]'`,
     ];

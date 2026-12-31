@@ -1,6 +1,6 @@
 /** The tables of an order's status, row by row. */
 import { describe, expect, it } from "vite-plus/test";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
@@ -105,7 +105,7 @@ describe("an order's status", () => {
 
 describe("a line's progress", () => {
   it("counts whole kits, and parts of a line sold in another unit", () => {
-    const shown = Arr.map(
+    const shown = Array.map(
       [
         line("3", [part("6", { shipped: "5" }), part("3", { shipped: "3" })], "kit"),
         // Two dozen, as 24 of each.

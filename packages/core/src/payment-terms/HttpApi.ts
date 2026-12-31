@@ -153,6 +153,7 @@ export const termsHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListPaymentTerms, query);
       const page = yield* Internal.findPaymentTerms(request);
+
       return JsonApi.collectionOf(
         page,
         resourceOf,

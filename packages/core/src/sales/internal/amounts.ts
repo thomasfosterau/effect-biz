@@ -1,6 +1,6 @@
 /** Exact arithmetic on the lines of a document. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Currency from "../../Currency.js";
@@ -41,7 +41,8 @@ export const shareOf = (
 export const totalOf = (
   currency: Currency.CurrencyCode,
   amounts: ReadonlyArray<Money.Money>,
-): Money.Money => Money.make(BigDecimal.sumAll(Arr.map(amounts, ({ amount }) => amount)), currency);
+): Money.Money =>
+  Money.make(BigDecimal.sumAll(Array.map(amounts, ({ amount }) => amount)), currency);
 
 /** One amount less another of the same currency. */
 export const less = (left: Money.Money, right: Money.Money): Money.Money =>
@@ -67,7 +68,7 @@ export const rescaled = (
   const gross = Money.round(Money.multiply(line.unitPrice, to), policyFor(mode, currency));
   const within = (wanted: Money.Money, left: Money.Money) =>
     Money.make(BigDecimal.min(wanted.amount, left.amount), currency);
-  const [left, discounts] = Arr.mapAccum(line.discounts, gross, (rest, discount) => {
+  const [left, discounts] = Array.mapAccum(line.discounts, gross, (rest, discount) => {
     const amount = within(shareOf(discount.amount, to, from, mode), rest);
     return [less(rest, amount), { ...discount, amount }];
   });
@@ -100,22 +101,24 @@ export const totalsOf = (
 ): Line.Totals => {
   const total = totalOf(
     currency,
-    Arr.map(lines, (line) => line.total),
+    Array.map(lines, (line) => line.total),
   );
   const discount = totalOf(
     currency,
-    Arr.map(lines, ({ orderDiscount }) => orderDiscount),
+    Array.map(lines, ({ orderDiscount }) => orderDiscount),
   );
   const payable = totalOf(
     currency,
-    Arr.map(lines, (line) => Line.payableOf(line, isTaxInclusive)),
+    Array.map(lines, (line) => Line.payableOf(line, isTaxInclusive)),
   );
-  const taxes = Arr.getSomes(Arr.map(lines, ({ tax }) => tax));
+  const taxes = Array.getSomes(Array.map(lines, ({ tax }) => tax));
   return new Line.Totals({
     subtotal: Money.make(BigDecimal.sum(total.amount, discount.amount), currency),
     discount,
     total,
-    tax: Arr.isReadonlyArrayNonEmpty(taxes) ? Option.some(totalOf(currency, taxes)) : Option.none(),
+    tax: Array.isReadonlyArrayNonEmpty(taxes)
+      ? Option.some(totalOf(currency, taxes))
+      : Option.none(),
     payable,
     basePayable: inBase(payable, exchangeRate, mode),
     exchangeRate,

@@ -9,7 +9,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -40,7 +40,7 @@ export const matches = (
   { partyIds, salesRepIds, opportunityIds }: QuotationQuery,
 ): boolean =>
   holds(Option.fromUndefinedOr(partyIds), (ids) =>
-    Arr.some(partiesOf(quotation), (id) => Arr.contains(ids, id)),
+    Array.some(partiesOf(quotation), (id) => Array.contains(ids, id)),
   ) &&
   holds(Option.fromUndefinedOr(salesRepIds), isAmong(quotation.salesRepId)) &&
   holds(Option.fromUndefinedOr(opportunityIds), isAmong(quotation.opportunityId));

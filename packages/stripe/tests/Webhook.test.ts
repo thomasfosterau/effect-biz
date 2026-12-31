@@ -1,7 +1,7 @@
 import { describe, expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Clock from "effect/Clock";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -106,6 +106,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
         const program = Effect.fn("program")(function* () {
           const signature = yield* Webhook.generateTestHeaderString(payload, secret);
           const event = yield* Webhook.constructEvent(payload, signature, secret);
+
           return event;
         });
 
@@ -145,6 +146,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
             secret,
             7200, // 2 hours
           );
+
           return event;
         });
 
@@ -169,6 +171,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
         const program = Effect.fn("program")(function* () {
           const signature = yield* Webhook.generateTestHeaderStringAsync(payload, secret);
           const event = yield* Webhook.constructEventAsync(payload, signature, secret);
+
           return event;
         });
 
@@ -217,6 +220,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
         const error = yield* Effect.flip(
           construct(payload, yield* signedAt(offset), secret, tolerance),
         );
+
         return error.message;
       });
 
@@ -329,7 +333,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
       const notJson = marker;
       const signed = yield* Webhook.generateTestHeaderString(notJson, secret);
       const errors = yield* Effect.all(
-        Arr.flatMap([Webhook.constructEvent, Webhook.constructEventAsync], (construct) => [
+        Array.flatMap([Webhook.constructEvent, Webhook.constructEventAsync], (construct) => [
           Effect.flip(construct(event, signed, secret)),
           Effect.flip(construct(event, "junk", secret)),
           Effect.flip(construct(notJson, signed, secret)),
@@ -337,8 +341,8 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
         { concurrency: 1 },
       );
       expect(errors.map((error) => error.message)).toEqual(
-        Arr.flatten(
-          Arr.replicate(
+        Array.flatten(
+          Array.replicate(
             [
               Webhook.SIGNATURE_MISMATCH_MESSAGE,
               Webhook.MALFORMED_HEADER_MESSAGE,
@@ -348,7 +352,7 @@ layer(testLayer, { excludeTestServices: true })("Webhook", (it) => {
           ),
         ),
       );
-      Arr.forEach(errors, (error) => {
+      Array.forEach(errors, (error) => {
         const held = [...reachableFrom(error).strings, toJson(error), String(error)];
         expect(
           held.filter((value) => value.includes(marker) || value.includes("whsec_test_secret")),
@@ -394,10 +398,10 @@ describe("a failing SDK client", () => {
           { concurrency: 1 },
         );
         expect(constructed.map((error) => [error.message, error.header])).toEqual(
-          Arr.replicate([Webhook.SDK_REFUSED_MESSAGE, Option.some(header)], 2),
+          Array.replicate([Webhook.SDK_REFUSED_MESSAGE, Option.some(header)], 2),
         );
         expect(signed.map((error) => [error.message, error.header])).toEqual(
-          Arr.replicate([Webhook.SIGNATURE_UNAVAILABLE_MESSAGE, Option.none()], 2),
+          Array.replicate([Webhook.SIGNATURE_UNAVAILABLE_MESSAGE, Option.none()], 2),
         );
       }),
     );

@@ -16,7 +16,7 @@ import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -58,14 +58,14 @@ const servicesOf = (database: Database) =>
 const hex = (value: number): string => value.toString(16).padStart(12, "0");
 
 /** A tenant of this suite's own, apart from the contracts' tenants. */
-const tenantOf = (n: number): Tenancy.TenantId =>
-  Tenancy.TenantId.make(`0190a6e4-0000-7000-9000-${hex(n)}`);
+const tenantOf = (count: number): Tenancy.TenantId =>
+  Tenancy.TenantId.make(`0190a6e4-0000-7000-9000-${hex(count)}`);
 
 /** Runs `self` as a tenant of this suite's and the test actor. */
 const asTenant =
-  (n: number) =>
+  (count: number) =>
   <A, E, R>(self: Effect.Effect<A, E, R>) =>
-    self.pipe(Tenancy.withTenant(tenantOf(n)), Actor.withActor(Actor.system("sql-suite")));
+    self.pipe(Tenancy.withTenant(tenantOf(count)), Actor.withActor(Actor.system("sql-suite")));
 
 /** The widgets the agreement cases query: names and codes chosen to catch collation, case and `LIKE` wildcards. */
 const seeds = [
@@ -107,9 +107,9 @@ const seed = Effect.fn("seed")(function* () {
   const widgets = yield* Widgets;
   const inserted = yield* Effect.forEach(
     seeds,
-    ({ name, code, n }, index) =>
+    ({ name, code, n: count }, index) =>
       Effect.tap(
-        newWidget({ ...widgetFields(n), name, code, extensions: extensionSeeds[index] ?? {} }),
+        newWidget({ ...widgetFields(count), name, code, extensions: extensionSeeds[index] ?? {} }),
         (widget) => widgets.insert(widget),
       ),
     { concurrency: 1 },
@@ -119,11 +119,12 @@ const seed = Effect.fn("seed")(function* () {
     yield* widgets.archive(third.id, 1);
   }
   const all = yield* widgets.find({ archived: "include" }, { limit: 500 });
+
   return all.items;
 });
 
 /** More values than D1 binds in one statement (100). */
-const manyCodes = Arr.makeBy(150, (n) => `code "${n}"`);
+const manyCodes = Array.makeBy(150, (index) => `code "${index}"`);
 
 /** The queries `find` must answer as `Query.run` does, by what each exercises. */
 const queries: ReadonlyArray<readonly [string, Query.Query<Widget>]> = [
@@ -177,7 +178,7 @@ const extensionCases: ReadonlyArray<
   ["an empty list", { tier: [] }, 0],
 ];
 
-const idsOf = (widgets: ReadonlyArray<Widget>) => Arr.map(widgets, (widget) => widget.id);
+const idsOf = (widgets: ReadonlyArray<Widget>) => Array.map(widgets, (widget) => widget.id);
 
 /** Every id `find` returns, page by page. */
 const pagesOf = <R>(
@@ -196,8 +197,8 @@ const pagesOf = <R>(
     ),
     (page) =>
       Option.isSome(page.nextCursor) && seen.length < 100
-        ? pagesOf(find, page.nextCursor, Arr.appendAll(seen, idsOf(page.items)))
-        : Effect.succeed(Arr.appendAll(seen, idsOf(page.items))),
+        ? pagesOf(find, page.nextCursor, Array.appendAll(seen, idsOf(page.items)))
+        : Effect.succeed(Array.appendAll(seen, idsOf(page.items))),
   );
 
 const memoryPage = (
@@ -238,19 +239,19 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
   const options = { buildPerTest, excludeTestServices: true };
 
   layer(services, options)(`the repository contract on ${name}`, (it) => {
-    Arr.forEach(Testing.repositoryContract(subject), (contractCase) =>
+    Array.forEach(Testing.repositoryContract(subject), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
   });
 
   layer(services, options)(`the unit-of-work contract on ${name}`, (it) => {
-    Arr.forEach(Testing.unitOfWorkContract(workSubject), (contractCase) =>
+    Array.forEach(Testing.unitOfWorkContract(workSubject), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
   });
 
   layer(services, options)(`find on ${name}`, (it) => {
-    Arr.forEach(queries, ([label, query], index) =>
+    Array.forEach(queries, ([label, query], index) =>
       it.effect(`agrees with Query.run, page by page: ${label}`, (ctx) =>
         Effect.gen(function* () {
           yield* guard(ctx);
@@ -267,7 +268,7 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
       ),
     );
 
-    Arr.forEach(extensionCases, ([label, where, count], index) =>
+    Array.forEach(extensionCases, ([label, where, count], index) =>
       it.effect(`agrees with Query.run on extension fields: ${label}`, (ctx) =>
         Effect.gen(function* () {
           yield* guard(ctx);
@@ -297,6 +298,7 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
               };
               const sql = yield* widgets.find(query);
               expect(idsOf(sql.items)).toEqual(idsOf((yield* memoryPage(rows, query, {})).items));
+
               return sql.items.map(({ code }) => code);
             }),
           { concurrency: 1 },
@@ -377,8 +379,8 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
           Option.none(),
           [],
         );
-        const found = yield* widgets.getMany(Arr.map(ids, (id) => WidgetId.make(id)));
-        expect(Arr.map(found, ({ code }) => code)).toEqual(["A_1", "C\\7"]);
+        const found = yield* widgets.getMany(Array.map(ids, (id) => WidgetId.make(id)));
+        expect(Array.map(found, ({ code }) => code)).toEqual(["A_1", "C\\7"]);
       }).pipe(asTenant(201)),
     );
 
@@ -387,11 +389,12 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
         yield* guard(ctx);
         const widgets = yield* Widgets;
         const inserted = yield* Effect.forEach(
-          Arr.range(1, 120),
-          (n) => Effect.tap(newWidget({ ...widgetFields(1), name: `${n}` }), widgets.insert),
+          Array.range(1, 120),
+          (count) =>
+            Effect.tap(newWidget({ ...widgetFields(1), name: `${count}` }), widgets.insert),
           { concurrency: 1 },
         );
-        const ids = Arr.reverse(idsOf(inserted));
+        const ids = Array.reverse(idsOf(inserted));
         expect(idsOf(yield* widgets.getMany(ids))).toEqual(ids);
       }).pipe(asTenant(400)),
     );

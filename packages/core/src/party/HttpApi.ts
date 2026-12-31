@@ -28,7 +28,7 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as Option from "effect/Option";
@@ -460,6 +460,7 @@ export const partyHandlers: JsonApi.HandlersOf<
           ...(Option.isSome(account) && { account: account.value }),
         },
       });
+
       return JsonApi.collectionOf(
         page,
         partyOf,
@@ -469,19 +470,19 @@ export const partyHandlers: JsonApi.HandlersOf<
     }),
   "party.search": ({ payload }) =>
     Effect.map(Internal.findParties(payload.meta), ({ items, nextCursor }) =>
-      Handlers.collection(Arr.map(items, partyOf), { meta: { nextCursor } }),
+      Handlers.collection(Array.map(items, partyOf), { meta: { nextCursor } }),
     ),
   "party.find-duplicates": ({ payload }) =>
     Effect.map(
       Internal.withParties((parties) => parties.findDuplicates(payload.meta)),
       (found) => {
-        const candidates = Arr.map(found, ({ party, score, reasons }) => ({
+        const candidates = Array.map(found, ({ party, score, reasons }) => ({
           partyId: party.id,
           score,
           reasons,
         }));
         return Handlers.collection(
-          Arr.map(found, ({ party }) => partyOf(party)),
+          Array.map(found, ({ party }) => partyOf(party)),
           { meta: { candidates } },
         );
       },
@@ -575,6 +576,7 @@ export const partyHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withProfiles((profiles) =>
         profiles.findCustomerProfiles(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         customerProfileOf,
@@ -606,6 +608,7 @@ export const partyHandlers: JsonApi.HandlersOf<
       const page = yield* Internal.withProfiles((profiles) =>
         profiles.findSupplierProfiles(request.query, request.page),
       );
+
       return JsonApi.collectionOf(
         page,
         supplierProfileOf,

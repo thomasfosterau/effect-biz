@@ -14,7 +14,7 @@ import * as Quantity from "../Quantity.js";
 import * as Rounding from "../Rounding.js";
 import type * as Parties from "../party/Parties.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -115,19 +115,20 @@ const serviceOf = ({
           selections,
         ),
       );
-      const stocked = Arr.filter(lines, (line) =>
+      const stocked = Array.filter(lines, (line) =>
         Option.exists(HashMap.get(found, line.variantId), ({ kind }) => kind === "stocked"),
       );
-      const needs = Arr.fromIterable(HashMap.entries(Kit.needsOf(stocked)));
-      const free = yield* inventory.available(Arr.map(needs, ([id]) => id));
-      const enoughFor = Arr.map(needs, ([id, need]) => {
+      const needs = Array.fromIterable(HashMap.entries(Kit.needsOf(stocked)));
+      const free = yield* inventory.available(Array.map(needs, ([id]) => id));
+
+      const enoughFor = Array.map(needs, ([id, need]) => {
         const amount = Option.getOrElse(HashMap.get(free, id), () => Decimal.zero);
         return Option.isNone(kit)
           ? amount
           : Option.getOrElse(Decimal.divide(amount, need, whole), () => Decimal.zero);
       });
-      return Arr.isReadonlyArrayNonEmpty(enoughFor)
-        ? Option.some(Arr.min(enoughFor, BigDecimal.Order))
+      return Array.isReadonlyArrayNonEmpty(enoughFor)
+        ? Option.some(Array.min(enoughFor, BigDecimal.Order))
         : Option.none();
     }),
   };

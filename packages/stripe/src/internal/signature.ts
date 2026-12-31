@@ -8,11 +8,11 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Mac from "effect/crypto/Mac";
@@ -38,21 +38,21 @@ const DIGITS = /^\d+$/;
  * `none` means the header is malformed.
  */
 export const parseSignatureHeader = (header: string): Option.Option<ParsedSignature> => {
-  const fields = Arr.flatMap(header.split(","), (part) => {
+  const fields = Array.flatMap(header.split(","), (part) => {
     const separator = part.indexOf("=");
     return separator === -1
       ? []
       : [[part.slice(0, separator).trim(), part.slice(separator + 1).trim()] as const];
   });
   const timestamp = Option.map(
-    Arr.findLast(fields, ([key, value]) => key === "t" && DIGITS.test(value)),
+    Array.findLast(fields, ([key, value]) => key === "t" && DIGITS.test(value)),
     ([, value]) => Number(value),
   );
-  const candidates = Arr.filterMap(fields, ([key, value]) =>
+  const candidates = Array.filterMap(fields, ([key, value]) =>
     key === "v1" && value !== "" ? Result.succeed(value) : Result.failVoid,
   );
   return Option.flatMap(timestamp, (time) =>
-    Arr.match(candidates, {
+    Array.match(candidates, {
       onEmpty: () => Option.none<ParsedSignature>(),
       onNonEmpty: (values) => Option.some({ timestamp: time, candidates: values }),
     }),
@@ -69,7 +69,7 @@ const V1_DIGEST = /^[0-9a-f]{64}$/;
  * matched.
  */
 export const anyMatches = (expected: Uint8Array, candidates: ReadonlyArray<string>): boolean =>
-  Arr.reduce(
+  Array.reduce(
     candidates,
     false,
     (matched, candidate) =>
@@ -83,7 +83,7 @@ export const anyMatches = (expected: Uint8Array, candidates: ReadonlyArray<strin
 
 /** The payload as bytes: a string is UTF-8 encoded, bytes are signed as received. */
 export const toBytes = (payload: string | Uint8Array): Uint8Array =>
-  P.isString(payload) ? new TextEncoder().encode(payload) : payload;
+  Predicate.isString(payload) ? new TextEncoder().encode(payload) : payload;
 
 const macLayer = /* @__PURE__ */ Layer.provide(Mac.layerWebCrypto, SecureRandom.layerWebCrypto);
 

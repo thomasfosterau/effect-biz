@@ -3,7 +3,7 @@ import { expect } from "vite-plus/test";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
@@ -47,6 +47,7 @@ const asked = Effect.fnUntraced(function* () {
   });
   yield* requisitions.submit(requisitionId);
   const requisition = yield* requisitions.get(requisitionId);
+
   return { ...range, other, requisitions, requests, requisition };
 });
 
@@ -60,6 +61,7 @@ const sent = Effect.fnUntraced(function* () {
     deadline: day("1970-02-01"),
   });
   const request = yield* requests.send(id);
+
   return { ...given, id, request };
 });
 
@@ -68,7 +70,7 @@ const quoteOf = (
   supplierId: Party.PartyId,
   { id }: Pick<RequestForQuotation.RfqLine, "id">,
 ) =>
-  first(Arr.filter(quotes, (quote) => quote.supplierId === supplierId && quote.lineId === id)).id;
+  first(Array.filter(quotes, (quote) => quote.supplierId === supplierId && quote.lineId === id)).id;
 
 /** Registers the cases over one storage. */
 export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
@@ -105,8 +107,8 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         const nameOf = (supplierId: Party.PartyId) =>
           supplierId === clay ? "clay" : supplierId === kiln ? "kiln" : "other";
         expect(
-          Arr.map(compared, ({ quotes }) =>
-            Arr.map(quotes, (quote) => [
+          Array.map(compared, ({ quotes }) =>
+            Array.map(quotes, (quote) => [
               nameOf(quote.supplierId),
               show(quote.landedPrice),
               show(quote.total),
@@ -157,11 +159,11 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         };
         const made = yield* requests.award(id, wins);
         expect(
-          Arr.map(made, (order) => [
+          Array.map(made, (order) => [
             order.status,
             order.supplierId === clay ? "clay" : "kiln",
             Option.getOrNull(order.department),
-            Arr.map(order.lines, (line) => [show(line.quantity), show(line.unitPrice)]),
+            Array.map(order.lines, (line) => [show(line.quantity), show(line.unitPrice)]),
             show(order.totals.total),
           ]),
         ).toEqual([
@@ -181,7 +183,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         const over = yield* requests.get(id);
         expect(over.status).toBe("closed");
         expect(
-          Arr.map(over.lines, ({ award }) => Option.map(award, ({ orderId }) => orderId)),
+          Array.map(over.lines, ({ award }) => Option.map(award, ({ orderId }) => orderId)),
         ).toEqual([
           Option.some(at({ lines: made }, 0).id),
           Option.some(at({ lines: made }, 1).id),
@@ -189,7 +191,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         ]);
         expect((yield* requisitions.get(requisition.id)).status).toBe("sourced");
         expect(
-          Arr.map(yield* takeEvents(RequestForQuotationEvent), ({ type }) =>
+          Array.map(yield* takeEvents(RequestForQuotationEvent), ({ type }) =>
             type.replace("purchasing.rfq.", ""),
           ),
         ).toEqual(["awarded", "awarded", "closed"]);
@@ -199,7 +201,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         const { items } = yield* terms.find({
           eq: { variantId: mug.variantId, supplierId: clay },
         });
-        expect(Arr.map(first(items).prices, ({ price }) => show(price))).toEqual([
+        expect(Array.map(first(items).prices, ({ price }) => show(price))).toEqual([
           "4 AUD",
           "3.5 AUD",
         ]);
@@ -239,7 +241,7 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           requisitions: [{ id: requisition.id }],
         });
         const free = Effect.map(requisitions.get(requisition.id), (each) =>
-          Arr.map(each.lines, ({ rfqId }) => Option.isNone(rfqId)),
+          Array.map(each.lines, ({ rfqId }) => Option.isNone(rfqId)),
         );
         expect(yield* free).toEqual([false, false, false]);
         expect(yield* refusalOf(requests.create({ requisitions: [{ id: requisition.id }] }))).toBe(

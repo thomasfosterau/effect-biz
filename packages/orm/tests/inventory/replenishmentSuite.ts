@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -26,8 +26,9 @@ const quantityIn = Schema.decodeUnknownOption(ReplenishmentEvent.Needed.payload)
 /** What was signalled since the last call, once the subscriber has looked. */
 const signals = Effect.fnUntraced(function* () {
   yield* handleAll(yield* InventorySubscriber.evaluateRules);
+
   const { Needed, Satisfied } = ReplenishmentEvent;
-  return Arr.map(yield* takeEvents({ Needed, Satisfied }), ({ type, payload }) =>
+  return Array.map(yield* takeEvents({ Needed, Satisfied }), ({ type, payload }) =>
     type === Needed.type
       ? Option.match(quantityIn(payload), {
           onNone: () => "unreadable",

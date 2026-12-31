@@ -1,6 +1,6 @@
 /** What invoicing and crediting do to an order. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -26,7 +26,7 @@ export const chargesFor = (
 ): Result.Result<ReadonlyArray<SalesOrder.Charge>, BizError.BusinessRuleViolation> => {
   const open = Invoicing.invoiceable(order, mode);
   if (Option.isNone(wanted)) return Result.succeed(open);
-  const isTooMuch = Arr.some(wanted.value, ({ lineId }) =>
+  const isTooMuch = Array.some(wanted.value, ({ lineId }) =>
     BigDecimal.isGreaterThan(
       Orders.quantityOf(wanted.value, lineId),
       Orders.quantityOf(open, lineId),
@@ -36,7 +36,7 @@ export const chargesFor = (
     return Result.fail(violation("not-invoiceable", "Less than that may be invoiced now"));
   }
   return Result.succeed(
-    Arr.flatMap(open, (charge) => {
+    Array.flatMap(open, (charge) => {
       const quantity = Orders.quantityOf(wanted.value, charge.lineId);
       return BigDecimal.isPositive(quantity)
         ? [{ ...charge, quantity, amount: shareOf(charge.amount, quantity, charge.quantity, mode) }]
@@ -76,7 +76,7 @@ export const answered = (
 ): Result.Result<Decided<Order>, BizError.NotFound | BizError.InvalidTransition> =>
   Result.gen(function* () {
     const request = yield* Result.fromOption(
-      Arr.findFirst(order.invoiceRequests, (each) => each.id === id),
+      Array.findFirst(order.invoiceRequests, (each) => each.id === id),
       () => new BizError.NotFound({ entity: "SalesInvoiceRequest", id }),
     );
     const status = Option.isSome(answer) ? ("invoiced" as const) : ("withdrawn" as const);
@@ -94,7 +94,8 @@ export const answered = (
         }),
       );
     }
-    const invoiceRequests = Arr.map(order.invoiceRequests, (each) =>
+
+    const invoiceRequests = Array.map(order.invoiceRequests, (each) =>
       each.id === id ? { ...each, status, reference: answer } : each,
     );
     return Orders.decided(order, { invoiceRequests }, (next) => [
@@ -122,13 +123,13 @@ export const credited = (
   order: Order,
   credit: SalesOrder.Credit,
 ): Result.Result<Decided<Order>, BizError.BusinessRuleViolation> => {
-  if (Arr.some(order.credits, ({ reference }) => reference === credit.reference)) {
+  if (Array.some(order.credits, ({ reference }) => reference === credit.reference)) {
     return Result.succeed({ next: order, events: [] });
   }
-  const isTooMuch = Arr.some(credit.charges, ({ lineId, amount }) => {
+  const isTooMuch = Array.some(credit.charges, ({ lineId, amount }) => {
     const committed = Invoicing.committedOf(order, lineId);
-    const charges = Arr.filter(credit.charges, (each) => each.lineId === lineId);
-    const total = BigDecimal.sumAll(Arr.map(charges, (each) => each.amount.amount));
+    const charges = Array.filter(credit.charges, (each) => each.lineId === lineId);
+    const total = BigDecimal.sumAll(Array.map(charges, (each) => each.amount.amount));
     return (
       amount.currency !== order.currency ||
       BigDecimal.isGreaterThan(total, committed.amount) ||
@@ -152,4 +153,4 @@ export const chargedTotal = (
   order: Pick<Order, "currency">,
   charges: ReadonlyArray<SalesOrder.Charge>,
 ): Money.Money =>
-  Money.make(BigDecimal.sumAll(Arr.map(charges, ({ amount }) => amount.amount)), order.currency);
+  Money.make(BigDecimal.sumAll(Array.map(charges, ({ amount }) => amount.amount)), order.currency);

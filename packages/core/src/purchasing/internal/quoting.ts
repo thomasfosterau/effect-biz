@@ -1,8 +1,8 @@
 /** What the commands on a request for quotation decide. Nothing here reads or writes. */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
@@ -46,7 +46,7 @@ export const requestLineOf = (
   id: RequestForQuotation.LineId,
 ): Result.Result<Line, BizError.NotFound> =>
   Result.fromOption(
-    Arr.findFirst(lines, (line) => line.id === id),
+    Array.findFirst(lines, (line) => line.id === id),
     () => new BizError.NotFound({ entity: "RequestForQuotationLine", id }),
   );
 
@@ -101,8 +101,8 @@ export const ranked = (
 ): Result.Result<ReadonlyArray<RequestForQuotation.RankedQuote>, BizError.BusinessRuleViolation> =>
   Result.map(
     Result.all(
-      Arr.flatMap(
-        Arr.filter(quotes, ({ lineId }) => lineId === line.id),
+      Array.flatMap(
+        Array.filter(quotes, ({ lineId }) => lineId === line.id),
         (quote: Quote) => {
           const { unitPrice, freight, supplierId, leadTimeDays } = quote;
           const { currency } = unitPrice;
@@ -118,8 +118,8 @@ export const ranked = (
             ),
             currency,
           );
-          return Arr.map(
-            Option.toArray(Arr.findFirst(rates, ({ from }) => from === currency)),
+          return Array.map(
+            Option.toArray(Array.findFirst(rates, ({ from }) => from === currency)),
             (rate) =>
               Result.map(ExchangeRate.convert(each, rate, fine(6)), (landedPrice): Placed => ({
                 quoteId: quote.id,
@@ -130,7 +130,7 @@ export const ranked = (
                 leadTimeDays,
                 isExpired: isExpired(quote, on),
                 place: Option.getOrElse(
-                  Arr.findFirstIndex(suppliers, (id) => id === supplierId),
+                  Array.findFirstIndex(suppliers, (id) => id === supplierId),
                   () => last,
                 ),
               })),
@@ -138,34 +138,35 @@ export const ranked = (
         },
       ),
     ),
-    (placed) => Arr.map(Arr.sort(placed, byRank), ({ place: _, ...quote }) => quote),
+    (placed) => Array.map(Array.sort(placed, byRank), ({ place: _, ...quote }) => quote),
   );
 
 /** A request with what a supplier quoted, in place of what they quoted for the same lines before. */
 export const quoted = (
   request: Rfq,
-  quotes: Arr.NonEmptyReadonlyArray<Quote>,
+  quotes: Array.NonEmptyReadonlyArray<Quote>,
 ): Result.Result<Decided<Rfq>, BizError.NotFound | BizError.BusinessRuleViolation> =>
   Result.gen(function* () {
-    const { supplierId } = Arr.headNonEmpty(quotes);
-    if (!Arr.contains(request.supplierIds, supplierId)) {
+    const { supplierId } = Array.headNonEmpty(quotes);
+    if (!Array.contains(request.supplierIds, supplierId)) {
       return yield* Result.fail(
         violation("not-invited", "The supplier was not asked", { supplierId }),
       );
     }
     const lines = yield* Result.all(
-      Arr.map(quotes, ({ lineId }) => requestLineOf(request, lineId)),
+      Array.map(quotes, ({ lineId }) => requestLineOf(request, lineId)),
     );
-    if (Arr.some(lines, ({ award }) => Option.isSome(award))) {
+    if (Array.some(lines, ({ award }) => Option.isSome(award))) {
       return yield* Result.fail(
         violation("already-awarded", "A line of it is on an order already"),
       );
     }
+
     const isReplaced = (old: Quote) =>
-      old.supplierId === supplierId && Arr.some(quotes, ({ lineId }) => lineId === old.lineId);
+      old.supplierId === supplierId && Array.some(quotes, ({ lineId }) => lineId === old.lineId);
     const next = new RequestForQuotation.RequestForQuotation({
       ...fieldsOf(request),
-      quotes: [...Arr.filter(request.quotes, (old) => !isReplaced(old)), ...quotes],
+      quotes: [...Array.filter(request.quotes, (old) => !isReplaced(old)), ...quotes],
     });
     return {
       next,
@@ -194,15 +195,18 @@ export const winnersOf = (
   BizError.NotFound | BizError.BusinessRuleViolation | BizError.ValidationError
 > =>
   Result.gen(function* () {
-    if (Arr.dedupe(Arr.map(wanted, ({ lineId }) => lineId)).length !== wanted.length) {
+    if (Array.dedupe(Array.map(wanted, ({ lineId }) => lineId)).length !== wanted.length) {
       return yield* Result.fail(BizError.invalid(["lines"], "A line has one winner"));
     }
     const won = yield* Result.all(
-      Arr.map(wanted, ({ lineId, quoteId }) =>
+      Array.map(wanted, ({ lineId, quoteId }) =>
         Result.gen(function* () {
           const line = yield* requestLineOf(request, lineId);
           const quote = yield* Result.fromOption(
-            Arr.findFirst(request.quotes, (each) => each.id === quoteId && each.lineId === lineId),
+            Array.findFirst(
+              request.quotes,
+              (each) => each.id === quoteId && each.lineId === lineId,
+            ),
             () => new BizError.NotFound({ entity: "SupplierQuote", id: quoteId }),
           );
           if (Option.exists(line.award, (award) => award.quoteId !== quoteId)) {
@@ -210,26 +214,28 @@ export const winnersOf = (
               violation("already-awarded", "Another quote won the line", { lineId }),
             );
           }
+
           return isExpired(quote, on) && Option.isNone(line.award)
             ? yield* Result.fail(violation("quote-expired", "The quote holds no more", { quoteId }))
             : { line, quote };
         }),
       ),
     );
-    return Arr.filter(won, ({ line }) => Option.isNone(line.award));
+
+    return Array.filter(won, ({ line }) => Option.isNone(line.award));
   });
 
 /** Whether two lines won go on one order. */
 const isTogether = (left: Won, right: Won) =>
   left.quote.supplierId === right.quote.supplierId &&
   left.quote.unitPrice.currency === right.quote.unitPrice.currency &&
-  Eq.equals(left.line.deliverTo, right.line.deliverTo);
+  Equal.equals(left.line.deliverTo, right.line.deliverTo);
 
 /** What was won, by the order it goes on. */
-export const byOrder = (won: ReadonlyArray<Won>): ReadonlyArray<Arr.NonEmptyReadonlyArray<Won>> =>
-  Arr.map(Arr.dedupeWith(won, isTogether), (first) => [
+export const byOrder = (won: ReadonlyArray<Won>): ReadonlyArray<Array.NonEmptyReadonlyArray<Won>> =>
+  Array.map(Array.dedupeWith(won, isTogether), (first) => [
     first,
-    ...Arr.filter(won, (each) => each !== first && isTogether(first, each)),
+    ...Array.filter(won, (each) => each !== first && isTogether(first, each)),
   ]);
 
 /** What an order is to have for a line won. */

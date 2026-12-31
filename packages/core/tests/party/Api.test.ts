@@ -7,7 +7,7 @@ import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
@@ -18,8 +18,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Schema from "effect/Schema";
 import * as Parties from "../../src/party/Parties.ts";
@@ -41,10 +41,10 @@ const isRecord: (value: Schema.Json) => value is Schema.JsonObject = Schema.is(
 
 /** A document without {@link ENVELOPE}, which would be nearly all of it. */
 const withoutEnvelope = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) return Arr.map(value, withoutEnvelope);
+  if (isList(value)) return Array.map(value, withoutEnvelope);
   return isRecord(value)
-    ? R.map(
-        R.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
+    ? Record.map(
+        Record.filter(value, (_, key) => !HashSet.has(ENVELOPE, key)),
         withoutEnvelope,
       )
     : value;
@@ -64,8 +64,11 @@ describe("the contract", () => {
   });
 
   it("offers the same commands on both surfaces", () => {
-    const http = Arr.flatMap(R.values(paths), ({ get, post, patch }) =>
-      Arr.map(Arr.filter([get, post, patch], P.isNotUndefined), ({ operationId }) => operationId),
+    const http = Array.flatMap(Record.values(paths), ({ get, post, patch }) =>
+      Array.map(
+        Array.filter([get, post, patch], Predicate.isNotUndefined),
+        ({ operationId }) => operationId,
+      ),
     );
     // RPC has the one list; HTTP keeps what is personal out of its URL.
     expect(http.toSorted()).toEqual(
@@ -108,7 +111,7 @@ layer(hostWith(Authorization.layerPermissive), { buildPerTest: true })("over HTT
         params,
         payload: { meta: { type: "billing", address: address("1 First St"), version: 3 } },
       });
-      const addressId = Arr.getUnsafe(housed.attributes.addresses, 0).id;
+      const addressId = Array.getUnsafe(housed.attributes.addresses, 0).id;
       const { data: moved } = yield* http["party.update-address"]({
         params,
         payload: {
@@ -123,7 +126,7 @@ layer(hostWith(Authorization.layerPermissive), { buildPerTest: true })("over HTT
         params,
         payload: { meta: { ...contact, version: 5 } },
       });
-      const contactMechanismId = Arr.getUnsafe(reachable.attributes.contactMechanisms, 0).id;
+      const contactMechanismId = Array.getUnsafe(reachable.attributes.contactMechanisms, 0).id;
       yield* http["party.update-contact-mechanism"]({
         params,
         payload: { meta: { contactMechanismId, ...contact, purpose: "work", version: 6 } },
@@ -224,7 +227,7 @@ layer(hostWith(Authorization.layerPermissive), { buildPerTest: true })("over HTT
 
       type ListQuery = NonNullable<Parameters<(typeof http)["party.list"]>[0]>["query"];
       const list = (query: ListQuery) =>
-        Effect.map(http["party.list"]({ query }), ({ data }) => Arr.map(data, ({ id }) => id));
+        Effect.map(http["party.list"]({ query }), ({ data }) => Array.map(data, ({ id }) => id));
       expect(
         yield* Effect.all(
           [
@@ -270,7 +273,7 @@ layer(hostWith(Authorization.layerPermissive), { buildPerTest: true })("over HTT
           { phone: "02 5550 1234" },
           { identifier: { scheme: "AU.TEST", value: "123 456" } },
         ],
-        (holding) => Effect.map(search({ holding }), ({ data }) => Arr.map(data, ({ id }) => id)),
+        (holding) => Effect.map(search({ holding }), ({ data }) => Array.map(data, ({ id }) => id)),
         { concurrency: 1 },
       );
       expect(found).toEqual([[sam.id], [sam.id], [acme.id]]);
@@ -386,14 +389,14 @@ layer(hostWith(Authorization.layerPermissive), { buildPerTest: true })("over RPC
         id,
         input: { type: "billing", address: address("1 First St") },
       });
-      const addressId = Arr.getUnsafe(housed.addresses, 0).id;
+      const addressId = Array.getUnsafe(housed.addresses, 0).id;
       yield* rpc["parties.party.update-address"]({
         id,
         addressId,
         input: { type: "shipping", address: address("2 Second St") },
       });
       const reachable = yield* rpc["parties.party.add-contact-mechanism"]({ id, input });
-      const contactMechanismId = Arr.getUnsafe(reachable.contactMechanisms, 0).id;
+      const contactMechanismId = Array.getUnsafe(reachable.contactMechanisms, 0).id;
       yield* rpc["parties.party.update-contact-mechanism"]({
         id,
         contactMechanismId,

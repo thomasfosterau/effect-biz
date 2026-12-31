@@ -28,7 +28,7 @@ import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiMiddleware from "@thomasfosterau/effect-jsonapi/Middleware";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
@@ -37,8 +37,8 @@ import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
@@ -81,8 +81,8 @@ interface Documented<E> {
   readonly objects?: (error: E) => ReadonlyArray<Pick<ErrorObject, "detail" | "source" | "meta">>;
   /** The error's encoded fields, from the objects' `meta`; the first one's by default. */
   readonly fields?: (
-    metas: ReadonlyArray<R.ReadonlyRecord<string, unknown>>,
-  ) => R.ReadonlyRecord<string, unknown>;
+    metas: ReadonlyArray<Record.ReadonlyRecord<string, unknown>>,
+  ) => Record.ReadonlyRecord<string, unknown>;
 }
 
 /**
@@ -97,17 +97,19 @@ const documented = <E extends { readonly message: string }>(
   const encodeFields = Schema.encodeSync(error);
   const defaultObjects = (value: E) => {
     const { _tag, ...meta } = encodeFields(value);
-    return [R.isEmptyRecord(meta) ? { detail: value.message } : { detail: value.message, meta }];
+    return [
+      Record.isEmptyRecord(meta) ? { detail: value.message } : { detail: value.message, meta },
+    ];
   };
   const decodeError = SchemaParser.decodeUnknownEffect(error);
   return documentOf(`${identifier}Document`, status, code).pipe(
     Schema.decodeTo(Schema.toType(error), {
       decode: SchemaGetter.transformEffect((document) => {
-        const metas = Arr.map(document.errors, ({ meta }) => meta ?? {});
+        const metas = Array.map(document.errors, ({ meta }) => meta ?? {});
         return decodeError({ ...(fields?.(metas) ?? metas[0]), _tag: tag });
       }),
       encode: SchemaGetter.transform((value) => ({
-        errors: Arr.map((objects ?? defaultObjects)(value), (object) => ({
+        errors: Array.map((objects ?? defaultObjects)(value), (object) => ({
           status: `${status}`,
           code,
           title,
@@ -224,7 +226,7 @@ const validation = (
     status,
     title,
     objects: ({ issues }) =>
-      Arr.map(issues, ({ path, message }) => ({
+      Array.map(issues, ({ path, message }) => ({
         detail: message,
         source: sourceOf(path),
         meta: { path, message },
@@ -237,8 +239,8 @@ const validation = (
  * issue, whose `source.pointer` is the attribute at the issue's path.
  */
 export const ValidationError = validation("ValidationError", 422, "Invalid input", (path) => ({
-  pointer: Arr.isReadonlyArrayNonEmpty(path)
-    ? `/data/attributes/${Arr.map(path, (segment) => Document.pointer.escape(`${segment}`)).join("/")}`
+  pointer: Array.isReadonlyArrayNonEmpty(path)
+    ? `/data/attributes/${Array.map(path, (segment) => Document.pointer.escape(`${segment}`)).join("/")}`
     : "/data",
 }));
 
@@ -254,7 +256,7 @@ const parameterOf = ([head, field, bound]: Path): string =>
     Match.when("archived", () => "archivedState"),
     Match.whenOr("eq", "in", () => `filter[${field}]`),
     Match.when("range", () =>
-      P.isUndefined(bound) ? `filter[${field}]` : `filter[${field}][${bound}]`,
+      Predicate.isUndefined(bound) ? `filter[${field}]` : `filter[${field}][${bound}]`,
     ),
     Match.orElse((name) => `${name ?? "filter"}`),
   );
@@ -490,7 +492,7 @@ const conditionsOf = (node: Filter.Node): Conditions =>
   Match.value(node).pipe(
     Match.withReturnType<Conditions>(),
     Match.tag("And", ({ members }) =>
-      Result.map(Result.all(Arr.map(members, conditionsOf)), Arr.flatten),
+      Result.map(Result.all(Array.map(members, conditionsOf)), Array.flatten),
     ),
     Match.tag("In", ({ field, values }) =>
       Result.succeed([{ path: ["in", field], value: values }]),
@@ -507,33 +509,34 @@ const conditionsOf = (node: Filter.Node): Conditions =>
 
 /** The conditions as the members of a `Query.Query`; two on one field and operator are refused. */
 const queryOf = (conditions: ReadonlyArray<Condition>) => {
-  const repeated = Arr.findFirst(conditions, ({ path }, index) =>
-    Arr.some(Arr.take(conditions, index), (earlier) => earlier.path.join() === path.join()),
+  const repeated = Array.findFirst(conditions, ({ path }, index) =>
+    Array.some(Array.take(conditions, index), (earlier) => earlier.path.join() === path.join()),
   );
   if (Option.isSome(repeated)) {
     return Result.fail(unsupported(repeated.value.path, "Only one such condition per field"));
   }
   const members = (kind: "eq" | "in") =>
-    R.fromEntries(
-      Arr.flatMap(conditions, ({ path, value }) =>
+    Record.fromEntries(
+      Array.flatMap(conditions, ({ path, value }) =>
         path[0] === kind ? [[path[1], value] as const] : [],
       ),
     );
-  const ranges = Arr.flatMap(conditions, ({ path, value }) =>
+  const ranges = Array.flatMap(conditions, ({ path, value }) =>
     path[0] === "range" ? [{ field: path[1], bound: path[2], value }] : [],
   );
   return Result.succeed({
     eq: members("eq"),
     in: members("in"),
-    range: R.map(
-      Arr.groupBy(ranges, ({ field }) => field),
-      (bounds) => R.fromEntries(Arr.map(bounds, ({ bound, value }) => [bound, value] as const)),
+    range: Record.map(
+      Array.groupBy(ranges, ({ field }) => field),
+      (bounds) =>
+        Record.fromEntries(Array.map(bounds, ({ bound, value }) => [bound, value] as const)),
     ),
   });
 };
 
 /** A record without its `undefined` members, which an optional key refuses. */
-const present = R.filter(P.isNotUndefined);
+const present = Record.filter(Predicate.isNotUndefined);
 
 /**
  * A list endpoint's decoded query as the list request of the module's RPC
@@ -548,7 +551,10 @@ export const toListRequest = <Request>(
   { filter, sort, page: { cursor, size } = {}, searchText, archivedState }: ListQuery,
 ): Effect.Effect<Request, BizError.ValidationError> =>
   Effect.fromResult(
-    Result.flatMap(P.isUndefined(filter) ? Result.succeed([]) : conditionsOf(filter), queryOf),
+    Result.flatMap(
+      Predicate.isUndefined(filter) ? Result.succeed([]) : conditionsOf(filter),
+      queryOf,
+    ),
   ).pipe(
     Effect.flatMap((conditions) =>
       BizError.decodeUnknown(Schema.toType(request))({
@@ -562,9 +568,9 @@ export const toListRequest = <Request>(
         Effect.mapError(
           ({ issues }) =>
             new BizError.ValidationError({
-              issues: Arr.map(
+              issues: Array.map(
                 issues,
-                ({ path, message }) => new BizError.Issue({ path: Arr.drop(path, 1), message }),
+                ({ path, message }) => new BizError.Issue({ path: Array.drop(path, 1), message }),
               ),
             }),
         ),
@@ -591,14 +597,14 @@ export const pageLinks = (
   query: ReadonlyArray<JsonApiQuery.Pair> = [],
 ): PageLinks => {
   const link = (pairs: ReadonlyArray<JsonApiQuery.Pair>) =>
-    Arr.isReadonlyArrayNonEmpty(pairs) ? `${path}?${JsonApiQuery.serialise(pairs)}` : path;
+    Array.isReadonlyArrayNonEmpty(pairs) ? `${path}?${JsonApiQuery.serialise(pairs)}` : path;
   const self = link(query);
   return Option.match(nextCursor, {
     onNone: () => ({ self }),
     onSome: (cursor) => ({
       self,
       next: link([
-        ...Arr.filter(query, ([name]) => name !== "page[cursor]"),
+        ...Array.filter(query, ([name]) => name !== "page[cursor]"),
         ["page[cursor]", cursor],
       ]),
     }),
@@ -630,7 +636,7 @@ export const collectionOf = <A, Data extends Parameters<typeof Handlers.collecti
   path: string,
   query: ReadonlyArray<JsonApiQuery.Pair>,
 ) =>
-  Handlers.collection(Arr.map(found.items, resourceOf), { links: pageLinks(path, found, query) });
+  Handlers.collection(Array.map(found.items, resourceOf), { links: pageLinks(path, found, query) });
 
 /** The page a list's {@link page} parameters ask for, for a list that takes no {@link toListRequest}. */
 export const pageRequestOf = ({

@@ -18,7 +18,7 @@ import * as Entity from "../Entity.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Tenancy from "../Tenancy.js";
 import type * as UnitOfWork from "../UnitOfWork.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -66,6 +66,7 @@ export const migration: Migrator.Migration = {
     const definitions = yield* Tables.name(DEFINITIONS);
     const counters = yield* Tables.name(COUNTERS);
     const dialect = yield* Dialect.current;
+
     const id = sql.literal(dialect.idType);
     const timestamp = sql.literal(dialect.timestampType);
     return [
@@ -104,6 +105,7 @@ const keyOf = (companyId: Tenancy.CompanyId, documentType: NumberSequence.Docume
 
 const makeDefinitions = Effect.fnUntraced(function* () {
   const repository = yield* SqlRepository.make(optionsFor(yield* Tables.name(DEFINITIONS)));
+
   const stored = (companyId: Tenancy.CompanyId, documentType: NumberSequence.DocumentType) =>
     Effect.map(
       // The query is this module's own, so it is always valid.
@@ -112,7 +114,7 @@ const makeDefinitions = Effect.fnUntraced(function* () {
         "ValidationError",
         Effect.die,
       ),
-      (page) => Arr.head(page.items),
+      (page) => Array.head(page.items),
     );
   return NumberSequence.SequenceDefinitions.of({
     get: (companyId, documentType) =>
@@ -158,6 +160,7 @@ const makeCounters = Effect.fnUntraced(function* () {
   const sql = yield* SqlClient.SqlClient;
   const committer = yield* SqlUnitOfWork.Committer;
   const table = yield* Tables.name(COUNTERS);
+
   const where = ({ tenantId, companyId, documentType, period }: NumberSequence.CounterKey) =>
     sql`tenant_id = ${tenantId} AND company_id = ${companyId} AND document_type = ${documentType} AND period = ${period.key}`;
   /** The last number committed in the period; 0 before its first. */
@@ -168,7 +171,7 @@ const makeCounters = Effect.fnUntraced(function* () {
       Effect.flatMap(Schema.decodeUnknownEffect(Last)),
       Effect.map((rows) =>
         Option.getOrElse(
-          Option.map(Arr.head(rows), (row) => row.last),
+          Option.map(Array.head(rows), (row) => row.last),
           () => 0,
         ),
       ),
@@ -200,13 +203,14 @@ const makeCounters = Effect.fnUntraced(function* () {
             { conflict },
           ),
         );
+
         return read + 1;
       }),
     increment: (key) =>
       sql`${first(key)} ON CONFLICT (tenant_id, company_id, document_type, period)
         DO UPDATE SET last = ${sql(table)}.last + 1 RETURNING last`.pipe(
         Effect.flatMap(Schema.decodeUnknownEffect(Last)),
-        Effect.flatMap((rows) => Effect.fromOption(Arr.head(rows))),
+        Effect.flatMap((rows) => Effect.fromOption(Array.head(rows))),
         Effect.map((row) => row.last),
         Effect.catchTags({
           SqlError: SqlFailure.raise,

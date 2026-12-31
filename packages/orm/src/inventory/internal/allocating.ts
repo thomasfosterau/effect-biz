@@ -13,10 +13,10 @@ import * as StockLevel from "@thomasfosterau/effect-biz/inventory/StockLevel";
 import type * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import { fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -26,15 +26,15 @@ type What = Pick<Reservation.Allocation, "locationId" | "lotId">;
 const isAt =
   ({ locationId, lotId }: What) =>
   (each: What) =>
-    each.locationId === locationId && Eq.equals(each.lotId, lotId);
+    each.locationId === locationId && Equal.equals(each.lotId, lotId);
 
 /** What is set aside, with some more. */
 const withMore = (
   allocations: ReadonlyArray<Reservation.Allocation>,
   more: Reservation.Allocation,
 ): ReadonlyArray<Reservation.Allocation> =>
-  Arr.some(allocations, isAt(more))
-    ? Arr.map(allocations, (each) =>
+  Array.some(allocations, isAt(more))
+    ? Array.map(allocations, (each) =>
         isAt(more)(each)
           ? { ...each, quantity: BigDecimal.sum(each.quantity, more.quantity) }
           : each,
@@ -50,13 +50,13 @@ const candidatesIn = Effect.fnUntraced(function* (
   variantIds: ReadonlyArray<Product.VariantId>,
 ) {
   yield* book.takeStock(warehouseId, variantIds);
-  const there = Arr.filter(
+  const there = Array.filter(
     yield* book.levels.all,
-    (level) => level.warehouseId === warehouseId && Arr.contains(variantIds, level.variantId),
+    (level) => level.warehouseId === warehouseId && Array.contains(variantIds, level.variantId),
   );
-  const locations = yield* book.locationsOf(Arr.map(there, ({ locationId }) => locationId));
+  const locations = yield* book.locationsOf(Array.map(there, ({ locationId }) => locationId));
   yield* book.lots.take(
-    yield* lots.getMany(Arr.dedupe(Arr.flatMap(there, ({ lotId }) => Option.toArray(lotId)))),
+    yield* lots.getMany(Array.dedupe(Array.flatMap(there, ({ lotId }) => Option.toArray(lotId)))),
   );
   const candidates = yield* Effect.forEach(
     there,
@@ -78,7 +78,8 @@ const candidatesIn = Effect.fnUntraced(function* (
       ),
     { concurrency: 1 },
   );
-  return Arr.sort(Arr.getSomes(candidates), strategy.stock);
+
+  return Array.sort(Array.getSomes(candidates), strategy.stock);
 });
 
 /** Whether two are of the same line, and of the same thing. */
@@ -95,24 +96,24 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     warehouseId: Location.WarehouseId,
     variantIds: ReadonlyArray<Product.VariantId>,
   ) {
-    if (!Arr.isReadonlyArrayNonEmpty(variantIds)) return;
+    if (!Array.isReadonlyArrayNonEmpty(variantIds)) return;
     yield* book.takeOpen(warehouseId, variantIds);
-    const waiting = Arr.sort(
-      Arr.filter(
+    const waiting = Array.sort(
+      Array.filter(
         yield* book.reservations.all,
         (each) =>
           each.isShort &&
           each.warehouseId === warehouseId &&
-          Arr.contains(variantIds, each.variantId),
+          Array.contains(variantIds, each.variantId),
       ),
       strategy.demand,
     );
-    if (!Arr.isReadonlyArrayNonEmpty(waiting)) return;
+    if (!Array.isReadonlyArrayNonEmpty(waiting)) return;
     const candidates = yield* candidatesIn(book, strategy, lots, warehouseId, variantIds);
     yield* Effect.forEach(
       waiting,
       Effect.fnUntraced(function* (reservation) {
-        const mayHave = Arr.filter(
+        const mayHave = Array.filter(
           candidates,
           ({ level }) =>
             level.variantId === reservation.variantId &&
@@ -138,6 +139,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
             const quantity = BigDecimal.min(StockLevel.availableOf(level), so.missing);
             if (!BigDecimal.isPositive(quantity)) return so;
             yield* book.shift(level, { reserved: quantity });
+
             return {
               missing: BigDecimal.subtract(so.missing, quantity),
               allocations: withMore(so.allocations, { locationId, lotId, quantity }),
@@ -158,14 +160,14 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     changed: ReadonlyArray<Pick<Reservation.Reservation, "warehouseId" | "variantId">>,
   ) =>
     Effect.forEach(
-      Arr.sort(Arr.dedupe(Arr.map(changed, ({ warehouseId }) => warehouseId)), O.String),
+      Array.sort(Array.dedupe(Array.map(changed, ({ warehouseId }) => warehouseId)), O.String),
       (warehouseId) =>
         allocate(
           book,
           warehouseId,
-          Arr.dedupe(
-            Arr.map(
-              Arr.filter(changed, (each) => each.warehouseId === warehouseId),
+          Array.dedupe(
+            Array.map(
+              Array.filter(changed, (each) => each.warehouseId === warehouseId),
               ({ variantId }) => variantId,
             ),
           ),
@@ -183,7 +185,8 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
         reservations.find({ eq: { companyId: book.company.id, demand, documentId } }, page),
       ),
     );
-    return Arr.filter(
+
+    return Array.filter(
       yield* book.reservations.all,
       (each) => each.demand === demand && each.documentId === documentId,
     );
@@ -194,7 +197,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     book: Book,
     those: ReadonlyArray<Reservation.Reservation>,
   ) {
-    const open = Arr.filter(
+    const open = Array.filter(
       those,
       ({ status }) => status === "active" || status === "partially-fulfilled",
     );
@@ -216,7 +219,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     afterMoves: (book: Book, moves: ReadonlyArray<StockMove.StockMove>) =>
       allocateAll(
         book,
-        Arr.flatMap(moves, ({ to, variantId }) =>
+        Array.flatMap(moves, ({ to, variantId }) =>
           StockRecord.isLocation(to) ? [{ warehouseId: to.warehouseId, variantId }] : [],
         ),
       ),
@@ -224,12 +227,13 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     release: Effect.fnUntraced(function* (book: Book, input: Reservation.ReleaseInput) {
       const released = yield* letGo(book, yield* ofDocument(book, input));
       yield* allocateAll(book, released);
+
       return released;
     }),
     /** Makes what a document needs so, and sets aside for it what there is. */
     request: Effect.fnUntraced(function* (book: Book, input: Reservation.RequestInput) {
       const { demand, documentId, priority = 0, recipient, shipsComplete = false, lines } = input;
-      const products = yield* book.productsFor(Arr.map(lines, ({ variantId }) => variantId));
+      const products = yield* book.productsFor(Array.map(lines, ({ variantId }) => variantId));
       const inBase = yield* Effect.forEach(
         lines,
         (line) =>
@@ -246,30 +250,30 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
           ),
         { concurrency: 1 },
       );
-      const wanted = Arr.map(
-        Arr.dedupeWith(inBase, (left, right) => isSameLine(left.line, right.line)),
+      const wanted = Array.map(
+        Array.dedupeWith(inBase, (left, right) => isSameLine(left.line, right.line)),
         ({ line, unit }) => ({
           line,
           unit,
           quantity: BigDecimal.sumAll(
-            Arr.map(
-              Arr.filter(inBase, (each) => isSameLine(each.line, line)),
+            Array.map(
+              Array.filter(inBase, (each) => isSameLine(each.line, line)),
               ({ amount }) => amount,
             ),
           ),
         }),
       );
       const there = yield* ofDocument(book, input);
-      const over = Arr.filter(
+      const over = Array.filter(
         there,
-        (each) => !Arr.some(wanted, ({ line }) => isSameLine(line, each)),
+        (each) => !Array.some(wanted, ({ line }) => isSameLine(line, each)),
       );
       const released = yield* letGo(book, over);
       const kept = yield* Effect.forEach(
         wanted,
         Effect.fnUntraced(function* ({ line, unit, quantity }) {
           const current = yield* Option.match(
-            Arr.findFirst(there, (each) => isSameLine(line, each)),
+            Array.findFirst(there, (each) => isSameLine(line, each)),
             {
               onNone: Effect.fnUntraced(function* () {
                 return new Reservation.Reservation({
@@ -302,8 +306,8 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
           const locationId = Option.fromUndefinedOr(line.locationId);
           const isElsewhere =
             current.warehouseId !== line.warehouseId ||
-            !Eq.equals(current.lotId, lotId) ||
-            !Eq.equals(current.locationId, locationId);
+            !Equal.equals(current.lotId, lotId) ||
+            !Equal.equals(current.locationId, locationId);
           const open = BigDecimal.max(
             BigDecimal.subtract(quantity, current.fulfilled),
             Decimal.zero,
@@ -346,7 +350,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
       const current = yield* Effect.fromOption(yield* book.reservations.get(id), () =>
         violation("unknown-reservation", "There is no such reservation", { reservationId: id }),
       );
-      const total = BigDecimal.sumAll(Arr.map(picks, ({ quantity }) => quantity));
+      const total = BigDecimal.sumAll(Array.map(picks, ({ quantity }) => quantity));
       if (
         BigDecimal.isGreaterThan(total, Reservation.openOf(current)) ||
         current.status === "released"
@@ -355,20 +359,22 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
           reservationId: id,
         });
       }
-      const matched = Arr.reduce(
+      const matched = Array.reduce(
         picks,
         {
           allocations: current.allocations,
-          picks: Arr.empty<Reservation.Allocation & { readonly reserved: BigDecimal.BigDecimal }>(),
+          picks: Array.empty<
+            Reservation.Allocation & { readonly reserved: BigDecimal.BigDecimal }
+          >(),
         },
         (so, pick) => {
-          const reserved = Option.match(Arr.findFirst(so.allocations, isAt(pick)), {
+          const reserved = Option.match(Array.findFirst(so.allocations, isAt(pick)), {
             onNone: () => Decimal.zero,
             onSome: ({ quantity }) => BigDecimal.min(quantity, pick.quantity),
           });
           return {
-            allocations: Arr.filter(
-              Arr.map(so.allocations, (each) =>
+            allocations: Array.filter(
+              Array.map(so.allocations, (each) =>
                 isAt(pick)(each)
                   ? { ...each, quantity: BigDecimal.subtract(each.quantity, reserved) }
                   : each,
@@ -382,7 +388,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
       // What was picked elsewhere stands in for what was set aside.
       const elsewhere = BigDecimal.subtract(
         total,
-        BigDecimal.sumAll(Arr.map(matched.picks, ({ reserved }) => reserved)),
+        BigDecimal.sumAll(Array.map(matched.picks, ({ reserved }) => reserved)),
       );
       const allocations = yield* book.giveUp(
         new Reservation.Reservation({ ...fieldsOf(current), allocations: matched.allocations }),
@@ -392,6 +398,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
         allocations,
         fulfilled: BigDecimal.sum(current.fulfilled, total),
       });
+
       return matched.picks;
     }),
   };

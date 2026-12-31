@@ -13,7 +13,7 @@ import type * as Repository from "../Repository.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 
 /** What every call runs under: the tenant, the actor its audit fields name, and the principal it is authorised as. */
@@ -142,9 +142,10 @@ export const lifecycle = <
                 ),
         });
         const next = yield* decide(current);
-        if (Eq.equals(next, current)) return current;
+        if (Equal.equals(next, current)) return current;
         const updated = yield* repository.update(next);
         yield* record(event, updated);
+
         return updated;
       }),
     );
@@ -154,6 +155,7 @@ export const lifecycle = <
         const current = version ?? (yield* repository.get(id)).audit.version;
         const stored = yield* repository[verb](id, current);
         yield* record(verb === "archive" ? events.Archived : events.Restored, stored);
+
         return stored;
       }),
     );

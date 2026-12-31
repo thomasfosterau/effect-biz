@@ -18,7 +18,7 @@ import * as Dialect from "../sql/Dialect.js";
 import type * as Migrator from "../sql/Migrator.js";
 import * as SqlRepository from "../sql/SqlRepository.js";
 import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -86,7 +86,7 @@ const lookupTable = (sql: SqlClient.SqlClient, dialect: Dialect.Info, table: str
           // Fewer rows when another product has a SKU or a barcode. SQLite needs the
           // `WHERE` to tell the `ON CONFLICT` from a join's `ON`.
           statement: sql`INSERT INTO ${sql(table)} (tenant_id, product_id, kind, qualifier, value) SELECT CAST(${tenantId} AS ${id}), CAST(${product.id} AS ${id}), entry.kind, entry.qualifier, entry.value FROM (${rows(lookups)}) AS entry WHERE true ON CONFLICT DO NOTHING RETURNING product_id`,
-          rows: Arr.length(lookups),
+          rows: Array.length(lookups),
         },
       ];
     },
@@ -94,7 +94,7 @@ const lookupTable = (sql: SqlClient.SqlClient, dialect: Dialect.Info, table: str
     withAny: (tenantId: Tenancy.TenantId, lookups: ReadonlyArray<Lookups.Lookup>) =>
       productsWith(
         tenantId,
-        Option.match(Arr.head(lookups), {
+        Option.match(Array.head(lookups), {
           onNone: () => sql.literal("1 = 0"),
           // The kind is written out, for Postgres to see which index serves it.
           onSome: ({ kind }) =>
@@ -122,13 +122,14 @@ const products = Layer.effect(
       ...Internal.productOptions(names.products),
       alongside: lookups.write,
     });
+
     return ProductRepository.ProductRepository.of({
       ...repository,
       find: (query, request = {}) =>
         Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
           findWhere(Struct.omit(query, ["search"]), request, [
-            ...Arr.map(Lookups.conditionsOf(query), (each) => lookups.withAny(tenantId, each)),
-            ...Arr.map(Option.toArray(Lookups.searchOf(query)), (text) =>
+            ...Array.map(Lookups.conditionsOf(query), (each) => lookups.withAny(tenantId, each)),
+            ...Array.map(Option.toArray(Lookups.searchOf(query)), (text) =>
               lookups.named(tenantId, text),
             ),
           ]),

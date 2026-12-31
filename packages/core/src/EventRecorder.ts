@@ -80,6 +80,7 @@ const recorder = (outbox: Outbox.Outbox["Service"], ids: Id.IdGenerator["Service
         payload,
       });
       yield* outbox.append(envelope);
+
       return envelope;
     }),
   });

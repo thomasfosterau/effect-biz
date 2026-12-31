@@ -12,7 +12,7 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -92,7 +92,7 @@ const Rates = Schema.Array(DatedRate).check(
   Schema.isMaxLength(200),
   Schema.makeFilter(
     (rates: ReadonlyArray<DatedRate>) =>
-      Arr.dedupe(Arr.map(rates, ({ from }) => from)).length === rates.length ||
+      Array.dedupe(Array.map(rates, ({ from }) => from)).length === rates.length ||
       "Two rates start on the same day",
     {
       identifier: "DatedRates",
@@ -158,7 +158,7 @@ export const checkRates = ({
   kind,
   rates,
 }: Pick<TaxCode, "kind" | "rates">): Result.Result<void, BizError.BusinessRuleViolation> =>
-  Arr.isReadonlyArrayEmpty(rates) === (kind === "taxable")
+  Array.isReadonlyArrayEmpty(rates) === (kind === "taxable")
     ? Result.fail(
         violation(
           "rates-of-kind",
@@ -207,9 +207,9 @@ export const rateOn = (
   kind === "taxable"
     ? Result.fromOption(
         Option.map(
-          Arr.last(
-            Arr.sort(
-              Arr.filter(rates, ({ from }) => O.isLessThanOrEqualTo(O.String)(from, on)),
+          Array.last(
+            Array.sort(
+              Array.filter(rates, ({ from }) => O.isLessThanOrEqualTo(O.String)(from, on)),
               byDay,
             ),
           ),

@@ -2,7 +2,7 @@ import { describe, expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
@@ -59,7 +59,7 @@ describe("the host on SQLite", () => {
           (client) => Effect.flip(client.quotations["quotation.list"]({ query: {} })),
           { concurrency: 1 },
         );
-        expect(Arr.map(refusals, ({ _tag }) => _tag)).toEqual([
+        expect(Array.map(refusals, ({ _tag }) => _tag)).toEqual([
           "Unauthenticated",
           "Forbidden",
           "Forbidden",
@@ -87,7 +87,7 @@ describe("the host on SQLite", () => {
           },
         });
         const { data: seen } = yield* sam["customer-tickets"]["ticket.list"]({ query: {} });
-        expect(Arr.map(seen, ({ id }) => id)).toEqual([opened.id]);
+        expect(Array.map(seen, ({ id }) => id)).toEqual([opened.id]);
         const lee = yield* as(Demo.lee);
         const { data: all } = yield* lee.tickets["ticket.list"]({ query: {} });
         expect(all).toHaveLength(2);
@@ -101,7 +101,7 @@ describe("the host on SQLite", () => {
           (path) => HttpClient.get(path),
           { concurrency: 1 },
         );
-        expect(Arr.map(pages, ({ status }) => status)).toEqual([200, 200]);
+        expect(Array.map(pages, ({ status }) => status)).toEqual([200, 200]);
 
         const protocol = RpcClient.layerProtocolHttp({
           url: "",
@@ -112,7 +112,7 @@ describe("the host on SQLite", () => {
         }).pipe(Layer.provide(RpcSerialization.layerJson));
         const names = yield* RpcClient.make(Rpcs.HostRpcs).pipe(
           Effect.flatMap((client) => client["parties.party.list"]({ query: {}, page: {} })),
-          Effect.map(({ items }) => Arr.map(items, ({ displayName }) => displayName)),
+          Effect.map(({ items }) => Array.map(items, ({ displayName }) => displayName)),
           Effect.provide(protocol),
         );
         expect(names).toContain("Acme Studios");

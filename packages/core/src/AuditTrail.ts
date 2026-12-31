@@ -18,14 +18,14 @@
  * @module
  */
 
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import type * as BizError from "./BizError.js";
@@ -123,7 +123,7 @@ const isEventId = Schema.is(DomainEvent.EventId);
 /** The position a cursor names; one of another shape is refused like any other cursor that is not ours. */
 const positionOf = (cursor: Page.Cursor): Effect.Effect<Position, BizError.ValidationError> =>
   Effect.flatMap(Effect.fromResult(Page.decodeCursor(cursor, SORT)), ({ keys, id }) => {
-    const at = Option.flatten(Arr.head(keys));
+    const at = Option.flatten(Array.head(keys));
     return Option.isSome(at) && DateTime.isDateTime(at.value) && isEventId(id)
       ? Effect.succeed({ occurredAt: at.value, eventId: id })
       : Effect.fail(Page.invalidCursor());
@@ -139,10 +139,11 @@ export const make = (store: Store): AuditTrail["Service"] =>
         Option.map(Option.fromUndefinedOr(request.cursor), positionOf),
       );
       const found = yield* store.read(entity, after, limit + 1);
-      const items = Arr.take(found, limit);
+
+      const items = Array.take(found, limit);
       return {
         items,
-        nextCursor: found.length > limit ? Option.map(Arr.last(items), cursorOf) : Option.none(),
+        nextCursor: found.length > limit ? Option.map(Array.last(items), cursorOf) : Option.none(),
       };
     }),
   });
@@ -169,18 +170,18 @@ export const layerMemory: Layer.Layer<AuditTrail> = Layer.effect(
         append: (entry, entities) => Memory.append(log, { entry, entities }),
         read: (entity, after, limit) =>
           Effect.map(Memory.entries(log), (all) => {
-            const entries = Arr.map(
-              Arr.filter(all, ({ entities }) =>
-                Arr.some(entities, (touched) => isSame(touched, entity)),
+            const entries = Array.map(
+              Array.filter(all, ({ entities }) =>
+                Array.some(entities, (touched) => isSame(touched, entity)),
               ),
               ({ entry }) => entry,
             );
             const rest = Option.match(after, {
               onNone: () => entries,
               onSome: (position) =>
-                Arr.filter(entries, (entry) => Order.isGreaterThan(byPosition)(entry, position)),
+                Array.filter(entries, (entry) => Order.isGreaterThan(byPosition)(entry, position)),
             });
-            return Arr.take(Arr.sort(rest, byPosition), limit);
+            return Array.take(Array.sort(rest, byPosition), limit);
           }),
       }),
   ),
@@ -237,7 +238,7 @@ const named = ({ payload }: DomainEvent.EventOf<DomainEvent.Any>): ReadonlyArray
   Option.match(decodeChanged(payload), {
     onNone: () => [],
     onSome: ({ changed }) =>
-      Arr.map(
+      Array.map(
         changed,
         (field) => new FieldChange({ field, from: Option.none(), to: Option.none() }),
       ),
@@ -290,7 +291,7 @@ export const tracked = <T extends string, A, I>(
 };
 
 const isTracked = (event: DomainEvent.Any | Tracked): event is Tracked =>
-  P.hasProperty(event, "event");
+  Predicate.hasProperty(event, "event");
 
 /**
  * Every event given, as {@link tracked} makes it: how a module lists the
@@ -322,7 +323,7 @@ const isTracked = (event: DomainEvent.Any | Tracked): event is Tracked =>
 export const trackedAll = (
   events: ReadonlyArray<DomainEvent.Any | Tracked>,
 ): ReadonlyArray<Tracked> =>
-  Arr.map(events, (event) => (isTracked(event) ? event : tracked(event)));
+  Array.map(events, (event) => (isTracked(event) ? event : tracked(event)));
 
 /** The name {@link subscriber}'s events are handled under in the inbox. */
 export const subscriberName = "core.audit-trail";
@@ -395,8 +396,8 @@ export const subscriber = (
   const all = trackedAll(events);
   return Subscriber.make(
     subscriberName,
-    Arr.dedupeWith(
-      Arr.map(all, ({ event }) => event),
+    Array.dedupeWith(
+      Array.map(all, ({ event }) => event),
       (left: DomainEvent.Any, right: DomainEvent.Any) => left.type === right.type,
     ),
     (event) =>
@@ -404,17 +405,17 @@ export const subscriber = (
         const trail = yield* AuditTrail;
         const { aggregate } = event;
         const described = yield* Effect.forEach(
-          Arr.filter(all, (each) => each.event.type === event.type),
+          Array.filter(all, (each) => each.event.type === event.type),
           ({ describe }) => describe(event),
           { concurrency: 1 },
         );
-        const changes = Arr.dedupe(Arr.flatMap(described, (each) => each.changes));
+        const changes = Array.dedupe(Array.flatMap(described, (each) => each.changes));
         yield* trail.append(
           new Entry({ ...Struct.omit(event, ["version", "tenantId", "payload"]), changes }),
-          Arr.dedupeWith(
+          Array.dedupeWith(
             [
               { entityKind: aggregate.kind, entityId: aggregate.id },
-              ...Arr.flatMap(described, ({ touches }) => touches),
+              ...Array.flatMap(described, ({ touches }) => touches),
             ],
             isSame,
           ),

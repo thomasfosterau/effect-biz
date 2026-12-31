@@ -16,7 +16,7 @@ import * as Actor from "../Actor.js";
 import * as EventRecorder from "../EventRecorder.js";
 import * as Subscriber from "../Subscriber.js";
 import * as UnitOfWork from "../UnitOfWork.js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
@@ -67,7 +67,8 @@ const readPlan = (requestId: ApprovalRequest.RequestId) =>
     execute: Effect.gen(function* () {
       const requests = yield* ApprovalRequestRepository.ApprovalRequestRepository;
       const { steps } = yield* requests.get(requestId);
-      return Arr.map(steps, ({ escalation }) => Option.map(escalation, ({ after }) => after));
+
+      return Array.map(steps, ({ escalation }) => Option.map(escalation, ({ after }) => after));
     }).pipe(
       Effect.retry({ schedule: backoff, while: ({ _tag }) => _tag === "Unavailable" }),
       Effect.orDie,
@@ -136,7 +137,7 @@ export const layer: Layer.Layer<
 > = TenantWorkflow.toLayer(Approval, ({ requestId }) =>
   Effect.gen(function* () {
     const plan = yield* readPlan(requestId);
-    yield* Arr.reduce(plan, begun, (before, escalatesAfter, step) =>
+    yield* Array.reduce(plan, begun, (before, escalatesAfter, step) =>
       Effect.filterOrElse(
         before,
         (became) => became === "over",

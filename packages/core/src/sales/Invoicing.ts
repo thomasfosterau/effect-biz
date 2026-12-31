@@ -12,7 +12,7 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -178,7 +178,8 @@ const serviceOf = ({
       yield* authorize("read", id);
       const order = yield* repository.get(id);
       const { rounding } = yield* companies.get(order.companyId);
-      return Arr.contains(invoicing, order.status)
+
+      return Array.contains(invoicing, order.status)
         ? Invoices.invoiceable(order, rounding.mode)
         : [];
     }),
@@ -199,12 +200,13 @@ const serviceOf = ({
             const charges = yield* Effect.fromResult(
               Billing.chargesFor(current, wanted, rounding.mode),
             );
-            if (!Arr.isReadonlyArrayNonEmpty(charges)) {
+            if (!Array.isReadonlyArrayNonEmpty(charges)) {
               return yield* violation("nothing-to-invoice", "All that may be is invoiced");
             }
             const requestId = yield* Id.generate(SalesOrder.InvoiceRequestId).pipe(
               Effect.provideService(Id.IdGenerator, generator),
             );
+
             return Billing.requested(current, charges, requestId, yield* Audit.stamp);
           }),
       );
@@ -218,15 +220,16 @@ const serviceOf = ({
           store.load(id, version),
           Effect.fnUntraced(function* (current) {
             const milestone = yield* Effect.fromOption(
-              Arr.findFirst(current.milestones, (each) => each.id === milestoneId),
+              Array.findFirst(current.milestones, (each) => each.id === milestoneId),
               () => new BizError.NotFound({ entity: "SalesMilestone", id: milestoneId }),
             );
             if (Option.isSome(milestone.completed)) return { next: current, events: [] };
             const completed = Option.some(yield* Audit.stamp);
+
             return Orders.decided(
               current,
               {
-                milestones: Arr.map(current.milestones, (each) =>
+                milestones: Array.map(current.milestones, (each) =>
                   each.id === milestoneId ? { ...each, completed } : each,
                 ),
               },

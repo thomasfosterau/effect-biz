@@ -1,6 +1,6 @@
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { describe, expect, it } from "vite-plus/test";
@@ -22,7 +22,7 @@ const booksWith = (extent: Partial<Closing.Extent>) =>
     revision: Option.none(),
   });
 
-const spans = ({ periods }: Period.Year) => Arr.map(periods, ({ from, to }) => `${from} ${to}`);
+const spans = ({ periods }: Period.Year) => Array.map(periods, ({ from, to }) => `${from} ${to}`);
 
 const codeOf = <A>(result: Result.Result<A, { readonly code: string }>) =>
   Result.match(result, { onSuccess: () => "Accepted", onFailure: ({ code }) => code });
@@ -44,7 +44,7 @@ const closed = booksWith({
 
 describe("the fiscal year that a day is in", () => {
   it("goes over the end of the calendar year, and changes on its first day", () => {
-    const yearsOf = Arr.map(["2026-06-30", "2026-07-01"], (on) => {
+    const yearsOf = Array.map(["2026-06-30", "2026-07-01"], (on) => {
       const { from, to } = Closing.yearOn(july, Closing.untouched, day(on));
       return `${from} ${to}`;
     });
@@ -54,12 +54,12 @@ describe("the fiscal year that a day is in", () => {
   it("has periods that leave no day out when some months are shorter than others", () => {
     const start = new Company.FiscalYearStart({ month: 1, day: 31 });
     const year = Closing.yearOn(start, Closing.untouched, day("2026-03-01"));
-    expect(Arr.take(spans(year), 3)).toEqual([
+    expect(Array.take(spans(year), 3)).toEqual([
       "2026-01-31 2026-02-27",
       "2026-02-28 2026-03-30",
       "2026-03-31 2026-04-29",
     ]);
-    expect([year.periods.length, Arr.last(spans(year))]).toEqual([
+    expect([year.periods.length, Array.last(spans(year))]).toEqual([
       12,
       Option.some("2026-12-31 2027-01-30"),
     ]);
@@ -98,7 +98,7 @@ describe("closing years", () => {
       kept,
       AUD,
     );
-    expect(Arr.map(lines, ({ accountId, side }) => `${side} ${accountId}`)).toEqual([
+    expect(Array.map(lines, ({ accountId, side }) => `${side} ${accountId}`)).toEqual([
       "debit sales",
       "debit sales",
       "debit sales",
@@ -118,6 +118,6 @@ describe("closing years", () => {
       kept,
       AUD,
     );
-    expect(Arr.map(lines, ({ accountId }) => accountId)).toEqual([sales, rent]);
+    expect(Array.map(lines, ({ accountId }) => accountId)).toEqual([sales, rent]);
   });
 });

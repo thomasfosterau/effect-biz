@@ -9,7 +9,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterAll, afterEach, describe, expect, vi } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -19,7 +19,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import { FetchHttpClient } from "effect/http";
 import * as basic from "../examples/basic.ts";
 import * as subscription from "../examples/subscription.ts";
@@ -54,8 +54,9 @@ const exampleFiles = Effect.fn("exampleFiles")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const names = yield* fs.readDirectory(yield* path.fromFileUrl(EXAMPLES));
-  return Arr.sort(
-    Arr.filter(names, (name) => /\.(m|c)?tsx?$/.test(name)),
+
+  return Array.sort(
+    Array.filter(names, (name) => /\.(m|c)?tsx?$/.test(name)),
     Order.String,
   );
 });
@@ -85,6 +86,7 @@ const runExample = <A, E, R>(
         Effect.provideService(FetchHttpClient.Fetch, fetch),
       ),
     );
+
     return { exit, lines };
   });
 
@@ -302,7 +304,7 @@ const suites = {
               ],
             ]);
             expect(stripe.calls.map((call) => call.headers.get("authorization"))).toEqual(
-              Array.from({ length: 4 }, () => `Bearer ${TEST_KEY}`),
+              globalThis.Array.from({ length: 4 }, () => `Bearer ${TEST_KEY}`),
             );
             expect(lines).toEqual([
               "Creating customer...",
@@ -394,7 +396,7 @@ const suites = {
 layer(NodeServices.layer)("the examples on disk", (it) => {
   it.effect("each have a suite here", () =>
     Effect.gen(function* () {
-      expect(Arr.sort(R.keys(suites), Order.String)).toEqual(yield* exampleFiles());
+      expect(Array.sort(Record.keys(suites), Order.String)).toEqual(yield* exampleFiles());
     }),
   );
 });
@@ -404,7 +406,7 @@ describe("examples", () => {
     vi.restoreAllMocks();
   });
 
-  it.effect.each(R.keys(suites))("importing %s runs nothing", (file) =>
+  it.effect.each(Record.keys(suites))("importing %s runs nothing", (file) =>
     Effect.gen(function* () {
       // Mocked, never spied through: an example that ran on import would
       // otherwise reach the live API (with whatever key the environment holds)
@@ -429,7 +431,7 @@ describe("examples", () => {
     }),
   );
 
-  Arr.forEach(R.toEntries(suites), ([file, suite]) => {
+  Array.forEach(Record.toEntries(suites), ([file, suite]) => {
     describe(`examples/${file}`, () => {
       suite();
     });

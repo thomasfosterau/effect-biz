@@ -2,9 +2,9 @@ import * as BizError from "../../BizError.js";
 import * as Entity from "../../Entity.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Pipeline from "../Pipeline.js";
@@ -26,7 +26,7 @@ export class Update extends Schema.TaggedClass<Update, { readonly brand: unique 
 
 /** Refuses a pipeline that no opportunity could enter. */
 export const checkStages = (stages: ReadonlyArray<Pipeline.Stage>) =>
-  Arr.every(stages, ({ isRetired }) => isRetired)
+  Array.every(stages, ({ isRetired }) => isRetired)
     ? Effect.fail(BizError.invalid(["stages"], "At least one stage must not be retired"))
     : Effect.void;
 
@@ -35,14 +35,15 @@ export const aggregate = entity.aggregate.handles(Update, (pipeline, input, { id
   Effect.gen(function* () {
     const { companyId, name, stages } = pipeline.fields;
     const next = { name: input.name ?? name, stages: input.stages ?? stages };
-    if (!Arr.every(stages, (stage) => Arr.some(next.stages, (each) => each.id === stage.id))) {
+    if (!Array.every(stages, (stage) => Array.some(next.stages, (each) => each.id === stage.id))) {
       return yield* new BizError.BusinessRuleViolation({
         code: "crm.stage-removed",
         reason: "A stage is retired, not removed: opportunities' histories name it",
       });
     }
     yield* checkStages(next.stages);
-    return Eq.equals(next, Struct.pick(pipeline.fields, ["name", "stages"]))
+
+    return Equal.equals(next, Struct.pick(pipeline.fields, ["name", "stages"]))
       ? Decision.unchanged
       : Decision.accept(Type.patch(pipeline, next), [
           PipelineEvent.Updated.happened({ pipelineId: id, companyId }),

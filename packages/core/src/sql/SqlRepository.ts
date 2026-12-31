@@ -46,18 +46,18 @@ import * as UnitOfWork from "../UnitOfWork.js";
 import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import type * as Type from "@thomasfosterau/effect-domain/Type";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 import type * as SqlError from "effect/sql/SqlError";
 import type * as Statement from "effect/sql/Statement";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Column from "./Column.js";
 import * as Dialect from "./Dialect.js";
 import * as Internal from "./internal/query.js";
@@ -165,13 +165,13 @@ const columnsOf = <A extends Audit.Audited, T extends Type.Any, Event extends Ag
   const overrides: Readonly<Partial<Record<string, string>>> = options.columns ?? {};
   const kinds: Readonly<Partial<Record<string, Kind>>> = options.filterable ?? {};
   const columnOf = (field: string): string =>
-    Option.getOrElse(Option.flatMap(R.get(overrides, field), Option.fromNullishOr), () =>
-      Str.camelToSnake(field),
+    Option.getOrElse(Option.flatMap(Record.get(overrides, field), Option.fromNullishOr), () =>
+      String.camelToSnake(field),
     );
-  const allowed = Arr.filterMap(R.toEntries(kinds), ([field, given]) =>
+  const allowed = Array.filterMap(Record.toEntries(kinds), ([field, given]) =>
     Result.fromOption(
       Option.flatMap(Option.fromNullishOr(given), (kind) =>
-        Option.map(R.get(fields, field), (codec): readonly [string, Internal.Filterable] => [
+        Option.map(Record.get(fields, field), (codec): readonly [string, Internal.Filterable] => [
           field,
           { column: columnOf(field), kind, codec },
         ]),
@@ -239,15 +239,16 @@ export const indexes = <
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const dialect = yield* Dialect.current;
+
     const { table } = options;
     // Postgres puts an index in its table's schema, and refuses one named there.
     const base = dialect.name === "postgres" ? table.slice(table.lastIndexOf(".") + 1) : table;
     const { allowed } = columnsOf(options, dialect.name);
-    const wanted: ReadonlyArray<string> = fields ?? Arr.map(allowed, ([field]) => field);
+    const wanted: ReadonlyArray<string> = fields ?? Array.map(allowed, ([field]) => field);
     return [
       sql`CREATE INDEX IF NOT EXISTS ${sql(`${base}_tenant_idx`)} ON ${sql(table)} (tenant_id, id)`,
-      ...Arr.map(
-        Arr.filter(allowed, ([field]) => Arr.contains(wanted, field)),
+      ...Array.map(
+        Array.filter(allowed, ([field]) => Array.contains(wanted, field)),
         ([, filterable]) =>
           sql`CREATE INDEX IF NOT EXISTS ${sql(`${base}_${filterable.column}_idx`)} ON ${sql(table)} (tenant_id, ${Internal.ordered({ sql, dialect: dialect.name }, filterable)}, id)`,
       ),
@@ -352,8 +353,8 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
     const Domain = Schema.Struct(fields);
     const Key = Schema.Struct({ id: entity.key });
     const AuditRow = auditRow(columns);
-    const fieldOf: Readonly<Record<string, string>> = R.fromEntries(
-      Arr.map(R.keys(fields), (field) => [columnOf(field), field] as const),
+    const fieldOf: Readonly<Record<string, string>> = Record.fromEntries(
+      Array.map(Record.keys(fields), (field) => [columnOf(field), field] as const),
     );
     const isKey = Schema.is(entity.key);
     const spec: Internal.Spec = {
@@ -361,12 +362,12 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       dialect: dialect.name,
       table,
       filterable: HashMap.fromIterable(
-        Arr.append(allowed, ["id", { column: "id", kind: "id", codec: entity.key }] as const),
+        Array.append(allowed, ["id", { column: "id", kind: "id", codec: entity.key }] as const),
       ),
       searchable: HashMap.fromIterable(
-        Arr.map(options.searchable ?? [], (field) => [field, columnOf(field)] as const),
+        Array.map(options.searchable ?? [], (field) => [field, columnOf(field)] as const),
       ),
-      extensions: Option.map(R.get(fields, "extensions"), () => columnOf("extensions")),
+      extensions: Option.map(Record.get(fields, "extensions"), () => columnOf("extensions")),
     };
 
     /** A stored row as the entity: every column decoded through its codec. */
@@ -375,7 +376,9 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
         Effect.all(
           [
             Schema.decodeEffect(Domain)(
-              R.mapKeys(raw, (column) => Option.getOrElse(R.get(fieldOf, column), () => column)),
+              Record.mapKeys(raw, (column) =>
+                Option.getOrElse(Record.get(fieldOf, column), () => column),
+              ),
             ),
             Schema.decodeUnknownEffect(Key)(raw),
             Schema.decodeUnknownEffect(AuditRow)(raw),
@@ -418,7 +421,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
         ([domain, key, stored]) => ({
           ...key,
           tenant_id: tenantId,
-          ...R.mapKeys(domain, columnOf),
+          ...Record.mapKeys(domain, columnOf),
           ...stored,
         }),
       ).pipe(Effect.orDie);
@@ -438,7 +441,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       isKey(id)
         ? Effect.map(
             rowsOf(sql`SELECT * FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND id = ${id}`),
-            Arr.head,
+            Array.head,
           )
         : Effect.succeedNone;
 
@@ -458,7 +461,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
               entity: entity.name,
               id,
               expected,
-              actual: Option.match(Arr.head(rows), {
+              actual: Option.match(Array.head(rows), {
                 onNone: () => 0,
                 onSome: (row) => row.version,
               }),
@@ -486,7 +489,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
             Effect.forEach(
               [
                 write,
-                ...Arr.map(more, ({ statement, rows }) =>
+                ...Array.map(more, ({ statement, rows }) =>
                   rows === undefined
                     ? SqlUnitOfWork.unguarded(statement)
                     : SqlUnitOfWork.guarded(statement, { rows, conflict: guard }),
@@ -503,7 +506,7 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
     const note = (rows: ReadonlyArray<A>) =>
       UnitOfWork.noteReads(
         entity.name,
-        Arr.map(rows, ({ id, audit }) => ({ id, version: audit.version })),
+        Array.map(rows, ({ id, audit }) => ({ id, version: audit.version })),
       );
 
     const findWhere: Conditional<A>["findWhere"] = (query, request, conditions) =>
@@ -528,17 +531,17 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
         ),
       getMany: (ids) =>
         Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
-          const wanted = Arr.filter(Arr.dedupe(Arr.fromIterable(ids)), isKey);
-          return Arr.isReadonlyArrayNonEmpty(wanted)
+          const wanted = Array.filter(Array.dedupe(Array.fromIterable(ids)), isKey);
+          return Array.isReadonlyArrayNonEmpty(wanted)
             ? Effect.map(
                 rowsOf(
                   sql`SELECT * FROM ${sql(table)} WHERE tenant_id = ${tenantId} AND ${Internal.anyOf(spec, sql`id`, wanted)}`,
                 ),
                 (found) => {
                   const byId = HashMap.fromIterable(
-                    Arr.map(found, (stored) => [stored.id, stored] as const),
+                    Array.map(found, (stored) => [stored.id, stored] as const),
                   );
-                  return Arr.getSomes(Arr.map(wanted, (id) => HashMap.get(byId, id)));
+                  return Array.getSomes(Array.map(wanted, (id) => HashMap.get(byId, id)));
                 },
               ).pipe(Effect.tap(note))
             : Effect.succeed([]);
