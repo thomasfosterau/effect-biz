@@ -6,7 +6,7 @@ It sells what the [catalogue](../catalogue/README.md) has, at its prices, to the
 
 Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
-The guides: [quotations](quotations.md), [sales orders](orders.md), [invoicing](invoicing.md), [returns](returns.md), [web APIs](apis.md).
+The guides: [quotations](quotations.md), [sales orders](orders.md), [invoicing](invoicing.md), [returns](returns.md), [reports of what was ordered](reports.md), [web APIs](apis.md).
 
 It says nothing of who keeps the records. The host provides that:
 
@@ -122,6 +122,7 @@ Give each company that sells a number sequence for `Quotation.documentType`, `Sa
 | `./sales/Invoicing` | The `Invoicing` service: what of an order may be invoiced, asking for it, and recording what finance did. |
 | `./sales/SalesReturns` | The `SalesReturns` service: `request`, `approve`, `reject`, `receive` and `complete`; its action catalogue and `make`. |
 | `./sales/SalesReturn` | The `SalesReturn` entity, its reasons and dispositions, the commands' inputs and `SalesReturnQuery`. |
+| `./sales/SalesReports` | What [customers ordered](reports.md), added up by day, customer, product and the like. |
 | `./sales/SalesDocuments`, `./sales/QuotationDocument`, `./sales/SalesOrderDocument` | What quotations and orders [print](quotations.md#printing), and the service that gives it. |
 | `./sales/ApprovalGate`, `./sales/CreditExposure`, `./sales/TaxEstimates`, `./sales/SalesSettings` | What the host answers and decides. |
 | `./sales/QuotationEvent`, `./sales/SalesOrderEvent`, `./sales/SalesReturnEvent` | The domain events the commands record. |

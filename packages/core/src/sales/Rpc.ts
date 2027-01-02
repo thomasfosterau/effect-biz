@@ -13,6 +13,8 @@ import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as Printed from "../Document.js";
+import * as Report from "../Report.js";
+import * as SalesReports from "./SalesReports.js";
 import * as Internal from "./internal/api.js";
 import * as Invoicing from "./Invoicing.js";
 import * as Line from "./Line.js";
@@ -326,6 +328,18 @@ export const SalesDocumentRpcs = RpcGroup.make(
   .prefix("sales-documents.")
   .middleware(Api.RpcContext);
 
+/** Every query of `SalesReports`. */
+export const ReportRpcs = RpcGroup.make(
+  Rpc.make("bookings.query", {
+    payload: Report.requestOf(SalesReports.Bookings),
+    success: Api.page(Report.rowOf(SalesReports.Bookings)),
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("sales-reports.")
+  .middleware(Api.RpcContext);
+
 /**
  * The handlers of {@link QuotationRpcs}, over `Quotations`.
  *
@@ -491,4 +505,10 @@ export const layerDocuments = SalesDocumentRpcs.toLayer({
     Internal.withSalesDocuments((documents) => documents.quotation(id, options)),
   "sales-documents.sales-order.document": ({ id, ...options }) =>
     Internal.withSalesDocuments((documents) => documents.order(id, options)),
+});
+
+/** The handlers of {@link ReportRpcs}, over `SalesReports`. */
+export const layerReports = ReportRpcs.toLayer({
+  "sales-reports.bookings.query": (request) =>
+    Internal.withReports((reports) => reports.bookings(request)),
 });

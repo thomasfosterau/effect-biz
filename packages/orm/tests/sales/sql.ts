@@ -18,10 +18,13 @@ import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 const modules = [Foundation.module, PartyDirectory.module, Catalogue.module, Sales.module];
 
 /** Everything that sales reads and writes in tables of the database, created as a host creates them. */
-export const storesIn = <E>(database: Layer.Layer<Database, E>) =>
+export const storesIn = <E>(
+  database: Layer.Layer<Database, E>,
+  more: Parameters<typeof Migrator.run>[0] = [],
+) =>
   Layer.mergeAll(SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
-    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
+    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([...modules, ...more])))),
     Layer.provideMerge(database),
   );
 

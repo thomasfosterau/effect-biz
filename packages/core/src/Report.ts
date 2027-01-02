@@ -24,8 +24,10 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Actor from "./Actor.js";
 import * as BizError from "./BizError.js";
+import type * as CalendarDate from "./CalendarDate.js";
 import * as Decimal from "./Decimal.js";
 import type * as DomainEvent from "./DomainEvent.js";
 import * as Page from "./Page.js";
@@ -36,6 +38,38 @@ import * as UnitOfWork from "./UnitOfWork.js";
 
 /** What a report may be grouped and filtered by: schemas that encode to text. */
 export type Dimensions = Readonly<Record<string, Schema.Codec<any, string>>>;
+
+/** A month, as a dimension: `"2027-01"`. */
+export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/)).annotate({
+  identifier: "ReportMonth",
+  title: "Month",
+  description: "A month, as its year and number",
+  examples: ["2027-01"],
+});
+
+/** A month, as a dimension: `"2027-01"`. */
+export type Month = typeof Month.Type;
+
+/** The month of a day. */
+export const monthOf = (day: CalendarDate.CalendarDate): Month => day.slice(0, 7);
+
+/**
+ * A dimension that not every fact has a value of, as a line that is only
+ * described has no product: `None` is the text `"none"`, which no value of
+ * the dimension may be.
+ */
+export const optional = <A extends string>(
+  dimension: Schema.Codec<A, string>,
+): Schema.Codec<Option.Option<A>, string> =>
+  Schema.Union([Schema.Literal("none"), dimension]).pipe(
+    Schema.decodeTo(
+      Schema.Option(Schema.toType(dimension)),
+      SchemaTransformation.transform<Option.Option<A>, A | "none">({
+        decode: Option.liftPredicate((value): value is A => value !== "none"),
+        encode: Option.getOrElse(() => "none" as const),
+      }),
+    ),
+  );
 
 /** An exact sum of an amount that each fact has. */
 export interface Sum<D extends string = string> {

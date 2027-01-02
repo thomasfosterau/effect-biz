@@ -60,6 +60,8 @@ import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasin
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
+import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
+import * as SqlSalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
 import * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
@@ -195,6 +197,7 @@ export const layer = Layer.mergeAll(
   Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Service.layer(),
   SalesDocuments.layer,
+  SalesReports.layer.pipe(Layer.provideMerge(SqlSalesReports.layer)),
   // Bills read the orders that they are for.
   Layer.mergeAll(
     Bills.layer,

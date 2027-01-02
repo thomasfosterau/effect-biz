@@ -1894,6 +1894,10 @@
       "types": "./dist/sales/SalesOrders.d.ts",
       "default": "./dist/sales/SalesOrders.js"
     },
+    "./sales/SalesReports": {
+      "types": "./dist/sales/SalesReports.d.ts",
+      "default": "./dist/sales/SalesReports.js"
+    },
     "./sales/SalesReturn": {
       "types": "./dist/sales/SalesReturn.d.ts",
       "default": "./dist/sales/SalesReturn.js"

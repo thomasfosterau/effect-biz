@@ -43,6 +43,7 @@ export const HostApi = HttpApi.make("host")
   .add(SalesHttpApi.OrderGroup)
   .add(SalesHttpApi.InvoicingGroup)
   .add(SalesHttpApi.ReturnGroup)
+  .add(SalesHttpApi.ReportGroup)
   .add(SalesHttpApi.SalesDocumentGroup)
   .add(PurchasingHttpApi.RequisitionGroup)
   .add(PurchasingHttpApi.RequestGroup)
@@ -125,6 +126,9 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "sales-returns", (handlers) =>
     handlers.handleAll(SalesHttpApi.returnHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "sales-reports", (handlers) =>
+    handlers.handleAll(SalesHttpApi.reportHandlers),
   ),
   HttpApiBuilder.group(HostApi, "sales-documents", (handlers) =>
     handlers.handleAll(SalesHttpApi.documentHandlers),

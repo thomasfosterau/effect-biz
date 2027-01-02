@@ -18,7 +18,6 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
@@ -45,17 +44,6 @@ const verbs = ["read"] as const;
 /** The actions of the service, on `StockReport::"<the report's name>"`, for the host's `AuthorizationModel`. */
 export const actions: Authorization.Catalogue<"stock-report", (typeof verbs)[number]> =
   Authorization.catalogue({ resource: "stock-report", entityType: ENTITY, verbs });
-
-/** A month: `"2027-01"`. */
-export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/)).annotate({
-  identifier: "StockReportMonth",
-  title: "Month",
-  description: "A month, as its year and number",
-  examples: ["2027-01"],
-});
-
-/** A month: `"2027-01"`. */
-export type Month = typeof Month.Type;
 
 /**
  * What moved into and out of each warehouse, in the product's base unit.
@@ -89,7 +77,7 @@ export const Movements = /* @__PURE__ */ Report.make("inventory.stock-movements"
     /** The day it moved. */
     day: CalendarDate.CalendarDate,
     /** The month of that day. */
-    month: Month,
+    month: Report.Month,
     /** The warehouse it came into or went out of. */
     warehouseId: Warehouse.WarehouseId,
     /** What moved. */
@@ -121,7 +109,7 @@ export const factsOf = (
   { from, to, kind, variantId, quantity: { amount } }: StockMove.StockMove,
   day: CalendarDate.CalendarDate,
 ): ReadonlyArray<Report.Fact<Movements>> => {
-  const at = { day, month: day.slice(0, 7), kind, variantId };
+  const at = { day, month: Report.monthOf(day), kind, variantId };
   const left = warehouseOf(from);
   const entered = warehouseOf(to);
 

@@ -88,7 +88,8 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 ### Sales (`src/sales/`)
 
 - **The `ApprovalGate` is asked outside the unit of work**, and the command goes on at the version that was asked about.
-- **A document names no merged party** once `SalesSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
+- **A document names no merged party** once `SalesSubscriber.repointMerged` has run, unless it is archived. A new party field joins it. An order that is moved records `sales.order.repointed`, which the report of what was ordered needs.
+- **`SalesReports` is a migrations module and a layer of its own**, whose rows can all be written again.
 - **A return and its order commit as one** (`internal/returnWriting.ts`).
 - **A condition of `QuotationQuery` or `SalesOrderQuery` is a case of its suite in `tests/sales/`**, and a list that a screen shows has an index.
 - **`internal/stores.ts` is not provided to the host**: `Sales.layer` and the subscribers build it for themselves, over the same database.

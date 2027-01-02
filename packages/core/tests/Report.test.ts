@@ -71,6 +71,27 @@ it.effect("adds up together only what can be", () =>
   }),
 );
 
+it.effect("has a word for where a fact has no value", () =>
+  Effect.gen(function* () {
+    const dimension = Report.optional(CalendarDate.CalendarDate);
+    const decoded = yield* Effect.forEach(
+      ["none", "2027-01-31"],
+      (text) => Schema.decodeEffect(dimension)(text),
+      { concurrency: 1 },
+    );
+    expect(decoded).toEqual([
+      Option.none(),
+      Option.some(CalendarDate.CalendarDate.make("2027-01-31")),
+    ]);
+    expect(
+      yield* Effect.forEach(decoded, (value) => Schema.encodeEffect(dimension)(value), {
+        concurrency: 1,
+      }),
+    ).toEqual(["none", "2027-01-31"]);
+    expect(Option.isNone(Schema.decodeOption(dimension)("2027-02-31"))).toBe(true);
+  }),
+);
+
 it.effect("adds up what has one unit, whatever it is of", () =>
   Effect.gen(function* () {
     const Weights = Report.make("example.weights", {

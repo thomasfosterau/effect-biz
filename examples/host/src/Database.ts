@@ -27,6 +27,7 @@ import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirec
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
+import * as SalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
@@ -86,6 +87,7 @@ const modules = [
   Service.module,
   Workflow.module,
   Sales.module,
+  SalesReports.module,
   Purchasing.module,
   Inventory.module,
   StockReports.module,

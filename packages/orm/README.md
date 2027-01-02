@@ -58,6 +58,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./service/Service` | [Support tickets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/service.md): their services, and the migrations of their tables |
 | `./service/TicketSubscriber`, `./service/TicketTimeline` | What joins tickets to merged parties, to the audit trail and to the CRM's timeline |
 | `./sales/Sales` | [Sales](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/sales.md): its services, and the migrations of its tables |
+| `./sales/SalesReports` | [The report of what was ordered](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/sales.md#the-reports): its store, and the migration of its table |
 | `./sales/SalesSubscriber`, `./sales/CustomerOrders` | What joins sales to finance, the warehouse, merged parties, products and the CRM's segments |
 | `./catalogue/Catalogue` | [The catalogue](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/catalogue.md): its services, and the migrations of its tables |
 | `./catalogue/SupplierCosts` | What a product costs, by its suppliers' terms |

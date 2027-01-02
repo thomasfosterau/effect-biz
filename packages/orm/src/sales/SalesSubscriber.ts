@@ -28,9 +28,15 @@ import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Writing from "./internal/orderWriting.js";
 import * as ReturnWriting from "./internal/returnWriting.js";
-import { everyPage, expecting, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
+import {
+  everyPage,
+  expecting,
+  fieldsOf,
+  happened,
+} from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Line from "@thomasfosterau/effect-biz/sales/Line";
 import {
   Billing,
@@ -216,21 +222,22 @@ const naming = <A extends { readonly id: string }, E, R>(
 /**
  * Moves the documents of parties that were merged (`party.merged`) to the
  * party that has replaced them, whether they bought, paid, received or sold.
- * The names and addresses on them stay as they were.
+ * The names and addresses on them stay as they were. Each order that is moved
+ * is a `sales.order.repointed`.
  *
  * An archived document stays as it is.
  */
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutSales<never>> | Parties.Parties
+  Subscriber.Requirements<OrderServices | Parties.Parties>
 > = Subscriber.make(
   "sales.repoint-merged-parties",
   [PartyEvent.Merged],
   ({ payload: { partyId, mergedIds } }) =>
     Effect.gen(function* () {
       const quotations = yield* SalesStores.from("quotations");
-      const orders = yield* SalesStores.from("orders");
+      const { repository: orders, store } = yield* Writing.changingOrders;
       const returns = yield* SalesStores.from("returns");
       const parties = yield* partiesAs(salesLookUp);
       const { id: survivorId } = yield* parties.get(partyId);
@@ -255,8 +262,15 @@ export const repointMerged: Effect.Effect<
       );
       yield* Effect.forEach(
         yield* naming(mergedIds, (query) => everyPage((page) => orders.find(query, page))),
-        (each) =>
-          orders.update(new SalesOrder.SalesOrder({ ...fieldsOf(each), ...repointed(each) })),
+        (each) => {
+          const next = new SalesOrder.SalesOrder({ ...fieldsOf(each), ...repointed(each) });
+          return store
+            .save(each, {
+              next,
+              events: [happened(SalesOrderEvent.Repointed, SalesOrderEvent.payloadOf(next))],
+            })
+            .pipe(Tenancy.withCompany(each.companyId));
+        },
         { concurrency: 1, discard: true },
       );
       yield* Effect.forEach(

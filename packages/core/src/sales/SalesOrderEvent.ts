@@ -179,6 +179,9 @@ export const Progressed = DomainEvent.make(
   Schema.Struct({ ...Named.fields, status: SalesOrder.Status }),
 );
 
+/** An order names other parties than it did, as some of them were merged. */
+export const Repointed = DomainEvent.make("sales.order.repointed", Named);
+
 /** All of an order is fulfilled. */
 export const Fulfilled = DomainEvent.make("sales.order.fulfilled", Named);
 
@@ -245,6 +248,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Amended,
   Cancelled,
   Progressed,
+  Repointed,
   Fulfilled,
   Closed,
   Reopened,

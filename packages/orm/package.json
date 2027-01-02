@@ -276,6 +276,10 @@
       "types": "./dist/sales/Sales.d.ts",
       "default": "./dist/sales/Sales.js"
     },
+    "./sales/SalesReports": {
+      "types": "./dist/sales/SalesReports.d.ts",
+      "default": "./dist/sales/SalesReports.js"
+    },
     "./sales/SalesSubscriber": {
       "types": "./dist/sales/SalesSubscriber.d.ts",
       "default": "./dist/sales/SalesSubscriber.js"

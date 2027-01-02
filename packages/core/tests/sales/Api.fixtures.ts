@@ -4,6 +4,7 @@ import type * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import type * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import type * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
 import type * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import type * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import type * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
@@ -22,6 +23,7 @@ export const HostApi = HttpApi.make("host")
   .add(SalesHttpApi.OrderGroup)
   .add(SalesHttpApi.InvoicingGroup)
   .add(SalesHttpApi.ReturnGroup)
+  .add(SalesHttpApi.ReportGroup)
   .add(SalesHttpApi.SalesDocumentGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
@@ -36,6 +38,7 @@ type Services =
   | Quotations.Quotations
   | SalesDocuments.SalesDocuments
   | SalesOrders.SalesOrders
+  | SalesReports.SalesReports
   | SalesReturns.SalesReturns;
 
 /** The sales services over both surfaces. */
@@ -54,6 +57,9 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       HttpApiBuilder.group(HostApi, "sales-returns", (handlers) =>
         handlers.handleAll(SalesHttpApi.returnHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "sales-reports", (handlers) =>
+        handlers.handleAll(SalesHttpApi.reportHandlers),
+      ),
       HttpApiBuilder.group(HostApi, "sales-documents", (handlers) =>
         handlers.handleAll(SalesHttpApi.documentHandlers),
       ),
@@ -62,6 +68,7 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
     SalesRpc.layerOrders,
     SalesRpc.layerInvoicing,
     SalesRpc.layerReturns,
+    SalesRpc.layerReports,
     SalesRpc.layerDocuments,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
@@ -70,6 +77,7 @@ export const rpcs = SalesRpc.QuotationRpcs.merge(
   SalesRpc.OrderRpcs,
   SalesRpc.InvoicingRpcs,
   SalesRpc.ReturnRpcs,
+  SalesRpc.ReportRpcs,
   SalesRpc.SalesDocumentRpcs,
 );
 
@@ -81,6 +89,7 @@ export const clients = Effect.all(
       "sales-orders",
       "sales-invoicing",
       "sales-returns",
+      "sales-reports",
       "sales-documents",
     ]),
     rpc: RpcTest.makeClient(rpcs),

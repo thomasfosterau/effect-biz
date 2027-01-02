@@ -27,6 +27,8 @@ import * as CalendarDate from "../CalendarDate.js";
 import * as Printed from "../Document.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Party from "../party/Party.js";
+import * as Report from "../Report.js";
+import * as SalesReports from "./SalesReports.js";
 import * as Internal from "./internal/api.js";
 import * as Fields from "./internal/fields.js";
 import * as Invoicing from "./Invoicing.js";
@@ -540,6 +542,19 @@ export const SalesDocumentGroup = Group.make("sales-documents")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** Every query of `SalesReports`. */
+export const ReportGroup = Group.make("sales-reports")
+  .add(
+    Endpoint.collectionAction(OrderResource, "bookings.query", {
+      path: "/sales-orders/bookings",
+      payload: Schema.Struct({ meta: Report.requestOf(SalesReports.Bookings) }),
+      success: Schema.Struct({ meta: Api.page(Report.rowOf(SalesReports.Bookings)) }),
+      error: JsonApi.ValidationError,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 const quotationDocument = Effect.map((quotation: Quotation.Quotation) =>
   Handlers.data(quotationOf(quotation)),
 );
@@ -854,5 +869,17 @@ export const documentHandlers: JsonApi.HandlersOf<
     Effect.map(
       Internal.withSalesDocuments((documents) => documents.order(params.id, payload.meta)),
       (meta) => ({ meta }),
+    ),
+};
+
+/** The handlers of {@link ReportGroup}, over `SalesReports`. */
+export const reportHandlers: JsonApi.HandlersOf<
+  typeof ReportGroup,
+  SalesReports.SalesReports | Api.CallerServices
+> = {
+  "bookings.query": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReports((reports) => reports.bookings(meta)),
+      (answer) => ({ meta: answer }),
     ),
 };
