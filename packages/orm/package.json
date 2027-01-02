@@ -56,6 +56,10 @@
       "types": "./dist/Reports.d.ts",
       "default": "./dist/Reports.js"
     },
+    "./SecretStore": {
+      "types": "./dist/SecretStore.d.ts",
+      "default": "./dist/SecretStore.js"
+    },
     "./Statements": {
       "types": "./dist/Statements.d.ts",
       "default": "./dist/Statements.js"

@@ -21,7 +21,7 @@ The modules whose storage is here:
 - [manufacturing](manufacturing.md)
 - [human resources](hr.md)
 
-Beside them, `WebhookInbox` keeps which [incoming webhooks](../core/webhooks.md#in-your-database) were acted on.
+Beside them, `WebhookInbox` keeps which [incoming webhooks](../core/webhooks.md#in-your-database) were acted on, and `SecretStore` keeps [secrets](../core/secrets.md#in-your-database), encrypted.
 
 What each asks of the others, and the policies that allow it, is in [Modules that read each other](reading-others.md).
 

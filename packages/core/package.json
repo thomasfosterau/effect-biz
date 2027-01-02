@@ -114,6 +114,10 @@
       "types": "./dist/DomainEvent.d.ts",
       "default": "./dist/DomainEvent.js"
     },
+    "./Encryption": {
+      "types": "./dist/Encryption.d.ts",
+      "default": "./dist/Encryption.js"
+    },
     "./Entity": {
       "types": "./dist/Entity.d.ts",
       "default": "./dist/Entity.js"
