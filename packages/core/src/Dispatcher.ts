@@ -17,7 +17,11 @@
  * - **failed on the last attempt** (`maxAttempts`, 5 by default, or the
  *   schedule ends): `markFailed` with no retry time, which dead-letters it
  *   with the failure's tag and message; the aggregate's later events then
- *   flow again.
+ *   flow again. A subscriber that handles batches can also say that a failure
+ *   is final, which dead-letters it at the first attempt.
+ *
+ * A subscriber with `handleAll` (a route of `./Forwarding`) is given all of
+ * the round's deliveries to it at once, which counts as one of `concurrency`.
  *
  * {@link Dispatcher.drain} repeats rounds until one claims nothing (a
  * retry not yet due stays for a later drain). {@link layer} runs `drain`
@@ -45,6 +49,7 @@ import * as Option from "effect/Option";
 import * as Pull from "effect/Pull";
 import * as Queue from "effect/Queue";
 import * as Random from "effect/Random";
+import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import type * as BizError from "./BizError.js";
@@ -57,7 +62,7 @@ export interface Options {
   readonly owner?: string;
   /** The most deliveries one round claims. Default 100. */
   readonly batchSize?: number;
-  /** How many deliveries (each a different subscriber or aggregate) run at once. Default 8. */
+  /** How many deliveries (each a different subscriber or aggregate), or batches, run at once. Default 8. */
   readonly concurrency?: number;
   /** How long a claimed delivery is leased: longer than a handler takes. Default 30 seconds. */
   readonly leaseFor?: Duration.Input;
@@ -167,6 +172,12 @@ const settingsOf = (options: Options): Effect.Effect<Settings> =>
     }),
   );
 
+/** The answer for an event that a subscriber's `handleAll` left out. */
+const unanswered: Subscriber.Answer = Result.fail({
+  error: new Outbox.DeliveryError({ tag: "Unanswered", message: "The subscriber gave no answer" }),
+  isFinal: false,
+});
+
 /** The retry time after a failed claim, or `None` to dead-letter it. */
 const retryAtOf = (settings: Settings, claim: Outbox.Claim) =>
   claim.attempts >= settings.maxAttempts
@@ -233,24 +244,65 @@ export const make = (
     const settings = yield* settingsOf(options);
 
     const subscriptions = Array.map(subscribers, ({ name, types }) => ({ name, types }));
-    const deliver = (claim: Outbox.Claim): Effect.Effect<Outcome, BizError.Unavailable> =>
-      Option.match(
-        Array.findFirst(subscribers, (subscriber) => subscriber.name === claim.subscriber),
-        {
-          // Never: a claim names one of the subscriptions it was made for.
-          onNone: () => Effect.succeed<Outcome>("retried"),
-          onSome: (subscriber) =>
+    const succeeded = (claim: Outbox.Claim): Effect.Effect<Outcome, BizError.Unavailable> =>
+      Effect.as(outbox.markDispatched(claim), "dispatched" as const);
+    const failed = (
+      claim: Outbox.Claim,
+      { error, isFinal }: Subscriber.Refusal,
+    ): Effect.Effect<Outcome, BizError.Unavailable> =>
+      Effect.flatMap(isFinal ? Effect.succeedNone : retryAtOf(settings, claim), (retryAt) =>
+        Effect.as(
+          outbox.markFailed(claim, error, retryAt),
+          Option.isSome(retryAt) ? ("retried" as const) : ("dead" as const),
+        ),
+      );
+    /** Delivers a round's claims to one subscriber: together when it takes them so, else each on its own. */
+    const deliverTo = (
+      subscriber: Subscriber.Subscriber,
+      claims: ReadonlyArray<Outbox.Claim>,
+    ): ReadonlyArray<Effect.Effect<ReadonlyArray<Outcome>, BizError.Unavailable>> =>
+      Option.match(Option.fromUndefinedOr(subscriber.handleAll), {
+        onNone: () =>
+          Array.map(claims, (claim) =>
             Effect.matchEffect(subscriber.handle(claim.envelope), {
-              onSuccess: () => Effect.as(outbox.markDispatched(claim), "dispatched" as const),
-              onFailure: (error) =>
-                Effect.flatMap(retryAtOf(settings, claim), (retryAt) =>
-                  Effect.as(
-                    outbox.markFailed(claim, error, retryAt),
-                    Option.isSome(retryAt) ? ("retried" as const) : ("dead" as const),
-                  ),
+              onSuccess: () => succeeded(claim),
+              onFailure: (error) => failed(claim, { error, isFinal: false }),
+            }).pipe(Effect.map(Array.of)),
+          ),
+        onSome: (handleAll) =>
+          Array.isReadonlyArrayEmpty(claims)
+            ? []
+            : [
+                Effect.flatMap(
+                  handleAll(Array.map(claims, ({ envelope }) => envelope)),
+                  (answers) =>
+                    Effect.forEach(
+                      claims,
+                      (claim, index) =>
+                        Result.match(
+                          Option.getOrElse(Array.get(answers, index), () => unanswered),
+                          {
+                            onSuccess: () => succeeded(claim),
+                            onFailure: (refusal) => failed(claim, refusal),
+                          },
+                        ),
+                      { concurrency: settings.concurrency },
+                    ),
                 ),
-            }),
-        },
+              ],
+      });
+    const deliverAll = (claims: ReadonlyArray<Outbox.Claim>) =>
+      Effect.map(
+        Effect.all(
+          Array.flatMap(subscribers, (subscriber) =>
+            deliverTo(
+              subscriber,
+              Array.filter(claims, (claim) => claim.subscriber === subscriber.name),
+            ),
+          ),
+          { concurrency: settings.concurrency },
+        ),
+        Array.flatten,
       );
     const runOnce = outbox
       .claimBatch({
@@ -260,9 +312,7 @@ export const make = (
         leaseFor: settings.leaseFor,
       })
       .pipe(
-        Effect.flatMap((claims) =>
-          Effect.forEach(claims, deliver, { concurrency: settings.concurrency }),
-        ),
+        Effect.flatMap(deliverAll),
         Effect.map(reportOf),
         Effect.withSpan("Dispatcher.runOnce", { attributes: { owner: settings.owner } }),
       );

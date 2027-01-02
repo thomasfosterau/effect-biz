@@ -116,6 +116,17 @@ export const makeInboxMemory: Effect.Effect<Inbox["Service"]> = Effect.map(
 /** The in-memory {@link Inbox}, for tests and embedded hosts. */
 export const layerInboxMemory: Layer.Layer<Inbox> = Layer.effect(Inbox, makeInboxMemory);
 
+/** Why a subscriber that handles batches failed on an event of one. */
+export interface Refusal {
+  /** The failure, as the delivery stores it. */
+  readonly error: Outbox.DeliveryError;
+  /** Whether it would fail again, so that the event is given up on without another attempt. */
+  readonly isFinal: boolean;
+}
+
+/** How a subscriber that handles batches answers for one event: handled, or not. */
+export type Answer = Result.Result<void, Refusal>;
+
 /**
  * A subscriber, ready for the dispatcher: its name, the event types it
  * handles, and `handle`, which runs the handler for one envelope exactly
@@ -129,6 +140,15 @@ export interface Subscriber {
   readonly types: ReadonlyArray<string>;
   /** Handles one envelope of one of its types, idempotently. */
   readonly handle: (envelope: DomainEvent.Envelope) => Effect.Effect<void, Outbox.DeliveryError>;
+  /**
+   * Handles a round's envelopes together, with an answer for each in order.
+   * The dispatcher calls it in place of `handle` when a subscriber has it,
+   * as a route of `./Forwarding` does. {@link make} gives none: each event is
+   * a transaction of its own.
+   */
+  readonly handleAll?: (
+    envelopes: ReadonlyArray<DomainEvent.Envelope>,
+  ) => Effect.Effect<ReadonlyArray<Answer>>;
 }
 
 /** What a handler runs under per event, provided by the subscriber rather than captured. */

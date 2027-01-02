@@ -69,7 +69,7 @@ Every condition must hold. A field can be compared when it is a string, number, 
 
 ## Personal data (`./PersonalData`)
 
-`PersonalData.annotate("contact")` marks a schema as personal data of a class (`identity`, `contact`, `financial`, `employment`, …). `isPersonal` says whether a schema, or anything inside it, is marked. Annotate your extensions too: one that holds personal data is left out of domain events, which are kept and delivered beyond the entity's own store.
+`PersonalData.annotate("contact")` marks a schema as personal data of a class (`identity`, `contact`, `financial`, `employment`, …). `isPersonal` says whether a schema, or anything inside it, is marked, and `redactor` takes what is marked out of a value's JSON. Annotate your extensions too: one that holds personal data is left out of domain events, which are kept and delivered beyond the entity's own store.
 
 ```ts
 import { Schema } from "effect";

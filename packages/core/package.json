@@ -114,6 +114,10 @@
       "types": "./dist/EventConsumer.d.ts",
       "default": "./dist/EventConsumer.js"
     },
+    "./EventPublisher": {
+      "types": "./dist/EventPublisher.d.ts",
+      "default": "./dist/EventPublisher.js"
+    },
     "./EventRecorder": {
       "types": "./dist/EventRecorder.d.ts",
       "default": "./dist/EventRecorder.js"
@@ -125,6 +129,10 @@
     "./Extension": {
       "types": "./dist/Extension.d.ts",
       "default": "./dist/Extension.js"
+    },
+    "./Forwarding": {
+      "types": "./dist/Forwarding.d.ts",
+      "default": "./dist/Forwarding.js"
     },
     "./HolidayCalendar": {
       "types": "./dist/HolidayCalendar.d.ts",

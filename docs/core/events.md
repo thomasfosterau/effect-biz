@@ -10,6 +10,8 @@ How a module says what happened, and how other modules react: **typed domain eve
 | `./Subscriber` | `make` (a named, idempotent handler) and the `Inbox` port with `layerInboxMemory`. |
 | `./Dispatcher` | The relay: `make`, `runOnce`, `drain`, `layer` (a scoped relay fiber) and `layerOnDemand`. |
 | `./CloudEvent` | The wire format outside the process: `fromEnvelope`, `toEnvelope`, `CloudEventFromJson`. |
+| `./EventPublisher` | The port over what carries events out of the process, and how it says what became of each. |
+| `./Forwarding` | `make`: a route that forwards chosen events to a publisher. |
 | `./EventConsumer` | `make`: a handler for events that arrive as CloudEvents, from a queue or a webhook. |
 | `./Testing` | `eventsContract`, the suite every outbox, inbox and unit of work runs. |
 
@@ -62,7 +64,7 @@ The dispatcher claims outbox deliveries and runs them through their subscribers.
 - **Deliveries, not entries.** Each (entry, subscriber) pair is a delivery with its own status (`pending`, `dispatched`, `failed` awaiting a retry, `dead`), attempt count and lease, so a failing subscriber never holds back another.
 - **Leases, not locks.** D1 has no row locks and no `SKIP LOCKED`. `claimBatch` atomically takes due deliveries whose lease is absent or expired and leases them to the claiming dispatcher for `leaseFor` (30 seconds by default), counting an attempt. A dispatcher that dies mid-delivery loses nothing: its lease expires and the delivery is claimed again.
 - **Ordering per aggregate.** For each subscriber, a claim takes only the first unsettled delivery of each aggregate, and skips the aggregate while that one is leased or waiting for its retry. An aggregate's later event never reaches a subscriber before the earlier one is dispatched or dead-lettered; other aggregates proceed meanwhile, `concurrency` (8 by default) deliveries at a time.
-- **Retry, then dead-letter.** A failed delivery is due again after the `backoff` schedule's delay for that attempt (exponential from 1 second by default), read from `Clock`, so `TestClock` drives it in tests. On its last attempt (`maxAttempts`, 5 by default) it is dead-lettered with the failure's tag and message (a defect as `Defect` and its error's name only); then the aggregate's later events flow again. See [what was not handled](#what-was-not-handled).
+- **Retry, then dead-letter.** A failed delivery is due again after the `backoff` schedule's delay for that attempt (exponential from 1 second by default), read from `Clock`, so `TestClock` drives it in tests. On its last attempt (`maxAttempts`, 5 by default), or when a [route](#forwarding)'s receiver rejects it, it is dead-lettered with the failure's tag and message (a defect as `Defect` and its error's name only); then the aggregate's later events flow again. See [what was not handled](#what-was-not-handled).
 - **Running it.** `Dispatcher.layer(subscribers, options)` forks a relay fiber into the layer's scope that drains every `pollInterval` (1 second), and at each element of the `wake` stream, when it is given one. `Dispatcher.layerOnDemand` runs none: a host that drives dispatch from a cron or queue trigger calls `Dispatcher.runOnce` (one batch) or `Dispatcher.drain` (batches until one claims nothing), as tests do.
 
 A subscriber registered later is delivered every entry the outbox still holds.
@@ -103,6 +105,26 @@ They act on any tenant's deliveries, and authorise nothing: do that before you o
 ```
 
 `companyid` and `causationid` are left out when the event has none. `toEnvelope` gives the envelope back with nothing lost, and the event's own definition then decodes the payload: `definition.decode(envelope)`.
+
+### Forwarding
+
+`Forwarding.make(name, options)` is a route: a subscriber that hands events to an `EventPublisher`, which an adapter implements over a queue, a broker or a webhook sender. Give it to the dispatcher with the host's other subscribers:
+
+```text
+Forwarding.make("forward.warehouse", {
+  publisher,                      // the adapter's
+  events: [Confirmed, Cancelled], // the definitions that may be forwarded
+  types: ["sales.*"],             // which of them; `*` is any text
+  tenantTypes: wanted,            // which of those the event's tenant wants
+})
+```
+
+- **Delivery is the outbox's.** An event is forwarded only once its command has committed, in order for each aggregate, with the dispatcher's retries, backoff and dead letters. It is forwarded at least once, so a receiver drops a repeat by the event's `id`.
+- **A round's events go as one batch**, which holds at most one event of each aggregate. The publisher answers for each event: one that failed with `Unavailable` is sent again later, and one that failed with `EventRejected` is a dead letter at once. A batch that takes longer than `timeout` (10 seconds) has failed: keep that below the dispatcher's `leaseFor`.
+- **`tenantTypes` is run under each tenant**, so it can read the tenant's own settings. An event that its tenant does not want by then is settled, and is not sent when the tenant changes its mind.
+- **Personal data is taken out.** A payload's fields that are annotated with `PersonalData.annotate` are left out, or `null` where the schema demands them, unless the route names their class in `reveal`. Where a schema's transformation hides which part is personal, all of that part goes.
+- **The payload is sent at the definition's version**: an older event is upcast first, and a field that the definition does not know is dropped.
+- **A new route is sent every event that the outbox still holds.** So is a route whose name changes.
 
 ### Consuming
 
