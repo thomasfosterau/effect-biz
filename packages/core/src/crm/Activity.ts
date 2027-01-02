@@ -10,6 +10,7 @@
  * @module
  */
 
+import type * as Query from "../Query.js";
 import * as Audit from "../Audit.js";
 import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
@@ -200,3 +201,20 @@ export const CompleteInput = Schema.Struct({
 
 /** What completing an activity takes. */
 export type CompleteInput = typeof CompleteInput.Type;
+
+/**
+ * A query over activities: core's `Query` (`eq: { status }`, `in: { type }`,
+ * `range` and `sort` by `at`), and conditions of its own. All must hold.
+ */
+export interface ActivityQuery extends Query.Query<Activity> {
+  /** Activities with any of these parties. */
+  readonly partyIds?: ReadonlyArray<Party.PartyId>;
+  /** Activities this staff account is to do. */
+  readonly assignee?: Party.Account;
+  /** Activities about this record. */
+  readonly relatedTo?: TimelineSource.RecordRef;
+  /** Activities due before this time; one that is never due is not. */
+  readonly dueBefore?: DateTime.Utc;
+  /** Activities whose reminder is to be raised by this time. */
+  readonly remindBy?: DateTime.Utc;
+}

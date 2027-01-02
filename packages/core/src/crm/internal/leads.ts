@@ -247,3 +247,17 @@ export const aggregate = entity.aggregate
       ),
     );
   });
+
+/** What two email addresses are compared by. */
+export const emailKey = (email: string): string => email.trim().toLowerCase();
+
+/** What `search` looks in: a lead's names, in lower case. */
+export const searchText = ({ person, organisationName }: Lead.Lead): string =>
+  [
+    ...Array.flatMap(Option.toArray(person), ({ givenName, familyName }) => [
+      [givenName, ...Option.toArray(familyName)].join(" "),
+    ]),
+    ...Option.toArray(organisationName),
+  ]
+    .join("\n")
+    .toLowerCase();

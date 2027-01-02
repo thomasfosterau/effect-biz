@@ -15,31 +15,19 @@ A lead belongs to the company it was captured for.
 ## Capturing and converting
 
 ```ts
-import { Effect, Layer, Option } from "effect";
+import { Effect } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Lead from "@thomasfosterau/effect-biz/crm/Lead";
-import * as ConsentRepository from "@thomasfosterau/effect-biz/crm/ConsentRepository";
-import * as LeadRepository from "@thomasfosterau/effect-biz/crm/LeadRepository";
 import * as Leads from "@thomasfosterau/effect-biz/crm/Leads";
-import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 
 // The web form may capture leads and do nothing else; Ana, in sales, does the rest.
 const webForm = Auth.System.ref("web-form");
 const ana = Auth.Entity.ref("User", "ana");
 const { eq, isType, permit } = Auth.Policy;
-const policies = [
+export const policies = [
   permit({
     id: "form-captures",
     principal: eq(webForm),
@@ -49,30 +37,10 @@ const policies = [
   permit({ id: "sales-leads", principal: eq(ana), resource: isType(Lead.ENTITY) }),
   permit({ id: "sales-parties", principal: eq(ana), resource: isType(Party.ENTITY) }),
 ];
-const model = Authorization.model({
+export const model = Authorization.model({
   principals: ["User", "System"],
   catalogues: [Leads.actions, Parties.actions],
 });
-
-const layer = Leads.layer.pipe(
-  Layer.provideMerge(Parties.layer),
-  Layer.provide([
-    ConsentRepository.layerMemory,
-    LeadRepository.layerMemory,
-    PartyRepository.layerMemory,
-    ProfileRepository.layerMemory,
-    UnitOfWork.layerMemory,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    Localisation.layerDefault,
-    Extension.layerEmpty,
-    LeadScoring.layer([
-      { name: "business", points: 30, when: (lead) => Option.isSome(lead.organisationName) },
-      { name: "keen", points: 20, when: (lead) => lead.enquiries.length > 1 },
-    ]),
-    Auth.Authorizer.Authorizer.layer({ policies, model }),
-  ]),
-  Layer.provide(Id.layer),
-);
 
 const enquiry = {
   person: { givenName: "Sam", familyName: "Lee" },
@@ -81,7 +49,7 @@ const enquiry = {
   source: "web-form",
 };
 
-const program = Effect.gen(function* () {
+export const fromFormToCustomer = Effect.gen(function* () {
   const leads = yield* Leads.Leads;
   const parties = yield* Parties.Parties;
   const asForm = Auth.Authorizer.CurrentPrincipal.provide(webForm);
@@ -91,7 +59,7 @@ const program = Effect.gen(function* () {
   yield* leads.capture({ ...enquiry, message: "Any news?" }).pipe(asForm);
   const { items } = yield* leads.find({ isOpen: true });
   const lead = yield* Effect.fromNullishOr(items[0]);
-  console.log(items.length, lead.enquiries.length, lead.score); // 1 2 50
+  console.log(items.length, lead.enquiries.length); // 1 2
 
   yield* leads.setStatus(lead.id, "qualified");
   const converted = yield* leads.convert(lead.id);
@@ -100,16 +68,11 @@ const program = Effect.gen(function* () {
   return [(yield* parties.get(partyId)).displayName, contact.displayName];
 });
 
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.Authorizer.CurrentPrincipal.provide(ana),
-  ),
-).then(console.log); // ["Acme Pty Ltd", "Sam Lee"]
+// Gives ["Acme Pty Ltd", "Sam Lee"].
+console.log(Effect.isEffect(fromFormToCustomer)); // true
 ```
+
+It needs a provider of the services: the [database package's guide](../orm/crm.md) runs this same program.
 
 ## Web forms
 
@@ -155,7 +118,7 @@ A lead has no [consent](consent-and-segments.md) of its own, and is in no segmen
 
 ## When parties are merged
 
-Give `LeadSubscriber.repointMerged` to the host's [`Dispatcher`](../core/events.md). When parties are merged, it moves the leads that became one of them to the survivor, so `find({ party })` finds them all.
+A provider moves the leads that became a merged party to the survivor, so `find({ party })` finds them all. In your own database, [`LeadSubscriber.repointMerged`](../orm/crm.md#subscribers) does.
 
 ## Events (`./LeadEvent`)
 

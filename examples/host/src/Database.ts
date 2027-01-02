@@ -5,7 +5,7 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
-import * as CrmSql from "@thomasfosterau/effect-biz/crm/Sql";
+import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
@@ -14,8 +14,8 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/Paym
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
-import * as ServiceSql from "@thomasfosterau/effect-biz/service/Sql";
 import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -71,8 +71,8 @@ const modules = [
   Foundation.module,
   PartySql.module,
   CatalogueSql.module,
-  CrmSql.module,
-  ServiceSql.module,
+  Crm.module,
+  Service.module,
   WorkflowSql.module,
   SalesSql.module,
   Purchasing.module,

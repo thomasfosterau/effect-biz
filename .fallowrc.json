@@ -80,7 +80,7 @@
     ],
     "rules": [
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
-      { "from": "crm", "allow": ["catalogue", "foundation", "party", "sales", "sql"] },
+      { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "ledger", "allow": ["foundation"] },
@@ -96,7 +96,7 @@
         "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
       },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms", "sql"] },
-      { "from": "service", "allow": ["foundation", "party", "sql"] },
+      { "from": "service", "allow": ["foundation", "party"] },
       { "from": "sql", "allow": ["foundation"] },
       {
         "from": "orm",
@@ -105,12 +105,14 @@
           "payment-terms",
           "exchange-rates",
           "catalogue",
+          "crm",
           "foundation",
           "inventory",
           "ledger",
           "party",
           "purchasing",
           "sales",
+          "service",
           "sql",
           "workflow"
         ]

@@ -330,7 +330,7 @@ export const LedgerLive = HttpApiBuilder.group(HostApi, "ledger", (handlers) =>
 console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 ```
 
-[The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **For one company.** Every request is for the caller's company.
 - **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something need the `meta.revision` that it was read at, or `null` where there is none ([Revisions](../core/providers.md#revisions-revision)).

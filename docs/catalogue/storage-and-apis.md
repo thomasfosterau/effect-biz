@@ -73,7 +73,7 @@ export const PricingLive = HttpApiBuilder.group(HostApi, "pricing", (handlers) =
 console.log("/pricing/quote" in OpenApi.fromApi(HostApi).paths); // true
 ```
 
-[The CRM's guide](../crm/storage-and-apis.md#web-apis-httpapi-and-rpc) has a complete host, with its caller and its services.
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **Finding a product.** `GET /products` takes `sku`, `barcode`, `within` (a category and all beneath it) and `searchText`, beside `filter`. `POST /products/search` takes several of each, and options and components too.
 - **A quote** is `POST /pricing/quote`, with its lines in `meta`. Its `steps` are for staff: leave them out of what you send a customer.
