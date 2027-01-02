@@ -430,9 +430,33 @@
       "types": "./dist/receivables/Allocations.d.ts",
       "default": "./dist/receivables/Allocations.js"
     },
+    "./receivables/CustomerPayment": {
+      "types": "./dist/receivables/CustomerPayment.d.ts",
+      "default": "./dist/receivables/CustomerPayment.js"
+    },
+    "./receivables/CustomerPaymentEvent": {
+      "types": "./dist/receivables/CustomerPaymentEvent.d.ts",
+      "default": "./dist/receivables/CustomerPaymentEvent.js"
+    },
+    "./receivables/CustomerPayments": {
+      "types": "./dist/receivables/CustomerPayments.d.ts",
+      "default": "./dist/receivables/CustomerPayments.js"
+    },
     "./receivables/HttpApi": {
       "types": "./dist/receivables/HttpApi.d.ts",
       "default": "./dist/receivables/HttpApi.js"
+    },
+    "./receivables/LedgerLink": {
+      "types": "./dist/receivables/LedgerLink.d.ts",
+      "default": "./dist/receivables/LedgerLink.js"
+    },
+    "./receivables/OnlinePayments": {
+      "types": "./dist/receivables/OnlinePayments.d.ts",
+      "default": "./dist/receivables/OnlinePayments.js"
+    },
+    "./receivables/Statement": {
+      "types": "./dist/receivables/Statement.d.ts",
+      "default": "./dist/receivables/Statement.js"
     },
     "./receivables/ProviderInternal": {
       "types": "./dist/receivables/ProviderInternal.d.ts",

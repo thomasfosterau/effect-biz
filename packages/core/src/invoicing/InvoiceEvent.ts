@@ -99,6 +99,22 @@ export const Credited = DomainEvent.make(
   }),
 );
 
+/**
+ * All of an invoice is paid: what its credit notes left of it. Whoever waits
+ * for the money, such as to send the goods, may go on.
+ */
+export const Paid = DomainEvent.make(
+  "invoicing.invoice.paid",
+  Schema.Struct({
+    ...Payload.fields,
+    /** The day that the last of it was settled. */
+    on: CalendarDate.CalendarDate,
+  }),
+);
+
+/** An invoice that was paid no longer is, as a payment was taken back or is for something else. */
+export const Unpaid = DomainEvent.make("invoicing.invoice.unpaid", Payload);
+
 /** An invoice was archived. */
 export const Archived = DomainEvent.make("invoicing.invoice.archived", Payload);
 
@@ -111,6 +127,8 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Updated,
   Issued,
   Credited,
+  Paid,
+  Unpaid,
   Voided,
   Archived,
   Restored,

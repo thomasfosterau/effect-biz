@@ -4,6 +4,7 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import { documents } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Allocation from "@thomasfosterau/effect-biz/receivables/Allocation";
+import * as CustomerPayment from "@thomasfosterau/effect-biz/receivables/CustomerPayment";
 import { Books } from "@thomasfosterau/effect-biz/receivables/ProviderInternal";
 import * as Receivable from "@thomasfosterau/effect-biz/receivables/Receivable";
 import * as Array from "effect/Array";
@@ -23,6 +24,7 @@ export const writing = Effect.map(
   ),
   ({ receivables, recorder, companies }) => {
     const store = documents(Receivable.ENTITY, receivables, recorder);
+    const paymentStore = documents(CustomerPayment.ENTITY, receivables.payments, recorder);
     const allocationStore = documents(Allocation.ENTITY, receivables.allocations, recorder);
 
     /** Writes each receivable and each allocation of some books once, and gives the allocations. */
@@ -78,6 +80,6 @@ export const writing = Effect.map(
       );
     });
 
-    return { receivables, companies, allocationStore, write, cancel };
+    return { receivables, companies, allocationStore, paymentStore, write, cancel };
   },
 );

@@ -1,6 +1,6 @@
 /**
  * The receivables service, which a provider implements: what customers owe
- * the company, and how late it is.
+ * the company, how late it is, and what came of it over time.
  *
  * A receivable is made by whatever follows the document that it is for, such
  * as the provider's subscriber to invoices, and never by a caller.
@@ -23,6 +23,7 @@ import type * as Provider from "../Provider.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as Ageing from "./Ageing.js";
 import * as Receivable from "./Receivable.js";
+import * as Statement from "./Statement.js";
 
 const verbs = ["read", "list"] as const;
 
@@ -71,6 +72,23 @@ export interface Service {
     | BizError.BusinessRuleViolation,
     CallContext | Tenancy.CompanyContext
   >;
+  /**
+   * What a customer owed the current company at the start of a period, what
+   * happened in it, and what they owed at the end. It takes
+   * `receivable:list`. What was set against what changes no balance, and is
+   * not in it: `Allocations.find` has that.
+   */
+  readonly statement: (
+    input: Statement.StatementInput,
+  ) => Effect.Effect<
+    Statement.Statement,
+    | BizError.Forbidden
+    | BizError.Unavailable
+    | BizError.ValidationError
+    | BizError.NotFound
+    | BizError.BusinessRuleViolation,
+    CallContext | Tenancy.CompanyContext
+  >;
 }
 
 /**
@@ -111,6 +129,11 @@ export const make = (
         const input = yield* validated(Ageing.AgeingInput, raw);
         yield* authorize("list", "*");
         return yield* provider.ageing(input);
+      }),
+      statement: Effect.fn("Receivables.statement")(function* (raw) {
+        const input = yield* validated(Statement.StatementInput, raw);
+        yield* authorize("list", "*");
+        return yield* provider.statement(input);
       }),
     };
   });

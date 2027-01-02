@@ -58,7 +58,6 @@ import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirec
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
-import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SqlSalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
@@ -79,7 +78,9 @@ import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
+import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
 import * as Receivables from "@thomasfosterau/effect-biz-orm/receivables/Receivables";
+import * as ReceivablesSalesLink from "@thomasfosterau/effect-biz-orm/receivables/SalesLink";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Array from "effect/Array";
@@ -111,14 +112,13 @@ const answers = Layer.mergeAll(
   LeadScoring.layer([]),
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
   Carriers.layerNone,
-  // No module keeps what customers owe yet.
-  CreditExposure.layerNone,
   // What the modules that post to the ledger need accounts for.
   PostingNeeds.layer(
     Array.flatten([
       LedgerLink.needs,
       WorkOrderLedgerLink.needs,
       InvoiceLedgerLink.needs,
+      ReceiptLedgerLink.needs,
       BillLedgerLink.needs,
       PaymentLedgerLink.needs,
       ExchangeAccounts.needs,
@@ -144,6 +144,8 @@ const foundation = Layer.mergeAll(
   // What other modules ask of stock.
   CatalogueLink.layerUsage,
   CatalogueLink.layerCosts,
+  // What credit checks go by.
+  ReceivablesSalesLink.layerCreditExposure,
   // What segments ask of sales.
   CustomerOrders.layerLastOrders,
   // No period closes on what the subscribers that post to the ledger have not posted yet.
@@ -159,7 +161,12 @@ const foundation = Layer.mergeAll(
         { concurrency: 1 },
       ),
       (posters) =>
-        WaitingPostings.layer([...posters, InvoiceLedgerLink.poster, PaymentLedgerLink.poster]),
+        WaitingPostings.layer([
+          ...posters,
+          InvoiceLedgerLink.poster,
+          ReceiptLedgerLink.poster,
+          PaymentLedgerLink.poster,
+        ]),
     ),
   ),
 ).pipe(

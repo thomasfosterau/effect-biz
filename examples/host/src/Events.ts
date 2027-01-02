@@ -76,6 +76,8 @@ import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent"
 import * as PaymentBatchEvent from "@thomasfosterau/effect-biz/payables/PaymentBatchEvent";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
 import * as AllocationEvent from "@thomasfosterau/effect-biz/receivables/AllocationEvent";
+import * as CustomerPaymentEvent from "@thomasfosterau/effect-biz/receivables/CustomerPaymentEvent";
+import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
 import * as ReceivableEvent from "@thomasfosterau/effect-biz/receivables/ReceivableEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
@@ -184,6 +186,7 @@ const trailed = Array.flatten([
   PaymentBatchEvent.auditTrail,
   ReceivableEvent.auditTrail,
   AllocationEvent.auditTrail,
+  CustomerPaymentEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -242,6 +245,7 @@ const own = Effect.all(
     PayablesPurchasingLink.recordPayments,
     PayablesSubscriber.applyDecisions,
     InvoicingLink.followInvoices,
+    InvoicingLink.tellInvoices,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,
@@ -256,12 +260,14 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
-    // What stock is worth, and what work orders, invoices and bills come to, to the ledger.
+    // What stock is worth, and what work orders, invoices, customers' payments and bills come to,
+    // to the ledger.
     LedgerLink.postValuations,
     WorkOrderLedgerLink.postCosts,
     InvoiceLedgerLink.postInvoices,
     // What moved, for the reports.
     StockReports.projectMovements,
+    ReceiptLedgerLink.postPayments,
     BillsInventoryLink.clearReceipts,
     BillLedgerLink.postBills,
     // What the payables of each kind of document were posted to.

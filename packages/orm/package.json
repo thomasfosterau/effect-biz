@@ -88,6 +88,10 @@
       "types": "./dist/receivables/InvoicingLink.d.ts",
       "default": "./dist/receivables/InvoicingLink.js"
     },
+    "./receivables/SalesLink": {
+      "types": "./dist/receivables/SalesLink.d.ts",
+      "default": "./dist/receivables/SalesLink.js"
+    },
     "./receivables/ReceivablesSubscriber": {
       "types": "./dist/receivables/ReceivablesSubscriber.d.ts",
       "default": "./dist/receivables/ReceivablesSubscriber.js"

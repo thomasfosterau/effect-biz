@@ -18,7 +18,7 @@ import type * as Tenancy from "../Tenancy.js";
 import * as Invoice from "./Invoice.js";
 import type * as InvoicePostings from "./InvoicePostings.js";
 
-/** What a caller may do with invoices, and with credit notes. `raise` is to answer a request with one. */
+/** What a caller may do with invoices, and with credit notes. `raise` is to answer a request with one, and `record-paid` to say that one is paid. */
 export const verbs = [
   "create",
   "raise",
@@ -27,6 +27,7 @@ export const verbs = [
   "update",
   "issue",
   "void",
+  "record-paid",
   "archive",
   "restore",
 ] as const;
@@ -79,6 +80,16 @@ export interface Service extends Omit<
    * issued (`invoicing.credited`): void that first.
    */
   readonly void: (id: Invoice.InvoiceId, input?: Invoice.VoidInput, version?: number) => Changed;
+  /**
+   * Says on which day an invoice that is issued was paid, or that it is not,
+   * or no longer. It is for whatever keeps the payments, as nothing here knows
+   * of them. Saying the same again changes nothing.
+   */
+  readonly recordPaid: (
+    id: Invoice.InvoiceId,
+    input: Invoice.PaidInput,
+    version?: number,
+  ) => Changed;
   /** Archives a draft that is not wanted, or an invoice that was voided. */
   readonly archive: (id: Invoice.InvoiceId, version?: number) => Changed;
   /**
@@ -161,6 +172,11 @@ export const make = (
         const input = yield* validated(Invoice.VoidInput, raw);
         yield* authorize("void", id);
         return yield* provider.void(id, input, version);
+      }),
+      recordPaid: Effect.fn("Invoices.recordPaid")(function* (id, raw, version) {
+        const input = yield* validated(Invoice.PaidInput, raw);
+        yield* authorize("record-paid", id);
+        return yield* provider.recordPaid(id, input, version);
       }),
       archive: Effect.fn("Invoices.archive")(function* (id, version) {
         yield* authorize("archive", id);

@@ -30,6 +30,15 @@ const serviceOf = (
 
     return { companyId: company.id, asAt, bands, rows: Rules.rowsOf(parts, bands) };
   }),
+  statement: Effect.fnUntraced(function* ({ customerId, from, to: last }) {
+    const company = yield* companies.get(yield* Tenancy.currentCompany);
+    const to = last ?? (yield* todayAt(company));
+    yield* Effect.fromResult(Rules.checkPeriod({ from, to }));
+    const period = { companyId: company.id, customerId, from, to };
+    const { opening, movements } = yield* store.movements(period);
+
+    return { ...period, accounts: Rules.accountsOf(opening, movements) };
+  }),
 });
 
 /** What `Receivables` calls. */

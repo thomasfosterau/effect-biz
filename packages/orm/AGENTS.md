@@ -164,7 +164,9 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **The versions of both receivables are what keeps one from being settled twice**: an allocation always writes both, and the one that loses is worked out again on what the other left.
 - **`receivable_entries` is written only alongside its receivable or allocation**, from core's `Rules`, and no row of it is ever changed. What a receivable's entries add up to is its `outstanding`.
 - **Receivables are made from the document as it is now**, not from its event alone, and a credit note's event may come before its invoice's.
-- **`InvoicingLink` loads the invoicing module**, so it is a subpath of its own.
+- **A payment is written with its receivable and allocations.** Its external key is looked up first, and the unique index turns two at once into a conflict, which looks again.
+- **`InvoicingLink.tellInvoices` holds the receivables that it read** (`receivables.hold`), so that an invoice never says it is paid by an allocation that was undone meanwhile.
+- **`InvoicingLink` loads the invoicing module, and `SalesLink` the sales module**, so each is a subpath of its own. A credit check reads for the company, not for whoever asked.
 - **`internal/stores.ts` is not provided to the host**: `Receivables.layer` and each subscriber build it for themselves, over the same database.
 
 ## Tests

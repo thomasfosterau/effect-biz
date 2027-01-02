@@ -5,6 +5,7 @@
  * @module
  */
 
+import * as CustomerPayment from "@thomasfosterau/effect-biz/receivables/CustomerPayment";
 import * as Receivable from "@thomasfosterau/effect-biz/receivables/Receivable";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -17,7 +18,7 @@ import { ReceivableStore, type WithoutReceivables } from "./internal/stores.js";
 
 /**
  * Makes the one that has replaced parties that were merged (`party.merged`)
- * owe what they did, and gives it their credits.
+ * owe what they did, and gives it their credits and payments.
  *
  * @example
  * ```ts
@@ -43,6 +44,16 @@ export const repointMerged: Effect.Effect<
       yield* Effect.forEach(
         yield* everyPage((page) => receivables.find({ in: { customerId: mergedIds } }, page)),
         (each) => receivables.update(new Receivable.Receivable({ ...fieldsOf(each), customerId })),
+        { concurrency: 1, discard: true },
+      );
+      yield* Effect.forEach(
+        yield* everyPage((page) =>
+          receivables.payments.find({ in: { customerId: mergedIds } }, page),
+        ),
+        (each) =>
+          receivables.payments.update(
+            new CustomerPayment.CustomerPayment({ ...fieldsOf(each), customerId }),
+          ),
         { concurrency: 1, discard: true },
       );
     }),

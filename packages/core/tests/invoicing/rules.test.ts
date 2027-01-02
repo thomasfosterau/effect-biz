@@ -126,6 +126,7 @@ describe("voiding an invoice", () => {
       date: day(date),
       issued: Option.some(mark),
       credited: Option.none(),
+      paidOn: Option.none(),
       voided: Option.none(),
     });
 
@@ -180,4 +181,35 @@ describe("an invoice that was raised for a request", () => {
       details: Option.some({ requestKey: key }),
     });
   });
+});
+
+describe("an invoice that is paid", () => {
+  it.effect("says so once, and is not paid once it is voided", () =>
+    Effect.gen(function* () {
+      const sample = yield* sampleOf(Invoice.Invoice);
+      const mark = { ...(yield* sampleOf(Document.Mark)), reason: Option.none() };
+      const invoice = Rules.derived({
+        ...fieldsOf(sample),
+        date: day("2026-06-10"),
+        issued: Option.some(mark),
+        paidOn: Option.none(),
+        voided: Option.none(),
+      });
+      const paidOn = Option.some(day("2026-07-01"));
+      const { next, events } = Rules.paid(invoice, { paidOn });
+      expect([next.paidOn, events.length]).toEqual([paidOn, 1]);
+      const again = Rules.paid(next, { paidOn: Option.some(day("2026-07-01")) });
+      expect(again).toEqual({ next, events: [] });
+      const unpaid = Rules.paid(next, { paidOn: Option.none() });
+      expect(unpaid.next.paidOn).toEqual(Option.none());
+
+      const { next: voided } = yield* Effect.fromResult(
+        Rules.voided(Rules.derived({ ...fieldsOf(next), credited: Option.none() }), mark, {
+          given: Option.none(),
+          today: day("2026-07-02"),
+        }),
+      );
+      expect(voided.paidOn).toEqual(Option.none());
+    }),
+  );
 });

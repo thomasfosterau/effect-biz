@@ -1125,6 +1125,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "paidOn": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CalendarDate_2",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "paymentTerms": {
                     "anyOf": [
                       {
@@ -1234,6 +1244,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "total",
                   "base",
                   "credited",
+                  "paidOn",
                   "issued",
                   "voided",
                   "extensions",
@@ -7174,6 +7185,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "paidOn": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CalendarDate_2",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "paymentTerms": {
                                 "anyOf": [
                                   {
@@ -7283,6 +7304,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "total",
                               "base",
                               "credited",
+                              "paidOn",
                               "issued",
                               "voided",
                               "extensions",
@@ -7769,6 +7791,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paidOn": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate_2",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "paymentTerms": {
                               "anyOf": [
                                 {
@@ -7878,6 +7910,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "total",
                             "base",
                             "credited",
+                            "paidOn",
                             "issued",
                             "voided",
                             "extensions",
@@ -8328,6 +8361,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paidOn": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate_2",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "paymentTerms": {
                               "anyOf": [
                                 {
@@ -8437,6 +8480,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "total",
                             "base",
                             "credited",
+                            "paidOn",
                             "issued",
                             "voided",
                             "extensions",
@@ -8959,6 +9003,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "paidOn": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate_2",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "paymentTerms": {
                               "anyOf": [
                                 {
@@ -9068,6 +9122,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "total",
                             "base",
                             "credited",
+                            "paidOn",
                             "issued",
                             "voided",
                             "extensions",
@@ -10918,6 +10973,189 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "invoicing",
+        ],
+      },
+    },
+    "/invoices/{id}/record-paid": {
+      "post": {
+        "operationId": "invoicing.invoice.record-paid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "paidOn": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/CalendarDate_2",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "paidOn",
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDocument",
+                },
+              },
+            },
+            "description": "InvoiceDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
           },
           "503": {
             "content": {

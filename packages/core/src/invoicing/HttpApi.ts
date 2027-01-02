@@ -188,6 +188,12 @@ export const InvoiceGroup = Group.make("invoicing")
       success: InvoiceDocument,
       error: ruleErrors,
     }),
+    Endpoint.action(InvoiceResource, "invoice.record-paid", {
+      path: "/invoices/:id/record-paid",
+      payload: JsonApi.actionPayload({ ...Invoice.PaidInput.fields, version }),
+      success: InvoiceDocument,
+      error: ruleErrors,
+    }),
     Endpoint.action(InvoiceResource, "invoice.archive", {
       path: "/invoices/:id/archive",
       payload: JsonApi.VersionPayload,
@@ -350,6 +356,10 @@ export const handlers: JsonApi.HandlersOf<
   "invoice.void": ({ params, payload: { meta } }) =>
     Internal.withInvoices((invoices) =>
       invoices.void(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(invoiceDocument),
+  "invoice.record-paid": ({ params, payload: { meta } }) =>
+    Internal.withInvoices((invoices) =>
+      invoices.recordPaid(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(invoiceDocument),
   "invoice.archive": ({ params, payload: { meta } }) =>
     Internal.withInvoices((invoices) => invoices.archive(params.id, meta.version)).pipe(

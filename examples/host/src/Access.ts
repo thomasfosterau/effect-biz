@@ -40,6 +40,8 @@ import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatches";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
 import * as Allocations from "@thomasfosterau/effect-biz/receivables/Allocations";
+import * as CustomerPayments from "@thomasfosterau/effect-biz/receivables/CustomerPayments";
+import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
 import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
@@ -277,6 +279,7 @@ const model = Authorization.model({
     AccountMappings.actions,
     PayeeAccounts.actions,
     PaymentBatches.actions,
+    CustomerPayments.actions,
     Periods.actions,
     TaxCodes.actions,
     TaxSettings.actions,
@@ -314,6 +317,7 @@ const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
+const receiptPoster = eq(Auth.System.ref(ReceiptLedgerLink.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const paymentPoster = eq(Auth.System.ref(PaymentLedgerLink.NAME));
 const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
@@ -327,10 +331,11 @@ const taxReads = [
   TaxSettings.actions.action("read"),
 ];
 
-/** What only the system does: answering what sales asks to have invoiced. */
-const raising = HashSet.make<ReadonlyArray<string>>(
+/** What only the system does: answering what sales asks to have invoiced, and saying what is paid. */
+const systemOnly = HashSet.make<ReadonlyArray<string>>(
   Invoices.actions.action("raise"),
   CreditNotes.actions.action("raise"),
+  Invoices.actions.action("record-paid"),
 );
 
 /** What staff see of how the business is arranged, and of what its figures are told apart by. */
@@ -350,7 +355,7 @@ const policies = [
   ...Array.map(
     Array.filter(
       Array.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
-      (id) => !HashSet.has(raising, id),
+      (id) => !HashSet.has(systemOnly, id),
     ),
     (id) => permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
@@ -388,6 +393,14 @@ const policies = [
       id: `staff-${verb}-assets`,
       principal: inScope(role("staff")),
       action: action(Assets.actions.action(verb)),
+    }),
+  ),
+  // And write down what customers paid. Paying it back, and taking either back, is for admins.
+  ...Array.map(["record", "read", "list"] as const, (verb) =>
+    permit({
+      id: `staff-${verb}-customer-payments`,
+      principal: inScope(role("staff")),
+      action: action(CustomerPayments.actions.action(verb)),
     }),
   ),
   // And how the company taxes what it sells and buys.
@@ -522,6 +535,10 @@ const policies = [
       Journals.actions.action("record"),
     ],
     (id) => permit({ id: `payment-posts-${id}`, principal: paymentPoster, action: action(id) }),
+  ),
+  // The one that posts what customers paid.
+  ...Array.map([AccountMappings.actions.action("read"), Journals.actions.action("record")], (id) =>
+    permit({ id: `receipt-posts-${id}`, principal: receiptPoster, action: action(id) }),
   ),
   // The website's forms, which anybody fills in.
   permit({

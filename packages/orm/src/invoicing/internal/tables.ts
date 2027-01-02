@@ -1,5 +1,6 @@
 /** The tables of invoicing, declared once. */
 
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
 import * as Document from "@thomasfosterau/effect-biz/invoicing/Document";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
@@ -130,8 +131,8 @@ const second = Tables.make((declare) => {
   };
 });
 
-/** The tables as they are now, for the repositories: one document answers each request. */
-export const tables = Tables.make((declare) => {
+/** The third version, which never changes: one document answers each request. */
+const third = Tables.make((declare) => {
   const requestKey = () => declare.text(Document.RequestKey).nullable();
   const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, {
     ...secondColumns(declare),
@@ -157,6 +158,19 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** The tables as they are now, for the repositories: an invoice is paid on a day. */
+export const tables = Effect.zipWith(
+  third,
+  Tables.make((declare) => ({
+    invoices: declare.entity("invoicing_invoices", Invoice.InvoiceId, {
+      ...secondColumns(declare),
+      requestKey: declare.text(Document.RequestKey).nullable(),
+      paidOn: declare.text(CalendarDate.CalendarDate).nullable(),
+    }),
+  })),
+  (before, now) => ({ ...before, ...now }),
+);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "invoicing",
@@ -178,13 +192,26 @@ export const module = Migrations.make({
     {
       id: "0003_add_request_keys",
       declared: Effect.map(
-        Effect.all([first, second, tables], { concurrency: 1 }),
+        Effect.all([first, second, third], { concurrency: 1 }),
         ([before, { indexes }, now]) => [
           now.invoices,
           now.creditNotes,
           ...before.indexes,
           ...indexes,
           ...now.indexes,
+        ],
+      ),
+    },
+    {
+      id: "0004_add_paid_invoices",
+      declared: Effect.map(
+        Effect.all([first, second, third, tables], { concurrency: 1 }),
+        ([before, { indexes }, { indexes: keys }, { invoices, creditNotes }]) => [
+          invoices,
+          creditNotes,
+          ...before.indexes,
+          ...indexes,
+          ...keys,
         ],
       ),
     },
