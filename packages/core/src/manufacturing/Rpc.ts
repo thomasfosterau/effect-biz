@@ -13,6 +13,8 @@ import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
+import * as Explosion from "./Explosion.js";
+import * as RolledUpCost from "./RolledUpCost.js";
 import * as Internal from "./internal/api.js";
 
 const error = Api.Errors;
@@ -47,6 +49,21 @@ export const BillRpcs = RpcGroup.make(
   Rpc.make("bill-of-materials.retire", { payload: { id, version }, success, error }),
   Rpc.make("bill-of-materials.archive", { payload: { id, version }, success, error }),
   Rpc.make("bill-of-materials.restore", { payload: { id, version }, success, error }),
+  Rpc.make("bill-of-materials.explode", {
+    payload: Explosion.ExplodeInput,
+    success: Explosion.Explosion,
+    error,
+  }),
+  Rpc.make("bill-of-materials.where-used", {
+    payload: Explosion.WhereUsedInput,
+    success: Explosion.WhereUsed,
+    error,
+  }),
+  Rpc.make("bill-of-materials.roll-up-cost", {
+    payload: Explosion.CostInput,
+    success: RolledUpCost.RolledUpCost,
+    error,
+  }),
 )
   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("manufacturing.")
@@ -90,4 +107,10 @@ export const layer = BillRpcs.toLayer({
     Internal.withBills((bills) => bills.archive(payload.id, payload.version)),
   "manufacturing.bill-of-materials.restore": (payload) =>
     Internal.withBills((bills) => bills.restore(payload.id, payload.version)),
+  "manufacturing.bill-of-materials.explode": (input) =>
+    Internal.withBills((bills) => bills.explode(input)),
+  "manufacturing.bill-of-materials.where-used": (input) =>
+    Internal.withBills((bills) => bills.whereUsed(input)),
+  "manufacturing.bill-of-materials.roll-up-cost": (input) =>
+    Internal.withBills((bills) => bills.rollUpCost(input)),
 });

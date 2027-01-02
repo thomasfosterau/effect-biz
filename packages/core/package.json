@@ -262,6 +262,10 @@
       "types": "./dist/manufacturing/BillsOfMaterials.d.ts",
       "default": "./dist/manufacturing/BillsOfMaterials.js"
     },
+    "./manufacturing/Explosion": {
+      "types": "./dist/manufacturing/Explosion.d.ts",
+      "default": "./dist/manufacturing/Explosion.js"
+    },
     "./manufacturing/HttpApi": {
       "types": "./dist/manufacturing/HttpApi.d.ts",
       "default": "./dist/manufacturing/HttpApi.js"
@@ -269,6 +273,10 @@
     "./manufacturing/ProviderInternal": {
       "types": "./dist/manufacturing/ProviderInternal.d.ts",
       "default": "./dist/manufacturing/ProviderInternal.js"
+    },
+    "./manufacturing/RolledUpCost": {
+      "types": "./dist/manufacturing/RolledUpCost.d.ts",
+      "default": "./dist/manufacturing/RolledUpCost.js"
     },
     "./manufacturing/Rpc": {
       "types": "./dist/manufacturing/Rpc.d.ts",

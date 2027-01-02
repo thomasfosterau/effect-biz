@@ -17,6 +17,7 @@ import {
   newProduct,
   percent,
   quantity,
+  show,
   unit,
 } from "../../../core/tests/catalogue/fixtures.ts";
 import { refusalOf, takeEvents } from "../../../core/tests/sales/fixtures.ts";
@@ -205,6 +206,93 @@ export const manufacturingSuite = <E>({ name, database, guard }: On<E>): void =>
             bills.activate(later.id, { from: day("1970-07-01") }),
           ),
         ).toEqual(["manufacturing.cycle", "Accepted"]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("answers for a day what a variant takes, costs and goes into", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const bills = yield* BillsOfMaterials.BillsOfMaterials;
+        const table = yield* newMade("Table");
+        const frame = yield* newMade("Frame");
+        const rail = yield* newMade("Rail");
+        const { variantId: steel } = yield* newProduct("Steel", { baseUnit: unit("MTR") });
+        const { variantId: wood } = yield* newProduct("Wood", { baseUnit: unit("MTR") });
+        const names = { [table]: "table", [frame]: "frame", [rail]: "rail", [steel]: "steel" };
+        const madeFrom = Effect.fnUntraced(function* (
+          variantId: Product.VariantId,
+          components: BillOfMaterials.Components,
+          days: BillOfMaterials.ActivateInput = {},
+        ) {
+          const { id } = yield* bills.create({ variantId, quantity: quantity("1"), components });
+          return yield* bills.activate(id, days);
+        });
+        const top = yield* madeFrom(table, [{ variantId: frame, quantity: quantity("1") }]);
+        const middle = yield* madeFrom(frame, [
+          { variantId: rail, quantity: quantity("4"), scrap: percent("10") },
+        ]);
+        const bottom = yield* madeFrom(rail, [
+          { variantId: steel, quantity: quantity("150", "CMT") },
+        ]);
+        // From July, rails are made of wood, or else of steel.
+        const wooden = yield* madeFrom(
+          rail,
+          [
+            {
+              variantId: wood,
+              quantity: quantity("2", "MTR"),
+              alternates: [{ variantId: steel, quantity: quantity("1", "MTR") }],
+            },
+          ],
+          { from: day("1970-07-01") },
+        );
+
+        const three = { variantId: table, quantity: quantity("3") };
+        const linesOn = (on: string) =>
+          Effect.map(bills.explode({ ...three, on: day(on) }), ({ lines }) =>
+            Array.map(lines, (line) => show(line.quantity)),
+          );
+        expect(yield* linesOn("1970-06-30")).toEqual(["3 EA", "14 EA", "21 MTR"]);
+        expect(yield* linesOn("1970-07-01")).toEqual(["3 EA", "14 EA", "28 MTR"]);
+        const near = yield* bills.explode({ ...three, depth: "one" });
+        expect([near.on, near.billOfMaterialsId, near.lines.length]).toEqual([
+          day("1970-01-01"),
+          top.id,
+          1,
+        ]);
+        // 4.4 rails of 1.5 m at 10 a metre.
+        const { unitCost } = yield* bills.rollUpCost({ variantId: table });
+        expect(show(unitCost)).toBe("66 AUD");
+        const planned = yield* bills.rollUpCost({
+          variantId: rail,
+          billOfMaterialsId: wooden.id,
+        });
+        expect(show(planned.unitCost)).toBe("20 AUD");
+
+        const usesOn = (on: string, depth: "all" | "one" = "all") =>
+          Effect.map(bills.whereUsed({ variantId: steel, on: day(on), depth }), ({ uses }) =>
+            Array.map(uses, ({ level, variantId, billOfMaterialsId, isAlternate }) => [
+              level,
+              names[variantId],
+              billOfMaterialsId,
+              isAlternate,
+            ]),
+          );
+        const above = [
+          [2, "frame", middle.id, false],
+          [3, "table", top.id, false],
+        ];
+        expect(yield* usesOn("1970-06-30")).toEqual([[1, "rail", bottom.id, false], ...above]);
+        expect(yield* usesOn("1970-07-01")).toEqual([[1, "rail", wooden.id, true], ...above]);
+        expect(yield* usesOn("1970-06-30", "one")).toEqual([[1, "rail", bottom.id, false]]);
+
+        expect(
+          yield* refusalsOf(
+            bills.explode({ ...three, variantId: steel }),
+            bills.explode({ ...three, billOfMaterialsId: middle.id }),
+            bills.explode({ ...three, on: day("1969-12-31") }),
+          ),
+        ).toEqual(["manufacturing.no-bill", "NotFound", "manufacturing.no-bill"]);
       }).pipe(inCompany),
     );
 

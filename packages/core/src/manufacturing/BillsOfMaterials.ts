@@ -17,6 +17,8 @@ import { authorizing, validated } from "../internal/service.js";
 import type * as Provider from "../Provider.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
+import * as Explosion from "./Explosion.js";
+import type * as RolledUpCost from "./RolledUpCost.js";
 
 const verbs = [
   "create",
@@ -27,6 +29,7 @@ const verbs = [
   "retire",
   "archive",
   "restore",
+  "cost",
 ] as const;
 
 /** What a caller may do with bills of materials. */
@@ -43,6 +46,16 @@ export const actions: Authorization.Catalogue<"bill-of-materials", Verb> = Autho
 export type ChangeError = CommandError | BizError.BusinessRuleViolation;
 
 type Changed = Effect.Effect<BillOfMaterials.BillOfMaterials, ChangeError, CallContext>;
+
+/** What a question about the current company's bills may fail with. */
+export type QuestionError =
+  | BizError.Forbidden
+  | BizError.Unavailable
+  | BizError.ValidationError
+  | BizError.NotFound
+  | BizError.BusinessRuleViolation;
+
+type Asked<A> = Effect.Effect<A, QuestionError, CallContext | Tenancy.CompanyContext>;
 
 /**
  * The service's methods. A command given a `version` refuses any other.
@@ -105,6 +118,29 @@ export interface Service extends Omit<
   readonly archive: (id: BillOfMaterials.BillOfMaterialsId, version?: number) => Changed;
   /** Restores an archived one. */
   readonly restore: (id: BillOfMaterials.BillOfMaterialsId, version?: number) => Changed;
+  /**
+   * What it takes to make some of a variant in the current company, down
+   * through the bills that are in effect on a day. Asks for
+   * `bill-of-materials:list`. It is refused when nothing says how the variant
+   * is made (`manufacturing.no-bill`), for a choice that no bill leaves open
+   * (`manufacturing.choice`), and where something would be part of itself
+   * (`manufacturing.cycle`).
+   */
+  readonly explode: (input: Explosion.ExplodeInput) => Asked<Explosion.Explosion>;
+  /**
+   * Which of the current company's bills that are in effect on a day use a
+   * variant, or use something that it goes into. Asks for
+   * `bill-of-materials:list`.
+   */
+  readonly whereUsed: (input: Explosion.WhereUsedInput) => Asked<Explosion.WhereUsed>;
+  /**
+   * What it costs to make a variant in the current company, in its base
+   * currency: what is made costs what its own components do, and the rest what
+   * the catalogue's `ProductCosts` says. Asks for `bill-of-materials:cost`. It
+   * is refused as {@link Service.explode} is, and when something has no cost
+   * (`manufacturing.no-cost`).
+   */
+  readonly rollUpCost: (input: Explosion.CostInput) => Asked<RolledUpCost.RolledUpCost>;
 }
 
 /**
@@ -193,6 +229,21 @@ export const make = (
       find: Effect.fn("BillsOfMaterials.find")(function* (query, request) {
         yield* authorize("list", "*");
         return yield* provider.find(query, request);
+      }),
+      explode: Effect.fn("BillsOfMaterials.explode")(function* (raw) {
+        const input = yield* validated(Explosion.ExplodeInput, raw);
+        yield* authorize("list", "*");
+        return yield* provider.explode(input);
+      }),
+      whereUsed: Effect.fn("BillsOfMaterials.whereUsed")(function* (raw) {
+        const input = yield* validated(Explosion.WhereUsedInput, raw);
+        yield* authorize("list", "*");
+        return yield* provider.whereUsed(input);
+      }),
+      rollUpCost: Effect.fn("BillsOfMaterials.rollUpCost")(function* (raw) {
+        const input = yield* validated(Explosion.CostInput, raw);
+        yield* authorize("cost", "*");
+        return yield* provider.rollUpCost(input);
       }),
     };
   });

@@ -46,12 +46,15 @@ layer(hostOver(services), { buildPerTest: true })("manufacturing over any provid
           "manufacturing.bill-of-materials.activate": "BillsOfMaterials.activate",
           "manufacturing.bill-of-materials.archive": "BillsOfMaterials.archive",
           "manufacturing.bill-of-materials.create": "BillsOfMaterials.create",
+          "manufacturing.bill-of-materials.explode": "BillsOfMaterials.explode",
           "manufacturing.bill-of-materials.get": "BillsOfMaterials.get",
           "manufacturing.bill-of-materials.list": "BillsOfMaterials.find",
           "manufacturing.bill-of-materials.restore": "BillsOfMaterials.restore",
           "manufacturing.bill-of-materials.retire": "BillsOfMaterials.retire",
           "manufacturing.bill-of-materials.revise": "BillsOfMaterials.revise",
+          "manufacturing.bill-of-materials.roll-up-cost": "BillsOfMaterials.rollUpCost",
           "manufacturing.bill-of-materials.update": "BillsOfMaterials.update",
+          "manufacturing.bill-of-materials.where-used": "BillsOfMaterials.whereUsed",
         }
       `);
       expect(http).toEqual(rpc);

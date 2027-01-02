@@ -13,6 +13,7 @@ import { Effect, Layer, Option } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
@@ -105,6 +106,7 @@ const layer = Manufacturing.layer.pipe(
   Layer.provideMerge(Products.layer),
   Layer.provide([
     InventoryUsage.layerNone,
+    ProductCosts.layerNone, // or what stock cost: `CatalogueLink.layerCosts` of inventory
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
@@ -130,7 +132,7 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## What the host allows
 
-The products and units that a bill names are read for the check alone, and are not shown, so whoever writes one needs no permission of the catalogue's.
+The products and units that a bill names are read without a permission of the catalogue's. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's.
 
 ## How it is kept
 

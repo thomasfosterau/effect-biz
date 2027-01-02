@@ -1,5 +1,6 @@
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
@@ -12,10 +13,12 @@ import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { newProduct } from "../../../core/tests/catalogue/fixtures.ts";
+import { money, newProduct } from "../../../core/tests/catalogue/fixtures.ts";
 import { inCompanyWith } from "../../../core/tests/sales/fixtures.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
 import type { Database } from "../databases.ts";
@@ -27,11 +30,22 @@ export const Drawing = Extension.make({
   schema: Schema.Struct({ sheet: Schema.String }),
 });
 
+/** What the catalogue says of the cost of what is not made: 10 for one of anything. */
+const tenEach = Layer.succeed(
+  ProductCosts.ProductCosts,
+  ProductCosts.ProductCosts.of({
+    costs: ({ variantIds, currency }) =>
+      Effect.succeed(
+        HashMap.fromIterable(Array.map(variantIds, (id) => [id, money("10", currency)] as const)),
+      ),
+  }),
+);
+
 /** Manufacturing with everything beneath it, kept in a database, for somebody who may do all of it. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   Manufacturing.layer.pipe(
     Layer.provideMerge(Products.layer),
-    Layer.provide(InventoryUsage.layerNone),
+    Layer.provide([InventoryUsage.layerNone, tenEach]),
     Layer.provideMerge(
       Layer.mergeAll(
         Authorization.layerPermissive,

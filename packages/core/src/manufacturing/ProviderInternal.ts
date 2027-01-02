@@ -6,5 +6,9 @@
  * @module
  */
 
+/** What it costs to make something. */
+export * as Costing from "./internal/costing.js";
+/** What making something takes, and where something is used. */
+export * as Exploding from "./internal/explosion.js";
 /** What the commands on a bill of materials decide. */
 export * as Rules from "./internal/rules.js";

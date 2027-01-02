@@ -16,6 +16,9 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **A revision is never used twice** for a company's variant, and counts those archived.
 - **No bill is activated that makes a variant part of itself**, alternates and optional components included. Two halves of a cycle activated at once can slip through, so whatever walks down the bills must stop at one.
 - **Scrap is on top of the quantity**, so that it multiplies exactly. Never divide by what is left.
+- **The explosion and the roll-up are worked out here** (`internal/explosion.ts`, `internal/costing.ts`), from the bills that a provider read. Both refuse a cycle.
+- **Quantities stay exact ratios until a line is counted**, in its product's own unit: up for what is used, down for what is left over, never for a phantom.
+- **A roll-up never rounds a quantity up**, as it costs one of many. Something without a cost is refused, never taken for nothing.
 - **An event carries ids and days**, never a note or other text that somebody wrote.
 - **A method added to `BillsOfMaterials` goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
@@ -25,4 +28,6 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **Component** — something used in the making. An **alternate** may be used in its place.
 - **Scrap** — what is used up beyond what ends up in the product, as a percentage of that.
 - **Phantom** — a variant that is made only on the way to another, and never put into stock.
+- **Explosion** — what making some of a variant takes, down through the bills of its components.
+- **Roll-up** — what making a variant costs, from the bottom up.
 - **By-product** — what else comes of the making. A **co-product** is one that bears part of the cost.
