@@ -19,6 +19,7 @@ import type * as Provider from "../Provider.js";
 import type * as Tenancy from "../Tenancy.js";
 import type { ChangeError } from "./Routings.js";
 import * as WorkOrder from "./WorkOrder.js";
+import type * as WorkOrderCost from "./WorkOrderCost.js";
 
 const verbs = [
   "create",
@@ -30,6 +31,8 @@ const verbs = [
   "report",
   "produce",
   "complete",
+  "cost",
+  "close",
   "cancel",
 ] as const;
 
@@ -46,9 +49,10 @@ export const actions: Authorization.Catalogue<"work-order", Verb> = Authorizatio
 /**
  * The name of the system principal that asks inventory for what an order
  * needs: whoever runs one may have nothing to do with the stock. The host's
- * policies let it do `warehouse:read`, `stock:post`, `stock-reservation:read`,
- * `stock-reservation:request`, `stock-reservation:release`,
- * `incoming-stock:read` and `incoming-stock:expect`.
+ * policies let it do `warehouse:read`, `stock:post`, `stock-valuation:read`,
+ * `stock-reservation:read`, `stock-reservation:request`,
+ * `stock-reservation:release`, `incoming-stock:read` and
+ * `incoming-stock:expect`.
  */
 export const NAME = "manufacturing.run-orders";
 
@@ -133,6 +137,22 @@ export interface Service extends Pick<
   ) => Changed;
   /** Completes an order that work was done for, and frees what is still reserved for it. */
   readonly complete: (id: WorkOrder.WorkOrderId, version?: number) => Changed;
+  /**
+   * What an order cost so far, against what it was to cost when it was
+   * released: the stock it took at what inventory valued it at, its reported
+   * time at what its work centres cost when it was reported, and what else it
+   * used at what the catalogue's `ProductCosts` said then. It has an action of
+   * its own, `work-order:cost`, as reading an order does not show costs.
+   */
+  readonly cost: (
+    id: WorkOrder.WorkOrderId,
+  ) => Effect.Effect<WorkOrderCost.Report, ChangeError, CallContext>;
+  /**
+   * Closes a completed order: nothing more is done for it. What it cost beyond
+   * what it made went into stock at is an expense, and what it cost less is
+   * taken off one; the value of the stock stays as it is.
+   */
+  readonly close: (id: WorkOrder.WorkOrderId, version?: number) => Changed;
   /** Cancels an order that nothing was done for, and frees what was reserved for it. */
   readonly cancel: (id: WorkOrder.WorkOrderId, reason?: string, version?: number) => Changed;
 }
@@ -219,6 +239,14 @@ export const make = (
       complete: Effect.fn("WorkOrders.complete")(function* (id, version) {
         yield* authorize("complete", id);
         return yield* provider.complete(id, version);
+      }),
+      cost: Effect.fn("WorkOrders.cost")(function* (id) {
+        yield* authorize("cost", id);
+        return yield* provider.cost(id);
+      }),
+      close: Effect.fn("WorkOrders.close")(function* (id, version) {
+        yield* authorize("close", id);
+        return yield* provider.close(id, version);
       }),
       cancel: Effect.fn("WorkOrders.cancel")(function* (id, raw, version) {
         const { reason } = yield* validated(

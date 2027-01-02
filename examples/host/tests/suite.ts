@@ -688,6 +688,37 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         params: { id: bill.id },
         ...about(1),
       });
+      // Half an hour each, at 40 dollars an hour.
+      const { data: bench } = yield* lee["work-centres"]["work-centre.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "work-centres",
+            attributes: {
+              code: "PAINT",
+              name: "Paint shop",
+              hoursPerDay: Decimal.make("8"),
+              rates: { labour: Money.make(Decimal.make("40"), Currency.make("AUD")) },
+            },
+          },
+        },
+      });
+      const { data: routing } = yield* lee.routings["routing.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "routings",
+            attributes: {
+              variantId,
+              quantity: quantity("1"),
+              operations: [
+                { code: "PAINT", workCentreId: bench.id, runMinutes: Decimal.make("30") },
+              ],
+            },
+          },
+        },
+      });
+      yield* lee.routings["routing.activate"]({ params: { id: routing.id }, ...about(1) });
       const { data: warehouses } = yield* lee.warehouses["warehouse.list"]({ query: {} });
       const warehouse = yield* Effect.fromOption(Array.head(warehouses));
       const orders = lee["work-orders"];
@@ -733,13 +764,41 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           meta: { version: 2, lines: [{ quantity: quantity("2") }], takesComponents: true },
         },
       });
+      yield* orders["work-order.report"]({
+        params: { id: planned.id },
+        payload: { meta: { version: 3, operation: "PAINT", minutes: Decimal.make("90") } },
+      });
       const { data: completed } = yield* orders["work-order.complete"]({
         params: { id: planned.id },
-        ...about(3),
+        ...about(4),
       });
-      expect([produced.attributes.status, completed.attributes.status]).toEqual([
-        "in-progress",
-        "completed",
+      const { data: closed } = yield* orders["work-order.close"]({
+        params: { id: planned.id },
+        ...about(5),
+      });
+      expect(
+        Array.map([produced, completed, closed], ({ attributes }) => attributes.status),
+      ).toEqual(["in-progress", "completed", "closed"]);
+
+      // It took half an hour too long. The relay posts that, and nothing is left in progress.
+      const { meta: cost } = yield* orders["work-order.cost"]({ params: { id: planned.id } });
+      expect(BigDecimal.format(cost.difference.amount)).toBe("20");
+      const ledgerOf = lee.ledger["account.trial-balance"]({
+        payload: { meta: { asAt: CalendarDate.CalendarDate.make("2100-12-31") } },
+      }).pipe(
+        Effect.map(({ meta }) =>
+          Array.flatMap(meta.rows, ({ code, debit, credit }) =>
+            Array.contains(["1210", "5200", "5300"], code)
+              ? [[code, BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount))]]
+              : [],
+          ),
+        ),
+        Effect.filterOrFail((rows) => Array.some(rows, ([code]) => code === "5200")),
+        eventually,
+      );
+      expect(yield* ledgerOf).toEqual([
+        ["5200", "20"],
+        ["5300", "-60"],
       ]);
     }),
   );

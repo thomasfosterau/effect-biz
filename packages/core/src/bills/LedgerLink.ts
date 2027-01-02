@@ -33,6 +33,7 @@ import * as Products from "../catalogue/Products.js";
 import * as Company from "../Company.js";
 import { dateAt, everyPage } from "../internal/service.js";
 import * as InventoryLedgerLink from "../inventory/LedgerLink.js";
+import { postedThatDay } from "../ledger/internal/happening.js";
 import * as AccountMapping from "../ledger/AccountMapping.js";
 import * as AccountMappings from "../ledger/AccountMappings.js";
 import * as JournalLines from "../ledger/JournalLines.js";
@@ -318,16 +319,6 @@ export const poster: Effect.Effect<WaitingPostings.Poster, never, Company.Compan
     events: [
       WaitingPostings.posted(BillEvent.Approved, ({ payload }) => Option.some(payload.date)),
       WaitingPostings.posted(ClearingEvent.Varied, ({ payload }) => Option.some(payload.date)),
-      {
-        type: BillEvent.Voided.type,
-        // What cannot be told keeps every period from closing.
-        dateOf: (envelope) =>
-          BillEvent.Voided.decode(envelope).pipe(
-            Effect.flatMap(({ payload }) => companies.get(payload.companyId)),
-            Effect.flatMap((company) => dateAt(company, envelope.occurredAt)),
-            Tenancy.withTenant(envelope.tenantId),
-            Effect.option,
-          ),
-      },
+      postedThatDay(companies, BillEvent.Voided),
     ],
   }));

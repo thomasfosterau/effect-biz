@@ -140,9 +140,9 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## Work orders
 
-`WorkOrders.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders` provides core's `WorkOrders` over the same tables. It is a layer of its own because it needs inventory: its `Warehouses`, `Reservations`, `Arrivals` and `Stock`, which [`Inventory.layer`](inventory.md) provides. Each company needs a `NumberSequence` for `WorkOrder.documentType`.
+`WorkOrders.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders` provides core's `WorkOrders` over the same tables. It is a layer of its own because it needs inventory: its `Warehouses`, `Reservations`, `Arrivals`, `Stock` and `Valuations`, which [`Inventory.layer`](inventory.md) provides. Each company needs a `NumberSequence` for `WorkOrder.documentType`.
 
-It asks inventory as the system principal `manufacturing.run-orders` (`NAME` of core's `manufacturing/WorkOrders`), so whoever runs orders needs no permission for the stock. Permit that principal `warehouse:read`, `stock:post`, `stock-reservation:read`, `stock-reservation:request`, `stock-reservation:release`, `incoming-stock:read` and `incoming-stock:expect`. Without them, orders fail with `Unavailable`.
+It asks inventory as the system principal `manufacturing.run-orders` (`NAME` of core's `manufacturing/WorkOrders`), so whoever runs orders needs no permission for the stock. Permit that principal `warehouse:read`, `stock:post`, `stock-reservation:read`, `stock-reservation:request`, `stock-reservation:release`, `incoming-stock:read`, `incoming-stock:expect` and `stock-valuation:read`. Without them, orders fail with `Unavailable`.
 
 An order is released in one transaction with its reservations and what is expected of it, and what it takes and makes is recorded in one with the moves.
 
@@ -168,5 +168,6 @@ Which days are worked comes from the host's `HolidayCalendars`: give `Localisati
 - **Work centres** are in `effect_biz_manufacturing_work_centres`, where a unique index holds a code within its company, whatever its case.
 - **Routings** are in `effect_biz_manufacturing_routings`, one row for each revision, numbered as bills are. The work centres they use are in `effect_biz_manufacturing_routing_centres`.
 - **Work orders** are in `effect_biz_manufacturing_work_orders`, with what they were released with and what was done for them as JSON. A unique index holds a number within its company.
+- **What orders cost** is in `effect_biz_manufacturing_work_order_costs`: a row for each time something was added to it, which never changes. What their stock cost is inventory's alone.
 - **Planning runs** are in `effect_biz_manufacturing_planning_runs`, and their lines in `effect_biz_manufacturing_plan_lines`. Nothing takes old ones away.
 - **Ids** are UUIDs. Any other is `NotFound`.
