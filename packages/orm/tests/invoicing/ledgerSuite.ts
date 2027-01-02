@@ -15,7 +15,9 @@ import type * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -261,6 +263,43 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
           yield* post();
           expect((yield* postingOf(id)).journals).toEqual([
             "1970-01-01 Invoice INV-0001 | receivable 165 | sales -100 | tax -15 | crockery -50",
+          ]);
+        }).pipe(inCompany),
+      );
+
+      it.effect("a customer is owed on the account of what they were when billed", (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          const creditNotes = yield* CreditNotes.CreditNotes;
+          const profiles = yield* Profiles.Profiles;
+          const companyId = yield* Tenancy.currentCompany;
+          yield* newBooks();
+          const related = yield* newAccount("related", "asset");
+          yield* AccountMappings.AccountMappings.use((mappings) =>
+            mappings.set({
+              rules: [
+                {
+                  purpose: receivable,
+                  when: { partyCategory: "related-party" },
+                  accountId: related.id,
+                },
+              ],
+            }),
+          );
+          const customerId = yield* newCustomer("Sister Pty Ltd", {
+            accountCategory: "related-party",
+          });
+          const { id: invoiceId } = yield* issuedTo(customerId, [workFor("100")]);
+          // What becomes of the customer since moves nothing of what they were billed.
+          yield* profiles.setCustomerProfile(companyId, customerId, {});
+          const { id } = yield* creditedFor(invoiceId);
+          yield* post();
+          expect((yield* postingOf(invoiceId)).journals).toEqual([
+            "1970-01-01 Invoice INV-0001 | related 110 | sales -100 | tax -10",
+          ]);
+          const credited = yield* Effect.flatMap(creditNotes.posting(id), described);
+          expect(credited.journals).toEqual([
+            "1970-01-01 Credit note CN-0001 | sales 100 | tax 10 | related -110",
           ]);
         }).pipe(inCompany),
       );

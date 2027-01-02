@@ -6,8 +6,8 @@ import { sqlOf, writing } from "../migrating.ts";
 
 // Databases record a checksum of this SQL: a change to a snapshot here would
 // stop those that have run it from migrating.
-layer(writing("sqlite"))("the first version of parties on SQLite and D1", (it) => {
-  it.effect("does not change", () =>
+layer(writing("sqlite"))("the migrations of parties on SQLite and D1", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(PartyDirectory.module)).toMatchInlineSnapshot(`
         [
@@ -94,14 +94,19 @@ layer(writing("sqlite"))("the first version of parties on SQLite and D1", (it) =
             "CREATE INDEX "effect_biz_supplier_profiles_company_id_idx" ON "effect_biz_supplier_profiles" ("tenant_id", "company_id", "id")",
             "CREATE INDEX "effect_biz_supplier_profiles_party_id_idx" ON "effect_biz_supplier_profiles" ("tenant_id", "party_id", "id")",
           ],
+          [
+            "ALTER TABLE "effect_biz_customer_profiles" ADD COLUMN "shipping_method" text",
+            "ALTER TABLE "effect_biz_customer_profiles" ADD COLUMN "account_category" text",
+            "ALTER TABLE "effect_biz_supplier_profiles" ADD COLUMN "account_category" text",
+          ],
         ]
       `);
     }),
   );
 });
 
-layer(writing("postgres"))("the first version of parties on Postgres", (it) => {
-  it.effect("does not change", () =>
+layer(writing("postgres"))("the migrations of parties on Postgres", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(PartyDirectory.module)).toMatchInlineSnapshot(`
         [
@@ -188,6 +193,11 @@ layer(writing("postgres"))("the first version of parties on Postgres", (it) => {
             "CREATE INDEX "effect_biz_supplier_profiles_tenant_idx" ON "effect_biz_supplier_profiles" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_supplier_profiles_company_id_idx" ON "effect_biz_supplier_profiles" ("tenant_id", "company_id", "id")",
             "CREATE INDEX "effect_biz_supplier_profiles_party_id_idx" ON "effect_biz_supplier_profiles" ("tenant_id", "party_id", "id")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_customer_profiles" ADD COLUMN "shipping_method" text",
+            "ALTER TABLE "effect_biz_customer_profiles" ADD COLUMN "account_category" text",
+            "ALTER TABLE "effect_biz_supplier_profiles" ADD COLUMN "account_category" text",
           ],
         ]
       `);

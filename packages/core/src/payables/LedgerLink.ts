@@ -65,20 +65,20 @@ export const NAME = "payables.post-payments";
 export type OwedTo = Readonly<Record<string, AccountMapping.Purpose>>;
 
 /** The kind of document that something is owed for: that of a payable which puts another right is the other's. */
-const documentOf = (
-  id: Payable.PayableId,
-): Effect.Effect<
+const documentOf = ({
+  entityKind,
+  entityId,
+}: Payable.Payable): Effect.Effect<
   string,
   Effect.Error<ReturnType<Payables.Service["get"]>>,
   Payables.Payables | Effect.Services<ReturnType<Payables.Service["get"]>>
 > =>
-  Effect.flatMap(
-    Payables.Payables.use((payables) => payables.get(id)),
-    ({ entityKind, entityId }) =>
-      entityKind === Payable.ENTITY
-        ? documentOf(Payable.PayableId.make(entityId))
-        : Effect.succeed(entityKind),
-  );
+  entityKind === Payable.ENTITY
+    ? Effect.flatMap(
+        Payables.Payables.use((payables) => payables.get(Payable.PayableId.make(entityId))),
+        documentOf,
+      )
+    : Effect.succeed(entityKind);
 
 const negated = ({ amount, currency }: Money.Money) =>
   Money.make(BigDecimal.negate(amount), currency);
@@ -86,7 +86,8 @@ const negated = ({ amount, currency }: Money.Money) =>
 /** What an item takes off what was owed: a debit, or less than nothing for a credit. */
 const owedOf = (owedTo: OwedTo) =>
   Effect.fnUntraced(function* ({ payableId, kind, amount, base }: PaymentBatch.Item) {
-    const documentType = yield* documentOf(payableId);
+    const payable = yield* Payables.Payables.use((payables) => payables.get(payableId));
+    const documentType = yield* documentOf(payable);
     const purpose = yield* Effect.fromOption(
       Record.get(owedTo, documentType),
       () =>
@@ -100,7 +101,10 @@ const owedOf = (owedTo: OwedTo) =>
 
     return Option.map(base, (share) => ({
       purpose,
-      facts: { documentType },
+      facts: {
+        documentType,
+        ...AccountMapping.factOf("partyCategory", payable.accountCategory),
+      },
       amount: signed(share),
       original: signed(amount),
     }));

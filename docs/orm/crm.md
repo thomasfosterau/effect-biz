@@ -113,7 +113,7 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## The timeline
 
-`Crm.layerTimeline(sources)` provides [`Timeline`](../crm/activities.md#the-timeline): the activities here that are done, and what the host's other modules give. Tickets kept by this package come from [`TicketTimeline.source`](service.md#on-a-partys-timeline).
+`Crm.layerTimeline(sources)` provides [`Timeline`](../crm/activities.md#the-timeline): the activities here that are done, and what the host's other modules give. What this package keeps comes from [`TicketTimeline.source`](service.md#on-a-partys-timeline), [`SalesTimeline.source`](sales.md#on-a-customers-timeline) and [`PurchasingTimeline.source`](purchasing.md#on-a-suppliers-timeline).
 
 ```ts
 import { Effect, Layer } from "effect";

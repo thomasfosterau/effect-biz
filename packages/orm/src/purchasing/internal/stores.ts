@@ -11,6 +11,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Timelines from "../../internal/timelines.js";
 import * as Repository from "../../Repository.js";
 import * as Internal from "./tables.js";
 
@@ -71,6 +72,12 @@ const make = Effect.fnUntraced(function* () {
     },
     requests: {
       ...requests,
+      latest: yield* Timelines.latest(
+        tables.requests,
+        requests,
+        RequestForQuotation.RequestForQuotationId,
+        (ids) => listed("supplier_ids", ids),
+      ),
       find: (query: RequestForQuotation.RequestForQuotationQuery, request: Page.Request = {}) =>
         requests.findWhere(
           query,
@@ -80,6 +87,9 @@ const make = Effect.fnUntraced(function* () {
     },
     orders: {
       ...orders,
+      latest: yield* Timelines.latest(tables.orders, orders, PurchaseOrder.PurchaseOrderId, (ids) =>
+        among("supplier_id", ids),
+      ),
       find: (query: PurchaseOrder.PurchaseOrderQuery, request: Page.Request = {}) =>
         orders.findWhere(query, request, [
           ...when(given(query.requisitionIds), (ids) =>

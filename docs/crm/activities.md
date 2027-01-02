@@ -29,7 +29,7 @@ An email is logged by whoever has it: this module reads no mailbox.
 `forParty` returns what happened with a party, the latest first. It reads:
 
 - the activities with the party that are done, as entries of type `crm.<type>`: `crm.call`;
-- every `TimelineSource` the host [gives the provider](../orm/crm.md#the-timeline), such as the one for [support tickets](../orm/service.md#on-a-partys-timeline).
+- every `TimelineSource` the host [gives the provider](../orm/crm.md#the-timeline), such as those for [support tickets](../orm/service.md#on-a-partys-timeline), [sales](../orm/sales.md#on-a-customers-timeline) and [purchasing](../orm/purchasing.md#on-a-suppliers-timeline).
 
 ```ts
 import { DateTime, Effect, Option } from "effect";
@@ -41,7 +41,7 @@ import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 
 const at = DateTime.makeUnsafe;
 
-// What a sales module would export, here with one order in it. The host gives it to the provider.
+// What a module of the host's own would export, here with one order in it. The host gives it to the provider.
 export const sales = TimelineSource.fromEntries("sales", () =>
   Effect.succeed([
     new TimelineSource.TimelineEntry({

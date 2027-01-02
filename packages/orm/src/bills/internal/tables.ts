@@ -125,15 +125,28 @@ const third = Tables.make((declare) => ({
 /** What the third version has. */
 const clearing = Effect.zipWith(matching, third, (before, added) => ({ ...before, ...added }));
 
+/** The columns of bills since the fourth version, which never change either. */
+const disputedColumns = (declare: Tables.Declare) => ({
+  ...matchedColumns(declare),
+  disputed: declare.json(Document.Mark).nullable(),
+});
+
 const fourth = Tables.make((declare) => ({
+  bills: declare.entity("bills", Bill.BillId, disputedColumns(declare)),
+}));
+
+/** What the fourth version has. */
+const disputing = Effect.zipWith(clearing, fourth, (before, now) => ({ ...before, ...now }));
+
+const fifth = Tables.make((declare) => ({
   bills: declare.entity("bills", Bill.BillId, {
-    ...matchedColumns(declare),
-    disputed: declare.json(Document.Mark).nullable(),
+    ...disputedColumns(declare),
+    accountCategory: declare.text(Document.Text).nullable(),
   }),
 }));
 
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(clearing, fourth, (before, now) => ({ ...before, ...now }));
+export const tables = Effect.zipWith(disputing, fifth, (before, now) => ({ ...before, ...now }));
 
 /** All that a version since the third declares. */
 const everything = ({
@@ -174,6 +187,10 @@ export const module = Migrations.make({
     },
     {
       id: "0004_add_disputes",
+      declared: Effect.map(disputing, everything),
+    },
+    {
+      id: "0005_add_account_category",
       declared: Effect.map(tables, everything),
     },
   ],

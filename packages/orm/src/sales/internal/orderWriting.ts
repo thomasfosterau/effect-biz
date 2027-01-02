@@ -39,7 +39,15 @@ export const changingOrders = Effect.map(
     { concurrency: 1 },
   ),
   ({ repository, recorder, companies, unitOfWork }) => {
-    const store = documents(SalesOrder.ENTITY, repository, recorder);
+    const stored = documents(SalesOrder.ENTITY, repository, recorder);
+    const store: typeof stored = {
+      ...stored,
+      // Whatever fulfils the last of an order, this is where it is said when.
+      save: (current, decided) =>
+        Effect.flatMap(Audit.stamp, (stamp) =>
+          stored.save(current, Orders.dated(current, decided, stamp)),
+        ),
+    };
     return {
       repository,
       store,
@@ -151,7 +159,9 @@ export const writingOrders = Effect.map(
           customerReference: Option.fromUndefinedOr(input.customerReference),
           requestedOn: Option.fromUndefinedOr(input.requestedOn),
           warehouseId: Option.fromUndefinedOr(input.warehouseId),
-          shippingMethod: Option.fromUndefinedOr(input.shippingMethod),
+          shippingMethod: Option.orElse(Option.fromUndefinedOr(input.shippingMethod), () =>
+            Option.flatMap(profile, ({ shippingMethod }) => shippingMethod),
+          ),
           shouldShipComplete:
             input.shouldShipComplete ??
             Option.getOrElse(
@@ -164,6 +174,7 @@ export const writingOrders = Effect.map(
           status: "draft",
           confirmed: Option.none(),
           isReleased: false,
+          fulfilled: Option.none(),
           cancelled: Option.none(),
           closed: Option.none(),
           holds: [],

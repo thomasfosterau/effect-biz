@@ -474,6 +474,20 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         "sales.quotation.accepted",
         "sales.quotation.converted",
       ]);
+
+      // So does the customer's timeline, which nobody had to write to.
+      const { data: history } = yield* lee.activities["timeline.for-party"]({
+        params: { id: quotation.attributes.customerId },
+        query: {},
+      });
+      expect(Array.map(history, ({ attributes }) => attributes.entryType)).toEqual(
+        expect.arrayContaining([
+          "sales.order-fulfilled",
+          "sales.order-confirmed",
+          "sales.quotation-accepted",
+          "sales.quotation-sent",
+        ]),
+      );
     }),
   );
 
@@ -523,6 +537,13 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const bought = { params: { id: order.id } };
       yield* orders["purchase-order.submit"]({ ...bought, ...about(1) });
       yield* orders["purchase-order.send"]({ ...bought, ...about(2) });
+      const { data: history } = yield* lee.activities["timeline.for-party"]({
+        params: { id: supplier.id },
+        query: {},
+      });
+      expect(Array.map(history, ({ attributes }) => attributes.entryType)).toContain(
+        "purchasing.order-sent",
+      );
 
       const line = yield* Effect.fromOption(Array.head(order.attributes.lines));
       const { data: draft } = yield* lee.bills["bill.create"]({

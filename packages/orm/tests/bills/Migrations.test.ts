@@ -96,6 +96,9 @@ layer(writing("sqlite"))("the migrations of bills on SQLite and D1", (it) => {
           [
             "ALTER TABLE "effect_biz_bills" ADD COLUMN "disputed" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "account_category" text",
+          ],
         ]
       `);
     }),
@@ -192,6 +195,9 @@ layer(writing("postgres"))("the migrations of bills on Postgres", (it) => {
           ],
           [
             "ALTER TABLE "effect_biz_bills" ADD COLUMN "disputed" jsonb",
+          ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "account_category" text",
           ],
         ]
       `);

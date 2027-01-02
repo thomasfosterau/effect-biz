@@ -69,9 +69,11 @@ const CustomerRow = Schema.Struct({
   salesRep: Schema.optionalKey(Schema.NonEmptyString),
   group: customer.group,
   shouldShipComplete: Schema.optionalKey(Importer.YesOrNo),
+  shippingMethod: customer.shippingMethod,
   invoicing: customer.invoicing,
   paymentTerms: customer.paymentTerms,
   taxTreatment: customer.taxTreatment,
+  accountCategory: customer.accountCategory,
 }).check(inCurrency("creditLimit"));
 
 type CustomerRow = typeof CustomerRow.Type;
@@ -114,12 +116,18 @@ const customerTermsOf = (
         before.shouldShipComplete,
       ),
     }),
+    ...Record.getSomes({
+      shippingMethod: at("shippingMethod", given.shippingMethod, before.shippingMethod),
+    }),
     ...Record.getSomes({ invoicing: at("invoicing", given.invoicing, before.invoicing) }),
     ...Record.getSomes({
       paymentTerms: at("paymentTerms", given.paymentTerms, before.paymentTerms),
     }),
     ...Record.getSomes({
       taxTreatment: at("taxTreatment", given.taxTreatment, before.taxTreatment),
+    }),
+    ...Record.getSomes({
+      accountCategory: at("accountCategory", given.accountCategory, before.accountCategory),
     }),
   };
 };
@@ -161,6 +169,10 @@ const says =
  *   role `employee`.
  * - `shouldShipComplete` is `yes` or `no`, and `invoicing` is `on-order`,
  *   `on-shipment`, `on-delivery`, `milestone` or `manual`.
+ * - `shippingMethod` is how their orders are shipped unless they say
+ *   otherwise, as the host names it: `express`.
+ * - `accountCategory` is what they are in the company's accounts, for its
+ *   account mapping to name: `related-party`.
  * - `group`, `paymentTerms` and `taxTreatment` are as the profile has them.
  *
  * It brings no credit hold in: {@link creditHolds} does. It takes
@@ -249,6 +261,7 @@ const SupplierRow = Schema.Struct({
   category: supplier.category,
   paymentTerms: supplier.paymentTerms,
   taxTreatment: supplier.taxTreatment,
+  accountCategory: supplier.accountCategory,
 }).check(inCurrency("minimumOrder"));
 
 type SupplierRow = typeof SupplierRow.Type;
@@ -278,6 +291,9 @@ const supplierTermsOf = (
     ...Record.getSomes({
       taxTreatment: at("taxTreatment", given.taxTreatment, before.taxTreatment),
     }),
+    ...Record.getSomes({
+      accountCategory: at("accountCategory", given.accountCategory, before.accountCategory),
+    }),
   };
 };
 
@@ -302,6 +318,8 @@ const setSupplier = Effect.fnUntraced(function* (
  * - `currency` is what to order in, and `minimumOrder` the least that an order
  *   may come to, in that currency.
  * - `leadTimeDays` are the days from order to delivery.
+ * - `accountCategory` is what they are in the company's accounts, for its
+ *   account mapping to name: `related-party`.
  * - `category`, `paymentTerms` and `taxTreatment` are as the profile has them.
  *
  * It takes `supplier-profile:read` and `supplier-profile:set`.

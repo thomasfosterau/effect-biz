@@ -407,6 +407,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "attributes": {
                 "additionalProperties": false,
                 "properties": {
+                  "accountCategory": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "billingAddressId": {
                     "anyOf": [
                       {
@@ -543,6 +555,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "shippingMethod": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "shouldShipComplete": {
                     "anyOf": [
                       {
@@ -577,9 +601,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "salesRepId",
                   "group",
                   "shouldShipComplete",
+                  "shippingMethod",
                   "invoicing",
                   "paymentTerms",
                   "taxTreatment",
+                  "accountCategory",
                 ],
                 "type": "object",
               },
@@ -1498,6 +1524,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "attributes": {
                 "additionalProperties": false,
                 "properties": {
+                  "accountCategory": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "category": {
                     "anyOf": [
                       {
@@ -1615,6 +1653,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "category",
                   "paymentTerms",
                   "taxTreatment",
+                  "accountCategory",
                 ],
                 "type": "object",
               },
@@ -2387,6 +2426,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "attributes": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountCategory": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "billingAddressId": {
                                 "anyOf": [
                                   {
@@ -2523,6 +2574,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "shippingMethod": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "shouldShipComplete": {
                                 "anyOf": [
                                   {
@@ -2557,9 +2620,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "salesRepId",
                               "group",
                               "shouldShipComplete",
+                              "shippingMethod",
                               "invoicing",
                               "paymentTerms",
                               "taxTreatment",
+                              "accountCategory",
                             ],
                             "type": "object",
                           },
@@ -2778,6 +2843,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "billingAddressId": {
                               "anyOf": [
                                 {
@@ -2914,6 +2991,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "shippingMethod": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "shouldShipComplete": {
                               "anyOf": [
                                 {
@@ -2948,9 +3037,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "salesRepId",
                             "group",
                             "shouldShipComplete",
+                            "shippingMethod",
                             "invoicing",
                             "paymentTerms",
                             "taxTreatment",
+                            "accountCategory",
                           ],
                           "type": "object",
                         },
@@ -3492,6 +3583,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "meta": {
                     "additionalProperties": false,
                     "properties": {
+                      "accountCategory": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
                       "billingAddressId": {
                         "allOf": [
                           {
@@ -3547,6 +3643,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         ],
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "shippingMethod": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
                       "shouldShipComplete": {
@@ -10080,6 +10181,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "attributes": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountCategory": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "category": {
                                 "anyOf": [
                                   {
@@ -10197,6 +10310,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "category",
                               "paymentTerms",
                               "taxTreatment",
+                              "accountCategory",
                             ],
                             "type": "object",
                           },
@@ -10415,6 +10529,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "category": {
                               "anyOf": [
                                 {
@@ -10532,6 +10658,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "paymentTerms",
                             "taxTreatment",
+                            "accountCategory",
                           ],
                           "type": "object",
                         },
@@ -10757,6 +10884,11 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "meta": {
                     "additionalProperties": false,
                     "properties": {
+                      "accountCategory": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
                       "category": {
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",

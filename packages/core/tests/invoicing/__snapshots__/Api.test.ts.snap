@@ -300,6 +300,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "attributes": {
                 "additionalProperties": false,
                 "properties": {
+                  "accountCategory": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "base": {
                     "$ref": "#/components/schemas/_effect-biz_tax_Conversion_ConversionEncoded",
                   },
@@ -551,6 +563,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "lines",
                   "tax",
                   "total",
+                  "accountCategory",
                   "base",
                   "issued",
                   "voided",
@@ -979,6 +992,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "attributes": {
                 "additionalProperties": false,
                 "properties": {
+                  "accountCategory": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "base": {
                     "anyOf": [
                       {
@@ -1270,6 +1295,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "lines",
                   "tax",
                   "total",
+                  "accountCategory",
                   "base",
                   "credited",
                   "paidOn",
@@ -2948,6 +2974,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "attributes": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountCategory": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "base": {
                                 "$ref": "#/components/schemas/_effect-biz_tax_Conversion_ConversionEncoded",
                               },
@@ -3199,6 +3237,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "lines",
                               "tax",
                               "total",
+                              "accountCategory",
                               "base",
                               "issued",
                               "voided",
@@ -3496,6 +3535,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "base": {
                               "$ref": "#/components/schemas/_effect-biz_tax_Conversion_ConversionEncoded",
                             },
@@ -3747,6 +3798,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "lines",
                             "tax",
                             "total",
+                            "accountCategory",
                             "base",
                             "issued",
                             "voided",
@@ -4024,6 +4076,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "base": {
                               "$ref": "#/components/schemas/_effect-biz_tax_Conversion_ConversionEncoded",
                             },
@@ -4275,6 +4339,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "lines",
                             "tax",
                             "total",
+                            "accountCategory",
                             "base",
                             "issued",
                             "voided",
@@ -4604,6 +4669,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "base": {
                               "$ref": "#/components/schemas/_effect-biz_tax_Conversion_ConversionEncoded",
                             },
@@ -4855,6 +4932,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "lines",
                             "tax",
                             "total",
+                            "accountCategory",
                             "base",
                             "issued",
                             "voided",
@@ -7045,6 +7123,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "attributes": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountCategory": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "base": {
                                 "anyOf": [
                                   {
@@ -7336,6 +7426,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "lines",
                               "tax",
                               "total",
+                              "accountCategory",
                               "base",
                               "credited",
                               "paidOn",
@@ -7651,6 +7742,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "base": {
                               "anyOf": [
                                 {
@@ -7942,6 +8045,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "lines",
                             "tax",
                             "total",
+                            "accountCategory",
                             "base",
                             "credited",
                             "paidOn",
@@ -8221,6 +8325,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "base": {
                               "anyOf": [
                                 {
@@ -8512,6 +8628,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "lines",
                             "tax",
                             "total",
+                            "accountCategory",
                             "base",
                             "credited",
                             "paidOn",
@@ -8863,6 +8980,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "attributes": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountCategory": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "base": {
                               "anyOf": [
                                 {
@@ -9154,6 +9283,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "lines",
                             "tax",
                             "total",
+                            "accountCategory",
                             "base",
                             "credited",
                             "paidOn",

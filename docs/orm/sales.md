@@ -175,6 +175,31 @@ console.log(Effect.isEffect(subscribers)); // true
 
 `CustomerOrders.layerLastOrders` answers the party module's `LastOrders` port from these orders. [The CRM](crm.md)'s segments ask it.
 
+## On a customer's timeline
+
+`SalesTimeline.source` puts quotations, orders and returns on the CRM's [timeline](../crm/activities.md#the-timeline-timeline) of their customer. Each entry has the document's number, what happened and a link to it:
+
+| Entry | When |
+| --- | --- |
+| `sales.quotation-sent`, `-accepted`, `-declined`, `-expired` | Of each revision |
+| `sales.order-confirmed`, `-fulfilled`, `-cancelled`, `-closed` | Of an order that was confirmed. One that was fulfilled before the host ran `0002_add_order_fulfilled` does not say when. |
+| `sales.return-requested`, `-approved`, `-completed`, `-rejected` | Of a return |
+
+**Whoever may read the timeline sees them**, whatever the policies on sales say, so none has a price, a reason or a note. A document that is archived is not on it.
+
+```ts
+import { Effect, Layer } from "effect";
+import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as PurchasingTimeline from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingTimeline";
+import * as SalesTimeline from "@thomasfosterau/effect-biz-orm/sales/SalesTimeline";
+
+export const timeline = Crm.layerTimeline(
+  Effect.all([SalesTimeline.source, PurchasingTimeline.source]),
+);
+
+console.log(Layer.isLayer(timeline)); // true
+```
+
 ## How it is kept
 
 | Table (with the prefix `effect_biz_`) | Holds |

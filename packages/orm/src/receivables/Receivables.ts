@@ -19,6 +19,7 @@ import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Allocations from "@thomasfosterau/effect-biz/receivables/Allocations";
 import * as CustomerPayments from "@thomasfosterau/effect-biz/receivables/CustomerPayments";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
 import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
@@ -54,7 +55,8 @@ export type Dependencies =
   | ExchangeRate.ExchangeRates
   | Id.IdGenerator
   | NumberSequence.NumberSequences
-  | Parties.Parties;
+  | Parties.Parties
+  | Profiles.Profiles;
 
 /** What the module asks of others. Allow it with `LookUp.policies`. */
 export const lookUp: LookUp = receivablesLookUp;

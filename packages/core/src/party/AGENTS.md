@@ -4,7 +4,7 @@ Parties: the organisations and people a business deals with, shared by every mod
 
 ## Boundary
 
-Imports only core, the payment terms module (for the code that a profile names terms by), the imports module's `Importer` (in this module's importers alone), effect-jsonapi (an optional peer, in `./HttpApi` and `./Client` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the service authorises its own commands). How parties are kept is a provider's: `@thomasfosterau/effect-biz-orm` has one. No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. A profile names payment terms by their code, unchecked. Tax codes, price lists and what a customer owes are not here until the modules that define them exist.
+Imports only core, the payment terms module (for the code that a profile names terms by), the imports module's `Importer` (in this module's importers alone), effect-jsonapi (an optional peer, in `./HttpApi` and `./Client` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the service authorises its own commands). How parties are kept is a provider's: `@thomasfosterau/effect-biz-orm` has one. No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. A profile names payment terms by their code, unchecked, and its tax treatment and account category are text for the rules of those modules to name. Price lists and what a customer owes are their own modules'.
 
 ## Invariants
 

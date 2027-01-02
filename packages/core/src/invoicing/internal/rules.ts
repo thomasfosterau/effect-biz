@@ -146,7 +146,7 @@ export const updated = (
 /** What issuing a draft fixes. */
 export interface Issue extends Pick<
   Invoice.Invoice,
-  "billTo" | "date" | "dueOn" | "schedule" | "total"
+  "accountCategory" | "billTo" | "date" | "dueOn" | "schedule" | "total"
 > {
   readonly number: NumberSequence.DocumentNumber;
   readonly tax: Calculation.Calculation;

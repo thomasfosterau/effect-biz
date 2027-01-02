@@ -98,6 +98,10 @@ layer(writing("sqlite"))("the migrations of invoicing on SQLite and D1", (it) =>
           [
             "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "paid_on" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "account_category" text",
+            "ALTER TABLE "effect_biz_invoicing_credit_notes" ADD COLUMN "account_category" text",
+          ],
         ]
       `);
     }),
@@ -197,6 +201,10 @@ layer(writing("postgres"))("the migrations of invoicing on Postgres", (it) => {
           ],
           [
             "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "paid_on" text",
+          ],
+          [
+            "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "account_category" text",
+            "ALTER TABLE "effect_biz_invoicing_credit_notes" ADD COLUMN "account_category" text",
           ],
         ]
       `);

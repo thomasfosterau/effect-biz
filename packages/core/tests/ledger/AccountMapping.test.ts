@@ -50,6 +50,7 @@ describe("the account that a mapping gives", () => {
     rule("category", { productCategory: "wine" }),
     rule("both", { productCategory: "wine", warehouse: "north" }),
     rule("pay", { payItem: "overtime" }),
+    rule("party", { partyCategory: "related" }),
     { ...rule("other"), purpose: wrapping },
   ];
 
@@ -72,6 +73,12 @@ describe("the account that a mapping gives", () => {
       { payItem: "overtime", productCategory: "wine", warehouse: "north" },
       "pay",
     ],
+    [
+      "who it is with, which counts for less than what it is and more than where",
+      { partyCategory: "related", productCategory: "wine" },
+      "category",
+    ],
+    ["who it is with, and where", { partyCategory: "related", warehouse: "north" }, "party"],
   ])("is, for %s, that of the closest rule", (_, facts, expected) => {
     expect(accountIn(rules, facts)).toEqual(Result.succeed(expected));
     expect(accountIn(rules.toReversed(), facts)).toEqual(Result.succeed(expected));

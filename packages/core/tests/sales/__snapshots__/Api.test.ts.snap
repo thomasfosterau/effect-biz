@@ -1967,6 +1967,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "extensions": {
                     "type": "object",
                   },
+                  "fulfilled": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                          },
+                          "by": {
+                            "type": "string",
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "at",
+                          "by",
+                          "reason",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "holds": {
                     "items": {
                       "additionalProperties": false,
@@ -2461,6 +2497,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "status",
                   "confirmed",
                   "isReleased",
+                  "fulfilled",
                   "cancelled",
                   "closed",
                   "holds",
@@ -11579,6 +11616,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "extensions": {
                                 "type": "object",
                               },
+                              "fulfilled": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                      },
+                                      "by": {
+                                        "type": "string",
+                                      },
+                                      "reason": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          {
+                                            "type": "null",
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    "required": [
+                                      "at",
+                                      "by",
+                                      "reason",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "holds": {
                                 "items": {
                                   "additionalProperties": false,
@@ -12073,6 +12146,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "status",
                               "confirmed",
                               "isReleased",
+                              "fulfilled",
                               "cancelled",
                               "closed",
                               "holds",
@@ -12943,6 +13017,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "extensions": {
                               "type": "object",
                             },
+                            "fulfilled": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "holds": {
                               "items": {
                                 "additionalProperties": false,
@@ -13437,6 +13547,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "status",
                             "confirmed",
                             "isReleased",
+                            "fulfilled",
                             "cancelled",
                             "closed",
                             "holds",
@@ -15039,6 +15150,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "extensions": {
                               "type": "object",
                             },
+                            "fulfilled": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "holds": {
                               "items": {
                                 "additionalProperties": false,
@@ -15533,6 +15680,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "status",
                             "confirmed",
                             "isReleased",
+                            "fulfilled",
                             "cancelled",
                             "closed",
                             "holds",
@@ -16484,6 +16632,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "extensions": {
                               "type": "object",
                             },
+                            "fulfilled": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "holds": {
                               "items": {
                                 "additionalProperties": false,
@@ -16978,6 +17162,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "status",
                             "confirmed",
                             "isReleased",
+                            "fulfilled",
                             "cancelled",
                             "closed",
                             "holds",

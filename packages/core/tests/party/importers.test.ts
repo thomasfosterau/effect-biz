@@ -265,16 +265,24 @@ layer(services)("importers of customers and suppliers", (it) => {
           group: Option.some("trade"),
           shouldShipComplete: nothing,
           invoicing: nothing,
+          shippingMethod: Option.some("road"),
           paymentTerms: Option.some("NET30"),
           taxTreatment: nothing,
+          accountCategory: Option.some("related-party"),
         };
         const kept = { billingAddressId: third, currency: "AUD", creditLimit: money("100") };
         const changed = yield* saved(
           importer,
-          { ...row, group: "retail", paymentTerms: "", salesRep: "E1" },
+          { ...row, group: "retail", paymentTerms: "", salesRep: "E1", shippingMethod: "express" },
           { ids: { ...ids, salesRep: id }, answer, savedAs },
         );
-        expect(changed.given[2]).toEqual({ ...kept, group: "retail", salesRepId: id });
+        expect(changed.given[2]).toEqual({
+          ...kept,
+          group: "retail",
+          salesRepId: id,
+          shippingMethod: "express",
+          accountCategory: "related-party",
+        });
 
         // An empty cell of a row that is new here clears nothing that was set by hand.
         const joined = yield* saved(
@@ -286,7 +294,9 @@ layer(services)("importers of customers and suppliers", (it) => {
           ...kept,
           creditLimit: money("250"),
           group: "trade",
+          shippingMethod: "road",
           paymentTerms: "NET30",
+          accountCategory: "related-party",
         });
         expect(wrongWith(importer, { ...row, creditLimit: "5" })).toEqual(["currency"]);
         expect(wrongWith(importer, { ...row, currency: "AUD", creditLimit: "-5" })).toEqual([
@@ -307,13 +317,21 @@ layer(services)("importers of customers and suppliers", (it) => {
           category: Option.some("beans"),
           paymentTerms: nothing,
           taxTreatment: nothing,
+          accountCategory: Option.some("freight"),
         };
-        const cells = { ...row, currency: "AUD", minimumOrder: "50", category: "" };
+        const cells = {
+          ...row,
+          currency: "AUD",
+          minimumOrder: "50",
+          category: "",
+          accountCategory: "stock",
+        };
         const changed = yield* saved(importer, cells, { ids, answer, savedAs });
         expect(changed.given[2]).toEqual({
           currency: "AUD",
           minimumOrder: money("50"),
           leadTimeDays: 9,
+          accountCategory: "stock",
         });
         const made = yield* saved(importer, cells, { ids, answer, isNew: true });
         expect(made.given[2]).toMatchObject({ category: "beans" });

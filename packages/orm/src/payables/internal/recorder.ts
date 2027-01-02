@@ -39,7 +39,15 @@ const serviceOf = ({
   });
 
   return {
-    record: ({ instalments, base, number, reference = number, kind = "owed", ...input }) =>
+    record: ({
+      instalments,
+      base,
+      number,
+      reference = number,
+      kind = "owed",
+      accountCategory,
+      ...input
+    }) =>
       UnitOfWork.within(
         unitOfWork,
         Effect.gen(function* () {
@@ -57,7 +65,15 @@ const serviceOf = ({
           const { id: payeeId } = yield* parties.get(input.payeeId);
 
           return yield* record(
-            { ...input, companyId: company.id, payeeId, kind, number, reference },
+            {
+              ...input,
+              companyId: company.id,
+              payeeId,
+              kind,
+              number,
+              reference,
+              accountCategory: Option.fromUndefinedOr(accountCategory),
+            },
             Array.map(instalments, (each, index) => ({ ...each, instalment: index + 1 })),
             base,
           );

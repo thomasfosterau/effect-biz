@@ -53,9 +53,11 @@ export const customerTerms = (input: Profile.CustomerInput) => ({
   salesRepId: Option.fromUndefinedOr(input.salesRepId),
   group: Option.fromUndefinedOr(input.group),
   shouldShipComplete: Option.fromUndefinedOr(input.shouldShipComplete),
+  shippingMethod: Option.fromUndefinedOr(input.shippingMethod),
   invoicing: Option.fromUndefinedOr(input.invoicing),
   paymentTerms: Option.fromUndefinedOr(input.paymentTerms),
   taxTreatment: Option.fromUndefinedOr(input.taxTreatment),
+  accountCategory: Option.fromUndefinedOr(input.accountCategory),
 });
 
 /** A supplier input as the profile's fields. */
@@ -67,6 +69,7 @@ export const supplierTerms = (input: Profile.SupplierInput) => ({
   category: Option.fromUndefinedOr(input.category),
   paymentTerms: Option.fromUndefinedOr(input.paymentTerms),
   taxTreatment: Option.fromUndefinedOr(input.taxTreatment),
+  accountCategory: Option.fromUndefinedOr(input.accountCategory),
 });
 
 /** What a profile's events carry. */

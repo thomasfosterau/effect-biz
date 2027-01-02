@@ -124,7 +124,7 @@ const serviceOf = ({
           const from = yield* creditable(input.invoiceId, company);
           const { invoice } = from;
           const lines = yield* Effect.fromResult(CreditRules.linesOf(from, given(input.lines)));
-          const { customerId, billTo, currency, isTaxInclusive } = invoice;
+          const { customerId, billTo, accountCategory, currency, isTaxInclusive } = invoice;
 
           return yield* store
             .insert(
@@ -139,6 +139,7 @@ const serviceOf = ({
                   invoiceNumber: yield* Effect.orDie(Effect.fromOption(invoice.number)),
                   customerId,
                   billTo,
+                  accountCategory,
                   issuer: Option.none(),
                   requestKey: given(input.requestKey),
                   reason: given(input.reason),
@@ -202,6 +203,7 @@ const serviceOf = ({
             documentType: CreditNote.ENTITY,
             id,
             companyId: company.id,
+            accountCategory: current.accountCategory,
             lines,
             tax,
             base,

@@ -321,6 +321,8 @@ export class SalesOrder extends Schema.Class<SalesOrder, { readonly brand: uniqu
   confirmed: Schema.OptionFromNullOr(Quotation.Mark),
   /** Whether the rest of the business was told to fulfil it, which a hold can keep from happening. */
   isReleased: Schema.Boolean,
+  /** When the last of it was fulfilled: the last time, if more was ordered after. */
+  fulfilled: Schema.OptionFromNullOr(Quotation.Mark),
   /** When it was cancelled. */
   cancelled: Schema.OptionFromNullOr(Quotation.Mark),
   /** When it was closed. */

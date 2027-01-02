@@ -64,6 +64,7 @@ import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/P
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+import * as PurchasingTimeline from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingTimeline";
 import * as SqlTicketReports from "@thomasfosterau/effect-biz-orm/service/TicketReports";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
@@ -73,6 +74,7 @@ import * as SqlSalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesRepo
 import * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
+import * as SalesTimeline from "@thomasfosterau/effect-biz-orm/sales/SalesTimeline";
 import * as SqlAttachments from "@thomasfosterau/effect-biz-orm/sql/SqlAttachments";
 import * as SqlAuditTrail from "@thomasfosterau/effect-biz-orm/sql/SqlAuditTrail";
 import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
@@ -227,7 +229,11 @@ const tickets = TicketSalesLink.layer.pipe(
 /** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
 export const layer = Layer.mergeAll(
   Crm.layer,
-  Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
+  Crm.layerTimeline(
+    Effect.all([TicketTimeline.source, SalesTimeline.source, PurchasingTimeline.source], {
+      concurrency: 1,
+    }),
+  ),
   tickets,
   SalesDocuments.layer,
   SalesReports.layer.pipe(Layer.provideMerge(SqlSalesReports.layer)),

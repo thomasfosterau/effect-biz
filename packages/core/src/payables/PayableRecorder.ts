@@ -48,6 +48,11 @@ export const RecordInput = Schema.Struct({
   number: Payable.Text,
   /** What a payment of it quotes: the number unless given. */
   reference: Schema.optionalKey(Payable.Text),
+  /**
+   * What the payee is in the company's accounts, if that had a say in the
+   * account that the document was posted to: its payment is posted with it.
+   */
+  accountCategory: Schema.optionalKey(Payable.Text),
   /** The day it is owed from. */
   date: CalendarDate.CalendarDate,
   /** What is due, and when: all in one currency. */

@@ -46,6 +46,18 @@ export const settled = (order: Order, changes: Partial<Order>): Order => {
   return new SalesOrder.SalesOrder({ ...next, status: SalesOrder.statusOf(next) });
 };
 
+/** Whether what is decided of an order fulfils the last of it. */
+const isNewlyFulfilled = (order: Order, next: Order): boolean =>
+  next.status === "fulfilled" && order.status !== "fulfilled" && order.status !== "closed";
+
+/** What is decided of an order, with when the last of it was fulfilled, if that did it. */
+export const dated = (order: Order, { next, events }: Decided<Order>, stamp: Audit.Stamp) => ({
+  next: isNewlyFulfilled(order, next)
+    ? settled(next, { fulfilled: Option.some({ ...stamp, reason: Option.none() }) })
+    : next,
+  events,
+});
+
 /** The order as it is next, with what happened: its last line's fulfilment included. */
 export const decided = (
   order: Order,
@@ -53,13 +65,11 @@ export const decided = (
   eventsOf: (next: Order) => ReadonlyArray<Happened>,
 ): Decided<Order> => {
   const next = settled(order, changes);
-  const isNewlyFulfilled =
-    next.status === "fulfilled" && order.status !== "fulfilled" && order.status !== "closed";
   return {
     next,
     events: [
       ...eventsOf(next),
-      ...(isNewlyFulfilled
+      ...(isNewlyFulfilled(order, next)
         ? [happened(SalesOrderEvent.Fulfilled, SalesOrderEvent.payloadOf(next))]
         : []),
     ],
