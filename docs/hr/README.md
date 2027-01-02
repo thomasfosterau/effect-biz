@@ -171,7 +171,7 @@ Every event of a contract says whether it changed a day that is past already, wi
 
 `TaxNumbers` keeps an employee's tax number, and only if you choose to: it is a service that you provide yourself, over a [`SecretStore`](../core/secrets.md) that encrypts what it keeps. Check that your law lets you hold the numbers, and for how long.
 
-- **The number is in the secret store alone.** The database has its scheme (`"AU.TFN"`) and a reference to it. `get` gives those.
+- **The number is in the secret store alone.** The employee's record has its scheme (`"AU.TFN"`) and a reference to it. `get` gives those.
 - **`reveal` gives the number**, as a `Redacted`, to whoever has `tax-number:reveal`.
 - **The scheme's own rules check it**: those of your [`IdentifierSchemes`](../core/localisation.md). A number that breaks them is refused without being repeated.
 - **`remove` deletes it for good.** Call it when you may no longer hold the number: ending somebody's employment does not.

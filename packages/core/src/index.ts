@@ -43,6 +43,7 @@ export * as DimensionSet from "./DimensionSet.js";
 export * as Document from "./Document.js";
 export * as DocumentNumber from "./DocumentNumber.js";
 export * as DomainEvent from "./DomainEvent.js";
+export * as Encryption from "./Encryption.js";
 export * as Entity from "./Entity.js";
 export * as EntityRef from "./EntityRef.js";
 export * as EventConsumer from "./EventConsumer.js";

@@ -129,7 +129,7 @@ It finds people by the accounts linked to their parties (`Parties.linkAccount`),
 
 ## Tax numbers
 
-`Hr.layer` keeps no tax number. To keep them, provide `Hr.layerTaxNumbers` too, over your own [`SecretStore`](../core/secrets.md):
+`Hr.layer` keeps no tax number. To keep them, provide `Hr.layerTaxNumbers` too, over a [`SecretStore`](../core/secrets.md), such as [the one that encrypts them in your database](../core/secrets.md#in-your-database):
 
 ```ts
 import { Layer } from "effect";
@@ -137,7 +137,7 @@ import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 
 export const taxNumbers = Hr.layerTaxNumbers.pipe(
-  Layer.provide(SecretStore.layerMemory), // for tests: give your own, which encrypts
+  Layer.provide(SecretStore.layerMemory), // for tests: give one that encrypts
 );
 
 console.log(Layer.isLayer(taxNumbers)); // true
