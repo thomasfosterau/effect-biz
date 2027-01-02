@@ -138,15 +138,38 @@ const fourth = Tables.make((declare) => ({
 /** What the fourth version has. */
 const disputing = Effect.zipWith(clearing, fourth, (before, now) => ({ ...before, ...now }));
 
+/** The columns of bills since the fifth version, which never change either. */
+const categorisedColumns = (declare: Tables.Declare) => ({
+  ...disputedColumns(declare),
+  accountCategory: declare.text(Document.Text).nullable(),
+});
+
 const fifth = Tables.make((declare) => ({
-  bills: declare.entity("bills", Bill.BillId, {
-    ...disputedColumns(declare),
-    accountCategory: declare.text(Document.Text).nullable(),
-  }),
+  bills: declare.entity("bills", Bill.BillId, categorisedColumns(declare)),
 }));
 
+/** What the fifth version has. */
+const categorising = Effect.zipWith(disputing, fifth, (before, now) => ({ ...before, ...now }));
+
+const sixth = Tables.make((declare) => {
+  const bills = declare.entity("bills", Bill.BillId, {
+    ...categorisedColumns(declare),
+    returnId: declare.id(Document.PurchaseReturnId).nullable(),
+  });
+  const { tenantId, returnId, id } = bills;
+  return { bills, added: [declare.index(bills, "return_id_idx", [tenantId, returnId, id])] };
+});
+
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(disputing, fifth, (before, now) => ({ ...before, ...now }));
+export const tables = Effect.zipWith(
+  categorising,
+  sixth,
+  ({ indexes, ...before }, { added, ...now }) => ({
+    ...before,
+    ...now,
+    indexes: [...indexes, ...added],
+  }),
+);
 
 /** All that a version since the third declares. */
 const everything = ({
@@ -191,6 +214,10 @@ export const module = Migrations.make({
     },
     {
       id: "0005_add_account_category",
+      declared: Effect.map(categorising, everything),
+    },
+    {
+      id: "0006_add_returns",
       declared: Effect.map(tables, everything),
     },
   ],

@@ -8,7 +8,6 @@ import { Orders } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Array from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 const dependencies = Effect.all({ changing: Writing.changing }, { concurrency: 1 });
@@ -16,7 +15,7 @@ const dependencies = Effect.all({ changing: Writing.changing }, { concurrency: 1
 const billable = [...Orders.active, "closed"] as const;
 
 const serviceOf = ({
-  changing: { orders, orderStore: store, companies, changeOrder: change },
+  changing: { orders, orderStore: store, companies, changeOrder: change, recordBill },
 }: Effect.Success<typeof dependencies>): Receiving.Implementation => {
   const record = (
     verb: "receive" | "confirm-shipment" | "inspect",
@@ -42,14 +41,8 @@ const serviceOf = ({
     receive: record("receive", "arrived"),
     confirmShipment: record("confirm-shipment", "shipped"),
     inspect: record("inspect", "inspected"),
-    recordBill: Effect.fnUntraced(function* (id, { kind = "bill", ...input }, version) {
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* expecting(PurchaseOrder.ENTITY, current, billable, "bill");
-          const at = yield* DateTime.now;
-          return yield* Effect.fromResult(Orders.billed(current, { ...input, kind, at }));
-        }),
-      );
+    recordBill: Effect.fnUntraced(function* (id, input, version) {
+      return yield* recordBill(store.load(id, version), billable, input);
     }),
     matchData: Effect.fnUntraced(function* (id) {
       return MatchData.of(yield* orders.get(id));

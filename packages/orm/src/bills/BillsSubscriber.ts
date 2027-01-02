@@ -116,6 +116,7 @@ export const recordOrders = PurchasingSubscriber.recordBills(
         // Voiding one takes off what it charged, and the other way around.
         kind: (payload.kind === "bill") === isUndone ? ("credit" as const) : ("bill" as const),
         reference: payload.billId,
+        ...(payload.returnId !== undefined && { returnId: payload.returnId }),
         lines: Array.map(lines, ({ lineId, quantity, net }) => ({
           lineId,
           quantity,

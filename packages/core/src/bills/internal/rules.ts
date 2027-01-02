@@ -77,6 +77,37 @@ const orderedLine = (
     );
   });
 
+/** What went back on the return that a credit note is for, if it is for one. */
+export const returnedOf = (
+  { kind, returnId }: Pick<Bill.Bill, "kind" | "returnId">,
+  orders: ReadonlyArray<MatchData.MatchData>,
+): Result.Result<
+  Option.Option<MatchData.ReturnedOf>,
+  BizError.NotFound | BizError.BusinessRuleViolation | BizError.ValidationError
+> =>
+  Result.gen(function* () {
+    if (Option.isNone(returnId)) return Option.none();
+    if (kind !== "credit") {
+      return yield* Result.fail(
+        BizError.invalid(["returnId"], "Only a credit note is for a return"),
+      );
+    }
+    const { value: id } = returnId;
+    const found = yield* Result.fromOption(
+      Array.findFirst(
+        Array.flatMap(orders, ({ returns }) => returns),
+        (each) => each.returnId === id,
+      ),
+      () => new BizError.NotFound({ entity: "PurchaseReturn", id }),
+    );
+
+    return found.resolution === "credit"
+      ? Option.some(found)
+      : yield* Result.fail(
+          violation("return-replaced", "The supplier replaces what went back", { returnId: id }),
+        );
+  });
+
 /** What an order's line says of one that charges for it. */
 const agreedOf = (
   part: Bill.Part,
@@ -221,6 +252,33 @@ export const tallied = (
 /** Whether a bill counts: it was approved, and not voided since. */
 export const isCounted = ({ status }: Bill.Bill): boolean => status === "approved";
 
+/** What each line of a bill is for, and comes to before tax. */
+const beforeTax = ({ lines, tax }: Pick<Bill.Bill, "lines" | "tax">) =>
+  Array.map(lines, ({ id, order, quantity, amount }) => ({
+    order,
+    quantity: quantity.amount,
+    net: Option.match(
+      Array.findFirst(tax.lines, (taxed) => taxed.id === id),
+      { onNone: () => amount.amount, onSome: ({ net }) => net.amount },
+    ),
+  }));
+
+/** A company's tolerances with their amount in a bill's own currency. */
+const inCurrencyOf = (
+  { base }: Pick<Bill.Bill, "base">,
+  tolerances: Matching.Tolerances,
+): Matching.Tolerances => ({
+  ...tolerances,
+  amount: Option.getOrElse(
+    Decimal.divide(
+      tolerances.amount,
+      base.rate.rate.value,
+      new Rounding.RoundingPolicy({ mode: "to-zero", scale: 6 }),
+    ),
+    () => Decimal.zero,
+  ),
+});
+
 /** What of a bill is further off from its orders than the company lets through. */
 export const mismatchesOf = (
   bill: Pick<Bill.Bill, "lines" | "tax" | "base">,
@@ -229,22 +287,15 @@ export const mismatchesOf = (
   tolerances: Matching.Tolerances,
 ): ReadonlyArray<Matching.Mismatch> =>
   Matching.match(
-    Array.map(bill.lines, ({ id, order, quantity, amount }) => ({
-      order,
-      quantity: quantity.amount,
-      net: Option.match(
-        Array.findFirst(bill.tax.lines, (taxed) => taxed.id === id),
-        { onNone: () => amount.amount, onSome: ({ net }) => net.amount },
-      ),
-    })),
+    beforeTax(bill),
     Array.flatMap(orders, ({ lines }) =>
-      Array.map(lines, ({ lineId, received, netPrice, freight, billed }) => {
+      Array.map(lines, ({ lineId, received, returned, netPrice, freight, billed }) => {
         const ours = Array.findFirst(before, (each) => each.lineId === lineId);
         const of = (amount: (line: Tallied) => BigDecimal.BigDecimal) =>
           Option.match(ours, { onNone: () => Decimal.zero, onSome: amount });
         return {
           lineId,
-          received,
+          received: BigDecimal.subtract(received, returned),
           netPrice,
           freight,
           // The order hears of a bill a little after it is approved.
@@ -256,18 +307,42 @@ export const mismatchesOf = (
         };
       }),
     ),
-    {
-      ...tolerances,
-      amount: Option.getOrElse(
-        Decimal.divide(
-          tolerances.amount,
-          bill.base.rate.rate.value,
-          new Rounding.RoundingPolicy({ mode: "to-zero", scale: 6 }),
-        ),
-        () => Decimal.zero,
-      ),
-    },
+    inCurrencyOf(bill, tolerances),
   );
+
+/** What of a credit note is further off from its return than the company lets through. */
+export const creditMismatchesOf = (
+  credit: Pick<Bill.Bill, "lines" | "tax" | "base">,
+  { lines: back }: MatchData.ReturnedOf,
+  orders: ReadonlyArray<MatchData.MatchData>,
+  before: ReadonlyArray<Pick<Bill.Bill, "lines">>,
+  tolerances: Matching.Tolerances,
+): ReadonlyArray<Matching.Mismatch> => {
+  const credited = Array.flatMap(before, ({ lines }) => lines);
+  return Matching.matchCredit(
+    beforeTax(credit),
+    Array.flatMap(orders, ({ lines }) =>
+      Array.flatMap(lines, ({ lineId, netPrice }) =>
+        Array.map(
+          Array.filter(back, (each) => each.lineId === lineId),
+          ({ returned }) => ({
+            lineId,
+            netPrice,
+            returned,
+            credited: BigDecimal.sumAll(
+              Array.flatMap(credited, ({ order, quantity }) =>
+                Option.exists(order, (link) => link.lineId === lineId && link.part === "goods")
+                  ? [quantity.amount]
+                  : [],
+              ),
+            ),
+          }),
+        ),
+      ),
+    ),
+    inCurrencyOf(credit, tolerances),
+  );
+};
 
 /** Fields of a bill with its status worked out of the others. */
 export const derived = (

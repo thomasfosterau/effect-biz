@@ -17,6 +17,7 @@ Imports only core's foundation, the party, catalogue, purchasing, payment terms,
 - **Tax, total, schedule and base amounts are always worked out**, of a draft too, and again when it is submitted. Never take them from a caller.
 - **An approved bill never changes**: it is voided, and entered again. That it is `disputed` is not its status: it still counts, and only what pays it waits.
 - **A bill is matched when it is submitted**, to what the approved ones left of its orders, by `Matching.match`. What is off is kept as its `mismatches`, and is `None` again once the draft changes. Never approve one without matching it.
+- **A credit note is matched to the return it names**, by `Matching.matchCredit`, with what other approved credit notes have of it. One that names none is matched to nothing, and never approved without the policy.
 - **Whatever approves a bill, or voids an approved one, counts it** on its orders in the same unit of work (`tallied`), onto the very read that it was matched to, which is what stops two from passing at once.
 - **Approving never posts.** The subscriber in `./LedgerLink` does, after the event: one journal for each bill, keyed by its id, and its opposite once it is voided. Its amounts are those of `base`, never worked out again.
 - **Goods received and not billed come to zero** once all that came is billed: what a bill debits is always its own amount, and `internal/clearing.ts` says what to add to it. Never work the difference out inside a bill's journal, as goods may come after it.

@@ -26,6 +26,7 @@ import { happened } from "../../src/internal/service.ts";
 import * as InventoryLedgerLink from "../../src/inventory/LedgerLink.ts";
 import * as AccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
+import * as NumberSequence from "../../src/NumberSequence.ts";
 import * as Outbox from "../../src/Outbox.ts";
 import * as MatchData from "../../src/purchasing/MatchData.ts";
 import * as Receiving from "../../src/purchasing/Receiving.ts";
@@ -121,6 +122,7 @@ const billOf = Effect.fnUntraced(function* (kind: Bill.Kind, amounts = ["40", "5
   const bill = new Bill.Bill({
     ...fieldsOf(sample),
     companyId,
+    number: NumberSequence.DocumentNumber.make("B-0001"),
     kind,
     date: day("2026-06-30"),
     currency: AUD,

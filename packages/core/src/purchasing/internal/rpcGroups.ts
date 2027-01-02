@@ -16,11 +16,13 @@ import * as MatchData from "../MatchData.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import { PurchaseOrderDocument } from "../PurchaseOrderDocument.js";
 import * as PurchaseRequisition from "../PurchaseRequisition.js";
+import * as PurchaseReturn from "../PurchaseReturn.js";
 import * as RequestForQuotation from "../RequestForQuotation.js";
 import * as Suggestion from "../Suggestion.js";
 import * as Requests from "./requests.js";
 
-const { PurchaseRequisitionId, RequestForQuotationId, PurchaseOrderId } = Document;
+const { PurchaseRequisitionId, RequestForQuotationId, PurchaseOrderId, PurchaseReturnId } =
+  Document;
 const error = Api.Errors;
 
 /** The version the caller read, or none to change whatever is stored. */
@@ -319,6 +321,43 @@ export const ReceivingRpcs = RpcGroup.make(
   .prefix("purchase-receiving.")
   .middleware(Api.RpcContext);
 
+/** Every command and query of `PurchaseReturns`. */
+export const ReturnRpcs = RpcGroup.make(
+  Rpc.make("purchase-return.create", {
+    payload: PurchaseReturn.CreateInput,
+    success: PurchaseReturn.PurchaseReturn,
+    error,
+  }),
+  Rpc.make("purchase-return.get", {
+    payload: { id: PurchaseReturnId },
+    success: PurchaseReturn.PurchaseReturn,
+    error,
+  }),
+  Rpc.make("purchase-return.list", {
+    payload: Requests.ListReturns,
+    success: Api.page(PurchaseReturn.PurchaseReturn),
+    error,
+  }),
+  Rpc.make("purchase-return.update", {
+    payload: { id: PurchaseReturnId, input: PurchaseReturn.UpdateInput, version },
+    success: PurchaseReturn.PurchaseReturn,
+    error,
+  }),
+  Rpc.make("purchase-return.send", {
+    payload: { id: PurchaseReturnId, version },
+    success: PurchaseReturn.PurchaseReturn,
+    error,
+  }),
+  Rpc.make("purchase-return.cancel", {
+    payload: { id: PurchaseReturnId, reason: Schema.optionalKey(Document.Text), version },
+    success: PurchaseReturn.PurchaseReturn,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("purchase-returns.")
+  .middleware(Api.RpcContext);
+
 /** Every command and query of `Replenishment`. */
 export const SuggestionRpcs = RpcGroup.make(
   Rpc.make("purchase-suggestion.suggest", {
@@ -358,5 +397,13 @@ export const PurchasingRpcs: RpcGroup.RpcGroup<
   | RpcGroup.Rpcs<typeof ReceivingRpcs>
   | RpcGroup.Rpcs<typeof RequestRpcs>
   | RpcGroup.Rpcs<typeof RequisitionRpcs>
+  | RpcGroup.Rpcs<typeof ReturnRpcs>
   | RpcGroup.Rpcs<typeof SuggestionRpcs>
-> = RequisitionRpcs.merge(RequestRpcs, OrderRpcs, OrderDocumentRpcs, ReceivingRpcs, SuggestionRpcs);
+> = RequisitionRpcs.merge(
+  RequestRpcs,
+  OrderRpcs,
+  OrderDocumentRpcs,
+  ReceivingRpcs,
+  ReturnRpcs,
+  SuggestionRpcs,
+);

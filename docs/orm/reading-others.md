@@ -47,7 +47,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `inventory/SalesLink` | `inventory.follow-sales` | `sales-order:read` |
 | `inventory/PurchasingLink` | `inventory.follow-purchases` | `purchase-order:read` |
 | `Bills` | `bills.look-up` | `party:read` |
-| `bills/InventoryLink` | `bills.clear-receipts` | `purchase-order:read`, `stock-receipt:read`, `stock:read` |
+| `bills/InventoryLink` | `bills.clear-receipts` | `purchase-order:read`, `purchase-return:read`, `stock-receipt:read`, `stock:read` |
 | `Payables` | `payables.look-up` | `party:read` |
 | `payables/BillsLink` | `payables.follow-bills` | `bill:read` |
 | `payables/PurchasingLink` | `payables.record-order-payments` | `bill:read` |

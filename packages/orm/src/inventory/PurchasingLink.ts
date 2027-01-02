@@ -15,13 +15,17 @@
 import type { LookUp } from "../LookUp.js";
 import { asSystem } from "../internal/asSystem.js";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import { allocator } from "./internal/allocating.js";
 import { bookkeeping } from "./internal/books.js";
+import { placeIn, placeOutside } from "./internal/filing.js";
 import { arrivalKeeping } from "./internal/incoming.js";
 import { warehouseNamed } from "./internal/linking.js";
 import { replenishing } from "./internal/replenishing.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as IncomingStock from "@thomasfosterau/effect-biz/inventory/IncomingStock";
 import { Costing } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
+import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import * as ReplenishmentEvent from "@thomasfosterau/effect-biz/inventory/ReplenishmentEvent";
 import * as StockReceiptEvent from "@thomasfosterau/effect-biz/inventory/StockReceiptEvent";
 import * as Money from "@thomasfosterau/effect-biz/Money";
@@ -29,6 +33,8 @@ import { netPriceOf } from "@thomasfosterau/effect-biz/purchasing/ProviderIntern
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
+import * as ReturnedGoods from "@thomasfosterau/effect-biz/purchasing/ReturnedGoods";
 import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
@@ -242,6 +248,84 @@ export const layerDeliveryPlaces: Layer.Layer<
               ),
           },
         ),
+    }),
+  ),
+).pipe(Layer.provide(InventoryStores.layer));
+
+const locationNamed = Schema.decodeOption(Location.LocationId);
+
+/** Why a return cannot be sent as it is. */
+const unsaid = (path: string, message: string) =>
+  new BizError.ValidationError({ issues: [new BizError.Issue({ path: [path], message })] });
+
+/**
+ * Takes what goes back to a supplier out of stock, from where the return says
+ * it is, or where its warehouse keeps stock. The moves commit with the return,
+ * so one of goods that are not there, or that are set aside, is not sent.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
+ * import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+ *
+ * export const returns = Purchasing.layerReturns.pipe(
+ *   Layer.provide(PurchasingLink.layerReturnedGoods),
+ * );
+ *
+ * console.log(Layer.isLayer(returns)); // true
+ * ```
+ */
+export const layerReturnedGoods: Layer.Layer<
+  ReturnedGoods.ReturnedGoods,
+  never,
+  InventoryNeeds<typeof bookkeeping>
+> = Layer.effect(
+  ReturnedGoods.ReturnedGoods,
+  Effect.map(bookkeeping, (books) =>
+    ReturnedGoods.ReturnedGoods.of({
+      take: Effect.fnUntraced(function* ({ returnId, companyId, warehouseId, lines }) {
+        const from = yield* Effect.fromOption(Option.flatMap(warehouseId, warehouseNamed), () =>
+          unsaid("warehouseId", "Say which warehouse the goods leave from"),
+        );
+        yield* books.change(
+          companyId,
+          Effect.fnUntraced(function* (book) {
+            const { defaults } = yield* book.warehouseOf(from);
+            // A posting has one reason. The return keeps those of its lines.
+            const [reason, ...others] = Array.dedupe(Array.map(lines, (line) => line.reason));
+            const posting = yield* book.post({
+              kind: "return",
+              source: { kind: PurchaseReturn.ENTITY, id: returnId },
+              ...(reason !== undefined && !Array.isReadonlyArrayNonEmpty(others) && { reason }),
+              lines: yield* Effect.forEach(
+                lines,
+                Effect.fnUntraced(function* ({ id, variantId, quantity, locationId, lot }) {
+                  const location = yield* Option.match(locationId, {
+                    onNone: () => Effect.succeed(defaults.stock),
+                    onSome: (name) =>
+                      Effect.fromOption(locationNamed(name), () =>
+                        unsaid("locationId", "The warehouse has no such location"),
+                      ),
+                  });
+
+                  return {
+                    sourceLineId: id,
+                    variantId,
+                    quantity,
+                    from: placeIn(from, location),
+                    to: placeOutside("supplier"),
+                    ...(Option.isSome(lot) && { lot: { code: lot.value } }),
+                  };
+                }),
+                { concurrency: 1 },
+              ),
+            });
+            yield* allocator(books).afterMoves(book, posting.moves);
+          }),
+          () => Effect.void,
+        );
+      }),
     }),
   ),
 ).pipe(Layer.provide(InventoryStores.layer));

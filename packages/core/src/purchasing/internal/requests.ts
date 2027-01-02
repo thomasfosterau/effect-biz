@@ -17,6 +17,7 @@ import * as Document from "../Document.js";
 import * as MatchData from "../MatchData.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import * as PurchaseRequisition from "../PurchaseRequisition.js";
+import * as PurchaseReturn from "../PurchaseReturn.js";
 import * as RequestForQuotation from "../RequestForQuotation.js";
 import * as Suggestion from "../Suggestion.js";
 
@@ -50,6 +51,21 @@ export const ListOrders = Api.listRequest({
   range: { orderedOn: CalendarDate.CalendarDate },
   sort: ["number", "orderedOn"],
 });
+
+/** What a list of returns to suppliers may be filtered and sorted by. */
+export const ListReturns = Api.listRequest({
+  filter: {
+    companyId: Tenancy.CompanyId,
+    number: NumberSequence.DocumentNumber,
+    orderId: PurchaseOrder.PurchaseOrderId,
+    supplierId: Party.PartyId,
+    status: PurchaseReturn.Status,
+  },
+  range: {},
+  sort: ["number"],
+});
+/** A list of returns to suppliers, as asked for. */
+export type SearchReturns = typeof ListReturns.Type;
 
 const suggestionFilter = {
   companyId: Tenancy.CompanyId,

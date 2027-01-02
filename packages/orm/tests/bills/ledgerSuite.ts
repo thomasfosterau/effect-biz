@@ -22,6 +22,7 @@ import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPosti
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
@@ -39,6 +40,7 @@ import * as Record from "effect/Record";
 import { expect } from "vite-plus/test";
 import * as Sales from "../sales/fixtures.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
+import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
 import * as InventoryLink from "../../src/bills/InventoryLink.ts";
 import * as PurchasingLink from "../../src/inventory/PurchasingLink.ts";
 import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
@@ -242,6 +244,7 @@ const bill = Effect.fnUntraced(function* (
   amount: string,
   price: string,
   kind: Bill.Kind = "bill",
+  input: Partial<Bill.CreateInput> = {},
 ) {
   const bills = yield* Bills.Bills;
   const { id } = yield* bills.create({
@@ -257,6 +260,7 @@ const bill = Effect.fnUntraced(function* (
         unitPrice: money(price, currency),
       },
     ],
+    ...input,
   });
   return yield* approve(id);
 });
@@ -459,6 +463,46 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
         expect(yield* settled()).toEqual({ "related-fees": "10", paid: "1", related: "-11" });
         yield* bills.void(id);
         expect(yield* settled()).toEqual({});
+      }).pipe(inCompany),
+    );
+
+    it.effect("what is sent back on a return and credited leaves nothing not billed", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const books = yield* newBooks();
+        const receiving = yield* Receiving.Receiving;
+        const returns = yield* PurchaseReturns.PurchaseReturns;
+        const sent = yield* orderOf(books, "10", "4");
+        yield* receive(books, sent, "10");
+        yield* handleAll(yield* PurchasingLink.recordReceipts);
+        yield* bill(books, sent, "INV-1", "10", "4");
+        const { id, credit } = yield* returns.create({
+          orderId: sent.id,
+          lines: [{ lineId: first(sent.lines).id, quantity: quantity("3"), reason: "broken" }],
+        });
+        expect(amountOf(credit)).toBe("12");
+        yield* returns.send(id);
+        yield* handleAll(yield* BillsSubscriber.recordOrders);
+        expect((yield* receiving.matchData(sent.id)).isOverBilled).toBe(true);
+        expect(yield* settled()).toEqual({
+          stock: "28",
+          "goods-received": "12",
+          paid: "4",
+          payable: "-44",
+        });
+        const { mismatches } = yield* bill(books, sent, "CR-1", "3", "4", "credit", {
+          returnId: id,
+        });
+        expect(mismatches).toEqual(Option.some([]));
+        expect(yield* settled()).toEqual({ stock: "28", paid: "2.8", payable: "-30.8" });
+        yield* handleAll(yield* BillsSubscriber.recordOrders);
+        const match = yield* receiving.matchData(sent.id);
+        expect([match.isOverBilled, amountOf({ amount: first(match.lines).toBill })]).toEqual([
+          false,
+          "0",
+        ]);
+        expect((yield* receiving.receivedNotBilled({})).items).toEqual([]);
+        expect((yield* returns.get(id)).status).toBe("credited");
       }).pipe(inCompany),
     );
 

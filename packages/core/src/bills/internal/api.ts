@@ -11,6 +11,7 @@ import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as CalendarDate from "../../CalendarDate.js";
+import * as Document from "../../purchasing/Document.js";
 import * as PurchaseOrder from "../../purchasing/PurchaseOrder.js";
 import * as Bill from "../Bill.js";
 import * as Bills from "../Bills.js";
@@ -31,6 +32,7 @@ export const SearchBills = Schema.Struct({
   holding: Schema.optionalKey(
     Schema.Struct({
       orderIds: Schema.optionalKey(Schema.Array(PurchaseOrder.PurchaseOrderId)),
+      returnIds: Schema.optionalKey(Schema.Array(Document.PurchaseReturnId)),
       isDisputed: Schema.optionalKey(Schema.Boolean),
     }),
   ),

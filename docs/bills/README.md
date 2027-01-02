@@ -58,7 +58,7 @@ It says nothing of who keeps them. The host provides that:
 
 ## Entering a bill
 
-`create` enters a draft of what the supplier sent: their number, their date and their lines. `kind: "credit"` is a credit note, whose amounts are positive too and take off what is owed.
+`create` enters a draft of what the supplier sent: their number, their date and their lines. `kind: "credit"` is a credit note, whose amounts are positive too and take off what is owed. `returnId` names the [return to the supplier](../purchasing/returns.md) that it is for, if any.
 
 - **Their number** is one bill's alone for that supplier and company, whatever its case and spaces: entering it again is `AlreadyExists`. A bill and a credit note may share a number.
 - **The currency** is the one given, or the supplier's [profile](../party/parties.md#trading-terms-profiles)'s, or the company's.
@@ -106,9 +106,19 @@ export const configured = BillSettings.BillSettings.use((settings) =>
 console.log(Effect.isEffect(configured)); // true
 ```
 
-Each bill is matched to what the approved ones left, also when several are submitted at once. A credit note is never matched: it goes to the approval policy, and once approved gives back what may be billed, as voiding a bill does.
+Each bill is matched to what the approved ones left, also when several are submitted at once. An approved credit note gives back what may be billed, as voiding a bill does.
 
-`BillsSubscriber.recordOrders` tells each order what its approved bills have of its goods, so that [what was received and not billed](../purchasing/receiving.md) goes down. Don't record those bills with `Receiving.recordBill` as well: they would count twice.
+A credit note that names a return is matched to that return instead, within the same tolerances:
+
+| Reason     | What is off                                                     |
+| ---------- | --------------------------------------------------------------- |
+| `no-order` | A line is for nothing that went back                            |
+| `quantity` | With other approved credit notes, it is for more than went back |
+| `price`    | One is credited for less than it cost on the order              |
+
+Crediting some of a return, or more for it, is never off. The return has to be of an order that the lines name (`NotFound`), sent, and one that the supplier credits rather than replaces (`bills.return-replaced`). A credit note that names no return is matched to nothing.
+
+`BillsSubscriber.recordOrders` tells each order what its approved bills have of its goods, and each return what was credited of it, so that [what was received and not billed](../purchasing/receiving.md) goes down. Don't record those bills with `Receiving.recordBill` as well: they would count twice.
 
 ## Approval
 
@@ -119,7 +129,7 @@ Each bill is matched to what the approved ones left, also when several are submi
 | `approved`  | it is voided                            | `dispute`, `void`          |
 | `voided`    | for good                                | nothing                    |
 
-`submit` works out the tax and the exchange rate again, and [matches](#matching) the bill. What is off goes to the company's [approval policy](../workflow/approvals.md) for `Bill.ENTITY`, by what the bill comes to with its tax, and so does every credit note. When a rule asks nobody, the bill is approved at once. An approver who rejects it makes it a draft again, and so does `revise`.
+`submit` works out the tax and the exchange rate again, and [matches](#matching) the bill. What is off goes to the company's [approval policy](../workflow/approvals.md) for `Bill.ENTITY`, by what the bill comes to with its tax, and so does a credit note that names no return. When a rule asks nobody, the bill is approved at once. An approver who rejects it makes it a draft again, and so does `revise`.
 
 `void` takes a bill back at any point. It stays in the list and counts for nothing, and its number may be entered again. An approved bill never changes: void it and enter it again.
 

@@ -1,6 +1,6 @@
 # Purchasing, in your database
 
-`@thomasfosterau/effect-biz-orm/purchasing/Purchasing` is a provider of [purchasing](../purchasing/README.md): it keeps each company's requisitions, requests for quotation, orders and suggestions in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/purchasing/Purchasing` is a provider of [purchasing](../purchasing/README.md): it keeps each company's requisitions, requests for quotation, orders, returns and suggestions in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package that purchasing needs.
 
@@ -163,6 +163,23 @@ Effect.runPromise(
 
 Run the migrations with those of the host's other modules, before anything uses purchasing ([Migrations](../sql/migrations.md)). It reads parties, suppliers' terms, products and units through their services, [as a system principal](reading-others.md): allow `purchasing.look-up` `party:read`, `supplier-profile:read`, `product:list`, `unit:list` and `supplier-product:list`, which `Purchasing.lookUp` lists. It asks `Approvals`, and changes a supplier's terms, as the caller.
 
+## Returns to suppliers
+
+`Purchasing.layerReturns` provides [`PurchaseReturns`](../purchasing/returns.md). It is a layer of its own, as it asks for `ReturnedGoods`, which takes what goes back out of stock in the same transaction. With inventory kept here too, that is `PurchasingLink.layerReturnedGoods`:
+
+```ts
+import { Layer } from "effect";
+import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
+import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+
+export const purchasing = Layer.merge(
+  Purchasing.layer,
+  Purchasing.layerReturns.pipe(Layer.provide(PurchasingLink.layerReturnedGoods)),
+);
+
+console.log(Layer.isLayer(purchasing)); // true
+```
+
 ## Subscribers
 
 Purchasing learns of approvals, merged parties and sales from their events. Give the host's `Dispatcher` those it needs, which [the purchasing guide](../purchasing/README.md#what-the-host-runs) describes:
@@ -222,7 +239,8 @@ An entry has the document's number, what happened and a link to it: no price, re
 | --- | --- |
 | `purchase_requisitions` | One row for each requisition, with its lines as JSON. |
 | `purchase_rfqs` | One row for each request for quotation, with its lines and quotes as JSON. |
-| `purchase_orders` | One row for each order, with its lines, amendments, receipts and bills as JSON. |
+| `purchase_orders` | One row for each order, with its lines, amendments, receipts, bills and what went back as JSON. |
+| `purchase_returns` | One row for each return to a supplier, with its lines as JSON. |
 | `purchase_suggestions` | One row for each suggestion. |
 
 An index makes each number one document's alone within its company, and another each need one suggestion's within a run.

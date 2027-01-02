@@ -22,7 +22,7 @@ import { tables } from "./tables.js";
 type Numbered = Pick<Bill.Bill, "companyId" | "supplierId" | "kind" | "supplierNumber">;
 
 const make = Effect.fnUntraced(function* () {
-  const { sql, insideAny } = yield* conditions;
+  const { sql, insideAny, among } = yield* conditions;
   const { bills: table, settings, billedOrders, clearings } = yield* tables;
   const bills = yield* Repository.make({
     table,
@@ -81,6 +81,7 @@ const make = Effect.fnUntraced(function* () {
         ...when(Option.fromUndefinedOr(query.orderIds), (ids) =>
           insideAny("lines", [["order", "orderId"]], ids),
         ),
+        ...when(Option.fromUndefinedOr(query.returnIds), (ids) => among("return_id", ids)),
         ...Option.toArray(
           Option.map(Option.fromUndefinedOr(query.isDisputed), (isDisputed) =>
             isDisputed ? sql`disputed IS NOT NULL` : sql`disputed IS NULL`,

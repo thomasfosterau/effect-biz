@@ -3,21 +3,35 @@
 import * as Drafting from "./drafting.js";
 import { PurchasingStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { changer, documents, happened, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
+import {
+  changer,
+  documents,
+  expecting,
+  happened,
+  refuseIf,
+  todayAt,
+} from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
-import { Orders, Requisitions } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
+import {
+  Orders,
+  Requisitions,
+  Returns,
+} from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -27,15 +41,19 @@ export const changing = Effect.map(
     {
       orders: PurchasingStores.from("orders"),
       requisitions: PurchasingStores.from("requisitions"),
+      returns: PurchasingStores.from("returns"),
       recorder: EventRecorder.EventRecorder,
       companies: Company.CompanyRepository,
       unitOfWork: UnitOfWork.UnitOfWork,
     },
     { concurrency: 1 },
   ),
-  ({ orders, requisitions, recorder, companies, unitOfWork }) => {
+  ({ orders, requisitions, returns, recorder, companies, unitOfWork }) => {
     const orderStore = documents(PurchaseOrder.ENTITY, orders, recorder);
     const requisitionStore = documents(PurchaseRequisition.ENTITY, requisitions, recorder);
+
+    const returnStore = documents(PurchaseReturn.ENTITY, returns, recorder);
+    const changeOrder = changer(orderStore, companies, unitOfWork);
 
     /** Links lines of requisitions to what they are on; those of one that is over stay as they are. */
     const link = Effect.fnUntraced(function* (
@@ -62,7 +80,33 @@ export const changing = Effect.map(
       orderStore,
       requisitionStore,
       link,
-      changeOrder: changer(orderStore, companies, unitOfWork),
+      returnStore,
+      changeOrder,
+      /** Records a bill or credit note on its order, and on the return that it is for. */
+      recordBill: (
+        load: ReturnType<typeof orderStore.load>,
+        allowed: ReadonlyArray<PurchaseOrder.Status>,
+        { returnId, kind = "bill", ...bill }: PurchaseOrder.BillInput,
+      ) =>
+        changeOrder(load, (order) =>
+          Effect.gen(function* () {
+            yield* expecting(PurchaseOrder.ENTITY, order, allowed, "bill");
+            const recorded = { ...bill, kind, at: yield* DateTime.now };
+            const decided = yield* Effect.fromResult(Orders.billed(order, recorded));
+            // One that was recorded before is on the return already.
+            if (returnId !== undefined && Array.isReadonlyArrayNonEmpty(decided.events)) {
+              const sent = yield* returnStore.load(returnId);
+              yield* refuseIf(
+                sent.orderId !== order.id,
+                () => new BizError.NotFound({ entity: PurchaseReturn.ENTITY, id: returnId }),
+              );
+              yield* expecting(PurchaseReturn.ENTITY, sent, ["sent", "credited"], "credit");
+              yield* returnStore.save(sent, Returns.creditSettled(sent, decided.next, recorded));
+            }
+
+            return decided;
+          }),
+        ),
       changeRequisition: changer(requisitionStore, companies, unitOfWork),
     };
   },
@@ -172,6 +216,7 @@ export const makeWriting = Effect.map(
           proposal: Option.none(),
           amendments: [],
           receipts: [],
+          returns: Option.none(),
           bills: [],
           payments: Option.none(),
           extensions: yield* registry.validate(PurchaseOrder.ENTITY, input.extensions ?? {}),

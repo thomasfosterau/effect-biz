@@ -34,13 +34,13 @@ import {
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Array from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
@@ -189,17 +189,10 @@ export const recordBills = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
 ): Effect.Effect<Subscriber.Subscriber, never, Subscriber.Requirements<ChangingServices>> =>
   Subscriber.make(name, events, (event) =>
     Effect.gen(function* () {
-      const { changeOrder, orderStore } = yield* Writing.changing;
+      const { recordBill, orderStore } = yield* Writing.changing;
       yield* Effect.forEach(
         billsOf(event),
-        ({ orderId, kind = "bill", ...bill }) =>
-          changeOrder(orderStore.load(orderId), (order) =>
-            Effect.gen(function* () {
-              yield* expecting(PurchaseOrder.ENTITY, order, billable, "bill");
-              const at = yield* DateTime.now;
-              return yield* Effect.fromResult(Orders.billed(order, { ...bill, kind, at }));
-            }),
-          ),
+        ({ orderId, ...bill }) => recordBill(orderStore.load(orderId), billable, bill),
         { concurrency: 1, discard: true },
       );
     }),
@@ -335,6 +328,7 @@ export const repointMerged: Effect.Effect<
       const orders = yield* PurchasingStores.from("orders");
       const requisitions = yield* PurchasingStores.from("requisitions");
       const requests = yield* PurchasingStores.from("requests");
+      const returns = yield* PurchasingStores.from("returns");
       const suggestions = yield* PurchasingStores.from("suggestions");
       const parties = yield* partiesAs(purchasingLookUp);
       const { id: survivorId } = yield* parties.get(partyId);
@@ -400,6 +394,11 @@ export const repointMerged: Effect.Effect<
               })),
             }),
           ),
+        { concurrency: 1, discard: true },
+      );
+      yield* Effect.forEach(
+        yield* everyPage((page) => returns.find({ in: { supplierId: mergedIds } }, page)),
+        (each) => returns.update(new PurchaseReturn.PurchaseReturn(supplied(fieldsOf(each)))),
         { concurrency: 1, discard: true },
       );
       yield* Effect.forEach(

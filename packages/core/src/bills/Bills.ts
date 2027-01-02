@@ -79,8 +79,10 @@ export interface Service {
   /**
    * Submits a draft, with its tax and exchange rate as they are now for its
    * day. A bill that is within the company's tolerances of what was ordered
-   * and received is approved at once. Any other, and a credit note, goes to
-   * the company's approval policy, which takes `approval-request:request`.
+   * and received is approved at once, and so is a credit note that is within
+   * them of the return it names. Anything else, and a credit note that names
+   * none, goes to the company's approval policy, which takes
+   * `approval-request:request`.
    */
   readonly submit: (id: Bill.BillId, comment?: string, version?: number) => Changed;
   /** Makes a bill that waits for approval a draft again; what was asked for is withdrawn. */

@@ -7,6 +7,9 @@ import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseO
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
+import * as PurchaseReturnEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseReturnEvent";
+import * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
@@ -22,6 +25,7 @@ const daily = [
   PurchaseRequisitions.actions,
   RequestsForQuotation.actions,
   PurchaseOrders.actions,
+  PurchaseReturns.actions,
   Receiving.actions,
   Replenishment.actions,
 ];
@@ -33,6 +37,7 @@ export const purchasing = Module.make({
   trail: Array.flatten([
     PurchaseOrderEvent.auditTrail,
     PurchaseRequisitionEvent.auditTrail,
+    PurchaseReturnEvent.auditTrail,
     RequestForQuotationEvent.auditTrail,
     SuggestionEvent.auditTrail,
   ]),
@@ -50,6 +55,7 @@ export const purchasing = Module.make({
     [PurchaseRequisition.documentType, "PR-{#}"],
     [RequestForQuotation.documentType, "RFQ-{#}"],
     [PurchaseOrder.documentType, "PO-{#}"],
+    [PurchaseReturn.documentType, "RTS-{#}"],
   ],
   approved: [PurchaseRequisition.ENTITY, PurchaseOrder.ENTITY],
 });

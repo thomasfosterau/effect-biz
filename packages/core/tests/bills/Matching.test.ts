@@ -105,3 +105,43 @@ describe("match", () => {
     ]);
   });
 });
+
+describe("matchCredit", () => {
+  const back = (given: Partial<Matching.Returned> = {}): Matching.Returned => ({
+    lineId: desk,
+    returned: Decimal.make("3"),
+    credited: Decimal.zero,
+    netPrice: Money.make(Decimal.make("100"), aud),
+    ...given,
+  });
+  const off = (
+    lines: ReadonlyArray<Matching.Billed>,
+    returned = back(),
+    tolerances = Matching.none,
+  ) => Matching.matchCredit(lines, [returned], tolerances).map(({ reason }) => reason);
+
+  it("lets through some of what went back, for what it cost or more", () => {
+    expect(off([line("3", "300")])).toEqual([]);
+    expect(off([line("1", "120"), line("0", "20", "freight")])).toEqual([]);
+  });
+
+  it("finds more than went back, with what other credits have, and less than it cost", () => {
+    expect(off([line("2", "200"), line("2", "200")])).toEqual(["quantity"]);
+    expect(off([line("2", "200")], back({ credited: Decimal.make("2") }))).toEqual(["quantity"]);
+    expect(off([line("3", "299.99")])).toEqual(["price"]);
+    expect(off([line("1", "100", "goods", lamp)])).toEqual(["no-order"]);
+  });
+
+  it("allows a share, or a small amount, to the very limit", () => {
+    expect(off([line("3", "285")], undefined, allowing("0", "5", "0"))).toEqual([]);
+    expect(off([line("3", "284.99")], undefined, allowing("0", "5", "0"))).toEqual(["price"]);
+    expect(off([line("3", "298")], undefined, allowing("0", "0", "2"))).toEqual([]);
+    expect(off([line("3.3", "330")], undefined, allowing("10", "0", "0"))).toEqual([]);
+  });
+
+  it("takes less than a cent a line for rounding", () => {
+    const thirds = back({ netPrice: Money.make(Decimal.make("33.337"), aud) });
+    expect(off([line("1", "33.33")], thirds)).toEqual([]);
+    expect(off([line("1", "33.32")], thirds)).toEqual(["price"]);
+  });
+});

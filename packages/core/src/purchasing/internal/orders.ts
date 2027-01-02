@@ -56,7 +56,7 @@ export const lineOf = (
  * What some quantities come to in a line's own unit. Those in the base unit
  * are added up before they are divided, so that every piece of a box is a box.
  */
-const inUnitOf = (
+export const inUnitOf = (
   { quantity: { unit }, contents }: Pick<Line, "quantity" | "contents">,
   quantities: ReadonlyArray<Quantity.Quantity>,
 ): BigDecimal.BigDecimal => {
@@ -83,10 +83,19 @@ const checkUnit = (
     ? Result.void
     : refused("unit-mismatch", `The line is not counted in ${unit}`, { lineId: id, unit });
 
+/** How much of a line was accepted and did not go back. */
+export const keptOf = ({
+  received: accepted,
+  returned: back,
+}: Pick<Line, "received" | "returned">): BigDecimal.BigDecimal => subtract(accepted, back);
+
 const isInspected = (kind: PurchaseOrder.ReceiptKind) => kind === "inspected";
 
 /** A line with what its order's receipts and bills say of it. */
-const tallied = (line: Line, { receipts, bills }: Pick<Order, "receipts" | "bills">): Line => {
+const tallied = (
+  line: Line,
+  { receipts, returns, bills }: Pick<Order, "receipts" | "returns" | "bills">,
+): Line => {
   const arrived = (
     outcome: PurchaseOrder.Outcome,
     isOf: (kind: PurchaseOrder.ReceiptKind) => boolean = () => true,
@@ -123,6 +132,12 @@ const tallied = (line: Line, { receipts, bills }: Pick<Order, "receipts" | "bill
     ...fieldsOf(line),
     received,
     rejected,
+    returned: inUnitOf(
+      line,
+      Array.flatMap(Option.getOrElse(returns, Array.empty<PurchaseOrder.Returned>), (each) =>
+        Array.flatMap(each.lines, ({ lineId, quantity }) => (lineId === line.id ? [quantity] : [])),
+      ),
+    ),
     held: atLeastZero(subtract(arrived("held"), inspected)),
     billed: subtract(bill.quantity, credit.quantity),
     billedAmount: Money.make(subtract(bill.amount, credit.amount), line.billedAmount.currency),
@@ -160,7 +175,7 @@ export const derived = (
     totals: totalsOf(next),
     status: PurchaseOrder.statusOf(next),
     paymentStatus: PurchaseOrder.paymentStatusOf(next),
-    hasUnbilled: Array.some(lines, ({ received, billed }) => isGreaterThan(received, billed)),
+    hasUnbilled: Array.some(lines, (line) => isGreaterThan(keptOf(line), line.billed)),
   });
 };
 
@@ -504,8 +519,9 @@ export const received = (
       isStrict &&
       Array.some(next.lines, (line) => {
         const before = Array.findFirst(order.lines, ({ id }) => id === line.id);
+        // What replaces goods that went back is not more of them.
         return (
-          isGreaterThan(arrivedOf(line), line.quantity.amount) &&
+          isGreaterThan(subtract(arrivedOf(line), line.returned), line.quantity.amount) &&
           Option.exists(before, (was) => isGreaterThan(arrivedOf(line), arrivedOf(was)))
         );
       });
@@ -514,9 +530,43 @@ export const received = (
       : { next, events: outcomeEvents(next, receipt) };
   });
 
-/** Whether a line was billed for more than was accepted of it. */
-export const isOverBilled = ({ billed, received: accepted }: Line) =>
-  isGreaterThan(billed, accepted);
+/** How much some quantities of a line come to in its unit, unless one is in another that it is not counted in. */
+export const amountIn = (
+  line: Line,
+  quantities: ReadonlyArray<Quantity.Quantity>,
+): Result.Result<BigDecimal.BigDecimal, BizError.BusinessRuleViolation> =>
+  Result.map(Result.all(Array.map(quantities, (each) => checkUnit(line, each))), () =>
+    inUnitOf(line, quantities),
+  );
+
+/**
+ * An order after some of what was accepted went back to the supplier, once
+ * for each return. Its status stays: what was ordered did arrive.
+ */
+export const returned = (
+  order: Order,
+  sent: PurchaseOrder.Returned,
+): Result.Result<Order, Refusal> =>
+  Result.gen(function* () {
+    const before = Option.getOrElse(order.returns, Array.empty<PurchaseOrder.Returned>);
+    if (Array.some(before, ({ returnId }) => returnId === sent.returnId)) return order;
+    yield* Result.all(
+      Array.map(sent.lines, ({ lineId, quantity }) =>
+        Result.flatMap(lineOf(order.lines, lineId), (line) => checkUnit(line, quantity)),
+      ),
+    );
+
+    const next = settled(order, { returns: Option.some(Array.append(before, sent)) });
+    const tooMuch = Array.findFirst(next.lines, (line) => BigDecimal.isNegative(keptOf(line)));
+    return Option.isSome(tooMuch)
+      ? yield* refused("more-than-accepted", "Less than that was accepted and is still here", {
+          lineId: tooMuch.value.id,
+        })
+      : next;
+  });
+
+/** Whether a line was billed for more than was accepted of it and kept. */
+export const isOverBilled = (line: Line) => isGreaterThan(line.billed, keptOf(line));
 
 /** An order after finance had a bill or a credit note for it, once for each reference. */
 export const billed = (

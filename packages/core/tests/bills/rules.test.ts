@@ -16,6 +16,7 @@ import * as Rate from "../../src/Rate.ts";
 import * as Calculation from "../../src/tax/Calculation.ts";
 import * as Conversion from "../../src/tax/Conversion.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
+import * as Document from "../../src/purchasing/Document.ts";
 import * as MatchData from "../../src/purchasing/MatchData.ts";
 import * as PurchaseOrder from "../../src/purchasing/PurchaseOrder.ts";
 import * as ApprovalRequest from "../../src/workflow/ApprovalRequest.ts";
@@ -179,6 +180,7 @@ describe("what approved bills have of an order", () => {
                 lines: Array.map(order.lines, (line) => ({
                   ...line,
                   received: Decimal.make("10"),
+                  returned: Decimal.zero,
                   billed: Decimal.make(known),
                   netPrice: money("3"),
                   freight: Option.some(money("20")),
@@ -202,6 +204,31 @@ describe("what approved bills have of an order", () => {
       // 2 dollars too many are 3 of the company's own.
       expect(reasons("0", "0", "2", "2.9")).toEqual(["freight"]);
       expect(reasons("0", "0", "2", "3")).toEqual([]);
+    }),
+  );
+});
+
+describe("the return that a credit note is for", () => {
+  const returnId = Document.PurchaseReturnId.make("0190a6e4-1c2d-7abc-8def-0000000000e1");
+  const other = Document.PurchaseReturnId.make("0190a6e4-1c2d-7abc-8def-0000000000e2");
+
+  it.effect.each([
+    ["credit", returnId, "credit", "found"],
+    ["credit", returnId, "replacement", "bills.return-replaced"],
+    ["credit", other, "credit", "NotFound"],
+    ["bill", returnId, "credit", "ValidationError"],
+  ] as const)("of a %s, among its orders' own", ([kind, named, resolution, expected]) =>
+    Effect.gen(function* () {
+      const { order } = yield* ordered();
+      const found = Rules.returnedOf({ kind, returnId: Option.some(named) }, [
+        { ...order, returns: [{ returnId, resolution, lines: [] }] },
+      ]);
+      expect(
+        Result.match(found, {
+          onSuccess: (back) => (Option.isSome(back) ? "found" : "none"),
+          onFailure: (error) => ("code" in error ? error.code : error._tag),
+        }),
+      ).toBe(expected);
     }),
   );
 });

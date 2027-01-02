@@ -194,7 +194,7 @@ export const subscribers = [
 console.log(subscribers.length); // 3
 ```
 
-Where bills are [posted to the ledger](../bills/ledger.md), `LedgerLink.postBills` joins them, and `InventoryLink.clearReceipts` from `bills/InventoryLink` where stock is kept in this database too. It is a file of its own, which loads the inventory module, and reads orders, receipts and stock as the system principal `bills.clear-receipts`: allow it `purchase-order:read`, `stock-receipt:read`, `stock:read` (`InventoryLink.lookUp`).
+Where bills are [posted to the ledger](../bills/ledger.md), `LedgerLink.postBills` joins them, and `InventoryLink.clearReceipts` from `bills/InventoryLink` where stock is kept in this database too. Give it `PurchaseReturns`, which [`Purchasing.layerReturns`](purchasing.md#returns-to-suppliers) provides. It is a file of its own, which loads the inventory module, and reads orders, returns to suppliers, receipts and stock as the system principal `bills.clear-receipts`: allow it `purchase-order:read`, `purchase-return:read`, `stock-receipt:read`, `stock:read` (`InventoryLink.lookUp`).
 
 When two suppliers that were merged each have a bill of the same number, the one that was merged away keeps its bill under its own name: void whichever is the copy.
 

@@ -25,6 +25,8 @@ export {
   Quoting,
   /** What the commands on a requisition decide. */
   Requisitions,
+  /** What the commands on a return to a supplier decide. */
+  Returns,
 } from "./internal/rules.js";
 export {
   /** A rule of the module that a command would break. */

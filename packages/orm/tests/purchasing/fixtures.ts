@@ -41,10 +41,13 @@ import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseO
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
 import * as PurchasingSubscriber from "../../src/purchasing/PurchasingSubscriber.ts";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
+import * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
+import * as ReturnedGoods from "@thomasfosterau/effect-biz/purchasing/ReturnedGoods";
 import * as Purchasing from "../../src/purchasing/Purchasing.ts";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Workflow from "../../src/workflow/Workflow.ts";
@@ -79,6 +82,7 @@ export const Project = Extension.make({
 const purchasing = [
   PurchaseRequisitions.actions,
   PurchaseOrders.actions,
+  PurchaseReturns.actions,
   Receiving.actions,
   RequestsForQuotation.actions,
   Replenishment.actions,
@@ -207,7 +211,10 @@ export const servicesWith = <Others, E>(
 
 /** The purchasing services over `stores`, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  servicesWith<never, E>(stores, []);
+  Purchasing.layerReturns.pipe(
+    Layer.provide(ReturnedGoods.layerUntracked),
+    Layer.provideMerge(servicesWith<never, E>(stores, [])),
+  );
 
 /** What {@link servicesOver} gives. */
 export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
@@ -217,6 +224,7 @@ export const documents: typeof Sales.numbered = [
   ...Sales.numbered,
   ["PR", PurchaseRequisition.documentType],
   ["PO", PurchaseOrder.documentType],
+  ["RTS", PurchaseReturn.documentType],
   ["RFQ", RequestForQuotation.documentType],
 ];
 

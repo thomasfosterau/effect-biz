@@ -25,6 +25,8 @@ import type * as PurchaseOrderDocuments from "./PurchaseOrderDocuments.js";
 import type * as PurchaseOrders from "./PurchaseOrders.js";
 import * as PurchaseRequisition from "./PurchaseRequisition.js";
 import type * as PurchaseRequisitions from "./PurchaseRequisitions.js";
+import * as PurchaseReturn from "./PurchaseReturn.js";
+import type * as PurchaseReturns from "./PurchaseReturns.js";
 import type * as Receiving from "./Receiving.js";
 import type * as Replenishment from "./Replenishment.js";
 import * as RequestForQuotation from "./RequestForQuotation.js";
@@ -39,6 +41,7 @@ export {
   ReceivingGroup,
   RequestGroup,
   RequisitionGroup,
+  ReturnGroup,
   SuggestionGroup,
 } from "./internal/httpGroups.js";
 
@@ -58,6 +61,13 @@ const requestOf = (each: RequestForQuotation.RequestForQuotation) => ({
 
 const orderOf = (each: PurchaseOrder.PurchaseOrder) => ({
   type: "purchase-orders" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const returnOf = (each: PurchaseReturn.PurchaseReturn) => ({
+  type: "purchase-returns" as const,
   id: each.id,
   attributes: Struct.omit(each, ["id", "audit"]),
   meta: JsonApi.metaOf(each),
@@ -87,6 +97,9 @@ const orderDocument = Effect.map((order: PurchaseOrder.PurchaseOrder) =>
 );
 const orderList = Effect.map((orders: ReadonlyArray<PurchaseOrder.PurchaseOrder>) =>
   Handlers.collection(Array.map(orders, orderOf)),
+);
+const returnDocument = Effect.map((each: PurchaseReturn.PurchaseReturn) =>
+  Handlers.data(returnOf(each)),
 );
 const suggestionList = Effect.map((suggestions: ReadonlyArray<Suggestion.Suggestion>) =>
   Handlers.collection(Array.map(suggestions, suggestionOf)),
@@ -408,6 +421,42 @@ export const receivingHandlers: JsonApi.HandlersOf<
         JsonApiQuery.canonicalPairs(Groups.unbilledQuery)(query),
       );
     }),
+};
+
+/** The handlers of {@link ReturnGroup}, over `PurchaseReturns`. */
+export const returnHandlers: JsonApi.HandlersOf<
+  typeof Groups.ReturnGroup,
+  PurchaseReturns.PurchaseReturns | Api.CallerServices
+> = {
+  "purchase-return.create": ({ payload }) =>
+    Internal.withReturns((returns) => returns.create(payload.data.attributes)).pipe(returnDocument),
+  "purchase-return.get": ({ params }) =>
+    Internal.withReturns((returns) => returns.get(params.id)).pipe(returnDocument),
+  "purchase-return.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Requests.ListReturns, query);
+
+      return JsonApi.collectionOf(
+        yield* Internal.findReturns(request),
+        returnOf,
+        "/purchase-returns",
+        JsonApiQuery.canonicalPairs(Groups.returnsQuery)(query),
+      );
+    }),
+  "purchase-return.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withReturns((returns) =>
+        returns.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(returnDocument),
+  "purchase-return.send": ({ params, payload: { meta } }) =>
+    Internal.withReturns((returns) => returns.send(params.id, meta.version)).pipe(returnDocument),
+  "purchase-return.cancel": ({ params, payload: { meta } }) =>
+    Internal.withReturns((returns) => returns.cancel(params.id, meta.reason, meta.version)).pipe(
+      returnDocument,
+    ),
 };
 
 /** The handlers of {@link SuggestionGroup}, over `Replenishment`. */

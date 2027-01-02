@@ -40,6 +40,7 @@ import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -133,6 +134,11 @@ export class OrderLine extends Schema.Class<OrderLine, { readonly brand: unique 
   held: Document.Amount,
   /** How much arrived and was rejected. */
   rejected: Document.Amount,
+  /** How much of what was accepted went back to the supplier. */
+  returned: Document.Amount.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("0")),
+    Schema.withConstructorDefault(Effect.succeed(Decimal.zero)),
+  ),
   /** How much finance has bills for, less what was credited. */
   billed: Decimal.Decimal,
   /** What those bills come to, before tax. */
@@ -192,6 +198,32 @@ export const Receipt = Schema.Struct({
 
 /** What arrived of an order at once. */
 export type Receipt = typeof Receipt.Type;
+
+/** What went back to the supplier at once. */
+export const Returned = Schema.Struct({
+  /** The return. Each counts once. */
+  returnId: Document.PurchaseReturnId,
+  /** When it left. */
+  at: Schema.DateTimeUtcFromString,
+  /** The id of who sent it. */
+  by: Schema.String,
+  /** What the supplier is to do. */
+  resolution: Document.Resolution.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("credit" as const)),
+  ),
+  /** What of each line. */
+  lines: Schema.Array(
+    Schema.Struct({
+      /** The order's line. */
+      lineId: LineId,
+      /** How much, in the line's unit or the product's base unit. */
+      quantity: Document.PositiveQuantity,
+    }),
+  ),
+});
+
+/** What went back to the supplier at once. */
+export type Returned = typeof Returned.Type;
 
 /** Some of a line that a supplier billed or credited. */
 export const BilledLine = Schema.Struct({
@@ -402,13 +434,15 @@ export class PurchaseOrder extends Schema.Class<PurchaseOrder, { readonly brand:
   amendments: Schema.Array(Amendment),
   /** What arrived. */
   receipts: Schema.Array(Receipt),
+  /** What of it went back; `None` until some did. */
+  returns: Schema.OptionFromNullOr(Schema.NonEmptyArray(Returned)),
   /** What was billed. */
   bills: Schema.Array(Bill),
   /** How much of each bill was paid; `None` until finance says so of one. */
   payments: Schema.OptionFromNullOr(Schema.NonEmptyArray(Payment)),
   /** How much of what was billed so far was paid, as {@link paymentStatusOf} says. */
   paymentStatus: Schema.OptionFromNullOr(PaymentStatus),
-  /** Whether more of a line was accepted than was billed. */
+  /** Whether more of a line was accepted, and kept, than was billed. */
   hasUnbilled: Schema.Boolean,
   /** Extension fields, by namespace. */
   extensions: Extension.Extensions,
@@ -717,6 +751,11 @@ export const BillInput = Schema.Struct({
   kind: Schema.optionalKey(Bill.fields.kind),
   /** Finance's own reference. Each counts once. */
   reference: Document.Text,
+  /**
+   * The return that a credit note is for, which then says so. A `bill` with
+   * the reference of a credit note takes it back.
+   */
+  returnId: Schema.optionalKey(Document.PurchaseReturnId),
   /** What of each line. */
   lines: Schema.Array(BilledLine).check(Schema.isMinLength(1)),
 });

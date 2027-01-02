@@ -29,6 +29,7 @@ export {
   ReceivingGroup,
   RequestGroup,
   RequisitionGroup,
+  ReturnGroup,
   SuggestionGroup,
 } from "./internal/httpGroups.js";
 export {
@@ -38,6 +39,7 @@ export {
   ReceivingRpcs,
   RequestRpcs,
   RequisitionRpcs,
+  ReturnRpcs,
   SuggestionRpcs,
 } from "./internal/rpcGroups.js";
 

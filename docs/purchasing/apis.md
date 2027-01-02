@@ -9,6 +9,7 @@ The services are served over [JSON:API and RPC](../core/api.md), a group for eac
 | `OrderGroup`, `orderHandlers` | `OrderRpcs`, `layerOrders` | `purchase-orders.` | `PurchaseOrders` |
 | `OrderDocumentGroup`, `orderDocumentHandlers` | `OrderDocumentRpcs`, `layerOrderDocuments` | `purchase-order-documents.` | `PurchaseOrderDocuments` |
 | `ReceivingGroup`, `receivingHandlers` | `ReceivingRpcs`, `layerReceiving` | `purchase-receiving.` | `Receiving` |
+| `ReturnGroup`, `returnHandlers` | `ReturnRpcs`, `layerReturns` | `purchase-returns.` | `PurchaseReturns` |
 | `SuggestionGroup`, `suggestionHandlers` | `SuggestionRpcs`, `layerSuggestions` | `purchase-suggestions.` | `Replenishment` |
 
 `./HttpApi` and `./Client` need `@thomasfosterau/effect-jsonapi`, an optional peer.
@@ -86,6 +87,7 @@ export const makeClient = Client.make(Erp, { baseUrl: "https://erp.example.com" 
 - **From requisition to orders** is `POST /purchase-requisitions/{id}/convert-to-orders`, in the orders' group. It answers with several.
 - **Printing** is `POST /purchase-orders/{id}/document`, with a `locale` in `meta` if it is not to be the company's. It answers with the data that a template lays out.
 - **Receiving** acts on an order: `POST /purchase-orders/{id}/receive`, `/inspect`, `/record-bill`, `/match-data`. It is a group of its own, so a host can serve it to the warehouse and finance alone. The report is `GET /unbilled-purchase-orders`.
+- **Returns** are made at `POST /purchase-returns`, changed while they are drafts, and then `POST /purchase-returns/{id}/send` or `/cancel`.
 - **Finding** takes `partyId`, `supplierId` and the like beside `filter`. RPC's `holding` takes several of each.
 - **Retries.** Whatever makes something new takes an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
 - **These are for staff.** Make a supplier's portal of your own endpoints.

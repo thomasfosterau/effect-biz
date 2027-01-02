@@ -99,6 +99,10 @@ layer(writing("sqlite"))("the migrations of bills on SQLite and D1", (it) => {
           [
             "ALTER TABLE "effect_biz_bills" ADD COLUMN "account_category" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "return_id" text",
+            "CREATE INDEX "effect_biz_bills_return_id_idx" ON "effect_biz_bills" ("tenant_id", "return_id", "id")",
+          ],
         ]
       `);
     }),
@@ -198,6 +202,10 @@ layer(writing("postgres"))("the migrations of bills on Postgres", (it) => {
           ],
           [
             "ALTER TABLE "effect_biz_bills" ADD COLUMN "account_category" text",
+          ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "return_id" uuid",
+            "CREATE INDEX "effect_biz_bills_return_id_idx" ON "effect_biz_bills" ("tenant_id", "return_id", "id")",
           ],
         ]
       `);

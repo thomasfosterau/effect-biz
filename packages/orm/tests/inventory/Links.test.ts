@@ -23,10 +23,13 @@ import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
 import * as SalesLink from "../../src/inventory/SalesLink.ts";
-import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
+import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import type * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
+import * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
@@ -43,8 +46,11 @@ import {
   first,
   handleAll,
   inCompany,
+  inside,
   levelsOf,
   newWarehouse,
+  outside,
+  post,
   promisesOf,
   quantity,
   receive,
@@ -369,6 +375,83 @@ layer(host, { buildPerTest: true })("inventory and purchasing", (it) => {
       yield* settle;
       expect((yield* coming).open).toBe("0");
     }).pipe(inCompany),
+  );
+
+  it.effect(
+    "goods sent back to the supplier leave the stock with their return, or not at all",
+    () =>
+      Effect.gen(function* () {
+        yield* configure();
+        const sydney = yield* newWarehouse("SYD");
+        const { clay, mug } = yield* Purchasing.newRange();
+        const till = yield* Sales.newProduct("Till", Option.none(), {
+          tracking: { mode: "serial", hasExpiry: false },
+        });
+        const receipts = yield* Receipts.Receipts;
+        const returns = yield* PurchaseReturns.PurchaseReturns;
+        const stock = yield* Stock.Stock;
+        const order = yield* Purchasing.sentOrder(
+          clay,
+          [
+            Purchasing.lineFor(mug, "10"),
+            { ...Purchasing.lineFor(till), unitPrice: Purchasing.money("50") },
+          ],
+          { deliverTo: { _tag: "Warehouse", warehouseId: sydney.id } },
+        );
+        yield* settle;
+        const [mugs, tills] = [Purchasing.at(order, 0), Purchasing.at(order, 1)];
+        const receipt = yield* receipts.create({
+          warehouseId: sydney.id,
+          origin: { kind: "purchase-order", id: order.id },
+          lines: [
+            { sourceLineId: mugs.id, variantId: mug.variantId, quantity: quantity("10") },
+            {
+              sourceLineId: tills.id,
+              variantId: till.variantId,
+              quantity: quantity("1"),
+              lot: { code: "T-1" },
+            },
+          ],
+        });
+        yield* receipts.post(receipt.id);
+        yield* settle;
+
+        const back = (line: Partial<PurchaseReturn.LineInput>, place: PurchaseOrder.OrderLine) =>
+          returns.create({
+            orderId: order.id,
+            lines: [{ lineId: place.id, quantity: quantity("1"), reason: "broken", ...line }],
+          });
+        const { id } = yield* back({ quantity: quantity("4") }, mugs);
+        expect(yield* levelsOf(mug)).toEqual(["10 (0)"]);
+        yield* returns.send(id);
+        expect(yield* levelsOf(mug)).toEqual(["6 (0)"]);
+        const { items } = yield* stock.moves({ sourceIds: [id] });
+        expect(
+          yield* Purchasing.refusalOf(stock.reverse({ postingId: first(items).postingId })),
+        ).toBe("inventory.posted-by-document");
+
+        // Three of the six that are left went elsewhere.
+        yield* post("scrap", [
+          {
+            variantId: mug.variantId,
+            quantity: quantity("3"),
+            from: inside(sydney),
+            to: outside("adjustment"),
+          },
+        ]);
+        const tooMany = yield* back({ quantity: quantity("5") }, mugs);
+        expect(yield* Purchasing.refusalOf(returns.send(tooMany.id))).toBe(
+          "inventory.insufficient-stock",
+        );
+        expect((yield* returns.get(tooMany.id)).status).toBe("draft");
+        const nowhere = yield* back({ locationId: "shelf" }, mugs);
+        expect(yield* Purchasing.refusalOf(returns.send(nowhere.id))).toBe("ValidationError");
+        expect(yield* levelsOf(mug)).toEqual(["3 (0)"]);
+
+        const which = yield* back({ lot: "T-1" }, tills);
+        yield* returns.send(which.id);
+        expect(yield* levelsOf(till)).toEqual([]);
+      }).pipe(inCompany),
   );
 
   it.effect("what runs low is suggested to buyers, and asked for by a planning run", () =>

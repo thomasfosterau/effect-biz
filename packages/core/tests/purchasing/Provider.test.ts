@@ -9,6 +9,7 @@ import * as Authorization from "../../src/Authorization.ts";
 import * as PurchaseOrderDocuments from "../../src/purchasing/PurchaseOrderDocuments.ts";
 import * as PurchaseOrders from "../../src/purchasing/PurchaseOrders.ts";
 import * as PurchaseRequisitions from "../../src/purchasing/PurchaseRequisitions.ts";
+import * as PurchaseReturns from "../../src/purchasing/PurchaseReturns.ts";
 import * as Receiving from "../../src/purchasing/Receiving.ts";
 import * as Replenishment from "../../src/purchasing/Replenishment.ts";
 import * as RequestsForQuotation from "../../src/purchasing/RequestsForQuotation.ts";
@@ -20,6 +21,7 @@ import { clients, HostApi, hostOver, signIn, user } from "./Api.fixtures.ts";
 const catalogues = [
   PurchaseOrders.actions,
   PurchaseRequisitions.actions,
+  PurchaseReturns.actions,
   Receiving.actions,
   Replenishment.actions,
   RequestsForQuotation.actions,
@@ -65,6 +67,13 @@ const services = documents.pipe(
         Effect.flatMap(
           implementationOf<PurchaseRequisitions.Implementation>("PurchaseRequisitions"),
           PurchaseRequisitions.make,
+        ),
+      ),
+      Layer.effect(
+        PurchaseReturns.PurchaseReturns,
+        Effect.flatMap(
+          implementationOf<PurchaseReturns.Implementation>("PurchaseReturns"),
+          PurchaseReturns.make,
         ),
       ),
       Layer.effect(
@@ -137,6 +146,12 @@ layer(hostOver(services), { buildPerTest: true })("purchasing over any provider"
           "purchase-requisitions.purchase-requisition.submit": "PurchaseRequisitions.submit",
           "purchase-requisitions.purchase-requisition.update": "PurchaseRequisitions.update",
           "purchase-requisitions.purchase-requisition.update-line": "PurchaseRequisitions.updateLine",
+          "purchase-returns.purchase-return.cancel": "PurchaseReturns.cancel",
+          "purchase-returns.purchase-return.create": "PurchaseReturns.create",
+          "purchase-returns.purchase-return.get": "PurchaseReturns.get",
+          "purchase-returns.purchase-return.list": "PurchaseReturns.find",
+          "purchase-returns.purchase-return.send": "PurchaseReturns.send",
+          "purchase-returns.purchase-return.update": "PurchaseReturns.update",
           "purchase-suggestions.purchase-suggestion.accept": "Replenishment.accept",
           "purchase-suggestions.purchase-suggestion.dismiss": "Replenishment.dismiss",
           "purchase-suggestions.purchase-suggestion.grouped": "Replenishment.suggestions",

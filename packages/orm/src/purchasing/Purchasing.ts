@@ -4,7 +4,8 @@
  * `@thomasfosterau/effect-biz/purchasing`.
  *
  * {@link module} is the tables, for the host's `Migrator.run`, and
- * {@link layer} the services over them.
+ * {@link layer} the services over them, but for returns to suppliers, which
+ * {@link layerReturns} adds.
  *
  * See {@link layer} for an example.
  *
@@ -33,6 +34,8 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import type * as Migrator from "../sql/Migrator.js";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
+import * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
+import type * as ReturnedGoods from "@thomasfosterau/effect-biz/purchasing/ReturnedGoods";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
@@ -40,6 +43,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { purchaseOrders } from "./internal/purchaseOrders.js";
 import { purchaseRequisitions } from "./internal/purchaseRequisitions.js";
+import { purchaseReturns } from "./internal/purchaseReturns.js";
 import { receiving } from "./internal/receiving.js";
 import { replenishment } from "./internal/replenishment.js";
 import { requestsForQuotation } from "./internal/requestsForQuotation.js";
@@ -116,4 +120,32 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
     RequestsForQuotation.RequestsForQuotation,
     Effect.flatMap(requestsForQuotation, RequestsForQuotation.make),
   ),
+).pipe(Layer.provide(PurchasingStores.layer));
+
+/**
+ * `PurchaseReturns`, over the tables of {@link module}. It is apart from
+ * {@link layer} as it takes goods out of stock: give it inventory's
+ * `PurchasingLink.layerReturnedGoods`, or `ReturnedGoods.layerUntracked` in a
+ * host that keeps no stock.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import * as ReturnedGoods from "@thomasfosterau/effect-biz/purchasing/ReturnedGoods";
+ * import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+ *
+ * export const returns = Purchasing.layerReturns.pipe(
+ *   Layer.provide(ReturnedGoods.layerUntracked),
+ * );
+ *
+ * console.log(Layer.isLayer(returns)); // true
+ * ```
+ */
+export const layerReturns: Layer.Layer<
+  PurchaseReturns.PurchaseReturns,
+  never,
+  Dependencies | ReturnedGoods.ReturnedGoods
+> = Layer.effect(
+  PurchaseReturns.PurchaseReturns,
+  Effect.flatMap(purchaseReturns, PurchaseReturns.make),
 ).pipe(Layer.provide(PurchasingStores.layer));
