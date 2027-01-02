@@ -12,6 +12,8 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
+import * as CalendarDate from "../CalendarDate.js";
+import * as Money from "../Money.js";
 import * as Payable from "./Payable.js";
 
 const facts = ["companyId", "payeeId", "kind", "entityKind", "entityId", "instalment"] as const;
@@ -60,10 +62,47 @@ export const Held = DomainEvent.make("payables.payable.held", Payload);
 /** A payable that was held may be paid again. */
 export const Released = DomainEvent.make("payables.payable.released", Payload);
 
-/** Every event of this module, for `AuditTrail.subscriber`. */
+const Settling = Schema.Struct({
+  ...Payload.fields,
+  paymentBatchId: Payable.PaymentBatchId,
+  paymentId: Payable.PaymentId,
+  /** What the payment takes off, or what is owed again. */
+  amount: Money.Money,
+  /** What that is of the payable's base amount, at the rate of its document. */
+  base: Money.Money,
+  /** The day it counts from. */
+  on: CalendarDate.CalendarDate,
+  /** What is left of it since. */
+  outstanding: Money.Money,
+});
+
+/** What the event of a payment says of a payable. */
+export const settlingOf = (
+  payable: Payable.Payable,
+  { batchId, paymentId, amount, base }: Payable.Settlement,
+  on: CalendarDate.CalendarDate,
+): typeof Settling.Type => ({
+  ...payloadOf(payable),
+  paymentBatchId: batchId,
+  paymentId,
+  amount,
+  base,
+  on,
+  outstanding: payable.outstanding,
+});
+
+/** A payment took something off a payable: all that is left of it, or a part. */
+export const Settled = DomainEvent.make("payables.payable.settled", Settling);
+
+/** A payment came back, so what it took off is owed again. */
+export const Reopened = DomainEvent.make("payables.payable.reopened", Settling);
+
+/** Every event of payables, for `AuditTrail.subscriber`. */
 export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
   Recorded,
   Cancelled,
   Held,
   Released,
+  Settled,
+  Reopened,
 ]);

@@ -10,6 +10,8 @@
  * | --- | --- |
  * | `open` | it may be paid |
  * | `held` | it is owed, and is not to be paid for now |
+ * | `paying` | a payment batch is to pay it, so no other may |
+ * | `settled` | nothing is left of it |
  * | `cancelled` | it is owed no more |
  *
  * See {@link statusOf} for an example.
@@ -17,6 +19,7 @@
  * @module
  */
 
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
@@ -45,7 +48,7 @@ export const Kind = Schema.Literals(["owed", "credit"]);
 export type Kind = typeof Kind.Type;
 
 /** Where a payable is in its life. */
-export const Status = Schema.Literals(["open", "held", "cancelled"]);
+export const Status = Schema.Literals(["open", "held", "paying", "settled", "cancelled"]);
 
 /** Where a payable is in its life. */
 export type Status = typeof Status.Type;
@@ -84,6 +87,45 @@ export const Cancellation = Schema.Struct({
 /** That nothing is owed any more. */
 export type Cancellation = typeof Cancellation.Type;
 
+/** The id of a payment batch. It is here as a payable names the one that pays it. */
+export const PaymentBatchId = Id.make("PaymentBatchId");
+
+/** The id of a payment batch. */
+export type PaymentBatchId = typeof PaymentBatchId.Type;
+
+/** The id of one payment of a batch. */
+export const PaymentId = Id.make("PaymentId");
+
+/** The id of one payment of a batch. */
+export type PaymentId = typeof PaymentId.Type;
+
+/** That a batch is to pay a payable. */
+export const Paying = Schema.Struct({
+  /** The batch. */
+  batchId: PaymentBatchId,
+  /** How much of the payable. */
+  amount: Money.Money,
+});
+
+/** That a batch is to pay a payable. */
+export type Paying = typeof Paying.Type;
+
+/** What a payment took off a payable. */
+export const Settlement = Schema.Struct({
+  ...Paying.fields,
+  /** The payment of the batch. */
+  paymentId: PaymentId,
+  /** What that was of the payable's `base`: the last of them takes all that is left of it. */
+  base: Money.Money,
+  /** The day it counts from: never before the payable's own. */
+  on: CalendarDate.CalendarDate,
+  /** The day that the money came back, if it did, and the amount was owed again. */
+  returnedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+});
+
+/** What a payment took off a payable. */
+export type Settlement = typeof Settlement.Type;
+
 /** An amount to be paid to somebody on a day, or a credit of theirs. */
 export class Payable extends Schema.Class<Payable, { readonly brand: unique symbol }>(
   "@effect-biz/payables/Payable/Payable",
@@ -120,6 +162,10 @@ export class Payable extends Schema.Class<Payable, { readonly brand: unique symb
   status: Status,
   /** That it is not to be paid for now. */
   hold: Schema.OptionFromNullOr(Hold),
+  /** The batch that is to pay it. */
+  paying: Schema.OptionFromNullOr(Paying),
+  /** What payments took off it, those that came back included. */
+  settlements: Schema.OptionFromNullOr(Schema.NonEmptyArray(Settlement)),
   /** That it is owed no more. */
   cancelled: Schema.OptionFromNullOr(Cancellation),
   /** Who changed it, when, and its version. */
@@ -132,18 +178,39 @@ export class Payable extends Schema.Class<Payable, { readonly brand: unique symb
  * @example
  * ```ts
  * import { DateTime, Option } from "effect";
+ * import * as Currency from "@thomasfosterau/effect-biz/Currency";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as Money from "@thomasfosterau/effect-biz/Money";
  * import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
  *
  * const none = Option.none();
+ * const outstanding = Money.make(Decimal.make("80"), Currency.make("AUD"));
  * const hold = Option.some({ at: DateTime.makeUnsafe(0), by: "sam", reason: none });
- * console.log(Payable.statusOf({ hold: none, cancelled: none })); // "open"
- * console.log(Payable.statusOf({ hold, cancelled: none })); // "held"
+ * const rest = { outstanding, paying: none, cancelled: none };
+ * console.log(Payable.statusOf({ ...rest, hold: none })); // "open"
+ * console.log(Payable.statusOf({ ...rest, hold })); // "held"
  * ```
  */
-export const statusOf = ({ hold, cancelled }: Pick<Payable, "hold" | "cancelled">): Status => {
+export const statusOf = ({
+  hold,
+  cancelled,
+  outstanding,
+  paying,
+}: Pick<Payable, "hold" | "cancelled" | "outstanding" | "paying">): Status => {
   if (Option.isSome(cancelled)) return "cancelled";
-  return Option.isSome(hold) ? "held" : "open";
+  if (Money.isZero(outstanding)) return "settled";
+  if (Option.isSome(hold)) return "held";
+  return Option.isSome(paying) ? "paying" : "open";
 };
+
+/** What payments have taken off a payable and has not come back. */
+export const settlementsOf = ({
+  settlements,
+}: Pick<Payable, "settlements">): ReadonlyArray<Settlement> =>
+  Array.filter(
+    Option.getOrElse(settlements, () => Array.empty<Settlement>()),
+    ({ returnedOn }) => Option.isNone(returnedOn),
+  );
 
 /** Which payables to find: those that meet every condition given. */
 export type PayableQuery = Query.Query<Payable>;

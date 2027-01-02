@@ -62,6 +62,7 @@ import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
+import * as PaymentBatchEvent from "@thomasfosterau/effect-biz/payables/PaymentBatchEvent";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
@@ -155,6 +156,7 @@ const trailed = Array.flatten([
   BillSettingsEvent.auditTrail,
   PayableEvent.auditTrail,
   PayeeAccountEvent.auditTrail,
+  PaymentBatchEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -196,11 +198,12 @@ const own = Effect.all(
     OpportunitySubscriber.winAccepted,
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
-    // From requisition to bill.
+    // From requisition to payment.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
     BillsSubscriber.recordOrders,
     BillsLink.followBills,
+    PayablesSubscriber.applyDecisions,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,

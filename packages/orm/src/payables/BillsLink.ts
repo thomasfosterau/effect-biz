@@ -83,12 +83,12 @@ const record = Effect.fnUntraced(function* (billId: Bill.BillId) {
 
 /** Cancels what a bill owed, from the day that it was voided. */
 const cancel = Effect.fnUntraced(function* (entityId: Bill.BillId, at: DateTime.Utc) {
-  const { payables, companies, store } = yield* changing;
+  const { payables, companies, move } = yield* changing;
   yield* Effect.forEach(
     yield* payables.ofDocument({ entityKind: Bill.ENTITY, entityId }),
     Effect.fnUntraced(function* (current) {
       const on = yield* dateAt(yield* companies.get(current.companyId), at);
-      yield* store.save(current, Rules.cancelled(current, on, yield* Audit.stamp));
+      yield* move(current, Rules.cancelled(current, on, yield* Audit.stamp));
     }),
     { concurrency: 1, discard: true },
   );

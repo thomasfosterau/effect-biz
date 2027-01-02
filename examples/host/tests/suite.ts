@@ -6,6 +6,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -101,6 +102,44 @@ export const quote = Effect.fnUntraced(function* (
   });
 
   return { lee, quotation: data };
+});
+
+/** Enters where a payee is paid, as somebody. */
+const enterAccount = Effect.fnUntraced(function* (
+  { payables }: Effect.Success<ReturnType<typeof as>>,
+  payeeId: Party.PartyId,
+) {
+  const { data } = yield* payables["payee-account.add"]({
+    headers,
+    payload: {
+      data: {
+        type: "payee-accounts",
+        attributes: {
+          payeeId,
+          currency: Currency.make("AUD"),
+          details: Redacted.make({
+            holder: "Lamps Pty Ltd",
+            account: new Identifier.Identifier({ scheme: "IBAN", value: "XX00123456789012" }),
+          }),
+        },
+      },
+    },
+  });
+
+  return data;
+});
+
+/** Says yes to what waits for it, as Kim. */
+const approve = Effect.fnUntraced(function* (entityId: string) {
+  const kim = yield* as(Demo.kim);
+  const { data: pending } = yield* kim.approvals["request.pending"]({ query: {} });
+  const request = yield* Effect.fromOption(
+    Array.findFirst(pending, ({ attributes }) => attributes.document.entityId === entityId),
+  );
+  yield* kim.approvals["request.approve"]({
+    params: { id: request.id },
+    payload: { meta: { version: request.meta?.version ?? 1 } },
+  });
 });
 
 /** The cases every database has to pass. */
@@ -322,7 +361,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
-  it.effect("has a manager approve what a supplier charges for an order", () =>
+  it.effect("has a manager approve what a supplier charges for an order, and pays it", () =>
     Effect.gen(function* () {
       const lee = yield* as(Demo.lee);
       const { data: suppliers } = yield* lee.parties["party.list"]({ query: { role: "supplier" } });
@@ -375,15 +414,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
 
       const bill = { params: { id: draft.id } };
       yield* lee.bills["bill.submit"]({ ...bill, ...about(1) });
-      const kim = yield* as(Demo.kim);
-      const { data: pending } = yield* kim.approvals["request.pending"]({ query: {} });
-      const request = yield* Effect.fromOption(
-        Array.findFirst(pending, ({ attributes }) => attributes.document.entityId === draft.id),
-      );
-      yield* kim.approvals["request.approve"]({
-        params: { id: request.id },
-        payload: { meta: { version: request.meta?.version ?? 1 } },
-      });
+      yield* approve(draft.id);
       yield* lee.bills["bill.get"]({ ...bill, query: {} }).pipe(
         Effect.filterOrFail(({ data }) => data.attributes.status === "approved"),
         eventually,
@@ -423,6 +454,50 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ),
         eventually,
       );
+
+      // Lee pays what is owed, once Kim agrees, and Ana takes the file to the bank.
+      const ana = yield* as(Demo.ana);
+      const { id: accountId } = yield* enterAccount(lee, supplier.id);
+      yield* ana.payables["payee-account.verify"]({ params: { id: accountId }, ...about(1) });
+      const { data: batch } = yield* lee.payables["payment-batch.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "payment-batches",
+            attributes: {
+              payables: [{ payableId: owed.id }],
+              accounts: [accountId],
+              payOn: CalendarDate.CalendarDate.make("2026-07-20"),
+            },
+          },
+        },
+      });
+      const paid = { params: { id: batch.id } };
+      yield* lee.payables["payment-batch.submit"]({ ...paid, ...about(1) });
+      yield* approve(batch.id);
+      const { data: agreed } = yield* lee.payables["payment-batch.get"]({
+        ...paid,
+        query: {},
+      }).pipe(
+        Effect.filterOrFail(({ data }) => data.attributes.status === "approved"),
+        eventually,
+      );
+      const version = agreed.meta?.version ?? 1;
+      const now = { ...paid, ...about(version) };
+      expect(yield* Effect.flip(lee.payables["payment-batch.export"](now))).toMatchObject({
+        _tag: "Forbidden",
+      });
+      const { meta: file } = yield* ana.payables["payment-batch.export"](now);
+      expect([file.name, Redacted.value(file.content)]).toEqual([
+        "PAY-0001.txt",
+        "Lamps Pty Ltd\tXX00123456789012\t329.97\tINV-7",
+      ]);
+      yield* ana.payables["payment-batch.confirm"]({ ...paid, ...about(version + 1) });
+      const { data: settled } = yield* lee.payables["payable.get"]({
+        params: { id: owed.id },
+        query: {},
+      });
+      expect(settled.attributes.status).toBe("settled");
     }),
   );
 
@@ -498,18 +573,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const ana = yield* as(Demo.ana);
       const { data: suppliers } = yield* lee.parties["party.list"]({ query: { role: "supplier" } });
       const supplier = yield* Effect.fromOption(Array.head(suppliers));
-      const attributes = {
-        payeeId: supplier.id,
-        currency: Currency.make("AUD"),
-        details: Redacted.make({
-          holder: "Lamps Pty Ltd",
-          account: new Identifier.Identifier({ scheme: "IBAN", value: "XX00123456789012" }),
-        }),
-      };
-      const { data: entered } = yield* lee.payables["payee-account.add"]({
-        headers,
-        payload: { data: { type: "payee-accounts", attributes } },
-      });
+      const entered = yield* enterAccount(lee, supplier.id);
       expect([entered.attributes.status, entered.attributes.ending]).toEqual([
         "unverified",
         "9012",

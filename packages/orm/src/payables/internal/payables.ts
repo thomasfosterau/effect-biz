@@ -3,6 +3,7 @@
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import type * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
@@ -28,12 +29,32 @@ export const changing = Effect.map(
       recorder: EventRecorder.EventRecorder,
       companies: Company.CompanyRepository,
       unitOfWork: UnitOfWork.UnitOfWork,
+      ids: Id.IdGenerator,
     },
     { concurrency: 1 },
   ),
-  ({ payables, recorder, companies, unitOfWork }) => {
+  ({ payables, recorder, companies, unitOfWork, ids }) => {
     const store = documents(Payable.ENTITY, payables, recorder);
-    return { payables, companies, store, change: changer(store, companies, unitOfWork) };
+
+    /** Stores what was decided of a payable, and the other payable that it makes, if any. */
+    const move = Effect.fnUntraced(function* (
+      current: Payable.Payable,
+      { counter, ...decided }: Rules.Moved,
+    ) {
+      yield* store.save(current, decided);
+      if (Option.isNone(counter)) return;
+      const before = yield* payables.ofDocument({
+        entityKind: Payable.ENTITY,
+        entityId: current.id,
+      });
+      const id = yield* Effect.provideService(Id.generate(Payable.PayableId), Id.IdGenerator, ids);
+      const audit = yield* Audit.created;
+      yield* store.insert(
+        Rules.countering(current, counter.value, { id, instalment: before.length + 1, audit }),
+      );
+    });
+
+    return { payables, companies, store, move, change: changer(store, companies, unitOfWork) };
   },
 );
 
@@ -41,12 +62,12 @@ export const changing = Effect.map(
 const deciding =
   (
     name: string,
-    from: Payable.Status,
+    from: ReadonlyArray<Payable.Status>,
     decide: (current: Payable.Payable, stamp: Audit.Stamp) => Decided<Payable.Payable>,
   ) =>
   (current: Payable.Payable) =>
     Effect.andThen(
-      expecting(Payable.ENTITY, current, [from], name),
+      expecting(Payable.ENTITY, current, from, name),
       Effect.map(Audit.stamp, (stamp) => decide(current, stamp)),
     );
 
@@ -62,12 +83,12 @@ const serviceOf = ({
     hold: (id, reason, version) =>
       change(
         store.load(id, version),
-        deciding("hold", "open", (current, stamp) =>
+        deciding("hold", ["open", "paying"], (current, stamp) =>
           Rules.held(current, Option.fromUndefinedOr(reason), stamp),
         ),
       ),
     release: (id, version) =>
-      change(store.load(id, version), deciding("release", "held", Rules.released)),
+      change(store.load(id, version), deciding("release", ["held"], Rules.released)),
     ageing: Effect.fnUntraced(function* ({ asAt: day, bands = Ageing.standard, payeeId } = {}) {
       const company = yield* companies.get(yield* Tenancy.currentCompany);
       const asAt = day ?? (yield* todayAt(company));

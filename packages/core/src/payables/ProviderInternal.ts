@@ -11,3 +11,6 @@ export * as Rules from "./internal/rules.js";
 
 /** What happens to a payee's account. */
 export * as Accounts from "./internal/accounts.js";
+
+/** What a payment batch is made of, and what happens to it. */
+export * as Batches from "./internal/batches.js";
