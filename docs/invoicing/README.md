@@ -117,7 +117,7 @@ Over the web it is `POST /invoices/{id}/document` and `POST /credit-notes/{id}/d
 
 ## For sales orders
 
-`SalesLink` raises the invoices that sales orders ask for, once each, and tells the orders their numbers. See [Invoices for sales orders](sales.md).
+`SalesLink` raises the invoices that sales orders ask for, once each, tells the orders their numbers, and credits returns. See [Invoices for sales orders](sales.md).
 
 ## What it does not do yet
 

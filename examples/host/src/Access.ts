@@ -424,7 +424,7 @@ const policies = [
     ],
     (id) => permit({ id: `invoice-posts-${id}`, principal: invoicePoster, action: action(id) }),
   ),
-  // The ones that draft what sales asks to have invoiced, and tell the order what came of it.
+  // The ones that draft what sales asks to have invoiced and credited, and tell the order what came of it.
   ...Array.map(
     [
       SalesOrders.actions.action("read"),
@@ -433,6 +433,10 @@ const policies = [
       Parties.actions.action("read"),
       ...Array.map(["create", "raise", "read", "list", "archive"] as const, (verb) =>
         Invoices.actions.action(verb),
+      ),
+      ...Array.map(["read", "list"] as const, (verb) => SalesReturns.actions.action(verb)),
+      ...Array.map(["create", "raise", "read", "list"] as const, (verb) =>
+        CreditNotes.actions.action(verb),
       ),
     ],
     (id) => permit({ id: `invoice-raises-${id}`, principal: invoiceRaiser, action: action(id) }),

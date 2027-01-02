@@ -206,9 +206,11 @@ const own = Effect.all(
     OpportunitySubscriber.winAccepted,
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
-    // Each request becomes a draft, which staff issue: `issueInvoices` would do that for them.
+    // Each request becomes a draft, which staff issue: `issueInvoices` and
+    // `issueCreditNotes` would do that for them.
     InvoiceSalesLink.raiseInvoices,
     InvoiceSalesLink.reportInvoices,
+    InvoiceSalesLink.creditReturns,
     // From requisition to payment.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
