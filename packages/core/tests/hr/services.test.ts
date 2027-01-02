@@ -16,6 +16,11 @@ import * as Department from "../../src/hr/Department.ts";
 import * as Departments from "../../src/hr/Departments.ts";
 import * as Employee from "../../src/hr/Employee.ts";
 import * as Employees from "../../src/hr/Employees.ts";
+import * as Currency from "../../src/Currency.ts";
+import * as Decimal from "../../src/Decimal.ts";
+import * as EmploymentContract from "../../src/hr/EmploymentContract.ts";
+import * as EmploymentContracts from "../../src/hr/EmploymentContracts.ts";
+import * as Money from "../../src/Money.ts";
 import * as Position from "../../src/hr/Position.ts";
 import * as Positions from "../../src/hr/Positions.ts";
 import * as HrEvents from "../../src/hr/index.ts";
@@ -38,6 +43,12 @@ const as =
 
 const day = CalendarDate.CalendarDate.make("2026-02-02");
 
+const salary: EmploymentContract.Pay = {
+  per: "year",
+  rate: Money.make(Decimal.make("90000"), Currency.make("AUD")),
+  award: Option.none(),
+};
+
 type Call = Effect.Effect<
   unknown,
   BizError.BizError,
@@ -55,6 +66,8 @@ const callsOf = Effect.fnUntraced(function* () {
   const department = Department.DepartmentId.make(uuid);
   const employee = Employee.EmployeeId.make(uuid);
   const position = Position.PositionId.make(uuid);
+  const contracts = yield* EmploymentContracts.EmploymentContracts;
+  const contract = EmploymentContract.EmploymentContractId.make(uuid);
 
   return {
     "Departments.create": departments.create({ code: "sales", name: "Sales" }),
@@ -80,6 +93,29 @@ const callsOf = Effect.fnUntraced(function* () {
     "Employees.restore": employees.restore(employee),
     "Employees.get": employees.get(employee),
     "Employees.find": employees.find({}),
+    "EmploymentContracts.start": contracts.start({
+      employeeId: employee,
+      startsOn: day,
+      terms: {
+        employmentType: "full-time",
+        hours: { perWeek: Decimal.make("38"), pattern: Option.none() },
+        pay: salary,
+      },
+    }),
+    "EmploymentContracts.vary": contracts.vary(contract, {
+      effectiveFrom: day,
+      changes: { pay: salary },
+    }),
+    "EmploymentContracts.end": contracts.end(contract, { endsOn: day }),
+    "EmploymentContracts.reopen": contracts.reopen(contract),
+    "EmploymentContracts.archive": contracts.archive(contract),
+    "EmploymentContracts.restore": contracts.restore(contract),
+    "EmploymentContracts.get": contracts.get(contract),
+    "EmploymentContracts.find": contracts.find({}),
+    "EmploymentContracts.between": contracts.between({
+      employeeIds: [employee],
+      days: { from: day, to: day },
+    }),
   } satisfies Readonly<Record<string, Call>>;
 });
 
@@ -120,6 +156,7 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
       const events = [
         HrEvents.DepartmentEvent,
         HrEvents.EmployeeEvent,
+        HrEvents.EmploymentContractEvent,
         HrEvents.PositionEvent,
       ].flatMap(({ auditTrail }) => auditTrail);
       expect(events.filter(({ event }) => PersonalData.isPersonal(event.payload))).toEqual([]);

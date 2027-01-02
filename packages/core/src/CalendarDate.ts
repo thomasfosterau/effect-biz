@@ -84,3 +84,20 @@ export const addDays = (date: CalendarDate, days: number): CalendarDate =>
  */
 export const addMonths = (date: CalendarDate, months: number): CalendarDate =>
   fromUtc(DateTime.add(toUtc(date), { months }));
+
+const DAY_MILLIS = 86_400_000;
+
+/**
+ * How many days later one date is than another: negative when it is earlier,
+ * and zero for the same day.
+ *
+ * @example
+ * ```ts
+ * import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+ *
+ * const from = CalendarDate.CalendarDate.make("2026-02-27");
+ * console.log(CalendarDate.daysBetween(from, CalendarDate.CalendarDate.make("2026-03-02"))); // 3
+ * ```
+ */
+export const daysBetween = (from: CalendarDate, to: CalendarDate): number =>
+  (DateTime.toEpochMillis(toUtc(to)) - DateTime.toEpochMillis(toUtc(from))) / DAY_MILLIS;

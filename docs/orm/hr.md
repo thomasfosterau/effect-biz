@@ -1,12 +1,12 @@
 # Human resources, in your database
 
-`@thomasfosterau/effect-biz-orm/hr/Hr` is a provider of [human resources](../hr/README.md): it keeps employees, departments and positions in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/hr/Hr` is a provider of [human resources](../hr/README.md): it keeps employees, their contracts, departments and positions in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
 ## Example
 
-`Hr.layer` provides the three services, over the tables that `Hr.module` makes. `team` is the module's own example, which knows nothing of either:
+`Hr.layer` provides the four services, over the tables that `Hr.module` makes. `team` is the module's own example, which knows nothing of either:
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -134,7 +134,8 @@ Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's tw
 ## How it is kept
 
 - **One row for each** employee, department and position, in `effect_biz_hr_employees`, `_departments` and `_positions`.
-- **Changes to the chart take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, or hire somebody twice. The later one runs again.
+- **A contract is one row** in `effect_biz_hr_contracts`, with the terms it started on and its variations as JSON. The terms of a day are never stored.
+- **Changes to the chart, and to contracts, take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, or give them two contracts for a day. The later one runs again.
 - **Numbers and codes** are unique within a company, a code whatever its case, and archived records keep theirs.
 - **The status and who reports to whom** are worked out when they are asked for, and never stored.
 - **Ids** are UUIDs. Any other is `NotFound`.

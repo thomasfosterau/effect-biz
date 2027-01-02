@@ -4,6 +4,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -96,6 +97,19 @@ const declareEmployees = (declare: Tables.Declare) => {
   };
 };
 
+const declareContracts = (declare: Tables.Declare) => {
+  const { fields } = EmploymentContract.EmploymentContract;
+  const contracts = declare.entity("hr_contracts", EmploymentContract.EmploymentContractId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    employeeId: declare.id(Employee.EmployeeId),
+    startsOn: declare.text(CalendarDate.CalendarDate),
+    endsOn: declare.text(CalendarDate.CalendarDate).nullable(),
+    terms: declare.json(fields.terms),
+    variations: declare.json(fields.variations),
+  });
+  return { contracts, indexes: declare.findIndexes(contracts, { employeeId: "id" }) };
+};
+
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const parts = {
@@ -103,28 +117,39 @@ export const tables = Tables.make((declare) => {
     positions: declarePositions(declare),
     employees: declareEmployees(declare),
   };
+  const contracts = declareContracts(declare);
   return {
     ...parts.departments,
     ...parts.positions,
     ...parts.employees,
     charts: declare.entity("hr_charts", Tenancy.TenantId, {}),
     indexes: [...parts.departments.indexes, ...parts.positions.indexes, ...parts.employees.indexes],
+    contracts: contracts.contracts,
+    contractIndexes: contracts.indexes,
   };
 });
+
+/** What the first version declares, which never changes. */
+const first = Effect.map(tables, ({ departments, positions, employees, charts, indexes }) => [
+  departments,
+  positions,
+  employees,
+  charts,
+  ...indexes,
+]);
 
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "hr",
   dependsOn: ["core"],
   versions: [
+    { id: "0001_create_hr", declared: first },
     {
-      id: "0001_create_hr",
-      declared: Effect.map(tables, ({ departments, positions, employees, charts, indexes }) => [
-        departments,
-        positions,
-        employees,
-        charts,
-        ...indexes,
+      id: "0002_create_hr_contracts",
+      declared: Effect.zipWith(first, tables, (before, { contracts, contractIndexes }) => [
+        ...before,
+        contracts,
+        ...contractIndexes,
       ]),
     },
   ],
