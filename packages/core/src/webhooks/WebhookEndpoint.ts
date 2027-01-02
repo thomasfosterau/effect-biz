@@ -86,6 +86,8 @@ export class WebhookEndpoint extends Schema.Class<
   types: Types,
   /** Whether it gets them now. */
   status: Status,
+  /** When it was last turned on. What happened before that is never sent to it. */
+  enabledAt: Schema.DateTimeUtcFromString,
   /** Where its signing secrets are, without the secrets. */
   secrets: Secrets,
   /** Who created and last changed it, its version and archive state. */

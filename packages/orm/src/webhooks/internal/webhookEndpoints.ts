@@ -56,6 +56,7 @@ export const webhookEndpoints = Effect.fnUntraced(function* () {
     events: WebhookEndpointEvent,
     payload: WebhookEndpointEvent.payloadOf,
   });
+  /** Turns an endpoint on or off; one that is so already stays as it is. */
   const turn =
     (
       status: WebhookEndpoint.Status,
@@ -66,7 +67,18 @@ export const webhookEndpoints = Effect.fnUntraced(function* () {
         id,
         Option.fromUndefinedOr(version),
         (current) =>
-          Effect.succeed(new WebhookEndpoint.WebhookEndpoint(patched(current, { status }))),
+          current.status === status
+            ? Effect.succeed(current)
+            : Effect.map(
+                DateTime.now,
+                (now) =>
+                  new WebhookEndpoint.WebhookEndpoint(
+                    patched(current, {
+                      status,
+                      enabledAt: status === "enabled" ? now : current.enabledAt,
+                    }),
+                  ),
+              ),
         event,
       );
   const implementation: WebhookEndpoints.Implementation = {
@@ -82,6 +94,7 @@ export const webhookEndpoints = Effect.fnUntraced(function* () {
               id,
               ...input,
               status: "enabled",
+              enabledAt: audit.createdAt,
               secrets: { current, previous: Option.none() },
               audit,
             }),

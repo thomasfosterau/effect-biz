@@ -14,6 +14,7 @@ export const tables = Tables.make((declare) => {
     description: declare.text(fields.description),
     types: declare.json(fields.types),
     status: declare.text(fields.status),
+    enabledAt: declare.timestamp(),
     secrets: declare.json(fields.secrets),
   });
   return {
