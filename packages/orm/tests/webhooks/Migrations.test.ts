@@ -1,0 +1,69 @@
+import { expect } from "vite-plus/test";
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Webhooks from "../../src/webhooks/Webhooks.ts";
+import { sqlOf, writing } from "../migrating.ts";
+
+// Databases record a checksum of this SQL: a change to a snapshot here would
+// stop those that have run it from migrating.
+layer(writing("sqlite"))("the migrations of webhooks on SQLite and D1", (it) => {
+  it.effect("do not change", () =>
+    Effect.gen(function* () {
+      expect(yield* sqlOf(Webhooks.module)).toMatchInlineSnapshot(`
+        [
+          [
+            "CREATE TABLE "effect_biz_webhook_endpoints" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "url" text NOT NULL,
+          "description" text NOT NULL,
+          "types" text NOT NULL,
+          "status" text NOT NULL,
+          "secrets" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_webhook_endpoints_tenant_idx" ON "effect_biz_webhook_endpoints" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_webhook_endpoints_description_idx" ON "effect_biz_webhook_endpoints" ("tenant_id", "description", "id")",
+            "CREATE INDEX "effect_biz_webhook_endpoints_status_idx" ON "effect_biz_webhook_endpoints" ("tenant_id", "status", "id")",
+          ],
+        ]
+      `);
+    }),
+  );
+});
+
+layer(writing("postgres"))("the migrations of webhooks on Postgres", (it) => {
+  it.effect("do not change", () =>
+    Effect.gen(function* () {
+      expect(yield* sqlOf(Webhooks.module)).toMatchInlineSnapshot(`
+        [
+          [
+            "CREATE TABLE "effect_biz_webhook_endpoints" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "url" text NOT NULL,
+          "description" text NOT NULL,
+          "types" jsonb NOT NULL,
+          "status" text NOT NULL,
+          "secrets" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_webhook_endpoints_tenant_idx" ON "effect_biz_webhook_endpoints" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_webhook_endpoints_description_idx" ON "effect_biz_webhook_endpoints" ("tenant_id", "description" COLLATE "C", "id")",
+            "CREATE INDEX "effect_biz_webhook_endpoints_status_idx" ON "effect_biz_webhook_endpoints" ("tenant_id", "status" COLLATE "C", "id")",
+          ],
+        ]
+      `);
+    }),
+  );
+});

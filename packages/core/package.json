@@ -374,6 +374,26 @@
       "types": "./dist/assets/Rpc.d.ts",
       "default": "./dist/assets/Rpc.js"
     },
+    "./webhooks": {
+      "types": "./dist/webhooks/index.d.ts",
+      "default": "./dist/webhooks/index.js"
+    },
+    "./webhooks/Destination": {
+      "types": "./dist/webhooks/Destination.d.ts",
+      "default": "./dist/webhooks/Destination.js"
+    },
+    "./webhooks/WebhookEndpoint": {
+      "types": "./dist/webhooks/WebhookEndpoint.d.ts",
+      "default": "./dist/webhooks/WebhookEndpoint.js"
+    },
+    "./webhooks/WebhookEndpointEvent": {
+      "types": "./dist/webhooks/WebhookEndpointEvent.d.ts",
+      "default": "./dist/webhooks/WebhookEndpointEvent.js"
+    },
+    "./webhooks/WebhookEndpoints": {
+      "types": "./dist/webhooks/WebhookEndpoints.d.ts",
+      "default": "./dist/webhooks/WebhookEndpoints.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"

@@ -48,8 +48,8 @@ import {
   newPerson,
   newPosition,
   servicesOn,
-  Vault,
 } from "./fixtures.ts";
+import { Vault } from "../vault.ts";
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 

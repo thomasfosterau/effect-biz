@@ -5,23 +5,15 @@ import type * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as TaxNumber from "@thomasfosterau/effect-biz/hr/TaxNumber";
 import * as TaxNumberEvent from "@thomasfosterau/effect-biz/hr/TaxNumberEvent";
 import type * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
-import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import { happened } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
+import { keptSecrets } from "../../internal/keptSecrets.js";
 import { changing } from "./changing.js";
 import { ofEmployees } from "./ofEmployees.js";
-
-const isUnavailable = Schema.is(BizError.Unavailable);
-
-/** Whether a commit that failed may still have been applied. */
-const mayHaveCommitted = <E>(exit: Exit.Exit<unknown, E>): boolean =>
-  Option.exists(Exit.findErrorOption(exit), isUnavailable);
 
 const referenceOf = (stored: Option.Option<TaxNumber.TaxNumber>) =>
   Option.map(
@@ -40,6 +32,7 @@ export const taxNumbers = Effect.map(
     { concurrency: 1 },
   ),
   ({ stores, secrets, schemes }): TaxNumbers.Implementation => {
+    const kept = keptSecrets("A tax number", secrets, stores.tools.ids);
     const records = ofEmployees(TaxNumber.ENTITY, stores.taxNumbers, stores);
 
     /** Says where the number is now; also gives where it was. */
@@ -92,47 +85,14 @@ export const taxNumbers = Effect.map(
       }),
       set: Effect.fnUntraced(function* (id, input, version) {
         const number = yield* accepted(id, input, version);
-        const reference = yield* Effect.provideService(
-          SecretStore.newRef,
-          Id.IdGenerator,
-          stores.tools.ids,
-        );
-        const discard = Effect.ignore(secrets.delete(reference));
-        // Uninterruptible from the end of `put` to the end of the commit, so that neither is left alone.
-        const { saved, replaced } = yield* Effect.uninterruptibleMask((restore) =>
-          restore(secrets.put(reference, number)).pipe(
-            Effect.onError(() => discard),
-            Effect.andThen(
-              Effect.onExit(
-                hold(
-                  id,
-                  Option.fromUndefinedOr(version),
-                  Option.some({ scheme: input.scheme, reference }),
-                ),
-                (exit) =>
-                  Exit.isSuccess(exit)
-                    ? Effect.void
-                    : mayHaveCommitted(exit)
-                      ? Effect.logWarning(
-                          "A tax number is in the secret store, and may be on no record",
-                          { reference },
-                        )
-                      : discard,
-              ),
-            ),
+        const { saved, replaced } = yield* kept.keep(number, (reference) =>
+          hold(
+            id,
+            Option.fromUndefinedOr(version),
+            Option.some({ scheme: input.scheme, reference }),
           ),
         );
-        // The new number is kept whether or not the old one goes: the host is told what is left.
-        yield* Effect.forEach(
-          Option.toArray(replaced),
-          (old) =>
-            Effect.catchTag(secrets.delete(old), "Unavailable", () =>
-              Effect.logWarning("A tax number that was replaced is still in the secret store", {
-                reference: old,
-              }),
-            ),
-          { concurrency: 1, discard: true },
-        );
+        yield* kept.drop(Option.toArray(replaced));
 
         return saved;
       }),

@@ -4,7 +4,7 @@
 
 It is a port. Fill it with [the store in your own database](#in-your-database), which encrypts each secret with a key that you hold, or with [an adapter of your own](#writing-a-secret-store) over your vault or your cloud's secret manager. `SecretStore.layerMemory` is for tests. It encrypts nothing, and forgets everything when the process ends.
 
-Nothing needs a `SecretStore` until you provide a service that uses it. Today that is [HR's tax numbers](../hr/README.md#tax-numbers).
+Nothing needs a `SecretStore` until you provide a service that uses it. Today those are [HR's tax numbers](../hr/README.md#tax-numbers) and [outgoing webhooks](../webhooks/README.md), for signing secrets.
 
 ## In your database
 
