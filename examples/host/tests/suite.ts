@@ -12,6 +12,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Array from "effect/Array";
@@ -22,6 +23,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Schedule from "effect/Schedule";
 import * as Access from "../src/Access.ts";
@@ -461,6 +463,57 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         payload: { meta: { managerId: Option.some(boss.id), version: member.meta?.version ?? 0 } },
       });
       expect(yield* asked()).toEqual({ ana: true, kim: false });
+    }),
+  );
+
+  // Staff enter where a supplier is paid. An admin sees the number, and checks it.
+  it.effect("keeps a supplier's bank account, which an admin verifies", () =>
+    Effect.gen(function* () {
+      const lee = yield* as(Demo.lee);
+      const ana = yield* as(Demo.ana);
+      const { data: suppliers } = yield* lee.parties["party.list"]({ query: { role: "supplier" } });
+      const supplier = yield* Effect.fromOption(Array.head(suppliers));
+      const attributes = {
+        payeeId: supplier.id,
+        currency: Currency.make("AUD"),
+        details: Redacted.make({
+          holder: "Lamps Pty Ltd",
+          account: new Identifier.Identifier({ scheme: "IBAN", value: "XX00123456789012" }),
+        }),
+      };
+      const { data: entered } = yield* lee.payables["payee-account.add"]({
+        headers,
+        payload: { data: { type: "payee-accounts", attributes } },
+      });
+      expect([entered.attributes.status, entered.attributes.ending]).toEqual([
+        "unverified",
+        "9012",
+      ]);
+      const account = { params: { id: entered.id } };
+      const seen = { ...account, payload: { meta: {} } };
+      const refused = yield* Effect.flip(lee.payables["payee-account.reveal"](seen));
+      expect(refused).toMatchObject({ _tag: "Forbidden" });
+      const { meta } = yield* ana.payables["payee-account.reveal"](seen);
+      expect(Redacted.value(meta.details).account.value).toBe("XX00123456789012");
+      const { data: verified } = yield* ana.payables["payee-account.verify"]({
+        ...account,
+        ...about(1),
+      });
+      expect(verified.attributes.status).toBe("verified");
+
+      // What is wrong with a request is said without what was in it.
+      const client = Effect.map(HttpClient.HttpClient, requestsOf(Demo.lee));
+      const answer = yield* (yield* client).execute(
+        HttpClientRequest.post("/payee-accounts").pipe(
+          HttpClientRequest.bodyText(
+            `{"data":{"type":"payee-accounts","attributes":{"payeeId":"${supplier.id}","currency":"AUD","details":{"holder":" Lamps","account":{"scheme":"IBAN","value":998877}}}}}`,
+            "application/vnd.api+json",
+          ),
+        ),
+      );
+      const said = yield* answer.text;
+      expect(said).toContain("holder");
+      expect(said).not.toMatch(/Lamps|998877/);
     }),
   );
 

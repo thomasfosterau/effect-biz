@@ -16,6 +16,7 @@ import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
+import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -222,6 +223,7 @@ const model = Authorization.model({
   catalogues: [
     ...everyday,
     AccountMappings.actions,
+    PayeeAccounts.actions,
     Periods.actions,
     TaxCodes.actions,
     TaxSettings.actions,
@@ -282,6 +284,14 @@ const policies = [
     principal: inScope(role("staff")),
     action: action(AccountMappings.actions.action("read")),
   }),
+  // And enter the accounts that payees are paid into, which an admin checks.
+  ...Array.map(["add", "read", "list", "retire"] as const, (verb) =>
+    permit({
+      id: `staff-${verb}-payee-accounts`,
+      principal: inScope(role("staff")),
+      action: action(PayeeAccounts.actions.action(verb)),
+    }),
+  ),
   // And how the company taxes what it sells and buys.
   ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),

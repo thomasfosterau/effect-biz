@@ -55,6 +55,7 @@ import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
+import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
@@ -141,6 +142,7 @@ const trailed = Array.flatten([
   ClearingEvent.auditTrail,
   BillSettingsEvent.auditTrail,
   PayableEvent.auditTrail,
+  PayeeAccountEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,

@@ -64,7 +64,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./bills`](docs/bills/README.md) | Supplier bills and supplier credits: what suppliers charge a company, for orders or anything else, with its tax, when it is to be paid and who approved it |
 | [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, in revisions |
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
-| [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is |
+| [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; and the bank accounts that it pays into |
 
 ## Docs
 

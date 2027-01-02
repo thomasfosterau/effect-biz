@@ -1,5 +1,5 @@
 /**
- * Payables over JSON:API.
+ * Payables, and payees' accounts, over JSON:API.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -26,6 +26,8 @@ import * as Ageing from "./Ageing.js";
 import * as Internal from "./internal/api.js";
 import * as Payable from "./Payable.js";
 import type * as Payables from "./Payables.js";
+import * as PayeeAccount from "./PayeeAccount.js";
+import type * as PayeeAccounts from "./PayeeAccounts.js";
 
 const equality = Filter.able(["eq", "in"]);
 const range = Filter.able(["gt", "gte", "lt", "lte"]);
@@ -75,7 +77,41 @@ const changeErrors = [
   JsonApi.InvalidTransition,
 ] as const;
 
-/** The commands and queries of `Payables`. */
+const PayeeAccountResource = Resource.make("payee-accounts", {
+  id: PayeeAccount.PayeeAccountId,
+  attributes: {
+    ...Struct.omit(PayeeAccount.PayeeAccount.fields, ["id", "audit"]),
+    companyId: PayeeAccount.PayeeAccount.fields.companyId.pipe(equality),
+    payeeId: PayeeAccount.PayeeAccount.fields.payeeId.pipe(equality),
+    currency: PayeeAccount.PayeeAccount.fields.currency.pipe(equality),
+    status: PayeeAccount.PayeeAccount.fields.status.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const accountResourceOf = (each: PayeeAccount.PayeeAccount) => ({
+  type: "payee-accounts" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const PayeeAccountDocument = [
+  MediaType.asJsonApi(
+    PayeeAccountResource.document().annotate({ identifier: "PayeeAccountDocument" }),
+    200,
+  ),
+] as const;
+
+const accountsQuery = JsonApiQuery.schema(PayeeAccountResource, {
+  filter: true,
+  sort: ["currency"],
+  page: JsonApi.page,
+});
+
+const accountErrors = [...changeErrors, JsonApi.BusinessRuleViolation] as const;
+
+/** The commands and queries of `Payables` and `PayeeAccounts`. */
 export const PayableGroup = Group.make("payables")
   .add(
     Endpoint.get(PayableResource, { identifier: "payable.get", error: JsonApi.NotFound }),
@@ -102,11 +138,48 @@ export const PayableGroup = Group.make("payables")
       success: JsonApi.actionPayload(Ageing.Ageing.fields),
       error: [JsonApi.NotFound, JsonApi.ValidationError, JsonApi.BusinessRuleViolation],
     }),
+    Endpoint.create(PayeeAccountResource, {
+      identifier: "payee-account.add",
+      payload: JsonApi.createPayload("payee-accounts", PayeeAccount.AddInput),
+      idempotency: true,
+      error: accountErrors,
+    }),
+    Endpoint.get(PayeeAccountResource, {
+      identifier: "payee-account.get",
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.list(PayeeAccountResource, {
+      identifier: "payee-account.list",
+      query: accountsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.action(PayeeAccountResource, "payee-account.verify", {
+      path: "/payee-accounts/:id/verify",
+      payload: JsonApi.VersionPayload,
+      success: PayeeAccountDocument,
+      error: accountErrors,
+    }),
+    Endpoint.action(PayeeAccountResource, "payee-account.retire", {
+      path: "/payee-accounts/:id/retire",
+      payload: JsonApi.VersionPayload,
+      success: PayeeAccountDocument,
+      error: accountErrors,
+    }),
+    Endpoint.action(PayeeAccountResource, "payee-account.reveal", {
+      path: "/payee-accounts/:id/reveal",
+      payload: JsonApi.actionPayload({}),
+      success: JsonApi.actionPayload({ details: Schema.RedactedFromValue(PayeeAccount.Details) }),
+      error: changeErrors,
+    }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
 const document = Effect.map((each: Payable.Payable) => Handlers.data(resourceOf(each)));
+
+const accountDocument = Effect.map((each: PayeeAccount.PayeeAccount) =>
+  Handlers.data(accountResourceOf(each)),
+);
 
 /**
  * The handlers of {@link PayableGroup}, for the host to implement the group
@@ -119,7 +192,7 @@ const document = Effect.map((each: Payable.Payable) => Handlers.data(resourceOf(
  *
  * const HostApi = HttpApi.make("host").add(PayablesHttpApi.PayableGroup);
  *
- * // Give them the service with `HttpRouter.provideRequest`, and `JsonApi.layer`
+ * // Give them the services with `HttpRouter.provideRequest`, and `JsonApi.layer`
  * // and an `Api.RequestContext` of your own that names the caller's principal.
  * export const PayablesLive = HttpApiBuilder.group(HostApi, "payables", (handlers) =>
  *   handlers.handleAll(PayablesHttpApi.payableHandlers),
@@ -131,7 +204,7 @@ const document = Effect.map((each: Payable.Payable) => Handlers.data(resourceOf(
  */
 export const payableHandlers: JsonApi.HandlersOf<
   typeof PayableGroup,
-  Payables.Payables | Api.CallerServices
+  Payables.Payables | PayeeAccounts.PayeeAccounts | Api.CallerServices
 > = {
   "payable.get": ({ params }) =>
     Internal.withPayables((payables) => payables.get(params.id)).pipe(document),
@@ -158,5 +231,37 @@ export const payableHandlers: JsonApi.HandlersOf<
     Effect.map(
       Internal.withPayables((payables) => payables.ageing(meta)),
       (answer) => ({ meta: answer }),
+    ),
+  "payee-account.add": ({ payload }) =>
+    Internal.withPayeeAccounts((accounts) => accounts.add(payload.data.attributes)).pipe(
+      accountDocument,
+    ),
+  "payee-account.get": ({ params }) =>
+    Internal.withPayeeAccounts((accounts) => accounts.get(params.id)).pipe(accountDocument),
+  "payee-account.list": ({ query }) =>
+    Effect.gen(function* () {
+      const page = yield* Internal.findPayeeAccounts(
+        yield* JsonApi.toListRequest(Internal.ListPayeeAccounts, query),
+      );
+
+      return JsonApi.collectionOf(
+        page,
+        accountResourceOf,
+        "/payee-accounts",
+        JsonApiQuery.canonicalPairs(accountsQuery)(query),
+      );
+    }),
+  "payee-account.verify": ({ params, payload: { meta } }) =>
+    Internal.withPayeeAccounts((accounts) => accounts.verify(params.id, meta.version)).pipe(
+      accountDocument,
+    ),
+  "payee-account.retire": ({ params, payload: { meta } }) =>
+    Internal.withPayeeAccounts((accounts) => accounts.retire(params.id, meta.version)).pipe(
+      accountDocument,
+    ),
+  "payee-account.reveal": ({ params }) =>
+    Effect.map(
+      Internal.withPayeeAccounts((accounts) => accounts.reveal(params.id)),
+      (details) => ({ meta: { details } }),
     ),
 };

@@ -8,12 +8,16 @@
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Effect from "effect/Effect";
-import { PayableStore, type WithoutPayables } from "./internal/stores.js";
+import { PayableStore, PayeeAccountStore, type WithoutPayables } from "./internal/stores.js";
 
-/** Owes what parties that were merged (`party.merged`) were owed to the one that has replaced them. */
+/**
+ * Gives what parties that were merged (`party.merged`) were owed, and their
+ * accounts, to the one that has replaced them.
+ */
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
@@ -31,5 +35,11 @@ export const repointMerged: Effect.Effect<
         (each) => payables.update(new Payable.Payable({ ...fieldsOf(each), payeeId })),
         { concurrency: 1, discard: true },
       );
+      const accounts = yield* PayeeAccountStore;
+      yield* Effect.forEach(
+        yield* everyPage((page) => accounts.find({ in: { payeeId: mergedIds } }, page)),
+        (each) => accounts.update(new PayeeAccount.PayeeAccount({ ...fieldsOf(each), payeeId })),
+        { concurrency: 1, discard: true },
+      );
     }),
-).pipe(PayableStore.provide);
+).pipe(PayableStore.provide, PayeeAccountStore.provide);

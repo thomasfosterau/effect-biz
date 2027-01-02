@@ -54,6 +54,36 @@ layer(writing("sqlite"))("the migrations of payables on SQLite and D1", (it) => 
             "CREATE UNIQUE INDEX "effect_biz_payables_document_key" ON "effect_biz_payables" ("tenant_id", "entity_kind", "entity_id", "instalment")",
             "CREATE UNIQUE INDEX "effect_biz_payable_entries_entry_key" ON "effect_biz_payable_entries" ("tenant_id", "payable_id", "entry_key")",
           ],
+          [
+            "CREATE TABLE "effect_biz_payee_accounts" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "payee_id" text NOT NULL,
+          "currency" text NOT NULL,
+          "scheme" text NOT NULL,
+          "number_ending" text NOT NULL,
+          "status" text NOT NULL,
+          "verified" text,
+          "retired" text,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE TABLE "effect_biz_payee_account_details" (
+          "tenant_id" text NOT NULL,
+          "payee_account_id" text NOT NULL,
+          "details" text NOT NULL
+        )",
+            "CREATE INDEX "effect_biz_payee_accounts_tenant_idx" ON "effect_biz_payee_accounts" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_payee_accounts_company_id_idx" ON "effect_biz_payee_accounts" ("tenant_id", "company_id", "id")",
+            "CREATE INDEX "effect_biz_payee_accounts_payee_id_idx" ON "effect_biz_payee_accounts" ("tenant_id", "payee_id", "id")",
+            "CREATE INDEX "effect_biz_payee_accounts_status_idx" ON "effect_biz_payee_accounts" ("tenant_id", "status", "id")",
+            "CREATE UNIQUE INDEX "effect_biz_payee_account_details_account_key" ON "effect_biz_payee_account_details" ("tenant_id", "payee_account_id")",
+          ],
         ]
       `);
     }),
@@ -107,6 +137,36 @@ layer(writing("postgres"))("the migrations of payables on Postgres", (it) => {
             "CREATE INDEX "effect_biz_payables_status_idx" ON "effect_biz_payables" ("tenant_id", "status" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_payables_document_key" ON "effect_biz_payables" ("tenant_id", "entity_kind", "entity_id", "instalment")",
             "CREATE UNIQUE INDEX "effect_biz_payable_entries_entry_key" ON "effect_biz_payable_entries" ("tenant_id", "payable_id", "entry_key")",
+          ],
+          [
+            "CREATE TABLE "effect_biz_payee_accounts" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "payee_id" uuid NOT NULL,
+          "currency" text NOT NULL,
+          "scheme" text NOT NULL,
+          "number_ending" text NOT NULL,
+          "status" text NOT NULL,
+          "verified" jsonb,
+          "retired" jsonb,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE TABLE "effect_biz_payee_account_details" (
+          "tenant_id" uuid NOT NULL,
+          "payee_account_id" uuid NOT NULL,
+          "details" jsonb NOT NULL
+        )",
+            "CREATE INDEX "effect_biz_payee_accounts_tenant_idx" ON "effect_biz_payee_accounts" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_payee_accounts_company_id_idx" ON "effect_biz_payee_accounts" ("tenant_id", "company_id", "id")",
+            "CREATE INDEX "effect_biz_payee_accounts_payee_id_idx" ON "effect_biz_payee_accounts" ("tenant_id", "payee_id", "id")",
+            "CREATE INDEX "effect_biz_payee_accounts_status_idx" ON "effect_biz_payee_accounts" ("tenant_id", "status" COLLATE "C", "id")",
+            "CREATE UNIQUE INDEX "effect_biz_payee_account_details_account_key" ON "effect_biz_payee_account_details" ("tenant_id", "payee_account_id")",
           ],
         ]
       `);
