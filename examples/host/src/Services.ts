@@ -21,6 +21,7 @@ import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LineDimensions from "@thomasfosterau/effect-biz/dimensions/LineDimensions";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Acquisitions from "@thomasfosterau/effect-biz-orm/assets/Acquisitions";
 import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
@@ -274,7 +275,10 @@ export const layer = Layer.mergeAll(
   ),
   Assets.layerFiles,
   // Assets are somewhere, and somebody has them.
-  Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
+  Layer.merge(Assets.layer, Acquisitions.layer).pipe(
+    Layer.provide(inventory),
+    Layer.provideMerge(Hr.layer),
+  ),
   Hr.layerLeave,
   LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
   // Where the tenant wants to be told of its events, and what was sent there.

@@ -69,6 +69,7 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.RuleGroup)
   .add(InventoryHttpApi.ReportGroup)
   .add(AssetsHttpApi.AssetGroup)
+  .add(AssetsHttpApi.AcquisitionGroup)
   .add(AssetsHttpApi.AssetFileGroup)
   .add(LedgerHttpApi.LedgerGroup)
   .add(ExchangeRatesHttpApi.RateGroup)
@@ -207,6 +208,9 @@ export const layerHandlers = Layer.mergeAll(
     handlers.handleAll(ReceivablesHttpApi.receivableHandlers),
   ),
   HttpApiBuilder.group(HostApi, "assets", (handlers) => handlers.handleAll(AssetsHttpApi.handlers)),
+  HttpApiBuilder.group(HostApi, "asset-acquisitions", (handlers) =>
+    handlers.handleAll(AssetsHttpApi.acquisitionHandlers),
+  ),
   HttpApiBuilder.group(HostApi, "asset-files", (handlers) =>
     handlers.handleAll(AssetsHttpApi.fileHandlers),
   ),

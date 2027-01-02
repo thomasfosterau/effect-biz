@@ -12,7 +12,11 @@ import * as AuditTrail from "../AuditTrail.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Department from "../hr/Department.js";
+import * as StockMove from "../inventory/StockMove.js";
+import * as StockRecord from "../inventory/StockRecord.js";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
+import * as Money from "../Money.js";
 import * as Asset from "./Asset.js";
 import * as Placement from "./Placement.js";
 
@@ -108,11 +112,63 @@ export const Disposed = DomainEvent.make(
   }),
 );
 
+/**
+ * An asset was made of stock, which left inventory for it. Inventory's own
+ * event of that posting says what it was worth, and this that the cost is now
+ * an asset's.
+ */
+export const Capitalised = DomainEvent.make(
+  "assets.asset.capitalised",
+  Schema.Struct({
+    ...Payload.fields,
+    /** What kind of thing it is. */
+    category: Asset.Category,
+    /** What it cost. */
+    cost: Money.Money,
+    /** The day the stock left inventory. */
+    on: CalendarDate.CalendarDate,
+    /** The day the company got it. */
+    acquiredOn: Asset.Asset.fields.acquiredOn,
+    /** What took it out of inventory. */
+    postingId: StockMove.PostingId,
+    /** The line of a stock receipt that it came on. */
+    receiptLineId: Schema.OptionFromNullOr(StockRecord.LineId),
+  }),
+);
+
+/** Another asset was taken out of one, with some of its cost. The new one has a `created` too. */
+export const Split = DomainEvent.make(
+  "assets.asset.split",
+  Schema.Struct({
+    ...Payload.fields,
+    ...valued,
+    /** The day. */
+    on: CalendarDate.CalendarDate,
+    /** The new asset, with its category and what it took of the cost. `cost` is what is left. */
+    part: Schema.Struct({ ...Payload.fields, ...valued }),
+  }),
+);
+
+/** Other assets became one with an asset, which took their costs. */
+export const Merged = DomainEvent.make(
+  "assets.asset.merged",
+  Schema.Struct({
+    ...Payload.fields,
+    ...valued,
+    /** The day. */
+    on: CalendarDate.CalendarDate,
+    /** The assets that are no more, with what each had cost. `cost` is what it all comes to. */
+    from: Schema.Array(Schema.Struct({ ...Payload.fields, ...valued })),
+  }),
+);
+
 /** An asset was archived. */
 export const Archived = DomainEvent.make("assets.asset.archived", Payload);
 
 /** An asset was restored. */
 export const Restored = DomainEvent.make("assets.asset.restored", Payload);
+
+const refTo = ({ assetId }: Payload) => ({ entityKind: Asset.ENTITY, entityId: assetId });
 
 /** Every event of an asset, for `AuditTrail.subscriber`. */
 export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
@@ -121,6 +177,9 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   StatusChanged,
   Transferred,
   Disposed,
+  Capitalised,
+  AuditTrail.tracked(Split, { touches: ({ part }) => [refTo(part)] }),
+  AuditTrail.tracked(Merged, { touches: ({ from }) => Array.map(from, refTo) }),
   Archived,
   Restored,
 ]);

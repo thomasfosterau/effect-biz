@@ -123,6 +123,7 @@ export const inventory = Module.make({
   approved: [StockAdjustment.ENTITY, Stocktake.ENTITY],
   accounts: [
     { code: "1200", name: "Stock", kind: "asset", isControl: true },
+    { code: "1400", name: "Equipment", kind: "asset", isControl: true, cashFlow: "investing" },
     { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
     { code: "2200", name: "Freight and duty, not billed", kind: "liability", isControl: true },
     { code: "5000", name: "Cost of sales", kind: "expense" },
@@ -135,6 +136,7 @@ export const inventory = Module.make({
     [LedgerLink.purposes.goodsReceived, "2100"],
     [LedgerLink.purposes.landedCost, "2200"],
     [LedgerLink.purposes.costOfGoodsSold, "5000"],
+    [LedgerLink.purposes.capitalised, "1400"],
     [LedgerLink.purposes.adjustment, "5100"],
     [LedgerLink.purposes.scrap, "5100"],
     [LedgerLink.purposes.revaluation, "5100"],

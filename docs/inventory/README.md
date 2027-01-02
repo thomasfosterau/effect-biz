@@ -114,6 +114,7 @@ On a schedule, for each company: `Stocktakes.openDue` for [cycle counts](documen
 | --- | --- |
 | `./inventory/Warehouses`, `./inventory/Locations`, `./inventory/InventorySettings` | Where stock is, and how a company keeps it. |
 | `./inventory/Stock` | The ledger: `post`, `reverse`, `moves`, `levels`, `availability` and `asOf`. |
+| `./inventory/Withdrawals`, `./inventory/Withdrawal` | Takes goods out of stock for another module, such as [assets](../assets/README.md#from-stock), and says what they were worth. No web API serves it. |
 | `./inventory/Lots` | Lots and serial numbers: `register`, `update`, `trace` and the reads. |
 | `./inventory/Reservations` | What is promised: `request`, `release`, `allocate` and the reads. |
 | `./inventory/Arrivals` | What is to come: `expect` and `find`. |

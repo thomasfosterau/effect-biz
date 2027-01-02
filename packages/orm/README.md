@@ -90,6 +90,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./receivables/InvoicingLink` | What makes receivables of invoices and credit notes, and says when an invoice is paid |
 | `./receivables/SalesLink` | What customers owe, for the credit checks of sales |
 | `./receivables/ReceivablesSubscriber` | What joins receivables to merged parties |
+| `./assets/Acquisitions` | What makes [assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/assets/README.md#from-stock) of stock |
 | `./assets/Assets` | [Assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/assets.md): its services, and the migrations of its tables |
 | `./webhooks/Webhooks` | [Webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/webhooks.md): its services, and the migrations of its tables |
 

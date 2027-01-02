@@ -13,7 +13,9 @@ import type * as BizError from "../../BizError.js";
 import * as Department from "../../hr/Department.js";
 import * as Employee from "../../hr/Employee.js";
 import * as Location from "../../inventory/Location.js";
+import * as StockRecord from "../../inventory/StockRecord.js";
 import * as Asset from "../Asset.js";
+import * as Acquisitions from "../Acquisitions.js";
 import * as AssetFiles from "../AssetFiles.js";
 import * as Assets from "../Assets.js";
 
@@ -42,6 +44,7 @@ export const SearchAssets = Schema.Struct({
       locationIds: Schema.optionalKey(Schema.Array(Location.LocationId)),
       custodianIds: Schema.optionalKey(Schema.Array(Employee.EmployeeId)),
       departmentIds: Schema.optionalKey(Schema.Array(Department.DepartmentId)),
+      receiptLineIds: Schema.optionalKey(Schema.Array(StockRecord.LineId)),
     }),
   ),
 });
@@ -58,6 +61,11 @@ export const withAssets = <A, E extends BizError.BizError, R>(
 export const withFiles = <A, E extends BizError.BizError, R>(
   call: (files: AssetFiles.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(AssetFiles.AssetFiles.use(call));
+
+/** Runs a call of the service that makes assets of stock as the caller. */
+export const withAcquisitions = <A, E extends BizError.BizError, R>(
+  call: (acquisitions: Acquisitions.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Acquisitions.Acquisitions.use(call));
 
 /** Runs a list of assets. */
 export const findAssets = ({ query, page, holding }: SearchAssets) =>

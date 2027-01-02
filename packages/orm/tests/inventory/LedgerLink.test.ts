@@ -6,10 +6,8 @@ import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
-import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
 import type * as AccountMapping from "@thomasfosterau/effect-biz/ledger/AccountMapping";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
-import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
@@ -20,7 +18,6 @@ import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import * as TestClock from "effect/testing/TestClock";
 import {
   amountOf,
@@ -42,46 +39,14 @@ import {
   type What,
 } from "./fixtures.ts";
 import { sqlite } from "../databases.ts";
-import { booksOver, compared, mapAccounts, newAccount, newBooks } from "./books.fixtures.ts";
-
-/**
- * Posts what waits, and gives each journal: `"Stock: receipt | stock 40 | goods-received -40"`.
- * A line with dimensions names them: `"scrap (project) 4"`.
- */
-const booked = Effect.fnUntraced(function* () {
-  const journals = yield* Journals.Journals;
-  const { items: accounts } = yield* Accounts.Accounts.use(({ find }) => find({}));
-  const nameOf = (id: Account.AccountId) =>
-    Option.match(
-      Array.findFirst(accounts, (each) => each.id === id),
-      { onNone: () => id, onSome: ({ name }) => name },
-    );
-  const events = yield* handleAll(yield* LedgerLink.postValuations);
-  const posted = yield* Effect.forEach(
-    events,
-    ({ aggregate }) => journals.find({ keys: [`inventory.valuation/${aggregate.id}`] }),
-    { concurrency: 1 },
-  );
-
-  return Array.map(
-    Array.flatMap(posted, ({ items }) => items),
-    ({ description, lines }) =>
-      Array.join(
-        [
-          description,
-          ...Array.map(
-            lines,
-            ({ accountId, side, amount, dimensions }) =>
-              `${nameOf(accountId)}${Array.join(
-                Array.map(Record.keys(dimensions), (code) => ` (${code})`),
-                "",
-              )} ${side === "debit" ? "" : "-"}${amountOf(amount)}`,
-          ),
-        ],
-        " | ",
-      ),
-  );
-});
+import {
+  booked,
+  booksOver,
+  compared,
+  mapAccounts,
+  newAccount,
+  newBooks,
+} from "./books.fixtures.ts";
 
 /** Moves some of a variant between two places. */
 const move = (

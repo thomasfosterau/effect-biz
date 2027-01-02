@@ -9,11 +9,13 @@ import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import type * as Placement from "@thomasfosterau/effect-biz/assets/Placement";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Acquisitions from "../../src/assets/Acquisitions.ts";
 import * as Assets from "../../src/assets/Assets.ts";
 import * as Hr from "../../src/hr/Hr.ts";
 import * as LookUp from "../../src/LookUp.ts";
 import * as SqlAttachments from "../../src/sql/SqlAttachments.ts";
 import type { Database } from "../databases.ts";
+import { booksOver } from "../inventory/books.fixtures.ts";
 import { numbered, servicesOver } from "../inventory/fixtures.ts";
 import { storesIn } from "../inventory/sql.ts";
 import { inCompanyWith } from "../sales/fixtures.ts";
@@ -44,6 +46,19 @@ export const servicesOn = <E>(
         [AssetRegister.actions, Employees.actions, Departments.actions],
         [...LookUp.policies([Hr.lookUp, ...lookUps]), lee],
       ),
+    ),
+  );
+
+/** Assets made of stock, with hr, inventory and a ledger beneath them. */
+export const acquiringOn = <E>(database: Layer.Layer<Database, E>) =>
+  Layer.merge(Assets.layer, Acquisitions.layer).pipe(
+    Layer.provideMerge(Hr.layer),
+    Layer.provideMerge(
+      booksOver(database, {
+        modules: [Hr.module, Assets.module],
+        catalogues: [AssetRegister.actions, Employees.actions, Departments.actions],
+        policies: [...LookUp.policies([Hr.lookUp, Assets.lookUp, Acquisitions.lookUp]), lee],
+      }),
     ),
   );
 

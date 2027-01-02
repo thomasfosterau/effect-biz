@@ -644,7 +644,8 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         ];
   });
 
-  const post = Effect.fnUntraced(function* ({ kind, source, reason, lines }: Post) {
+  /** Posts moves, and gives what they did to what stock is worth too. */
+  const postValued = Effect.fnUntraced(function* ({ kind, source, reason, lines }: Post) {
     const variantIds = Array.dedupe(Array.map(lines, ({ variantId }) => variantId));
     yield* productsFor(variantIds);
     const inside = Array.dedupe(
@@ -771,14 +772,14 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         },
       }),
     );
-    yield* announce(
-      postingId,
-      Option.fromUndefinedOr(source),
-      Array.flatMap(posted, ({ entries }) => entries),
-    );
+    const entries = Array.flatMap(posted, (each) => each.entries);
+    yield* announce(postingId, Option.fromUndefinedOr(source), entries);
 
-    return { id: postingId, moves } satisfies StockMove.Posting;
+    return { id: postingId, moves, entries };
   });
+
+  const post = (input: Post) =>
+    Effect.map(postValued(input), ({ id, moves }): StockMove.Posting => ({ id, moves }));
 
   /** Takes in hand the reservations of a warehouse that have something still to leave. */
   const takeOpen = (
@@ -980,6 +981,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     enter,
     announce,
     post,
+    postValued,
     promise,
     giveUp,
     commit,

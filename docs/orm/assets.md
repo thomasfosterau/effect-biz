@@ -128,6 +128,10 @@ To number assets as they are created, define a `NumberSequence` for `Asset.docum
 
 It checks where an asset goes and who gets it in the services of [HR](hr.md) and [inventory](inventory.md), [as a system principal](reading-others.md): allow `assets.look-up` the actions that `Assets.lookUp` lists. Staff who move assets then need no permission to read employees or stock.
 
+## From stock
+
+`Assets.layer` makes no assets of stock. For that, provide `Acquisitions.layer` of `@thomasfosterau/effect-biz-orm/assets/Acquisitions` too, over inventory's services. It takes goods out of stock as another system principal: allow `assets.capitalise` what `Acquisitions.lookUp` lists.
+
 ## Files
 
 `Assets.layer` keeps no files. To keep them, provide `Assets.layerFiles` too, over core's [`Attachments`](../core/records.md) and your own `BlobStore`.

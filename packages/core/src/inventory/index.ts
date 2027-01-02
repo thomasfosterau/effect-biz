@@ -55,3 +55,5 @@ export * as Valuations from "./Valuations.js";
 export * as Warehouse from "./Warehouse.js";
 export * as WarehouseEvent from "./WarehouseEvent.js";
 export * as Warehouses from "./Warehouses.js";
+export * as Withdrawal from "./Withdrawal.js";
+export * as Withdrawals from "./Withdrawals.js";

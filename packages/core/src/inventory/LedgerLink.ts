@@ -12,6 +12,7 @@
  * | `inventory.stock` | what stock is worth |
  * | `inventory.goods-received` | what came from a supplier and is not billed yet, or went back |
  * | `inventory.cost-of-goods-sold` | what went to a customer, or came back, and what it turned out to cost |
+ * | `inventory.capitalised` | what the company kept as an asset of its own |
  * | `inventory.adjustment` | what was found or lost |
  * | `inventory.scrap` | what was thrown away |
  * | `inventory.landed-cost` | what it cost to get goods here, until it is billed |
@@ -76,6 +77,8 @@ export const purposes = {
   goodsReceived: purpose("goods-received"),
   /** What went to customers. */
   costOfGoodsSold: purpose("cost-of-goods-sold"),
+  /** What the company kept as an asset of its own. */
+  capitalised: purpose("capitalised"),
   /** What was found or lost. */
   adjustment: purpose("adjustment"),
   /** What was thrown away. */
@@ -103,6 +106,7 @@ export const needs: ReadonlyArray<AccountMapping.Need> = [
   need(purposes.stock, ["asset"]),
   need(purposes.goodsReceived, ["liability", "asset"]),
   need(purposes.costOfGoodsSold, ["expense"]),
+  need(purposes.capitalised, ["asset"], true),
   need(purposes.adjustment, ["expense", "income"]),
   need(purposes.scrap, ["expense"]),
   need(purposes.landedCost, ["liability", "asset", "expense"]),
@@ -123,11 +127,20 @@ const isWith = (move: Option.Option<StockMove.StockMove>, outside: StockRecord.O
     Array.some([from, to], (place) => !StockRecord.isLocation(place) && place.outside === outside),
   );
 
+/** Whether a move took stock for the company's own use, which the assets module posts as an asset's. */
+const isCapitalised = (move: Option.Option<StockMove.StockMove>) =>
+  Option.exists(
+    Option.flatMap(move, ({ source }) => source),
+    ({ kind }) => kind === StockMove.CAPITALISED,
+  );
+
 /** What the other side of a move is of. */
 const purposeOfMove = (kind: StockMove.Kind, move: Option.Option<StockMove.StockMove>) =>
   Match.value(kind).pipe(
     Match.when("receipt", () => purposes.goodsReceived),
-    Match.when("issue", () => purposes.costOfGoodsSold),
+    Match.when("issue", () =>
+      isCapitalised(move) ? purposes.capitalised : purposes.costOfGoodsSold,
+    ),
     Match.when("return", () =>
       isWith(move, "supplier") ? purposes.goodsReceived : purposes.costOfGoodsSold,
     ),
