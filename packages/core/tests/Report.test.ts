@@ -71,6 +71,17 @@ it.effect("adds up together only what can be", () =>
   }),
 );
 
+it.effect("adds up what has one unit, whatever it is of", () =>
+  Effect.gen(function* () {
+    const Weights = Report.make("example.weights", {
+      dimensions: { item: Schema.String },
+      measures: { kilograms: Report.sum() },
+    });
+    const request = { companyId, dimensions: [], measures: ["kilograms"] } as const;
+    expect(yield* Report.check(Weights, request)).toEqual(request);
+  }),
+);
+
 const Visited = DomainEvent.make("example.visited", Schema.Struct({ visit: Schema.Int }));
 
 const events = EventRecorder.layer.pipe(
