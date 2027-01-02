@@ -59,6 +59,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `manufacturing/PurchasingLink` | `manufacturing.request-purchases` | `planning-run:read`, `product:list`, `unit:list`, `purchase-order:list`, `purchase-requisition:list`, `purchase-suggestion:list`, `purchase-suggestion:suggest`, `purchase-suggestion:dismiss` |
 | `Configurator` | `configurator.configure` | `product:read`, `product:list`, `product:update`, `unit:list`, `pricing:quote`; `read`, `create`, `activate` and `retire` of `bill-of-materials` and `routing`; `work-centre:read` |
 | `Hr` | `hr.look-up` | `party:read`, `party:list` |
+| `dimensions/DocumentLink` | `dimensions.settle-documents` | `dimension:list`, `dimension-value:list`, `dimension-settings:read`, `dimension-defaults:read` |
 | `Assets` | `assets.look-up` | `employee:read`, `department:read`, `warehouse:read`, `stock-location:read` |
 | `Acquisitions` | `assets.capitalise` | `stock:withdraw` |
 

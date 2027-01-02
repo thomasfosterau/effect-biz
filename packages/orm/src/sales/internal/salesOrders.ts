@@ -31,6 +31,7 @@ import {
   violation,
 } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import { about } from "../../internal/settling.js";
 import { creditCheck } from "./credit.js";
 import * as Writing from "./orderWriting.js";
 import { SalesStores } from "./stores.js";
@@ -182,6 +183,26 @@ const providerOf = ({
     );
   });
 
+  /** An order's lines with the dimensions that they are to keep. */
+  const settledLines = Effect.fnUntraced(function* (
+    order: SalesOrder.SalesOrder,
+    company: Company.Company,
+    lines: ReadonlyArray<SalesOrder.OrderLine>,
+    before?: ReadonlyArray<SalesOrder.OrderLine>,
+  ) {
+    return yield* drafts.settled(
+      {
+        ...fieldsOf(order),
+        documentType: SalesOrder.documentType,
+        on: yield* todayAt(company),
+        warehouse: about("Warehouse", order.warehouseId),
+      },
+      lines,
+      (line, dimensions) => new SalesOrder.OrderLine({ ...fieldsOf(line), dimensions }),
+      before,
+    );
+  });
+
   /** What an amendment makes of an order's lines. */
   const amendedLines = Effect.fnUntraced(function* (
     order: SalesOrder.SalesOrder,
@@ -224,7 +245,10 @@ const providerOf = ({
     ];
     yield* Effect.fromResult(Orders.checkFloors(order, lines));
 
-    return { lines, totals: drafted.totals };
+    return {
+      lines: yield* settledLines(order, company, lines, order.lines),
+      totals: drafted.totals,
+    };
   });
 
   const setArchived = (verb: "archive" | "restore") =>
@@ -425,6 +449,7 @@ const providerOf = ({
               billToId: stored.billTo.partyId,
               shipToId: stored.shipTo.partyId,
             })),
+            lines: yield* settledLines(stored, company, stored.lines),
           });
           const holds = yield* holdsFor(current, company, true);
           return yield* Effect.fromResult(Orders.confirm(current, yield* Audit.stamp, holds));

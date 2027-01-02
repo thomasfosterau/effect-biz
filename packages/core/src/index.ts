@@ -42,6 +42,7 @@ export * as Decimal from "./Decimal.js";
 export * as Dispatcher from "./Dispatcher.js";
 export * as DimensionSet from "./DimensionSet.js";
 export * as Document from "./Document.js";
+export * as DocumentDimensions from "./DocumentDimensions.js";
 export * as DocumentNumber from "./DocumentNumber.js";
 export * as DomainEvent from "./DomainEvent.js";
 export * as Encryption from "./Encryption.js";

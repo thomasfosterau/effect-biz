@@ -54,6 +54,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { day, money, percent } from "../../../core/tests/catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import * as Invoicing from "../../src/invoicing/Invoicing.ts";
 import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
@@ -214,6 +215,7 @@ const beneath = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(database),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provideMerge(Extension.layer([Project])),
+    Layer.provideMerge(Settling.layer),
   );
 
 /** Invoicing for a host that posts nothing. */

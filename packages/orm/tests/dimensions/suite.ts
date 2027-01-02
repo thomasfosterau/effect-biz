@@ -10,6 +10,7 @@ import type * as DimensionValue from "@thomasfosterau/effect-biz/dimensions/Dime
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as LineDimensions from "@thomasfosterau/effect-biz/dimensions/LineDimensions";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as DocumentDimensions from "@thomasfosterau/effect-biz/DocumentDimensions";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Foundation from "../../src/sql/Foundation.ts";
@@ -24,16 +25,38 @@ import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
+import * as LookUp from "../../src/LookUp.ts";
+import * as DocumentLink from "../../src/dimensions/DocumentLink.ts";
 import * as Stored from "../../src/dimensions/Dimensions.ts";
 import type { Database, On } from "../databases.ts";
 
+/** The suite does anything, and the link what it says that it does. */
+const authorizer = Layer.orDie(
+  Auth.Authorizer.Authorizer.layer({
+    policies: [
+      Auth.Policy.permit({
+        id: "test",
+        principal: Auth.Policy.eq(Auth.System.ref("test")),
+      }),
+      ...LookUp.policies([DocumentLink.lookUp]),
+    ],
+    model: Authorization.model({
+      principals: [Auth.System.entityType],
+      catalogues: [
+        Dimensions.actions,
+        DimensionValues.actions,
+        DimensionSettings.actions,
+        DimensionDefaults.actions,
+      ],
+    }),
+  }),
+);
+
 const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  LineDimensions.layer.pipe(
+  DocumentLink.layer.pipe(
+    Layer.provideMerge(LineDimensions.layer),
     Layer.provideMerge(Stored.layer),
-    Layer.provide([
-      EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
-      Authorization.layerPermissive,
-    ]),
+    Layer.provide([EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())), authorizer]),
     Layer.provide(
       Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, Stored.module]))),
     ),
@@ -51,6 +74,8 @@ const asTest = <A, E, R>(self: Effect.Effect<A, E, R>) =>
   );
 
 const elsewhere = inTenant("0190a6e4-1c2d-7abc-8def-0123456789ff");
+
+const own = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1");
 
 const other = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c2");
 
@@ -222,6 +247,45 @@ export const dimensionsSuite = <E>({ name, database, guard }: On<E>): void =>
 
         yield* defaults.set({ ...product("desk"), dimensions: {} });
         expect(yield* defaults.of([product("desk")])).toEqual([]);
+      }).pipe(asTest),
+    );
+
+    it.effect("settles a document's lines, and leaves those alone that were before", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const { settle } = yield* DocumentDimensions.DocumentDimensions;
+        const values = yield* DimensionValues.DimensionValues;
+        const settings = yield* DimensionSettings.DimensionSettings;
+        const centre = yield* newDimension("cost-centre");
+        const { id: shop } = yield* centre.add("Shop");
+        const { id: old } = yield* centre.add("Old");
+        yield* settings.configure({
+          required: [{ dimension: "cost-centre" }],
+          defaults: { "cost-centre": shop },
+        });
+        yield* values.update(old, { validTo: last });
+        const ended = { "cost-centre": old };
+        const settleLines = (lines: DocumentDimensions.Request["lines"], companyId = own) =>
+          settle({
+            companyId,
+            documentType: NumberSequence.DocumentType.make("sales.order"),
+            on: CalendarDate.CalendarDate.make("2026-07-01"),
+            lines,
+          }).pipe(
+            // Whoever asks is nobody that the host's policies know.
+            Auth.System.provide("nobody"),
+          );
+        const kept = { id: "1", dimensions: ended, isSettled: true };
+
+        expect(yield* settleLines([kept, { id: "2", dimensions: {} }])).toEqual([
+          ended,
+          { "cost-centre": shop },
+        ]);
+        expect(yield* refusalOf(settleLines([kept, { id: "2", dimensions: ended }]))).toBe(
+          "dimensions.value-not-usable",
+        );
+        // Another company requires nothing, and gives nothing.
+        expect(yield* settleLines([{ id: "1", dimensions: {} }], other)).toEqual([{}]);
       }).pipe(asTest),
     );
 

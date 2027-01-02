@@ -41,6 +41,7 @@ import {
   show,
   takeEvents,
 } from "./fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
 const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -349,6 +350,62 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(Array.map(requested, ({ payload }) => payload)).toMatchObject([
           { orderId: id, lines: [{ dimensions: plan }, { lineId, dimensions: plan }] },
         ]);
+      }));
+
+    test("settle their dimensions as they are confirmed, and then only what is amended", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const { customerId, mug } = yield* newShop();
+        const { id } = yield* orders.create({
+          customerId,
+          warehouseId: "SYD",
+          lines: [lineFor(mug, "3"), { ...hoursOf("2"), dimensions: { "cost-centre": shop } }],
+        });
+        expect(yield* refusalOf(Settling.refused(orders.confirm(id)))).toBe("dimensions.required");
+        expect((yield* orders.get(id)).status).toBe("draft");
+
+        const { result: order, asked } = yield* Settling.settled(orders.confirm(id));
+        expect(Array.map(order.lines, ({ dimensions }) => dimensions)).toEqual([
+          { "cost-centre": Settling.head },
+          { "cost-centre": shop },
+        ]);
+        expect(asked).toMatchObject([
+          {
+            companyId: order.companyId,
+            documentType: "sales.order",
+            sources: {
+              party: [{ entityKind: "Party", entityId: customerId }],
+              warehouse: [{ entityKind: "Warehouse", entityId: "SYD" }],
+            },
+            lines: [
+              {
+                sources: {
+                  product: [
+                    { entityKind: "Variant", entityId: mug.variantId },
+                    { entityKind: "Product", entityId: mug.id },
+                  ],
+                },
+              },
+              { sources: { product: [] } },
+            ],
+          },
+        ]);
+
+        // Nothing is amiss with what stays as it was.
+        const amended = yield* Settling.settled(
+          orders.amend(id, {
+            lines: [{ lineId: at(order, 1).id, dimensions: { project: tower } }],
+            add: [hoursOf("1")],
+          }),
+        );
+        expect(Array.map(amended.result.lines, ({ dimensions }) => dimensions)).toEqual([
+          { "cost-centre": Settling.head },
+          { "cost-centre": Settling.head, project: tower },
+          { "cost-centre": Settling.head },
+        ]);
+        expect(
+          Array.map(amended.asked, ({ lines }) => Array.map(lines, ({ isSettled }) => isSettled)),
+        ).toEqual([[true, false, false]]);
       }));
 
     test("are changed once confirmed, no lower than was shipped", () =>

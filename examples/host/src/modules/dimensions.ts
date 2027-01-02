@@ -1,3 +1,4 @@
+import * as DocumentLink from "@thomasfosterau/effect-biz-orm/dimensions/DocumentLink";
 import * as DimensionDefaultsEvent from "@thomasfosterau/effect-biz/dimensions/DefaultsEvent";
 import * as DimensionDefaults from "@thomasfosterau/effect-biz/dimensions/DimensionDefaults";
 import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/DimensionEvent";
@@ -16,6 +17,8 @@ export const dimensions = Module.make({
     DimensionSettings.actions,
     DimensionDefaults.actions,
   ],
+  // What settles documents' lines, whoever commits to them.
+  systems: [DocumentLink.lookUp],
   staff: [
     Dimensions.actions.action("read"),
     Dimensions.actions.action("list"),

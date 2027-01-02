@@ -21,6 +21,7 @@ import { newProduct } from "../catalogue/fixtures.ts";
 import { asLee, handleAll, newCustomer, takeEvents } from "../sales/fixtures.ts";
 import * as InvoicingSubscriber from "../../src/invoicing/InvoicingSubscriber.ts";
 import type { On } from "../databases.ts";
+import * as Settling from "../settling.fixtures.ts";
 import {
   inCompany,
   issuedTo,
@@ -104,6 +105,29 @@ export const invoicingSuite = <E>({ name, database, guard }: On<E>): void =>
             { concurrency: 1 },
           ),
         ).toEqual(["InvalidTransition", "InvalidTransition", "InvalidTransition"]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("settles the dimensions of its lines as it is issued", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        yield* withTax();
+        const invoices = yield* Invoices.Invoices;
+        const customerId = yield* newCustomer("Buyer Pty Ltd");
+        const { id } = yield* invoices.create({ customerId, lines: [workFor("100")] });
+        const issue = invoices.issue(id, { date: day("2026-07-02") });
+        expect(yield* refusalOf(Settling.refused(issue))).toBe("dimensions.required");
+        const { result, asked } = yield* Settling.settled(issue);
+        expect(asked).toMatchObject([
+          {
+            documentType: "invoicing.invoice",
+            on: "2026-07-02",
+            sources: { party: [{ entityKind: "Party", entityId: customerId }] },
+          },
+        ]);
+        expect(Array.map(result.lines, ({ dimensions }) => dimensions)).toEqual([
+          { "cost-centre": Settling.head },
+        ]);
       }).pipe(inCompany),
     );
 

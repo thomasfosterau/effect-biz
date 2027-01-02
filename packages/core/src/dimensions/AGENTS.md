@@ -16,7 +16,7 @@ Imports only core's foundation (`packages/core/src/*.ts`) and effect-auth, an op
 - **Nothing here changes what was written.** A value that ends keeps its lines; `DimensionValue.currentOf` says what it is now.
 - **A value is never part of itself, and never takes its own place**, through any other. A provider has to keep that true of two changes at once.
 - **A parent and a replacement are of the same dimension.**
-- **Resolving is pure** (`./Resolution`), and refuses nothing: it says what is wrong, and `accept` refuses it. Whatever posts a document has to call `accept`.
+- **Resolving is pure** (`./Resolution`), and refuses nothing: it says what is wrong, and `accept` refuses it. Whatever posts a document has to call `accept`. The modules' documents do so through the foundation's `DocumentDimensions`, which `effect-biz-orm/dimensions/DocumentLink` fills, so that none imports this module.
 - **What a line or its document says is never changed**, not for a replacement nor when it is of no use: it is a problem. Only a default is passed over, or followed to what replaced it.
 - **A record is named by an `EntityRef`**, so that a default needs no change to the module that keeps the record, and no import of it.
 - **A command added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.

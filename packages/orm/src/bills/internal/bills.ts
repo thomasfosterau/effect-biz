@@ -33,6 +33,7 @@ import * as Conversion from "@thomasfosterau/effect-biz/tax/Conversion";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import { aboutParty, settling } from "../../internal/settling.js";
 import { approving } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -132,6 +133,7 @@ const dependencies = Effect.all(
     rates: ExchangeRate.ExchangeRates,
     receiving: Receiving.Receiving,
     registry: Extension.ExtensionRegistry,
+    settle: settling,
     taxes: Taxes.Taxes,
   },
   { concurrency: 1 },
@@ -157,6 +159,7 @@ const serviceOf = ({
   rates,
   receiving,
   registry,
+  settle,
   taxes,
 }: Effect.Success<typeof dependencies>): Bills.Implementation => {
   const generate = <K extends string>(schema: Id.IdSchema<Id.BrandKey<K>>) =>
@@ -370,7 +373,17 @@ const serviceOf = ({
               ? Option.some(yield* matchOf({ lines: current.lines, ...amounts }))
               : Option.none();
           const mismatches = Option.map(match, (each) => each.mismatches);
-          const changes = { ...amounts, mismatches };
+          const lines = yield* settle(
+            {
+              companyId: company.id,
+              documentType: Bill.documentType,
+              on: current.date,
+              sources: { party: aboutParty(Option.some(current.supplierId)) },
+            },
+            current.lines,
+            (line, dimensions) => new Bill.BillLine({ ...fieldsOf(line), dimensions }),
+          );
+          const changes = { ...amounts, lines, mismatches };
           // What was ordered and received needs nobody's yes.
           if (Option.isSome(match) && Array.isReadonlyArrayEmpty(match.value.mismatches)) {
             const { billed } = match.value;

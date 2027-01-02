@@ -1,12 +1,14 @@
 /** What `PurchaseRequisitions` does, over the stores. */
 
+import { aboutParty, settling } from "../../internal/settling.js";
 import * as Asking from "./asking.js";
+import { aboutWarehouse } from "./places.js";
 import * as Writing from "./writing.js";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
-import { expecting, happened } from "@thomasfosterau/effect-biz/ProviderInternal";
+import { expecting, happened, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { Requisitions, violation } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
@@ -23,6 +25,7 @@ const dependencies = Effect.all(
     changing: Writing.changing,
     asking: Asking.makeAsking,
     approvals: approving,
+    settle: settling,
   },
   { concurrency: 1 },
 );
@@ -52,6 +55,7 @@ const serviceOf = ({
   },
   asking: { drafting, registry, open, destinationIn, survivorIn, linesOf },
   approvals,
+  settle,
 }: Effect.Success<typeof dependencies>): PurchaseRequisitions.Implementation => {
   const edit = <E, R>(
     load: ReturnType<typeof store.load>,
@@ -178,7 +182,7 @@ const serviceOf = ({
       );
     }),
     submit: Effect.fnUntraced(function* (id, comment, version) {
-      return yield* change(store.load(id, version), (current) =>
+      return yield* change(store.load(id, version), (current, company) =>
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
           if (!Array.isReadonlyArrayNonEmpty(current.lines)) {
@@ -192,6 +196,25 @@ const serviceOf = ({
               lineId: unknown.value.id,
             });
           }
+          const lines = yield* settle(
+            {
+              companyId: company.id,
+              documentType: PurchaseRequisition.documentType,
+              on: yield* todayAt(company),
+              sources: {
+                employee: aboutParty(current.requestedForId),
+                warehouse: aboutWarehouse(current.deliverTo),
+              },
+            },
+            current.lines,
+            (line, dimensions) => ({ ...line, dimensions }),
+            {
+              aboutLine: ({ supplierId, deliverTo }) => ({
+                party: aboutParty(supplierId),
+                warehouse: aboutWarehouse(deliverTo),
+              }),
+            },
+          );
           const submission = yield* approvals.ask(
             PurchaseRequisition.ENTITY,
             id,
@@ -208,12 +231,12 @@ const serviceOf = ({
             const approved = Option.some({ ...(yield* Audit.stamp), reason: Option.none() });
             return Requisitions.changedRequisition(
               current,
-              { approved },
+              { lines, approved },
               PurchaseRequisitionEvent.Approved,
             );
           }
 
-          const next = Requisitions.settledRequisition(current, { submission });
+          const next = Requisitions.settledRequisition(current, { lines, submission });
           return {
             next,
             events: [

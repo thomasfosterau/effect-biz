@@ -34,6 +34,7 @@ import {
   refusalOf,
   takeEvents,
 } from "./fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
 const USD = Currency.make("USD");
@@ -60,6 +61,16 @@ const typesOf = Effect.map(
 /** Registers the cases over one storage. */
 export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
   suite("Quotations", storage, (test) => {
+    test("settle the dimensions of their lines as they are sent", () =>
+      Effect.gen(function* () {
+        const quotations = yield* Quotations.Quotations;
+        const { customerId, mug } = yield* newShop();
+        const { id } = yield* quotations.create({ customerId, lines: [lineFor(mug, "3")] });
+        expect(yield* refusalOf(Settling.refused(quotations.send(id)))).toBe("dimensions.required");
+        const { result } = yield* Settling.settled(quotations.send(id));
+        expect(at(result, 0).dimensions).toEqual({ "cost-centre": Settling.head });
+      }));
+
     test("are numbered and priced from the catalogue, with the customer as they are", () =>
       Effect.gen(function* () {
         const quotations = yield* Quotations.Quotations;

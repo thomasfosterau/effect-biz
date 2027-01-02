@@ -43,6 +43,7 @@ import {
   sydney,
   takeEvents,
 } from "./fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
 const usd = Currency.make("USD");
@@ -350,6 +351,51 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
             },
           ],
         ]);
+      }));
+
+    test("settle their dimensions as they are submitted, and then only what is amended", () =>
+      Effect.gen(function* () {
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const { clay, mug } = yield* newRange();
+        const { id } = yield* orders.create({
+          supplierId: clay,
+          deliverTo: sydney,
+          lines: [lineFor(mug, "20"), { ...hoursOf("1"), dimensions: { project: tower } }],
+        });
+        expect(yield* refusalOf(Settling.refused(orders.submit(id)))).toBe("dimensions.required");
+        const { result: order, asked } = yield* Settling.settled(orders.submit(id));
+        expect(asked).toMatchObject([
+          {
+            documentType: "purchasing.order",
+            sources: {
+              party: [{ entityKind: "Party", entityId: clay }],
+              warehouse: [{ entityKind: "Warehouse", entityId: "SYD" }],
+            },
+          },
+        ]);
+        expect(Array.map(order.lines, ({ dimensions }) => dimensions)).toEqual([
+          { "cost-centre": Settling.head },
+          { "cost-centre": Settling.head, project: tower },
+        ]);
+        yield* orders.send(id);
+
+        // What costs more waits for Bo with the dimensions that it will have.
+        const waiting = yield* Settling.settled(
+          orders.amend(id, {
+            lines: [
+              { lineId: at(order, 0).id, quantity: decimal("300") },
+              { lineId: at(order, 1).id, dimensions: {} },
+            ],
+            addLines: [hoursOf("1")],
+          }),
+        );
+        expect(
+          Array.map(waiting.asked, ({ lines }) => Array.map(lines, ({ isSettled }) => isSettled)),
+        ).toEqual([[true, false, false]]);
+        yield* decide({ submission: waiting.result.proposal }, "approve");
+        expect(Array.map((yield* orders.get(id)).lines, ({ dimensions }) => dimensions)).toEqual(
+          Array.replicate({ "cost-centre": Settling.head }, 3),
+        );
       }));
 
     test("wait for approval of an amendment that costs more than was approved", () =>
