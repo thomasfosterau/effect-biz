@@ -47,4 +47,6 @@ export const module: Migrator.Module = {
     SqlNotes.migration,
     SqlAttachments.migration,
   ],
+  // The relay claims every tenant's events from one queue, and `purge` clears them.
+  acrossTenants: ["outbox", "inbox"],
 };

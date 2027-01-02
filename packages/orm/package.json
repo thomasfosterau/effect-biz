@@ -284,6 +284,10 @@
       "types": "./dist/sql/Migrator.d.ts",
       "default": "./dist/sql/Migrator.js"
     },
+    "./sql/RowSecurity": {
+      "types": "./dist/sql/RowSecurity.d.ts",
+      "default": "./dist/sql/RowSecurity.js"
+    },
     "./sql/SqlAttachments": {
       "types": "./dist/sql/SqlAttachments.d.ts",
       "default": "./dist/sql/SqlAttachments.js"

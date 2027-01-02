@@ -40,7 +40,7 @@ Effect.runPromise(program.pipe(Effect.provide(Testing.layerSqlite))).then(consol
 
 ## Entry points
 
-The column conventions and the dialect notes are in the guide [`docs/sql/columns-and-dialects.md`](columns-and-dialects.md); the repository helper, the batch commit and its guards per dialect in [`docs/sql/repositories-and-unit-of-work.md`](repositories-and-unit-of-work.md); core's own entities in [`docs/sql/core-tables.md`](core-tables.md); creating and updating the tables in [`docs/sql/migrations.md`](migrations.md).
+The column conventions and the dialect notes are in the guide [`docs/sql/columns-and-dialects.md`](columns-and-dialects.md); the repository helper, the batch commit and its guards per dialect in [`docs/sql/repositories-and-unit-of-work.md`](repositories-and-unit-of-work.md); core's own entities in [`docs/sql/core-tables.md`](core-tables.md); creating and updating the tables in [`docs/sql/migrations.md`](migrations.md); having Postgres hold every statement to its tenant in [`docs/sql/row-level-security.md`](row-level-security.md).
 
 | Subpath | Purpose |
 | --- | --- |
@@ -50,6 +50,7 @@ The column conventions and the dialect notes are in the guide [`docs/sql/columns
 | `./sql/SqlRepository` | `make`: a whole `Repository.Port` over one table of a core `Entity`, tenant-scoped, decoded through `Schema`, with version-guarded writes staged into the unit of work, core's `Query` translated to `WHERE` / `ORDER BY` over an allow-list (`Kind`) and keyset paging with core's cursors. |
 | `./sql/Migrator` | `run`: applies every migration of the installed modules the database lacks, in dependency order, each in one batch; `plan`, its dry run; the `Module` and `Migration` a module exports. |
 | `./sql/Foundation` | `module`: the migrations of core's own tables, which every domain module's depend on. |
+| `./sql/RowSecurity` | Opt-in row-level security on Postgres: `migrations`, which adds the policies to every module's tables; `layer`, the client that sets the caller's tenant with each statement; `acrossTenants`. |
 | `./sql/SqlAttachments` | Core's `AttachmentRepository`; the bytes are in the host's `BlobStore`. |
 | `./sql/SqlAuditTrail` | Core's `AuditTrail`. |
 | `./sql/SqlCompanies` | Core's `CompanyRepository`. |
