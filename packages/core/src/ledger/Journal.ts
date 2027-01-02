@@ -12,9 +12,11 @@
  */
 
 import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as EntityRef from "../EntityRef.js";
 import * as ExchangeRate from "../ExchangeRate.js";
 import * as Id from "../Id.js";
@@ -96,6 +98,10 @@ export const Line = Schema.Struct({
   amount: Amount,
   /** What it was in its own currency, when that is another. */
   original: Schema.OptionFromNullOr(Original),
+  /** What else it is told apart by, such as a cost centre: none, in a journal from before there were any. */
+  dimensions: DimensionSet.DimensionSet.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(DimensionSet.empty)),
+  ),
   /** What there is to say about it. */
   memo: Schema.OptionFromNullOr(Text),
 });
@@ -175,6 +181,8 @@ export const LineInput = Schema.Struct({
    * a gain or a loss, whose amount in the other currency is zero.
    */
   base: Schema.optionalKey(Amount),
+  /** What else it is told apart by, such as a cost centre. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
   /** What there is to say about it. */
   memo: Schema.optionalKey(Text),
 });

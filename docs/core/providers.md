@@ -21,6 +21,7 @@ export const layer = Layer.effect(
   Balances.Balances,
   Balances.make({
     trialBalance: () => unsupported("trial balance"), // ask your ledger here
+    byDimension: () => unsupported("dimensions"),
     activity: () => unsupported("activity"),
   }),
 );

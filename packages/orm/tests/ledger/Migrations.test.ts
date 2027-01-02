@@ -91,6 +91,23 @@ layer(writing("sqlite"))("the ledger's migrations on SQLite and D1", (it) => {
           "archived_at" text
         )",
           ],
+          [
+            "CREATE TABLE "effect_biz_ledger_dimension_postings" (
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "journal_id" text NOT NULL,
+          "part" integer NOT NULL,
+          "dimension" text NOT NULL,
+          "value_id" text NOT NULL,
+          "account_id" text NOT NULL,
+          "accounting_date" text NOT NULL,
+          "currency" text NOT NULL,
+          "debit" bigint NOT NULL,
+          "credit" bigint NOT NULL,
+          CONSTRAINT "effect_biz_ledger_dimension_postings_pkey" PRIMARY KEY ("tenant_id", "journal_id", "part", "dimension")
+        )",
+            "CREATE INDEX "effect_biz_ledger_dimension_postings_value_idx" ON "effect_biz_ledger_dimension_postings" ("tenant_id", "company_id", "dimension", "value_id", "accounting_date")",
+          ],
         ]
       `);
     }),
@@ -203,6 +220,23 @@ layer(writing("postgres"))("the ledger's migrations on Postgres", (it) => {
           "updated_by" text NOT NULL,
           "archived_at" timestamptz
         )",
+          ],
+          [
+            "CREATE TABLE "effect_biz_ledger_dimension_postings" (
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "journal_id" uuid NOT NULL,
+          "part" integer NOT NULL,
+          "dimension" text NOT NULL,
+          "value_id" uuid NOT NULL,
+          "account_id" uuid NOT NULL,
+          "accounting_date" text NOT NULL,
+          "currency" text NOT NULL,
+          "debit" bigint NOT NULL,
+          "credit" bigint NOT NULL,
+          CONSTRAINT "effect_biz_ledger_dimension_postings_pkey" PRIMARY KEY ("tenant_id", "journal_id", "part", "dimension")
+        )",
+            "CREATE INDEX "effect_biz_ledger_dimension_postings_value_idx" ON "effect_biz_ledger_dimension_postings" ("tenant_id", "company_id", "dimension", "value_id", "accounting_date")",
           ],
         ]
       `);

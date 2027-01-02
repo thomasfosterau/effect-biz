@@ -29,6 +29,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`checkEntry` in `internal/journals.ts` is the only way in** for a posted journal.
 - **A journal is stored with the books held** (`books.hold`), so that a period closed meanwhile is a conflict, and a year closes with `books.settle`, so that a posting made meanwhile is one. The books are held before a number is taken, for one order of locks.
 - **No balance is stored.** Each is added up from the postings, in integer minor units, and the unit of work writes a journal's postings with it.
+- **What has dimensions is in `ledger_dimension_postings` as well**, a row for each dimension of each `part` of a journal, which is the lines of one account with the same ones. What has none is not stored: it is what is left of the account.
 - **The journals that close a year are known by their keys** (`closingKeys` in `internal/rows.ts`), and nothing else's key begins as theirs do.
 - **No account that was posted to is deleted.**
 - **One journal is numbered in a unit of work.**

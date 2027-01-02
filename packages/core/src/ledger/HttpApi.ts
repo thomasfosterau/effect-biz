@@ -263,6 +263,12 @@ export const LedgerGroup = Group.make("ledger")
       success: JsonApi.actionPayload(Balance.TrialBalance.fields),
       error: reportErrors,
     }),
+    Endpoint.collectionAction(AccountResource, "account.by-dimension", {
+      path: "/ledger-accounts/by-dimension",
+      payload: JsonApi.actionPayload(Balance.ByDimensionInput.fields),
+      success: JsonApi.actionPayload(Balance.ByDimension.fields),
+      error: reportErrors,
+    }),
     Endpoint.collectionAction(AccountResource, "account.profit-and-loss", {
       path: "/ledger-accounts/profit-and-loss",
       payload: JsonApi.actionPayload(FinancialStatement.ProfitAndLossInput.fields),
@@ -433,6 +439,11 @@ export const ledgerHandlers: JsonApi.HandlersOf<
   "account.trial-balance": ({ payload: { meta } }) =>
     Effect.map(
       Internal.withBalances((balances) => balances.trialBalance(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "account.by-dimension": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withBalances((balances) => balances.byDimension(meta)),
       (answer) => ({ meta: answer }),
     ),
   "account.profit-and-loss": ({ payload: { meta } }) =>

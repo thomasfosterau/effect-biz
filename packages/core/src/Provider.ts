@@ -57,6 +57,7 @@ export type Methods<Service> = {
  * const implementation: Provider.Implementation<Balances.Service> = {
  *   comparesRevisions: false,
  *   trialBalance: () => unsupported("trial balance"),
+ *   byDimension: () => unsupported("dimensions"),
  *   activity: () => unsupported("activity"),
  * };
  *

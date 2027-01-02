@@ -4,12 +4,15 @@ import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
+import type * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import { between as within } from "../../../../tests/properties.ts";
-import { balancesAt, between, day, inCompany, newChart, posted } from "./fixtures.ts";
+import { balancesAt, between, day, inCompany, money, newChart, posted } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
 const show = ({ amount }: Money.Money) => BigDecimal.format(amount);
@@ -114,10 +117,85 @@ export const balancesSuite = <E>(storage: Storage<E>): void =>
         expect([show(ever.opening), show(ever.closing)]).toEqual(["0", "82"]);
       }));
 
+    test("its dimensions add up to each account, for a journal of many lines", () =>
+      Effect.gen(function* () {
+        const balances = yield* Balances.Balances;
+        const { bank, sales } = yield* newChart();
+        const on = day("2026-01-05");
+        const valueOf = (index: number) =>
+          DimensionSet.ValueId.make(`0190a6e4-1c2d-7abc-8def-0000000000${index + 10}`);
+        // More rows than one statement takes: each line has three dimensions, or none.
+        const lines = Array.makeBy(60, (index): Journal.LineInput => ({
+          accountId: sales.id,
+          side: index % 7 === 0 ? "debit" : "credit",
+          amount: money(`${index + 1}`),
+          ...(index % 5 !== 0 && {
+            dimensions: {
+              project: valueOf(index % 3),
+              region: valueOf(index % 2),
+              "cost-centre": valueOf(index),
+            },
+          }),
+        }));
+        const signed = ({ side, amount }: Journal.LineInput) =>
+          side === "debit" ? amount.amount : BigDecimal.negate(amount.amount);
+        const total = BigDecimal.sumAll(Array.map(lines, signed));
+        yield* posted(on, [
+          ...lines,
+          {
+            accountId: bank.id,
+            side: "debit",
+            amount: money(BigDecimal.format(BigDecimal.negate(total))),
+          },
+        ]);
+        const shownBy = (dimension: DimensionSet.Code) =>
+          Effect.map(balances.byDimension({ dimension, to: on }), ({ rows }) =>
+            Array.flatMap(rows, ({ accountId, valueId, debit, credit }) =>
+              accountId === sales.id
+                ? [
+                    [
+                      Option.getOrElse(valueId, () => "none"),
+                      BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount)),
+                    ],
+                  ]
+                : [],
+            ),
+          );
+        const expectedBy = (dimension: DimensionSet.Code) => {
+          const nameOf = ({ dimensions = {} }: Journal.LineInput) =>
+            dimensions[dimension] ?? "none";
+          return Array.map(Array.sort(Array.dedupe(Array.map(lines, nameOf)), O.String), (name) => [
+            name,
+            BigDecimal.format(
+              BigDecimal.sumAll(
+                Array.map(
+                  Array.filter(lines, (line) => nameOf(line) === name),
+                  signed,
+                ),
+              ),
+            ),
+          ]);
+        };
+        yield* Effect.forEach(
+          ["project", "region", "cost-centre"],
+          (dimension) =>
+            Effect.map(shownBy(dimension), (shown) => {
+              expect(shown).toEqual(expectedBy(dimension));
+            }),
+          { concurrency: 1 },
+        );
+        expect(yield* shownBy("unheard-of")).toEqual([["none", BigDecimal.format(total)]]);
+      }));
+
     test("a company's ledger is its own", () =>
       Effect.gen(function* () {
         const { bank, sales } = yield* newChart();
         yield* posted(day("2026-01-05"), between(bank, sales, "10"));
         expect(yield* inCompany(balancesAt(day("2026-01-05")))).toEqual([]);
+        const byProject = Balances.Balances.use((balances) =>
+          balances.byDimension({ dimension: "project", to: day("2026-01-05") }),
+        );
+        expect((yield* byProject).rows).toHaveLength(2);
+        expect((yield* inCompany(byProject)).rows).toEqual([]);
       }));
   });

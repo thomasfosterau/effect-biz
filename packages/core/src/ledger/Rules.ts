@@ -14,11 +14,13 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as BigInt from "effect/BigInt";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as String from "effect/String";
 import * as BizError from "../BizError.js";
 import type * as CalendarDate from "../CalendarDate.js";
 import * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Money from "../Money.js";
 import * as Account from "./Account.js";
 import type * as Journal from "./Journal.js";
@@ -109,6 +111,64 @@ export const sumsOf = (
       ),
     ),
   );
+
+/** What lines with the same dimensions come to in one account. */
+export interface Dimensioned extends Sums {
+  /** The account. */
+  readonly accountId: Account.AccountId;
+  /** The dimensions, of which there is at least one. */
+  readonly dimensions: DimensionSet.DimensionSet;
+}
+
+/** What a posted journal comes to in each account, apart by its lines' dimensions. Lines with none are left out. */
+export const dimensionedSumsOf = (lines: ReadonlyArray<Journal.Line>): ReadonlyArray<Dimensioned> =>
+  Array.map(
+    Record.values(
+      Array.groupBy(
+        Array.filter(lines, ({ dimensions }) => !Record.isEmptyReadonlyRecord(dimensions)),
+        ({ accountId, dimensions }) => `${DimensionSet.keyOf(dimensions)} ${accountId}`,
+      ),
+    ),
+    (same) => {
+      const { accountId, dimensions } = Array.headNonEmpty(same);
+      const sums = Array.map(same, ({ side, amount }) => onSide(side, exactMinor(amount)));
+      return { accountId, dimensions, ...Array.reduce(sums, nothing, plus) };
+    },
+  );
+
+/** What was posted to an account with a value of a dimension, or with none of it. */
+export interface Valued extends Sums {
+  /** The account. */
+  readonly accountId: Account.AccountId;
+  /** The value. */
+  readonly valueId: Option.Option<DimensionSet.ValueId>;
+}
+
+/**
+ * What was posted to each account by the values of a dimension: what has none
+ * is what the others leave of all that was posted to it.
+ */
+export const byValue = (
+  /** All that was posted to each account. */
+  all: ReadonlyArray<Omit<Valued, "valueId">>,
+  /** What of it has a value. */
+  valued: ReadonlyArray<Valued>,
+): ReadonlyArray<Valued> => [
+  ...valued,
+  ...Array.map(all, ({ accountId, debit, credit }) => {
+    const some = Array.reduce(
+      Array.filter(valued, (each) => each.accountId === accountId),
+      nothing,
+      plus,
+    );
+    return {
+      accountId,
+      valueId: Option.none(),
+      debit: debit - some.debit,
+      credit: credit - some.credit,
+    };
+  }),
+];
 
 /**
  * Refuses lines that cannot be posted as they are: none, one that comes to

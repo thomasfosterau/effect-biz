@@ -1,7 +1,7 @@
 /**
  * Turns what a module posts into the lines of a journal: each part is looked
  * up in the company's account mapping, and what goes to the same side of the
- * same account is added up.
+ * same account, with the same dimensions, is added up.
  *
  * See {@link make} for an example.
  *
@@ -14,6 +14,7 @@ import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import type * as BizError from "../BizError.js";
 import * as Decimal from "../Decimal.js";
+import * as DimensionSet from "../DimensionSet.js";
 import type * as ExchangeRate from "../ExchangeRate.js";
 import * as Money from "../Money.js";
 import * as AccountMapping from "./AccountMapping.js";
@@ -30,17 +31,23 @@ export interface Part extends AccountMapping.ResolveInput {
     /** The rate, as it was on the document's day. */
     readonly rate: ExchangeRate.ExchangeRate;
   };
+  /** What else it is told apart by, such as the cost centre of the document's line. */
+  readonly dimensions?: DimensionSet.DimensionSet;
 }
 
 interface Resolved extends Pick<Journal.LineInput, "accountId" | "side"> {
   readonly part: Part;
 }
 
-/** Debits first, then by account. */
-const bySide = O.combine(
+const dimensionsOf = ({ part: { dimensions = DimensionSet.empty } }: Resolved) =>
+  DimensionSet.keyOf(dimensions);
+
+/** Debits first, then by account, then by dimensions. */
+const inOrder = O.combineAll([
   O.mapInput(O.flip(O.String), ({ side }: Resolved) => side),
   O.mapInput(O.String, ({ accountId }: Resolved) => accountId),
-);
+  O.mapInput(O.String, dimensionsOf),
+]);
 
 const sumOf = (amounts: Array.NonEmptyReadonlyArray<Money.Money>) =>
   Money.make(
@@ -57,13 +64,18 @@ const onSide = (side: Journal.Side, { amount, currency }: Money.Money) =>
 
 const lineOf = (same: Array.NonEmptyReadonlyArray<Resolved>): Journal.LineInput => {
   const { accountId, side, part } = Array.headNonEmpty(same);
+  const line = {
+    accountId,
+    side,
+    ...(part.dimensions !== undefined && { dimensions: part.dimensions }),
+  };
   const base = onSide(side, sumOf(Array.map(same, (each) => each.part.amount)));
-  if (part.original === undefined) return { accountId, side, amount: base };
+  if (part.original === undefined) return { ...line, amount: base };
   const { amount, rate } = part.original;
   const originals = sumOf(
     Array.map(same, (each) => each.part.original?.amount ?? Money.zero(amount.currency)),
   );
-  return { accountId, side, amount: onSide(side, originals), rate, base };
+  return { ...line, amount: onSide(side, originals), rate, base };
 };
 
 /**
@@ -128,11 +140,12 @@ export const make = (
         onNonEmpty: (all) =>
           Array.map(
             Array.groupWith(
-              Array.sort(all, bySide),
+              Array.sort(all, inOrder),
               (left, right) =>
                 left.accountId === right.accountId &&
                 left.side === right.side &&
-                left.part.amount.currency === right.part.amount.currency,
+                left.part.amount.currency === right.part.amount.currency &&
+                dimensionsOf(left) === dimensionsOf(right),
             ),
             lineOf,
           ),
