@@ -18,6 +18,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
 import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
@@ -42,6 +43,7 @@ import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Man
 import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
@@ -115,6 +117,7 @@ const answers = Layer.mergeAll(
   PostingNeeds.layer(
     Array.flatten([
       LedgerLink.needs,
+      WorkOrderLedgerLink.needs,
       InvoiceLedgerLink.needs,
       BillLedgerLink.needs,
       PaymentLedgerLink.needs,
@@ -146,9 +149,15 @@ const foundation = Layer.mergeAll(
   // No period closes on what the subscribers that post to the ledger have not posted yet.
   Layer.unwrap(
     Effect.map(
-      Effect.all([LedgerLink.poster, BillsInventoryLink.poster, BillLedgerLink.poster], {
-        concurrency: 1,
-      }),
+      Effect.all(
+        [
+          LedgerLink.poster,
+          WorkOrderLedgerLink.poster,
+          BillsInventoryLink.poster,
+          BillLedgerLink.poster,
+        ],
+        { concurrency: 1 },
+      ),
       (posters) =>
         WaitingPostings.layer([...posters, InvoiceLedgerLink.poster, PaymentLedgerLink.poster]),
     ),
@@ -227,6 +236,9 @@ export const layer = Layer.mergeAll(
     ),
     Layer.provideMerge(Hr.layer),
   ),
+  Assets.layerFiles,
+  // Assets are somewhere, and somebody has them.
+  Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
   Dimensions.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(

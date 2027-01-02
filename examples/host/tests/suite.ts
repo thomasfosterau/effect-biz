@@ -6,7 +6,6 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -14,6 +13,7 @@ import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Array from "effect/Array";
@@ -626,6 +626,86 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  // Ana hires somebody on a contract. The relay starts the checklist for who starts.
+  it.effect("starts the checklist of somebody new, and keeps what they are employed on", () =>
+    Effect.gen(function* () {
+      const [ana, lee] = yield* Effect.all([as(Demo.ana), as(Demo.lee)], { concurrency: 1 });
+      const startsOn = CalendarDate.CalendarDate.make("2026-08-03");
+      const { data: person } = yield* ana.parties["party.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "parties",
+            attributes: {
+              details: new Party.Person({
+                givenName: "Noa",
+                familyName: Option.some("Example"),
+                preferredName: Option.none(),
+              }),
+            },
+          },
+        },
+      });
+      const { data: template } = yield* ana.hr["checklist-template.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "checklist-templates",
+            attributes: {
+              kind: "onboarding",
+              name: "First week",
+              tasks: [{ title: "Order a laptop", role: "it", dueAfter: -7, documents: [] }],
+            },
+          },
+        },
+      });
+      const { data: employee } = yield* ana.hr["employee.hire"]({
+        headers,
+        payload: { data: { type: "employees", attributes: { partyId: person.id, startsOn } } },
+      });
+
+      const query = { filter: Filter.eq("employeeId", employee.id), isOpen: "true" } as const;
+      const started = yield* eventually(
+        Effect.flatMap(ana.hr["checklist.list"]({ query }), ({ data }) =>
+          Effect.fromOption(Array.head(data)),
+        ),
+      );
+      expect(started.attributes.templateId).toBe(template.id);
+      const [{ id: taskId }] = started.attributes.tasks;
+      const { data: done } = yield* ana.hr["checklist.complete-task"]({
+        params: { id: started.id, taskId },
+        payload: { meta: { version: 1 } },
+      });
+      expect(done.attributes.nextDueOn).toEqual(Option.none());
+
+      const { data: contract } = yield* ana.hr["contract.start"]({
+        headers,
+        payload: {
+          data: {
+            type: "employment-contracts",
+            attributes: {
+              employeeId: employee.id,
+              startsOn,
+              terms: {
+                employmentType: "casual",
+                hours: { perWeek: Decimal.zero, pattern: Option.none() },
+                pay: {
+                  per: "hour",
+                  rate: Money.make(Decimal.make("32.5"), Currency.make("AUD")),
+                  award: Option.none(),
+                },
+              },
+            },
+          },
+        },
+      });
+      const denied = yield* Effect.flip(
+        lee.hr["contract.get"]({ params: { id: contract.id }, query: {} }),
+      );
+      expect(denied._tag).toBe("Forbidden");
+    }),
+  );
+
   // Staff enter where a supplier is paid. An admin sees the number, and checks it.
   it.effect("keeps a supplier's bank account, which an admin verifies", () =>
     Effect.gen(function* () {
@@ -706,6 +786,37 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         params: { id: bill.id },
         ...about(1),
       });
+      // Half an hour each, at 40 dollars an hour.
+      const { data: bench } = yield* lee["work-centres"]["work-centre.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "work-centres",
+            attributes: {
+              code: "PAINT",
+              name: "Paint shop",
+              hoursPerDay: Decimal.make("8"),
+              rates: { labour: Money.make(Decimal.make("40"), Currency.make("AUD")) },
+            },
+          },
+        },
+      });
+      const { data: routing } = yield* lee.routings["routing.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "routings",
+            attributes: {
+              variantId,
+              quantity: quantity("1"),
+              operations: [
+                { code: "PAINT", workCentreId: bench.id, runMinutes: Decimal.make("30") },
+              ],
+            },
+          },
+        },
+      });
+      yield* lee.routings["routing.activate"]({ params: { id: routing.id }, ...about(1) });
       const { data: warehouses } = yield* lee.warehouses["warehouse.list"]({ query: {} });
       const warehouse = yield* Effect.fromOption(Array.head(warehouses));
       const orders = lee["work-orders"];
@@ -751,13 +862,41 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           meta: { version: 2, lines: [{ quantity: quantity("2") }], takesComponents: true },
         },
       });
+      yield* orders["work-order.report"]({
+        params: { id: planned.id },
+        payload: { meta: { version: 3, operation: "PAINT", minutes: Decimal.make("90") } },
+      });
       const { data: completed } = yield* orders["work-order.complete"]({
         params: { id: planned.id },
-        ...about(3),
+        ...about(4),
       });
-      expect([produced.attributes.status, completed.attributes.status]).toEqual([
-        "in-progress",
-        "completed",
+      const { data: closed } = yield* orders["work-order.close"]({
+        params: { id: planned.id },
+        ...about(5),
+      });
+      expect(
+        Array.map([produced, completed, closed], ({ attributes }) => attributes.status),
+      ).toEqual(["in-progress", "completed", "closed"]);
+
+      // It took half an hour too long. The relay posts that, and nothing is left in progress.
+      const { meta: cost } = yield* orders["work-order.cost"]({ params: { id: planned.id } });
+      expect(BigDecimal.format(cost.difference.amount)).toBe("20");
+      const ledgerOf = lee.ledger["account.trial-balance"]({
+        payload: { meta: { asAt: CalendarDate.CalendarDate.make("2100-12-31") } },
+      }).pipe(
+        Effect.map(({ meta }) =>
+          Array.flatMap(meta.rows, ({ code, debit, credit }) =>
+            Array.contains(["1210", "5200", "5300"], code)
+              ? [[code, BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount))]]
+              : [],
+          ),
+        ),
+        Effect.filterOrFail((rows) => Array.some(rows, ([code]) => code === "5200")),
+        eventually,
+      );
+      expect(yield* ledgerOf).toEqual([
+        ["5200", "20"],
+        ["5300", "-60"],
       ]);
     }),
   );

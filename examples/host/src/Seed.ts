@@ -26,6 +26,8 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
+import * as Asset from "@thomasfosterau/effect-biz/assets/Asset";
+import * as Assets from "@thomasfosterau/effect-biz/assets/Assets";
 import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
@@ -37,6 +39,7 @@ import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
 import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
@@ -157,6 +160,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [CreditNote.documentType, "CN-{#}"],
   [Journal.documentType, "J-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
+  [Asset.documentType, "A-{#}"],
   [Employee.documentType, "E-{#}"],
 ];
 
@@ -453,6 +457,7 @@ const chart = [
   { code: "1000", name: "Bank", kind: "asset", cashFlow: "cash" },
   { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
   { code: "1200", name: "Stock", kind: "asset", isControl: true },
+  { code: "1210", name: "Work in progress", kind: "asset", isControl: true },
   { code: "1300", name: "GST paid", kind: "asset", isControl: true },
   { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
   { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
@@ -464,13 +469,15 @@ const chart = [
   { code: "5000", name: "Cost of sales", kind: "expense" },
   { code: "5100", name: "Stock adjustments", kind: "expense" },
   { code: "5200", name: "Cost variances", kind: "expense" },
+  { code: "5300", name: "Work done on orders", kind: "expense" },
   { code: "6000", name: "Rent", kind: "expense" },
   { code: "6100", name: "Exchange gains and losses", kind: "expense" },
 ] as const;
 
-/** Which of them the modules post to. Nothing here makes things, or sells to a company of its own. */
+/** Which of them the modules post to. Nothing here sells to a company of its own. */
 const mapped = [
   [LedgerLink.purposes.stock, "1200"],
+  [LedgerLink.purposes.workInProgress, "1210"],
   [LedgerLink.purposes.goodsReceived, "2100"],
   [LedgerLink.purposes.landedCost, "2200"],
   [LedgerLink.purposes.costOfGoodsSold, "5000"],
@@ -478,6 +485,11 @@ const mapped = [
   [LedgerLink.purposes.scrap, "5100"],
   [LedgerLink.purposes.revaluation, "5100"],
   [LedgerLink.purposes.variance, "5200"],
+  [WorkOrderLedgerLink.purposes.labour, "5300"],
+  [WorkOrderLedgerLink.purposes.machine, "5300"],
+  [WorkOrderLedgerLink.purposes.overhead, "5300"],
+  [WorkOrderLedgerLink.purposes.consumables, "5300"],
+  [WorkOrderLedgerLink.purposes.variance, "5200"],
   [InvoiceLedgerLink.purposes.receivable, "1100"],
   [InvoiceLedgerLink.purposes.revenue, "4000"],
   [BillLedgerLink.purposes.payable, "2000"],
@@ -533,7 +545,7 @@ const addStaff = Effect.fnUntraced(function* () {
   );
 });
 
-/** Ana runs the company, and Kim heads the department that Lee is in. */
+/** Ana runs the company, and Kim heads the department that Lee is in, and has a laptop for. */
 const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typeof addStaff>>) {
   const employees = yield* Employees.Employees;
   const startsOn = CalendarDate.CalendarDate.make("2024-07-01");
@@ -546,7 +558,20 @@ const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typ
   const sales = yield* Departments.Departments.use((departments) =>
     departments.create({ code: "sales", name: "Sales", headId: kim.id }),
   );
-  yield* employees.hire({ partyId: staff.lee, startsOn, departmentId: Option.some(sales.id) });
+  const lee = yield* employees.hire({
+    partyId: staff.lee,
+    startsOn,
+    departmentId: Option.some(sales.id),
+  });
+  yield* Assets.Assets.use((assets) =>
+    assets.create({
+      category: "computers",
+      description: "Laptop",
+      custodianId: lee.id,
+      departmentId: sales.id,
+      placedOn: startsOn,
+    }),
+  );
 });
 
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });

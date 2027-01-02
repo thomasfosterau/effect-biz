@@ -4,6 +4,7 @@ import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillO
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
+import * as WorkOrderCost from "@thomasfosterau/effect-biz/manufacturing/WorkOrderCost";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -133,6 +134,22 @@ const declareWork = (declare: Tables.Declare) => ({
   completed: mark(declare),
 });
 
+/** What is kept of an order once what it cost is settled. */
+const declareClosing = (declare: Tables.Declare) => ({
+  ...declareWork(declare),
+  closed: mark(declare),
+});
+
+const declareCosts = (declare: Tables.Declare) => {
+  const costs = declare.entity("manufacturing_work_order_costs", WorkOrderCost.WorkOrderCostId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    workOrderId: declare.id(WorkOrder.WorkOrderId),
+    kind: declare.text(WorkOrderCost.Kind),
+    lines: declare.json(WorkOrderCost.WorkOrderCost.fields.lines),
+  });
+  return { costs, indexes: declare.findIndexes(costs, { workOrderId: "id" }) };
+};
+
 const declareWorkOrders = <Added extends object>(declare: Tables.Declare, added: Added) => {
   const workOrders = declare.entity("manufacturing_work_orders", WorkOrder.WorkOrderId, {
     companyId: declare.id(orderFields.companyId),
@@ -196,14 +213,21 @@ const fourth = Tables.make((declare) => {
   return [workOrders, ...indexes];
 });
 
+const fifth = Tables.make((declare) => {
+  const { workOrders, indexes } = declareWorkOrders(declare, declareClosing(declare));
+  const { costs, indexes: costIndexes } = declareCosts(declare);
+  return [workOrders, costs, ...indexes, ...costIndexes];
+});
+
 const upToSecond = Effect.zipWith(first, second, (before, added) => [...before, ...added]);
 
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const { boms, uses } = declareBills(declare);
   const { workCentres, routings, routingCentres } = declareRoutings(declare);
-  const { workOrders } = declareWorkOrders(declare, declareWork(declare));
-  return { boms, uses, workCentres, routings, routingCentres, workOrders };
+  const { workOrders } = declareWorkOrders(declare, declareClosing(declare));
+  const { costs } = declareCosts(declare);
+  return { boms, uses, workCentres, routings, routingCentres, workOrders, costs };
 });
 
 /** The migrations that make them. */
@@ -220,6 +244,10 @@ export const module = Migrations.make({
     {
       id: "0004_add_work_done",
       declared: Effect.zipWith(upToSecond, fourth, (before, added) => [...before, ...added]),
+    },
+    {
+      id: "0005_create_work_order_costs",
+      declared: Effect.zipWith(upToSecond, fifth, (before, added) => [...before, ...added]),
     },
   ],
 });

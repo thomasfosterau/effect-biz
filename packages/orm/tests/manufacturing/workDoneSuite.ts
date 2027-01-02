@@ -198,6 +198,8 @@ export const workDoneSuite = <E>({ name, database, guard }: On<E>): void => {
           ).toEqual([
             "completed",
             ...Array.replicate("consumed", 4),
+            // The varnish that each half of the work used, which is never in stock.
+            ...Array.replicate("cost-recorded", 2),
             "created",
             ...Array.replicate("produced", 2),
             "released",
@@ -416,6 +418,54 @@ export const workDoneSuite = <E>({ name, database, guard }: On<E>): void => {
           "inventory.unknown-reservation",
           "inventory.unknown-incoming",
           "inventory.unknown-incoming",
+        ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("goes to the line of a sales order that it was made for before others", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const orders = yield* WorkOrders.WorkOrders;
+        const { warehouse, table: variantId } = yield* newTable();
+        // The first two have waited for longer, and the other line is of the same order.
+        yield* need(warehouse, { variantId }, "SO-1", "3");
+        yield* need(warehouse, { variantId }, "SO-2", "1");
+        const line = { variantId, quantity: quantity("2"), warehouseId: warehouse.id };
+        yield* need(
+          warehouse,
+          { variantId },
+          "SO-3",
+          "2",
+          {},
+          {
+            lines: [
+              { ...line, lineId: "1" },
+              { ...line, lineId: "2" },
+            ],
+          },
+        );
+        const { id } = yield* orders.create({
+          variantId,
+          warehouseId: warehouse.id,
+          quantity: quantity("5"),
+          startsOn: day("1970-01-05"),
+          origin: { kind: "sales-order", id: "SO-3", lineId: "2" },
+        });
+        yield* orders.release(id);
+        yield* orders.produce(id, { lines: [{ quantity: quantity("1") }] });
+        expect(yield* promisesOf({ variantId })).toEqual([
+          "SO-1 0+3",
+          "SO-2 0+1",
+          "SO-3 0+2",
+          "SO-3 1+1",
+        ]);
+        // What the line does not need is shared out as ever.
+        yield* orders.produce(id, { lines: [{ quantity: quantity("4") }] });
+        expect(yield* promisesOf({ variantId })).toEqual([
+          "SO-1 3+0",
+          "SO-2 0+1",
+          "SO-3 0+2",
+          "SO-3 2+0",
         ]);
       }).pipe(inCompany),
     );

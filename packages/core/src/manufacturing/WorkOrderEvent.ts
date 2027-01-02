@@ -12,6 +12,7 @@ import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as StockMove from "../inventory/StockMove.js";
 import * as WorkOrder from "./WorkOrder.js";
+import * as WorkOrderCost from "./WorkOrderCost.js";
 
 const { fields } = WorkOrder.WorkOrder;
 
@@ -148,6 +149,19 @@ export const Completed = DomainEvent.make(
   }),
 );
 
+/** A work order was closed: nothing more is done for it, and what it cost is settled. */
+export const Closed = DomainEvent.make("manufacturing.work-order.closed", Payload);
+
+/** What an order spent, or what closing it expensed, was recorded: `WorkOrders.cost` says what it is. */
+export const CostRecorded = DomainEvent.make(
+  "manufacturing.work-order.cost-recorded",
+  Schema.Struct({
+    ...Payload.fields,
+    /** The record. */
+    costId: WorkOrderCost.WorkOrderCostId,
+  }),
+);
+
 /** A work order was cancelled, and what it had reserved is free again. */
 export const Cancelled = DomainEvent.make("manufacturing.work-order.cancelled", Payload);
 
@@ -160,5 +174,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Reported,
   Produced,
   Completed,
+  CostRecorded,
+  Closed,
   Cancelled,
 ]);

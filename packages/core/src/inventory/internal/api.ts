@@ -224,7 +224,10 @@ export const ListEntries = Api.listRequest({
 export const SearchEntries = Schema.Struct({
   ...ListEntries.fields,
   holding: Schema.optionalKey(
-    Schema.Struct({ moveIds: Schema.optionalKey(Schema.Array(StockMove.MoveId)) }),
+    Schema.Struct({
+      moveIds: Schema.optionalKey(Schema.Array(StockMove.MoveId)),
+      sourceIds: Schema.optionalKey(Schema.Array(StockRecord.Text)),
+    }),
   ),
 });
 /** A list of valuation entries, as asked for. */

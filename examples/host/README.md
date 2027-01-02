@@ -68,7 +68,7 @@ JSON
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Pages.ts](src/Pages.ts) | Invoices and purchase orders as web pages, which a browser prints |
 | [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
-| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates, payment terms, dimensions, and who works there and under whom |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates, payment terms, dimensions, who works there and under whom, and a laptop that one of them has |
 | [main.ts](src/main.ts) | The process |
 
 Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).

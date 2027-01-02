@@ -20,7 +20,7 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **`request` and `expect` say all of a document, each time**, so a subscriber may run late or twice. A subscriber reads the document as it is now, never the event's own amounts, unless each event counts once by its id.
 - **What was counted or adjusted is so, even when it was set aside**: the reservations give way. No other command does, unless the settings allow negative stock.
 - **A document posts once**: its status and its `postingId` are written with its moves, and `Stock.reverse` refuses its posting.
-- **A work order has no document here**: it posts with `Stock.post`, whose lines settle its own reservations and what is expected of it (`reservationId`, `incomingId`), and nobody else's.
+- **A work order has no document here**: it posts with `Stock.post`, whose lines settle its own reservations and what is expected of it (`reservationId`, `incomingId`), and nobody else's. `bringsFor` only says who is first in line for what comes in.
 - **A decision counts only for the request that is waited for** (`submission.requestId`).
 - **A packing slip (`PackingSlipDocument`) is for whoever opens the boxes**: no price, cost or location is on it.
 - **At most one document is numbered in a transaction.**

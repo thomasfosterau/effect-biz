@@ -24,6 +24,7 @@ import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/Invoi
 import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as PlanningStorage from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
+import * as AssetStorage from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Api from "@thomasfosterau/effect-biz/Api";
@@ -56,13 +57,17 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Assets from "@thomasfosterau/effect-biz/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as ImportJobs from "@thomasfosterau/effect-biz/imports/ImportJobs";
 import * as ImportMappings from "@thomasfosterau/effect-biz/imports/ImportMappings";
 import * as ImportReferences from "@thomasfosterau/effect-biz/imports/ImportReferences";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
+import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
+import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
@@ -89,6 +94,7 @@ import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
@@ -276,7 +282,11 @@ const model = Authorization.model({
     TaxSettings.actions,
     BillSettings.actions,
     ApprovalPolicies.actions,
+    Assets.actions,
     Employees.actions,
+    EmploymentContracts.actions,
+    Checklists.actions,
+    ChecklistTemplates.actions,
     PersonalRecords.actions,
     Departments.actions,
     Positions.actions,
@@ -307,6 +317,7 @@ const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const paymentPoster = eq(Auth.System.ref(PaymentLedgerLink.NAME));
 const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
+const workOrderPoster = eq(Auth.System.ref(WorkOrderLedgerLink.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
 /** What working out tax reads. */
@@ -371,11 +382,19 @@ const policies = [
       action: action(PaymentBatches.actions.action(verb)),
     }),
   ),
+  // They keep the register of assets. Taking one off it is for admins.
+  ...Array.map(["create", "read", "list", "update", "set-status", "transfer"] as const, (verb) =>
+    permit({
+      id: `staff-${verb}-assets`,
+      principal: inScope(role("staff")),
+      action: action(Assets.actions.action(verb)),
+    }),
+  ),
   // And how the company taxes what it sells and buys.
   ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
-  // And its departments, positions and dimensions. Who works here, since when and under whom is for admins:
+  // And its departments, positions and dimensions. Who works here, on what terms and under whom is for admins:
   // it is personal, and it decides who approves what somebody asks for.
   ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
@@ -406,8 +425,9 @@ const policies = [
     Manufacturing.lookUp,
     PlanningStorage.lookUp,
     Hr.lookUp,
+    AssetStorage.lookUp,
   ]),
-  // What reserves the components of a work order, and expects what it makes.
+  // What does for a work order all that it asks of stock.
   ...Array.map(
     [
       Warehouses.actions.action("read"),
@@ -417,8 +437,18 @@ const policies = [
       Arrivals.actions.action("read"),
       Stock.actions.action("post"),
       Arrivals.actions.action("expect"),
+      Valuations.actions.action("read"),
     ],
     (id) => permit({ id: `work-orders-${id}`, principal: orderRunner, action: action(id) }),
+  ),
+  // The subscriber that posts what work orders cost.
+  ...Array.map(
+    [
+      WorkOrders.actions.action("cost"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `work-posts-${id}`, principal: workOrderPoster, action: action(id) }),
   ),
   // The subscriber that posts what stock is worth.
   ...Array.map(

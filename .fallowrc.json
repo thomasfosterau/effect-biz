@@ -54,6 +54,7 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "assets", "patterns": ["packages/core/src/assets/**"] },
       { "name": "au", "patterns": ["packages/core/src/au/**"] },
       { "name": "bills", "patterns": ["packages/core/src/bills/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
@@ -89,6 +90,7 @@
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
     ],
     "rules": [
+      { "from": "assets", "allow": ["foundation", "hr", "inventory"] },
       { "from": "au", "allow": ["foundation"] },
       {
         "from": "bills",
@@ -110,7 +112,7 @@
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "imports", "allow": ["foundation"] },
-      { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
+      { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory", "ledger"] },
       { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
       { "from": "receivables", "allow": ["foundation", "party"] },
       {
@@ -140,6 +142,7 @@
         "from": "orm",
         "allow": [
           "imports",
+          "assets",
           "dimensions",
           "receivables",
           "manufacturing",

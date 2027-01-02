@@ -11,10 +11,16 @@ import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as CalendarDate from "../../CalendarDate.js";
+import * as Checklist from "../Checklist.js";
+import * as Checklists from "../Checklists.js";
+import * as ChecklistTemplate from "../ChecklistTemplate.js";
+import * as ChecklistTemplates from "../ChecklistTemplates.js";
 import * as Department from "../Department.js";
 import * as Departments from "../Departments.js";
 import * as Employee from "../Employee.js";
 import * as Employees from "../Employees.js";
+import * as EmploymentContract from "../EmploymentContract.js";
+import * as EmploymentContracts from "../EmploymentContracts.js";
 import * as PersonalRecords from "../PersonalRecords.js";
 import * as Position from "../Position.js";
 import * as Positions from "../Positions.js";
@@ -70,6 +76,94 @@ export const ListPositions = Api.listRequest({
   range: {},
   sort: ["title"],
 });
+
+const contract = EmploymentContract.EmploymentContract.fields;
+
+/** What a list of contracts may be filtered and sorted by. */
+export const ListContracts = Api.listRequest({
+  filter: { companyId: contract.companyId, employeeId: contract.employeeId },
+  range: { startsOn: contract.startsOn },
+  sort: ["startsOn"],
+});
+
+/** A list of contracts, with every condition a caller can write down. */
+export const SearchContracts = Schema.Struct({
+  ...ListContracts.fields,
+  holding: Schema.optionalKey(
+    Schema.Struct({
+      employeeIds: Schema.optionalKey(Schema.Array(Employee.EmployeeId)),
+      inForceOn: Schema.optionalKey(CalendarDate.CalendarDate),
+    }),
+  ),
+});
+
+/** A list of contracts, with every condition a caller can write down. */
+export type SearchContracts = typeof SearchContracts.Type;
+
+const template = ChecklistTemplate.ChecklistTemplate.fields;
+
+/** What a list of templates may be filtered and sorted by. */
+export const ListTemplates = Api.listRequest({
+  filter: { companyId: template.companyId, kind: template.kind, name: template.name },
+  range: {},
+  sort: ["name"],
+});
+
+const checklist = Checklist.Checklist.fields;
+
+/** What a list of checklists may be filtered and sorted by. */
+export const ListChecklists = Api.listRequest({
+  filter: {
+    companyId: checklist.companyId,
+    employeeId: checklist.employeeId,
+    templateId: checklist.templateId,
+    kind: checklist.kind,
+  },
+  range: { basisOn: checklist.basisOn },
+  sort: ["basisOn"],
+});
+
+/** A list of checklists, with every condition a caller can write down. */
+export const SearchChecklists = Schema.Struct({
+  ...ListChecklists.fields,
+  holding: Schema.optionalKey(
+    Schema.Struct({
+      employeeIds: Schema.optionalKey(Schema.Array(Employee.EmployeeId)),
+      isOpen: Schema.optionalKey(Schema.Boolean),
+      overdueOn: Schema.optionalKey(CalendarDate.CalendarDate),
+    }),
+  ),
+});
+
+/** A list of checklists, with every condition a caller can write down. */
+export type SearchChecklists = typeof SearchChecklists.Type;
+
+/** Runs a call of the contract service as the caller. */
+export const withContracts = <A, E extends BizError.BizError, R>(
+  call: (contracts: EmploymentContracts.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(EmploymentContracts.EmploymentContracts.use(call));
+
+/** Runs a call of the template service as the caller. */
+export const withTemplates = <A, E extends BizError.BizError, R>(
+  call: (templates: ChecklistTemplates.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(ChecklistTemplates.ChecklistTemplates.use(call));
+
+/** Runs a call of the checklist service as the caller. */
+export const withChecklists = <A, E extends BizError.BizError, R>(
+  call: (checklists: Checklists.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Checklists.Checklists.use(call));
+
+/** Runs a list of contracts. */
+export const findContracts = ({ query, page, holding }: SearchContracts) =>
+  withContracts((contracts) => contracts.find({ ...query, ...holding }, page));
+
+/** Runs a list of templates. */
+export const findTemplates = ({ query, page }: typeof ListTemplates.Type) =>
+  withTemplates((templates) => templates.find(query, page));
+
+/** Runs a list of checklists. */
+export const findChecklists = ({ query, page, holding }: SearchChecklists) =>
+  withChecklists((checklists) => checklists.find({ ...query, ...holding }, page));
 
 /** Runs a call of the employee service as the caller. */
 export const withEmployees = <A, E extends BizError.BizError, R>(

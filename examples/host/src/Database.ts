@@ -7,6 +7,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
+import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -99,6 +100,7 @@ const modules = [
   Bills.module,
   Manufacturing.module,
   Planning.module,
+  Assets.module,
   Payables.module,
   Hr.module,
   Dimensions.module,

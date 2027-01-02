@@ -36,6 +36,7 @@ import * as WorkCentre from "./WorkCentre.js";
 import type * as WorkCentres from "./WorkCentres.js";
 import * as WorkLoad from "./WorkLoad.js";
 import * as WorkOrder from "./WorkOrder.js";
+import * as WorkOrderCost from "./WorkOrderCost.js";
 import type * as WorkOrders from "./WorkOrders.js";
 import * as Internal from "./internal/api.js";
 
@@ -653,6 +654,17 @@ export const WorkOrderGroup = Group.make("work-orders")
       success: WorkOrderDocument,
       error: ruleErrors,
     }),
+    Endpoint.action(WorkOrderResource, "work-order.cost", {
+      path: "/work-orders/:id/cost",
+      success: JsonApi.actionPayload(WorkOrderCost.Report.fields),
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkOrderResource, "work-order.close", {
+      path: "/work-orders/:id/close",
+      payload: JsonApi.VersionPayload,
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
     Endpoint.action(WorkOrderResource, "work-order.cancel", {
       path: "/work-orders/:id/cancel",
       payload: JsonApi.actionPayload({
@@ -725,6 +737,15 @@ export const workOrderHandlers: JsonApi.HandlersOf<
     }).pipe(workOrderDocument),
   "work-order.complete": ({ params, payload: { meta } }) =>
     Internal.withWorkOrders((orders) => orders.complete(params.id, meta.version)).pipe(
+      workOrderDocument,
+    ),
+  "work-order.cost": ({ params }) =>
+    Effect.map(
+      Internal.withWorkOrders((orders) => orders.cost(params.id)),
+      (meta) => ({ meta }),
+    ),
+  "work-order.close": ({ params, payload: { meta } }) =>
+    Internal.withWorkOrders((orders) => orders.close(params.id, meta.version)).pipe(
       workOrderDocument,
     ),
   "work-order.cancel": ({ params, payload: { meta } }) =>

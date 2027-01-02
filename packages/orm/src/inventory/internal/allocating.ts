@@ -88,6 +88,18 @@ const isSameLine = (
   right: Pick<Reservation.DemandLine, "lineId" | "variantId">,
 ) => left.lineId === right.lineId && left.variantId === right.variantId;
 
+/** Whether a reservation is of those that some stock was brought for. */
+const isBroughtFor =
+  (those: ReadonlyArray<NonNullable<StockMove.Line["bringsFor"]>>) =>
+  (each: Reservation.Reservation): boolean =>
+    Array.some(
+      those,
+      ({ demand, documentId, lineId }) =>
+        each.demand === demand &&
+        each.documentId === documentId &&
+        (lineId === undefined || each.lineId === lineId),
+    );
+
 /** What allocates in a book. */
 export const allocator = ({ strategy, lots, reservations }: Books) => {
   /** Sets what there is aside for those that wait for it, in the order the strategy says. */
@@ -95,6 +107,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     book: Book,
     warehouseId: Location.WarehouseId,
     variantIds: ReadonlyArray<Product.VariantId>,
+    isFirst: (waiting: Reservation.Reservation) => boolean = () => false,
   ) {
     if (!Array.isReadonlyArrayNonEmpty(variantIds)) return;
     yield* book.takeOpen(warehouseId, variantIds);
@@ -106,7 +119,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
           each.warehouseId === warehouseId &&
           Array.contains(variantIds, each.variantId),
       ),
-      strategy.demand,
+      O.combine(O.mapInput(O.flip(O.Boolean), isFirst), strategy.demand),
     );
     if (!Array.isReadonlyArrayNonEmpty(waiting)) return;
     const candidates = yield* candidatesIn(book, strategy, lots, warehouseId, variantIds);
@@ -158,6 +171,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
   const allocateAll = (
     book: Book,
     changed: ReadonlyArray<Pick<Reservation.Reservation, "warehouseId" | "variantId">>,
+    isFirst?: (waiting: Reservation.Reservation) => boolean,
   ) =>
     Effect.forEach(
       Array.sort(Array.dedupe(Array.map(changed, ({ warehouseId }) => warehouseId)), O.String),
@@ -171,6 +185,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
               ({ variantId }) => variantId,
             ),
           ),
+          isFirst,
         ),
       { concurrency: 1, discard: true },
     );
@@ -215,12 +230,21 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     allocate,
     allocateAll,
     ofDocument,
-    /** Shares out what has just come to where it may be picked. */
-    afterMoves: (book: Book, moves: ReadonlyArray<StockMove.StockMove>) =>
+    /** Shares out what has just come to where it may be picked, first to whom it was brought for. */
+    afterMoves: (
+      book: Book,
+      moves: ReadonlyArray<StockMove.StockMove>,
+      lines: ReadonlyArray<Pick<StockMove.Line, "bringsFor">> = [],
+    ) =>
       allocateAll(
         book,
         Array.flatMap(moves, ({ to, variantId }) =>
           StockRecord.isLocation(to) ? [{ warehouseId: to.warehouseId, variantId }] : [],
+        ),
+        isBroughtFor(
+          Array.flatMap(lines, ({ bringsFor }) =>
+            Option.toArray(Option.fromUndefinedOr(bringsFor)),
+          ),
         ),
       ),
     /** Gives up what a document needed, and shares it out among the rest. */

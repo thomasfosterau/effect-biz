@@ -27,7 +27,8 @@ import * as WorkOrderEvent from "../WorkOrderEvent.js";
 import * as Rules from "./rules.js";
 import { violation } from "./violation.js";
 
-const costRounding = /* @__PURE__ */ new Rounding.RoundingPolicy({
+/** How what something costs is rounded: as finely as a roll-up. */
+export const costRounding = /* @__PURE__ */ new Rounding.RoundingPolicy({
   mode: "half-even",
   scale: RolledUpCost.scale,
 });

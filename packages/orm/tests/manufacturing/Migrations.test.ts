@@ -145,6 +145,25 @@ layer(writing("sqlite"))("the migrations of manufacturing on SQLite and D1", (it
             "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "progress" text",
             "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "completed" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "closed" text",
+            "CREATE TABLE "effect_biz_manufacturing_work_order_costs" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "work_order_id" text NOT NULL,
+          "kind" text NOT NULL,
+          "lines" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_manufacturing_work_order_costs_tenant_idx" ON "effect_biz_manufacturing_work_order_costs" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_manufacturing_work_order_costs_work_order_id_idx" ON "effect_biz_manufacturing_work_order_costs" ("tenant_id", "work_order_id", "id")",
+          ],
         ]
       `);
     }),
@@ -293,6 +312,25 @@ layer(writing("postgres"))("the migrations of manufacturing on Postgres", (it) =
           [
             "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "progress" jsonb",
             "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "completed" jsonb",
+          ],
+          [
+            "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "closed" jsonb",
+            "CREATE TABLE "effect_biz_manufacturing_work_order_costs" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "work_order_id" uuid NOT NULL,
+          "kind" text NOT NULL,
+          "lines" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_manufacturing_work_order_costs_tenant_idx" ON "effect_biz_manufacturing_work_order_costs" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_manufacturing_work_order_costs_work_order_id_idx" ON "effect_biz_manufacturing_work_order_costs" ("tenant_id", "work_order_id", "id")",
           ],
         ]
       `);

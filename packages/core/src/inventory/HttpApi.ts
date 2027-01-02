@@ -503,7 +503,11 @@ const entriesQuery = JsonApiQuery.schema(EntryResource, {
   filter: true,
   sort: ["postedAt"],
   page: JsonApi.page,
-  parameters: { archivedState, moveId: Schema.optionalKey(StockMove.MoveId) },
+  parameters: {
+    archivedState,
+    moveId: Schema.optionalKey(StockMove.MoveId),
+    sourceId: Schema.optionalKey(StockRecord.Text),
+  },
 });
 
 const receiptsQuery = JsonApiQuery.schema(ReceiptResource, {
@@ -1443,7 +1447,10 @@ export const valuationHandlers: JsonApi.HandlersOf<
       const request = yield* JsonApi.toListRequest(Internal.ListEntries, query);
       const page = yield* Internal.findEntries({
         ...request,
-        holding: { ...(query.moveId !== undefined && { moveIds: [query.moveId] }) },
+        holding: {
+          ...(query.moveId !== undefined && { moveIds: [query.moveId] }),
+          ...(query.sourceId !== undefined && { sourceIds: [query.sourceId] }),
+        },
       });
 
       return JsonApi.collectionOf(

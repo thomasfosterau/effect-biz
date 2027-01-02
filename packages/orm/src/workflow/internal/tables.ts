@@ -1,4 +1,4 @@
-/** The tables of the approvals, declared once. */
+/** The tables of the approvals and the processes, declared once. */
 
 import * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -6,6 +6,7 @@ import * as Account from "@thomasfosterau/effect-biz/workflow/Account";
 import * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
 import * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
 import * as Delegation from "@thomasfosterau/effect-biz/workflow/Delegation";
+import * as Process from "@thomasfosterau/effect-biz/workflow/Process";
 import { eq, isNull, sql } from "@thomasfosterau/effect-orm/Expr";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -123,34 +124,70 @@ const declareDelegations = (declare: Tables.Declare) => {
   };
 };
 
+const declareProcesses = (declare: Tables.Declare) => {
+  const { fields } = Process.Process;
+  const processes = declare.entity("workflow_processes", Process.ProcessId, {
+    // It is its workflow's execution id, so it is no UUID.
+    id: declare.text(Process.ProcessId).primaryKey(),
+    name: declare.text(Schema.NonEmptyString),
+    documentId: declare.text(Schema.NonEmptyString),
+    companyId: declare.id(Tenancy.CompanyId).nullable(),
+    status: declare.text(Process.Status),
+    waitingFor: declare.json(fields.waitingFor),
+    startedAt: declare.timestamp(),
+    endedAt: declare.timestamp().nullable(),
+    history: declare.json(fields.history),
+  });
+  const { tenantId, id, name, documentId, status, startedAt } = processes;
+  return {
+    processes,
+    indexes: [
+      ...declare.findIndexes(processes, { startedAt: "timestamp" }),
+      declare.index(processes, "document_idx", [tenantId, documentId, startedAt, id]),
+      declare.index(processes, "status_idx", [tenantId, status, name, startedAt, id]),
+    ],
+  };
+};
+
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const { policies, indexes: ofPolicies } = declarePolicies(declare);
   const { requests, indexes: ofRequests } = declareRequests(declare);
   const { waiting, indexes: ofWaiting } = declareWaiting(declare);
   const { delegations, indexes: ofDelegations } = declareDelegations(declare);
+  const { processes, indexes: ofProcesses } = declareProcesses(declare);
   return {
     policies,
     requests,
     waiting,
     delegations,
     indexes: [...ofPolicies, ...ofRequests, ...ofWaiting, ...ofDelegations],
+    processes,
+    processIndexes: ofProcesses,
   };
 });
+
+/** What the first version declares, which never changes. */
+const first = Effect.map(tables, ({ policies, requests, waiting, delegations, indexes }) => [
+  policies,
+  requests,
+  waiting,
+  delegations,
+  ...indexes,
+]);
 
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "workflow",
   dependsOn: ["core"],
   versions: [
+    { id: "0001_create_workflow", declared: first },
     {
-      id: "0001_create_workflow",
-      declared: Effect.map(tables, ({ policies, requests, waiting, delegations, indexes }) => [
-        policies,
-        requests,
-        waiting,
-        delegations,
-        ...indexes,
+      id: "0002_create_processes",
+      declared: Effect.zipWith(first, tables, (before, { processes, processIndexes }) => [
+        ...before,
+        processes,
+        ...processIndexes,
       ]),
     },
   ],

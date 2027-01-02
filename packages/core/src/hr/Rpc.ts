@@ -12,8 +12,12 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Checklist from "./Checklist.js";
+import * as ChecklistTemplate from "./ChecklistTemplate.js";
 import * as Department from "./Department.js";
 import * as Employee from "./Employee.js";
+import * as EmploymentContract from "./EmploymentContract.js";
+import * as FinalPay from "./FinalPay.js";
 import * as Internal from "./internal/api.js";
 import * as PersonalRecord from "./PersonalRecord.js";
 import * as Position from "./Position.js";
@@ -28,7 +32,22 @@ const id = Employee.EmployeeId;
 /** The version the caller read, or none to change whatever is stored. */
 const version = Schema.optionalKey(Audit.Version);
 
-/** Every command and query of `Employees`, `PersonalRecords`, `Departments` and `Positions`. */
+const contract = {
+  id: EmploymentContract.EmploymentContractId,
+  success: EmploymentContract.EmploymentContract,
+};
+
+const template = {
+  id: ChecklistTemplate.ChecklistTemplateId,
+  success: ChecklistTemplate.ChecklistTemplate,
+};
+
+const checklist = { id: Checklist.ChecklistId, success: Checklist.Checklist };
+
+/** Which task of a checklist, and the version that the caller read. */
+const task = { id: checklist.id, taskId: Checklist.ChecklistTaskId, version };
+
+/** Every command and query of HR's services, but for `TaxNumbers`. */
 export const HrRpcs = RpcGroup.make(
   Rpc.make("employee.hire", { payload: Employee.HireInput, success, error }),
   Rpc.make("employee.get", { payload: { id }, success, error }),
@@ -65,6 +84,101 @@ export const HrRpcs = RpcGroup.make(
   Rpc.make("personal-record.set", {
     payload: { id, input: PersonalRecord.SetInput, version },
     success: PersonalRecord.PersonalRecord,
+    error,
+  }),
+  Rpc.make("employee.final-pay", { payload: { id }, success: FinalPay.FinalPay, error }),
+  Rpc.make("contract.start", {
+    payload: EmploymentContract.StartInput,
+    success: contract.success,
+    error,
+  }),
+  Rpc.make("contract.get", { payload: { id: contract.id }, success: contract.success, error }),
+  Rpc.make("contract.list", {
+    payload: Internal.SearchContracts,
+    success: Api.page(contract.success),
+    error,
+  }),
+  Rpc.make("contract.segments", {
+    payload: EmploymentContract.BetweenInput,
+    success: Schema.Array(EmploymentContract.Segment),
+    error,
+  }),
+  Rpc.make("contract.vary", {
+    payload: { id: contract.id, input: EmploymentContract.VaryInput, version },
+    success: contract.success,
+    error,
+  }),
+  Rpc.make("contract.end", {
+    payload: { id: contract.id, input: EmploymentContract.EndInput, version },
+    success: contract.success,
+    error,
+  }),
+  Rpc.make("contract.reopen", {
+    payload: { id: contract.id, version },
+    success: contract.success,
+    error,
+  }),
+  Rpc.make("contract.archive", {
+    payload: { id: contract.id, version },
+    success: contract.success,
+    error,
+  }),
+  Rpc.make("contract.restore", {
+    payload: { id: contract.id, version },
+    success: contract.success,
+    error,
+  }),
+  Rpc.make("checklist-template.create", {
+    payload: ChecklistTemplate.CreateInput,
+    success: template.success,
+    error,
+  }),
+  Rpc.make("checklist-template.get", {
+    payload: { id: template.id },
+    success: template.success,
+    error,
+  }),
+  Rpc.make("checklist-template.list", {
+    payload: Internal.ListTemplates,
+    success: Api.page(template.success),
+    error,
+  }),
+  Rpc.make("checklist-template.update", {
+    payload: { id: template.id, input: ChecklistTemplate.UpdateInput, version },
+    success: template.success,
+    error,
+  }),
+  Rpc.make("checklist-template.archive", {
+    payload: { id: template.id, version },
+    success: template.success,
+    error,
+  }),
+  Rpc.make("checklist-template.restore", {
+    payload: { id: template.id, version },
+    success: template.success,
+    error,
+  }),
+  Rpc.make("checklist.start", {
+    payload: Checklist.StartInput,
+    success: checklist.success,
+    error,
+  }),
+  Rpc.make("checklist.get", { payload: { id: checklist.id }, success: checklist.success, error }),
+  Rpc.make("checklist.list", {
+    payload: Internal.SearchChecklists,
+    success: Api.page(checklist.success),
+    error,
+  }),
+  Rpc.make("checklist.complete-task", {
+    payload: { ...task, input: Checklist.CompleteInput },
+    success: checklist.success,
+    error,
+  }),
+  Rpc.make("checklist.waive-task", { payload: task, success: checklist.success, error }),
+  Rpc.make("checklist.reopen-task", { payload: task, success: checklist.success, error }),
+  Rpc.make("checklist.cancel", {
+    payload: { id: checklist.id, version },
+    success: checklist.success,
     error,
   }),
   Rpc.make("department.create", {
@@ -180,6 +294,59 @@ export const layer = HrRpcs.toLayer({
     Internal.withPersonalRecords((records) =>
       records.set(payload.id, payload.input, payload.version),
     ),
+  "hr.employee.final-pay": (payload) =>
+    Internal.withEmployees((employees) => employees.finalPay(payload.id)),
+  "hr.contract.start": (payload) => Internal.withContracts((contracts) => contracts.start(payload)),
+  "hr.contract.get": (payload) => Internal.withContracts((contracts) => contracts.get(payload.id)),
+  "hr.contract.segments": (payload) =>
+    Internal.withContracts((contracts) => contracts.between(payload)),
+  "hr.contract.vary": (payload) =>
+    Internal.withContracts((contracts) =>
+      contracts.vary(payload.id, payload.input, payload.version),
+    ),
+  "hr.contract.end": (payload) =>
+    Internal.withContracts((contracts) =>
+      contracts.end(payload.id, payload.input, payload.version),
+    ),
+  "hr.contract.reopen": (payload) =>
+    Internal.withContracts((contracts) => contracts.reopen(payload.id, payload.version)),
+  "hr.contract.archive": (payload) =>
+    Internal.withContracts((contracts) => contracts.archive(payload.id, payload.version)),
+  "hr.contract.restore": (payload) =>
+    Internal.withContracts((contracts) => contracts.restore(payload.id, payload.version)),
+  "hr.contract.list": Internal.findContracts,
+  "hr.checklist-template.create": (payload) =>
+    Internal.withTemplates((templates) => templates.create(payload)),
+  "hr.checklist-template.get": (payload) =>
+    Internal.withTemplates((templates) => templates.get(payload.id)),
+  "hr.checklist-template.update": (payload) =>
+    Internal.withTemplates((templates) =>
+      templates.update(payload.id, payload.input, payload.version),
+    ),
+  "hr.checklist-template.archive": (payload) =>
+    Internal.withTemplates((templates) => templates.archive(payload.id, payload.version)),
+  "hr.checklist-template.restore": (payload) =>
+    Internal.withTemplates((templates) => templates.restore(payload.id, payload.version)),
+  "hr.checklist-template.list": Internal.findTemplates,
+  "hr.checklist.start": (payload) =>
+    Internal.withChecklists((checklists) => checklists.start(payload)),
+  "hr.checklist.get": (payload) =>
+    Internal.withChecklists((checklists) => checklists.get(payload.id)),
+  "hr.checklist.complete-task": (payload) =>
+    Internal.withChecklists((checklists) =>
+      checklists.complete(payload.id, payload.taskId, payload.input, payload.version),
+    ),
+  "hr.checklist.waive-task": (payload) =>
+    Internal.withChecklists((checklists) =>
+      checklists.waive(payload.id, payload.taskId, payload.version),
+    ),
+  "hr.checklist.reopen-task": (payload) =>
+    Internal.withChecklists((checklists) =>
+      checklists.reopen(payload.id, payload.taskId, payload.version),
+    ),
+  "hr.checklist.cancel": (payload) =>
+    Internal.withChecklists((checklists) => checklists.cancel(payload.id, payload.version)),
+  "hr.checklist.list": Internal.findChecklists,
   "hr.department.create": (input) =>
     Internal.withDepartments((departments) => departments.create(input)),
   "hr.department.get": (payload) =>

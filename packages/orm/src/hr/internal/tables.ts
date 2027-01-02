@@ -2,11 +2,14 @@
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Checklist from "@thomasfosterau/effect-biz/hr/Checklist";
+import * as ChecklistTemplate from "@thomasfosterau/effect-biz/hr/ChecklistTemplate";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
+import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as TaxNumber from "@thomasfosterau/effect-biz/hr/TaxNumber";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -26,6 +29,19 @@ export class ChartRow extends Schema.Class<ChartRow, { readonly brand: unique sy
   "@effect-biz/orm/hr/internal/tables/ChartRow",
 )({
   id: Tenancy.TenantId,
+  audit: Audit.AuditFields,
+}) {}
+
+/** The id of a departure. */
+export const DepartureId = Id.make("DepartureId");
+
+/** Why an employment ended. It is archived when the employment goes on after all. */
+export class DepartureRow extends Schema.Class<DepartureRow, { readonly brand: unique symbol }>(
+  "@effect-biz/orm/hr/internal/tables/DepartureRow",
+)({
+  id: DepartureId,
+  employeeId: Employee.EmployeeId,
+  ...Employee.Departure.fields,
   audit: Audit.AuditFields,
 }) {}
 
@@ -112,6 +128,53 @@ const declareContracts = (declare: Tables.Declare) => {
   return { contracts, indexes: declare.findIndexes(contracts, { employeeId: "id" }) };
 };
 
+const declareDepartures = (declare: Tables.Declare) => {
+  const departures = declare.entity("hr_departures", DepartureId, {
+    employeeId: declare.id(Employee.EmployeeId),
+    kind: declare.text(Employee.DepartureKind),
+    reason: declare.text(Schema.String).nullable(),
+  });
+  return { departures, indexes: declare.findIndexes(departures, { employeeId: "id" }) };
+};
+
+const declareChecklists = (declare: Tables.Declare) => {
+  const { fields } = ChecklistTemplate.ChecklistTemplate;
+  const templates = declare.entity(
+    "hr_checklist_templates",
+    ChecklistTemplate.ChecklistTemplateId,
+    {
+      companyId: declare.id(Tenancy.CompanyId),
+      kind: declare.text(ChecklistTemplate.Kind),
+      name: declare.text(fields.name),
+      departmentId: declare.id(Department.DepartmentId).nullable(),
+      positionId: declare.id(Position.PositionId).nullable(),
+      tasks: declare.json(fields.tasks),
+    },
+  );
+  const checklists = declare.entity("hr_checklists", Checklist.ChecklistId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    employeeId: declare.id(Employee.EmployeeId),
+    templateId: declare.id(ChecklistTemplate.ChecklistTemplateId),
+    kind: declare.text(ChecklistTemplate.Kind),
+    name: declare.text(fields.name),
+    basisOn: declare.text(CalendarDate.CalendarDate),
+    tasks: declare.json(Checklist.Checklist.fields.tasks),
+    isCancelled: declare.boolean(),
+    nextDueOn: declare.text(CalendarDate.CalendarDate).nullable(),
+  });
+  return {
+    checklistTemplates: templates,
+    checklists,
+    checklistIndexes: [
+      ...declare.findIndexes(templates, { name: "text" }),
+      ...declare.findIndexes(checklists, { employeeId: "id" }),
+      declare.index(checklists, "next_due_on_idx", [checklists.tenantId, checklists.nextDueOn], {
+        where: isNotNull(checklists.nextDueOn),
+      }),
+    ],
+  };
+};
+
 const declarePersonal = (declare: Tables.Declare) => ({
   personalRecords: declare.entity("hr_personal_records", Employee.EmployeeId, {
     companyId: declare.id(Tenancy.CompanyId),
@@ -132,6 +195,7 @@ export const tables = Tables.make((declare) => {
     employees: declareEmployees(declare),
   };
   const contracts = declareContracts(declare);
+  const departures = declareDepartures(declare);
   return {
     ...parts.departments,
     ...parts.positions,
@@ -141,6 +205,9 @@ export const tables = Tables.make((declare) => {
     indexes: [...parts.departments.indexes, ...parts.positions.indexes, ...parts.employees.indexes],
     contracts: contracts.contracts,
     contractIndexes: contracts.indexes,
+    departures: departures.departures,
+    departureIndexes: departures.indexes,
+    ...declareChecklists(declare),
   };
 });
 
@@ -160,6 +227,13 @@ const second = Effect.zipWith(first, tables, (before, { contracts, contractIndex
   ...contractIndexes,
 ]);
 
+/** What the third version declares, which never changes. */
+const third = Effect.zipWith(second, tables, (before, { personalRecords, taxNumbers }) => [
+  ...before,
+  personalRecords,
+  taxNumbers,
+]);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "hr",
@@ -167,13 +241,24 @@ export const module = Migrations.make({
   versions: [
     { id: "0001_create_hr", declared: first },
     { id: "0002_create_hr_contracts", declared: second },
+    { id: "0003_create_hr_personal_records", declared: third },
     {
-      id: "0003_create_hr_personal_records",
-      declared: Effect.zipWith(second, tables, (before, { personalRecords, taxNumbers }) => [
-        ...before,
-        personalRecords,
-        taxNumbers,
-      ]),
+      id: "0004_create_hr_checklists",
+      declared: Effect.zipWith(
+        third,
+        tables,
+        (
+          before,
+          { departures, departureIndexes, checklistTemplates, checklists, checklistIndexes },
+        ) => [
+          ...before,
+          departures,
+          ...departureIndexes,
+          checklistTemplates,
+          checklists,
+          ...checklistIndexes,
+        ],
+      ),
     },
   ],
 });

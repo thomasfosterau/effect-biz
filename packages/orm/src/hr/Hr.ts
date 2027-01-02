@@ -1,11 +1,11 @@
 /**
- * Employees and their contracts, departments and positions that are kept in the
- * host's database: Postgres, SQLite or Cloudflare D1. It provides the services of
- * `@thomasfosterau/effect-biz/hr`.
+ * Employees, their contracts and checklists, departments and positions that are
+ * kept in the host's database: Postgres, SQLite or Cloudflare D1. It provides
+ * the services of `@thomasfosterau/effect-biz/hr`.
  *
  * {@link module} is the tables, for the host's `Migrator.run`, and
  * {@link layer} the services over them. `./OrgChart` tells approvals who
- * manages whom, and `./HrSubscriber` follows merged parties.
+ * manages whom, and `./HrSubscriber` starts checklists and follows merged parties.
  *
  * See {@link layer} for an example.
  *
@@ -17,6 +17,8 @@ import type { LookUp } from "../LookUp.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
+import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
@@ -35,6 +37,7 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import { checklists, checklistTemplates } from "./internal/checklists.js";
 import { contracts } from "./internal/contracts.js";
 import { departments } from "./internal/departments.js";
 import { employees } from "./internal/employees.js";
@@ -46,6 +49,8 @@ import { taxNumbers } from "./internal/taxNumbers.js";
 
 /** The services of the module. */
 export type Services =
+  | Checklists.Checklists
+  | ChecklistTemplates.ChecklistTemplates
   | Departments.Departments
   | Employees.Employees
   | EmploymentContracts.EmploymentContracts
@@ -92,6 +97,14 @@ export const module: Migrator.Module = Internal.module;
  * ```
  */
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
+  Layer.effect(
+    Checklists.Checklists,
+    Effect.flatMap(checklists, ({ service }) => Checklists.make(service)),
+  ),
+  Layer.effect(
+    ChecklistTemplates.ChecklistTemplates,
+    Effect.flatMap(checklistTemplates, ChecklistTemplates.make),
+  ),
   Layer.effect(Departments.Departments, Effect.flatMap(departments, Departments.make)),
   Layer.effect(Employees.Employees, Effect.flatMap(employees, Employees.make)),
   Layer.effect(

@@ -2395,6 +2395,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "choices": {
                     "$ref": "#/components/schemas/BillChoices",
                   },
+                  "closed": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                          },
+                          "by": {
+                            "type": "string",
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "at",
+                          "by",
+                          "reason",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "companyId": {
                     "allOf": [
                       {
@@ -2911,6 +2947,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "released",
                       "in-progress",
                       "completed",
+                      "closed",
                       "cancelled",
                     ],
                     "type": "string",
@@ -2955,6 +2992,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "note",
                   "released",
                   "completed",
+                  "closed",
                   "cancelled",
                   "extensions",
                 ],
@@ -3076,6 +3114,49 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "_effect-biz_Audit_AuditFieldsEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "archivedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "createdAt": {
+            "type": "string",
+          },
+          "createdBy": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "updatedAt": {
+            "type": "string",
+          },
+          "updatedBy": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer",
+          },
+        },
+        "required": [
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "version",
+          "archivedAt",
+        ],
+        "type": "object",
+      },
       "_effect-biz_Money_MoneyEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -3106,6 +3187,131 @@ exports[`the contract > is this OpenAPI document 1`] = `
         "required": [
           "amount",
           "unit",
+        ],
+        "type": "object",
+      },
+      "_effect-biz_manufacturing_WorkOrderCost_WorkOrderCostEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "audit": {
+            "$ref": "#/components/schemas/_effect-biz_Audit_AuditFieldsEncoded",
+          },
+          "companyId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+          "id": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+          "kind": {
+            "enum": [
+              "planned",
+              "spent",
+              "expensed",
+            ],
+            "type": "string",
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "element": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "material",
+                        "labour",
+                        "machine",
+                        "overhead",
+                      ],
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "lineId": {
+                  "anyOf": [
+                    {
+                      "allOf": [
+                        {
+                          "pattern": "^[^A-Z]*$",
+                        },
+                      ],
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "operation": {
+                  "anyOf": [
+                    {
+                      "minLength": 1,
+                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+              },
+              "required": [
+                "element",
+                "lineId",
+                "operation",
+                "amount",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "workOrderId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "id",
+          "companyId",
+          "workOrderId",
+          "kind",
+          "lines",
+          "audit",
         ],
         "type": "object",
       },
@@ -13751,6 +13957,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "choices": {
                                 "$ref": "#/components/schemas/BillChoices",
                               },
+                              "closed": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                      },
+                                      "by": {
+                                        "type": "string",
+                                      },
+                                      "reason": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          {
+                                            "type": "null",
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    "required": [
+                                      "at",
+                                      "by",
+                                      "reason",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "companyId": {
                                 "allOf": [
                                   {
@@ -14267,6 +14509,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "released",
                                   "in-progress",
                                   "completed",
+                                  "closed",
                                   "cancelled",
                                 ],
                                 "type": "string",
@@ -14311,6 +14554,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "note",
                               "released",
                               "completed",
+                              "closed",
                               "cancelled",
                               "extensions",
                             ],
@@ -14722,6 +14966,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "choices": {
                               "$ref": "#/components/schemas/BillChoices",
                             },
+                            "closed": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -15238,6 +15518,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "released",
                                 "in-progress",
                                 "completed",
+                                "closed",
                                 "cancelled",
                               ],
                               "type": "string",
@@ -15282,6 +15563,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "note",
                             "released",
                             "completed",
+                            "closed",
                             "cancelled",
                             "extensions",
                           ],
@@ -15613,6 +15895,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "choices": {
                               "$ref": "#/components/schemas/BillChoices",
                             },
+                            "closed": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -16129,6 +16447,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "released",
                                 "in-progress",
                                 "completed",
+                                "closed",
                                 "cancelled",
                               ],
                               "type": "string",
@@ -16173,6 +16492,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "note",
                             "released",
                             "completed",
+                            "closed",
                             "cancelled",
                             "extensions",
                           ],
@@ -16597,6 +16917,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "choices": {
                               "$ref": "#/components/schemas/BillChoices",
                             },
+                            "closed": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -17113,6 +17469,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "released",
                                 "in-progress",
                                 "completed",
+                                "closed",
                                 "cancelled",
                               ],
                               "type": "string",
@@ -17157,6 +17514,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "note",
                             "released",
                             "completed",
+                            "closed",
                             "cancelled",
                             "extensions",
                           ],
@@ -17427,6 +17785,178 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/close": {
+      "post": {
+        "operationId": "work-orders.work-order.close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
                       "version": {
                         "maximum": 9007199254740991,
                         "minimum": 1,
@@ -17850,6 +18380,254 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/cost": {
+      "post": {
+        "operationId": "work-orders.work-order.cost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "difference": {
+                          "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                        },
+                        "elements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "element": {
+                                "enum": [
+                                  "material",
+                                  "labour",
+                                  "machine",
+                                  "overhead",
+                                ],
+                                "type": "string",
+                              },
+                              "planned": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "spent": {
+                                "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                              },
+                            },
+                            "required": [
+                              "element",
+                              "planned",
+                              "spent",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "made": {
+                          "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                        },
+                        "planned": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "records": {
+                          "items": {
+                            "$ref": "#/components/schemas/_effect-biz_manufacturing_WorkOrderCost_WorkOrderCostEncoded",
+                          },
+                          "type": "array",
+                        },
+                        "spent": {
+                          "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                        },
+                        "uncosted": {
+                          "items": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        "workOrderId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "workOrderId",
+                        "elements",
+                        "planned",
+                        "spent",
+                        "made",
+                        "difference",
+                        "uncosted",
+                        "records",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
           },
           "400": {
             "content": {

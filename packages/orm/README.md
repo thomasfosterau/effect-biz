@@ -78,7 +78,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./manufacturing/WorkOrders` | Work orders, which need inventory |
 | `./manufacturing/Planning` | Planning runs, which need inventory, and the migrations of their tables |
 | `./hr/Hr` | [Human resources](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/hr.md): its services, and the migrations of its tables |
-| `./hr/OrgChart`, `./hr/HrSubscriber` | What tells approvals who manages whom, and what joins employees to merged parties |
+| `./hr/OrgChart`, `./hr/HrSubscriber` | What tells approvals who manages whom, what starts checklists, and what joins employees to merged parties |
 | `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their services, payees' accounts and payment batches, and the migrations of their tables |
 | `./payables/BillsLink` | What makes payables of supplier bills |
 | `./payables/PayablesSubscriber` | What takes approvals to payment batches, and joins payables and payees' accounts to merged parties |
@@ -89,6 +89,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./receivables/Receivables` | [Receivables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/receivables.md): their services, and the migrations of their tables |
 | `./receivables/InvoicingLink` | What makes receivables of invoices and credit notes |
 | `./receivables/ReceivablesSubscriber` | What joins receivables to merged parties |
+| `./assets/Assets` | [Assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/assets.md): its services, and the migrations of its tables |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

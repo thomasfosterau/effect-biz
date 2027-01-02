@@ -338,6 +338,42 @@
       "types": "./dist/imports/Rpc.d.ts",
       "default": "./dist/imports/Rpc.js"
     },
+    "./assets": {
+      "types": "./dist/assets/index.d.ts",
+      "default": "./dist/assets/index.js"
+    },
+    "./assets/Asset": {
+      "types": "./dist/assets/Asset.d.ts",
+      "default": "./dist/assets/Asset.js"
+    },
+    "./assets/AssetEvent": {
+      "types": "./dist/assets/AssetEvent.d.ts",
+      "default": "./dist/assets/AssetEvent.js"
+    },
+    "./assets/AssetFile": {
+      "types": "./dist/assets/AssetFile.d.ts",
+      "default": "./dist/assets/AssetFile.js"
+    },
+    "./assets/AssetFiles": {
+      "types": "./dist/assets/AssetFiles.d.ts",
+      "default": "./dist/assets/AssetFiles.js"
+    },
+    "./assets/Assets": {
+      "types": "./dist/assets/Assets.d.ts",
+      "default": "./dist/assets/Assets.js"
+    },
+    "./assets/HttpApi": {
+      "types": "./dist/assets/HttpApi.d.ts",
+      "default": "./dist/assets/HttpApi.js"
+    },
+    "./assets/Placement": {
+      "types": "./dist/assets/Placement.d.ts",
+      "default": "./dist/assets/Placement.js"
+    },
+    "./assets/Rpc": {
+      "types": "./dist/assets/Rpc.d.ts",
+      "default": "./dist/assets/Rpc.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"
@@ -446,6 +482,10 @@
       "types": "./dist/manufacturing/LeadTime.d.ts",
       "default": "./dist/manufacturing/LeadTime.js"
     },
+    "./manufacturing/LedgerLink": {
+      "types": "./dist/manufacturing/LedgerLink.d.ts",
+      "default": "./dist/manufacturing/LedgerLink.js"
+    },
     "./manufacturing/Planning": {
       "types": "./dist/manufacturing/Planning.d.ts",
       "default": "./dist/manufacturing/Planning.js"
@@ -501,6 +541,10 @@
     "./manufacturing/WorkOrder": {
       "types": "./dist/manufacturing/WorkOrder.d.ts",
       "default": "./dist/manufacturing/WorkOrder.js"
+    },
+    "./manufacturing/WorkOrderCost": {
+      "types": "./dist/manufacturing/WorkOrderCost.d.ts",
+      "default": "./dist/manufacturing/WorkOrderCost.js"
     },
     "./manufacturing/WorkOrderEvent": {
       "types": "./dist/manufacturing/WorkOrderEvent.d.ts",
@@ -730,6 +774,30 @@
       "types": "./dist/hr/index.d.ts",
       "default": "./dist/hr/index.js"
     },
+    "./hr/Checklist": {
+      "types": "./dist/hr/Checklist.d.ts",
+      "default": "./dist/hr/Checklist.js"
+    },
+    "./hr/ChecklistEvent": {
+      "types": "./dist/hr/ChecklistEvent.d.ts",
+      "default": "./dist/hr/ChecklistEvent.js"
+    },
+    "./hr/Checklists": {
+      "types": "./dist/hr/Checklists.d.ts",
+      "default": "./dist/hr/Checklists.js"
+    },
+    "./hr/ChecklistTemplate": {
+      "types": "./dist/hr/ChecklistTemplate.d.ts",
+      "default": "./dist/hr/ChecklistTemplate.js"
+    },
+    "./hr/ChecklistTemplateEvent": {
+      "types": "./dist/hr/ChecklistTemplateEvent.d.ts",
+      "default": "./dist/hr/ChecklistTemplateEvent.js"
+    },
+    "./hr/ChecklistTemplates": {
+      "types": "./dist/hr/ChecklistTemplates.d.ts",
+      "default": "./dist/hr/ChecklistTemplates.js"
+    },
     "./hr/Department": {
       "types": "./dist/hr/Department.d.ts",
       "default": "./dist/hr/Department.js"
@@ -777,6 +845,10 @@
     "./hr/EmploymentContracts": {
       "types": "./dist/hr/EmploymentContracts.d.ts",
       "default": "./dist/hr/EmploymentContracts.js"
+    },
+    "./hr/FinalPay": {
+      "types": "./dist/hr/FinalPay.d.ts",
+      "default": "./dist/hr/FinalPay.js"
     },
     "./hr/HttpApi": {
       "types": "./dist/hr/HttpApi.d.ts",
@@ -1901,6 +1973,22 @@
     "./workflow/OrgChart": {
       "types": "./dist/workflow/OrgChart.d.ts",
       "default": "./dist/workflow/OrgChart.js"
+    },
+    "./workflow/Process": {
+      "types": "./dist/workflow/Process.d.ts",
+      "default": "./dist/workflow/Process.js"
+    },
+    "./workflow/ProcessLog": {
+      "types": "./dist/workflow/ProcessLog.d.ts",
+      "default": "./dist/workflow/ProcessLog.js"
+    },
+    "./workflow/ProcessManager": {
+      "types": "./dist/workflow/ProcessManager.d.ts",
+      "default": "./dist/workflow/ProcessManager.js"
+    },
+    "./workflow/Processes": {
+      "types": "./dist/workflow/Processes.d.ts",
+      "default": "./dist/workflow/Processes.js"
     },
     "./workflow/ProviderInternal": {
       "types": "./dist/workflow/ProviderInternal.d.ts",

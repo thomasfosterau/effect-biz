@@ -19,12 +19,16 @@ import * as LeadEvent from "@thomasfosterau/effect-biz/crm/LeadEvent";
 import * as OpportunityEvent from "@thomasfosterau/effect-biz/crm/OpportunityEvent";
 import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
 import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
+import * as AssetEvent from "@thomasfosterau/effect-biz/assets/AssetEvent";
 import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/DimensionEvent";
 import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/DimensionValueEvent";
 import * as ImportJobEvent from "@thomasfosterau/effect-biz/imports/ImportJobEvent";
 import * as ImportMappingEvent from "@thomasfosterau/effect-biz/imports/ImportMappingEvent";
 import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
+import * as ChecklistEvent from "@thomasfosterau/effect-biz/hr/ChecklistEvent";
+import * as ChecklistTemplateEvent from "@thomasfosterau/effect-biz/hr/ChecklistTemplateEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
+import * as EmploymentContractEvent from "@thomasfosterau/effect-biz/hr/EmploymentContractEvent";
 import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
 import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
@@ -50,6 +54,7 @@ import * as CreditNoteEvent from "@thomasfosterau/effect-biz/invoicing/CreditNot
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
 import * as BillOfMaterialsEvent from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterialsEvent";
 import * as PlanningRunEvent from "@thomasfosterau/effect-biz/manufacturing/PlanningRunEvent";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as RoutingEvent from "@thomasfosterau/effect-biz/manufacturing/RoutingEvent";
 import * as WorkCentreEvent from "@thomasfosterau/effect-biz/manufacturing/WorkCentreEvent";
 import * as WorkOrderEvent from "@thomasfosterau/effect-biz/manufacturing/WorkOrderEvent";
@@ -128,8 +133,12 @@ const trailed = Array.flatten([
   OpportunityEvent.auditTrail,
   PipelineEvent.auditTrail,
   SegmentEvent.auditTrail,
+  AssetEvent.auditTrail,
   DepartmentEvent.auditTrail,
   EmployeeEvent.auditTrail,
+  EmploymentContractEvent.auditTrail,
+  ChecklistEvent.auditTrail,
+  ChecklistTemplateEvent.auditTrail,
   PersonalRecordEvent.auditTrail,
   PositionEvent.auditTrail,
   IncomingStockEvent.auditTrail,
@@ -211,6 +220,8 @@ const own = Effect.all(
     PayablesSubscriber.repointMerged,
     HrSubscriber.repointMerged,
     ReceivablesSubscriber.repointMerged,
+    // Who starts and leaves gets the checklists for it.
+    HrSubscriber.followEmployees,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,
@@ -245,8 +256,9 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
-    // What stock is worth, invoices and bills, to the ledger.
+    // What stock is worth, and what work orders, invoices and bills come to, to the ledger.
     LedgerLink.postValuations,
+    WorkOrderLedgerLink.postCosts,
     InvoiceLedgerLink.postInvoices,
     // What moved, for the reports.
     StockReports.projectMovements,

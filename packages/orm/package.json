@@ -76,6 +76,10 @@
       "types": "./dist/imports/Imports.d.ts",
       "default": "./dist/imports/Imports.js"
     },
+    "./assets/Assets": {
+      "types": "./dist/assets/Assets.d.ts",
+      "default": "./dist/assets/Assets.js"
+    },
     "./dimensions/Dimensions": {
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"

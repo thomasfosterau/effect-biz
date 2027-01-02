@@ -118,7 +118,7 @@ const serviceOf = ({
                 : [],
             ),
           );
-          yield* afterMoves(book, posting.moves);
+          yield* afterMoves(book, posting.moves, input.lines);
 
           return posting;
         }),

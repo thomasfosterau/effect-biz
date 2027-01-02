@@ -3,6 +3,7 @@ import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import type * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as EmploymentContractEvent from "@thomasfosterau/effect-biz/hr/EmploymentContractEvent";
@@ -270,6 +271,59 @@ export const contractSuite = <E>({ name, database, guard }: On<E>): void =>
         expect(yield* find({ inForceOn: day("1970-01-10") })).toEqual(
           Array.sort([first.id, other.id], O.String),
         );
+      }));
+
+    test("says what payroll settles with somebody who leaves", () =>
+      Effect.gen(function* () {
+        const employees = yield* Employees.Employees;
+        const contracts = yield* EmploymentContracts.EmploymentContracts;
+        const { id, companyId } = yield* hire("ana");
+        expect(yield* refusalOf(employees.finalPay(id))).toBe("hr.not-terminated");
+        const endsOn = day("1970-01-31");
+        yield* employees.terminate(id, { endsOn, departure: { kind: "resignation" } });
+        const settled = { employeeId: id, companyId, endsOn };
+        const resigned = some({ kind: "resignation", reason: Option.none() });
+        expect(yield* employees.finalPay(id)).toEqual({
+          ...settled,
+          departure: resigned,
+          terms: Option.none(),
+        });
+
+        const contract = yield* startContract(id, "1970-01-01");
+        yield* contracts.vary(contract.id, {
+          effectiveFrom: endsOn,
+          changes: { pay: hourly("31") },
+        });
+        yield* contracts.vary(contract.id, {
+          effectiveFrom: day("1970-02-01"),
+          changes: { pay: hourly("32") },
+        });
+        // The reason stays until another is given, and the same one again is no news.
+        yield* employees.terminate(id, { endsOn });
+        yield* employees.terminate(id, { endsOn, departure: { kind: "resignation" } });
+        expect((yield* employees.finalPay(id)).departure).toEqual(resigned);
+        const redundancy = { kind: "redundancy", reason: some("The shop closed") } as const;
+        yield* employees.terminate(id, { endsOn, departure: redundancy });
+        expect(yield* employees.finalPay(id)).toEqual({
+          ...settled,
+          departure: some(redundancy),
+          terms: some({ ...contract.terms, pay: hourly("31") }),
+        });
+
+        // Whoever goes on after all leaves no reason behind for the next time.
+        yield* employees.reinstate(id);
+        yield* employees.terminate(id, { endsOn });
+        expect((yield* employees.finalPay(id)).departure).toEqual(Option.none());
+        const ids = { employeeId: id, partyId: (yield* employees.get(id)).partyId };
+        expect(
+          Array.map(yield* takeEvents(EmployeeEvent), ({ type, payload }) => ({ type, payload })),
+        ).toEqual([
+          { type: "hr.employee.hired", payload: ids },
+          { type: "hr.employee.terminated", payload: ids },
+          { type: "hr.employee.updated", payload: { ...ids, changed: ["departure"] } },
+          { type: "hr.employee.reinstated", payload: ids },
+          { type: "hr.employee.terminated", payload: ids },
+        ]);
       }));
 
     test("starts one of two contracts that are entered at once", () =>
