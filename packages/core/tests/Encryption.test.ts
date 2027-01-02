@@ -4,7 +4,6 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as Layer from "effect/Layer";
-import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import { describe, expect } from "vite-plus/test";
 import * as Encryption from "../src/Encryption.ts";
@@ -79,8 +78,7 @@ describe("Encryption.layer", () => {
   ] as const)("refuses %s, and repeats nothing of it", ([, keys, reason]) =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(encrypt("one").pipe(withKeys({ current: "a", keys })));
-      expect(error).toMatchObject({ _tag: "InvalidKeys", keyName: "a", reason });
-      expect(Record.values(error).join()).not.toMatch(/hunter2|c2hvcnQ/);
+      expect(error).toStrictEqual(new Encryption.InvalidKeys({ keyName: "a", reason }));
     }),
   );
 });
