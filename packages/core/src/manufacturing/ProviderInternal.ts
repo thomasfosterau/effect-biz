@@ -16,3 +16,5 @@ export * as Revisions from "./internal/revisions.js";
 export * as RoutingRules from "./internal/routing.js";
 /** What the commands on a bill of materials decide. */
 export * as Rules from "./internal/rules.js";
+/** When the work of a routing is done, and what that leaves work centres to do. */
+export * as Scheduling from "./internal/scheduling.js";

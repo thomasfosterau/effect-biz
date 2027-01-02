@@ -20,8 +20,10 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **No bill is activated that makes a variant part of itself**, alternates and optional components included. Two halves of a cycle activated at once can slip through, so whatever walks down the bills must stop at one.
 - **Scrap is on top of the quantity**, so that it multiplies exactly. Never divide by what is left.
 - **The explosion and the roll-up are worked out here** (`internal/explosion.ts`, `internal/costing.ts`), from the bills that a provider read. Both refuse a cycle.
+- **Lead times and loads are worked out here too** (`internal/scheduling.ts`), from the routings and work centres that a provider read, and the days that `HolidayCalendars` says are worked. What is left of a day is an exact fraction (`internal/fraction.ts`), rounded only in the answer.
+- **The load is never levelled.** Each job is where its own lead time puts it, and too much on a day is for the caller to see.
 - **Quantities stay exact ratios until a line is counted**, in its product's own unit: up for what is used, down for what is left over, never for a phantom.
-- **A roll-up never rounds a quantity up**, as it costs one of many. Something without a cost is refused, never taken for nothing.
+- **A roll-up never rounds a quantity up**, as it costs one of many. Something without a cost is refused, never taken for nothing. Work without a routing is nothing, and the answer says that it has none.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
@@ -36,5 +38,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **Setup** — getting ready for an operation, once however much is made. Its **run** is the work itself.
 - **Queue** and **move** — waiting at the work centre before an operation, and going on to the next after it.
 - **Explosion** — what making some of a variant takes, down through the bills of its components.
+- **Lead time** — how long making some of a variant takes, from the first queue to the last move.
+- **Load** — how long jobs take at a work centre, against its **capacity**: how long all of its stations work.
 - **Roll-up** — what making a variant costs, from the bottom up.
 - **By-product** — what else comes of the making. A **co-product** is one that bears part of the cost.

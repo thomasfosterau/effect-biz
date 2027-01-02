@@ -25,11 +25,13 @@ import * as JsonApi from "../JsonApi.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
 import type * as BillsOfMaterials from "./BillsOfMaterials.js";
 import * as Explosion from "./Explosion.js";
+import * as LeadTime from "./LeadTime.js";
 import * as RolledUpCost from "./RolledUpCost.js";
 import * as Routing from "./Routing.js";
 import type * as Routings from "./Routings.js";
 import * as WorkCentre from "./WorkCentre.js";
 import type * as WorkCentres from "./WorkCentres.js";
+import * as WorkLoad from "./WorkLoad.js";
 import * as Internal from "./internal/api.js";
 
 const equality = Filter.able(["eq", "in"]);
@@ -355,6 +357,18 @@ export const RoutingGroup = Group.make("routings")
       success: RoutingDocument,
       error: ruleErrors,
     }),
+    Endpoint.collectionAction(RoutingResource, "routing.lead-time", {
+      path: "/routings/lead-time",
+      payload: Schema.Struct({ meta: LeadTime.Job }),
+      success: JsonApi.actionPayload(LeadTime.LeadTime.fields),
+      error: questionErrors,
+    }),
+    Endpoint.collectionAction(RoutingResource, "routing.load", {
+      path: "/routings/load",
+      payload: Schema.Struct({ meta: WorkLoad.LoadInput }),
+      success: JsonApi.actionPayload(WorkLoad.WorkLoad.fields),
+      error: questionErrors,
+    }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -483,6 +497,16 @@ export const routingHandlers: JsonApi.HandlersOf<
   "routing.restore": ({ params, payload: { meta } }) =>
     Internal.withRoutings((routings) => routings.restore(params.id, meta.version)).pipe(
       routingDocument,
+    ),
+  "routing.lead-time": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withRoutings((routings) => routings.leadTime(meta)),
+      (time) => ({ meta: time }),
+    ),
+  "routing.load": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withRoutings((routings) => routings.load(meta)),
+      (load) => ({ meta: load }),
     ),
 };
 

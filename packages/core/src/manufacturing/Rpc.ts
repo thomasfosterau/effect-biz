@@ -14,9 +14,11 @@ import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
 import * as Explosion from "./Explosion.js";
+import * as LeadTime from "./LeadTime.js";
 import * as RolledUpCost from "./RolledUpCost.js";
 import * as Routing from "./Routing.js";
 import * as WorkCentre from "./WorkCentre.js";
+import * as WorkLoad from "./WorkLoad.js";
 import * as Internal from "./internal/api.js";
 
 const error = Api.Errors;
@@ -160,6 +162,8 @@ export const RoutingRpcs = RpcGroup.make(
     success: Routing.Routing,
     error,
   }),
+  Rpc.make("routing.lead-time", { payload: LeadTime.Job, success: LeadTime.LeadTime, error }),
+  Rpc.make("routing.load", { payload: WorkLoad.LoadInput, success: WorkLoad.WorkLoad, error }),
 )
   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("routings.")
@@ -187,6 +191,9 @@ export const layerRoutings = RoutingRpcs.toLayer({
     Internal.withRoutings((routings) => routings.archive(payload.id, payload.version)),
   "routings.routing.restore": (payload) =>
     Internal.withRoutings((routings) => routings.restore(payload.id, payload.version)),
+  "routings.routing.lead-time": (input) =>
+    Internal.withRoutings((routings) => routings.leadTime(input)),
+  "routings.routing.load": (input) => Internal.withRoutings((routings) => routings.load(input)),
 });
 
 /** Every command and query of `WorkCentres`. */

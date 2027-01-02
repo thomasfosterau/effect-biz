@@ -153,7 +153,9 @@ console.log(BillsOfMaterials.actions.action("list")); // "bill-of-materials:list
 
 `rollUpCost` adds up what the components of a bill cost, in the company's base currency. A component that is made costs what its own bill comes to, and any other what the catalogue's [`ProductCosts`](../catalogue/pricing.md) port says: what its stock cost, with inventory's `CatalogueLink.layerCosts`. By-products take off the share that they bear.
 
-It is for the bill's whole quantity (`cost`) and for one (`unitCost`), by the exact quantities: a fraction of a rail costs a fraction. Each amount is rounded half-even to 8 decimals. It is not recorded anywhere, and the work is not in it.
+It is for the bill's whole quantity (`cost`) and for one (`unitCost`), by the exact quantities: a fraction of a rail costs a fraction. Each amount is rounded half-even to 8 decimals. It is not recorded anywhere.
+
+The work is in it too, when a [routing](#routings) of what is made is in effect: what an hour of its work centre costs, for as long as each operation takes. An operation's setup is shared over the routing's `quantity`, so that one in a usual batch costs the same however many a bill makes. `operations` says what each comes to, and `routingId` which routing it was, or `None` where the work costs nothing for want of one. Components that are made have their own work in what they cost. Queues and moves cost nothing. Give a `routingId` to try a draft.
 
 It asks for a permission of its own, `bill-of-materials:cost`.
 
@@ -176,7 +178,7 @@ A work centre is where a company does its work: a saw, a bench, a team.
 - **`efficiency`** is how fast the work goes there: at 80%, it takes 1.25 times as long as a routing says.
 - **`rates`** are what an hour of a job costs in `labour`, `machine` and `overhead`, in the company's base currency. Whoever may read a work centre sees them.
 
-A work centre keeps no history: what changes counts from then on, for every day. An archived one is refused on a routing that is drafted, changed or activated. Routings that are active already go on with it.
+A work centre keeps no history: what changes counts from then on, for every day, in costs and in lead times. An archived one is refused on a routing that is drafted, changed or activated. Routings that are active already go on with it.
 
 ## Routings
 
@@ -242,9 +244,57 @@ Its `quantity` is a usual batch. Each operation has a `code`, which no other of 
 | `manufacturing.days` | Its last day is before its first. |
 | `manufacturing.currency` | A work centre's rate is not in the company's base currency. |
 
+## How long it takes
+
+`leadTime` says which days each operation is done on, and when all of it starts and ends. Give `from` to go on from a day, `due` to go back from the end of one, or neither to start today.
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+
+// The last day on which work on 50 tables may start, to have them by the end of July.
+export const latestStart = Effect.fnUntraced(function* (table: Product.VariantId) {
+  const routings = yield* Routings.Routings;
+  const { startsOn } = yield* routings.leadTime({
+    variantId: table,
+    quantity: new Quantity.Quantity({
+      amount: Decimal.make("50"),
+      unit: Quantity.UnitCode.make("EA"),
+    }),
+    due: CalendarDate.CalendarDate.make("2026-07-31"),
+  });
+
+  return startsOn;
+});
+```
+
+- **The operations follow one another**, each on one station: nothing is split between stations, and all of it moves on together.
+- **All of the times are working time.** What is left at the end of a day goes on the next day that the work centre works. Which days those are is for the host's [`HolidayCalendars`](../core/localisation.md) to say, in the company's country and the work centre's `subdivision`.
+- **Efficiency is for setups and runs**, not for queues and moves. The setup is counted once, however much is made.
+- **A part of a day is a part of any work centre's day.** Work that leaves one at noon is at the next with half of its day to go, however many hours that has.
+- **It is for the variant alone.** What its components take to make or to buy is not in it.
+- **The routing is the one in effect on the day given**, unless `routingId` names another.
+
+## What the work centres have to do
+
+`load` puts some jobs where their lead times put them, and adds up what that leaves each work centre to do on each day of a period (`loadMinutes`), beside what all of its stations can do (`capacityMinutes`). Queues and moves are no load.
+
+Each job is put there as though it were the only one. A day with more load than capacity is one where they don't fit, and nothing moves them. Give `workCentreIds` to see those work centres alone, also where there is nothing to do.
+
+Both ask for `routing:list`, and refuse what these say:
+
+| Code                       | Why                                                            |
+| -------------------------- | -------------------------------------------------------------- |
+| `manufacturing.no-routing` | No routing of the variant is in effect on the day.             |
+| `manufacturing.too-long`   | The work goes on for more than ten years, or no day is worked. |
+
 ## What it does not do yet
 
-It has no production orders. What the work of a routing costs is not in the roll-up, and nothing says how long it takes.
+It has no production orders, so `load` is for the jobs that it is given.
 
 ## Events
 
@@ -263,4 +313,5 @@ It has no production orders. What the work of a routing costs is not in the roll
 | `./manufacturing/Routings`, `./manufacturing/WorkCentres` | The other services, as `BillsOfMaterials`. |
 | `./manufacturing/Routing`, `./manufacturing/WorkCentre` | Their entities and the commands' inputs. |
 | `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent` | The domain events their commands record. |
+| `./manufacturing/LeadTime`, `./manufacturing/WorkLoad` | What is asked, and what is answered, of lead times and of the load. |
 | `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

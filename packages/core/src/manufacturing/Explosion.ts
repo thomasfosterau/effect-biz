@@ -14,6 +14,7 @@ import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as Quantity from "../Quantity.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
+import * as Routing from "./Routing.js";
 
 /** The most lines that an explosion may come to. */
 export const maxExploded = 10_000;
@@ -75,7 +76,11 @@ export const ExplodeInput = Schema.Struct({
 export type ExplodeInput = typeof ExplodeInput.Type;
 
 /** What to work out the cost of: one of the product's own unit. */
-export const CostInput = Schema.Struct(asked);
+export const CostInput = Schema.Struct({
+  ...asked,
+  /** The routing to make it by, whatever its status: the one in effect unless given. */
+  routingId: Schema.optionalKey(Routing.RoutingId),
+});
 
 /** What to work out the cost of. */
 export type CostInput = typeof CostInput.Type;

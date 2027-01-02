@@ -1,6 +1,7 @@
 /** Unit: what making something takes and costs, down through the bills of what it is made from. */
 import { it } from "@effect/vitest";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -10,10 +11,12 @@ import * as Unit from "../../src/catalogue/Unit.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
 import * as BillOfMaterials from "../../src/manufacturing/BillOfMaterials.ts";
 import type * as Explosion from "../../src/manufacturing/Explosion.ts";
+import * as Routing from "../../src/manufacturing/Routing.ts";
+import * as WorkCentre from "../../src/manufacturing/WorkCentre.ts";
 import * as Costing from "../../src/manufacturing/internal/costing.ts";
 import * as Exploding from "../../src/manufacturing/internal/explosion.ts";
 import type * as Recipes from "../../src/manufacturing/internal/recipes.ts";
-import { AUD, day, money, percent, quantity, show, unit } from "../catalogue/fixtures.ts";
+import { AUD, day, decimal, money, percent, quantity, show, unit } from "../catalogue/fixtures.ts";
 import { sampleOf } from "../provider.fixtures.ts";
 
 const idOf = (kind: number, last: number) =>
@@ -263,6 +266,10 @@ describe("what making something costs", () => {
     bought: ReadonlyArray<readonly [Name, string]>,
     choices: Explosion.Choices = [],
     bills = standard,
+    work: Pick<Parameters<typeof Costing.rollUp>[0], "routings" | "centres"> = {
+      routings: HashMap.empty(),
+      centres: HashMap.empty(),
+    },
   ) =>
     Effect.flatMap(recipesOf(bills), ({ recipes, table }) =>
       Effect.fromResult(
@@ -272,6 +279,7 @@ describe("what making something costs", () => {
             bought: HashMap.fromIterable(
               Array.map(bought, ([name, amount]) => [variantOf(name), money(amount)] as const),
             ),
+            ...work,
             currency: AUD,
             choices,
             on,
@@ -300,6 +308,68 @@ describe("what making something costs", () => {
         ["varnish", "0.26 LTR", "30 AUD", "7.8 AUD"],
       ]);
       expect([show(cost.cost), show(cost.unitCost)]).toEqual(["188.8512 AUD", "18.88512 AUD"]);
+    }),
+  );
+
+  it.effect("adds the work at every level, each setup shared over a usual batch", () =>
+    Effect.gen(function* () {
+      const bench = new WorkCentre.WorkCentre({
+        ...fieldsOf(yield* sampleOf(WorkCentre.WorkCentre)),
+        efficiency: percent("75"),
+        rates: { labour: money("45"), machine: money("12"), overhead: money("3") },
+      });
+      const sample = yield* sampleOf(Routing.Routing);
+      const routed = (name: Name, batch: string, setup: string, run: string) => {
+        const variantId = variantOf(name);
+        const operation: Routing.Operation = {
+          code: "MAKE",
+          workCentreId: bench.id,
+          setupMinutes: decimal(setup),
+          runMinutes: decimal(run),
+          queueMinutes: decimal("600"),
+          moveMinutes: decimal("600"),
+          instructions: Option.none(),
+        };
+        return [
+          variantId,
+          new Routing.Routing({
+            ...fieldsOf(sample),
+            variantId,
+            quantity: quantity(batch),
+            operations: [operation],
+          }),
+        ] as const;
+      };
+      const cost = yield* rolledUp(
+        [
+          ["steel", "10"],
+          ["varnish", "30"],
+        ],
+        [],
+        standard,
+        {
+          // Ten tables are two batches: 180 minutes, which take 240 there.
+          routings: HashMap.make(
+            routed("table", "5", "30", "60"),
+            routed("rail", "100", "0", "60"),
+          ),
+          centres: HashMap.make([bench.id, bench]),
+        },
+      );
+      expect(
+        Array.map(cost.operations, ({ minutes, labour, machine, overhead }) => [
+          BigDecimal.format(minutes),
+          show(labour),
+          show(machine),
+          show(overhead),
+        ]),
+      ).toEqual([["240", "180 AUD", "48 AUD", "12 AUD"]]);
+      // A hundred rails take 80 minutes, 80.00, of which the offcuts bear a tenth: 3.168 a frame.
+      const [frame] = cost.components;
+      expect(Option.map(Option.fromUndefinedOr(frame), (each) => show(each.unitCost))).toEqual(
+        Option.some("21.27312 AUD"),
+      );
+      expect(show(cost.cost)).toBe("460.5312 AUD");
     }),
   );
 

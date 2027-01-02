@@ -1221,6 +1221,45 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "ManufacturingJob": {
+        "additionalProperties": false,
+        "properties": {
+          "due": {
+            "$ref": "#/components/schemas/CalendarDate",
+          },
+          "from": {
+            "$ref": "#/components/schemas/CalendarDate",
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/MadeQuantityEncoded",
+          },
+          "routingId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+          "variantId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "variantId",
+          "quantity",
+        ],
+        "type": "object",
+      },
       "MinutesEncoded": {
         "type": "string",
       },
@@ -2219,6 +2258,44 @@ exports[`the contract > is this OpenAPI document 1`] = `
         },
         "required": [
           "data",
+        ],
+        "type": "object",
+      },
+      "WorkLoadPeriod": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/CalendarDate",
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/ManufacturingJob",
+            },
+            "maxItems": 500,
+            "type": "array",
+          },
+          "until": {
+            "$ref": "#/components/schemas/CalendarDate",
+          },
+          "workCentreIds": {
+            "items": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+            "maxItems": 500,
+            "type": "array",
+          },
+        },
+        "required": [
+          "jobs",
+          "from",
+          "until",
         ],
         "type": "object",
       },
@@ -3720,6 +3797,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "on": {
                         "$ref": "#/components/schemas/CalendarDate",
                       },
+                      "routingId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
                       "variantId": {
                         "allOf": [
                           {
@@ -3872,6 +3959,67 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "on": {
                           "$ref": "#/components/schemas/CalendarDate",
                         },
+                        "operations": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "labour": {
+                                "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                              },
+                              "machine": {
+                                "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                              },
+                              "minutes": {
+                                "type": "string",
+                              },
+                              "operation": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "overhead": {
+                                "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                              },
+                              "workCentreId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "operation",
+                              "workCentreId",
+                              "minutes",
+                              "labour",
+                              "machine",
+                              "overhead",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "routingId": {
+                          "anyOf": [
+                            {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "unitCost": {
                           "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
                         },
@@ -3889,8 +4037,10 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "required": [
                         "variantId",
                         "billOfMaterialsId",
+                        "routingId",
                         "on",
                         "components",
+                        "operations",
                         "byProducts",
                         "cost",
                         "unitCost",
@@ -7050,6 +7200,428 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/lead-time": {
+      "post": {
+        "operationId": "routings.routing.lead-time",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "$ref": "#/components/schemas/ManufacturingJob",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endsOn": {
+                          "$ref": "#/components/schemas/CalendarDate",
+                        },
+                        "minutes": {
+                          "type": "string",
+                        },
+                        "operations": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "endsOn": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "minutes": {
+                                "type": "string",
+                              },
+                              "operation": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "startsOn": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "workCentreId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "operation",
+                              "workCentreId",
+                              "startsOn",
+                              "endsOn",
+                              "minutes",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "routingId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "startsOn": {
+                          "$ref": "#/components/schemas/CalendarDate",
+                        },
+                        "variantId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "variantId",
+                        "routingId",
+                        "startsOn",
+                        "endsOn",
+                        "minutes",
+                        "operations",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/load": {
+      "post": {
+        "operationId": "routings.routing.load",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "$ref": "#/components/schemas/WorkLoadPeriod",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "centres": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "capacityMinutes": {
+                                "type": "string",
+                              },
+                              "days": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "capacityMinutes": {
+                                      "type": "string",
+                                    },
+                                    "loadMinutes": {
+                                      "type": "string",
+                                    },
+                                    "on": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                  },
+                                  "required": [
+                                    "on",
+                                    "loadMinutes",
+                                    "capacityMinutes",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "loadMinutes": {
+                                "type": "string",
+                              },
+                              "workCentreId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "workCentreId",
+                              "loadMinutes",
+                              "capacityMinutes",
+                              "days",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "from": {
+                          "$ref": "#/components/schemas/CalendarDate",
+                        },
+                        "until": {
+                          "$ref": "#/components/schemas/CalendarDate",
+                        },
+                      },
+                      "required": [
+                        "from",
+                        "until",
+                        "centres",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
           },
           "503": {
             "content": {

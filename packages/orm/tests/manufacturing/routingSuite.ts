@@ -2,6 +2,8 @@ import { layer } from "@effect/vitest";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import type * as Explosion from "@thomasfosterau/effect-biz/manufacturing/Explosion";
+import type * as LeadTime from "@thomasfosterau/effect-biz/manufacturing/LeadTime";
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as RoutingEvent from "@thomasfosterau/effect-biz/manufacturing/RoutingEvent";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
@@ -9,6 +11,7 @@ import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre
 import * as WorkCentreEvent from "@thomasfosterau/effect-biz/manufacturing/WorkCentreEvent";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -212,6 +215,79 @@ export const routingSuite = <E>({ name, database, guard }: On<E>): void =>
             O.Number,
           ),
         ).toEqual([1, 2, 3]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("says what the work costs, how long it takes and what it leaves to do", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const routings = yield* Routings.Routings;
+        const bills = yield* BillsOfMaterials.BillsOfMaterials;
+        const variantId = yield* newMade("Table");
+        const { variantId: leg } = yield* newProduct("Leg");
+        const saw = yield* newCentre("SAW", { rates: { labour: money("60") } });
+        // Friday 2 January is a holiday there.
+        const bench = yield* newCentre("BENCH", { subdivision: "NSW", stations: 2 });
+        const theirs = yield* newCentre("SAW").pipe(inCompany);
+        const made = { variantId, quantity: quantity("10") };
+        const bill = yield* bills.create({
+          ...made,
+          components: [{ variantId: leg, quantity: quantity("40") }],
+        });
+        yield* bills.activate(bill.id);
+        const costOf = (input: Partial<Explosion.CostInput> = {}) =>
+          Effect.map(bills.rollUpCost({ variantId, ...input }), ({ unitCost }) => show(unitCost));
+        // Four legs at 10, and no work yet.
+        expect(yield* costOf()).toBe("40 AUD");
+        expect(yield* refusalOf(routings.leadTime(made))).toBe("manufacturing.no-routing");
+
+        const routing = yield* routings.create({
+          ...made,
+          operations: [
+            { code: "CUT", workCentreId: saw, runMinutes: decimal("240") },
+            { code: "ASSEMBLE", workCentreId: bench, runMinutes: decimal("480") },
+          ],
+        });
+        expect(yield* costOf({ routingId: routing.id })).toBe("64 AUD");
+        yield* routings.activate(routing.id);
+        expect(yield* costOf()).toBe("64 AUD");
+
+        const daysOf = (job: Partial<LeadTime.Job>) =>
+          Effect.map(routings.leadTime({ ...made, ...job }), ({ operations }) =>
+            Array.map(operations, ({ startsOn, endsOn }) => [startsOn, endsOn]),
+          );
+        // From Thursday 1 January, today, and then back from Monday.
+        expect(yield* daysOf({})).toEqual([
+          ["1970-01-01", "1970-01-01"],
+          ["1970-01-01", "1970-01-05"],
+        ]);
+        expect(yield* daysOf({ due: day("1970-01-05") })).toEqual([
+          ["1970-01-02", "1970-01-02"],
+          ["1970-01-05", "1970-01-05"],
+        ]);
+
+        const week = { from: day("1970-01-01"), until: day("1970-01-07") };
+        const { centres } = yield* routings.load({ ...week, jobs: [made, made] });
+        expect(
+          Array.map(centres, ({ loadMinutes, capacityMinutes, days }) => [
+            BigDecimal.format(loadMinutes),
+            BigDecimal.format(capacityMinutes),
+            Array.map(days, (each) => `${each.on} ${BigDecimal.format(each.loadMinutes)}`),
+          ]),
+        ).toEqual([
+          ["960", "3840", ["1970-01-01 480", "1970-01-05 480", "1970-01-06 0", "1970-01-07 0"]],
+          [
+            "480",
+            "2400",
+            ["1970-01-01 480", "1970-01-02 0", "1970-01-05 0", "1970-01-06 0", "1970-01-07 0"],
+          ],
+        ]);
+        expect([
+          yield* refusalOf(routings.leadTime({ ...made, variantId: leg, routingId: routing.id })),
+          yield* refusalOf(routings.leadTime({ ...made, from: week.from, due: week.until })),
+          yield* refusalOf(routings.load({ ...week, jobs: [], workCentreIds: [theirs] })),
+          yield* refusalOf(routings.load({ from: week.until, until: week.from, jobs: [] })),
+        ]).toEqual(["NotFound", "ValidationError", "NotFound", "ValidationError"]);
       }).pipe(inCompany),
     );
   });
