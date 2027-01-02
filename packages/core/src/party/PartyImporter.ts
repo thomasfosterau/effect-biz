@@ -9,117 +9,192 @@
 
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Identifier from "../Identifier.js";
 import * as Importer from "../imports/Importer.js";
 import * as Parties from "./Parties.js";
 import * as Party from "./Party.js";
+import {
+  AddressCells,
+  addressColumns,
+  addressIssues,
+  addressOf,
+  atColumns,
+  type Has,
+  Names,
+  newReaches,
+  personOf,
+  Reaches,
+  reachesOf,
+} from "./internal/importing.js";
 
 /** What {@link parties} is known by. */
 export const NAME = "party.parties";
 
 const { legalName } = Party.Organisation.fields;
-const { givenName } = Party.Person.fields;
-const { value: contact } = Party.ContactMechanism.fields;
+const { scheme, value: identifier } = Identifier.Identifier.fields;
 
-/** A way of reaching somebody, as a cell has it. */
-const reachedBy = (kind: Party.ContactKind) =>
-  Schema.optionalKey(
-    contact.check(
-      Schema.makeFilter((value: string) => Party.isContactValue(kind, value), {
-        identifier: `Contact.${kind}`,
-        title: `Contact ${kind}`,
-        description: `A well-formed ${kind}`,
-        expected: `a valid ${kind}`,
-      }),
-    ),
-  );
-
-const Names = Schema.Struct({
+const Cells = Schema.Struct({
+  id: Schema.NonEmptyString,
   kind: Schema.optionalKey(Schema.Literals(["organisation", "person"])),
   legalName: Schema.optionalKey(legalName),
-  givenName: Schema.optionalKey(givenName),
-  familyName: Schema.optionalKey(givenName),
-  preferredName: Schema.optionalKey(givenName),
+  tradingName: Schema.optionalKey(legalName),
+  ...Names.fields,
+  roles: Schema.optionalKey(Importer.several(Party.Role)),
+  tags: Schema.optionalKey(Importer.several(Schema.NonEmptyString)),
+  identifierScheme: Schema.optionalKey(scheme),
+  identifier: Schema.optionalKey(identifier),
+  ...Reaches.fields,
+  ...AddressCells.fields,
+  addressType: Schema.optionalKey(Party.AddressType),
 });
 
-type Names = typeof Names.Type;
+type Cells = typeof Cells.Type;
 
-const isOrganisation = ({ kind, legalName: named }: Names): boolean =>
+const isOrganisation = ({ kind, legalName: named }: Cells): boolean =>
   kind === "organisation" || (kind === undefined && named !== undefined);
 
-const Row = Schema.Struct({
-  ...Names.fields,
-  id: Schema.NonEmptyString,
-  email: reachedBy("email"),
-  phone: reachedBy("phone"),
-}).check(
+/** The name that a row lacks, if it does. */
+const nameIssues = (row: Cells) => {
+  if (isOrganisation(row)) {
+    return row.legalName === undefined
+      ? [{ path: ["legalName"], issue: "An organisation needs a legal name" }]
+      : [];
+  }
+  return row.givenName === undefined
+    ? [{ path: ["givenName"], issue: "A person needs a given name" }]
+    : [];
+};
+
+const Row = Cells.check(
   Schema.makeFilter(
-    (row) =>
-      isOrganisation(row)
-        ? row.legalName !== undefined || {
-            path: ["legalName"],
-            issue: "An organisation needs a legal name",
-          }
-        : row.givenName !== undefined || {
-            path: ["givenName"],
-            issue: "A person needs a given name",
-          },
+    (row) => [
+      ...nameIssues(row),
+      ...(row.identifier !== undefined && row.identifierScheme === undefined
+        ? [{ path: ["identifierScheme"], issue: "An identifier needs a scheme" }]
+        : []),
+      ...addressIssues(row),
+    ],
     {
-      identifier: "PartyNames",
-      title: "Names",
-      description: "The names of an organisation or of a person",
+      identifier: "PartyCells",
+      title: "Party",
+      description: "The names of an organisation or of a person, and what goes with them",
       expected: "a legal name for an organisation, or a given name for a person",
     },
   ),
 );
 
-type Row = typeof Row.Type;
-
 /** The names that a row gives, over those that it says nothing of. */
 const detailsOf = (
-  row: Row,
+  row: Cells,
   stored: Option.Option<Party.Details>,
-  has: (field: keyof Names) => boolean,
+  has: Has<Cells>,
 ): Party.Details => {
-  if (isOrganisation(row)) {
-    return new Party.Organisation({
-      legalName: row.legalName ?? "",
-      tradingNames: Option.match(Option.filter(stored, Schema.is(Party.Organisation)), {
-        onNone: () => [],
-        onSome: ({ tradingNames }) => tradingNames,
-      }),
-    });
-  }
-  const before = Option.filter(stored, Schema.is(Party.Person));
-  const named = (field: "familyName" | "preferredName") =>
-    has(field)
-      ? Option.fromUndefinedOr(row[field])
-      : Option.flatMap(before, (person) => person[field]);
-  return new Party.Person({
-    givenName: row.givenName ?? "",
-    familyName: named("familyName"),
-    preferredName: named("preferredName"),
+  if (!isOrganisation(row)) return personOf(row, stored, has);
+  const before = Option.match(Option.filter(stored, Schema.is(Party.Organisation)), {
+    onNone: () => [],
+    onSome: ({ tradingNames }) => tradingNames,
+  });
+  const named = row.tradingName === undefined ? [] : [row.tradingName];
+  return new Party.Organisation({
+    legalName: row.legalName ?? "",
+    // The one it is known by comes first.
+    tradingNames: Array.dedupe([...named, ...before]),
   });
 };
 
-const reachesOf = ({ email, phone }: Row): ReadonlyArray<Party.ContactMechanismInput> =>
-  Array.getSomes([
-    Option.map(Option.fromUndefinedOr(email), (value) => ({ kind: "email" as const, value })),
-    Option.map(Option.fromUndefinedOr(phone), (value) => ({ kind: "phone" as const, value })),
-  ]);
+/** The identifier that a row gives, if it gives one. */
+const identifiersOf = (row: Cells): ReadonlyArray<Identifier.Identifier> =>
+  row.identifier === undefined || row.identifierScheme === undefined
+    ? []
+    : [new Identifier.Identifier({ scheme: row.identifierScheme, value: row.identifier })];
+
+const addressesOf = (row: Cells): ReadonlyArray<Party.AddressInput> =>
+  Array.map(Option.toArray(addressOf(row)), (address) => ({
+    type: row.addressType ?? "billing",
+    address,
+  }));
+
+/** What duplicates of a row are looked for by. */
+const draftOf = (row: Cells) => ({
+  details: detailsOf(row, Option.none(), () => true),
+  identifiers: identifiersOf(row),
+  contactMechanisms: reachesOf(row),
+});
+
+/** Names the problems of an identifier and of an address by their columns. */
+const named = atColumns({ ...addressColumns, value: "identifier", scheme: "identifierScheme" });
+
+/** Changes the party that a row is, a command at a time. */
+const change = Effect.fnUntraced(function* (
+  id: Party.PartyId,
+  row: Cells,
+  { has }: { readonly has: Has<Cells> },
+) {
+  const service = yield* Parties.Parties;
+  const party = yield* service.get(id);
+  const identifiers = identifiersOf(row);
+  yield* service.update(id, {
+    details: detailsOf(row, Option.some(party.details), has),
+    ...(Array.isReadonlyArrayNonEmpty(identifiers) && {
+      identifiers: [
+        ...Array.filter(party.identifiers, (each) => each.scheme !== row.identifierScheme),
+        ...identifiers,
+      ],
+    }),
+    ...(row.tags !== undefined && { tags: Array.union(party.tags, row.tags) }),
+  });
+  yield* Effect.forEach(
+    Array.difference(row.roles ?? [], party.roles),
+    (role) => service.addRole(id, role),
+    { concurrency: 1, discard: true },
+  );
+  yield* Effect.forEach(newReaches(row, party), (reach) => service.addContactMechanism(id, reach), {
+    concurrency: 1,
+    discard: true,
+  });
+  yield* Effect.forEach(
+    Array.filter(
+      addressesOf(row),
+      ({ type, address }) =>
+        !Array.some(
+          party.addresses,
+          (stored) => stored.type === type && Equal.equals(stored.address, address),
+        ),
+    ),
+    (address) => service.addAddress(id, { ...address, makeDefault: true }),
+    { concurrency: 1, discard: true },
+  );
+});
 
 /**
  * The tenant's organisations and people, each under the `id` that the source
- * knows it by. An organisation has a `legalName`; a person has a `givenName`
- * and may have a `familyName` and a `preferredName`. `kind`, which is
- * `organisation` or `person`, is needed only where a row has both. Either may
- * have an `email` and a `phone`.
+ * knows it by.
  *
- * One that was brought in before is given its new names, and a new email
- * address or phone number beside those it has, as the preferred one. Nothing
- * says yet that a row looks like a party that came from elsewhere: it is
- * brought in as another.
+ * - An organisation has a `legalName`, and may have a `tradingName`. A person
+ *   has a `givenName`, and may have a `familyName` and a `preferredName`.
+ *   `kind`, which is `organisation` or `person`, is needed only where a row
+ *   has both.
+ * - `roles` and `tags` are any number of them, with semicolons between:
+ *   `customer; supplier`.
+ * - `identifier` is a business or tax number, and `identifierScheme` what
+ *   kind: `AU.ABN`.
+ * - `email`, `phone` and `website` are the ways of reaching it.
+ * - `address1`, `address2`, `locality`, `subdivision`, `postcode` and `country`
+ *   (`AU`) are its address, and `addressType` what that is for: `billing`,
+ *   unless it says `shipping`, `registered` or `postal`.
+ *   `./PartyAddressImporter` brings in more of them.
+ *
+ * One that was brought in before is given its new names, and its new
+ * identifier in place of the one of that scheme. A new role, tag, address or
+ * way of reaching it goes beside those it has, and nothing is taken away.
+ *
+ * One that looks like a party which is here already, but for those that the
+ * same source knows by another `id`, is a problem that names the parties,
+ * until `ImportJobs.choose` says whether to join it to one, add it or skip it.
+ * It takes `party:list` for that, beside `party:create` and `party:update`.
  *
  * @example
  * ```ts
@@ -144,27 +219,26 @@ export const parties: Effect.Effect<Importer.Importer, never, Parties.Parties> =
   create: (row) =>
     Parties.Parties.use((service) =>
       service.create({
-        details: detailsOf(row, Option.none(), () => true),
-        contactMechanisms: reachesOf(row),
+        ...draftOf(row),
+        addresses: addressesOf(row),
+        roles: row.roles ?? [],
+        tags: row.tags ?? [],
       }),
-    ).pipe(Effect.map(({ id }) => id)),
-  ownCommits: "updates",
-  update: (id, row, _, columns) =>
-    Parties.Parties.use(
-      Effect.fnUntraced(function* (service) {
-        const { details, contactMechanisms } = yield* service.get(id);
-        yield* service.update(id, {
-          details: detailsOf(row, Option.some(details), columns.has),
-        });
-        yield* Effect.forEach(
-          Array.filter(
-            reachesOf(row),
-            ({ kind, value }) =>
-              !Array.some(contactMechanisms, (each) => each.kind === kind && each.value === value),
-          ),
-          (reach) => service.addContactMechanism(id, { ...reach, makePreferred: true }),
-          { concurrency: 1, discard: true },
-        );
-      }),
+    ).pipe(
+      Effect.map(({ id }) => id),
+      named,
     ),
+  match: (row) =>
+    Parties.Parties.use((service) => service.findDuplicates(draftOf(row))).pipe(
+      // One can't become the other.
+      Effect.map((candidates) =>
+        Array.filter(
+          candidates,
+          ({ party }) => Party.isOrganisation(party) === isOrganisation(row),
+        ),
+      ),
+      Effect.map(Array.map(({ party }) => party.id)),
+    ),
+  ownCommits: "updates",
+  update: (id, row, _, columns) => named(change(id, row, columns)),
 });

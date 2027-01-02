@@ -29,6 +29,7 @@ import * as Struct from "effect/Struct";
 import { failed, rows, type Settled } from "./rows.js";
 import * as files from "./files.js";
 import { ImportsStores } from "./stores.js";
+import { ChoiceId, ChoiceRow } from "./tables.js";
 
 type Job = ImportJob.ImportJob;
 
@@ -66,7 +67,7 @@ const fileOf = (id: ImportJob.ImportJobId) =>
 
 /** What `ImportJobs` calls. */
 export const jobs = Effect.fnUntraced(function* () {
-  const { jobs: repository, problems, mappings } = yield* ImportsStores;
+  const { jobs: repository, problems, mappings, choices } = yield* ImportsStores;
   const importers = yield* Importer.Importers;
   const blobs = yield* BlobStore.BlobStore;
   const digest = yield* Digest.Digest;
@@ -109,7 +110,7 @@ export const jobs = Effect.fnUntraced(function* () {
   const report = (job: Job, { line }: ImportPlan.Row, { faults }: Settled) =>
     Effect.forEach(
       faults,
-      Effect.fnUntraced(function* ({ field, code, message }) {
+      Effect.fnUntraced(function* ({ field, code, message, matches }) {
         const problem = new ImportJob.Problem({
           id: yield* generate(ImportJob.ProblemId),
           importJobId: job.id,
@@ -119,6 +120,7 @@ export const jobs = Effect.fnUntraced(function* () {
           field,
           code,
           message,
+          matches: Option.fromUndefinedOr(matches),
           audit: yield* Audit.created,
         });
         yield* problems.insert(problem).pipe(Effect.catchTag("AlreadyExists", Effect.die));
@@ -232,6 +234,47 @@ export const jobs = Effect.fnUntraced(function* () {
     );
   });
 
+  /** Keeps what is to be done with a row, in place of what was. */
+  const keepChoice = (importJobId: ImportJob.ImportJobId) =>
+    Effect.fnUntraced(function* ({ line, choice }: ImportJob.ChooseInput["choices"][number]) {
+      const { items } = yield* choices
+        .find({ eq: { importJobId, line } }, { limit: 1 })
+        .pipe(Effect.catchTag("ValidationError", Effect.die));
+      const before = Array.head(items);
+      yield* Option.isSome(before)
+        ? choices.update(new ChoiceRow(patched(before.value, { choice })))
+        : choices
+            .insert(
+              new ChoiceRow({
+                id: yield* generate(ChoiceId),
+                importJobId,
+                line,
+                choice,
+                audit: yield* Audit.created,
+              }),
+            )
+            .pipe(Effect.catchTag("AlreadyExists", Effect.die));
+    });
+
+  const choose = (id: ImportJob.ImportJobId, input: ImportJob.ChooseInput) =>
+    transact(
+      Effect.gen(function* () {
+        const job = yield* load(id);
+        yield* expecting(ImportJob.ENTITY, job, ["checking", "checked"], "choose");
+        const importer = yield* importers.get(job.importer);
+        yield* refuseIf(!importer.canMatch, () =>
+          violation("no-matches", "The importer looks for no matches to choose between"),
+        );
+        const lines = Array.map(input.choices, ({ line }) => line);
+        yield* refuseIf(Array.dedupe(lines).length < lines.length, () =>
+          BizError.invalid(["choices"], "A line has two choices"),
+        );
+        yield* Effect.forEach(input.choices, keepChoice(id), { concurrency: 1, discard: true });
+
+        return yield* store(job, restarted(job, "checking"), []);
+      }),
+    );
+
   /** Readies a job to have its rows saved, or to have them go on being saved. */
   const beginCommit = (id: ImportJob.ImportJobId, skipFailed: boolean) =>
     transact(
@@ -317,11 +360,12 @@ export const jobs = Effect.fnUntraced(function* () {
     importers: Effect.succeed(
       Array.map(
         importers.all,
-        Struct.pick(["name", "entity", "scope", "key", "canUpdate", "fields"]),
+        Struct.pick(["name", "entity", "scope", "key", "canUpdate", "canMatch", "fields"]),
       ),
     ),
     start,
     check,
+    choose,
     commit,
     cancel: (id) =>
       transact(

@@ -52,7 +52,7 @@ The guide is [`docs/party/parties.md`](parties.md).
 | `./party/Duplicate` | How likely two parties are to be one: the scoring behind `findDuplicates`. |
 | `./party/Profiles` | The `Profiles` service: the terms each company sells to or buys from a party on, and its credit hold. |
 | `./party/Profile`, `./party/ProfileEvent` | The `CustomerProfile` and `SupplierProfile` entities, and their events. |
-| `./party/PartyImporter` | Brings organisations and people in from a file, for [imports](../imports/README.md). |
+| `./party/PartyImporter`, `./party/PartyAddressImporter`, `./party/ContactImporter`, `./party/ProfileImporter` | Bring organisations and people, their addresses and contacts, and the terms they are traded with on in from files, for [imports](../imports/README.md#customers-and-suppliers). |
 | `./party/HttpApi` | Both services over JSON:API (`PartyGroup`, `partyHandlers`). Needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
 | `./party/Rpc` | Both services over `effect/rpc` (`PartyRpcs`, `layer`). |
 | `./party/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |

@@ -113,6 +113,27 @@ describe("make", () => {
   );
 });
 
+describe("cells", () => {
+  const Cells = Schema.Struct({
+    isKept: Importer.YesOrNo,
+    tags: Importer.several(Schema.String.check(Schema.isMaxLength(3))),
+  });
+  const read = Schema.decodeUnknownEffect(Cells);
+
+  it.effect("say yes or no as people write it, and hold a list", () =>
+    Effect.gen(function* () {
+      expect(yield* read({ isKept: "YES", tags: "a; b;;a " })).toEqual({
+        isKept: true,
+        tags: ["a", "b"],
+      });
+      expect(yield* read({ isKept: "0", tags: ";" })).toEqual({ isKept: false, tags: [] });
+      const wrong = yield* Effect.exit(read({ isKept: "maybe", tags: "a" }));
+      const long = yield* Effect.exit(read({ isKept: "no", tags: "a;long" }));
+      expect([wrong, long].map(Exit.isFailure)).toEqual([true, true]);
+    }),
+  );
+});
+
 describe("layer", () => {
   const built = (...names: ReadonlyArray<string>) =>
     Layer.build(

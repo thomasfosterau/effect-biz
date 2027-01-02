@@ -25,6 +25,7 @@ layer(host, { buildPerTest: true })("imports over any provider", (it) => {
           "imports.importer.list": "ImportJobs.importers",
           "imports.job.cancel": "ImportJobs.cancel",
           "imports.job.check": "ImportJobs.check",
+          "imports.job.choose": "ImportJobs.choose",
           "imports.job.commit": "ImportJobs.commit",
           "imports.job.get": "ImportJobs.get",
           "imports.job.list": "ImportJobs.find",

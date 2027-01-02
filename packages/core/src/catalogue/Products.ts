@@ -45,7 +45,7 @@ export type ChangeError =
 /** The product service's shape. */
 export interface Service extends Crud<Product.Product, Product.ProductId, FindQuery> {
   /**
-   * Creates a draft product. With `axes` it has a variant for every
+   * Creates a product: a draft, unless it is to be active. With `axes` it has a variant for every
    * combination of their values; without, one variant with no options. A SKU
    * or barcode another product has is `AlreadyExists`.
    */

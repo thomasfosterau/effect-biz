@@ -192,6 +192,18 @@ export const importsSuite = <E>({ name, database, guard }: On<E>): void =>
       }).pipe(inCompany),
     );
 
+    it.effect("takes no choice for an importer that looks for no matches", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const jobs = yield* ImportJobs.ImportJobs;
+        const { id } = yield* checked(three);
+        const choices = [{ line: 2, choice: { _tag: "Add" } }] as const;
+        const refused = yield* Effect.flip(jobs.choose(id, { choices }));
+        expect(refused).toMatchObject({ code: "imports.no-matches" });
+        expect((yield* jobs.get(id)).status).toBe("checked");
+      }).pipe(inCompany),
+    );
+
     it.effect("keeps one company's records apart from another's", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);

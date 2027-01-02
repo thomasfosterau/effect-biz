@@ -345,7 +345,7 @@ const variantDetails = {
   dimensions: Schema.optionalKey(Dimensions),
 };
 
-/** What creating a product takes. It starts as a draft, which comes one way unless it is given axes. */
+/** What creating a product takes. It starts as a draft unless it is to be active, and comes one way unless it is given axes. */
 export const CreateInput = Schema.Struct({
   ...variantDetails,
   /** What its variants differ in: a variant for every combination, with no SKU or barcode of its own from here. */
@@ -360,6 +360,8 @@ export const CreateInput = Schema.Struct({
   translations: Schema.optionalKey(Translations),
   /** What it is. */
   kind: Kind,
+  /** Whether it is active from the start: no by default. */
+  isActive: Schema.optionalKey(Schema.Boolean),
   /** Whether it may be sold: yes by default. */
   isSellable: Schema.optionalKey(Schema.Boolean),
   /** Whether it may be bought: yes by default, but for a kit. */

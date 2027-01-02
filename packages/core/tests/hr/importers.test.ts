@@ -1,12 +1,9 @@
 import { describe, expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
@@ -24,6 +21,7 @@ import * as PartyImporter from "@thomasfosterau/effect-biz/party/PartyImporter";
 import { fieldsOf } from "../../src/internal/copying.ts";
 import { as, day, decimal, money } from "../catalogue/fixtures.ts";
 import { implementationOf, sampleOf, StandIn } from "../provider.fixtures.ts";
+import { read, saved, wrongWith } from "../importing.fixtures.ts";
 import { services } from "./fixtures.ts";
 
 const host = Layer.effect(
@@ -49,39 +47,6 @@ const encryption = Encryption.Encryption.of({
 
 /** What a row that names an employee alone comes to. */
 const ids = { employee: id };
-
-/** Reads a row of a file that has a column for each cell given, empty ones too. */
-const read = (importer: Importer.Importer, cells: Importer.Cells) =>
-  importer.read(
-    Record.filter(cells, (cell) => cell !== ""),
-    Record.keys(cells),
-  );
-
-/** The fields that are wrong with a row. */
-const wrongWith = (importer: Importer.Importer, cells: Importer.Cells) =>
-  Result.match(read(importer, cells), {
-    onSuccess: (): ReadonlyArray<string> => [],
-    onFailure: Array.map(({ field }) => Option.getOrElse(field, () => "")),
-  });
-
-/** What the services are asked when a row is saved, where each answers with `answer`. */
-const saved = Effect.fnUntraced(function* (
-  importer: Importer.Importer,
-  cells: Importer.Cells,
-  {
-    ids: named = {},
-    answer,
-    isNew = false,
-  }: { readonly ids?: Importer.Cells; readonly answer: unknown; readonly isNew?: boolean },
-) {
-  const standIn = yield* StandIn;
-  yield* Ref.set(standIn.asked, []);
-  yield* Ref.set(standIn.answer, answer);
-  const reading = yield* Effect.fromResult(read(importer, cells));
-  yield* (isNew ? Effect.asVoid(reading.create(named)) : reading.update(id, named)).pipe(as("ana"));
-
-  return { asked: yield* Ref.get(standIn.asked), given: yield* Ref.get(standIn.given) };
-});
 
 layer(host)("importers of people", (it) => {
   describe("employees", () => {
@@ -364,13 +329,13 @@ layer(host)("importers of people", (it) => {
             saved(importer, { id: "1", ...cells }, { answer: { id }, isNew: true }),
             ({ given }) => given[0],
           );
-        expect(yield* made({ legalName: "Acme Pty Ltd", phone: "02 5550 1234" })).toEqual({
+        expect(yield* made({ legalName: "Acme Pty Ltd", phone: "02 5550 1234" })).toMatchObject({
           details: new Party.Organisation({ legalName: "Acme Pty Ltd", tradingNames: [] }),
           contactMechanisms: [{ kind: "phone", value: "02 5550 1234" }],
         });
         expect(
           yield* made({ kind: "person", legalName: "Acme", givenName: "Jo", familyName: "Roy" }),
-        ).toEqual({
+        ).toMatchObject({
           details: new Party.Person({
             givenName: "Jo",
             familyName: Option.some("Roy"),

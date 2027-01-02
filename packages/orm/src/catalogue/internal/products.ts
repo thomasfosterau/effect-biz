@@ -74,7 +74,7 @@ const serviceOf = ({
   registry,
   tools,
 }: Effect.Success<typeof dependencies>): Products.Implementation => {
-  const { transact, insert, change, generate, find, ...common } = lifecycle(tools, {
+  const { transact, record, insert, change, generate, find, ...common } = lifecycle(tools, {
     entity: Product.ENTITY,
     repository: products,
     events: ProductEvent,
@@ -338,7 +338,7 @@ const serviceOf = ({
                   [],
                   details,
                 );
-          return yield* insert(
+          const product = yield* insert(
             yield* checked(
               new Product.Product({
                 id,
@@ -346,7 +346,7 @@ const serviceOf = ({
                 description: given(input.description),
                 translations: input.translations ?? {},
                 kind: input.kind,
-                status: "draft",
+                status: input.isActive === true ? "active" : "draft",
                 isSellable: input.isSellable ?? true,
                 isPurchasable: input.isPurchasable ?? input.kind !== "kit",
                 isManufacturable: input.isManufacturable ?? false,
@@ -369,6 +369,9 @@ const serviceOf = ({
               }),
             ),
           );
+          if (product.status === "active") yield* record(ProductEvent.Activated, product);
+
+          return product;
         }),
       );
     }),

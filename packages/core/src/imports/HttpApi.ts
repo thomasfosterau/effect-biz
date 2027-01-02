@@ -179,6 +179,12 @@ export const ImportsGroup = Group.make("imports")
       success: JobDocument,
       error: changeErrors,
     }),
+    Endpoint.action(JobResource, "job.choose", {
+      path: "/import-jobs/:id/choose",
+      payload: JsonApi.actionPayload(ImportJob.ChooseInput.fields),
+      success: JobDocument,
+      error: changeErrors,
+    }),
     Endpoint.action(JobResource, "job.commit", {
       path: "/import-jobs/:id/commit",
       payload: JsonApi.actionPayload(ImportJob.CommitInput.fields),
@@ -299,6 +305,8 @@ export const importsHandlers: JsonApi.HandlersOf<
     }),
   "job.check": ({ params, payload: { meta } }) =>
     Internal.withJobs((jobs) => jobs.check(params.id, meta)).pipe(jobDocument),
+  "job.choose": ({ params, payload: { meta } }) =>
+    Internal.withJobs((jobs) => jobs.choose(params.id, meta)).pipe(jobDocument),
   "job.commit": ({ params, payload: { meta } }) =>
     Internal.withJobs((jobs) => jobs.commit(params.id, meta)).pipe(jobDocument),
   "job.cancel": ({ params }) =>

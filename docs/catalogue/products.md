@@ -6,7 +6,7 @@ A product is something a business sells, buys, makes or does. It comes in one or
 
 A product has a kind (`stocked`, `consumable`, `service` or `kit`), a base unit that its stock is counted in, the other [units](units.md) it comes in, how its stock is told apart (by lot or by serial number), tax and account categories, translations, and the host's own [extension fields](../core/extensions.md).
 
-It starts as a draft. `activate` puts it on sale, and `discontinue` ends it: nothing more is bought, and what is left may be sold.
+It starts as a draft, unless `create` is given `isActive`. `activate` puts it on sale, and `discontinue` ends it: nothing more is bought, and what is left may be sold.
 
 ### Variants
 
