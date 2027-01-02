@@ -1,6 +1,6 @@
 # Payables, in your database
 
-`@thomasfosterau/effect-biz-orm/payables/Payables` is a provider of [payables and payees' accounts](../payables/README.md): it keeps them in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/payables/Payables` is a provider of [payables, payees' accounts and payment batches](../payables/README.md): it keeps them in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
@@ -17,19 +17,24 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as BankFiles from "@thomasfosterau/effect-biz/payables/BankFiles";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Storage from "@thomasfosterau/effect-biz-orm/payables/Payables";
 
 const program = Effect.gen(function* () {
@@ -54,11 +59,17 @@ const program = Effect.gen(function* () {
 const layer = Storage.layer.pipe(
   Layer.provide(PartyDirectory.layer), // whose accounts they are
   Layer.provide([
+    Workflow.layer, // who agrees to a payment batch
+    BankFiles.layerNone, // the layout that your bank takes instead
+    ExchangeRate.layer([]), // what payments in other currencies cost
+  ]),
+  Layer.provide([
+    OrgChart.layerEmpty,
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provideMerge(SqlCompanies.layer),
+  Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
   Layer.provideMerge(Localisation.layerDefault),
@@ -79,9 +90,10 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## Subscribers
 
-Nothing is owed until the host's `Dispatcher` has these:
+The host's `Dispatcher` needs these. Nothing is owed without the first, and no payment batch is approved without the second:
 
 - `BillsLink.followBills` makes payables of approved [bills](bills.md), and cancels them when a bill is voided. It reads the bills that `effect-biz-orm/bills/Bills` keeps in the same database. A bill that was approved before the host had this subscriber has no payable.
+- `PayablesSubscriber.applyDecisions` takes the decision on a payment batch to it, where a policy asks somebody.
 - `PayablesSubscriber.repointMerged` names the survivor on the payables and the accounts of payees that were merged.
 
 ```ts
@@ -89,9 +101,13 @@ import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
 
 // Beside your other subscribers, in the host's `Dispatcher`.
-export const subscribers = [BillsLink.followBills, PayablesSubscriber.repointMerged];
+export const subscribers = [
+  BillsLink.followBills,
+  PayablesSubscriber.applyDecisions,
+  PayablesSubscriber.repointMerged,
+];
 
-console.log(subscribers.length); // 2
+console.log(subscribers.length); // 3
 ```
 
 ## How it is kept
@@ -99,4 +115,6 @@ console.log(subscribers.length); // 2
 - **One row for each payable**, in `effect_biz_payables`. A unique index allows one for each instalment of a document.
 - **What each has changed of what is owed**, by day, in `effect_biz_payable_entries`, in whole minor units. Rows are only ever added, in the transaction that changes the payable, and an ageing adds them up: no balance is stored.
 - **Payees' accounts** are in `effect_biz_payee_accounts`, and their names and numbers apart from them in `effect_biz_payee_account_details`, which only `reveal` and what pays them read. They are kept as they are: the package encrypts nothing, so use a database that is encrypted at rest, and let few people read that table.
+- **Payment batches** are in `effect_biz_payment_batches`, each with its payments. A payable's row names the batch that is to pay it, and both are written in one transaction.
+- **Batches are numbered** by the company's `NumberSequence` for `PaymentBatch.documentType`, which it needs before the first.
 - **Ids** are UUIDs. Any other is `NotFound`.

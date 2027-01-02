@@ -68,6 +68,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as BankFiles from "./BankFiles.ts";
 import * as Access from "./Access.ts";
 import * as Database from "./Database.ts";
 import * as SalesApprovals from "./SalesApprovals.ts";
@@ -164,7 +165,7 @@ export const layer = Layer.mergeAll(
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
-  Payables.layer,
+  Payables.layer.pipe(Layer.provide(BankFiles.layer)),
   // Slips do not say which order they are for: look up its number here.
   PackingSlipDocuments.layer.pipe(
     Layer.provide(PackingSlipDocuments.layerNoOrders),

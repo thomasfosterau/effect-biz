@@ -1,6 +1,6 @@
 # Payables
 
-What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; and the bank accounts that it pays into.
+What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; the bank accounts that it pays into; and the batches of payments that it makes.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -48,15 +48,19 @@ Nobody enters a payable. It is made of a document: when a [supplier's bill](../b
 
 Each has the document it follows from (`entityKind` and `entityId`), the company's `number` for it, and the `reference` to quote when it is paid: the supplier's own number. `base` is its share of what the document came to in the company's base currency.
 
-| Status      | Meaning                                | What may be done |
-| ----------- | -------------------------------------- | ---------------- |
-| `open`      | it may be paid                         | `hold`           |
-| `held`      | it is owed, and not to be paid for now | `release`        |
-| `cancelled` | it is owed no more                     | nothing          |
+| Status      | Meaning                                                   | What may be done |
+| ----------- | --------------------------------------------------------- | ---------------- |
+| `open`      | it may be paid                                            | `hold`           |
+| `paying`    | a [batch](#payment-batches) is to pay it, so no other may | `hold`           |
+| `held`      | it is owed, and not to be paid for now                    | `release`        |
+| `settled`   | nothing is left of it                                     | nothing          |
+| `cancelled` | it is owed no more                                        | nothing          |
 
 Payables of a supplier that is merged into another move to the one that is left.
 
-Nothing pays a payable yet, so what is open stays outstanding until its bill is voided.
+`outstanding` is what is left of it once its `settlements` are taken off: what each payment took. A payment that came back is still among them, and takes nothing off.
+
+Voiding a bill that was paid, wholly or in part, leaves what was paid: it is a payable of its own, of kind `credit`, which names the first as its document. A later batch can take it off, or the supplier gives it back.
 
 ## Ageing
 
@@ -113,11 +117,70 @@ console.log(PayeeAccounts.actions.action("verify")); // "payee-account:verify"
 
 Accounts of a payee that is merged into another move to the one that is left.
 
+## Payment batches
+
+A batch is what the company pays several payees in one go, usually through a file that its bank takes.
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
+import type * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
+import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatches";
+
+export const pay = (bill: Payable.PayableId, credit: Payable.PayableId) =>
+  Effect.gen(function* () {
+    const batches = yield* PaymentBatches.PaymentBatches;
+    const { id } = yield* batches.create({
+      payables: [{ payableId: bill }, { payableId: credit }],
+      payOn: CalendarDate.CalendarDate.make("2026-07-31"),
+    });
+    return yield* batches.submit(id);
+  });
+
+// Once it is approved: give the file to the bank, and then say what the bank did.
+export const settle = (id: Payable.PaymentBatchId, refused: PaymentBatch.Refusal) =>
+  Effect.gen(function* () {
+    const batches = yield* PaymentBatches.PaymentBatches;
+    const file = yield* batches.export(id); // `content` is `Redacted`
+    yield* batches.confirm(id, { rejected: [refused] });
+    return file.name;
+  });
+
+console.log(PaymentBatches.actions.action("export")); // "payment-batch:export"
+```
+
+| Status      | Meaning                                    | What may be done             |
+| ----------- | ------------------------------------------ | ---------------------------- |
+| `draft`     | it is being put together                   | `update`, `submit`, `cancel` |
+| `submitted` | it waits for approval                      | `revise`, `cancel`           |
+| `approved`  | it may be exported                         | `export`, `revise`, `cancel` |
+| `exported`  | the bank may have it                       | `export` again, `confirm`    |
+| `completed` | the bank paid it, but for what it rejected | `returnPayment`              |
+| `cancelled` | it was dropped                             | nothing                      |
+
+- **A payable is in one batch at a time**, from when the batch is a draft. Two people who pick one at once don't both get it.
+- **Each payee is paid once** for all of theirs in the batch, less the credits, into a verified account. One who has several in the currency needs one of them among `accounts`. What credits are left for another batch is up to whoever picks them: nothing takes one off by itself.
+- **Part of a payable may be paid**, and the rest stays owed.
+- **It is approved by the company's [policy](../workflow/approvals.md)** for a `PaymentBatch`, which sees its `amount`. A company needs one: without it, a batch is refused (`approval.no-policy`).
+- **What is wrong by then is refused** (`payables.batch-not-payable`), both when it is submitted and when it is exported: a payable that was held or cancelled, or an account that was retired.
+- **An exported batch is never cancelled**, as the bank may have its file. If the bank never got it, confirm it with every payment rejected. Exporting it again gives the same file, and each time is in the audit trail: give the bank only one of them.
+- **What is rejected is `open` again**, and so is what a payment that came back had paid. Pay it in another batch.
+- **Nobody here knows what the bank did** until somebody says so with `confirm`. Of a batch in another currency it also keeps the rate and what each payment cost in the company's own: give `rate` what the bank gave, or `ExchangeRates` is asked for the day's.
+
+### The file
+
+`BankFiles` writes the file. Every country's banks take a layout of their own, so the host gives this service, over its own code or a locale's. It is given the payments with the name and the numbers of each payee as `Redacted`, and answers with a file whose content is `Redacted` too. `BankFiles.layerNone` is for a host that writes none: then a batch can't be exported.
+
+The company's own account isn't kept here: whoever writes the layout knows it by the batch's `companyId`.
+
 ## Events
 
 `payables.payee-account.added`, `verified`, `retired` and `revealed` name the account, the payee and the currency, and say nothing of the numbers, not even how they end.
 
-`payables.payable.recorded` and `payables.payable.cancelled` say what is owed to whom, for which document and by when. `held` and `released` name the payable. None carries the payee's reference or the reason of a hold.
+`payables.payment-batch.created`, `updated`, `submitted`, `approved`, `rejected`, `exported`, `completed` and `cancelled` name the batch and say what it comes to. `payment-returned` names the payment and the payee as well.
+
+`payables.payable.settled` and `payables.payable.reopened` say that a payment took something off a payable, or came back: the document, the payment, the amount and what is left. `payables.payable.recorded` and `payables.payable.cancelled` say what is owed to whom, for which document and by when. `held` and `released` name the payable. None carries the payee's reference or the reason of a hold.
 
 ## Entry points
 
@@ -130,5 +193,9 @@ Accounts of a payee that is merged into another move to the one that is left.
 | `./payables/PayeeAccounts` | The service of payees' accounts, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./payables/PayeeAccount` | The `PayeeAccount` entity, and the `Details` that it does not show. |
 | `./payables/PayeeAccountEvent` | The events of payees' accounts, and their `auditTrail` list. |
+| `./payables/PaymentBatches` | The service of payment batches, its `actions`, and the `make` and `Implementation` of a provider. |
+| `./payables/PaymentBatch` | The `PaymentBatch` entity, its payments, and how its status follows from it. |
+| `./payables/PaymentBatchEvent` | The events of payment batches, and their `auditTrail` list. |
+| `./payables/BankFiles` | The port that writes a batch as a file for a bank. |
 | `./payables/PayablesSettings` | What the host decides: whether somebody may verify an account they entered. |
 | `./payables/HttpApi`, `./payables/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

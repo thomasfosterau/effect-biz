@@ -1,10 +1,11 @@
-/** The repositories of payables and of payees' accounts: each checks no policy or rule and records no event. */
+/** The repositories of payables, payees' accounts and payment batches: each checks no policy or rule and records no event. */
 
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
 import * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
+import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
 import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
 import { Rules } from "@thomasfosterau/effect-biz/payables/ProviderInternal";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -131,7 +132,7 @@ export class PayableStore extends Context.Service<
 
 /** What the host gives once an effect that asks for `R` has the store. */
 export type WithoutPayables<R> =
-  | Exclude<R, PayableStore | PayeeAccountStore>
+  | Exclude<R, PayableStore | PayeeAccountStore | PaymentBatchStore>
   | Layer.Services<typeof PayableStore.layer>;
 
 const makeAccounts = Effect.fnUntraced(function* () {
@@ -187,4 +188,32 @@ export class PayeeAccountStore extends Context.Service<
 
   /** Gives it to an effect that is not a layer. */
   static readonly provide = Effect.provideServiceEffect(PayeeAccountStore, makeAccounts());
+}
+
+const makeBatches = Effect.fnUntraced(function* () {
+  const { batches } = yield* tables;
+  return yield* Repository.make({
+    table: batches,
+    entity: Entity.make(PaymentBatch.ENTITY, PaymentBatch.PaymentBatch),
+    filterable: {
+      companyId: "id",
+      number: "text",
+      currency: "text",
+      status: "text",
+      payOn: "text",
+    },
+    searchable: ["number"],
+  });
+});
+
+/** The repository of payment batches, over the host's database. */
+export class PaymentBatchStore extends Context.Service<
+  PaymentBatchStore,
+  Effect.Success<ReturnType<typeof makeBatches>>
+>()("@effect-biz/orm/payables/internal/stores/PaymentBatchStore") {
+  /** Made once for whatever shares this layer. */
+  static readonly layer = Layer.effect(PaymentBatchStore, makeBatches());
+
+  /** Gives it to an effect that is not a layer. */
+  static readonly provide = Effect.provideServiceEffect(PaymentBatchStore, makeBatches());
 }

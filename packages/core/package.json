@@ -390,6 +390,10 @@
       "types": "./dist/payables/Ageing.d.ts",
       "default": "./dist/payables/Ageing.js"
     },
+    "./payables/BankFiles": {
+      "types": "./dist/payables/BankFiles.d.ts",
+      "default": "./dist/payables/BankFiles.js"
+    },
     "./payables/HttpApi": {
       "types": "./dist/payables/HttpApi.d.ts",
       "default": "./dist/payables/HttpApi.js"
@@ -421,6 +425,18 @@
     "./payables/PayeeAccounts": {
       "types": "./dist/payables/PayeeAccounts.d.ts",
       "default": "./dist/payables/PayeeAccounts.js"
+    },
+    "./payables/PaymentBatch": {
+      "types": "./dist/payables/PaymentBatch.d.ts",
+      "default": "./dist/payables/PaymentBatch.js"
+    },
+    "./payables/PaymentBatchEvent": {
+      "types": "./dist/payables/PaymentBatchEvent.d.ts",
+      "default": "./dist/payables/PaymentBatchEvent.js"
+    },
+    "./payables/PaymentBatches": {
+      "types": "./dist/payables/PaymentBatches.d.ts",
+      "default": "./dist/payables/PaymentBatches.js"
     },
     "./payables/ProviderInternal": {
       "types": "./dist/payables/ProviderInternal.d.ts",

@@ -106,7 +106,7 @@
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
-      { "from": "payables", "allow": ["foundation", "party"] },
+      { "from": "payables", "allow": ["foundation", "party", "workflow"] },
       {
         "from": "invoicing",
         "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "tax"]
