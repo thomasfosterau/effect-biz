@@ -478,6 +478,18 @@
       "types": "./dist/hr/Employees.d.ts",
       "default": "./dist/hr/Employees.js"
     },
+    "./hr/EmploymentContract": {
+      "types": "./dist/hr/EmploymentContract.d.ts",
+      "default": "./dist/hr/EmploymentContract.js"
+    },
+    "./hr/EmploymentContractEvent": {
+      "types": "./dist/hr/EmploymentContractEvent.d.ts",
+      "default": "./dist/hr/EmploymentContractEvent.js"
+    },
+    "./hr/EmploymentContracts": {
+      "types": "./dist/hr/EmploymentContracts.d.ts",
+      "default": "./dist/hr/EmploymentContracts.js"
+    },
     "./hr/HttpApi": {
       "types": "./dist/hr/HttpApi.d.ts",
       "default": "./dist/hr/HttpApi.js"

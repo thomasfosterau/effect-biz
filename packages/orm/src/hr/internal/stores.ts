@@ -5,6 +5,7 @@ import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
@@ -41,6 +42,12 @@ interface PositionsQuery extends Query.Query<Position.Position> {
   readonly reportsToIds?: ReadonlyArray<Position.PositionId>;
 }
 
+/** What the module itself also asks of its contracts. */
+interface ContractsQuery extends EmploymentContract.ContractQuery {
+  /** They cover any of these days. */
+  readonly overlapping?: EmploymentContract.Days;
+}
+
 const make = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
   const { sql, among } = yield* StorageInternal.conditions;
@@ -68,6 +75,11 @@ const make = Effect.fnUntraced(function* () {
     },
     searchable: ["number"],
   });
+  const contracts = yield* Repository.make({
+    table: tables.contracts,
+    entity: Entity.make(EmploymentContract.ENTITY, EmploymentContract.EmploymentContract),
+    filterable: { companyId: "id", employeeId: "id", startsOn: "text" },
+  });
   const charts = yield* Repository.make({
     table: tables.charts,
     entity: Entity.make("OrgChart", Internal.ChartRow),
@@ -77,6 +89,9 @@ const make = Effect.fnUntraced(function* () {
   const { endsOn, startsOn } = tables.employees;
   const notEnded = (day: CalendarDate.CalendarDate) =>
     sql`(${sql(endsOn.name)} IS NULL OR ${sql(endsOn.name)} >= ${day})`;
+  /** They last for some of the days. Employees and contracts name their days alike. */
+  const covering = ({ from, to }: EmploymentContract.Days) =>
+    sql`(${sql(startsOn.name)} <= ${to} AND ${notEnded(from)})`;
 
   return {
     departments: {
@@ -120,12 +135,22 @@ const make = Effect.fnUntraced(function* () {
             among(tables.employees.managerId.name, ids),
           ),
           ...Option.toArray(
-            Option.map(
-              given(query.employedOn),
-              (day) => sql`(${sql(startsOn.name)} <= ${day} AND ${notEnded(day)})`,
-            ),
+            Option.map(given(query.employedOn), (day) => covering({ from: day, to: day })),
           ),
           ...Option.toArray(Option.map(given(query.notEndedOn), notEnded)),
+        ]),
+    },
+    contracts: {
+      ...contracts,
+      find: (query: ContractsQuery, request: Page.Request = {}) =>
+        contracts.findWhere(query, request, [
+          ...StorageInternal.when(given(query.employeeIds), (ids) =>
+            among(tables.contracts.employeeId.name, ids),
+          ),
+          ...Option.toArray(
+            Option.map(given(query.inForceOn), (day) => covering({ from: day, to: day })),
+          ),
+          ...Option.toArray(Option.map(given(query.overlapping), covering)),
         ]),
     },
     /**

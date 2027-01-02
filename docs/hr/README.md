@@ -1,6 +1,6 @@
 # Human resources
 
-Who works for a company, where they are in it, and who they report to.
+Who works for a company, where they are in it, who they report to, and the terms they are employed on.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -93,22 +93,94 @@ So changing somebody's department changes who they report to, and when a manager
 
 A manager, or a department's head, may work for another of the tenant's companies.
 
+## Employment contracts
+
+`EmploymentContracts` keeps the terms somebody is employed on, so that payroll and leave always go by those of the day they are about. Each example here asks for the service, as `team` does.
+
+```ts
+import { Effect, Option } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import type * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+
+const day = (on: string) => CalendarDate.CalendarDate.make(on);
+const salary = (amount: string) => ({
+  per: "year" as const,
+  rate: Money.make(Decimal.make(amount), Currency.make("AUD")),
+  award: Option.none(),
+});
+
+export const payRise = Effect.fnUntraced(function* (employeeId: Employee.EmployeeId) {
+  const contracts = yield* EmploymentContracts.EmploymentContracts;
+  const { id } = yield* contracts.start({
+    employeeId,
+    startsOn: day("2026-02-02"),
+    terms: {
+      employmentType: "full-time",
+      hours: { perWeek: Decimal.make("38"), pattern: Option.none() },
+      pay: salary("90000"),
+    },
+  });
+  yield* contracts.vary(id, {
+    effectiveFrom: day("2026-03-16"),
+    changes: { pay: salary("95000") },
+  });
+
+  // Two segments: 1 to 15 March on 90,000, and 16 to 31 March on 95,000.
+  return yield* contracts.between({
+    employeeIds: [employeeId],
+    days: { from: day("2026-03-01"), to: day("2026-03-31") },
+  });
+});
+
+console.log(Effect.isEffect(Effect.flatMap(Effect.never, payRise))); // true
+```
+
+An employee has one contract at most on any day. It covers no day on which the company doesn't employ them, so when you `terminate` somebody their contract needs no end. `end` is for a contract that ends while the employment goes on, and a new one may start the day after.
+
+### The terms
+
+| Term | What it is |
+| --- | --- |
+| `employmentType` | `full-time`, `part-time`, `casual`, `fixed-term` or `contractor`. What follows from it is for payroll and leave to say. |
+| `hours` | The ordinary hours `perWeek`, and the `pattern` they are worked in, where that is settled: the hours of each day, over one week or several. The pattern's weeks must come to `perWeek` on average. `EmploymentContract.hoursOn` gives the hours of a day. |
+| `pay` | A rate `per` year or hour, and the award or agreement classification it is set by, if any. |
+| `payCalendar`, `leaveProfile`, `retirementFund` | The names that payroll and the leave rules know these by. |
+| `probationEndsOn`, `notice` | The last day of probation, and the notice that either side gives. |
+
+An award is a reference only: its rates are kept elsewhere.
+
+### Variations
+
+`vary` changes some of the terms from a day on, past or to come. A variation keeps only what it changed, and the terms of a day are worked out from all of those up to it. So if the hours change from February after a pay rise from March was entered, March has the new hours and the new pay.
+
+To put a mistake right, vary the contract again from the same day: the last one entered counts. Archive a contract that should not have been.
+
+### Back pay
+
+Every event of a contract says whether it changed a day that is past already, with `isBackdated`. `hr.contract.varied` also has the `variationId`, and the variation in the contract has its `effectiveFrom`: work out the pay from that day again, with `between`, and pay the difference. A change that isn't back-dated can still be of days you paid in advance.
+
 ## Permissions
 
 Whoever decides who reports to whom also decides who approves what they ask for. Give these with care: `employee:assign`, `employee:terminate`, `department:update`, `position:update`.
+
+`employment-contract:read` and `employment-contract:list` show what people are paid. `asOf` and `between` take `list`.
 
 `hire` also needs `party:read` of the person, and `party:update` unless they have the role already.
 
 ## Personal data
 
-Events carry ids, a department's code and the names of changed fields, and never a date, a name or anything else about the person. An employee's dates and leave are annotated as [personal data](../core/extensions.md).
+Events carry ids, a department's code, the names of changed fields and whether the past changed, and never a date, a name or anything else about the person. An employee's dates and leave, and the terms of a contract, are annotated as [personal data](../core/extensions.md).
 
 ## Entry points
 
 | Subpath | Purpose |
 | --- | --- |
-| `./hr/Employees`, `./hr/Departments`, `./hr/Positions` | The services, their `actions`, and the `make` and `Implementation` of a provider. |
-| `./hr/Employee`, `./hr/Department`, `./hr/Position` | The entities and the commands' inputs, and `Employee.statusOn`. |
+| `./hr/Employees`, `./hr/EmploymentContracts`, `./hr/Departments`, `./hr/Positions` | The services, their `actions`, and the `make` and `Implementation` of a provider. |
+| `./hr/Employee`, `./hr/EmploymentContract`, `./hr/Department`, `./hr/Position` | The entities and the commands' inputs, `Employee.statusOn`, and `EmploymentContract.segmentsOf`. |
 | `./hr/Reporting` | The rule of who reports to whom. |
-| `./hr/EmployeeEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
 | `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

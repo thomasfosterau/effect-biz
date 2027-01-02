@@ -81,7 +81,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 
 ### HR (`src/hr/`)
 
-- **Every command runs in `command` of `internal/changing.ts`**, which holds the tenant's row in `hr_charts` before it reads: cycles, overlapping employments and things in use are checked on what is still so at the commit.
+- **Every command runs in `command` of `internal/changing.ts`**, which holds the tenant's row in `hr_charts` before it reads: cycles, overlapping employments and contracts, and things in use are checked on what is still so at the commit.
 - **`internal/reporting.ts` looks up, and core's `Reporting` decides.** Neither a status nor a manager is stored.
 - **`OrgChart` names nobody where it is not clear who is meant**: the wrong approver is worse than none. It loads the workflow module's port, so it is a subpath of its own.
 - **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.

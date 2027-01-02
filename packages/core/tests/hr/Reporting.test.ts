@@ -124,4 +124,16 @@ describe("who reports to whom", () => {
       expect(yield* of("lee")).toEqual(["ceo", "ana"]);
     }),
   );
+
+  it.effect("counts as a report only whoever answers to them directly", () =>
+    Effect.gen(function* () {
+      const people = [ceo, ana, kim, person("lee", { in: "shop", under: "ana" })];
+      const lookup = Reporting.lookupIn({
+        employees: people,
+        departments: [part("all", "ceo"), part("sale", "ana", "all"), part("shop", "kim", "sale")],
+        positions: [],
+      });
+      expect(names(yield* Reporting.reportsIn(lookup, people, ana.id))).toEqual(["kim", "lee"]);
+    }),
+  );
 });

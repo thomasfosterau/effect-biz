@@ -84,6 +84,26 @@ layer(writing("sqlite"))("the migrations of hr on SQLite and D1", (it) => {
             "CREATE INDEX "effect_biz_hr_employees_position_id_idx" ON "effect_biz_hr_employees" ("tenant_id", "position_id") WHERE "position_id" IS NOT NULL",
             "CREATE INDEX "effect_biz_hr_employees_manager_id_idx" ON "effect_biz_hr_employees" ("tenant_id", "manager_id") WHERE "manager_id" IS NOT NULL",
           ],
+          [
+            "CREATE TABLE "effect_biz_hr_contracts" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "employee_id" text NOT NULL,
+          "starts_on" text NOT NULL,
+          "ends_on" text,
+          "terms" text NOT NULL,
+          "variations" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_hr_contracts_tenant_idx" ON "effect_biz_hr_contracts" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_hr_contracts_employee_id_idx" ON "effect_biz_hr_contracts" ("tenant_id", "employee_id", "id")",
+          ],
         ]
       `);
     }),
@@ -167,6 +187,26 @@ layer(writing("postgres"))("the migrations of hr on Postgres", (it) => {
             "CREATE INDEX "effect_biz_hr_employees_department_id_idx" ON "effect_biz_hr_employees" ("tenant_id", "department_id") WHERE "department_id" IS NOT NULL",
             "CREATE INDEX "effect_biz_hr_employees_position_id_idx" ON "effect_biz_hr_employees" ("tenant_id", "position_id") WHERE "position_id" IS NOT NULL",
             "CREATE INDEX "effect_biz_hr_employees_manager_id_idx" ON "effect_biz_hr_employees" ("tenant_id", "manager_id") WHERE "manager_id" IS NOT NULL",
+          ],
+          [
+            "CREATE TABLE "effect_biz_hr_contracts" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "employee_id" uuid NOT NULL,
+          "starts_on" text NOT NULL,
+          "ends_on" text,
+          "terms" jsonb NOT NULL,
+          "variations" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_hr_contracts_tenant_idx" ON "effect_biz_hr_contracts" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_hr_contracts_employee_id_idx" ON "effect_biz_hr_contracts" ("tenant_id", "employee_id", "id")",
           ],
         ]
       `);

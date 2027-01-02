@@ -4,6 +4,7 @@ import * as Layer from "effect/Layer";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import { implementationOf, StandIn } from "../provider.fixtures.ts";
 
@@ -18,7 +19,12 @@ const authorizer = Layer.orDie(
     ],
     model: Authorization.model({
       principals: ["User"],
-      catalogues: [Departments.actions, Employees.actions, Positions.actions],
+      catalogues: [
+        Departments.actions,
+        Employees.actions,
+        EmploymentContracts.actions,
+        Positions.actions,
+      ],
     }),
   }),
 );
@@ -32,6 +38,13 @@ export const services = Layer.mergeAll(
   Layer.effect(
     Employees.Employees,
     Effect.flatMap(implementationOf<Employees.Implementation>("Employees"), Employees.make),
+  ),
+  Layer.effect(
+    EmploymentContracts.EmploymentContracts,
+    Effect.flatMap(
+      implementationOf<EmploymentContracts.Implementation>("EmploymentContracts"),
+      EmploymentContracts.make,
+    ),
   ),
   Layer.effect(
     Positions.Positions,

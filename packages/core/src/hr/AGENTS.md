@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/hr`
 
-Human resources: a company's employees, its departments and positions, and who reports to whom. Guide: [`docs/hr/`](../../../../docs/hr/).
+Human resources: a company's employees, its departments and positions, who reports to whom, and the terms people are employed on. Guide: [`docs/hr/`](../../../../docs/hr/).
 
 ## Boundary
 
@@ -18,8 +18,12 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, and effe
 - **Nothing is above itself**: a department, a position or a named manager. Managers and heads may be in another of the tenant's companies; a department and a position are the company's own.
 - **Who reports to whom decides who approves**, so `employee:assign` is a permission of its own.
 - **A department's code never changes and is never freed**, as approval policies name it.
+- **The terms of a day are worked out (`EmploymentContract.termsOn`, `segmentsOf`), never stored**: what a contract started on, and over it each variation up to that day. A variation keeps only the terms it changed, so that a back-dated one changes what comes after it too. None is ever removed or rewritten.
+- **One contract for an employee on any day**, archived ones not counted, and none on a day without employment: whoever ends an employment need not end the contract.
+- **Every event of a contract says whether it is back-dated**, which back pay starts from.
+- **What a kind of employment, an award or a fund means is not decided here**: each is a name that payroll and the leave rules know.
 - **Both surfaces call `internal/api.ts`**, and a service's new method goes on each, under one name (`hr.employee.hire`). `tests/hr/Provider.test.ts` checks that they ask the same of a provider.
-- **An event carries ids, a department's code and the names of fields**, never a date, a name or other personal data. `tests/hr/services.test.ts` checks every payload.
+- **An event carries ids, a department's code, the names of fields and whether the past changed**, never a date, a name or other personal data. `tests/hr/services.test.ts` checks every payload.
 
 ## Terms
 
@@ -28,4 +32,7 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, and effe
 - **Position**: a job, which several people may hold, or nobody. Its **budget** is how many full-time people it is for.
 - **Head**: who leads a department.
 - **Manager**: who an employee reports to: named, or else by the chart.
+- **Contract**: the terms an employee is employed on, from its first day to its last.
+- **Variation**: a change of some terms from a day on, past or to come.
+- **Segment**: days on end on which one employee's terms were the same.
 - **Chart**: the employees, departments and positions of a tenant, as they say who reports to whom.
