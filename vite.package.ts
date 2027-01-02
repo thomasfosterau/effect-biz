@@ -250,9 +250,10 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
         // working directory. With `rootReadme`, the root README's blocks are
         // written alongside (a module of their own) and run in the same pass.
         // docgen runs examples with a `tsx` binary; `scripts/bin/tsx`, first on
-        // PATH, hands them to vpx instead.
+        // PATH, hands them to vpx instead. It parses a package's every module into
+        // one program, which for core needs more than the 2 GB that CI gives a process.
         docgen: {
-          command: `PATH="$(cd ../../scripts/bin && pwd):$PATH" sh -c 'docgen && node ../../scripts/readme-examples.ts ${readmes} && DOCGEN_SRC=docs/readme/src DOCGEN_OUT=docs/readme docgen'`,
+          command: `NODE_OPTIONS="$NODE_OPTIONS --max-old-space-size=4096" PATH="$(cd ../../scripts/bin && pwd):$PATH" sh -c 'docgen && node ../../scripts/readme-examples.ts ${readmes} && DOCGEN_SRC=docs/readme/src DOCGEN_OUT=docs/readme docgen'`,
           dependsOn: ["build"],
           cache: {
             input: [
