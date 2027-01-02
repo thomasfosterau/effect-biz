@@ -8,6 +8,7 @@ import * as LedgerRpc from "@thomasfosterau/effect-biz/ledger/Rpc";
 import * as PartyRpc from "@thomasfosterau/effect-biz/party/Rpc";
 import * as PaymentTermsRpc from "@thomasfosterau/effect-biz/payment-terms/Rpc";
 import * as TaxRpc from "@thomasfosterau/effect-biz/tax/Rpc";
+import * as BillsRpc from "@thomasfosterau/effect-biz/bills/Rpc";
 import * as PurchasingRpc from "@thomasfosterau/effect-biz/purchasing/Rpc";
 import * as SalesRpc from "@thomasfosterau/effect-biz/sales/Rpc";
 import * as ServiceRpc from "@thomasfosterau/effect-biz/service/Rpc";
@@ -35,6 +36,7 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   PurchasingRpc.OrderRpcs,
   PurchasingRpc.ReceivingRpcs,
   PurchasingRpc.SuggestionRpcs,
+  BillsRpc.BillRpcs,
   InventoryRpc.WarehouseRpcs,
   InventoryRpc.StockRpcs,
   InventoryRpc.ValuationRpcs,
@@ -71,6 +73,7 @@ export const layerHandlers = Layer.mergeAll(
   PurchasingRpc.layerOrders,
   PurchasingRpc.layerReceiving,
   PurchasingRpc.layerSuggestions,
+  BillsRpc.layer,
   InventoryRpc.layerWarehouse,
   InventoryRpc.layerStock,
   InventoryRpc.layerValuation,

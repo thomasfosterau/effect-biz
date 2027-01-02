@@ -44,6 +44,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
@@ -132,6 +133,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [PurchaseRequisition.documentType, "PR-{#}"],
   [RequestForQuotation.documentType, "RFQ-{#}"],
   [PurchaseOrder.documentType, "PO-{#}"],
+  [Bill.documentType, "BILL-{#}"],
   [StockReceipt.documentType, "GR-{#}"],
   [StockTransfer.documentType, "ST-{#}"],
   [StockAdjustment.documentType, "SA-{#}"],
@@ -176,6 +178,7 @@ const approved = [
   SalesReturn.ENTITY,
   PurchaseRequisition.ENTITY,
   PurchaseOrder.ENTITY,
+  Bill.ENTITY,
   StockAdjustment.ENTITY,
   Stocktake.ENTITY,
 ];

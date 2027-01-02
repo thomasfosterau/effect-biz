@@ -58,6 +58,7 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
@@ -161,7 +162,8 @@ export const layer = Layer.mergeAll(
   SalesOrders.layer,
   SalesInvoicing.layer,
   SalesReturns.layer,
-  Purchasing.layer,
+  // Bills read the orders that they are for.
+  Bills.layer.pipe(Layer.provideMerge(Purchasing.layer)),
   Inventory.layer,
   Invoicing.layer,
   AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer)),

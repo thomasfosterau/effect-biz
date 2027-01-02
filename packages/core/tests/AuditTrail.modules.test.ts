@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import * as Bills from "@thomasfosterau/effect-biz/bills";
 import * as Catalogue from "@thomasfosterau/effect-biz/catalogue";
 import * as Crm from "@thomasfosterau/effect-biz/crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz/exchange-rates";
@@ -33,6 +34,7 @@ const typesOf = (events: ReadonlyArray<unknown>) =>
   );
 
 const barrels: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, object>> = {
+  Bills,
   Catalogue,
   Crm,
   ExchangeRates,

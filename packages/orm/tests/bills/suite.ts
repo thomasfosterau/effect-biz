@@ -1,0 +1,356 @@
+import { layer } from "@effect/vitest";
+import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
+import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
+import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
+import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Equal from "effect/Equal";
+import * as Option from "effect/Option";
+import * as O from "effect/Order";
+import * as TestClock from "effect/testing/TestClock";
+import { expect } from "vite-plus/test";
+import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
+import * as BillStorage from "../../src/bills/Bills.ts";
+import * as PaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
+import * as Tax from "../../src/tax/Tax.ts";
+import type { On } from "../databases.ts";
+import {
+  amountOf,
+  at,
+  as,
+  boApproves,
+  day,
+  documents,
+  handleAll,
+  hoursOf,
+  money,
+  newSupplier,
+  percent,
+  refusalOf,
+  rule,
+  sentOrder,
+  servicesWith,
+  show,
+  takeEvents,
+} from "../purchasing/fixtures.ts";
+import { storesIn } from "../purchasing/sql.ts";
+
+const USD = Currency.make("USD");
+
+const servicesOn = <E>(database: On<E>["database"]) =>
+  BillStorage.layer.pipe(
+    Layer.provideMerge(
+      Taxes.layer.pipe(Layer.provideMerge(Layer.merge(Tax.layer, PaymentTerms.layer))),
+    ),
+    Layer.provide(
+      Layer.effectDiscard(
+        Effect.orDie(
+          Migrator.run([Foundation.module, BillStorage.module, Tax.module, PaymentTerms.module]),
+        ),
+      ),
+    ),
+    Layer.provideMerge(
+      servicesWith(storesIn(database), [
+        Bills.actions,
+        TaxCodes.actions,
+        TaxSettings.actions,
+        PaymentTermService.actions,
+      ]),
+    ),
+  );
+
+const inCompany = Sales.inCompanyWith([...documents, ["B", Bill.documentType]]);
+
+const payment = (self: Bill.Bill) =>
+  Array.map(self.schedule.instalments, ({ dueOn, amount }) => `${dueOn} ${show(amount)}`);
+
+/** Ten per cent on everything bought, terms of 30 days, and Bo for what comes to 1000 dollars. */
+const newBooks = Effect.fnUntraced(function* () {
+  const { id } = yield* TaxCodes.TaxCodes.use((codes) =>
+    codes.create({
+      code: "GST-PAID",
+      name: "GST on purchases",
+      use: "purchases",
+      kind: "taxable",
+      rates: [{ from: day("2000-07-01"), percentage: percent("10") }],
+    }),
+  );
+  yield* TaxSettings.TaxSettings.use((settings) =>
+    settings.configure({ rules: [{ use: "purchases", taxCodeId: id }] }),
+  );
+  yield* PaymentTermService.PaymentTerms.use((terms) =>
+    terms.create({
+      code: "NET30",
+      name: "30 days",
+      instalments: [{ parts: 1, due: { _tag: "Days", days: 30 } }],
+    }),
+  );
+  yield* boApproves(Bill.ENTITY, "1000");
+  yield* boApproves("PurchaseOrder", "1000000");
+  return yield* newSupplier("Clay Pty Ltd", { paymentTerms: "NET30" });
+});
+
+/** A bill for some hours of work at 95 dollars. */
+const billOf = (
+  supplierId: Party.PartyId,
+  supplierNumber: string,
+  input: Partial<Bill.CreateInput> = {},
+): Bill.CreateInput => ({
+  supplierId,
+  supplierNumber,
+  date: day("2026-07-10"),
+  lines: [hoursOf("2")],
+  ...input,
+});
+
+const linkTo = (
+  { id: orderId }: PurchaseOrder.PurchaseOrder,
+  { id: lineId }: PurchaseOrder.OrderLine,
+  part: Bill.Part = "goods",
+): Bill.OrderLink => ({ orderId, lineId, part });
+
+/** Every rule of stored bills, on one database. */
+export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
+  layer(servicesOn(database), { buildPerTest: true })(`bills, ${name}`, (it) => {
+    it.effect("enters a bill in another currency, with its tax and when it is due", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const entered = yield* bills.create(
+          billOf(supplierId, "INV-7", {
+            currency: USD,
+            lines: [{ ...hoursOf("3"), unitPrice: money("33.33", USD) }],
+          }),
+        );
+        expect(entered).toMatchObject({ number: "B-0001", status: "draft", kind: "bill" });
+        expect(Array.map([entered.tax.net, entered.tax.tax, entered.total], show)).toEqual([
+          "99.99 USD",
+          "10 USD",
+          "109.99 USD",
+        ]);
+        const { net, tax, gross, rate } = entered.base;
+        expect([...Array.map([net, tax, gross], show), rate.source]).toEqual([
+          "149.99 AUD",
+          "15 AUD",
+          "164.99 AUD",
+          "RBA",
+        ]);
+        expect(payment(entered)).toEqual(["2026-08-09 109.99 USD"]);
+
+        // Without terms, and with other lines, it is to be paid on its own day.
+        const changed = yield* bills.update(entered.id, {
+          paymentTerms: Option.none(),
+          isTaxInclusive: true,
+          lines: [{ ...hoursOf("1"), unitPrice: money("110", USD) }],
+        });
+        expect(payment(changed)).toEqual(["2026-07-10 110 USD"]);
+        expect(show(changed.tax.net)).toBe("100 USD");
+        expect(Equal.equals(yield* bills.get(entered.id), changed)).toBe(true);
+        expect(yield* refusalOf(bills.update(entered.id, {}, entered.audit.version))).toBe(
+          "ConcurrencyConflict",
+        );
+      }).pipe(inCompany),
+    );
+
+    it.effect("refuses a bill that is there already, unless that one was voided", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const other = yield* newSupplier("Kiln Pty Ltd");
+        const bills = yield* Bills.Bills;
+        const { id } = yield* bills.create(billOf(supplierId, "INV 7"));
+        expect(yield* refusalOf(bills.create(billOf(supplierId, "inv7")))).toBe("AlreadyExists");
+
+        yield* bills.create(billOf(other, "INV 7"));
+        yield* bills.create(billOf(supplierId, "INV 7", { kind: "credit" }));
+        const next = yield* bills.create(billOf(supplierId, "INV 8"));
+        expect(yield* refusalOf(bills.update(next.id, { supplierNumber: "Inv 7" }))).toBe(
+          "AlreadyExists",
+        );
+
+        yield* bills.void(id, "Entered for the wrong month");
+        const again = yield* bills.create(billOf(supplierId, "INV 7"));
+        expect(yield* refusalOf(bills.update(again.id, { supplierNumber: "INV-7" }))).toBe(
+          "Accepted",
+        );
+      }).pipe(inCompany),
+    );
+
+    it.effect("enters a bill once, however many enter it at once", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const outcomes = yield* Effect.forEach(
+          ["INV-7", "Inv-7", "inv-7"],
+          (number) => refusalOf(bills.create(billOf(supplierId, number))),
+          { concurrency: "unbounded" },
+        ).pipe(TestClock.withLive);
+        expect(Array.sort(outcomes, O.String)).toEqual([
+          "Accepted",
+          "AlreadyExists",
+          "AlreadyExists",
+        ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("takes what it leaves out from the order it is for", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const order = yield* sentOrder(supplierId, [
+          { ...hoursOf("10"), discount: percent("10"), freight: money("20") },
+        ]);
+        const line = at(order, 0);
+        const { quantity } = hoursOf("4");
+        const entered = yield* bills.create(
+          billOf(supplierId, "INV-7", {
+            lines: [
+              { order: linkTo(order, line), quantity },
+              { order: linkTo(order, line, "freight"), quantity: hoursOf("1").quantity },
+            ],
+          }),
+        );
+        expect(
+          Array.map(entered.lines, ({ description, amount }) => [description, amountOf(amount)]),
+        ).toEqual([
+          ["Installation", "342"],
+          ["Installation", "20"],
+        ]);
+        yield* bills.create(billOf(supplierId, "INV-8"));
+        const { items } = yield* bills.find({ orderIds: [order.id] });
+        expect(Array.map(items, ({ id }) => id)).toEqual([entered.id]);
+
+        const other = yield* newSupplier("Kiln Pty Ltd");
+        const draft = yield* orders.create({ supplierId, lines: [hoursOf("1")] });
+        const lines = [{ order: linkTo(order, line), quantity }] as const;
+        expect(yield* refusalOf(bills.create(billOf(other, "K-1", { lines })))).toBe(
+          "bills.other-supplier",
+        );
+        expect(
+          yield* refusalOf(bills.create(billOf(supplierId, "INV-9", { lines, currency: USD }))),
+        ).toBe("bills.other-currency");
+        expect(
+          yield* refusalOf(
+            bills.create(
+              billOf(supplierId, "INV-9", {
+                lines: [{ order: linkTo(draft, at(draft, 0)), quantity }],
+              }),
+            ),
+          ),
+        ).toBe("bills.order-not-sent");
+      }).pipe(inCompany),
+    );
+
+    it.effect("waits for the approval that the company's policy asks for", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const small = yield* bills.create(billOf(supplierId, "INV-1"));
+        expect((yield* bills.submit(small.id)).status).toBe("approved");
+        expect(yield* refusalOf(bills.update(small.id, { supplierNumber: "INV-9" }))).toBe(
+          "InvalidTransition",
+        );
+
+        // 950 dollars before tax, and more than Bo's 1000 with it.
+        const large = yield* bills.create(billOf(supplierId, "INV-2", { lines: [hoursOf("10")] }));
+        const applied = Effect.flatMap(BillsSubscriber.applyDecisions, handleAll);
+        yield* rule(yield* bills.submit(large.id), "reject");
+        yield* applied;
+        const rejected = yield* bills.get(large.id);
+        expect([rejected.status, Option.map(rejected.rejected, ({ by }) => by)]).toEqual([
+          "draft",
+          Option.some("bo"),
+        ]);
+
+        yield* bills.submit(large.id);
+        expect((yield* bills.revise(large.id)).status).toBe("draft");
+        yield* rule(yield* bills.submit(large.id), "approve");
+        yield* applied;
+        const approved = yield* bills.get(large.id);
+        expect([approved.status, Option.map(approved.approved, ({ by }) => by)]).toEqual([
+          "approved",
+          Option.some("bo"),
+        ]);
+        expect(yield* refusalOf(bills.submit(large.id).pipe(as("bo")))).toBe("Forbidden");
+      }).pipe(inCompany),
+    );
+
+    it.effect("says what was charged for an order, and when that no longer counts", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const order = yield* sentOrder(supplierId, [hoursOf("3")]);
+        const link = linkTo(order, at(order, 0));
+        const { id } = yield* bills.create(
+          billOf(supplierId, "INV-7", {
+            lines: [{ order: link, quantity: hoursOf("2").quantity }, hoursOf("1")],
+          }),
+        );
+        yield* bills.submit(id);
+        yield* bills.void(id);
+        const draft = yield* bills.create(billOf(supplierId, "INV-7"));
+        yield* bills.void(draft.id);
+
+        const events = yield* takeEvents({
+          approved: BillEvent.Approved,
+          voided: BillEvent.Voided,
+        });
+        const ordered = [
+          {
+            ...link,
+            quantity: { amount: "2", unit: "HUR" },
+            net: { amount: "190", currency: "AUD" },
+          },
+        ];
+        expect(Array.map(events, ({ payload }) => payload)).toMatchObject([
+          { billId: id, dueOn: "2026-08-09", ordered },
+          { billId: draft.id, ordered: [], wasApproved: false },
+          { billId: id, ordered, wasApproved: true },
+        ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("keeps to one company, and follows a supplier that was merged", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const survivor = yield* newSupplier("Kiln Pty Ltd", { paymentTerms: "NET30" });
+        const bills = yield* Bills.Bills;
+        const both = yield* bills.create(billOf(supplierId, "INV-7"));
+        const one = yield* bills.create(billOf(supplierId, "INV-8"));
+        yield* bills.create(billOf(survivor, "INV-7"));
+        yield* Parties.Parties.use((parties) => parties.merge(survivor, [supplierId]));
+        yield* Effect.flatMap(BillsSubscriber.repointMerged, handleAll);
+
+        const moved = yield* bills.get(one.id);
+        expect([moved.supplierId, moved.supplier.partyId]).toEqual([survivor, survivor]);
+        expect(moved.supplier.displayName).toBe(one.supplier.displayName);
+        // The survivor has a bill of that number: staff are to void one of the two.
+        expect((yield* bills.get(both.id)).supplierId).toBe(supplierId);
+
+        const companyId = yield* Tenancy.currentCompany;
+        const { items } = yield* bills.find({ eq: { companyId, supplierId: survivor } });
+        expect(items).toHaveLength(2);
+      }).pipe(inCompany),
+    );
+  });

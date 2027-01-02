@@ -64,6 +64,14 @@
       "types": "./dist/invoicing/InvoicingSubscriber.d.ts",
       "default": "./dist/invoicing/InvoicingSubscriber.js"
     },
+    "./bills/Bills": {
+      "types": "./dist/bills/Bills.d.ts",
+      "default": "./dist/bills/Bills.js"
+    },
+    "./bills/BillsSubscriber": {
+      "types": "./dist/bills/BillsSubscriber.d.ts",
+      "default": "./dist/bills/BillsSubscriber.js"
+    },
     "./tax/Tax": {
       "types": "./dist/tax/Tax.d.ts",
       "default": "./dist/tax/Tax.js"

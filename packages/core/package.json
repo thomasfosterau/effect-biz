@@ -270,6 +270,34 @@
       "types": "./dist/invoicing/Rpc.d.ts",
       "default": "./dist/invoicing/Rpc.js"
     },
+    "./bills": {
+      "types": "./dist/bills/index.d.ts",
+      "default": "./dist/bills/index.js"
+    },
+    "./bills/Bill": {
+      "types": "./dist/bills/Bill.d.ts",
+      "default": "./dist/bills/Bill.js"
+    },
+    "./bills/BillEvent": {
+      "types": "./dist/bills/BillEvent.d.ts",
+      "default": "./dist/bills/BillEvent.js"
+    },
+    "./bills/Bills": {
+      "types": "./dist/bills/Bills.d.ts",
+      "default": "./dist/bills/Bills.js"
+    },
+    "./bills/HttpApi": {
+      "types": "./dist/bills/HttpApi.d.ts",
+      "default": "./dist/bills/HttpApi.js"
+    },
+    "./bills/ProviderInternal": {
+      "types": "./dist/bills/ProviderInternal.d.ts",
+      "default": "./dist/bills/ProviderInternal.js"
+    },
+    "./bills/Rpc": {
+      "types": "./dist/bills/Rpc.d.ts",
+      "default": "./dist/bills/Rpc.js"
+    },
     "./tax": {
       "types": "./dist/tax/index.d.ts",
       "default": "./dist/tax/index.js"

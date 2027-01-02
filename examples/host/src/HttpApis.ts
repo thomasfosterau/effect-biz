@@ -8,6 +8,7 @@ import * as LedgerHttpApi from "@thomasfosterau/effect-biz/ledger/HttpApi";
 import * as PartyHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
 import * as PaymentTermsHttpApi from "@thomasfosterau/effect-biz/payment-terms/HttpApi";
 import * as TaxHttpApi from "@thomasfosterau/effect-biz/tax/HttpApi";
+import * as BillsHttpApi from "@thomasfosterau/effect-biz/bills/HttpApi";
 import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
 import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
 import * as ServiceHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
@@ -39,6 +40,7 @@ export const HostApi = HttpApi.make("host")
   .add(PurchasingHttpApi.OrderGroup)
   .add(PurchasingHttpApi.ReceivingGroup)
   .add(PurchasingHttpApi.SuggestionGroup)
+  .add(BillsHttpApi.BillGroup)
   .add(InventoryHttpApi.WarehouseGroup)
   .add(InventoryHttpApi.StockGroup)
   .add(InventoryHttpApi.ValuationGroup)
@@ -130,6 +132,9 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
     handlers.handleAll(InventoryHttpApi.ruleHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "bills", (handlers) =>
+    handlers.handleAll(BillsHttpApi.billHandlers),
   ),
   HttpApiBuilder.group(HostApi, "ledger", (handlers) =>
     handlers.handleAll(LedgerHttpApi.ledgerHandlers),
