@@ -150,6 +150,7 @@ An employee has one contract at most on any day. It covers no day on which the c
 | `pay` | A rate `per` year or hour, and the award or agreement classification it is set by, if any. |
 | `payCalendar`, `leaveProfile`, `retirementFund` | The names that payroll and the leave rules know these by. |
 | `probationEndsOn`, `notice` | The last day of probation, and the notice that either side gives. |
+| `region` | The country, and the state or province, whose rules they are under, where it isn't just the company's country. |
 
 An award is a reference only: its rates are kept elsewhere.
 
@@ -167,9 +168,13 @@ Every event of a contract says whether it changed a day that is past already, wi
 
 `terminate` also takes a `departure`: the `kind` (a resignation, a redundancy, a dismissal, the end of a contract, a retirement, a death, or other) and the reason that was given. Call `terminate` again to put either right. `reinstate` forgets it.
 
-`finalPay` gives what payroll settles with somebody who was given a last day: that day, the departure, and the terms on it, notice included. Read it on `hr.employee.terminated`, and again when `hr.employee.updated` names `endsOn` or `departure`. Leave that is owed isn't in it yet.
+`finalPay` gives what payroll settles with somebody who was given a last day: that day, the departure, and the terms on it, notice included. Read it on `hr.employee.terminated`, and again when `hr.employee.updated` names `endsOn` or `departure`. Where the host keeps [leave](leave.md), it also has what is left of each leave that is paid out.
 
 The departure is not part of the employee, as many people may read those. `finalPay` takes a permission of its own.
+
+## Leave
+
+`LeaveTypes` and `LeaveLedger` keep the kinds of leave a company gives, and how much of each everybody has. The rules by which it builds up are yours to give. [Leave](leave.md) has a guide of its own.
 
 ## Checklists
 
@@ -248,6 +253,7 @@ Events carry ids, a department's code, the names of changed fields and whether t
 | `./hr/ChecklistTemplate`, `./hr/Checklist` | The entities and the commands' inputs, `Checklist.dueOn`, `statusOf` and `overdueTasks`. |
 | `./hr/PersonalRecords`, `./hr/PersonalRecord` | The service of personal details, and the entity. |
 | `./hr/TaxNumbers`, `./hr/TaxNumber` | The service of tax numbers, for a host that keeps them, and where one is. |
+| `./hr/LeaveTypes`, `./hr/LeaveLedger`, `./hr/LeaveRules` and the rest of `./hr/Leave*` | [Leave](leave.md#entry-points). |
 | `./hr/Reporting` | The rule of who reports to whom. |
 | `./hr/DepartmentImporter`, `./hr/PositionImporter`, `./hr/EmployeeImporter`, `./hr/EmploymentContractImporter`, `./hr/PersonalRecordImporter`, `./hr/TaxNumberImporter` | Bring a company's people in from files, for [imports](../imports/README.md#a-companys-people). |
 | `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/ChecklistTemplateEvent`, `./hr/ChecklistEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent`, `./hr/PersonalRecordEvent`, `./hr/TaxNumberEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |

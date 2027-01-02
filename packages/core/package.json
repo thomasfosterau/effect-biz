@@ -958,6 +958,42 @@
       "types": "./dist/hr/HttpApi.d.ts",
       "default": "./dist/hr/HttpApi.js"
     },
+    "./hr/LeaveEntry": {
+      "types": "./dist/hr/LeaveEntry.d.ts",
+      "default": "./dist/hr/LeaveEntry.js"
+    },
+    "./hr/LeaveEntryEvent": {
+      "types": "./dist/hr/LeaveEntryEvent.d.ts",
+      "default": "./dist/hr/LeaveEntryEvent.js"
+    },
+    "./hr/LeaveHttpApi": {
+      "types": "./dist/hr/LeaveHttpApi.d.ts",
+      "default": "./dist/hr/LeaveHttpApi.js"
+    },
+    "./hr/LeaveLedger": {
+      "types": "./dist/hr/LeaveLedger.d.ts",
+      "default": "./dist/hr/LeaveLedger.js"
+    },
+    "./hr/LeaveRpc": {
+      "types": "./dist/hr/LeaveRpc.d.ts",
+      "default": "./dist/hr/LeaveRpc.js"
+    },
+    "./hr/LeaveRules": {
+      "types": "./dist/hr/LeaveRules.d.ts",
+      "default": "./dist/hr/LeaveRules.js"
+    },
+    "./hr/LeaveType": {
+      "types": "./dist/hr/LeaveType.d.ts",
+      "default": "./dist/hr/LeaveType.js"
+    },
+    "./hr/LeaveTypeEvent": {
+      "types": "./dist/hr/LeaveTypeEvent.d.ts",
+      "default": "./dist/hr/LeaveTypeEvent.js"
+    },
+    "./hr/LeaveTypes": {
+      "types": "./dist/hr/LeaveTypes.d.ts",
+      "default": "./dist/hr/LeaveTypes.js"
+    },
     "./hr/PersonalRecord": {
       "types": "./dist/hr/PersonalRecord.d.ts",
       "default": "./dist/hr/PersonalRecord.js"

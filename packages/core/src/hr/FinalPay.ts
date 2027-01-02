@@ -10,6 +10,7 @@ import * as Tenancy from "../Tenancy.js";
 import * as Schema from "effect/Schema";
 import * as Employee from "./Employee.js";
 import * as EmploymentContract from "./EmploymentContract.js";
+import * as LeaveEntry from "./LeaveEntry.js";
 
 /**
  * What a last pay is worked out from, as it is known now: read it again when
@@ -26,6 +27,7 @@ import * as EmploymentContract from "./EmploymentContract.js";
  *   endsOn: "2026-06-30",
  *   departure: { kind: "redundancy", reason: null },
  *   terms: null,
+ *   leave: [],
  * });
  * console.log(finalPay.endsOn); // "2026-06-30"
  * ```
@@ -43,6 +45,11 @@ export const FinalPay = Schema.Struct({
   terms: Schema.OptionFromNullOr(EmploymentContract.Terms).pipe(
     PersonalData.annotate("employment"),
   ),
+  /**
+   * The leave there is at the end of their last day, of each type that is
+   * paid out (`LeaveType.isPaidOut`).
+   */
+  leave: Schema.Array(LeaveEntry.Balance).pipe(PersonalData.annotate("employment")),
 });
 
 /** What a last pay is worked out from. */

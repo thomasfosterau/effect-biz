@@ -7,6 +7,8 @@ import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemp
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+import * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
@@ -29,6 +31,8 @@ const authorizer = Layer.orDie(
         Departments.actions,
         Employees.actions,
         EmploymentContracts.actions,
+        LeaveLedger.actions,
+        LeaveTypes.actions,
         PersonalRecords.actions,
         Positions.actions,
         TaxNumbers.actions,
@@ -68,6 +72,14 @@ export const services = Layer.mergeAll(
   Layer.effect(
     Positions.Positions,
     Effect.flatMap(implementationOf<Positions.Implementation>("Positions"), Positions.make),
+  ),
+  Layer.effect(
+    LeaveLedger.LeaveLedger,
+    Effect.flatMap(implementationOf<LeaveLedger.Implementation>("LeaveLedger"), LeaveLedger.make),
+  ),
+  Layer.effect(
+    LeaveTypes.LeaveTypes,
+    Effect.flatMap(implementationOf<LeaveTypes.Implementation>("LeaveTypes"), LeaveTypes.make),
   ),
   Layer.effect(
     PersonalRecords.PersonalRecords,

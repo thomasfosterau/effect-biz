@@ -80,6 +80,19 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
           "hr.position.list": "Positions.find",
           "hr.position.restore": "Positions.restore",
           "hr.position.update": "Positions.update",
+          "leave.balance.liability": "LeaveLedger.liability",
+          "leave.balance.list": "LeaveLedger.balances",
+          "leave.balance.statement": "LeaveLedger.statement",
+          "leave.entry.accrue": "LeaveLedger.accrue",
+          "leave.entry.list": "LeaveLedger.find",
+          "leave.entry.record": "LeaveLedger.record",
+          "leave.entry.reverse": "LeaveLedger.reverse",
+          "leave.leave-type.archive": "LeaveTypes.archive",
+          "leave.leave-type.create": "LeaveTypes.create",
+          "leave.leave-type.get": "LeaveTypes.get",
+          "leave.leave-type.list": "LeaveTypes.find",
+          "leave.leave-type.restore": "LeaveTypes.restore",
+          "leave.leave-type.update": "LeaveTypes.update",
         }
       `);
       expect(http).toEqual(rpc);

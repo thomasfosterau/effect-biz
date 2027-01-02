@@ -31,6 +31,8 @@ import * as ChecklistEvent from "@thomasfosterau/effect-biz/hr/ChecklistEvent";
 import * as ChecklistTemplateEvent from "@thomasfosterau/effect-biz/hr/ChecklistTemplateEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
 import * as EmploymentContractEvent from "@thomasfosterau/effect-biz/hr/EmploymentContractEvent";
+import * as LeaveEntryEvent from "@thomasfosterau/effect-biz/hr/LeaveEntryEvent";
+import * as LeaveTypeEvent from "@thomasfosterau/effect-biz/hr/LeaveTypeEvent";
 import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
 import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
@@ -147,6 +149,8 @@ const trailed = Array.flatten([
   EmploymentContractEvent.auditTrail,
   ChecklistEvent.auditTrail,
   ChecklistTemplateEvent.auditTrail,
+  LeaveEntryEvent.auditTrail,
+  LeaveTypeEvent.auditTrail,
   PersonalRecordEvent.auditTrail,
   PositionEvent.auditTrail,
   IncomingStockEvent.auditTrail,

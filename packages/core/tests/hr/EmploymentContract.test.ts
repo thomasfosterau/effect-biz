@@ -53,6 +53,7 @@ const contractOf = (
     retirementFund: Option.none(),
     probationEndsOn: Option.none(),
     notice: Option.none(),
+    region: Option.none(),
   },
   variations: Array.map(variations, ([from, changes]) => ({
     id: EmploymentContract.VariationId.make(uuid),
@@ -215,5 +216,14 @@ describe("working hours", () => {
       });
     expect([isValid("13", [long, short]), isValid("18", [long, short])]).toEqual([true, false]);
     expect(isValid("25", [{ monday: hours("25") }])).toBe(false);
+  });
+});
+
+describe("a contract stored before there were regions", () => {
+  it("still decodes, in no region", () => {
+    const { terms } = contractOf([]);
+    const encoded = Schema.encodeSync(EmploymentContract.Terms)(terms);
+    const stored: unknown = Struct.omit(encoded, ["region"]);
+    expect(Schema.decodeUnknownSync(EmploymentContract.Terms)(stored)).toEqual(terms);
   });
 });

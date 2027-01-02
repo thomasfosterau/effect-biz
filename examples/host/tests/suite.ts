@@ -765,6 +765,42 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         lee.hr["contract.get"]({ params: { id: contract.id }, query: {} }),
       );
       expect(denied._tag).toBe("Forbidden");
+
+      const { data: annual } = yield* ana.leave["leave-type.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "leave-types",
+            attributes: {
+              code: "annual",
+              name: "Annual leave",
+              unit: "hour",
+              rule: "example.four-weeks",
+              isPaid: true,
+              isPaidOut: true,
+            },
+          },
+        },
+      });
+      // A casual's contract has no hours, so payroll says what was worked.
+      const { meta: accrued } = yield* ana.leave["entry.accrue"]({
+        payload: {
+          meta: {
+            days: { from: startsOn, to: startsOn },
+            employees: [
+              { employeeId: employee.id, hours: [{ on: startsOn, hours: Decimal.make("6.5") }] },
+            ],
+          },
+        },
+      });
+      expect(Array.map(accrued.entries, ({ leaveTypeId }) => leaveTypeId)).toEqual([annual.id]);
+      const owed = { payload: { meta: { asOf: startsOn } } };
+      const { meta: liability } = yield* ana.leave["balance.liability"](owed);
+      expect(liability.liabilities).toMatchObject([
+        { employeeId: employee.id, balance: Decimal.make("0.5"), value: Option.some({}) },
+      ]);
+      const unseen = yield* Effect.flip(lee.leave["balance.liability"](owed));
+      expect(unseen._tag).toBe("Forbidden");
     }),
   );
 

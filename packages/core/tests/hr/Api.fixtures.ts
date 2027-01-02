@@ -6,6 +6,10 @@ import type * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import type * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import type * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as HrHttpApi from "@thomasfosterau/effect-biz/hr/HttpApi";
+import * as LeaveHttpApi from "@thomasfosterau/effect-biz/hr/LeaveHttpApi";
+import type * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import * as LeaveRpc from "@thomasfosterau/effect-biz/hr/LeaveRpc";
+import type * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import type * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import type * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
 import type * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
@@ -20,7 +24,10 @@ import { tenant } from "../catalogue/fixtures.ts";
 import { sendRpcTo, signInTo, surfaces } from "../host.fixtures.ts";
 
 /** A host that serves HR. */
-export const HostApi = HttpApi.make("host").add(HrHttpApi.HrGroup).add(HrHttpApi.TaxNumberGroup);
+export const HostApi = HttpApi.make("host")
+  .add(HrHttpApi.HrGroup)
+  .add(HrHttpApi.TaxNumberGroup)
+  .add(LeaveHttpApi.LeaveGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -34,6 +41,8 @@ type Services =
   | Departments.Departments
   | Employees.Employees
   | EmploymentContracts.EmploymentContracts
+  | LeaveLedger.LeaveLedger
+  | LeaveTypes.LeaveTypes
   | PersonalRecords.PersonalRecords
   | Positions.Positions
   | TaxNumbers.TaxNumbers;
@@ -47,17 +56,21 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
     HttpApiBuilder.group(HostApi, "employee-tax-numbers", (handlers) =>
       handlers.handleAll(HrHttpApi.taxNumberHandlers),
     ).pipe(HttpRouter.provideRequest(services)),
+    HttpApiBuilder.group(HostApi, "leave", (handlers) =>
+      handlers.handleAll(LeaveHttpApi.handlers),
+    ).pipe(HttpRouter.provideRequest(services)),
     HrRpc.layer,
     HrRpc.layerTaxNumbers,
+    LeaveRpc.layer,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of HR. */
-export const rpcs = HrRpc.HrRpcs.merge(HrRpc.TaxNumberRpcs);
+export const rpcs = HrRpc.HrRpcs.merge(HrRpc.TaxNumberRpcs, LeaveRpc.LeaveRpcs);
 
 /** A typed client of each surface. */
 export const clients = Effect.all(
   {
-    http: Testing.httpClient(HostApi, ["hr", "employee-tax-numbers"]),
+    http: Testing.httpClient(HostApi, ["hr", "employee-tax-numbers", "leave"]),
     rpc: RpcTest.makeClient(rpcs),
   },
   { concurrency: 1 },

@@ -22,6 +22,9 @@ import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemp
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+import * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import type * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
+import * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
@@ -41,6 +44,8 @@ import { checklists, checklistTemplates } from "./internal/checklists.js";
 import { contracts } from "./internal/contracts.js";
 import { departments } from "./internal/departments.js";
 import { employees } from "./internal/employees.js";
+import { leaveLedger } from "./internal/leaveLedger.js";
+import { leaveTypes } from "./internal/leaveTypes.js";
 import { personalRecords } from "./internal/personalRecords.js";
 import { positions } from "./internal/positions.js";
 import { HrStores } from "./internal/stores.js";
@@ -142,3 +147,38 @@ export const layerTaxNumbers: Layer.Layer<
 > = Layer.effect(TaxNumbers.TaxNumbers, Effect.flatMap(taxNumbers, TaxNumbers.make)).pipe(
   Layer.provide(HrStores.layer),
 );
+
+/**
+ * The leave types and the leave ledger, over the tables of {@link module}, by
+ * the host's `LeaveRules`.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
+ * import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+ * import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+ *
+ * // A locale package's rules, your own, or both.
+ * const rules = LeaveRules.layer({
+ *   "acme.annual": LeaveRules.proportional({
+ *     leave: Decimal.make("4"),
+ *     per: Decimal.make("52"),
+ *     rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 4 }),
+ *   }),
+ * });
+ *
+ * export const leave = Hr.layerLeave.pipe(Layer.provide(rules));
+ *
+ * console.log(Layer.isLayer(leave)); // true
+ * ```
+ */
+export const layerLeave: Layer.Layer<
+  LeaveLedger.LeaveLedger | LeaveTypes.LeaveTypes,
+  never,
+  Exclude<Dependencies, NumberSequence.NumberSequences | Parties.Parties> | LeaveRules.LeaveRules
+> = Layer.mergeAll(
+  Layer.effect(LeaveLedger.LeaveLedger, Effect.flatMap(leaveLedger, LeaveLedger.make)),
+  Layer.effect(LeaveTypes.LeaveTypes, Effect.flatMap(leaveTypes, LeaveTypes.make)),
+).pipe(Layer.provide(HrStores.layer));

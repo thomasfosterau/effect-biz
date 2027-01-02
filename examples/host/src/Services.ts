@@ -14,7 +14,9 @@ import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/Documen
 import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
 import * as Australia from "@thomasfosterau/effect-biz/au/Australia";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LineDimensions from "@thomasfosterau/effect-biz/dimensions/LineDimensions";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
@@ -111,6 +113,14 @@ const answers = Layer.mergeAll(
   // Rates are entered by hand: give it a source to import them from.
   RateSource.layerNone,
   LeadScoring.layer([]),
+  // An example: give it the rules of the law and the agreements that your companies are under.
+  LeaveRules.layer({
+    "example.four-weeks": LeaveRules.proportional({
+      leave: Decimal.make("4"),
+      per: Decimal.make("52"),
+      rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 4 }),
+    }),
+  }),
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
   Carriers.layerNone,
   // What the modules that post to the ledger need accounts for.
@@ -246,6 +256,7 @@ export const layer = Layer.mergeAll(
   Assets.layerFiles,
   // Assets are somewhere, and somebody has them.
   Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
+  Hr.layerLeave,
   LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(

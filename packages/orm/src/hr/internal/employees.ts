@@ -25,6 +25,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import { changing, forCompanyOf, violation } from "./changing.js";
+import { balanceOf, balancesOf } from "./leaveBalances.js";
 import { DepartureId, DepartureRow } from "./tables.js";
 
 const ROLE = "employee";
@@ -298,6 +299,13 @@ export const employees = Effect.map(
           departure: Option.map(departure, ({ kind, reason }) => ({ kind, reason })),
           terms: Option.flatMap(Array.head(items), (contract) =>
             EmploymentContract.termsOn(contract, lastDay),
+          ),
+          leave: Array.map(
+            Array.filter(
+              yield* balancesOf(stores, { id, companyId }, lastDay),
+              ({ type }) => type.isPaidOut,
+            ),
+            balanceOf,
           ),
         };
       }),
