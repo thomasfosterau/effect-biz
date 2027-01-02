@@ -27,6 +27,7 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import { archiving } from "./archiving.js";
 import { invoiceStore } from "./stores.js";
 import { makeWorkings } from "./workings.js";
 
@@ -75,23 +76,17 @@ const serviceOf = ({
   const snapshotOf = ({ id: companyId, country }: Company.Company, customerId: Party.PartyId) =>
     parties.snapshot(customerId, { purpose: "billing", companyId, from: country });
 
-  const setArchived = (verb: "archive" | "restore") =>
-    Effect.fnUntraced(function* (id: Invoice.InvoiceId, version?: number) {
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const current = yield* store.load(id, version);
-          yield* inState(current, ["draft", "voided"], verb);
-          const stored = yield* repository[verb](id, current.audit.version);
-          const event = verb === "archive" ? InvoiceEvent.Archived : InvoiceEvent.Restored;
-          yield* store
-            .record(stored, [happened(event, InvoiceEvent.payloadOf(stored))])
-            .pipe(Tenancy.withCompany(stored.companyId));
-
-          return stored;
-        }),
-      );
-    });
+  const setArchived = archiving({
+    entity: Invoice.ENTITY,
+    repository,
+    store,
+    unitOfWork,
+    eventOf: (verb, stored) =>
+      happened(
+        verb === "archive" ? InvoiceEvent.Archived : InvoiceEvent.Restored,
+        InvoiceEvent.payloadOf(stored),
+      ),
+  });
 
   return {
     create: Effect.fnUntraced(function* (input) {
@@ -137,6 +132,7 @@ const serviceOf = ({
                 customerReference: given(input.customerReference),
                 note: given(input.note),
                 base: Option.none(),
+                credited: Option.none(),
                 issued: Option.none(),
                 voided: Option.none(),
                 extensions: yield* registry.validate(Invoice.ENTITY, input.extensions ?? {}),
@@ -199,7 +195,14 @@ const serviceOf = ({
             Conversion.convert(settled.tax, rate, company.rounding.mode),
           );
           const { lines } = current;
-          yield* postings.check({ id, companyId: company.id, lines, tax: settled.tax, base });
+          yield* postings.check({
+            documentType: Invoice.ENTITY,
+            id,
+            companyId: company.id,
+            lines,
+            tax: settled.tax,
+            base,
+          });
           const billTo = yield* snapshotOf(company, current.customerId);
 
           return Rules.issued(current, company, {

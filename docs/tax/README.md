@@ -112,6 +112,10 @@ The calculation is `Calculation.calculate`, a pure function. Its answer has the 
 
 It reads as the system principal `tax.estimate` (`SalesTax.NAME`), because whoever writes a quotation may not see the tax settings. Permit it `tax-code:list`, `tax-settings:read` and `customer-profile:read`: without them, quotations can't be written (`Unavailable`).
 
+## Crediting a document
+
+`Crediting.credit` says what crediting some of a document's lines takes off its tax, and off what it comes to in the company's own currency. It is given the document's `Calculation` and `Conversion` and those of what was credited before, and refuses more than is left of a line (`tax.over-credited`). Nothing is taxed again: the parts of a document add up to it exactly, in both currencies. [Credit notes](../invoicing/credit-notes.md) use it.
+
 ## Accounts
 
 What posts an invoice or a bill asks the company's [account mapping](../ledger/README.md) which account the tax goes to:

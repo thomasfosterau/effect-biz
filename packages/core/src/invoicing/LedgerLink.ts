@@ -1,9 +1,9 @@
 /**
- * Invoices in the general ledger: a subscriber that records a journal of each
- * invoice that is issued, and takes it back when it is voided.
+ * Invoices and credit notes in the general ledger: a subscriber that records a
+ * journal of each that is issued, and takes it back when it is voided.
  *
- * A journal debits what the customer owes, and credits what was sold and the
- * tax on it. The accounts are those that the company's `AccountMappings`
+ * An invoice's journal debits what the customer owes, and credits what was
+ * sold and the tax on it. A credit note's is the other way round. The accounts are those that the company's `AccountMappings`
  * gives for these purposes:
  *
  * | Purpose | What is posted to it |
@@ -41,7 +41,9 @@ import * as Outbox from "../Outbox.js";
 import * as Subscriber from "../Subscriber.js";
 import * as TaxAccounts from "../tax/TaxAccounts.js";
 import * as Tenancy from "../Tenancy.js";
-import * as Invoice from "./Invoice.js";
+import * as CreditNote from "./CreditNote.js";
+import * as CreditNoteEvent from "./CreditNoteEvent.js";
+import * as CreditNotes from "./CreditNotes.js";
 import * as InvoiceEvent from "./InvoiceEvent.js";
 import * as InvoicePostings from "./InvoicePostings.js";
 import * as Invoices from "./Invoices.js";
@@ -66,19 +68,27 @@ export const needs: ReadonlyArray<AccountMapping.Need> = [
 /** The subscriber's name, and that of the system principal it posts as. */
 export const NAME = "invoicing.post-invoices";
 
-const events = [InvoiceEvent.Issued, InvoiceEvent.Voided] as const;
+const events = [
+  InvoiceEvent.Issued,
+  InvoiceEvent.Voided,
+  CreditNoteEvent.Issued,
+  CreditNoteEvent.Voided,
+] as const;
 
 const negated = ({ amount, currency }: Money.Money) =>
   Money.make(BigDecimal.negate(amount), currency);
 
-/** What an invoice comes to for each purpose, which adds up to zero. */
+/** What a document comes to for each purpose, which adds up to zero. */
 const partsOf = ({
+  documentType,
   lines,
   tax,
   base,
 }: InvoicePostings.Billed): ReadonlyArray<JournalLines.Part> => {
   const { rate } = base;
-  const documentType = Invoice.ENTITY;
+  /** An amount as an invoice has it, which a credit note takes off again. */
+  const signed = (amount: Money.Money) =>
+    documentType === CreditNote.ENTITY ? negated(amount) : amount;
   const part = (
     { purpose, facts }: AccountMapping.ResolveInput,
     amount: Money.Money,
@@ -86,8 +96,8 @@ const partsOf = ({
   ): JournalLines.Part => ({
     purpose,
     facts: { ...facts, documentType },
-    amount,
-    ...(rate.from !== rate.to && { original: { amount: original, rate } }),
+    amount: signed(amount),
+    ...(rate.from !== rate.to && { original: { amount: signed(original), rate } }),
   });
   return [
     part({ purpose: purposes.receivable }, base.gross, tax.gross),
@@ -119,24 +129,17 @@ const partsOf = ({
 const isPosted = (parts: ReadonlyArray<JournalLines.Part>) =>
   Array.some(parts, ({ amount: { amount } }) => !BigDecimal.isZero(amount));
 
-/** What of an invoice is posted, once it is issued. */
-const billedOf = (invoice: Invoice.Invoice): Option.Option<InvoicePostings.Billed> =>
-  Option.map(Option.all({ tax: invoice.tax, base: invoice.base }), ({ tax, base }) => ({
-    id: invoice.id,
-    companyId: invoice.companyId,
-    lines: invoice.lines,
-    tax,
-    base,
-  }));
+type Kept = Pick<InvoicePostings.Billed, "documentType" | "id">;
 
-/** The key of an invoice's journal, and that of the one that takes it back. */
-const keysOf = (id: Invoice.InvoiceId) => {
-  const key: Journal.Key = `invoicing.invoice/${id}`;
+/** The key of a document's journal, and that of the one that takes it back. */
+const keysOf = ({ documentType, id }: Kept) => {
+  const key: Journal.Key =
+    documentType === CreditNote.ENTITY ? `invoicing.credit-note/${id}` : `invoicing.invoice/${id}`;
   return { issued: key, voided: `${key}/void` };
 };
 
-const sourceOf = (id: Invoice.InvoiceId): EntityRef.EntityRef => ({
-  entityKind: Invoice.ENTITY,
+const sourceOf = ({ documentType, id }: Kept): EntityRef.EntityRef => ({
+  entityKind: documentType,
   entityId: id,
 });
 
@@ -147,11 +150,11 @@ const linesFor = (parts: ReadonlyArray<JournalLines.Part>) =>
   );
 
 /**
- * Records a journal of each invoice on the invoice's day, and takes it back on
- * the day it is voided. An invoice that comes to nothing has none.
+ * Records a journal of each invoice and credit note on its own day, and takes
+ * it back on the day it is voided. One that comes to nothing has none.
  *
  * It posts as the system principal {@link NAME}, which the host's policies
- * let do `invoice:read`, `account-mapping:read` and `journal:record`. A
+ * let do `invoice:read`, `credit-note:read`, `account-mapping:read` and `journal:record`. A
  * purpose with no account fails it (`ledger.account-mapping-missing`): map
  * one, and have the outbox deliver the event again.
  *
@@ -180,48 +183,57 @@ export const postInvoices: Effect.Effect<
   Subscriber.Subscriber,
   never,
   Subscriber.Requirements<
-    Invoices.Invoices | AccountMappings.AccountMappings | JournalRecorder.JournalRecorder
+    | Invoices.Invoices
+    | CreditNotes.CreditNotes
+    | AccountMappings.AccountMappings
+    | JournalRecorder.JournalRecorder
   >
 > = Subscriber.make(
   NAME,
   events,
   Effect.fnUntraced(function* (event) {
-    const { invoiceId, companyId } = event.payload;
-    const invoice = yield* Invoices.Invoices.use(({ get }) => get(invoiceId));
-    const parts = Option.match(billedOf(invoice), { onNone: () => [], onSome: partsOf });
-    if (!isPosted(parts)) return;
+    const document: InvoicePostings.Posted =
+      event.type === CreditNoteEvent.Issued.type || event.type === CreditNoteEvent.Voided.type
+        ? yield* CreditNotes.CreditNotes.use(({ get }) => get(event.payload.creditNoteId))
+        : yield* Invoices.Invoices.use(({ get }) => get(event.payload.invoiceId));
+    const billed = Option.filter(InvoicePostings.billedOf(document), (each) =>
+      isPosted(partsOf(each)),
+    );
+    if (Option.isNone(billed)) return;
     const recorder = yield* JournalRecorder.JournalRecorder;
-    const source = sourceOf(invoiceId);
-    const keys = keysOf(invoiceId);
+    const source = sourceOf(billed.value);
+    const keys = keysOf(billed.value);
+    const record = (date: Journal.Journal["date"], description: string) =>
+      Effect.flatMap(linesFor(partsOf(billed.value)), (lines) =>
+        recorder.record({ key: keys.issued, source, date, description, lines }),
+      );
+    const retract = (date: Journal.Journal["date"]) =>
+      recorder.retract({ key: keys.voided, retracts: keys.issued, source, date });
     yield* Match.value(event).pipe(
       Match.discriminatorsExhaustive("type")({
         [InvoiceEvent.Issued.type]: ({ payload: { number, date } }) =>
-          Effect.flatMap(linesFor(parts), (lines) =>
-            recorder.record({
-              key: keys.issued,
-              source,
-              date,
-              description: `Invoice ${number}`,
-              lines,
-            }),
-          ),
-        [InvoiceEvent.Voided.type]: ({ payload: { on } }) =>
-          recorder.retract({ key: keys.voided, retracts: keys.issued, source, date: on }),
+          record(date, `Invoice ${number}`),
+        [CreditNoteEvent.Issued.type]: ({ payload: { number, date } }) =>
+          record(date, `Credit note ${number}`),
+        [InvoiceEvent.Voided.type]: ({ payload: { on } }) => retract(on),
+        [CreditNoteEvent.Voided.type]: ({ payload: { on } }) => retract(on),
       }),
-      Tenancy.withCompany(companyId),
+      Tenancy.withCompany(document.companyId),
     );
   }, Auth.System.provide(NAME)),
 );
 
 /**
  * The subscriber's place in the host's `WaitingPostings.layer`, so that no
- * period closes on an invoice that is still to be posted in it.
+ * period closes on a document that is still to be posted in it.
  */
 export const poster: WaitingPostings.Poster = {
   name: NAME,
   events: [
     WaitingPostings.posted(InvoiceEvent.Issued, ({ payload }) => Option.some(payload.date)),
     WaitingPostings.posted(InvoiceEvent.Voided, ({ payload }) => Option.some(payload.on)),
+    WaitingPostings.posted(CreditNoteEvent.Issued, ({ payload }) => Option.some(payload.date)),
+    WaitingPostings.posted(CreditNoteEvent.Voided, ({ payload }) => Option.some(payload.on)),
   ],
 };
 
@@ -241,7 +253,7 @@ const asSystem =
       Auth.System.provide(NAME),
     );
 
-/** What an invoice that nobody is still to post is, by how many of its journals there are. */
+/** What a document that nobody is still to post is, by how many of its journals there are. */
 const settledAs = (
   { length }: ReadonlyArray<Journal.JournalId>,
   wanted: ReadonlyArray<Journal.Key>,
@@ -261,8 +273,8 @@ const dependencies = Effect.all(
 );
 
 /**
- * `InvoicePostings` over effect-biz's ledger: no invoice is issued that has no
- * account to go to, and each says whether it is posted.
+ * `InvoicePostings` over effect-biz's ledger: nothing is issued that has no
+ * account to go to, and everything says whether it is posted.
  *
  * It asks as the system principal {@link NAME}, which the host's policies also
  * let do `ledger-account:read` and `journal:list`.
@@ -283,8 +295,8 @@ export const layerPostings: Layer.Layer<
 > = Layer.effect(
   InvoicePostings.InvoicePostings,
   Effect.map(dependencies, ({ mappings, accounts, journals, outbox }) => {
-    /** What is still to be done of an invoice, and was refused. */
-    const undelivered = (id: Invoice.InvoiceId) =>
+    /** What is still to be done of a document, and was refused. */
+    const undelivered = (id: InvoicePostings.Billed["id"]) =>
       Effect.map(
         outbox.undelivered([{ name: NAME, types: Array.map(events, ({ type }) => type) }]),
         Array.filter(({ envelope }) => envelope.aggregate.id === id),
@@ -318,13 +330,15 @@ export const layerPostings: Layer.Layer<
         },
         (self, { companyId }) => self.pipe(asSystem(companyId)),
       ),
-      postingOf: Effect.fnUntraced(function* (invoice) {
-        const isDue = Option.exists(billedOf(invoice), (billed) => isPosted(partsOf(billed)));
-        if (!isDue) return InvoicePostings.none;
-        const keys = keysOf(invoice.id);
-        const wanted = invoice.status === "voided" ? [keys.issued, keys.voided] : [keys.issued];
+      postingOf: Effect.fnUntraced(function* (document) {
+        const billed = Option.filter(InvoicePostings.billedOf(document), (each) =>
+          isPosted(partsOf(each)),
+        );
+        if (Option.isNone(billed)) return InvoicePostings.none;
+        const keys = keysOf(billed.value);
+        const wanted = document.status === "voided" ? [keys.issued, keys.voided] : [keys.issued];
         // The outbox first: what is posted in between is then found in the ledger.
-        const left = yield* undelivered(invoice.id);
+        const left = yield* undelivered(document.id);
         const found = yield* journals.find({ keys: wanted }).pipe(
           Effect.map(({ items }) => Option.some(items)),
           Effect.catchTags({
@@ -332,7 +346,7 @@ export const layerPostings: Layer.Layer<
             Unsupported: () => Effect.succeedNone,
             ValidationError: Effect.die,
           }),
-          asSystem(invoice.companyId),
+          asSystem(document.companyId),
         );
         const journalIds = Array.flatMap(wanted, (key) =>
           Array.flatMap(

@@ -57,6 +57,45 @@ export class Calculation extends Schema.Class<Calculation, { readonly brand: uni
   ...amounts,
 }) {}
 
+/** A line with its tax. */
+export type TaxedLine = Calculation["lines"][number];
+
+/** What an amount comes to before its tax and with it, given the tax and whether it has it in it. */
+export const split = (
+  amount: BigDecimal.BigDecimal,
+  tax: BigDecimal.BigDecimal,
+  { currency, isTaxInclusive }: Pick<Terms, "currency" | "isTaxInclusive">,
+): Pick<TaxedLine, "net" | "tax" | "gross"> => ({
+  net: Money.make(isTaxInclusive ? BigDecimal.subtract(amount, tax) : amount, currency),
+  tax: Money.make(tax, currency),
+  gross: Money.make(isTaxInclusive ? amount : BigDecimal.sum(amount, tax), currency),
+});
+
+/** Adds up lines in a currency whose tax is known, for each code and in all. */
+export const fromLines = (
+  currency: Currency.CurrencyCode,
+  lines: ReadonlyArray<TaxedLine>,
+): Calculation => {
+  const sumOf = (parts: ReadonlyArray<Money.Money>) =>
+    Money.make(BigDecimal.sumAll(Array.map(parts, ({ amount }) => amount)), currency);
+  const totalOf = (parts: ReadonlyArray<TaxedLine>) => ({
+    net: sumOf(Array.map(parts, ({ net }) => net)),
+    tax: sumOf(Array.map(parts, ({ tax }) => tax)),
+    gross: sumOf(Array.map(parts, ({ gross }) => gross)),
+  });
+  const codes = Array.map(
+    Array.dedupeWith(lines, (left, right) => left.taxCodeId === right.taxCodeId),
+    ({ taxCodeId, code, kind, percentage }) => ({
+      taxCodeId,
+      code,
+      kind,
+      percentage,
+      ...totalOf(Array.filter(lines, (each) => each.taxCodeId === taxCodeId)),
+    }),
+  );
+  return new Calculation({ lines, codes, ...totalOf(lines) });
+};
+
 /** A line to tax, with its code and the rate of the document's day. */
 export interface Line {
   /** What tells it from the others. */
@@ -145,24 +184,7 @@ export const calculate = (
   lines: ReadonlyArray<Line>,
   terms: Terms,
 ): Result.Result<Calculation, BizError.BusinessRuleViolation> => {
-  const { currency, isTaxInclusive, basis } = terms;
-  const money = (amount: BigDecimal.BigDecimal) => Money.make(amount, currency);
-  const fromTax = (amount: BigDecimal.BigDecimal, tax: BigDecimal.BigDecimal) => ({
-    net: money(isTaxInclusive ? BigDecimal.subtract(amount, tax) : amount),
-    tax: money(tax),
-    gross: money(isTaxInclusive ? amount : BigDecimal.sum(amount, tax)),
-  });
-  const totalOf = (
-    parts: ReadonlyArray<{
-      readonly net: Money.Money;
-      readonly tax: Money.Money;
-      readonly gross: Money.Money;
-    }>,
-  ) => ({
-    net: money(BigDecimal.sumAll(Array.map(parts, ({ net }) => net.amount))),
-    tax: money(BigDecimal.sumAll(Array.map(parts, ({ tax }) => tax.amount))),
-    gross: money(BigDecimal.sumAll(Array.map(parts, ({ gross }) => gross.amount))),
-  });
+  const { currency, basis } = terms;
   const nothing = HashMap.empty<TaxCode.TaxCodeId, BigDecimal.BigDecimal>();
 
   return Result.gen(function* () {
@@ -188,20 +210,10 @@ export const calculate = (
           code: code.code,
           kind: code.kind,
           percentage,
-          ...fromTax(amount.amount, tax),
+          ...split(amount.amount, tax, terms),
         },
       ];
     });
-    const codes = Array.map(
-      Array.dedupeWith(done, (left, right) => left.taxCodeId === right.taxCodeId),
-      ({ taxCodeId, code, kind, percentage }) => ({
-        taxCodeId,
-        code,
-        kind,
-        percentage,
-        ...totalOf(Array.filter(done, (each) => each.taxCodeId === taxCodeId)),
-      }),
-    );
-    return new Calculation({ lines: done, codes, ...totalOf(done) });
+    return fromLines(currency, done);
   });
 };

@@ -18,7 +18,17 @@ import type * as Tenancy from "../Tenancy.js";
 import * as Invoice from "./Invoice.js";
 import type * as InvoicePostings from "./InvoicePostings.js";
 
-const verbs = ["create", "read", "list", "update", "issue", "void", "archive", "restore"] as const;
+/** What a caller may do with invoices, and with credit notes. */
+export const verbs = [
+  "create",
+  "read",
+  "list",
+  "update",
+  "issue",
+  "void",
+  "archive",
+  "restore",
+] as const;
 
 /** What a caller may do with invoices. */
 export type Verb = (typeof verbs)[number];
@@ -63,7 +73,8 @@ export interface Service extends Omit<
   /**
    * Takes back an invoice that was issued. It keeps its number, and the number
    * is not used again. It is not voided on a day before its own
-   * (`invoicing.void-before-date`).
+   * (`invoicing.void-before-date`), nor while it has a credit note that is
+   * issued (`invoicing.credited`): void that first.
    */
   readonly void: (id: Invoice.InvoiceId, input?: Invoice.VoidInput, version?: number) => Changed;
   /** Archives a draft that is not wanted, or an invoice that was voided. */

@@ -6,6 +6,7 @@ import * as Record from "effect/Record";
 import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
+import * as CreditNotes from "../../src/invoicing/CreditNotes.ts";
 import * as Invoices from "../../src/invoicing/Invoices.ts";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
@@ -20,13 +21,22 @@ const authorizer = Layer.orDie(
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
     ],
-    model: Authorization.model({ principals: ["User"], catalogues: [Invoices.actions] }),
+    model: Authorization.model({
+      principals: ["User"],
+      catalogues: [Invoices.actions, CreditNotes.actions],
+    }),
   }),
 );
 
-const services = Layer.effect(
-  Invoices.Invoices,
-  Effect.flatMap(implementationOf<Invoices.Implementation>("Invoices"), Invoices.make),
+const services = Layer.merge(
+  Layer.effect(
+    Invoices.Invoices,
+    Effect.flatMap(implementationOf<Invoices.Implementation>("Invoices"), Invoices.make),
+  ),
+  Layer.effect(
+    CreditNotes.CreditNotes,
+    Effect.flatMap(implementationOf<CreditNotes.Implementation>("CreditNotes"), CreditNotes.make),
+  ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
 const everything = Effect.gen(function* () {
@@ -40,6 +50,15 @@ layer(hostOver(services), { buildPerTest: true })("invoicing over any provider",
       const { http, rpc } = yield* everything;
       expect(rpc).toMatchInlineSnapshot(`
         {
+          "invoicing.credit-note.archive": "CreditNotes.archive",
+          "invoicing.credit-note.create": "CreditNotes.create",
+          "invoicing.credit-note.get": "CreditNotes.get",
+          "invoicing.credit-note.issue": "CreditNotes.issue",
+          "invoicing.credit-note.list": "CreditNotes.find",
+          "invoicing.credit-note.posting": "CreditNotes.posting",
+          "invoicing.credit-note.restore": "CreditNotes.restore",
+          "invoicing.credit-note.update": "CreditNotes.update",
+          "invoicing.credit-note.void": "CreditNotes.void",
           "invoicing.invoice.archive": "Invoices.archive",
           "invoicing.invoice.create": "Invoices.create",
           "invoicing.invoice.get": "Invoices.get",

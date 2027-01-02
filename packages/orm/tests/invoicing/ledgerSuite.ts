@@ -1,25 +1,31 @@
 import { layer } from "@effect/vitest";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
+import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
+import type * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import type * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as LedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import type * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
-import { day, show } from "../../../core/tests/catalogue/fixtures.ts";
+import { day, money, show } from "../../../core/tests/catalogue/fixtures.ts";
 import { amountOf, asLee, newCustomer } from "../../../core/tests/sales/fixtures.ts";
 import type { On } from "../databases.ts";
 import {
+  creditedFor,
   inCompany,
   issuedTo,
   refusalOf,
@@ -57,11 +63,11 @@ const newBooks = Effect.fnUntraced(function* () {
   return { sales, customerId };
 });
 
-/** Hands what waits to the subscriber, which has one try at it. */
+/** Hands what waits to the subscriber, which has one try at it. Two documents at once may wait for each other. */
 const post = Effect.fnUntraced(function* () {
   const dispatcher = yield* Dispatcher.make([yield* LedgerLink.postInvoices], { maxAttempts: 1 });
   return yield* dispatcher.drain;
-});
+}, TestClock.withLive);
 
 /** A journal as text: `"1970-01-01 Invoice INV-0001 | receivable 110 | sales -100 | tax -10"`. */
 const written = Effect.fnUntraced(function* ({ date, description, lines }: Journal.Journal) {
@@ -85,9 +91,12 @@ const written = Effect.fnUntraced(function* ({ date, description, lines }: Journ
   );
 });
 
-/** How far an invoice is in the ledger, with its journals. */
-const postingOf = Effect.fnUntraced(function* (id: Invoice.InvoiceId) {
-  const { status, journalIds, error } = yield* Invoices.Invoices.use(({ posting }) => posting(id));
+/** How far a document is in the ledger, with its journals. */
+const described = Effect.fnUntraced(function* ({
+  status,
+  journalIds,
+  error,
+}: InvoicePostings.Posting) {
   const journals = yield* Effect.forEach(
     journalIds,
     (journalId) =>
@@ -100,6 +109,22 @@ const postingOf = Effect.fnUntraced(function* (id: Invoice.InvoiceId) {
 
   return { status, journals, error: Option.map(error, ({ tag }) => tag) };
 });
+
+/** What is left in each account that has something in it. */
+const balances = Effect.map(
+  Balances.Balances.use(({ trialBalance }) => trialBalance({ asAt: day("1970-12-31") })),
+  ({ rows }) =>
+    Array.map(rows, ({ code, debit, credit }) => [
+      code,
+      BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount)),
+    ]),
+);
+
+const postingOf = (id: Invoice.InvoiceId) =>
+  Effect.flatMap(
+    Invoices.Invoices.use(({ posting }) => posting(id)),
+    described,
+  );
 
 /** Invoices that are posted to the ledger and taken back, on one database. */
 export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
@@ -236,6 +261,59 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
           yield* Effect.forEach(yield* outbox.deadLetters, outbox.redeliver, { concurrency: 1 });
           yield* post();
           expect((yield* postingOf(id)).status).toBe("posted");
+        }).pipe(inCompany),
+      );
+
+      it.effect("a credit note is posted the other way round, and then taken back", (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          const creditNotes = yield* CreditNotes.CreditNotes;
+          yield* newBooks();
+          const customerId = yield* newCustomer("Buyer Inc", { currency: USD });
+          const { id: invoiceId, lines } = yield* issuedTo(customerId, [
+            workFor("0.3", USD),
+            workFor("100.01", USD),
+          ]);
+          const [, line] = lines;
+          const lineId = (yield* Effect.fromOption(Option.fromUndefinedOr(line))).id;
+          const { id } = yield* creditedFor(invoiceId, [{ lineId, amount: money("50", USD) }]);
+          const creditPosting = Effect.flatMap(creditNotes.posting(id), described);
+          expect((yield* creditPosting).status).toBe("waiting");
+          yield* post();
+          const first = "1970-01-01 Credit note CN-0001 | sales 75 | tax 7.5 | receivable -82.5";
+          expect(yield* creditPosting).toEqual({
+            status: "posted",
+            journals: [first],
+            error: Option.none(),
+          });
+          const rest = yield* creditedFor(invoiceId);
+          yield* post();
+          // Nothing is left of the invoice, in any account.
+          expect((yield* balances).map(([, balance]) => balance)).toEqual([]);
+
+          yield* creditNotes.void(rest.id, { on: day("1970-02-03") });
+          yield* creditNotes.void(id, { on: day("1970-02-03") });
+          yield* post();
+          expect((yield* creditPosting).journals).toEqual([
+            first,
+            "1970-02-03 Credit note CN-0001 | sales -75 | tax -7.5 | receivable 82.5",
+          ]);
+        }).pipe(inCompany),
+      );
+
+      it.effect("no credit note is issued that the ledger has no account for", (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          const creditNotes = yield* CreditNotes.CreditNotes;
+          const mappings = yield* AccountMappings.AccountMappings;
+          const { customerId } = yield* newBooks();
+          const { id: invoiceId } = yield* issuedTo(customerId);
+          yield* mappings.remove({ rules: [{ purpose: revenue }] });
+          const { id } = yield* creditNotes.create({ invoiceId });
+          expect(yield* refusalOf(creditNotes.issue(id))).toBe("ledger.account-mapping-missing");
+          expect((yield* creditNotes.get(id)).status).toBe("draft");
+          const invoice = yield* Invoices.Invoices.use(({ get }) => get(invoiceId));
+          expect(Option.isNone(invoice.credited)).toBe(true);
         }).pipe(inCompany),
       );
 

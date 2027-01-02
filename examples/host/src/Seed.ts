@@ -38,6 +38,7 @@ import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransf
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
@@ -141,6 +142,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [Stocktake.documentType, "SC-{#}"],
   [Shipment.documentType, "SH-{#}"],
   [Invoice.documentType, "INV-{#}"],
+  [CreditNote.documentType, "CN-{#}"],
   [Journal.documentType, "J-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
 ];

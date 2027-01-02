@@ -47,6 +47,7 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
@@ -204,6 +205,7 @@ const everyday = [
   PaymentTerms.actions,
   Invoices.actions,
   BillsOfMaterials.actions,
+  CreditNotes.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -287,6 +289,7 @@ const policies = [
   ...Array.map(
     [
       Invoices.actions.action("read"),
+      CreditNotes.actions.action("read"),
       AccountMappings.actions.action("read"),
       Accounts.actions.action("read"),
       Journals.actions.action("list"),

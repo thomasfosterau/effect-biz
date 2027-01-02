@@ -1,12 +1,12 @@
 # Invoicing, in your database
 
-`@thomasfosterau/effect-biz-orm/invoicing/Invoicing` is a provider of [invoicing](../invoicing/README.md): it keeps each company's invoices in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/invoicing/Invoicing` is a provider of [invoicing](../invoicing/README.md): it keeps each company's invoices and [credit notes](../invoicing/credit-notes.md) in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
 ## Example
 
-`Invoicing.layer` provides `Invoices`, over the tables that `Invoicing.module` makes. `billDay` is the invoicing guide's own example, which knows nothing of either:
+`Invoicing.layer` provides `Invoices` and `CreditNotes`, over the tables that `Invoicing.module` makes. `billDay` is the invoicing guide's own example, which knows nothing of either:
 
 ```ts
 import { BigDecimal, Effect, Layer, Option } from "effect";
@@ -148,17 +148,18 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## What the host allows
 
-An invoice's customer is read as the caller, who needs `party:read`. Its tax and due days are worked out as the system principal `invoicing.work-out` (`Invoicing.NAME`), because whoever writes an invoice may not see the tax settings. Permit it `tax-code:read`, `tax-code:list`, `tax-settings:read` and `payment-term:read`. Without them no invoice can be written (`Unavailable`).
+An invoice's customer is read as the caller, who needs `party:read`. Its tax and due days are worked out as the system principal `invoicing.work-out` (`Invoicing.NAME`), because whoever writes an invoice may not see the tax settings. Permit it `tax-code:read`, `tax-code:list`, `tax-settings:read` and `payment-term:read`. Without them no invoice can be written (`Unavailable`). A credit note needs neither: it has its invoice's customer and tax.
 
 ## Subscribers
 
-`LedgerLink.postInvoices` [posts invoices to the ledger](../invoicing/ledger.md).
+`LedgerLink.postInvoices` [posts invoices and credit notes to the ledger](../invoicing/ledger.md).
 
-When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoices to the one that is left. Give it to the host's `Dispatcher`. The names and addresses on them stay as they were sent.
+When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoices and credit notes to the one that is left. Give it to the host's `Dispatcher`. The names and addresses on them stay as they were sent.
 
 ## How it is kept
 
 - **One row for each invoice**, in `effect_biz_invoicing_invoices`, with its lines, its tax, its schedule and its base-currency amounts as JSON.
-- **A number** is one invoice's alone within its company: a unique index holds it.
-- **The names and addresses** an invoice was issued with are in its row, and so personal data: privacy tooling must include that table.
+- **One row for each credit note**, in `effect_biz_invoicing_credit_notes`. Issuing or voiding one writes its invoice's row too, so that two at once can't both take the last of an invoice.
+- **A number** is one invoice's, or one credit note's, alone within its company: a unique index holds it.
+- **The names and addresses** a document was issued with are in its row, and so personal data: privacy tooling must include both tables.
 - **Ids** are UUIDs. Any other is `NotFound`.

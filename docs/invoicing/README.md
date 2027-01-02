@@ -40,14 +40,14 @@ It says nothing of who keeps them. The host provides that:
 | Status | What may be done |
 | --- | --- |
 | `draft` | `update`, `issue`, `archive`. It has no number. |
-| `issued` | `void`. Nothing else on it changes, whatever becomes of the customer, the company, a product or a rate. |
+| `issued` | `void`, and [credit notes](credit-notes.md). Nothing else on it changes, whatever becomes of the customer, the company, a product or a rate. |
 | `voided` | `archive`. It keeps its number, which is not used again. |
 
 `issue` takes the next number of the company's `NumberSequence` for `Invoice.documentType`, in the same unit of work, so that an invoice that is refused leaves no gap ([Numbering](../core/numbering.md)). A sequence that starts again each year goes by the day it is when the invoice is issued, and not by a `date` that you give it.
 
 It is for today in the company's time zone, unless it is given a `date`. An issued invoice keeps the customer (`billTo`) and the company (`issuer`) as they were.
 
-`void` takes one back, on today or the day it is given (`on`), which is never before the invoice's own (`invoicing.void-before-date`).
+`void` takes one back, on today or the day it is given (`on`), which is never before the invoice's own (`invoicing.void-before-date`). One that has a credit note is not voided (`invoicing.credited`).
 
 ## Lines
 
@@ -78,17 +78,21 @@ A draft shows the tax and due days of the day it was last changed. It has no tax
 
 New invoices can't be made out to an archived customer (`invoicing.customer-archived`). One that was merged into another is billed as the other.
 
+## Credit notes
+
+`CreditNotes` takes some or all of an issued invoice off again, never more than is left of it. `credited` on the invoice is what its credit notes come to. See [Credit notes](credit-notes.md).
+
 ## In the ledger
 
 `LedgerLink` posts what the customer owes, what was sold and the tax on it, once an invoice is issued, and takes it back when it is voided. `posting` says whether that has happened. See [Invoices in the ledger](ledger.md).
 
 ## What it does not do yet
 
-It has no credit notes: voiding takes back a whole invoice. It doesn't know what was paid. It raises no invoice by itself when [sales asks for one](../sales/invoicing.md).
+It doesn't know what was paid. It raises no invoice by itself when [sales asks for one](../sales/invoicing.md).
 
 ## Events
 
-`invoicing.invoice.created`, `.updated`, `.issued`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
+`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
 
 ## Entry points
 
@@ -96,8 +100,9 @@ It has no credit notes: voiding takes back a whole invoice. It doesn't know what
 | --- | --- |
 | `./invoicing/Invoices` | The service, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./invoicing/Invoice` | The `Invoice` entity, its status, and the commands' inputs. |
+| `./invoicing/CreditNotes`, `./invoicing/CreditNote`, `./invoicing/CreditNoteEvent` | [Credit notes](credit-notes.md): the service, the entity and its events. |
 | `./invoicing/Document` | Its lines, and who issued it. |
 | `./invoicing/InvoiceEvent` | The domain events its commands record. |
 | `./invoicing/LedgerLink` | Invoices, posted to the [ledger](ledger.md). |
 | `./invoicing/InvoicePostings` | The port to a ledger, whose `layerNone` is for a host that posts nothing. |
-| `./invoicing/HttpApi`, `./invoicing/Rpc` | The service over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./invoicing/HttpApi`, `./invoicing/Rpc` | Both services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

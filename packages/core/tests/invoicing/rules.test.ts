@@ -69,6 +69,7 @@ describe("voiding an invoice", () => {
       ...fieldsOf(sample),
       date: day(date),
       issued: Option.some(mark),
+      credited: Option.none(),
       voided: Option.none(),
     });
 
