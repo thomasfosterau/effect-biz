@@ -46,6 +46,8 @@ interface Pass {
   readonly isDry: boolean;
   /** Whether a row that the caller may not save is a failed one. */
   readonly skipsForbidden: boolean;
+  /** Whether the record was changed already, in commits before this one. */
+  readonly isChanged?: boolean;
 }
 
 /** An error that may be no fault of the row. */
@@ -54,7 +56,7 @@ const isStop = Schema.is(
 );
 
 /** What a row stops a pass with. */
-export type Stop = BizError.Unavailable | BizError.ConcurrencyConflict | BizError.Forbidden;
+type Stop = BizError.Unavailable | BizError.ConcurrencyConflict | BizError.Forbidden;
 
 /** Whether a pass goes no further than an error: another try, or another caller, may get past it. */
 const stops = ({ _tag }: Stop, { isDry, skipsForbidden }: Pass): boolean => {
@@ -79,6 +81,34 @@ const failed = (faults: ReadonlyArray<Importer.Fault>): Settled => ({
   outcome: "failed",
   faults,
 });
+
+/** What came of a row, unless what it failed with stops the pass. */
+const told = (
+  { fields }: Importer.Importer,
+  pass: Pass,
+  doing: Effect.Effect<ImportJob.Outcome, BizError.BizError | Refused, Importer.PerRow>,
+): Effect.Effect<Settled, Stop, Importer.PerRow> =>
+  doing.pipe(
+    Effect.map((outcome): Settled => ({ outcome, faults: [] })),
+    Effect.catchTag("Refused", ({ faults }) => Effect.succeed(failed(faults))),
+    Effect.matchEffect({
+      onSuccess: Effect.succeed,
+      onFailure: (error) =>
+        isStop(error) && stops(error, pass)
+          ? Effect.fail(error)
+          : Effect.succeed(
+              failed(
+                Array.map(Importer.faultsOf(error), (fault) => ({
+                  ...fault,
+                  // A service names its own input's fields, which the row may not have.
+                  field: Option.filter(fault.field, (field) =>
+                    Array.some(fields, ({ name }) => name === field),
+                  ),
+                })),
+              ),
+            ),
+    }),
+  );
 
 /** Checks and saves the rows of an importer. */
 export const rows = Effect.fnUntraced(function* () {
@@ -177,8 +207,8 @@ export const rows = Effect.fnUntraced(function* () {
       .pipe(Effect.catchTag("AlreadyExists", Effect.die));
   });
 
-  /** Calls the importer, unless there is nothing to change. */
-  const attempt = Effect.fnUntraced(function* (
+  /** What is to be done with a row: no call where it is left, or names one that is yet to be saved. */
+  const examine = Effect.fnUntraced(function* (
     importer: Importer.Importer,
     job: Job,
     row: ImportPlan.Row,
@@ -193,20 +223,36 @@ export const rows = Effect.fnUntraced(function* () {
       before,
       (saved) => saved.digest === current || job.onChange === "skip" || !importer.canUpdate,
     );
-    if (isLeft) return "skipped";
+    if (isLeft) return { outcome: "skipped", call: Option.none() } as const;
 
-    const outcome = Option.isSome(before) ? "updated" : "created";
-    const named = yield* resolved(job, row, isDry);
-    if (Option.isNone(named)) return outcome;
+    return {
+      outcome: Option.isSome(before) ? "updated" : "created",
+      call: Option.map(yield* resolved(job, row, isDry), (named) => ({
+        reading,
+        before,
+        current,
+        named,
+      })),
+    } as const;
+  });
+
+  /** Calls the importer, unless there is nothing to change. */
+  const attempt = Effect.fnUntraced(function* (
+    importer: Importer.Importer,
+    job: Job,
+    row: ImportPlan.Row,
+    { isDry, isChanged = false }: Pass,
+  ) {
+    const { outcome, call } = yield* examine(importer, job, row, isDry);
+    if (Option.isNone(call)) return outcome;
+    const { reading, before, current, named } = call.value;
 
     const save = Option.match(before, {
       onNone: () =>
-        Effect.flatMap(reading.create(named.value), (entityId) =>
-          keep(importer, job, row, entityId),
-        ),
+        Effect.flatMap(reading.create(named), (entityId) => keep(importer, job, row, entityId)),
       onSome: (saved) =>
         Effect.andThen(
-          reading.update(saved.entityId, named.value),
+          isChanged ? Effect.void : reading.update(saved.entityId, named),
           references
             .update(new ReferenceRow(patched(saved, { digest: current })))
             .pipe(Effect.catchTags({ InvalidTransition: Effect.die })),
@@ -218,32 +264,39 @@ export const rows = Effect.fnUntraced(function* () {
             UnitOfWork.within(unitOfWork, Effect.andThen(save, Effect.fail(new Undone()))).pipe(
               Effect.catchTag("Undone", () => Effect.void),
             ),
-          onSome: (check) => check(named.value),
+          onSome: (check) => check(named),
         })
       : UnitOfWork.within(unitOfWork, save);
 
     return outcome;
   });
 
-  /**
-   * Checks or saves a row in the open unit of work, and says what came of
-   * it. Nothing that a failed row stored is kept.
-   */
-  return (
-    importer: Importer.Importer,
-    job: Job,
-    row: ImportPlan.Row,
-    pass: Pass,
-  ): Effect.Effect<Settled, Stop, Importer.PerRow> =>
-    attempt(importer, job, row, pass.isDry).pipe(
-      Effect.map((outcome): Settled => ({ outcome, faults: [] })),
-      Effect.catchTag("Refused", ({ faults }) => Effect.succeed(failed(faults))),
-      Effect.matchEffect({
-        onSuccess: Effect.succeed,
-        onFailure: (error) =>
-          isStop(error) && stops(error, pass)
-            ? Effect.fail(error)
-            : Effect.succeed(failed(Importer.faultsOf(error))),
-      }),
-    );
+  return {
+    /**
+     * Checks or saves a row in the open unit of work, and says what came of
+     * it. Nothing that a failed row stored is kept.
+     */
+    settle: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
+      told(importer, pass, attempt(importer, job, row, pass)),
+    /**
+     * Changes the record of a row that was saved before, in commits of its
+     * own, where its importer needs several. `settle` then keeps that it did.
+     */
+    change: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
+      told(
+        importer,
+        pass,
+        Effect.gen(function* () {
+          const { outcome, call } = yield* examine(importer, job, row, pass.isDry);
+          yield* Option.match(
+            Option.flatMap(call, ({ reading, before, named }) =>
+              Option.map(before, ({ entityId }) => reading.update(entityId, named)),
+            ),
+            { onNone: () => Effect.void, onSome: (update) => update },
+          );
+
+          return outcome;
+        }),
+      ),
+  };
 });

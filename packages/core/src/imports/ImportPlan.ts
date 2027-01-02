@@ -211,7 +211,7 @@ const draft = (
     line: number,
     key,
     cells,
-    reading: importer.read(cells),
+    reading: importer.read(cells, Record.keys(places)),
     faults: [
       ...(isOver ? [fault("too-many-cells", "The row has more cells than there are columns")] : []),
       ...(key === "" ? [fault("no-key", "Nothing says which record this is")] : []),

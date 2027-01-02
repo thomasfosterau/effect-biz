@@ -681,19 +681,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
-  it.effect("brings departments in from a file, once however often it is run", () =>
+  it.effect("brings departments and staff in from files, once however often they are run", () =>
     Effect.gen(function* () {
       const ana = yield* as(Demo.ana);
-      const run = Effect.fnUntraced(function* (content: string) {
+      const run = Effect.fnUntraced(function* (importer: string, content: string) {
         const { data } = yield* ana.imports["job.start"]({
           headers,
           payload: {
             data: {
               type: "import-jobs",
               attributes: {
-                importer: "hr.departments",
+                importer,
                 source: "old",
-                fileName: "departments.csv",
+                fileName: "old.csv",
                 content,
               },
             },
@@ -706,10 +706,17 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       });
 
       const content = "code,name,parent\nIMPORT-B,Night shift,IMPORT-A\nIMPORT-A,Stores,\n";
-      const first = yield* run(content);
+      const first = yield* run("hr.departments", content);
       expect(first.data.attributes).toMatchObject({ status: "completed", counts: { created: 2 } });
-      const second = yield* run(content);
+      const second = yield* run("hr.departments", content);
       expect(second.data.attributes.counts).toMatchObject({ created: 0, skipped: 2 });
+
+      yield* run("party.parties", "id,givenName\nimport-1,Ida\nimport-2,Jan\n");
+      const staff = yield* run(
+        "hr.employees",
+        "number,person,startsOn,department,manager\nI2,import-2,2026-01-05,IMPORT-B,I1\nI1,import-1,2026-01-05,IMPORT-A,\n",
+      );
+      expect(staff.data.attributes).toMatchObject({ status: "completed", counts: { created: 2 } });
 
       const lee = yield* as(Demo.lee);
       const refused = yield* Effect.flip(lee.imports["importer.list"]({ query: {} }));

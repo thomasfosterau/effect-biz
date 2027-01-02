@@ -45,17 +45,38 @@ The host lists its importers with `Importer.layer`. These come with the modules:
 
 | Importer | Brings in |
 | --- | --- |
+| `PartyImporter.parties`, in `./party/PartyImporter` | Organisations and people: their names, and an email address and a phone number |
 | `DepartmentImporter.departments`, in `./hr/DepartmentImporter` | A company's departments, under their codes, and what each is part of |
+| `PositionImporter.positions`, in `./hr/PositionImporter` | Its positions, the department of each, and what it reports to |
+| `EmployeeImporter.employees`, in `./hr/EmployeeImporter` | Its employees, under their numbers: who each is, their first day, where they are, and whom they report to |
+| `EmploymentContractImporter.contracts`, in `./hr/EmploymentContractImporter` | The contracts that they are on, from the day each took effect |
+| `PersonalRecordImporter.personalRecords`, in `./hr/PersonalRecordImporter` | Their dates of birth, and somebody to call in an emergency |
+
+Each says in its doc comment which columns it reads. An importer that names another's records needs that one in the list too.
 
 Make one of your own with `Importer.make`:
 
 - **`row`** is the schema of a row. Each field is read from text, and an empty cell is an absent field.
 - **`key`** is the fields that the source tells one record from another by.
 - **`references`** are the fields that name another record by its key, each an `Importer.reference`. Your calls are given our id of it.
-- **`create` and `update`** call the service that saves the record. Without `update`, a record that was brought in before is left alone.
+- **`create` and `update`** call the service that saves the record. Without `update`, a record that was brought in before is left alone. `update` is told which fields the file has a column for: leave the others as they are.
+- **`updatesInSteps`** says that `update` calls several commands that change one record. Each is then committed by itself, so each must change nothing when it is run again.
 - **`unique`** is the fields that no two rows may have alike. A dry run can't find these by itself, as it never saves the first of the two.
 
 Call a service, never a repository, so that the module's own rules and permissions hold. What they store must be in the unit of work that the import runs in, as it is for every service of effect-biz-orm. If yours is not, give a `check` too: a dry run calls that instead.
+
+### A company's people
+
+Run the files in this order, with the same `source`, as each names records of those before it:
+
+1. `party.parties`: who the people are, each under an `id`.
+2. `hr.departments` and `hr.positions`, if there are any.
+3. `hr.employees`, whose `person` is the `id` of the first file, and whose `manager` is another employee's `number`.
+4. `hr.employment-contracts` and `hr.personal-records`, whose `employee` is that `number`.
+
+One file may do for several of them: map both `person` and `number` to its one column of staff numbers, for example. People who report to each other in a circle are refused in the dry run, with the lines they are on.
+
+**A person who is in the system already is brought in a second time**: nothing looks for likely duplicates yet. Merge the two with `Parties.merge`. Tax numbers, leave balances and people who have left are not brought in.
 
 ## The file
 
@@ -89,7 +110,7 @@ To check again after putting right what was not in the file, call `check` again.
 Each record leaves a cross-reference: what the source knew it by, beside our id. The next file from the same `source` finds it:
 
 - A row that says what it said before is skipped.
-- A row that changed updates the record, or is skipped with `onChange: "skip"`. It overwrites changes made here since.
+- A row that changed updates the record, or is skipped with `onChange: "skip"`. It overwrites changes made here since, but for fields that the file has no column for.
 - A row that names a record of an earlier file by its old id finds it.
 
 Name the source the same way each time, and two accounts of one system differently. `ImportReferences` reads the cross-references, for links of your own.

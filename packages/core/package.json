@@ -682,6 +682,10 @@
       "types": "./dist/hr/EmployeeEvent.d.ts",
       "default": "./dist/hr/EmployeeEvent.js"
     },
+    "./hr/EmployeeImporter": {
+      "types": "./dist/hr/EmployeeImporter.d.ts",
+      "default": "./dist/hr/EmployeeImporter.js"
+    },
     "./hr/Employees": {
       "types": "./dist/hr/Employees.d.ts",
       "default": "./dist/hr/Employees.js"
@@ -693,6 +697,10 @@
     "./hr/EmploymentContractEvent": {
       "types": "./dist/hr/EmploymentContractEvent.d.ts",
       "default": "./dist/hr/EmploymentContractEvent.js"
+    },
+    "./hr/EmploymentContractImporter": {
+      "types": "./dist/hr/EmploymentContractImporter.d.ts",
+      "default": "./dist/hr/EmploymentContractImporter.js"
     },
     "./hr/EmploymentContracts": {
       "types": "./dist/hr/EmploymentContracts.d.ts",
@@ -710,6 +718,10 @@
       "types": "./dist/hr/PersonalRecordEvent.d.ts",
       "default": "./dist/hr/PersonalRecordEvent.js"
     },
+    "./hr/PersonalRecordImporter": {
+      "types": "./dist/hr/PersonalRecordImporter.d.ts",
+      "default": "./dist/hr/PersonalRecordImporter.js"
+    },
     "./hr/PersonalRecords": {
       "types": "./dist/hr/PersonalRecords.d.ts",
       "default": "./dist/hr/PersonalRecords.js"
@@ -721,6 +733,10 @@
     "./hr/PositionEvent": {
       "types": "./dist/hr/PositionEvent.d.ts",
       "default": "./dist/hr/PositionEvent.js"
+    },
+    "./hr/PositionImporter": {
+      "types": "./dist/hr/PositionImporter.d.ts",
+      "default": "./dist/hr/PositionImporter.js"
     },
     "./hr/Positions": {
       "types": "./dist/hr/Positions.d.ts",
@@ -1569,6 +1585,10 @@
     "./party/PartyEvent": {
       "types": "./dist/party/PartyEvent.d.ts",
       "default": "./dist/party/PartyEvent.js"
+    },
+    "./party/PartyImporter": {
+      "types": "./dist/party/PartyImporter.d.ts",
+      "default": "./dist/party/PartyImporter.js"
     },
     "./party/PartySnapshot": {
       "types": "./dist/party/PartySnapshot.d.ts",

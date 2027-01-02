@@ -123,7 +123,7 @@
         "from": "inventory",
         "allow": ["catalogue", "foundation", "ledger", "party", "workflow"]
       },
-      { "from": "party", "allow": ["foundation", "payment-terms"] },
+      { "from": "party", "allow": ["foundation", "imports", "payment-terms"] },
       {
         "from": "purchasing",
         "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
