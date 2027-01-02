@@ -21,6 +21,7 @@ import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as JsonApi from "../JsonApi.js";
@@ -87,11 +88,25 @@ const SettingsDocument = [
 
 const { version } = JsonApi.VersionPayload.fields.meta.fields;
 
+/** `true` or `false`, as a query string writes it. */
+const Flag = Schema.Literals(["true", "false"]).pipe(
+  Schema.decodeTo(
+    Schema.Boolean,
+    SchemaTransformation.transform({
+      decode: (written) => written === "true",
+      encode: (isSo) => (isSo ? "true" : "false"),
+    }),
+  ),
+);
+
 const billsQuery = JsonApiQuery.schema(BillResource, {
   filter: true,
   sort: ["number", "date", "dueOn"],
   page: JsonApi.page,
-  parameters: { orderId: Schema.optionalKey(Document.PurchaseOrderId) },
+  parameters: {
+    orderId: Schema.optionalKey(Document.PurchaseOrderId),
+    isDisputed: Schema.optionalKey(Flag),
+  },
 });
 
 const createErrors = [
@@ -138,6 +153,18 @@ export const BillGroup = Group.make("bills")
     }),
     Endpoint.action(BillResource, "bill.revise", {
       path: "/bills/:id/revise",
+      payload: JsonApi.VersionPayload,
+      success: BillDocument,
+      error: createErrors,
+    }),
+    Endpoint.action(BillResource, "bill.dispute", {
+      path: "/bills/:id/dispute",
+      payload: JsonApi.actionPayload({ reason: Document.Text, version }),
+      success: BillDocument,
+      error: createErrors,
+    }),
+    Endpoint.action(BillResource, "bill.end-dispute", {
+      path: "/bills/:id/end-dispute",
       payload: JsonApi.VersionPayload,
       success: BillDocument,
       error: createErrors,
@@ -197,11 +224,14 @@ export const billHandlers: JsonApi.HandlersOf<
   "bill.get": ({ params }) => Internal.withBills((bills) => bills.get(params.id)).pipe(document),
   "bill.list": ({ query }) =>
     Effect.gen(function* () {
-      const { orderId } = query;
+      const { orderId, isDisputed } = query;
       const request = yield* JsonApi.toListRequest(Internal.ListBills, query);
       const page = yield* Internal.findBills({
         ...request,
-        holding: { ...(orderId !== undefined && { orderIds: [orderId] }) },
+        holding: {
+          ...(orderId !== undefined && { orderIds: [orderId] }),
+          ...(isDisputed !== undefined && { isDisputed }),
+        },
       });
 
       return JsonApi.collectionOf(
@@ -223,6 +253,12 @@ export const billHandlers: JsonApi.HandlersOf<
     ),
   "bill.revise": ({ params, payload: { meta } }) =>
     Internal.withBills((bills) => bills.revise(params.id, meta.version)).pipe(document),
+  "bill.dispute": ({ params, payload: { meta } }) =>
+    Internal.withBills((bills) => bills.dispute(params.id, meta.reason, meta.version)).pipe(
+      document,
+    ),
+  "bill.end-dispute": ({ params, payload: { meta } }) =>
+    Internal.withBills((bills) => bills.endDispute(params.id, meta.version)).pipe(document),
   "bill.void": ({ params, payload: { meta } }) =>
     Internal.withBills((bills) => bills.void(params.id, meta.reason, meta.version)).pipe(document),
   "settings.get": () =>

@@ -222,6 +222,50 @@ export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
       }).pipe(inCompany),
     );
 
+    it.effect("says which bills are disputed, until that ends or they are voided", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const approve = (number: string) =>
+          Effect.flatMap(bills.create(billOf(supplierId, number)), ({ id }) => bills.submit(id));
+        const one = yield* approve("INV-1");
+        const two = yield* approve("INV-2");
+        const draft = yield* bills.create(billOf(supplierId, "INV-3"));
+        expect([one.status, two.status]).toEqual(["approved", "approved"]);
+        const numbers = (isDisputed: boolean) =>
+          Effect.map(
+            bills.find({ isDisputed, sort: [{ field: "number", direction: "asc" }] }),
+            ({ items }) => Array.map(items, ({ supplierNumber }) => supplierNumber),
+          );
+
+        expect(yield* refusalOf(bills.dispute(draft.id, "Too early"))).toBe("InvalidTransition");
+        expect(yield* refusalOf(bills.endDispute(one.id))).toBe("InvalidTransition");
+        const disputed = yield* bills.dispute(one.id, "Two hours were worked, not three");
+        yield* bills.dispute(two.id, "Never asked for");
+        expect(disputed.status).toBe("approved");
+        expect(Option.flatMap(disputed.disputed, ({ reason }) => reason)).toEqual(
+          Option.some("Two hours were worked, not three"),
+        );
+        expect(yield* refusalOf(bills.dispute(one.id, "Again"))).toBe("InvalidTransition");
+        expect(yield* numbers(true)).toEqual(["INV-1", "INV-2"]);
+
+        yield* bills.endDispute(one.id);
+        yield* bills.void(two.id);
+        expect(yield* numbers(true)).toEqual([]);
+        expect(yield* numbers(false)).toEqual(["INV-1", "INV-2", "INV-3"]);
+        const told = yield* takeEvents({
+          disputed: BillEvent.Disputed,
+          ended: BillEvent.DisputeEnded,
+        });
+        expect(Array.map(told, ({ type, aggregate: { id } }) => `${type} ${id}`)).toEqual([
+          `bills.bill.disputed ${one.id}`,
+          `bills.bill.disputed ${two.id}`,
+          `bills.bill.dispute-resolved ${one.id}`,
+        ]);
+      }).pipe(inCompany),
+    );
+
     it.effect("enters a bill once, however many enter it at once", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);

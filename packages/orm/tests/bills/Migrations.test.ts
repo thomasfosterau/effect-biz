@@ -93,6 +93,9 @@ layer(writing("sqlite"))("the migrations of bills on SQLite and D1", (it) => {
           "archived_at" text
         )",
           ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "disputed" text",
+          ],
         ]
       `);
     }),
@@ -186,6 +189,9 @@ layer(writing("postgres"))("the migrations of bills on Postgres", (it) => {
           "updated_by" text NOT NULL,
           "archived_at" timestamptz
         )",
+          ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "disputed" jsonb",
           ],
         ]
       `);

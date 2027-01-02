@@ -6,6 +6,7 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as RpcTest from "effect/rpc/RpcTest";
 import { expect } from "vite-plus/test";
@@ -97,11 +98,25 @@ layer(host, { buildPerTest: true })("bills over any provider", (it) => {
         "bills.bill.update": "Bills.update",
         "bills.bill.submit": "Bills.submit",
         "bills.bill.revise": "Bills.revise",
+        "bills.bill.dispute": "Bills.dispute",
+        "bills.bill.end-dispute": "Bills.endDispute",
         "bills.bill.void": "Bills.void",
         "bills.settings.get": "BillSettings.get",
         "bills.settings.configure": "BillSettings.configure",
       });
       expect(http).toEqual(rpc);
+    }).pipe(as("ana")),
+  );
+
+  it.effect("lists over HTTP what is disputed, and what is not", () =>
+    Effect.gen(function* () {
+      yield* signInTo(tenant)(Auth.Entity.ref("User", "ana"));
+      const { http } = yield* clients;
+      const { answer } = yield* StandIn;
+      yield* Ref.set(answer, { items: [], nextCursor: Option.none() });
+      yield* http.bills["bill.list"]({ query: { isDisputed: true } });
+      yield* http.bills["bill.list"]({ query: { isDisputed: false } });
+      expect(yield* asked).toEqual(["Bills.find", "Bills.find"]);
     }).pipe(as("ana")),
   );
 

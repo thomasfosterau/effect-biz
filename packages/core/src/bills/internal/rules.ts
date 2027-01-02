@@ -306,11 +306,30 @@ export const voided = (
   reason: Option.Option<string>,
   stamp: Audit.Stamp,
 ): Decided<Bill.Bill> =>
-  decided(bill, { submission: Option.none(), voided: Option.some({ ...stamp, reason }) }, (next) =>
-    happened(BillEvent.Voided, {
-      ...BillEvent.chargedOf(next),
-      wasApproved: Option.isSome(bill.approved),
-    }),
+  decided(
+    bill,
+    {
+      submission: Option.none(),
+      disputed: Option.none(),
+      voided: Option.some({ ...stamp, reason }),
+    },
+    (next) =>
+      happened(BillEvent.Voided, {
+        ...BillEvent.chargedOf(next),
+        wasApproved: Option.isSome(bill.approved),
+      }),
+  );
+
+/** A bill that the company disputes. */
+export const disputed = (bill: Bill.Bill, reason: string, stamp: Audit.Stamp): Decided<Bill.Bill> =>
+  decided(bill, { disputed: Option.some({ ...stamp, reason: Option.some(reason) }) }, (next) =>
+    happened(BillEvent.Disputed, BillEvent.payloadOf(next)),
+  );
+
+/** A bill that the company no longer disputes. */
+export const undisputed = (bill: Bill.Bill): Decided<Bill.Bill> =>
+  decided(bill, { disputed: Option.none() }, (next) =>
+    happened(BillEvent.DisputeEnded, BillEvent.payloadOf(next)),
   );
 
 /** How an approval ended. */

@@ -116,12 +116,18 @@ Each bill is matched to what the approved ones left, also when several are submi
 | ----------- | --------------------------------------- | -------------------------- |
 | `draft`     | it is submitted                         | `update`, `submit`, `void` |
 | `submitted` | it is approved, or goes back to a draft | `revise`, `void`           |
-| `approved`  | it is voided                            | `void`                     |
+| `approved`  | it is voided                            | `dispute`, `void`          |
 | `voided`    | for good                                | nothing                    |
 
 `submit` works out the tax and the exchange rate again, and [matches](#matching) the bill. What is off goes to the company's [approval policy](../workflow/approvals.md) for `Bill.ENTITY`, by what the bill comes to with its tax, and so does every credit note. When a rule asks nobody, the bill is approved at once. An approver who rejects it makes it a draft again, and so does `revise`.
 
 `void` takes a bill back at any point. It stays in the list and counts for nothing, and its number may be entered again. An approved bill never changes: void it and enter it again.
+
+### Disputes
+
+`dispute` says that the company contests an approved bill, and why: the supplier sent the wrong goods, or has promised a credit note. It stays approved, and in the ledger, and its `disputed` says since when and who said so. Whatever pays bills is to leave it alone meanwhile, and `find({ isDisputed: true })` lists them.
+
+`endDispute` is for a bill that turned out to be right, or was put right by a credit note. Voiding a bill that was wrong ends its dispute too.
 
 ## In the ledger
 
@@ -136,7 +142,7 @@ Each bill is matched to what the approved ones left, also when several are submi
 
 ## Events
 
-`bills.bill.approved` and `bills.bill.voided` say what a bill comes to, when it is due and what of it is for which lines of which orders, so that what keeps the orders and the accounts can follow. [Payables](../payables/README.md) make of them what is owed, and how late it is. `voided` also says whether the bill had been approved, so whether there is anything to undo. `bills.goods.varied` says that goods turned out to be billed for more or less than they came at.
+`bills.bill.approved` and `bills.bill.voided` say what a bill comes to, when it is due and what of it is for which lines of which orders, so that what keeps the orders and the accounts can follow. [Payables](../payables/README.md) make of them what is owed, and how late it is. `voided` also says whether the bill had been approved, so whether there is anything to undo. `bills.bill.disputed` and `bills.bill.dispute-resolved` say when a bill is not to be paid, and when it is again; a disputed bill that is voided says only `voided`. `bills.goods.varied` says that goods turned out to be billed for more or less than they came at.
 
 ## Entry points
 

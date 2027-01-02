@@ -315,6 +315,7 @@ const serviceOf = ({
             approved: Option.none(),
             rejected: Option.none(),
             voided: Option.none(),
+            disputed: Option.none(),
             extensions: yield* registry.validate(Bill.ENTITY, input.extensions ?? {}),
             audit: yield* Audit.created,
           });
@@ -396,6 +397,39 @@ const serviceOf = ({
 
           return Rules.updated(current, { submission: Option.none() });
         }),
+      );
+    }),
+    dispute: Effect.fnUntraced(function* (id, reason, version) {
+      return yield* change(store.load(id, version), (current) =>
+        Effect.gen(function* () {
+          yield* inState(current, ["approved"], "dispute");
+          yield* refuseIf(
+            Option.isSome(current.disputed),
+            () =>
+              new BizError.InvalidTransition({
+                entity: Bill.ENTITY,
+                id,
+                from: "disputed",
+                command: "dispute",
+              }),
+          );
+
+          return Rules.disputed(current, reason, yield* Audit.stamp);
+        }),
+      );
+    }),
+    endDispute: Effect.fnUntraced(function* (id, version) {
+      return yield* change(store.load(id, version), (current) =>
+        Option.isSome(current.disputed)
+          ? Effect.succeed(Rules.undisputed(current))
+          : Effect.fail(
+              new BizError.InvalidTransition({
+                entity: Bill.ENTITY,
+                id,
+                from: current.status,
+                command: "endDispute",
+              }),
+            ),
       );
     }),
     void: Effect.fnUntraced(function* (id, reason, version) {

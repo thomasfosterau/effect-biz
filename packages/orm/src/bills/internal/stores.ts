@@ -121,13 +121,16 @@ const make = Effect.fnUntraced(function* () {
       }),
     ),
     find: (query: Bill.BillQuery, request: Page.Request = {}) =>
-      bills.findWhere(
-        query,
-        request,
-        StorageInternal.when(Option.fromUndefinedOr(query.orderIds), (ids) =>
+      bills.findWhere(query, request, [
+        ...StorageInternal.when(Option.fromUndefinedOr(query.orderIds), (ids) =>
           insideAny("lines", [["order", "orderId"]], ids),
         ),
-      ),
+        ...Option.toArray(
+          Option.map(Option.fromUndefinedOr(query.isDisputed), (isDisputed) =>
+            isDisputed ? sql`disputed IS NOT NULL` : sql`disputed IS NULL`,
+          ),
+        ),
+      ]),
     /** The bill that has the supplier's number already, as the unique index of it tells. */
     numbered: ({ companyId, supplierId, kind, supplierNumber }: Numbered) =>
       bills

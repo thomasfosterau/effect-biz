@@ -52,6 +52,12 @@ const billColumns = (declare: Tables.Declare) => {
   };
 };
 
+/** The columns of bills since the second version, which never change either. */
+const matchedColumns = (declare: Tables.Declare) => ({
+  ...billColumns(declare),
+  mismatches: declare.json(Schema.Array(Matching.Mismatch)).nullable(),
+});
+
 /** What the first version declares, which never changes. */
 const first = Tables.make((declare) => {
   const bills = declare.entity("bills", Bill.BillId, billColumns(declare));
@@ -91,10 +97,7 @@ const second = Tables.make((declare) => {
     tolerances: declare.json(Matching.Tolerances),
   });
   return {
-    bills: declare.entity("bills", Bill.BillId, {
-      ...billColumns(declare),
-      mismatches: declare.json(Schema.Array(Matching.Mismatch)).nullable(),
-    }),
+    bills: declare.entity("bills", Bill.BillId, matchedColumns(declare)),
     settings,
     billedOrders: declare.entity("billed_orders", PurchaseOrder.PurchaseOrderId, {
       lines: declare.json(BilledOrder.fields.lines),
@@ -119,8 +122,33 @@ const third = Tables.make((declare) => ({
   }),
 }));
 
+/** What the third version has. */
+const clearing = Effect.zipWith(matching, third, (before, added) => ({ ...before, ...added }));
+
+const fourth = Tables.make((declare) => ({
+  bills: declare.entity("bills", Bill.BillId, {
+    ...matchedColumns(declare),
+    disputed: declare.json(Document.Mark).nullable(),
+  }),
+}));
+
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(matching, third, (before, added) => ({ ...before, ...added }));
+export const tables = Effect.zipWith(clearing, fourth, (before, now) => ({ ...before, ...now }));
+
+/** All that a version since the third declares. */
+const everything = ({
+  bills,
+  settings,
+  billedOrders,
+  clearings,
+  indexes,
+}: {
+  readonly bills: Tables.Declared;
+  readonly settings: Tables.Declared;
+  readonly billedOrders: Tables.Declared;
+  readonly clearings: Tables.Declared;
+  readonly indexes: ReadonlyArray<Tables.Declared>;
+}): ReadonlyArray<Tables.Declared> => [bills, settings, billedOrders, clearings, ...indexes];
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -142,13 +170,11 @@ export const module = Migrations.make({
     },
     {
       id: "0003_add_clearings",
-      declared: Effect.map(tables, ({ bills, settings, billedOrders, clearings, indexes }) => [
-        bills,
-        settings,
-        billedOrders,
-        clearings,
-        ...indexes,
-      ]),
+      declared: Effect.map(clearing, everything),
+    },
+    {
+      id: "0004_add_disputes",
+      declared: Effect.map(tables, everything),
     },
   ],
 });

@@ -109,6 +109,12 @@ export const Voided = DomainEvent.make(
   Schema.Struct({ ...Charged.fields, wasApproved: Schema.Boolean }),
 );
 
+/** The company disputes an approved bill, which is not to be paid until {@link DisputeEnded}. */
+export const Disputed = DomainEvent.make("bills.bill.disputed", Named);
+
+/** A dispute ended: the bill is to be paid again. One that is voided ends with {@link Voided}. */
+export const DisputeEnded = DomainEvent.make("bills.bill.dispute-resolved", Named);
+
 /** Every event of this module, for `AuditTrail.subscriber`. */
 export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
   Created,
@@ -116,5 +122,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Submitted,
   Approved,
   Rejected,
+  Disputed,
+  DisputeEnded,
   Voided,
 ]);

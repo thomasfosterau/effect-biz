@@ -1,4 +1,4 @@
-/** Unit: what a line takes from the order it is for, what is billed of it, and how an approval ends. */
+/** Unit: what a line takes from the order it is for, what is billed of it, and how an approval and a dispute end. */
 import { it } from "@effect/vitest";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -236,6 +236,29 @@ describe("a decision on a bill", () => {
       expect(yield* decide({ requestId: request, outcome })).toEqual(expected);
       // An answer to an earlier request comes too late.
       expect(yield* decide({ requestId: another, outcome })).toEqual(["submitted"]);
+    }),
+  );
+});
+
+describe("a disputed bill", () => {
+  const stamp = { at: audit.updatedAt, by: "bo" };
+  const none = Option.none();
+
+  it.effect("still counts, until the dispute ends or it is voided", () =>
+    Effect.gen(function* () {
+      const bill = Rules.derived({
+        ...fieldsOf(yield* sampleOf(Bill.Bill)),
+        submission: none,
+        approved: Option.some({ ...stamp, reason: none }),
+        voided: none,
+        disputed: none,
+      });
+      const { next: disputed } = Rules.disputed(bill, "Broken on arrival", stamp);
+      expect([Rules.isCounted(disputed), Option.isSome(disputed.disputed)]).toEqual([true, true]);
+      const { next: right } = Rules.undisputed(disputed);
+      expect([Rules.isCounted(right), Option.isSome(right.disputed)]).toEqual([true, false]);
+      const { next: wrong } = Rules.voided(disputed, none, stamp);
+      expect([Rules.isCounted(wrong), Option.isSome(wrong.disputed)]).toEqual([false, false]);
     }),
   );
 });
