@@ -24,6 +24,8 @@ import * as Api from "../Api.js";
 import * as JsonApi from "../JsonApi.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
 import type * as BillsOfMaterials from "./BillsOfMaterials.js";
+import * as Explosion from "./Explosion.js";
+import * as RolledUpCost from "./RolledUpCost.js";
 import * as Internal from "./internal/api.js";
 
 const equality = Filter.able(["eq", "in"]);
@@ -68,6 +70,13 @@ const billsQuery = JsonApiQuery.schema(BillResource, {
     componentVariantId: Schema.optionalKey(fields.variantId),
   },
 });
+
+/** What a question about the company's bills is refused with. */
+const questionErrors = [
+  JsonApi.NotFound,
+  JsonApi.ValidationError,
+  JsonApi.BusinessRuleViolation,
+] as const;
 
 /** What a command is refused with. */
 const ruleErrors = [
@@ -137,6 +146,24 @@ export const BillGroup = Group.make("manufacturing")
       payload: JsonApi.VersionPayload,
       success: BillDocument,
       error: ruleErrors,
+    }),
+    Endpoint.collectionAction(BillResource, "bill-of-materials.explode", {
+      path: "/bills-of-materials/explode",
+      payload: JsonApi.actionPayload(Explosion.ExplodeInput.fields),
+      success: JsonApi.actionPayload(Explosion.Explosion.fields),
+      error: questionErrors,
+    }),
+    Endpoint.collectionAction(BillResource, "bill-of-materials.where-used", {
+      path: "/bills-of-materials/where-used",
+      payload: JsonApi.actionPayload(Explosion.WhereUsedInput.fields),
+      success: JsonApi.actionPayload(Explosion.WhereUsed.fields),
+      error: questionErrors,
+    }),
+    Endpoint.collectionAction(BillResource, "bill-of-materials.roll-up-cost", {
+      path: "/bills-of-materials/roll-up-cost",
+      payload: JsonApi.actionPayload(Explosion.CostInput.fields),
+      success: JsonApi.actionPayload(RolledUpCost.RolledUpCost.fields),
+      error: questionErrors,
     }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
@@ -210,4 +237,19 @@ export const handlers: JsonApi.HandlersOf<
     Internal.withBills((bills) => bills.archive(params.id, meta.version)).pipe(billDocument),
   "bill-of-materials.restore": ({ params, payload: { meta } }) =>
     Internal.withBills((bills) => bills.restore(params.id, meta.version)).pipe(billDocument),
+  "bill-of-materials.explode": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withBills((bills) => bills.explode(meta)),
+      (explosion) => ({ meta: explosion }),
+    ),
+  "bill-of-materials.where-used": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withBills((bills) => bills.whereUsed(meta)),
+      (uses) => ({ meta: uses }),
+    ),
+  "bill-of-materials.roll-up-cost": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withBills((bills) => bills.rollUpCost(meta)),
+      (cost) => ({ meta: cost }),
+    ),
 };

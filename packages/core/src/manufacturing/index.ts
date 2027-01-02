@@ -7,3 +7,5 @@
 export * as BillOfMaterials from "./BillOfMaterials.js";
 export * as BillOfMaterialsEvent from "./BillOfMaterialsEvent.js";
 export * as BillsOfMaterials from "./BillsOfMaterials.js";
+export * as Explosion from "./Explosion.js";
+export * as RolledUpCost from "./RolledUpCost.js";

@@ -65,7 +65,7 @@ export const cycle = (variantId: Product.VariantId) =>
 const hundred = BigDecimal.fromBigInt(100n);
 
 /** The products of some variants, by variant. */
-type Products = HashMap.HashMap<Product.VariantId, Product.Product>;
+export type Products = HashMap.HashMap<Product.VariantId, Product.Product>;
 
 /** The product that a variant is of, or `NotFound`. */
 export const productIn = (

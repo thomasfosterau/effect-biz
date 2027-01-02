@@ -1,6 +1,6 @@
 # Manufacturing
 
-Manufacturing: bills of materials, which say what a product is made from, in revisions.
+Manufacturing: bills of materials, which say what a product is made from, in revisions, and what making it takes and costs.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -99,15 +99,76 @@ A component's `quantity` is how much of it ends up in the whole `quantity` of th
 | `manufacturing.days` | Its last day is before its first. |
 | `catalogue.undefined-conversion`, `catalogue.unknown-unit` | A quantity is in a unit that its product doesn't convert, or that nobody has. |
 
-Two people who each activate one half of a cycle at the same moment are not stopped.
+Two people who each activate one half of a cycle at the same moment are not stopped. What is worked out from those bills is then refused (`manufacturing.cycle`).
 
 ## Finding them
 
 `find` takes a variant, a product, a company, a status or a revision, and `componentVariantIds`: the bills that use one of these variants, as a component or as an alternate.
 
+Ask for where a variant is used further up with [`whereUsed`](#where-something-is-used).
+
+## What making something takes
+
+`explode` goes down from a variant through the bills that are in effect on a day, and lists what making some of it takes:
+
+```ts
+import { Array, BigDecimal, Effect } from "effect";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+
+// A line for each thing used, indented by how far down it is.
+export const shoppingList = Effect.fnUntraced(function* (variantId: Product.VariantId) {
+  const bills = yield* BillsOfMaterials.BillsOfMaterials;
+  const quantity = new Quantity.Quantity({
+    amount: Decimal.make("3"),
+    unit: Quantity.UnitCode.make("EA"),
+  });
+  const { lines } = yield* bills.explode({ variantId, quantity });
+
+  return Array.map(
+    lines,
+    (line) =>
+      `${"  ".repeat(line.path.length - 1)}${line.variantId}: ${BigDecimal.format(line.quantity.amount)} ${line.quantity.unit}`,
+  );
+});
+
+console.log(BillsOfMaterials.actions.action("list")); // "bill-of-materials:list"
+```
+
+- **Each component is followed by what it takes itself**, if a bill makes it. `path` names the components from the top down to it.
+- **Quantities are in the product's own unit**, scrap included, and are rounded up to what that unit counts. What is below is worked out from the rounded amount: whoever needs 13.2 rails makes 14, and needs steel for 14.
+- **A phantom is never counted**, so what it takes is worked out from the exact amount.
+- **`depth: "one"`** stops after one level, which is what an order to make it takes. It still goes through phantoms.
+- **`choices`** names the optional components to use, and the alternates to use in place of others. Without it there are none.
+- **`billOfMaterialsId`** tries a bill that is not in effect, such as a draft.
+- **`byProducts`** are what else comes of it, rounded down.
+
+## Where something is used
+
+`whereUsed` goes up from a variant, and lists the bills in effect on a day that use it, then those that use what they make, and so on. An alternate is a use too (`isAlternate`). `depth: "one"` stops at the bills that use the variant itself.
+
+## What it costs to make
+
+`rollUpCost` adds up what the components of a bill cost, in the company's base currency. A component that is made costs what its own bill comes to, and any other what the catalogue's [`ProductCosts`](../catalogue/pricing.md) port says: what its stock cost, with inventory's `CatalogueLink.layerCosts`. By-products take off the share that they bear.
+
+It is for the bill's whole quantity (`cost`) and for one (`unitCost`), by the exact quantities: a fraction of a rail costs a fraction. Each amount is rounded half-even to 8 decimals. It is not recorded anywhere, and the work is not in it.
+
+It asks for a permission of its own, `bill-of-materials:cost`.
+
+## What they are refused for
+
+| Code | Why |
+| --- | --- |
+| `manufacturing.no-bill` | No bill of the variant is in effect on the day. |
+| `manufacturing.choice` | A choice is for no component of the bills that are used, or for a variant that is none of its alternates. |
+| `manufacturing.too-many-lines` | An explosion comes to more than 10,000 lines. |
+| `manufacturing.no-cost` | Nothing says what some of what is used costs. `variantIds` names them. |
+
 ## What it does not do yet
 
-It has no work centres, routings or production orders. Nothing works out what a bill comes to for a quantity, down through the bills of its components, or what it costs.
+It has no work centres, routings or production orders, so a cost is that of the materials alone.
 
 ## Events
 
@@ -119,5 +180,7 @@ It has no work centres, routings or production orders. Nothing works out what a 
 | --- | --- |
 | `./manufacturing/BillsOfMaterials` | The service, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./manufacturing/BillOfMaterials` | The `BillOfMaterials` entity, which one is in effect, and the commands' inputs. |
+| `./manufacturing/Explosion` | What making something takes, and where something is used. |
+| `./manufacturing/RolledUpCost` | What making something costs. |
 | `./manufacturing/BillOfMaterialsEvent` | The domain events its commands record. |
 | `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The service over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

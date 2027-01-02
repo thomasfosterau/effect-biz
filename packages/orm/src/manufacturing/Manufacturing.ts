@@ -11,6 +11,7 @@
  */
 
 import type * as Auth from "@thomasfosterau/effect-auth";
+import type * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import type * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
@@ -42,6 +43,7 @@ export type Dependencies =
   | EventRecorder.EventRecorder
   | Extension.ExtensionRegistry
   | Id.IdGenerator
+  | ProductCosts.ProductCosts
   | ProductRepository.ProductRepository
   | UnitRepository.UnitRepository;
 
