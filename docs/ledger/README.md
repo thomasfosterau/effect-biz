@@ -9,7 +9,7 @@ This is the ledger as an idea. An application is written against its services, a
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 > [!NOTE]
-> The cash flow statement is not built yet. Of effect-biz's other modules, [inventory](../inventory/ledger.md), [invoices](../invoicing/ledger.md) and [supplier bills](../bills/ledger.md) post here.
+> The cash flow statement is not built yet. Of effect-biz's other modules, [inventory](../inventory/ledger.md), [invoices](../invoicing/ledger.md) [supplier bills](../bills/ledger.md) and [their payments](../payables/ledger.md) post here.
 
 ## Example
 

@@ -51,7 +51,10 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `payables/BillsLink` | `payables.follow-bills` | `bill:read` |
 | `payables/PurchasingLink` | `payables.record-order-payments` | `bill:read` |
 | `Invoicing` | `invoicing.work-out` | `party:read`, `customer-profile:read`, `product:list`, `payment-term:read`, `tax-code:read`, `tax-code:list`, `tax-settings:read` |
+| `Receivables` | `receivables.look-up` | `party:read` |
+| `receivables/InvoicingLink` | `receivables.follow-invoices` | `invoice:read`, `credit-note:read` |
 | `Manufacturing` | `manufacturing.look-up` | `product:list`, `unit:list` |
+| `manufacturing/Planning` | `manufacturing.plan` | `product:list`, `unit:list`, `supplier-product:list`, `warehouse:read`, `stock:read`, `stock-reservation:read`, `incoming-stock:read`, `replenishment-rule:list` |
 | `Hr` | `hr.look-up` | `party:read`, `party:list` |
 
 A module's layer needs the services that it asks, so give it the modules beneath it, whichever provider they have.

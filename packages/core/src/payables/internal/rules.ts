@@ -6,8 +6,9 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import * as Struct from "effect/Struct";
+import type * as AgeingBands from "../../AgeingBands.js";
 import type * as Audit from "../../Audit.js";
-import type * as BizError from "../../BizError.js";
+import * as BizError from "../../BizError.js";
 import * as CalendarDate from "../../CalendarDate.js";
 import type * as Currency from "../../Currency.js";
 import { fieldsOf } from "../../internal/copying.js";
@@ -48,11 +49,12 @@ const derived = (fields: Fields): Payable.Payable => {
 
 /** A new payable. */
 export const recorded = (
-  fields: Omit<Fields, "hold" | "paying" | "settlements" | "cancelled">,
+  fields: Omit<Fields, "hold" | "disputed" | "paying" | "settlements" | "cancelled">,
 ): Decided<Payable.Payable> => {
   const next = derived({
     ...fields,
     hold: Option.none(),
+    disputed: Option.none(),
     paying: Option.none(),
     settlements: Option.none(),
     cancelled: Option.none(),
@@ -60,30 +62,103 @@ export const recorded = (
   return { next, events: [happened(PayableEvent.Recorded, PayableEvent.amountsOf(next))] };
 };
 
+/** One instalment of a document that is recorded. */
+export interface Due extends Pick<Fields, "id" | "instalment" | "amount" | "dueOn"> {}
+
+/** The payables of a document: one for each instalment, which share its base amount as they do its own. */
+export const owing = (
+  fields: Omit<Parameters<typeof recorded>[0], keyof Due | "base" | "currency">,
+  due: Array.NonEmptyReadonlyArray<Due>,
+  base: Money.Money,
+): Result.Result<
+  Array.NonEmptyReadonlyArray<Decided<Payable.Payable>>,
+  BizError.BusinessRuleViolation
+> =>
+  Result.map(
+    Money.allocate(
+      base,
+      Array.map(due, ({ amount }) => amount.amount),
+      // It is whole minor units already, so nothing is rounded.
+      Money.halfEven(base.currency),
+    ),
+    (shares) =>
+      Array.zipWith(due, shares, (each, share) =>
+        recorded({ ...fields, ...each, base: share, currency: each.amount.currency }),
+      ),
+  );
+
+const violation = (code: string, reason: string) =>
+  new BizError.BusinessRuleViolation({ code, reason, details: Option.none() });
+
+/** Refuses what a module says is owed, unless it is so many whole cents of one currency, and as many of the base. */
+export const checkOwed = (
+  amounts: Array.NonEmptyReadonlyArray<Money.Money>,
+  base: Money.Money,
+  baseCurrency: Currency.CurrencyCode,
+): Result.Result<void, BizError.BusinessRuleViolation> =>
+  Result.gen(function* () {
+    const { currency } = Array.headNonEmpty(amounts);
+    if (!Array.every(amounts, (each) => each.currency === currency)) {
+      yield* Result.fail(violation("payables.mixed-currencies", "A document is in one currency"));
+    }
+    const minor = yield* Result.all(Array.map(amounts, Money.toMinorUnits));
+    if (!Array.every(minor, (each) => each > 0n)) {
+      yield* Result.fail(violation("payables.wrong-amount", "What is owed is more than nothing"));
+    }
+    const inBase = yield* Money.toMinorUnits(base);
+    const total = Array.reduce(minor, 0n, (sum, each) => sum + each);
+    const isWrong =
+      base.currency !== baseCurrency ||
+      inBase < 0n ||
+      (currency === baseCurrency && inBase !== total);
+    if (isWrong) {
+      yield* Result.fail(
+        violation("payables.wrong-base", "The base amount is not what the instalments come to"),
+      );
+    }
+  });
+
 const changed = (
   payable: Payable.Payable,
-  changes: Partial<Pick<Payable.Payable, "hold" | "paying" | "settlements" | "cancelled">>,
+  changes: Partial<
+    Pick<Payable.Payable, "hold" | "disputed" | "paying" | "settlements" | "cancelled">
+  >,
   eventOf: (next: Payable.Payable) => ReadonlyArray<Happened>,
 ): Decided<Payable.Payable> => {
   const next = derived({ ...fieldsOf(payable), ...changes });
   return { next, events: eventOf(next) };
 };
 
+const isHeld = ({ hold, disputed }: Pick<Payable.Payable, "hold" | "disputed">) =>
+  Option.isSome(hold) || Option.isSome(disputed);
+
+/** A payable with what holds it changed. The event is of the first that holds it, and the last that lets go. */
+const holding = (
+  payable: Payable.Payable,
+  changes: Partial<Pick<Payable.Payable, "hold" | "disputed">>,
+): Decided<Payable.Payable> =>
+  changed(payable, changes, (next) => {
+    if (isHeld(next) === isHeld(payable)) return [];
+    const event = isHeld(next) ? PayableEvent.Held : PayableEvent.Released;
+    return [happened(event, PayableEvent.payloadOf(next))];
+  });
+
 /** A payable that is not to be paid for now. */
 export const held = (
   payable: Payable.Payable,
   reason: Option.Option<string>,
   stamp: Audit.Stamp,
-): Decided<Payable.Payable> =>
-  changed(payable, { hold: Option.some({ ...stamp, reason }) }, (next) => [
-    happened(PayableEvent.Held, PayableEvent.payloadOf(next)),
-  ]);
+): Decided<Payable.Payable> => holding(payable, { hold: Option.some({ ...stamp, reason }) });
 
-/** A payable that may be paid again. */
+/** A payable that nobody holds any more. */
 export const released = (payable: Payable.Payable): Decided<Payable.Payable> =>
-  changed(payable, { hold: Option.none() }, (next) => [
-    happened(PayableEvent.Released, PayableEvent.payloadOf(next)),
-  ]);
+  holding(payable, { hold: Option.none() });
+
+/** A payable whose document is disputed, or is so no more when `dispute` is `None`. */
+export const disputed = (
+  payable: Payable.Payable,
+  dispute: Option.Option<Payable.Dispute>,
+): Decided<Payable.Payable> => holding(payable, { disputed: dispute });
 
 /** What is left of a payable's amount and base once payments are taken off, whether or not it is cancelled. */
 const leftOf = ({ amount, base, settlements }: Pick<Fields, "amount" | "base" | "settlements">) =>
@@ -355,7 +430,7 @@ const sumOf = (parts: ReadonlyArray<Part>, currency: Currency.CurrencyCode) =>
 /** The rows of an ageing with so many bands, without those who are owed nothing in any. */
 export const rowsOf = (
   parts: ReadonlyArray<Part>,
-  bands: Ageing.Bands,
+  bands: AgeingBands.AgeingBands,
 ): ReadonlyArray<Ageing.Row> =>
   Array.match(
     Array.sort(

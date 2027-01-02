@@ -18,7 +18,7 @@ A return is goods from one order coming back. Each line has a reason (a code, su
    - What was invoiced of the goods is credited: `sales.return.credit-requested` has the amount for each line, the fee and the total. What was never invoiced is not credited, and is no longer invoiced.
    - What is to be replaced becomes a draft order that costs nothing (`replacementOrderId`), for staff to confirm.
 
-The fee is `SalesSettings.restockingFee`, or the one given to `complete`. When finance has raised the credit note, there is nothing more to record: the order already counts what came back.
+The fee is `SalesSettings.restockingFee`, or the one given to `complete`. [`invoicing/SalesLink`](../invoicing/sales.md#returns) raises the credit notes, with this package's own invoices. When finance has raised them, there is nothing more to record: the order already counts what came back.
 
 ## Events
 

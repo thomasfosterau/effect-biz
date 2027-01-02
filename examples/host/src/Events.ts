@@ -49,6 +49,7 @@ import * as RateEntryEvent from "@thomasfosterau/effect-biz/exchange-rates/RateE
 import * as CreditNoteEvent from "@thomasfosterau/effect-biz/invoicing/CreditNoteEvent";
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
 import * as BillOfMaterialsEvent from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterialsEvent";
+import * as PlanningRunEvent from "@thomasfosterau/effect-biz/manufacturing/PlanningRunEvent";
 import * as RoutingEvent from "@thomasfosterau/effect-biz/manufacturing/RoutingEvent";
 import * as WorkCentreEvent from "@thomasfosterau/effect-biz/manufacturing/WorkCentreEvent";
 import * as WorkOrderEvent from "@thomasfosterau/effect-biz/manufacturing/WorkOrderEvent";
@@ -65,9 +66,12 @@ import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
 import * as PaymentBatchEvent from "@thomasfosterau/effect-biz/payables/PaymentBatchEvent";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
+import * as AllocationEvent from "@thomasfosterau/effect-biz/receivables/AllocationEvent";
+import * as ReceivableEvent from "@thomasfosterau/effect-biz/receivables/ReceivableEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
@@ -96,6 +100,8 @@ import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubs
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
+import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
+import * as ReceivablesSubscriber from "@thomasfosterau/effect-biz-orm/receivables/ReceivablesSubscriber";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz-orm/sales/SalesSubscriber";
@@ -147,6 +153,7 @@ const trailed = Array.flatten([
   RoutingEvent.auditTrail,
   WorkCentreEvent.auditTrail,
   WorkOrderEvent.auditTrail,
+  PlanningRunEvent.auditTrail,
   AccountEvent.auditTrail,
   AccountMappingEvent.auditTrail,
   JournalEvent.auditTrail,
@@ -166,6 +173,8 @@ const trailed = Array.flatten([
   PayableEvent.auditTrail,
   PayeeAccountEvent.auditTrail,
   PaymentBatchEvent.auditTrail,
+  ReceivableEvent.auditTrail,
+  AllocationEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -201,6 +210,7 @@ const own = Effect.all(
     BillsSubscriber.repointMerged,
     PayablesSubscriber.repointMerged,
     HrSubscriber.repointMerged,
+    ReceivablesSubscriber.repointMerged,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,
@@ -208,9 +218,11 @@ const own = Effect.all(
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
     SalesReports.projectBookings,
-    // Each request becomes a draft, which staff issue: `issueInvoices` would do that for them.
+    // Each request becomes a draft, which staff issue: `issueInvoices` and
+    // `issueCreditNotes` would do that for them.
     InvoiceSalesLink.raiseInvoices,
     InvoiceSalesLink.reportInvoices,
+    InvoiceSalesLink.creditReturns,
     // From requisition to payment.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
@@ -218,6 +230,7 @@ const own = Effect.all(
     BillsLink.followBills,
     PayablesPurchasingLink.recordPayments,
     PayablesSubscriber.applyDecisions,
+    InvoicingLink.followInvoices,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,
@@ -239,6 +252,8 @@ const own = Effect.all(
     StockReports.projectMovements,
     BillsInventoryLink.clearReceipts,
     BillLedgerLink.postBills,
+    // What the payables of each kind of document were posted to.
+    PaymentLedgerLink.postPayments({ Bill: BillLedgerLink.purposes.payable }),
     auditTrail,
   ],
   { concurrency: 1 },

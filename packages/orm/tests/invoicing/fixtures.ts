@@ -1,8 +1,13 @@
 import * as LookUp from "../../src/LookUp.ts";
+import * as InvoicingLink from "../../src/receivables/InvoicingLink.ts";
+import * as ReceivableStorage from "../../src/receivables/Receivables.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
+import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
+import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -68,6 +73,9 @@ const catalogues: Authorization.ModelOptions["catalogues"] = [
   Parties.actions,
   Profiles.customerActions,
   Products.actions,
+  PriceLists.actions,
+  PriceListItems.actions,
+  Pricing.actions,
   PaymentTerms.actions,
   TaxCodes.actions,
   TaxSettings.actions,
@@ -127,6 +135,10 @@ const policies = [
       ...Array.map(["create", "raise", "read", "list", "issue", "archive"] as const, (verb) =>
         Invoices.actions.action(verb),
       ),
+      ...Array.map(["read", "list"] as const, (verb) => SalesReturns.actions.action(verb)),
+      ...Array.map(["create", "raise", "read", "list", "issue"] as const, (verb) =>
+        CreditNotes.actions.action(verb),
+      ),
     ],
     (id) =>
       Auth.Policy.permit({
@@ -148,7 +160,13 @@ const policies = [
   }),
   // Kim writes credit notes, and sees no invoice.
   ...permit("kim", Auth.Entity.ref("User", "kim"), typesOf([CreditNotes.actions])),
-  ...LookUp.policies([Invoicing.lookUp, Catalogue.lookUp, SalesProvider.lookUp]),
+  ...LookUp.policies([
+    Invoicing.lookUp,
+    Catalogue.lookUp,
+    SalesProvider.lookUp,
+    ReceivableStorage.lookUp,
+    InvoicingLink.lookUp,
+  ]),
 ];
 
 const authorizer = Layer.orDie(

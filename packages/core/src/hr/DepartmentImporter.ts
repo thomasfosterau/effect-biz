@@ -13,13 +13,14 @@ import * as Importer from "../imports/Importer.js";
 import * as Department from "./Department.js";
 import * as Departments from "./Departments.js";
 
-const NAME = "hr.departments";
+/** What {@link departments} is known by. */
+export const NAME = "hr.departments";
 
 /**
  * The departments of the current company, each under its code: `code`, `name`
  * and, where it is part of another, the `parent`'s code. A department may come
  * before its parent in the file. One that was brought in before is changed in
- * all but its code.
+ * all but its code, and stays in its parent where the file has no such column.
  *
  * @example
  * ```ts
@@ -55,6 +56,8 @@ export const departments: Effect.Effect<Importer.Importer, never, Departments.De
           ...Option.match(parent, { onNone: () => ({}), onSome: (parentId) => ({ parentId }) }),
         }),
       ).pipe(Effect.map(({ id }) => id)),
-    update: (id, { name }, { parent: parentId }) =>
-      Departments.Departments.use((service) => service.update(id, { name, parentId })),
+    update: (id, { name }, { parent: parentId }, columns) =>
+      Departments.Departments.use((service) =>
+        service.update(id, { name, ...(columns.has("parent") && { parentId }) }),
+      ),
   });

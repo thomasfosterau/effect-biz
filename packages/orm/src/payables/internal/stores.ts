@@ -1,9 +1,10 @@
 /** The repositories of payables, payees' accounts and payment batches: each checks no policy or rule and records no event. */
 
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as AgeingBands from "@thomasfosterau/effect-biz/AgeingBands";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
-import * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
+import type * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
 import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
@@ -75,7 +76,7 @@ const makePayables = Effect.fnUntraced(function* () {
     ) =>
       Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
         const whens = Array.map(
-          Ageing.startsOf(asAt, bands),
+          AgeingBands.startsOf(asAt, bands),
           (start, at) => expression`WHEN ${payables.dueOn} >= ${start} THEN CAST(${at} AS integer)`,
         );
         const counted = db

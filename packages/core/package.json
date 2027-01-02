@@ -42,6 +42,10 @@
       "types": "./dist/Address.d.ts",
       "default": "./dist/Address.js"
     },
+    "./AgeingBands": {
+      "types": "./dist/AgeingBands.d.ts",
+      "default": "./dist/AgeingBands.js"
+    },
     "./Api": {
       "types": "./dist/Api.d.ts",
       "default": "./dist/Api.js"
@@ -113,6 +117,10 @@
     "./DomainEvent": {
       "types": "./dist/DomainEvent.d.ts",
       "default": "./dist/DomainEvent.js"
+    },
+    "./Encryption": {
+      "types": "./dist/Encryption.d.ts",
+      "default": "./dist/Encryption.js"
     },
     "./Entity": {
       "types": "./dist/Entity.d.ts",
@@ -366,6 +374,50 @@
       "types": "./dist/dimensions/Rpc.d.ts",
       "default": "./dist/dimensions/Rpc.js"
     },
+    "./receivables": {
+      "types": "./dist/receivables/index.d.ts",
+      "default": "./dist/receivables/index.js"
+    },
+    "./receivables/Ageing": {
+      "types": "./dist/receivables/Ageing.d.ts",
+      "default": "./dist/receivables/Ageing.js"
+    },
+    "./receivables/Allocation": {
+      "types": "./dist/receivables/Allocation.d.ts",
+      "default": "./dist/receivables/Allocation.js"
+    },
+    "./receivables/AllocationEvent": {
+      "types": "./dist/receivables/AllocationEvent.d.ts",
+      "default": "./dist/receivables/AllocationEvent.js"
+    },
+    "./receivables/Allocations": {
+      "types": "./dist/receivables/Allocations.d.ts",
+      "default": "./dist/receivables/Allocations.js"
+    },
+    "./receivables/HttpApi": {
+      "types": "./dist/receivables/HttpApi.d.ts",
+      "default": "./dist/receivables/HttpApi.js"
+    },
+    "./receivables/ProviderInternal": {
+      "types": "./dist/receivables/ProviderInternal.d.ts",
+      "default": "./dist/receivables/ProviderInternal.js"
+    },
+    "./receivables/Rpc": {
+      "types": "./dist/receivables/Rpc.d.ts",
+      "default": "./dist/receivables/Rpc.js"
+    },
+    "./receivables/Receivable": {
+      "types": "./dist/receivables/Receivable.d.ts",
+      "default": "./dist/receivables/Receivable.js"
+    },
+    "./receivables/ReceivableEvent": {
+      "types": "./dist/receivables/ReceivableEvent.d.ts",
+      "default": "./dist/receivables/ReceivableEvent.js"
+    },
+    "./receivables/Receivables": {
+      "types": "./dist/receivables/Receivables.d.ts",
+      "default": "./dist/receivables/Receivables.js"
+    },
     "./manufacturing": {
       "types": "./dist/manufacturing/index.d.ts",
       "default": "./dist/manufacturing/index.js"
@@ -393,6 +445,18 @@
     "./manufacturing/LeadTime": {
       "types": "./dist/manufacturing/LeadTime.d.ts",
       "default": "./dist/manufacturing/LeadTime.js"
+    },
+    "./manufacturing/Planning": {
+      "types": "./dist/manufacturing/Planning.d.ts",
+      "default": "./dist/manufacturing/Planning.js"
+    },
+    "./manufacturing/PlanningRun": {
+      "types": "./dist/manufacturing/PlanningRun.d.ts",
+      "default": "./dist/manufacturing/PlanningRun.js"
+    },
+    "./manufacturing/PlanningRunEvent": {
+      "types": "./dist/manufacturing/PlanningRunEvent.d.ts",
+      "default": "./dist/manufacturing/PlanningRunEvent.js"
     },
     "./manufacturing/ProviderInternal": {
       "types": "./dist/manufacturing/ProviderInternal.d.ts",
@@ -462,6 +526,10 @@
       "types": "./dist/payables/HttpApi.d.ts",
       "default": "./dist/payables/HttpApi.js"
     },
+    "./payables/LedgerLink": {
+      "types": "./dist/payables/LedgerLink.d.ts",
+      "default": "./dist/payables/LedgerLink.js"
+    },
     "./payables/Payable": {
       "types": "./dist/payables/Payable.d.ts",
       "default": "./dist/payables/Payable.js"
@@ -469,6 +537,10 @@
     "./payables/PayableEvent": {
       "types": "./dist/payables/PayableEvent.d.ts",
       "default": "./dist/payables/PayableEvent.js"
+    },
+    "./payables/PayableRecorder": {
+      "types": "./dist/payables/PayableRecorder.d.ts",
+      "default": "./dist/payables/PayableRecorder.js"
     },
     "./payables/Payables": {
       "types": "./dist/payables/Payables.d.ts",
@@ -682,6 +754,10 @@
       "types": "./dist/hr/EmployeeEvent.d.ts",
       "default": "./dist/hr/EmployeeEvent.js"
     },
+    "./hr/EmployeeImporter": {
+      "types": "./dist/hr/EmployeeImporter.d.ts",
+      "default": "./dist/hr/EmployeeImporter.js"
+    },
     "./hr/Employees": {
       "types": "./dist/hr/Employees.d.ts",
       "default": "./dist/hr/Employees.js"
@@ -693,6 +769,10 @@
     "./hr/EmploymentContractEvent": {
       "types": "./dist/hr/EmploymentContractEvent.d.ts",
       "default": "./dist/hr/EmploymentContractEvent.js"
+    },
+    "./hr/EmploymentContractImporter": {
+      "types": "./dist/hr/EmploymentContractImporter.d.ts",
+      "default": "./dist/hr/EmploymentContractImporter.js"
     },
     "./hr/EmploymentContracts": {
       "types": "./dist/hr/EmploymentContracts.d.ts",
@@ -710,6 +790,10 @@
       "types": "./dist/hr/PersonalRecordEvent.d.ts",
       "default": "./dist/hr/PersonalRecordEvent.js"
     },
+    "./hr/PersonalRecordImporter": {
+      "types": "./dist/hr/PersonalRecordImporter.d.ts",
+      "default": "./dist/hr/PersonalRecordImporter.js"
+    },
     "./hr/PersonalRecords": {
       "types": "./dist/hr/PersonalRecords.d.ts",
       "default": "./dist/hr/PersonalRecords.js"
@@ -721,6 +805,10 @@
     "./hr/PositionEvent": {
       "types": "./dist/hr/PositionEvent.d.ts",
       "default": "./dist/hr/PositionEvent.js"
+    },
+    "./hr/PositionImporter": {
+      "types": "./dist/hr/PositionImporter.d.ts",
+      "default": "./dist/hr/PositionImporter.js"
     },
     "./hr/Positions": {
       "types": "./dist/hr/Positions.d.ts",
@@ -1569,6 +1657,10 @@
     "./party/PartyEvent": {
       "types": "./dist/party/PartyEvent.d.ts",
       "default": "./dist/party/PartyEvent.js"
+    },
+    "./party/PartyImporter": {
+      "types": "./dist/party/PartyImporter.d.ts",
+      "default": "./dist/party/PartyImporter.js"
     },
     "./party/PartySnapshot": {
       "types": "./dist/party/PartySnapshot.d.ts",

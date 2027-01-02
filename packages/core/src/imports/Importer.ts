@@ -101,8 +101,13 @@ export type Description = typeof Description.Type;
 export interface Importer extends Description {
   /** The fields that no two rows of a file may have alike, whatever their case. */
   readonly unique: ReadonlyArray<string>;
-  /** Reads a row, or says all that is wrong with it. */
-  readonly read: (cells: Cells) => Result.Result<Reading, ReadonlyArray<Fault>>;
+  /** Whether `update` is several commands, each with a commit of its own. */
+  readonly updatesInSteps: boolean;
+  /** Reads a row, or says all that is wrong with it. `columns` are the fields that the file has a column for. */
+  readonly read: (
+    cells: Cells,
+    columns: ReadonlyArray<string>,
+  ) => Result.Result<Reading, ReadonlyArray<Fault>>;
 }
 
 const REFERENCE = "@effect-biz/imports/Importer/reference";
@@ -115,6 +120,12 @@ const REFERENCE = "@effect-biz/imports/Importer/reference";
 export const reference = <const K extends string>(importer: Name, id: Schema.Codec<K, string>) =>
   Schema.OptionFromOptionalKey(id).annotate({ [REFERENCE]: importer });
 
+/** A {@link reference} that every row has: the importer is given the id itself. */
+export const requiredReference = <const K extends string>(
+  importer: Name,
+  id: Schema.Codec<K, string>,
+) => id.annotate({ [REFERENCE]: importer });
+
 /** The importer that a field's record is brought in by. */
 const referred = (schema: Schema.Top): Option.Option<Name> =>
   Option.liftPredicate(SchemaAST.resolve(schema.ast)?.[REFERENCE], Predicate.isString);
@@ -122,6 +133,16 @@ const referred = (schema: Schema.Top): Option.Option<Name> =>
 /** A struct's fields. */
 interface Fields {
   readonly fields: Readonly<Record<string, Schema.Top>>;
+}
+
+/** What the file has of a row's fields. */
+export interface Columns<Field extends string> {
+  /**
+   * Whether the file has a column for a field. Where it has, an empty cell
+   * says that there is nothing; where it has not, the file says nothing of it,
+   * and what the record has should stay.
+   */
+  readonly has: (field: Field) => boolean;
 }
 
 /** What {@link make} takes. */
@@ -147,12 +168,24 @@ export interface Options<
   readonly key: Array.NonEmptyReadonlyArray<keyof Encoded & string>;
   /** The fields that no two rows of a file may have alike, whatever their case. */
   readonly unique?: ReadonlyArray<keyof Encoded & string>;
-  /** Those of the row's fields that name another record, each a {@link reference}. */
+  /** Those of the row's fields that name another record, each a {@link reference} or a {@link requiredReference}. */
   readonly references: Schema.Codec<Ids, { readonly [K in keyof Encoded]?: string }> & Fields;
   /** Saves a row as a new record, and gives its id. All it stores is stored in the current unit of work. */
   readonly create: (row: Row, ids: Ids) => Effect.Effect<Id, E, R | PerRow>;
   /** Changes the record that a row was saved as before. Without it, such a row is skipped. */
-  readonly update?: (id: Id, row: Row, ids: Ids) => Effect.Effect<unknown, E, R | PerRow>;
+  readonly update?: (
+    id: Id,
+    row: Row,
+    ids: Ids,
+    columns: Columns<keyof Encoded & string>,
+  ) => Effect.Effect<unknown, E, R | PerRow>;
+  /**
+   * Says that `update` calls several commands that change one record, which
+   * one commit can't hold. Each then has a commit of its own, before the
+   * import's. An import that is stopped between them runs all of them again,
+   * so each must change nothing where there is nothing to change.
+   */
+  readonly updatesInSteps?: boolean;
   /**
    * Checks a row without saving it. A dry run otherwise calls `create` or
    * `update` and drops what it stored, which is no use where the service
@@ -245,6 +278,7 @@ export const make = <
       row,
       key,
       unique = [],
+      updatesInSteps = false,
       references,
       create,
       update,
@@ -272,8 +306,9 @@ export const make = <
       })),
       key,
       unique,
+      updatesInSteps,
       canUpdate: update !== undefined,
-      read: (cells) =>
+      read: (cells, columns) =>
         Result.mapBoth(decodeRow(cells), {
           onFailure: (error) =>
             Array.map(
@@ -293,7 +328,11 @@ export const make = <
                 ? Effect.void
                 : withIds(ids, (given) =>
                     Effect.flatMap(Effect.orDie(idOf(id)), (known) =>
-                      Effect.asVoid(update(known, decoded, given)),
+                      Effect.asVoid(
+                        update(known, decoded, given, {
+                          has: (field) => Array.contains<string>(columns, field),
+                        }),
+                      ),
                     ),
                   ),
             check: Option.map(

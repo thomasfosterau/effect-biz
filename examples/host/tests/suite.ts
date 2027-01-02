@@ -285,6 +285,32 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         Option.map(left.attributes.credited, ({ amount }) => BigDecimal.format(amount)),
       ).toEqual(Option.some("110"));
 
+      // The rest is owed from then on, and is in the ageing.
+      const { data: owing } = yield* lee.receivables["receivable.list"]({
+        query: { filter: Filter.eq("entityId", bill.id) },
+      }).pipe(
+        Effect.filterOrFail(({ data }) =>
+          Array.some(data, ({ attributes: { outstanding } }) =>
+            BigDecimal.equals(outstanding.amount, BigDecimal.fromBigInt(1408n)),
+          ),
+        ),
+        eventually,
+      );
+      expect(Array.map(owing, ({ attributes }) => attributes.dueOn)).toEqual(["2028-03-01"]);
+      const { meta: aged } = yield* lee.receivables["receivable.ageing"]({
+        payload: {
+          meta: {
+            asAt: CalendarDate.CalendarDate.make("2028-03-02"),
+            customerId: issued.attributes.customerId,
+          },
+        },
+      });
+      expect(
+        Array.map(aged.rows, ({ overdue: [first] }) =>
+          Option.map(Option.fromUndefinedOr(first), ({ amount }) => BigDecimal.format(amount)),
+        ),
+      ).toEqual([Option.some("1408")]);
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",
@@ -517,6 +543,21 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         query: {},
       });
       expect(settled.attributes.status).toBe("settled");
+
+      // The relay posts it too: nothing is owed any more, and the bank has less.
+      yield* lee.ledger["account.trial-balance"]({
+        payload: { meta: { asAt: CalendarDate.CalendarDate.make("2026-07-20") } },
+      }).pipe(
+        Effect.filterOrFail(
+          ({ meta: posted }) =>
+            Array.some(
+              posted.rows,
+              ({ code, credit }) =>
+                code === "1000" && BigDecimal.format(credit.amount) === "329.97",
+            ) && !Array.some(posted.rows, ({ code }) => code === "2000"),
+        ),
+        eventually,
+      );
     }),
   );
 
@@ -682,6 +723,28 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ...about(1),
       });
       expect(released.attributes).toMatchObject({ number: "WO-0001", status: "released" });
+
+      // Nothing is promised of the two, so the plan is to cancel them.
+      const plans = lee["planning-runs"];
+      const { data: run } = yield* plans["planning-run.run"]({
+        headers,
+        payload: {
+          data: { type: "planning-runs", attributes: { warehouseId: warehouse.id } },
+        },
+      });
+      const { data: lines } = yield* plans["plan-line.list"]({
+        params: { id: run.id },
+        query: {},
+      });
+      expect(
+        Array.map(
+          Array.filter(lines, ({ attributes }) => attributes.variantId === variantId),
+          ({ attributes }) => [attributes.kind, attributes.supply],
+        ),
+      ).toEqual([
+        ["cancel", Option.some({ kind: "work-order", documentId: planned.id, lineId: planned.id })],
+      ]);
+
       const { data: produced } = yield* orders["work-order.produce"]({
         params: { id: planned.id },
         payload: {
@@ -699,19 +762,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
-  it.effect("brings departments in from a file, once however often it is run", () =>
+  it.effect("brings departments and staff in from files, once however often they are run", () =>
     Effect.gen(function* () {
       const ana = yield* as(Demo.ana);
-      const run = Effect.fnUntraced(function* (content: string) {
+      const run = Effect.fnUntraced(function* (importer: string, content: string) {
         const { data } = yield* ana.imports["job.start"]({
           headers,
           payload: {
             data: {
               type: "import-jobs",
               attributes: {
-                importer: "hr.departments",
+                importer,
                 source: "old",
-                fileName: "departments.csv",
+                fileName: "old.csv",
                 content,
               },
             },
@@ -724,10 +787,17 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       });
 
       const content = "code,name,parent\nIMPORT-B,Night shift,IMPORT-A\nIMPORT-A,Stores,\n";
-      const first = yield* run(content);
+      const first = yield* run("hr.departments", content);
       expect(first.data.attributes).toMatchObject({ status: "completed", counts: { created: 2 } });
-      const second = yield* run(content);
+      const second = yield* run("hr.departments", content);
       expect(second.data.attributes.counts).toMatchObject({ created: 0, skipped: 2 });
+
+      yield* run("party.parties", "id,givenName\nimport-1,Ida\nimport-2,Jan\n");
+      const staff = yield* run(
+        "hr.employees",
+        "number,person,startsOn,department,manager\nI2,import-2,2026-01-05,IMPORT-B,I1\nI1,import-1,2026-01-05,IMPORT-A,\n",
+      );
+      expect(staff.data.attributes).toMatchObject({ status: "completed", counts: { created: 2 } });
 
       const lee = yield* as(Demo.lee);
       const refused = yield* Effect.flip(lee.imports["importer.list"]({ query: {} }));

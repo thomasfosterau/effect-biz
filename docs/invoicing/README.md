@@ -117,15 +117,15 @@ Over the web it is `POST /invoices/{id}/document` and `POST /credit-notes/{id}/d
 
 ## For sales orders
 
-`SalesLink` raises the invoices that sales orders ask for, once each, and tells the orders their numbers. See [Invoices for sales orders](sales.md).
+`SalesLink` raises the invoices that sales orders ask for, once each, tells the orders their numbers, and credits returns. See [Invoices for sales orders](sales.md).
 
 ## What it does not do yet
 
-It doesn't know what was paid.
+It doesn't know what was paid: what is left of an invoice, and how late it is, is in [receivables](../receivables/README.md).
 
 ## Events
 
-`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
+`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. [Receivables](../receivables/README.md) make of them what customers owe. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
 
 ## Entry points
 

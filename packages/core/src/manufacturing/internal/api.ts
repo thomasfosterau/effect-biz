@@ -12,6 +12,8 @@ import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as BillOfMaterials from "../BillOfMaterials.js";
 import * as BillsOfMaterials from "../BillsOfMaterials.js";
+import * as Planning from "../Planning.js";
+import * as PlanningRun from "../PlanningRun.js";
 import * as Routing from "../Routing.js";
 import * as Routings from "../Routings.js";
 import * as WorkCentre from "../WorkCentre.js";
@@ -143,3 +145,48 @@ export const findWorkOrders = ({ query, page, originIds }: SearchWorkOrders) =>
   withWorkOrders((orders) =>
     orders.find({ ...query, ...(originIds !== undefined && { originIds }) }, page),
   );
+
+const { fields: runFields } = PlanningRun.PlanningRun;
+
+/** What a list of planning runs may be filtered and sorted by. */
+export const ListPlanningRuns = Api.listRequest({
+  filter: { companyId: runFields.companyId, warehouseId: runFields.warehouseId },
+  range: { on: runFields.on },
+  sort: ["on"],
+});
+
+/** Runs a call of `Planning` as the caller. */
+export const withPlanning = <A, E extends BizError.BizError, R>(
+  call: (planning: Planning.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Planning.Planning.use(call));
+
+/** Runs a list of planning runs. */
+export const findPlanningRuns = ({ query, page }: typeof ListPlanningRuns.Type) =>
+  withPlanning((planning) => planning.find(query, page));
+
+const { fields: lineFields } = PlanningRun.PlanLine;
+
+/** What the lines of a run may be filtered and sorted by. */
+export const ListPlanLines = Api.listRequest({
+  filter: {
+    kind: lineFields.kind,
+    variantId: lineFields.variantId,
+    productId: lineFields.productId,
+    isLate: lineFields.isLate,
+  },
+  range: { actBy: lineFields.actBy },
+  sort: ["actBy"],
+});
+
+/** A list of the lines of a run. */
+export const SearchPlanLines = Schema.Struct({
+  ...ListPlanLines.fields,
+  id: PlanningRun.PlanningRunId,
+});
+
+/** A list of the lines of a run. */
+export type SearchPlanLines = typeof SearchPlanLines.Type;
+
+/** Runs a list of the lines of a run. */
+export const findPlanLines = ({ id, query, page }: SearchPlanLines) =>
+  withPlanning((planning) => planning.lines(id, query, page));

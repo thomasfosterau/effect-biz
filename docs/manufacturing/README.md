@@ -383,6 +383,10 @@ A component that is not `isStocked` is recorded, and nothing moves. What an orde
 | `manufacturing.unknown-operation` | The plan has no such operation. |
 | `manufacturing.minutes` | `report` takes back more than was reported. |
 
+## Planning
+
+[`Planning`](planning.md) works out what a warehouse is to make and buy, and by when, for all that is promised of its stock.
+
 ## What it does not do yet
 
 What a work order cost is not worked out yet, nor set against its plan. `load` is for the jobs that it is given: it does not read the orders.
@@ -393,7 +397,9 @@ What a work order cost is not worked out yet, nor set against its plan. `load` i
 
 `manufacturing.work-order.created`, `.updated`, `.released`, `.consumed`, `.reported`, `.produced`, `.completed` and `.cancelled` say which order, how much of what it makes, where, for what and by when. `.consumed` adds what was taken, `.produced` what was made, `.reported` how long an operation took, and `.completed` what was made in all. The first two carry the id of inventory's posting.
 
-`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent` and `WorkOrderEvent` are their lists for `AuditTrail.subscriber`.
+`manufacturing.planning-run.completed` says which warehouse was planned, and how many lines of each kind there are.
+
+`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent`, `WorkOrderEvent` and `PlanningRunEvent` are their lists for `AuditTrail.subscriber`.
 
 ## Entry points
 
@@ -403,8 +409,8 @@ What a work order cost is not worked out yet, nor set against its plan. `load` i
 | `./manufacturing/BillOfMaterials` | The `BillOfMaterials` entity, which one is in effect, and the commands' inputs. |
 | `./manufacturing/Explosion` | What making something takes, and where something is used. |
 | `./manufacturing/RolledUpCost` | What making something costs. |
-| `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders` | The other services, as `BillsOfMaterials`. |
-| `./manufacturing/Routing`, `./manufacturing/WorkCentre`, `./manufacturing/WorkOrder` | Their entities and the commands' inputs. |
-| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent`, `./manufacturing/WorkOrderEvent` | The domain events their commands record. |
+| `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders`, `./manufacturing/Planning` | The other services, as `BillsOfMaterials`. |
+| `./manufacturing/Routing`, `./manufacturing/WorkCentre`, `./manufacturing/WorkOrder`, `./manufacturing/PlanningRun` | Their entities and the commands' inputs. |
+| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent`, `./manufacturing/WorkOrderEvent`, `./manufacturing/PlanningRunEvent` | The domain events their commands record. |
 | `./manufacturing/LeadTime`, `./manufacturing/WorkLoad` | What is asked, and what is answered, of lead times and of the load. |
 | `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

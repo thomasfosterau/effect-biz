@@ -69,7 +69,7 @@ export const jobs = Effect.fnUntraced(function* () {
   const importers = yield* Importer.Importers;
   const blobs = yield* BlobStore.BlobStore;
   const digest = yield* Digest.Digest;
-  const settle = yield* rows();
+  const { settle, change } = yield* rows();
   const { unitOfWork, recorder, ids } = yield* lifecycleTools;
   const { load, insert, save } = documents(ImportJob.ENTITY, repository, recorder);
 
@@ -246,44 +246,54 @@ export const jobs = Effect.fnUntraced(function* () {
     );
 
   /** Saves the row that a job has come to, in one commit with what the job says of it. */
-  const commitNext = (
+  const commitNext = Effect.fnUntraced(function* (
     id: ImportJob.ImportJobId,
     { importer, plan }: Effect.Success<ReturnType<typeof planOf>>,
     { isLast, skipFailed }: { readonly isLast: boolean; readonly skipFailed: boolean },
-  ) => {
-    const going = Effect.fnUntraced(function* (
-      settling: (job: Job, row: ImportPlan.Row) => ReturnType<typeof settle>,
-    ) {
-      const job = yield* load(id);
-      const row = Array.get(plan.rows, job.done);
-      if (job.status !== "committing" || Option.isNone(row)) return job;
-      const settled = yield* settling(job, row.value).pipe(Tenancy.withCompany(job.companyId));
-      yield* report(job, row.value, settled);
-      const next = advanced(job, [settled], "completed");
-      return yield* store(job, next, [
-        ...(next.status === "completed" ? [ImportJobEvent.Completed] : []),
-        ...(next.status === "committing" && isLast ? [ImportJobEvent.Progressed] : []),
-      ]);
-    });
-    const saving = going((job, row) =>
-      settle(importer, job, row, { isDry: false, skipsForbidden: skipFailed }),
-    );
-    return Effect.gen(function* () {
-      const { done } = yield* load(id);
-      return yield* transact(saving).pipe(
-        // The row is in the way of another record, however often it is tried.
-        Effect.catchTag("ConcurrencyConflict", (conflict) =>
-          transact(
-            going((job) =>
-              job.done === done
-                ? Effect.succeed({ outcome: "failed", faults: Importer.faultsOf(conflict) })
-                : Effect.fail(conflict),
-            ),
-          ),
-        ),
+  ) {
+    const seen = yield* load(id);
+    const next = Array.get(plan.rows, seen.done);
+    if (seen.status !== "committing" || Option.isNone(next)) return seen;
+    const row = next.value;
+    const pass = { isDry: false, skipsForbidden: skipFailed };
+
+    /** Counts what comes of the row, unless another call has gone past it. */
+    const counting = <E, R>(settling: (job: Job) => Effect.Effect<Settled, E, R>) =>
+      transact(
+        Effect.gen(function* () {
+          const job = yield* load(id);
+          if (job.status !== "committing" || job.done !== seen.done) return job;
+          const settled = yield* settling(job).pipe(Tenancy.withCompany(job.companyId));
+          yield* report(job, row, settled);
+          const counted = advanced(job, [settled], "completed");
+          return yield* store(job, counted, [
+            ...(counted.status === "completed" ? [ImportJobEvent.Completed] : []),
+            ...(counted.status === "committing" && isLast ? [ImportJobEvent.Progressed] : []),
+          ]);
+        }),
+      );
+    const saving = Effect.gen(function* () {
+      if (!importer.updatesInSteps)
+        return yield* counting((job) => settle(importer, job, row, pass));
+      const changed = yield* change(importer, seen, row, pass).pipe(
+        Tenancy.withCompany(seen.companyId),
+      );
+      return yield* counting((job) =>
+        changed.outcome === "failed"
+          ? Effect.succeed(changed)
+          : settle(importer, job, row, { ...pass, isChanged: changed.outcome === "updated" }),
       );
     });
-  };
+
+    return yield* saving.pipe(
+      // The row is in the way of another record, however often it is tried.
+      Effect.catchTag("ConcurrencyConflict", (conflict) =>
+        counting(() =>
+          Effect.succeed({ outcome: "failed", faults: Importer.faultsOf(conflict) } as const),
+        ),
+      ),
+    );
+  });
 
   const commit = Effect.fnUntraced(function* (
     id: ImportJob.ImportJobId,

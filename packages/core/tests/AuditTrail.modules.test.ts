@@ -11,6 +11,7 @@ import * as PartyModule from "@thomasfosterau/effect-biz/party";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms";
 import * as Payables from "@thomasfosterau/effect-biz/payables";
 import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
+import * as Receivables from "@thomasfosterau/effect-biz/receivables";
 import * as Sales from "@thomasfosterau/effect-biz/sales";
 import * as Service from "@thomasfosterau/effect-biz/service";
 import * as Tax from "@thomasfosterau/effect-biz/tax";
@@ -49,6 +50,7 @@ const barrels: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, objec
   Payables,
   PaymentTerms,
   Purchasing,
+  Receivables,
   Sales,
   Service,
   Tax,

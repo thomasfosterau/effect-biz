@@ -57,6 +57,7 @@ import * as Company from "./Company.js";
 import * as Currency from "./Currency.js";
 import * as Dispatcher from "./Dispatcher.js";
 import * as DomainEvent from "./DomainEvent.js";
+import * as Encryption from "./Encryption.js";
 import type * as EntityRef from "./EntityRef.js";
 import * as EventRecorder from "./EventRecorder.js";
 import {
@@ -2002,9 +2003,114 @@ const webhookInboxCases: ReadonlyArray<readonly [string, WebhookInboxBody]> = [
 export const webhookInboxContract = (): ReadonlyArray<Case<WebhookInboxServices>> =>
   casesOf(webhookInboxCases, 6000, (_, other) => other, Effect.void);
 
-type SecretStoreBody = (store: SecretStore.SecretStore["Service"]) => Effect.Effect<void, Failure>;
+type EncryptionBody = (
+  encryption: Encryption.Encryption["Service"],
+) => Effect.Effect<void, Failure, Tenancy.TenantContext>;
 
-const contractRef = (name: string) => SecretStore.SecretRef.make(`effect-biz-contract/${name}`);
+const contractOwner = Effect.map(Tenancy.currentTenant, (tenantId): Encryption.Owner => ({
+  tenantId,
+  kind: "Contract",
+  id: "1",
+}));
+
+/** A value is refused, as any failure of the contract. */
+const ensureRefused = (
+  encryption: Encryption.Encryption["Service"],
+  encrypted: Encryption.Encrypted,
+  owner: Encryption.Owner,
+  rule: string,
+) => Effect.asVoid(failsWith(encryption.decrypt(encrypted, owner), "Undecryptable", rule));
+
+const encryptionCases: ReadonlyArray<readonly [string, EncryptionBody]> = [
+  [
+    "a value comes back exactly, and is never encrypted the same way twice",
+    Effect.fnUntraced(function* (encryption) {
+      const owner = yield* contractOwner;
+      yield* Effect.forEach(
+        ["", '\ufeff päss\n"wörd" \u{1f511} ', "x".repeat(20_000)],
+        Effect.fnUntraced(function* (value) {
+          const encrypted = yield* encryption.encrypt(Redacted.make(value), owner);
+          const again = yield* encryption.encrypt(Redacted.make(value), owner);
+          const decrypted = yield* Effect.orDie(encryption.decrypt(encrypted, owner));
+          yield* ensure(Redacted.value(decrypted) === value, "every character is kept");
+          yield* ensure(encrypted.ciphertext !== again.ciphertext, "each encryption is its own");
+          yield* ensure(
+            encrypted.keyName === (yield* encryption.currentKey),
+            "the current key is named beside it",
+          );
+        }),
+        { concurrency: 1, discard: true },
+      );
+    }),
+  ],
+  [
+    "a value that was moved or changed is refused",
+    Effect.fnUntraced(function* (encryption) {
+      const owner = yield* contractOwner;
+      const encrypted = yield* encryption.encrypt(Redacted.make("one"), owner);
+      const other = yield* encryption.encrypt(Redacted.make("two"), { ...owner, id: "2" });
+      const [, tenantId] = tenantsOf(7999);
+      yield* ensureRefused(encryption, other, owner, "another record's");
+      yield* ensureRefused(encryption, encrypted, { ...owner, kind: "Other" }, "another kind's");
+      yield* ensureRefused(encryption, encrypted, { ...owner, tenantId }, "another tenant's");
+      yield* ensureRefused(encryption, encrypted, { ...owner, kind: "Contrac", id: "t1" }, "apart");
+      const { ciphertext } = encrypted;
+      const middle = Math.floor(ciphertext.length / 2);
+      const changed = ciphertext.at(middle) === "A" ? "B" : "A";
+      yield* ensureRefused(
+        encryption,
+        {
+          ...encrypted,
+          ciphertext: `${ciphertext.slice(0, middle)}${changed}${ciphertext.slice(middle + 1)}`,
+        },
+        owner,
+        "one with a character changed",
+      );
+      yield* ensureRefused(encryption, { ...encrypted, ciphertext: "one" }, owner, "plain text");
+      yield* ensureRefused(
+        encryption,
+        { ...encrypted, keyName: "effect-biz-contract/no-such-key" },
+        owner,
+        "one under a key that there isn't",
+      );
+    }),
+  ],
+];
+
+/**
+ * The cases for an `Encryption` adapter: a value comes back exactly, for its
+ * owner alone, and one that was changed is refused.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as Encryption from "@thomasfosterau/effect-biz/Encryption";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
+ *
+ * const cases = Testing.encryptionContract();
+ * const program = Effect.flatMap(Encryption.generateKey, (key) =>
+ *   Effect.forEach(cases, ({ run }) => run, { concurrency: 1 }).pipe(
+ *     Effect.provide(Encryption.layer({ current: "a", keys: { a: key } })), // your adapter's layer
+ *   ),
+ * );
+ * Effect.runPromise(program).then(() => console.log(cases.length)); // 2
+ * ```
+ */
+export const encryptionContract = (): ReadonlyArray<Case<Encryption.Encryption>> =>
+  casesOf<
+    Encryption.Encryption["Service"],
+    Encryption.Encryption["Service"],
+    Encryption.Encryption | Tenancy.TenantContext
+  >(encryptionCases, 8000, (encryption) => encryption, Effect.service(Encryption.Encryption));
+
+type SecretStoreBody = (
+  store: SecretStore.SecretStore["Service"],
+) => Effect.Effect<void, Failure, Tenancy.TenantContext>;
+
+const contractRef = (name: string) =>
+  Effect.map(Tenancy.currentTenant, (tenantId) =>
+    SecretStore.SecretRef.make(`${tenantId}/effect-biz-contract-${name}`),
+  );
 
 /** Whether a reference holds exactly this value. */
 const holdsSecret = (
@@ -2021,7 +2127,7 @@ const secretStoreCases: ReadonlyArray<readonly [string, SecretStoreBody]> = [
   [
     "a value comes back exactly, and a second put replaces it",
     Effect.fnUntraced(function* (store) {
-      const ref = contractRef("kept");
+      const ref = yield* contractRef("kept");
       const value = ' päss\n"wörd" \u{1f511} ';
       yield* store.put(ref, Redacted.make(value));
       yield* ensure(yield* holdsSecret(store, ref, value), "every character is kept");
@@ -2033,7 +2139,8 @@ const secretStoreCases: ReadonlyArray<readonly [string, SecretStoreBody]> = [
   [
     "a delete empties its own reference, and succeeds on one that is empty",
     Effect.fnUntraced(function* (store) {
-      const [ref, longer] = [contractRef("a"), contractRef("ab")];
+      const ref = yield* contractRef("a");
+      const longer = yield* contractRef("ab");
       yield* store.put(ref, Redacted.make("one"));
       yield* store.put(longer, Redacted.make("two"));
       yield* store.delete(ref);
@@ -2063,7 +2170,11 @@ const secretStoreCases: ReadonlyArray<readonly [string, SecretStoreBody]> = [
  * ```
  */
 export const secretStoreContract = (): ReadonlyArray<Case<SecretStore.SecretStore>> =>
-  casesOf(secretStoreCases, 7000, (store) => store, Effect.service(SecretStore.SecretStore));
+  casesOf<
+    SecretStore.SecretStore["Service"],
+    SecretStore.SecretStore["Service"],
+    SecretStore.SecretStore | Tenancy.TenantContext
+  >(secretStoreCases, 7000, (store) => store, Effect.service(SecretStore.SecretStore));
 
 /** What serving an HTTP API needs of its platform, with no files. */
 const httpPlatform = Layer.mergeAll(HttpPlatform.layer, Etag.layer, Path.layer).pipe(

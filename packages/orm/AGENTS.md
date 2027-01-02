@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, payables, receivables, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -17,6 +17,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
 - **A report's facts are one table, declared and written by `Reports` alone.** A record's facts are replaced as a whole. SQLite adds up no decimal exactly, so a sum is two whole numbers, before and after the point.
 - **`WebhookInbox` is a migrations module of its own**, which depends on no other: only a host that is sent webhooks needs its table.
+- **`SecretStore` is a migrations module of its own** too, and its table holds no secret that is not encrypted. `put` and `delete` commit at once, never with an open unit of work, and each statement runs as the tenant that the reference names.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
 
 ### Bills (`src/bills/`)
@@ -125,6 +126,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A bill's uses are written with its row** (`manufacturing_bom_uses`), and a routing's work centres with its own (`manufacturing_routing_centres`), in one transaction. The uses are every variant of its components and their alternates, and where-used and the check for cycles go by them.
 - **A revision's number is the highest there is and one more**, archived bills included; the unique index refuses one that was taken meanwhile, and the unit of work tries again.
 - **A work order is written in one unit of work with its reservations and what is expected of it**, and one is numbered in each. `WorkOrders` loads the inventory module, so it is a subpath of its own.
+- **`Planning` is a migrations module and a layer of its own**, and loads the inventory module. It reads the snapshot (`internal/snapshot.ts`), core plans it, and a run is written once with its lines.
 - **`internal/stores.ts` is not provided to the host**.
 
 ### HR (`src/hr/`)
@@ -146,6 +148,15 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **The first two versions of the tables are declared apart** from what later ones add: never change them.
 - **`payee_account_details` is read only by `PayeeAccountStore.detailsOf`**, for `reveal` and for what pays. No list or read of an account joins it, and no index or unique constraint holds a number, as a database's error repeats the key.
 - **`internal/stores.ts` is not provided to the host**: `Payables.layer` and each subscriber build it for themselves, over the same database.
+
+### Receivables (`src/receivables/`)
+
+- **Receivables and allocations are written together**, by `internal/writing.ts`, from the `Books` that core's rules change. A read inside a unit of work does not see its writes, so each receivable is taken into the books once, changed there, and written once.
+- **The versions of both receivables are what keeps one from being settled twice**: an allocation always writes both, and the one that loses is worked out again on what the other left.
+- **`receivable_entries` is written only alongside its receivable or allocation**, from core's `Rules`, and no row of it is ever changed. What a receivable's entries add up to is its `outstanding`.
+- **Receivables are made from the document as it is now**, not from its event alone, and a credit note's event may come before its invoice's.
+- **`InvoicingLink` loads the invoicing module**, so it is a subpath of its own.
+- **`internal/stores.ts` is not provided to the host**: `Receivables.layer` and each subscriber build it for themselves, over the same database.
 
 ## Tests
 

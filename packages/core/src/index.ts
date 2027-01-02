@@ -26,6 +26,7 @@ export const name = "@thomasfosterau/effect-biz";
 
 export * as Actor from "./Actor.js";
 export * as Address from "./Address.js";
+export * as AgeingBands from "./AgeingBands.js";
 export * as Api from "./Api.js";
 export * as Attachments from "./Attachments.js";
 export * as Audit from "./Audit.js";
@@ -43,6 +44,7 @@ export * as DimensionSet from "./DimensionSet.js";
 export * as Document from "./Document.js";
 export * as DocumentNumber from "./DocumentNumber.js";
 export * as DomainEvent from "./DomainEvent.js";
+export * as Encryption from "./Encryption.js";
 export * as Entity from "./Entity.js";
 export * as EntityRef from "./EntityRef.js";
 export * as EventConsumer from "./EventConsumer.js";

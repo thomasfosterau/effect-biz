@@ -56,6 +56,10 @@
       "types": "./dist/Reports.d.ts",
       "default": "./dist/Reports.js"
     },
+    "./SecretStore": {
+      "types": "./dist/SecretStore.d.ts",
+      "default": "./dist/SecretStore.js"
+    },
     "./Statements": {
       "types": "./dist/Statements.d.ts",
       "default": "./dist/Statements.js"
@@ -76,9 +80,25 @@
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"
     },
+    "./receivables/InvoicingLink": {
+      "types": "./dist/receivables/InvoicingLink.d.ts",
+      "default": "./dist/receivables/InvoicingLink.js"
+    },
+    "./receivables/ReceivablesSubscriber": {
+      "types": "./dist/receivables/ReceivablesSubscriber.d.ts",
+      "default": "./dist/receivables/ReceivablesSubscriber.js"
+    },
+    "./receivables/Receivables": {
+      "types": "./dist/receivables/Receivables.d.ts",
+      "default": "./dist/receivables/Receivables.js"
+    },
     "./manufacturing/Manufacturing": {
       "types": "./dist/manufacturing/Manufacturing.d.ts",
       "default": "./dist/manufacturing/Manufacturing.js"
+    },
+    "./manufacturing/Planning": {
+      "types": "./dist/manufacturing/Planning.d.ts",
+      "default": "./dist/manufacturing/Planning.js"
     },
     "./manufacturing/WorkOrders": {
       "types": "./dist/manufacturing/WorkOrders.d.ts",

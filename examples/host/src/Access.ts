@@ -19,8 +19,11 @@ import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/Invent
 import * as PayableStorage from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
+import * as ReceivableStorage from "@thomasfosterau/effect-biz-orm/receivables/Receivables";
+import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
 import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as PlanningStorage from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Api from "@thomasfosterau/effect-biz/Api";
@@ -31,9 +34,12 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatches";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
+import * as Allocations from "@thomasfosterau/effect-biz/receivables/Allocations";
+import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -81,6 +87,7 @@ import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
@@ -223,6 +230,8 @@ const everyday = [
   Replenishment.actions,
   Bills.actions,
   Payables.actions,
+  Receivables.actions,
+  Allocations.actions,
   Warehouses.actions,
   Locations.actions,
   InventorySettings.actions,
@@ -249,6 +258,7 @@ const everyday = [
   Routings.actions,
   WorkCentres.actions,
   WorkOrders.actions,
+  Planning.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -295,6 +305,7 @@ const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
+const paymentPoster = eq(Auth.System.ref(PaymentLedgerLink.NAME));
 const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -390,7 +401,10 @@ const policies = [
     BillsLink.lookUp,
     PayablesPurchasingLink.lookUp,
     InvoiceStorage.lookUp,
+    ReceivableStorage.lookUp,
+    InvoicingLink.lookUp,
     Manufacturing.lookUp,
+    PlanningStorage.lookUp,
     Hr.lookUp,
   ]),
   // What reserves the components of a work order, and expects what it makes.
@@ -427,7 +441,7 @@ const policies = [
     ],
     (id) => permit({ id: `invoice-posts-${id}`, principal: invoicePoster, action: action(id) }),
   ),
-  // The ones that draft what sales asks to have invoiced, and tell the order what came of it.
+  // The ones that draft what sales asks to have invoiced and credited, and tell the order what came of it.
   ...Array.map(
     [
       SalesOrders.actions.action("read"),
@@ -436,6 +450,10 @@ const policies = [
       Parties.actions.action("read"),
       ...Array.map(["create", "raise", "read", "list", "archive"] as const, (verb) =>
         Invoices.actions.action(verb),
+      ),
+      ...Array.map(["read", "list"] as const, (verb) => SalesReturns.actions.action(verb)),
+      ...Array.map(["create", "raise", "read", "list"] as const, (verb) =>
+        CreditNotes.actions.action(verb),
       ),
     ],
     (id) => permit({ id: `invoice-raises-${id}`, principal: invoiceRaiser, action: action(id) }),
@@ -464,6 +482,16 @@ const policies = [
       Journals.actions.action("record"),
     ],
     (id) => permit({ id: `bill-posts-${id}`, principal: billPoster, action: action(id) }),
+  ),
+  // The one that posts payments, which reads what they pay.
+  ...Array.map(
+    [
+      PaymentBatches.actions.action("read"),
+      Payables.actions.action("read"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `payment-posts-${id}`, principal: paymentPoster, action: action(id) }),
   ),
   // The website's forms, which anybody fills in.
   permit({

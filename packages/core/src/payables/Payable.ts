@@ -9,7 +9,7 @@
  * | Status | Meaning |
  * | --- | --- |
  * | `open` | it may be paid |
- * | `held` | it is owed, and is not to be paid for now |
+ * | `held` | it is owed, and is not to be paid for now: somebody held it, or its document is disputed |
  * | `paying` | a payment batch is to pay it, so no other may |
  * | `settled` | nothing is left of it |
  * | `cancelled` | it is owed no more |
@@ -76,6 +76,12 @@ export const Hold = Schema.Struct({
 
 /** That a payable is not to be paid for now. */
 export type Hold = typeof Hold.Type;
+
+/** That the company disputes the document, which holds it until that ends, whoever else does. */
+export const Dispute = Schema.Struct(marked);
+
+/** That the company disputes the document. */
+export type Dispute = typeof Dispute.Type;
 
 /** That nothing is owed any more, as the document was taken back. */
 export const Cancellation = Schema.Struct({
@@ -162,6 +168,8 @@ export class Payable extends Schema.Class<Payable, { readonly brand: unique symb
   status: Status,
   /** That it is not to be paid for now. */
   hold: Schema.OptionFromNullOr(Hold),
+  /** That its document is disputed. */
+  disputed: Schema.OptionFromNullOr(Dispute),
   /** The batch that is to pay it. */
   paying: Schema.OptionFromNullOr(Paying),
   /** What payments took off it, those that came back included. */
@@ -186,20 +194,21 @@ export class Payable extends Schema.Class<Payable, { readonly brand: unique symb
  * const none = Option.none();
  * const outstanding = Money.make(Decimal.make("80"), Currency.make("AUD"));
  * const hold = Option.some({ at: DateTime.makeUnsafe(0), by: "sam", reason: none });
- * const rest = { outstanding, paying: none, cancelled: none };
+ * const rest = { outstanding, disputed: none, paying: none, cancelled: none };
  * console.log(Payable.statusOf({ ...rest, hold: none })); // "open"
  * console.log(Payable.statusOf({ ...rest, hold })); // "held"
  * ```
  */
 export const statusOf = ({
   hold,
+  disputed,
   cancelled,
   outstanding,
   paying,
-}: Pick<Payable, "hold" | "cancelled" | "outstanding" | "paying">): Status => {
+}: Pick<Payable, "hold" | "disputed" | "cancelled" | "outstanding" | "paying">): Status => {
   if (Option.isSome(cancelled)) return "cancelled";
   if (Money.isZero(outstanding)) return "settled";
-  if (Option.isSome(hold)) return "held";
+  if (Option.isSome(hold) || Option.isSome(disputed)) return "held";
   return Option.isSome(paying) ? "paying" : "open";
 };
 

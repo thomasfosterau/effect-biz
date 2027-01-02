@@ -30,6 +30,7 @@ This file's rules are the foundation's: `src/*.ts` and `src/payments/`. It impor
 - **The audit trail is written only by `AuditTrail.subscriber`**, from events. An entry holds ids, codes and field names, no personal data.
 - **Personal data is annotated** (`PersonalData.annotate`), and never enters a domain event. `PersonalData.redactor` takes out whatever it cannot tell apart: it may remove too much, never too little.
 - **A secret is in the host's `SecretStore` alone**, under a reference that holds ids only, and travels as `Redacted`. Whatever needs the port is a service that the host has to provide.
+- **What `./Encryption` has written must stay readable**: the format of a ciphertext, the bytes of an owner and each `kind` never change. A new format gets a new prefix, and the old one is still read. The owner is always authenticated, and no algorithm is written here: it is `effect/crypto`'s.
 - **Events leave only through a route of `./Forwarding`**, a subscriber with no inbox: what a route sends is redacted unless the host reveals a class, and was decoded by its definition first. A publisher's failure is `Unavailable` (sent again) or `EventRejected` (dead at once).
 
 ### Payments

@@ -20,6 +20,11 @@ import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
+import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
+import * as EmploymentContractImporter from "@thomasfosterau/effect-biz/hr/EmploymentContractImporter";
+import * as PersonalRecordImporter from "@thomasfosterau/effect-biz/hr/PersonalRecordImporter";
+import * as PositionImporter from "@thomasfosterau/effect-biz/hr/PositionImporter";
+import * as PartyImporter from "@thomasfosterau/effect-biz/party/PartyImporter";
 import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -34,6 +39,7 @@ import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SqlStockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
@@ -65,10 +71,13 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
+import * as Receivables from "@thomasfosterau/effect-biz-orm/receivables/Receivables";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Array from "effect/Array";
@@ -108,6 +117,8 @@ const answers = Layer.mergeAll(
       LedgerLink.needs,
       InvoiceLedgerLink.needs,
       BillLedgerLink.needs,
+      PaymentLedgerLink.needs,
+      ExchangeAccounts.needs,
       TaxAccounts.needs,
     ]),
   ),
@@ -138,7 +149,8 @@ const foundation = Layer.mergeAll(
       Effect.all([LedgerLink.poster, BillsInventoryLink.poster, BillLedgerLink.poster], {
         concurrency: 1,
       }),
-      (posters) => WaitingPostings.layer([...posters, InvoiceLedgerLink.poster]),
+      (posters) =>
+        WaitingPostings.layer([...posters, InvoiceLedgerLink.poster, PaymentLedgerLink.poster]),
     ),
   ),
 ).pipe(
@@ -176,6 +188,7 @@ export const layer = Layer.mergeAll(
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
   Payables.layer.pipe(Layer.provide(BankFiles.layer)),
+  Receivables.layer,
   // Slips do not say which order they are for: look up its number here.
   PackingSlipDocuments.layer.pipe(
     Layer.provide(SalesLink.layerShippedOrders),
@@ -192,10 +205,26 @@ export const layer = Layer.mergeAll(
   Manufacturing.layer,
   // Work orders reserve what they take, and say what they bring.
   WorkOrders.layer.pipe(Layer.provide(inventory)),
+  // And planning reads what there is, what is promised and what is to come.
+  Planning.layer.pipe(Layer.provide(inventory)),
   // What can be brought in from files: add an importer of your own beside the modules'.
   Imports.layer.pipe(
     Layer.provide(files),
-    Layer.provide(Importer.layer(Effect.all([DepartmentImporter.departments], { concurrency: 1 }))),
+    Layer.provide(
+      Importer.layer(
+        Effect.all(
+          [
+            PartyImporter.parties,
+            DepartmentImporter.departments,
+            PositionImporter.positions,
+            EmployeeImporter.employees,
+            EmploymentContractImporter.contracts,
+            PersonalRecordImporter.personalRecords,
+          ],
+          { concurrency: 1 },
+        ),
+      ),
+    ),
     Layer.provideMerge(Hr.layer),
   ),
   Dimensions.layer,
