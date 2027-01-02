@@ -402,6 +402,14 @@
       "types": "./dist/bills/BillSettings.d.ts",
       "default": "./dist/bills/BillSettings.js"
     },
+    "./bills/ClearingEvent": {
+      "types": "./dist/bills/ClearingEvent.d.ts",
+      "default": "./dist/bills/ClearingEvent.js"
+    },
+    "./bills/LedgerLink": {
+      "types": "./dist/bills/LedgerLink.d.ts",
+      "default": "./dist/bills/LedgerLink.js"
+    },
     "./bills/Matching": {
       "types": "./dist/bills/Matching.d.ts",
       "default": "./dist/bills/Matching.js"

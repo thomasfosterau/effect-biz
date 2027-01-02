@@ -199,6 +199,8 @@ export const subscribers = [
 console.log(subscribers.length); // 3
 ```
 
+Where bills are [posted to the ledger](../bills/ledger.md), `LedgerLink.postBills` joins them, and `InventoryLink.clearReceipts` from `bills/InventoryLink` where stock is kept in this database too. It is a file of its own, which loads the inventory module.
+
 When two suppliers that were merged each have a bill of the same number, the one that was merged away keeps its bill under its own name: void whichever is the copy.
 
 ## How it is kept
@@ -207,6 +209,7 @@ When two suppliers that were merged each have a bill of the same number, the one
 - **A supplier's number** is one bill's alone for its company, supplier and kind, whatever its case and spaces, unless it was voided: a unique index holds it, however many enter it at once.
 - **The company's own number** is unique within the company, as another index holds.
 - **What approved bills have of each order** is a row of `effect_biz_billed_orders`, written with the bill. Two bills of one order that are approved at once both change it, so the second is matched again after the first.
+- **What came of each order**, and what was put right of it, is a row of `effect_biz_order_clearings`, which `InventoryLink` alone writes.
 - **A company's settings** are its one row of `effect_biz_bill_settings`.
 - **Ids** are UUIDs. Any other is `NotFound`.
 

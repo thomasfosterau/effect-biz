@@ -13815,6 +13815,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "isOverBilled": {
                                 "type": "boolean",
                               },
+                              "kind": {
+                                "enum": [
+                                  "goods",
+                                  "dropship",
+                                  "direct",
+                                ],
+                                "type": "string",
+                              },
                               "lineId": {
                                 "allOf": [
                                   {
@@ -13875,6 +13883,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             },
                             "required": [
                               "lineId",
+                              "kind",
                               "variantId",
                               "description",
                               "ordered",

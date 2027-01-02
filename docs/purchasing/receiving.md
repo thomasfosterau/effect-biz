@@ -29,7 +29,7 @@ There are two ways to record them:
 
 ## Three-way match
 
-`matchData` puts the order, the receipts and the bills side by side. For each line it has what was ordered, `received`, `held`, `rejected` and `billed`, and `toBill`: what was accepted and is not billed yet.
+`matchData` puts the order, the receipts and the bills side by side. For each line it has its `kind`, what was ordered, `received`, `held`, `rejected` and `billed`, and `toBill`: what was accepted and is not billed yet.
 
 `recordBill` records a supplier's bill, or a credit note, which takes off what was billed. A bill for more than was accepted is recorded, sets `isOverBilled` and says so with `purchasing.order.over-billed`. This module pays nothing and holds no bill back: that is for [bills](../bills/README.md#matching), which tells the order what it approved.
 

@@ -13,6 +13,7 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as InvoiceWorkings from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
@@ -244,6 +245,7 @@ const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
+const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -317,6 +319,17 @@ const policies = [
       Journals.actions.action("record"),
     ],
     (id) => permit({ id: `invoice-posts-${id}`, principal: invoicePoster, action: action(id) }),
+  ),
+  // The one that posts bills, which reads what they are for.
+  ...Array.map(
+    [
+      Bills.actions.action("read"),
+      Receiving.actions.action("match"),
+      Products.actions.action("list"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `bill-posts-${id}`, principal: billPoster, action: action(id) }),
   ),
   // The website's forms, which anybody fills in.
   permit({
