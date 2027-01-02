@@ -145,5 +145,17 @@ export const webhookEndpoints = Effect.fnUntraced(function* () {
     }),
   };
 
-  return implementation;
+  return {
+    implementation,
+    endpoints: repository,
+    /** Turns an endpoint off after what its deliveries came to, unless a person did already. */
+    turnOff: Effect.fnUntraced(function* (
+      id: WebhookEndpoint.WebhookEndpointId,
+      status: "failing" | "gone",
+    ) {
+      if (WebhookEndpoint.isOn(yield* repository.get(id))) {
+        yield* turn(status, WebhookEndpointEvent.Disabled)(id);
+      }
+    }),
+  };
 });

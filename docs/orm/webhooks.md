@@ -1,6 +1,6 @@
 # Webhooks, in your database
 
-`@thomasfosterau/effect-biz-orm/webhooks/Webhooks` is a provider of [outgoing webhooks](../webhooks/README.md): it keeps the endpoints in Postgres, SQLite or Cloudflare D1, and their signing secrets in your [`SecretStore`](../core/secrets.md).
+`@thomasfosterau/effect-biz-orm/webhooks/Webhooks` is a provider of [outgoing webhooks](../webhooks/README.md): it keeps the endpoints and the log of deliveries in Postgres, SQLite or Cloudflare D1, and the signing secrets in your [`SecretStore`](../core/secrets.md).
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
@@ -62,3 +62,5 @@ Effect.runPromise(
 Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
 
 A secret that was replaced stays in your `SecretStore` after its overlap has ended, until the next replacement, though it signs nothing. When the store can't be reached to delete one, the replacement still succeeds, and a warning in the log has the reference that is left.
+
+`Webhooks.layer` also provides `WebhookDeliveryQueue`, which the [route and the sender](../webhooks/README.md#sending) need. Run as many senders as you like over one database: each delivery is claimed by one at a time. `webhook_queue` is the one table that is read across tenants, and it holds ids and times alone.

@@ -94,10 +94,22 @@ export class WebhookEndpoint extends Schema.Class<
   audit: Audit.AuditFields,
 }) {}
 
-/** Whether an endpoint is to be sent the events of a type now. */
-export const wants = (endpoint: WebhookEndpoint, type: string): boolean =>
-  endpoint.status === "enabled" &&
-  !Audit.isArchived(endpoint) &&
+/** Whether an endpoint gets events now. */
+export const isOn = (endpoint: WebhookEndpoint): boolean =>
+  endpoint.status === "enabled" && !Audit.isArchived(endpoint);
+
+/** What decides whether an endpoint wants an event. */
+export interface Happening {
+  /** The event's type, without its version. */
+  readonly type: string;
+  /** When it happened. */
+  readonly occurredAt: DateTime.Utc;
+}
+
+/** Whether an endpoint is to be sent an event: it is on, was on by then, and a pattern matches the type. */
+export const wants = (endpoint: WebhookEndpoint, { type, occurredAt }: Happening): boolean =>
+  isOn(endpoint) &&
+  DateTime.isGreaterThanOrEqualTo(occurredAt, endpoint.enabledAt) &&
   Array.some(endpoint.types, (pattern) => Forwarding.matches(pattern, type));
 
 /** The secrets that sign at a moment: the current one first. */

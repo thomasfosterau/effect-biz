@@ -180,6 +180,12 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`InvoicingLink` loads the invoicing module, and `SalesLink` the sales module**, so each is a subpath of its own. A credit check reads for the company, not for whoever asked.
 - **`internal/stores.ts` is not provided to the host**: `Receivables.layer` and each subscriber build it for themselves, over the same database.
 
+### Webhooks (`src/webhooks/`)
+
+- **`webhook_queue` is written only alongside its delivery**, and holds ids and times alone, as it is the one table that is read across tenants. A claim moves `due_at` to the end of its lease.
+- **The version of a delivery decides who settles it**: of two senders with the same claim, the second is a conflict.
+- **`delivered_at` stays when a delivery is replayed**: it says that the endpoint worked then.
+
 ## Tests
 
 `tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/`, `tests/party/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
