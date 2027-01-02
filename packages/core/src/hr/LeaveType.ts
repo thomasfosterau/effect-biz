@@ -42,8 +42,12 @@ export const RuleName = Text;
 /** The name of a rule that `LeaveRules` knows. */
 export type RuleName = typeof RuleName.Type;
 
-/** What happens when somebody takes more than there is: it is refused, or the balance goes below zero. */
-export const WhenShort = Schema.Literals(["refuse", "allow"]);
+/**
+ * What happens when somebody takes more than there is: it is refused, or the
+ * balance goes below zero. With `warn`, a leave request says by how much, for
+ * whoever approves it.
+ */
+export const WhenShort = Schema.Literals(["refuse", "warn", "allow"]);
 
 /** What happens when somebody takes more than there is. */
 export type WhenShort = typeof WhenShort.Type;

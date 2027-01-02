@@ -8,7 +8,6 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
-import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, StandIn } from "../provider.fixtures.ts";
@@ -80,6 +79,15 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
           "hr.position.list": "Positions.find",
           "hr.position.restore": "Positions.restore",
           "hr.position.update": "Positions.update",
+          "leave-requests.request.calendar": "LeaveRequests.calendar",
+          "leave-requests.request.cancel": "LeaveRequests.get, LeaveRequests.cancel",
+          "leave-requests.request.confirm": "LeaveRequests.get, LeaveRequests.confirm",
+          "leave-requests.request.create": "LeaveRequests.create",
+          "leave-requests.request.get": "LeaveRequests.get",
+          "leave-requests.request.list": "LeaveRequests.find",
+          "leave-requests.request.revise": "LeaveRequests.get, LeaveRequests.revise",
+          "leave-requests.request.submit": "LeaveRequests.get, LeaveRequests.submit",
+          "leave-requests.request.update": "LeaveRequests.get, LeaveRequests.update",
           "leave.balance.liability": "LeaveLedger.liability",
           "leave.balance.list": "LeaveLedger.balances",
           "leave.balance.statement": "LeaveLedger.statement",
@@ -104,7 +112,11 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
       yield* signIn(user("lee"));
       const { http, rpc } = yield* everything;
       expect(
-        Record.filter({ ...http, ...rpc }, (outcome) => !String.startsWith(": Forbidden")(outcome)),
+        // A request is read first, for the employee whose leave the caller may not touch.
+        Record.filter(
+          { ...http, ...rpc },
+          (outcome) => !/^(LeaveRequests\.get)?: Forbidden/.test(outcome),
+        ),
       ).toEqual({});
     }).pipe(as("ana")),
   );

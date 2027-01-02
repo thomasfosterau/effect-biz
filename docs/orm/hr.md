@@ -177,6 +177,29 @@ console.log(Layer.isLayer(leave)); // true
 
 Each employee's accrual is one transaction, so a period of many people is many of them. It is safe to start again after a failure.
 
+### Leave requests
+
+For [requests](../hr/leave.md#requests), provide `Hr.layerLeaveRequests`. It needs `Approvals`, which [`Workflow.layer`](workflow.md) has, and your `HolidayCalendars`:
+
+```ts
+import { Layer } from "effect";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
+
+export const requests = Hr.layerLeaveRequests.pipe(
+  Layer.provide(Workflow.layer),
+  Layer.provide(OrgChart.layer),
+  // Knows no holidays: give the locales of the countries you work in.
+  Layer.provide(Localisation.layerDefault),
+);
+
+console.log(Layer.isLayer(requests)); // true
+```
+
+Give `HrSubscriber.applyLeaveDecisions` to the host's `Dispatcher` too. It takes each decision to its request, and the days from the balance: without it, a request stays `submitted`. An event that comes twice, or for a request that was revised since, changes nothing.
+
 ## Merged parties
 
 Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's two parties are merged, it moves their employments to the one that is left. If both were employed by one company at once, end or archive the employment that isn't theirs.
@@ -186,9 +209,10 @@ Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's tw
 - **One row for each** employee, department and position, in `effect_biz_hr_employees`, `_departments` and `_positions`.
 - **A contract is one row** in `effect_biz_hr_contracts`, with the terms it started on and its variations as JSON. The terms of a day are never stored.
 - **Each change of leave is one row** in `effect_biz_hr_leave_entries`, as a whole number of millionths of an hour or a day, which every database adds up exactly. A balance is added up when it is asked for. Leave types are in `effect_biz_hr_leave_types`.
+- **A leave request is one row** in `effect_biz_hr_leave_requests`, with its days as JSON. What an approved one took is in the entries, which name it as their source.
 - **Why somebody left** is in `effect_biz_hr_departures`, apart from the employee. Its row is archived when they are reinstated.
 - **A checklist is one row** in `effect_biz_hr_checklists`, with its tasks as JSON and the day the next one is due, which is indexed. Templates are in `effect_biz_hr_checklist_templates`.
-- **Changes to the chart, to contracts and to leave take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, give them two contracts for a day, take the last of their leave twice, or start a checklist twice. The later one runs again.
+- **Changes to the chart, to contracts and to leave take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, give them two contracts for a day, take the last of their leave twice, be away twice on one day, or start a checklist twice. The later one runs again.
 - **Numbers and codes** are unique within a company, a code whatever its case, and archived records keep theirs.
 - **The status and who reports to whom** are worked out when they are asked for, and never stored.
 - **Personal details** are in `effect_biz_hr_personal_records`, as they are: encrypt the database's disk, and limit who can query it. `effect_biz_hr_tax_numbers` has where each tax number is, never the number.

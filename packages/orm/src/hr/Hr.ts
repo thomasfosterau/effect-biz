@@ -24,15 +24,18 @@ import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
 import type * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
+import * as LeaveRequests from "@thomasfosterau/effect-biz/hr/LeaveRequests";
 import * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
+import type * as HolidayCalendar from "@thomasfosterau/effect-biz/HolidayCalendar";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
+import type * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import type * as Dialect from "../sql/Dialect.js";
 import type * as Migrator from "../sql/Migrator.js";
 import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
@@ -45,6 +48,7 @@ import { contracts } from "./internal/contracts.js";
 import { departments } from "./internal/departments.js";
 import { employees } from "./internal/employees.js";
 import { leaveLedger } from "./internal/leaveLedger.js";
+import { leaveRequests } from "./internal/leaveRequests.js";
 import { leaveTypes } from "./internal/leaveTypes.js";
 import { personalRecords } from "./internal/personalRecords.js";
 import { positions } from "./internal/positions.js";
@@ -181,4 +185,38 @@ export const layerLeave: Layer.Layer<
 > = Layer.mergeAll(
   Layer.effect(LeaveLedger.LeaveLedger, Effect.flatMap(leaveLedger, LeaveLedger.make)),
   Layer.effect(LeaveTypes.LeaveTypes, Effect.flatMap(leaveTypes, LeaveTypes.make)),
+).pipe(Layer.provide(HrStores.layer));
+
+/**
+ * Leave requests, over the tables of {@link module}. `Approvals` says who has
+ * to approve each, and the host's `HolidayCalendars` which days nobody works.
+ * Give the `Dispatcher` `HrSubscriber.applyLeaveDecisions` too.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+ * import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+ * import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
+ * import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
+ *
+ * // The employees' own chart says who somebody's manager is.
+ * export const requests = Hr.layerLeaveRequests.pipe(
+ *   Layer.provide(Workflow.layer),
+ *   Layer.provide(OrgChart.layer),
+ *   Layer.provide(Localisation.layerDefault),
+ * );
+ *
+ * console.log(Layer.isLayer(requests)); // true
+ * ```
+ */
+export const layerLeaveRequests: Layer.Layer<
+  LeaveRequests.LeaveRequests,
+  never,
+  | Exclude<Dependencies, NumberSequence.NumberSequences | Parties.Parties>
+  | Approvals.Approvals
+  | HolidayCalendar.HolidayCalendars
+> = Layer.effect(
+  LeaveRequests.LeaveRequests,
+  Effect.flatMap(leaveRequests, LeaveRequests.make),
 ).pipe(Layer.provide(HrStores.layer));

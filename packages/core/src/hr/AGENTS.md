@@ -6,7 +6,7 @@ Human resources: a company's employees, its departments and positions, who repor
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/hr/` is the provider that stores it, and nothing here may need it.
 
-Imports core's foundation (`packages/core/src/*.ts`), the party module, the imports module's `Importer` (for the `*Importer` files alone), and effect-auth, an optional peer of core that this module needs. It does not import workflow: the provider answers its `OrgChart`.
+Imports core's foundation (`packages/core/src/*.ts`), the party module, the imports module's `Importer` (for the `*Importer` files alone), and effect-auth, an optional peer of core that this module needs. Leave requests (`LeaveRequest*`) alone import workflow, for its approvals. The provider answers its `OrgChart`.
 
 ## Invariants
 
@@ -26,12 +26,17 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, the impo
 - **A leave balance is what the entries come to**, never stored. An entry is never changed or removed: what was recorded is reversed, and what a rule made is put right by accruing the same days again (`LeaveRules.correctionsOf`).
 - **No rule of how much leave builds up is here**: each is asked of the `LeaveRules` port by name, and answers for all of the days, as if nothing had been accrued for them. `LeaveRules.proportional` is arithmetic, not law.
 - **Leave is a service and an API group of its own** (`LeaveTypes`, `LeaveLedger`, `LeaveHttpApi`, `LeaveRpc`), which no host gets unasked, as it must give the rules.
+- **Leave requests are a service and an API group of their own** (`LeaveRequests`, `LeaveRequestHttpApi`, `LeaveRequestRpc`), as they need approvals and holiday calendars that the ledger does not.
+- **A request's status is always `LeaveRequest.statusOf`**, and its days `LeaveRequest.awayOn`, as the contract and the calendar were when it was submitted.
+- **An approved request is in the ledger, a submitted one is not**, and counts against the balance only when another is submitted. Only cancelling the request takes back what it took: `LeaveLedger.reverse` refuses to.
+- **`LeaveRequests` is asked whose request it is before anything is authorised**, and whoever may not see it gets `Forbidden`, whether it is there or not.
+- **The calendar says that somebody is away, never on what leave or why.**
 - **A new term of a contract has a default when it is decoded**, as stored contracts lack it.
 - **A checklist keeps its tasks** as the template had them when it started. `nextDueOn` is always `Checklist.nextDue`, and its status is worked out from it.
 - **Checklists go by what the employee is, not by what an event says**, so that events which come late or twice do no harm.
 - **Nothing runs on the day that a task is due**: the host asks for what is overdue.
 - **A personal detail is never in an employee**: it is in `PersonalRecord`, under permissions of its own. A tax number is in the host's `SecretStore` alone, through `TaxNumbers`, which only `TaxNumberImporter` needs and no host gets unasked. Neither is in an event, a log line or an error; `tests/hr/` and `packages/orm/tests/hr/` check it.
-- **Both surfaces call `internal/api.ts`**, or `internal/leaveApi.ts`, and a service's new method goes on each, under one name (`hr.employee.hire`). `tests/hr/Provider.test.ts` checks that they ask the same of a provider.
+- **Both surfaces call `internal/api.ts`**, `internal/leaveApi.ts` or `internal/leaveRequestApi.ts`, and a service's new method goes on each, under one name (`hr.employee.hire`). `tests/hr/Provider.test.ts` checks that they ask the same of a provider.
 - **An event carries ids, a department's code, the names of fields and whether the past changed**, never a date, a name or other personal data. `tests/hr/services.test.ts` checks every payload.
 
 ## Terms
@@ -46,6 +51,7 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, the impo
 - **Segment**: days on end on which one employee's terms were the same.
 - **Leave type**: a kind of leave a company gives, and what taking it means.
 - **Leave entry**: one change of how much leave of a type somebody has. **Accruing** records what built up over some days.
+- **Leave request**: days that somebody asks to be away. Its **days away** are those of them that they work.
 - **Template**: what is to be done for those who start, or leave.
 - **Checklist**: the same for one employee, with what came of each **task**.
 - **Personal record**: an employee's date of birth and emergency contacts.

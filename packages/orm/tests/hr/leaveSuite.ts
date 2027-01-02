@@ -343,7 +343,7 @@ export const leaveSuite = <E>({ name, database, guard }: On<E>): void =>
         const { id: leaveTypeId } = yield* newType(annual);
         const ana = yield* employed("ana");
         const [accrued] = yield* accrue(fortnight);
-        const source = { entityKind: "LeaveRequest", entityId: "r-1" };
+        const source = { entityKind: "PayRun", entityId: "r-1" };
         const taken = yield* ledger.record({
           employeeId: ana.id,
           leaveTypeId,

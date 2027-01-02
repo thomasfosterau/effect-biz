@@ -276,6 +276,7 @@ export const layer = Layer.mergeAll(
   // Assets are somewhere, and somebody has them.
   Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
   Hr.layerLeave,
+  Hr.layerLeaveRequests,
   LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
   // Where the tenant wants to be told of its events, and what was sent there.
   Webhooks.layer,

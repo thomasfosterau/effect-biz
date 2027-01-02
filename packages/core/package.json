@@ -1034,6 +1034,26 @@
       "types": "./dist/hr/LeaveRpc.d.ts",
       "default": "./dist/hr/LeaveRpc.js"
     },
+    "./hr/LeaveRequest": {
+      "types": "./dist/hr/LeaveRequest.d.ts",
+      "default": "./dist/hr/LeaveRequest.js"
+    },
+    "./hr/LeaveRequestEvent": {
+      "types": "./dist/hr/LeaveRequestEvent.d.ts",
+      "default": "./dist/hr/LeaveRequestEvent.js"
+    },
+    "./hr/LeaveRequestHttpApi": {
+      "types": "./dist/hr/LeaveRequestHttpApi.d.ts",
+      "default": "./dist/hr/LeaveRequestHttpApi.js"
+    },
+    "./hr/LeaveRequestRpc": {
+      "types": "./dist/hr/LeaveRequestRpc.d.ts",
+      "default": "./dist/hr/LeaveRequestRpc.js"
+    },
+    "./hr/LeaveRequests": {
+      "types": "./dist/hr/LeaveRequests.d.ts",
+      "default": "./dist/hr/LeaveRequests.js"
+    },
     "./hr/LeaveRules": {
       "types": "./dist/hr/LeaveRules.d.ts",
       "default": "./dist/hr/LeaveRules.js"
