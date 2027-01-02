@@ -17,7 +17,10 @@ import { authorizing, validated } from "../internal/service.js";
 import type * as Provider from "../Provider.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
+import type { QuestionError } from "./BillsOfMaterials.js";
+import * as LeadTime from "./LeadTime.js";
 import * as Routing from "./Routing.js";
+import * as WorkLoad from "./WorkLoad.js";
 
 const verbs = [
   "create",
@@ -44,6 +47,8 @@ export const actions: Authorization.Catalogue<"routing", Verb> = Authorization.c
 export type ChangeError = CommandError | BizError.BusinessRuleViolation;
 
 type Changed = Effect.Effect<Routing.Routing, ChangeError, CallContext>;
+
+type Asked<A> = Effect.Effect<A, QuestionError, CallContext | Tenancy.CompanyContext>;
 
 /**
  * The service's methods. A command given a `version` refuses any other.
@@ -92,6 +97,21 @@ export interface Service extends Omit<
   readonly archive: (id: Routing.RoutingId, version?: number) => Changed;
   /** Restores an archived one. */
   readonly restore: (id: Routing.RoutingId, version?: number) => Changed;
+  /**
+   * How long it takes to make some of a variant in the current company, and
+   * which days each operation is done on. Work centres work the days that the
+   * host's `HolidayCalendars` says, in the company's country. Asks for
+   * `routing:list`. It is refused when nothing says what work the variant takes
+   * (`manufacturing.no-routing`), and when the work goes on for more than ten
+   * years (`manufacturing.too-long`).
+   */
+  readonly leadTime: (input: LeadTime.Job) => Asked<LeadTime.LeadTime>;
+  /**
+   * How much of the current company's work centres some jobs take on each day
+   * of a period, and how much each has to give. Asks for `routing:list`. It is
+   * refused as {@link Service.leadTime} is.
+   */
+  readonly load: (input: WorkLoad.LoadInput) => Asked<WorkLoad.WorkLoad>;
 }
 
 /**
@@ -188,6 +208,16 @@ export const make = (
       find: Effect.fn("Routings.find")(function* (query, request) {
         yield* authorize("list", "*");
         return yield* provider.find(query, request);
+      }),
+      leadTime: Effect.fn("Routings.leadTime")(function* (raw) {
+        const input = yield* validated(LeadTime.Job, raw);
+        yield* authorize("list", "*");
+        return yield* provider.leadTime(input);
+      }),
+      load: Effect.fn("Routings.load")(function* (raw) {
+        const input = yield* validated(WorkLoad.LoadInput, raw);
+        yield* authorize("list", "*");
+        return yield* provider.load(input);
       }),
     };
   });

@@ -17,6 +17,7 @@ import type * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitR
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
+import type * as HolidayCalendar from "@thomasfosterau/effect-biz/HolidayCalendar";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
@@ -49,6 +50,7 @@ export type Dependencies =
   | Company.CompanyRepository
   | EventRecorder.EventRecorder
   | Extension.ExtensionRegistry
+  | HolidayCalendar.HolidayCalendars
   | Id.IdGenerator
   | ProductCosts.ProductCosts
   | ProductRepository.ProductRepository

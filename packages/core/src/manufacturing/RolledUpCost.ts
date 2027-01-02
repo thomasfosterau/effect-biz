@@ -1,7 +1,7 @@
 /**
- * What it costs to make a variant, from what its components cost: those that
- * are made from their own bills, and the rest as the catalogue's
- * `ProductCosts` says. The work itself is not in it.
+ * What it costs to make a variant: what its components cost, those that are
+ * made from their own bills and the rest as the catalogue's `ProductCosts`
+ * says, and the work of its routing at what its work centres cost.
  *
  * See {@link RolledUpCost} for an example.
  *
@@ -11,9 +11,12 @@
 import * as Schema from "effect/Schema";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
+import * as Decimal from "../Decimal.js";
 import * as Money from "../Money.js";
 import * as Quantity from "../Quantity.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
+import * as Routing from "./Routing.js";
+import * as WorkCentre from "./WorkCentre.js";
 
 /** What a component comes to. */
 export const ComponentCost = Schema.Struct({
@@ -35,6 +38,25 @@ export const ComponentCost = Schema.Struct({
 
 /** What a component comes to. */
 export type ComponentCost = typeof ComponentCost.Type;
+
+/** What an operation of the routing comes to. */
+export const OperationCost = Schema.Struct({
+  /** The operation's code. */
+  operation: BillOfMaterials.Text,
+  /** Where it is done. */
+  workCentreId: WorkCentre.WorkCentreId,
+  /** How long the bill's whole quantity takes there, at the work centre's efficiency, with its share of the setup. */
+  minutes: Decimal.Decimal,
+  /** What the people cost for that long. */
+  labour: Money.Money,
+  /** What running the machines costs. */
+  machine: Money.Money,
+  /** What else the place costs. */
+  overhead: Money.Money,
+});
+
+/** What an operation of the routing comes to. */
+export type OperationCost = typeof OperationCost.Type;
 
 /** What a by-product bears of the cost. */
 export const BorneCost = Schema.Struct({
@@ -67,11 +89,15 @@ export const RolledUpCost = Schema.Struct({
   variantId: Product.VariantId,
   /** The bill that it is made by. */
   billOfMaterialsId: BillOfMaterials.BillOfMaterialsId,
-  /** The day whose bills and costs count. */
+  /** The routing that it is made by; `None` when nothing says what work it takes, and the work costs nothing. */
+  routingId: Schema.OptionFromNullOr(Routing.RoutingId),
+  /** The day whose bills, routings and costs count. Work centres cost what they do now. */
   on: CalendarDate.CalendarDate,
   /** What its components cost, for the bill's whole quantity. */
   components: Schema.Array(ComponentCost),
-  /** What its by-products bear of that. */
+  /** What its work costs, for the bill's whole quantity. */
+  operations: Schema.Array(OperationCost),
+  /** What its by-products bear of both. */
   byProducts: Schema.Array(BorneCost),
   /** What is left for the bill's whole quantity. */
   cost: Money.Money,

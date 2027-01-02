@@ -1,18 +1,22 @@
 /** What the commands on a routing and on a work centre decide. Nothing here reads or writes. */
 
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
+import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Audit from "../../Audit.js";
-import type * as BizError from "../../BizError.js";
+import * as BizError from "../../BizError.js";
 import type * as Company from "../../Company.js";
 import type * as Product from "../../catalogue/Product.js";
 import type * as Unit from "../../catalogue/Unit.js";
 import { fieldsOf } from "../../internal/copying.js";
 import * as Money from "../../Money.js";
+import type * as Quantity from "../../Quantity.js";
 import * as Routing from "../Routing.js";
 import * as RoutingEvent from "../RoutingEvent.js";
-import type * as WorkCentre from "../WorkCentre.js";
+import * as WorkCentre from "../WorkCentre.js";
+import * as Recipes from "./recipes.js";
 import { decisions } from "./revisions.js";
 import * as Rules from "./rules.js";
 import { violation } from "./violation.js";
@@ -22,6 +26,54 @@ export const centresOf = ({
   operations,
 }: Pick<Routing.Routing, "operations">): ReadonlyArray<WorkCentre.WorkCentreId> =>
   Array.dedupe(Array.map(operations, ({ workCentreId }) => workCentreId));
+
+/** The work centres that routings use. */
+export type Centres = HashMap.HashMap<WorkCentre.WorkCentreId, WorkCentre.WorkCentre>;
+
+/** Work centres, each by its id. */
+export const centresById = (centres: ReadonlyArray<WorkCentre.WorkCentre>): Centres =>
+  HashMap.fromIterable(Array.map(centres, (centre) => [centre.id, centre] as const));
+
+/** What is refused when a variant has no routing. */
+export const unrouted = (variantId: Product.VariantId): BizError.BusinessRuleViolation =>
+  violation("no-routing", "Nothing says what work it takes on that day", { variantId });
+
+/** A work centre that an operation is done at. */
+export const centreIn = (
+  centres: Centres,
+  id: WorkCentre.WorkCentreId,
+): Result.Result<WorkCentre.WorkCentre, BizError.NotFound> =>
+  Result.fromOption(
+    HashMap.get(centres, id),
+    () => new BizError.NotFound({ entity: WorkCentre.ENTITY, id }),
+  );
+
+/** How many times its own quantity a routing is gone through to make this much, exactly. */
+export const timesMade = (
+  catalogue: Pick<Recipes.Recipes, "products" | "units">,
+  { variantId, quantity }: Routing.Routing,
+  made: Quantity.Quantity,
+): Result.Result<Unit.Ratio, Recipes.Refusal> =>
+  Result.gen(function* () {
+    const wanted = yield* Recipes.inOwnUnit(catalogue, variantId, made);
+    const batch = yield* Recipes.inOwnUnit(catalogue, variantId, quantity);
+
+    return {
+      numerator: BigDecimal.multiply(wanted.numerator, batch.denominator),
+      denominator: BigDecimal.multiply(wanted.denominator, batch.numerator),
+    };
+  });
+
+const hundred = BigDecimal.fromBigInt(100n);
+
+/** How long work takes at a work centre, by how fast it goes there. */
+export const atCentre = (
+  { numerator, denominator }: Unit.Ratio,
+  { efficiency }: Pick<WorkCentre.WorkCentre, "efficiency">,
+): Unit.Ratio => ({
+  numerator: BigDecimal.multiply(numerator, hundred),
+  denominator: BigDecimal.multiply(denominator, efficiency.value),
+});
 
 /** Whether the business makes what a routing is for, and its work can be done where it says. */
 export const checkRouting = (

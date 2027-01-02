@@ -135,9 +135,11 @@ export interface Service extends Omit<
   readonly whereUsed: (input: Explosion.WhereUsedInput) => Asked<Explosion.WhereUsed>;
   /**
    * What it costs to make a variant in the current company, in its base
-   * currency: what is made costs what its own components do, and the rest what
-   * the catalogue's `ProductCosts` says. Asks for `bill-of-materials:cost`. It
-   * is refused as {@link Service.explode} is, and when something has no cost
+   * currency: what is made costs what its own components and the work of its
+   * own routing do, and the rest what the catalogue's `ProductCosts` says. Each
+   * setup is shared over the routing's quantity. What has no routing in effect
+   * costs its components alone. Asks for `bill-of-materials:cost`. It is
+   * refused as {@link Service.explode} is, and when something has no cost
    * (`manufacturing.no-cost`).
    */
   readonly rollUpCost: (input: Explosion.CostInput) => Asked<RolledUpCost.RolledUpCost>;

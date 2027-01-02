@@ -132,7 +132,9 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## What the host allows
 
-The products and units that a bill or a routing names, and a routing's work centres, are read without a permission of their own. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's.
+The products and units that a bill or a routing names, and a routing's work centres, are read without a permission of their own. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's or of the work centres'.
+
+Which days are worked comes from the host's `HolidayCalendars`: give `Localisation.layer` a locale with the holidays of the company's country, or none are kept.
 
 ## How it is kept
 

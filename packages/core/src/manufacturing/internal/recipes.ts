@@ -82,7 +82,7 @@ export const checkChoices = (
 
 /** How much of a variant's own unit a quantity is, exactly, and its product. */
 export const inOwnUnit = (
-  { products, units }: Recipes,
+  { products, units }: Pick<Recipes, "products" | "units">,
   variantId: Product.VariantId,
   { amount, unit }: Quantity.Quantity,
 ): Result.Result<Unit.Ratio & { readonly product: Product.Product }, Refusal> =>

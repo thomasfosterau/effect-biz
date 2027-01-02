@@ -19,8 +19,10 @@ import type * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing
 import {
   Costing,
   Exploding,
+  RoutingRules,
   Rules,
 } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import { everyPage, todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -31,11 +33,13 @@ import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import { reading, revisions } from "./revisions.js";
-import { billStore } from "./stores.js";
+import { billStore, routingStore, workCentreStore } from "./stores.js";
 
 const dependencies = Effect.all(
   {
     repository: billStore,
+    routings: routingStore,
+    centres: workCentreStore,
     products: ProductRepository.ProductRepository,
     units: UnitRepository.UnitRepository,
     costs: ProductCosts.ProductCosts,
@@ -59,6 +63,8 @@ const byVariant = (bills: ReadonlyArray<BillOfMaterials.BillOfMaterials>): Recip
 
 const serviceOf = ({
   repository,
+  routings,
+  centres,
   products,
   units,
   costs,
@@ -71,7 +77,8 @@ const serviceOf = ({
   const generate = <K extends string>(schema: Id.IdSchema<Id.BrandKey<K>>) =>
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
 
-  const { activeOf, inEffect } = reading(repository);
+  const { activeOf, inEffect, sought } = reading(BillOfMaterials.ENTITY, repository);
+  const ofRoutings = reading(Routing.ENTITY, routings);
 
   /**
    * Refuses what makes a variant out of these others, when it is a part of one
@@ -166,22 +173,11 @@ const serviceOf = ({
   ) {
     const asked = yield* dayOf(day);
     const { companyId, on } = asked;
-    const bill =
-      billOfMaterialsId === undefined
-        ? yield* Effect.flatMap(inEffect(companyId, [variantId], on), (bills) =>
-            Effect.fromOption(Array.head(bills)).pipe(
-              Effect.mapError(() =>
-                Rules.violation("no-bill", "Nothing says how it is made on that day", {
-                  variantId,
-                }),
-              ),
-            ),
-          )
-        : yield* Effect.filterOrFail(
-            repository.get(billOfMaterialsId),
-            (one) => one.companyId === companyId && one.variantId === variantId,
-            () => new BizError.NotFound({ entity: BillOfMaterials.ENTITY, id: billOfMaterialsId }),
-          );
+    const question = { id: given(billOfMaterialsId), variantId, on };
+    const answer = yield* sought(companyId, [question], () =>
+      Rules.violation("no-bill", "Nothing says how it is made on that day", { variantId }),
+    );
+    const bill = yield* Effect.fromResult(answer(question));
     const bills = yield* beneath(asked, byVariant([bill]), [bill], goesOn);
     const found = yield* productsOf(
       products,
@@ -190,6 +186,34 @@ const serviceOf = ({
     const recipes: Recipes = { bills, products: found, units: yield* unitsIn(units) };
 
     return { ...asked, bill, recipes };
+  });
+
+  /** The work of what these bills make, with what the work centres cost: by the routing named for the one on top, and for the rest by those in effect. */
+  const workFor = Effect.fnUntraced(function* (
+    { variantId, routingId }: Explosion.CostInput,
+    { bills }: Recipes,
+    {
+      companyId,
+      on,
+    }: { readonly companyId: Tenancy.CompanyId; readonly on: CalendarDate.CalendarDate },
+  ) {
+    const current = yield* ofRoutings.inEffect(
+      companyId,
+      Array.fromIterable(HashMap.keys(bills)),
+      on,
+    );
+    const question = { id: given(routingId), variantId, on };
+    const answer = yield* ofRoutings.sought(companyId, [question], RoutingRules.unrouted);
+    const named = routingId === undefined ? [] : [yield* Effect.fromResult(answer(question))];
+    const counted = [...current, ...named];
+    const used = yield* centres.getMany(
+      Array.dedupe(Array.flatMap(counted, RoutingRules.centresOf)),
+    );
+
+    return {
+      routings: HashMap.fromIterable(Array.map(counted, (one) => [one.variantId, one] as const)),
+      centres: RoutingRules.centresById(used),
+    };
   });
 
   /** The uses of some variants, a level at a time. What was found already is not followed again. */
@@ -300,9 +324,10 @@ const serviceOf = ({
         on,
       });
       const choices = input.choices ?? [];
+      const work = yield* workFor(input, recipes, { companyId: company.id, on });
 
       return yield* Effect.fromResult(
-        Costing.rollUp({ recipes, bought, currency, choices, on }, bill),
+        Costing.rollUp({ recipes, bought, ...work, currency, choices, on }, bill),
       );
     }),
   };

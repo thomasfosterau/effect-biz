@@ -1,7 +1,7 @@
 /** What the services of bills of materials and of routings do alike, over the store of either. */
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
@@ -27,6 +27,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
+import * as Result from "effect/Result";
 
 type Revised = Parameters<typeof Revisions.inEffect>[0][number];
 
@@ -56,8 +57,18 @@ const finding =
   (query: Asked, request?: Page.Request) =>
     find(query, request).pipe(Effect.catchTag("ValidationError", Effect.die));
 
+/** What a question is about: a revision that it names, or the one in effect on a day. */
+interface Sought<K extends string> {
+  readonly variantId: Product.VariantId;
+  readonly id: Option.Option<K>;
+  readonly on: CalendarDate.CalendarDate;
+}
+
 /** Reads which revisions count. */
-export const reading = <A extends Revised>(repository: Pick<Store<A, string>, "find">) => {
+export const reading = <A extends Revised, K extends string>(
+  entity: string,
+  repository: Pick<Store<A, K>, "find" | "getMany">,
+) => {
   const find = finding(repository);
   /** Every active one of these variants in a company, whatever its days. */
   const activeOf = (
@@ -71,6 +82,50 @@ export const reading = <A extends Revised>(repository: Pick<Store<A, string>, "f
       : Effect.succeed([]);
   return {
     activeOf,
+    /**
+     * Reads what these questions are about, and gives the answer to each of
+     * them: the revision. One that another company or variant has is not found,
+     * and `missing` is what to refuse with where none is in effect.
+     */
+    sought: Effect.fnUntraced(function* (
+      companyId: Tenancy.CompanyId,
+      questions: ReadonlyArray<Sought<K>>,
+      missing: (variantId: Product.VariantId) => BizError.BusinessRuleViolation,
+    ) {
+      const named = yield* repository.getMany(
+        Array.dedupe(Array.getSomes(Array.map(questions, ({ id }) => id))),
+      );
+      const unnamed = Array.filter(questions, ({ id }) => Option.isNone(id));
+      const active = yield* activeOf(
+        companyId,
+        Array.dedupe(Array.map(unnamed, ({ variantId }) => variantId)),
+      );
+
+      return ({
+        id: asked,
+        variantId,
+        on,
+      }: Sought<K>): Result.Result<A, BizError.NotFound | BizError.BusinessRuleViolation> =>
+        Option.match(asked, {
+          onNone: () =>
+            Result.fromOption(
+              Revisions.inEffect(
+                Array.filter(active, (one) => one.variantId === variantId),
+                on,
+              ),
+              () => missing(variantId),
+            ),
+          onSome: (id) =>
+            Result.fromOption(
+              Array.findFirst(
+                named,
+                (one): boolean =>
+                  one.id === id && one.companyId === companyId && one.variantId === variantId,
+              ),
+              () => new BizError.NotFound({ entity, id }),
+            ),
+        });
+    }),
     /** Each of these variants' revision in the company that is in effect on a day. */
     inEffect: (
       companyId: Tenancy.CompanyId,

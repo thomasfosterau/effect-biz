@@ -16,7 +16,10 @@ import * as Rounding from "../../Rounding.js";
 import type * as BillOfMaterials from "../BillOfMaterials.js";
 import type * as Explosion from "../Explosion.js";
 import * as RolledUpCost from "../RolledUpCost.js";
+import type * as Routing from "../Routing.js";
+import type * as WorkCentre from "../WorkCentre.js";
 import * as Recipes from "./recipes.js";
+import * as Routings from "./routing.js";
 import * as Rules from "./rules.js";
 
 const policy = /* @__PURE__ */ new Rounding.RoundingPolicy({
@@ -25,6 +28,7 @@ const policy = /* @__PURE__ */ new Rounding.RoundingPolicy({
 });
 
 const hundred = BigDecimal.fromBigInt(100n);
+const sixty = BigDecimal.fromBigInt(60n);
 
 /** An amount at a rate for so many, rounded. No bill makes nothing, and no unit is worth nothing. */
 const over = ({ numerator, denominator }: Unit.Ratio): BigDecimal.BigDecimal =>
@@ -42,6 +46,10 @@ interface Given {
   readonly recipes: Recipes.Recipes;
   /** What one of the own unit costs, of what is not made. */
   readonly bought: HashMap.HashMap<Product.VariantId, Money.Money>;
+  /** The routings that count, each by what it makes. */
+  readonly routings: HashMap.HashMap<Product.VariantId, Routing.Routing>;
+  /** Every work centre that they use. */
+  readonly centres: Routings.Centres;
   readonly currency: Currency.CurrencyCode;
   readonly choices: Explosion.Choices;
   readonly on: CalendarDate.CalendarDate;
@@ -50,13 +58,69 @@ interface Given {
 const costIn = ({ costs }: Known, variantId: Product.VariantId) =>
   Option.getOrElse(HashMap.get(costs, variantId), () => Decimal.zero);
 
+/** What an operation costs when this many times its routing's quantity is made, with that share of its setup. */
+const operationCost = (
+  { code, setupMinutes, runMinutes }: Routing.Operation,
+  centre: WorkCentre.WorkCentre,
+  times: Unit.Ratio,
+  currency: Currency.CurrencyCode,
+): RolledUpCost.OperationCost => {
+  const { numerator, denominator } = Routings.atCentre(
+    {
+      numerator: BigDecimal.multiply(BigDecimal.sum(setupMinutes, runMinutes), times.numerator),
+      denominator: times.denominator,
+    },
+    centre,
+  );
+  const at = (rate: Money.Money) =>
+    Money.make(
+      over({
+        numerator: BigDecimal.multiply(numerator, rate.amount),
+        denominator: BigDecimal.multiply(denominator, sixty),
+      }),
+      currency,
+    );
+  const { labour, machine, overhead } = centre.rates;
+  return {
+    operation: code,
+    workCentreId: centre.id,
+    minutes: over({ numerator, denominator }),
+    labour: at(labour),
+    machine: at(machine),
+    overhead: at(overhead),
+  };
+};
+
+/** What the work of this much of a variant costs: nothing without a routing. */
+const workOf = (
+  { recipes, routings, centres, currency }: Given,
+  { variantId, quantity }: BillOfMaterials.BillOfMaterials,
+): Result.Result<Pick<RolledUpCost.RolledUpCost, "routingId" | "operations">, Recipes.Refusal> =>
+  Option.match(HashMap.get(routings, variantId), {
+    onNone: () => Result.succeed({ routingId: Option.none(), operations: [] }),
+    onSome: (routing) =>
+      Result.gen(function* () {
+        const times = yield* Routings.timesMade(recipes, routing, quantity);
+        const operations = yield* Result.all(
+          Array.map(routing.operations, (operation) =>
+            Result.map(Routings.centreIn(centres, operation.workCentreId), (centre) =>
+              operationCost(operation, centre, times, currency),
+            ),
+          ),
+        );
+
+        return { routingId: Option.some(routing.id), operations };
+      }),
+  });
+
 /** What a bill's whole quantity costs, when what it uses is known. */
 const costOf = (
-  { recipes, currency, choices, on }: Given,
+  given: Given,
   known: Known,
   bill: BillOfMaterials.BillOfMaterials,
 ): Result.Result<RolledUpCost.RolledUpCost, Recipes.Refusal> =>
   Result.gen(function* () {
+    const { recipes, currency, choices, on } = given;
     const components = yield* Result.all(
       Array.map(Recipes.pickedOf(bill, choices), ({ variantId, quantity, component }) =>
         Result.map(Recipes.inOwnUnit(recipes, variantId, quantity), ({ product, ...net }) => {
@@ -81,7 +145,15 @@ const costOf = (
         }),
       ),
     );
-    const all = BigDecimal.sumAll(Array.map(components, ({ cost }) => cost.amount));
+    const { routingId, operations } = yield* workOf(given, bill);
+    const all = BigDecimal.sumAll([
+      ...Array.map(components, ({ cost }) => cost.amount),
+      ...Array.flatMap(operations, ({ labour, machine, overhead }) => [
+        labour.amount,
+        machine.amount,
+        overhead.amount,
+      ]),
+    ]);
     const byProducts = Array.map(bill.byProducts, ({ variantId, costShare }) => ({
       variantId,
       cost: Money.make(
@@ -98,8 +170,10 @@ const costOf = (
     return {
       variantId: bill.variantId,
       billOfMaterialsId: bill.id,
+      routingId,
       on,
       components,
+      operations,
       byProducts,
       cost: Money.make(left, currency),
       unitCost: Money.make(

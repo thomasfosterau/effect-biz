@@ -4,9 +4,11 @@ import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
@@ -19,8 +21,9 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { decimal, money, newProduct } from "../../../core/tests/catalogue/fixtures.ts";
+import { day, decimal, money, newProduct } from "../../../core/tests/catalogue/fixtures.ts";
 import { inCompanyWith } from "../../../core/tests/sales/fixtures.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
 import type { Database } from "../databases.ts";
@@ -50,6 +53,21 @@ const tenEach = Layer.succeed(
   }),
 );
 
+/** What the host says of the days that Australia works: New South Wales has a holiday of its own. */
+const calendars = Localisation.layer([
+  {
+    holidayCalendars: [
+      {
+        country: Country.CountryCode.make("AU"),
+        holidays: (_, subdivision) =>
+          Option.contains(subdivision, "NSW")
+            ? [{ date: day("1970-01-02"), name: "A day off" }]
+            : [],
+      },
+    ],
+  },
+]);
+
 /** Manufacturing with everything beneath it, kept in a database, for somebody who may do all of it. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   Manufacturing.layer.pipe(
@@ -70,7 +88,7 @@ export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
       ),
     ),
     Layer.provideMerge(database),
-    Layer.provideMerge(Id.layerSequential),
+    Layer.provideMerge(Layer.merge(Id.layerSequential, calendars)),
     Layer.provideMerge(Extension.layer([Drawing, Capability])),
   );
 

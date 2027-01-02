@@ -278,6 +278,10 @@
       "types": "./dist/manufacturing/HttpApi.d.ts",
       "default": "./dist/manufacturing/HttpApi.js"
     },
+    "./manufacturing/LeadTime": {
+      "types": "./dist/manufacturing/LeadTime.d.ts",
+      "default": "./dist/manufacturing/LeadTime.js"
+    },
     "./manufacturing/ProviderInternal": {
       "types": "./dist/manufacturing/ProviderInternal.d.ts",
       "default": "./dist/manufacturing/ProviderInternal.js"
@@ -313,6 +317,10 @@
     "./manufacturing/WorkCentres": {
       "types": "./dist/manufacturing/WorkCentres.d.ts",
       "default": "./dist/manufacturing/WorkCentres.js"
+    },
+    "./manufacturing/WorkLoad": {
+      "types": "./dist/manufacturing/WorkLoad.d.ts",
+      "default": "./dist/manufacturing/WorkLoad.js"
     },
     "./payables": {
       "types": "./dist/payables/index.d.ts",
