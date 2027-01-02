@@ -90,24 +90,27 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## Subscribers
 
-The host's `Dispatcher` needs these. Nothing is owed without the first, and no payment batch is approved without the second:
+The host's `Dispatcher` needs these. Nothing is owed without `followBills`, and no payment batch is approved without `applyDecisions`:
 
 - `BillsLink.followBills` makes payables of approved [bills](bills.md), and cancels them when a bill is voided. It reads the bills that `effect-biz-orm/bills/Bills` keeps in the same database. A bill that was approved before the host had this subscriber has no payable.
+- `PurchasingLink.recordPayments` tells [purchase orders](../purchasing/receiving.md#what-was-paid) how much of their bills was paid. It reads the bills and the orders that this package keeps in the same database.
 - `PayablesSubscriber.applyDecisions` takes the decision on a payment batch to it, where a policy asks somebody.
 - `PayablesSubscriber.repointMerged` names the survivor on the payables and the accounts of payees that were merged.
 
 ```ts
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
+import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
 
 // Beside your other subscribers, in the host's `Dispatcher`.
 export const subscribers = [
   BillsLink.followBills,
+  PurchasingLink.recordPayments,
   PayablesSubscriber.applyDecisions,
   PayablesSubscriber.repointMerged,
 ];
 
-console.log(subscribers.length); // 3
+console.log(subscribers.length); // 4
 ```
 
 ## How it is kept

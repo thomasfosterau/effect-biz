@@ -119,37 +119,44 @@ const declareRequests = (declare: Tables.Declare) => {
   };
 };
 
+/** The columns of orders in the first version, which never change. */
+const orderColumns = (declare: Tables.Declare) => ({
+  ...numbered(declare),
+  status: declare.text(PurchaseOrder.Status),
+  supplierId: declare.id(Party.PartyId),
+  supplier: declare.json(PartySnapshot.PartySnapshot),
+  supplierReference: said(declare),
+  deliverTo: destination(declare),
+  shipTo: declare.json(PartySnapshot.PartySnapshot).nullable(),
+  orderedOn: declare.text(CalendarDate.CalendarDate),
+  expectedOn: day(declare),
+  paymentTerms: declare.text(PaymentTerm.Code).nullable(),
+  department: said(declare),
+  costCentre: said(declare),
+  note: said(declare),
+  rfqId: declare.id(Document.RequestForQuotationId).nullable(),
+  lines: declare.json(order.lines),
+  totals: declare.json(order.totals),
+  submission: submission(declare),
+  approved: declare.json(PurchaseOrder.Approval).nullable(),
+  rejected: mark(declare),
+  sent: mark(declare),
+  cancelled: mark(declare),
+  closed: mark(declare),
+  proposal: declare.json(PurchaseOrder.Proposal).nullable(),
+  amendments: declare.json(order.amendments),
+  receipts: declare.json(order.receipts),
+  bills: declare.json(order.bills),
+  hasUnbilled: declare.boolean(),
+  extensions: extensions(declare),
+});
+
 const declareOrders = (declare: Tables.Declare) => {
-  const orders = declare.entity("purchase_orders", PurchaseOrder.PurchaseOrderId, {
-    ...numbered(declare),
-    status: declare.text(PurchaseOrder.Status),
-    supplierId: declare.id(Party.PartyId),
-    supplier: declare.json(PartySnapshot.PartySnapshot),
-    supplierReference: said(declare),
-    deliverTo: destination(declare),
-    shipTo: declare.json(PartySnapshot.PartySnapshot).nullable(),
-    orderedOn: declare.text(CalendarDate.CalendarDate),
-    expectedOn: day(declare),
-    paymentTerms: declare.text(PaymentTerm.Code).nullable(),
-    department: said(declare),
-    costCentre: said(declare),
-    note: said(declare),
-    rfqId: declare.id(Document.RequestForQuotationId).nullable(),
-    lines: declare.json(order.lines),
-    totals: declare.json(order.totals),
-    submission: submission(declare),
-    approved: declare.json(PurchaseOrder.Approval).nullable(),
-    rejected: mark(declare),
-    sent: mark(declare),
-    cancelled: mark(declare),
-    closed: mark(declare),
-    proposal: declare.json(PurchaseOrder.Proposal).nullable(),
-    amendments: declare.json(order.amendments),
-    receipts: declare.json(order.receipts),
-    bills: declare.json(order.bills),
-    hasUnbilled: declare.boolean(),
-    extensions: extensions(declare),
-  });
+  const orders = declare.entity(
+    "purchase_orders",
+    PurchaseOrder.PurchaseOrderId,
+    orderColumns(declare),
+  );
   return {
     orders,
     indexes: [
@@ -217,8 +224,8 @@ const declareSuggestions = (declare: Tables.Declare) => {
   };
 };
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** What the first version declares, which never changes. */
+const first = Tables.make((declare) => {
   const parts = {
     requisitions: declareRequisitions(declare),
     requests: declareRequests(declare),
@@ -239,20 +246,38 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+const second = Tables.make((declare) => ({
+  orders: declare.entity("purchase_orders", PurchaseOrder.PurchaseOrderId, {
+    ...orderColumns(declare),
+    payments: declare.json(Schema.NonEmptyArray(PurchaseOrder.Payment)).nullable(),
+    paymentStatus: declare.text(PurchaseOrder.PaymentStatus).nullable(),
+  }),
+}));
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+
+/** All that a version declares. */
+const everything = ({
+  requisitions,
+  requests,
+  orders,
+  suggestions,
+  indexes,
+}: {
+  readonly requisitions: Tables.Declared;
+  readonly requests: Tables.Declared;
+  readonly orders: Tables.Declared;
+  readonly suggestions: Tables.Declared;
+  readonly indexes: ReadonlyArray<Tables.Declared>;
+}): ReadonlyArray<Tables.Declared> => [requisitions, requests, orders, suggestions, ...indexes];
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "purchasing",
   dependsOn: ["core"],
   versions: [
-    {
-      id: "0001_create_purchasing",
-      declared: Effect.map(tables, ({ indexes, ...all }) => [
-        all.requisitions,
-        all.requests,
-        all.orders,
-        all.suggestions,
-        ...indexes,
-      ]),
-    },
+    { id: "0001_create_purchasing", declared: Effect.map(first, everything) },
+    { id: "0002_add_order_payments", declared: Effect.map(tables, everything) },
   ],
 });

@@ -205,6 +205,20 @@ export const OverBilled = DomainEvent.make(
   }),
 );
 
+/** Finance said how much of an order's bill was paid. */
+export const PaymentRecorded = DomainEvent.make(
+  "purchasing.order.payment-recorded",
+  Schema.Struct({
+    ...Named.fields,
+    /** The bill's reference. */
+    reference: Schema.String,
+    /** How much of that bill. */
+    status: PurchaseOrder.PaymentStatus,
+    /** How much of what the order was billed so far. */
+    paymentStatus: Schema.OptionFromNullOr(PurchaseOrder.PaymentStatus),
+  }),
+);
+
 /** An order was closed. */
 export const Closed = DomainEvent.make("purchasing.order.closed", Named);
 
@@ -232,6 +246,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   ReturnRequested,
   Billed,
   OverBilled,
+  PaymentRecorded,
   Closed,
   Reopened,
   Archived,

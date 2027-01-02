@@ -84,6 +84,10 @@
       "types": "./dist/payables/BillsLink.d.ts",
       "default": "./dist/payables/BillsLink.js"
     },
+    "./payables/PurchasingLink": {
+      "types": "./dist/payables/PurchasingLink.d.ts",
+      "default": "./dist/payables/PurchasingLink.js"
+    },
     "./payables/Payables": {
       "types": "./dist/payables/Payables.d.ts",
       "default": "./dist/payables/Payables.js"
