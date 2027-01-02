@@ -65,7 +65,7 @@ Sales does not know who keeps the stock. Tell it what was reserved, picked, ship
 
 Several shipments can follow one order. `shouldShipComplete` asks for all of it at once; it is for whoever ships to follow. A customer's profile can set it for all of their orders.
 
-More than was ordered is refused (`sales.more-than-ordered`).
+More than was ordered is refused (`sales.more-than-ordered`). `fulfilled` says when the last of an order was, which stays if more is ordered after.
 
 ## Printing
 

@@ -89,9 +89,10 @@ const declareQuotations = (declare: Tables.Declare) => {
   };
 };
 
-const declareOrders = (declare: Tables.Declare) => {
+/** The columns of orders in the first version, which never change. */
+const orderColumns = (declare: Tables.Declare) => {
   const { fields } = SalesOrder.SalesOrder;
-  const orders = declare.entity("sales_orders", SalesOrder.SalesOrderId, {
+  return {
     ...documentColumns(declare),
     status: declare.text(SalesOrder.Status),
     customerReference: said(declare),
@@ -113,7 +114,11 @@ const declareOrders = (declare: Tables.Declare) => {
     invoiceRequests: declare.json(fields.invoiceRequests),
     credits: declare.json(fields.credits),
     paymentStatus: declare.text(SalesOrder.PaymentStatus).nullable(),
-  });
+  };
+};
+
+const declareOrders = (declare: Tables.Declare) => {
+  const orders = declare.entity("sales_orders", SalesOrder.SalesOrderId, orderColumns(declare));
   const { tenantId, companyId, salesRepId, opportunityId, quotationId } = orders;
   return {
     orders,
@@ -157,8 +162,8 @@ const declareReturns = (declare: Tables.Declare) => {
   };
 };
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** What the first version declares, which never changes. */
+const first = Tables.make((declare) => {
   const quoted = declareQuotations(declare);
   const ordered = declareOrders(declare);
   const returned = declareReturns(declare);
@@ -170,19 +175,35 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+const second = Tables.make((declare) => ({
+  orders: declare.entity("sales_orders", SalesOrder.SalesOrderId, {
+    ...orderColumns(declare),
+    fulfilled: mark(declare),
+  }),
+}));
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+
+/** All that a version declares. */
+const everything = ({
+  quotations,
+  orders,
+  returns,
+  indexes,
+}: {
+  readonly quotations: Tables.Declared;
+  readonly orders: Tables.Declared;
+  readonly returns: Tables.Declared;
+  readonly indexes: ReadonlyArray<Tables.Declared>;
+}): ReadonlyArray<Tables.Declared> => [quotations, orders, returns, ...indexes];
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "sales",
   dependsOn: ["core"],
   versions: [
-    {
-      id: "0001_create_sales",
-      declared: Effect.map(tables, ({ quotations, orders, returns, indexes }) => [
-        quotations,
-        orders,
-        returns,
-        ...indexes,
-      ]),
-    },
+    { id: "0001_create_sales", declared: Effect.map(first, everything) },
+    { id: "0002_add_order_fulfilled", declared: Effect.map(tables, everything) },
   ],
 });

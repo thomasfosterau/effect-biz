@@ -83,6 +83,11 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`internal/stores.ts` is not provided to the host**: `Service.layer`, `Service.resolver`, the subscribers and the timeline build it for themselves, over the same database.
 - **`TicketTimeline` loads the CRM module's port**, so it is a subpath of its own.
 
+### Timelines
+
+- **`internal/timelines.ts` reads a party's documents by when they last changed**, as nothing on one is later than its `updated_at` or earlier than its `created_at`. An entry says when from the document's own dates: a step that has no date gets one, rather than a table of entries.
+- **An entry has a number, what happened and a link.** Whoever reads the timeline sees it, whatever the policies on the document say.
+
 ### The CRM (`src/crm/`)
 
 - **A conversion commits as one**: the parties and the lead's change are in one unit of work, at the version the parties were chosen from. `Opportunities.convertLead` is one with it, and uses the ids `Leads.convert` returns: a read inside a unit of work does not see its writes.
@@ -99,6 +104,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A document names no merged party** once `SalesSubscriber.repointMerged` has run, unless it is archived. A new party field joins it. An order that is moved records `sales.order.repointed`, which the report of what was ordered needs.
 - **`SalesReports` is a migrations module and a layer of its own**, whose rows can all be written again.
 - **A return and its order commit as one** (`internal/returnWriting.ts`).
+- **An order is stored by `store` of `internal/orderWriting.ts`**, which says when the last of it was fulfilled.
 - **A condition of `QuotationQuery` or `SalesOrderQuery` is a case of its suite in `tests/sales/`**, and a list that a screen shows has an index.
 - **`internal/stores.ts` is not provided to the host**: `Sales.layer` and the subscribers build it for themselves, over the same database.
 

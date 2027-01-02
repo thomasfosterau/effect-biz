@@ -205,6 +205,17 @@ export const planning = ReplenishmentRunner.layer.pipe(Layer.provide(needs));
 console.log(Layer.isLayer(planning)); // true
 ```
 
+## On a supplier's timeline
+
+`PurchasingTimeline.source` puts requests for quotation and purchase orders on the CRM's [timeline](../crm/activities.md#the-timeline-timeline) of their supplier, as [`SalesTimeline`](sales.md#on-a-customers-timeline) does for a customer: a party that is both has all of them on one.
+
+| Entry | When |
+| --- | --- |
+| `purchasing.rfq-sent`, `-closed` | Of a request, for each supplier that was asked |
+| `purchasing.order-sent`, `-delivered`, `-cancelled`, `-closed` | Of an order that was sent, and delivered each time that some of it came |
+
+An entry has the document's number, what happened and a link to it: no price, reason, note or other supplier.
+
 ## How it is kept
 
 | Table (with the prefix `effect_biz_`) | Holds |

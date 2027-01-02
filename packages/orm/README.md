@@ -51,7 +51,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./inventory/StockReports` | [The report of what stock moved](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/inventory.md#the-reports): its store, and the migration of its table |
 | `./ledger/AccountMappings` | [Which accounts modules post to](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md#the-account-mapping): the service, and the migration of its table |
 | `./purchasing/Purchasing` | [Purchasing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/purchasing.md): its services, and the migrations of its tables |
-| `./purchasing/PurchasingSubscriber`, `./purchasing/DropshipSubscriber`, `./purchasing/ReplenishmentRunner` | What joins purchasing to approvals, parties and sales, and the workflow of a planning run |
+| `./purchasing/PurchasingSubscriber`, `./purchasing/DropshipSubscriber`, `./purchasing/PurchasingTimeline`, `./purchasing/ReplenishmentRunner` | What joins purchasing to approvals, parties, sales and the CRM's timeline, and the workflow of a planning run |
 | `./exchange-rates/ExchangeRates` | [Exchange rates](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/exchange-rates.md): its services, and the migrations of its tables |
 | `./payment-terms/PaymentTerms` | [Payment terms](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payment-terms.md): its services, and the migrations of its tables |
 | `./tax/Tax` | [Tax](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/tax.md): its services, and the migrations of its tables |
@@ -59,7 +59,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./service/TicketSubscriber`, `./service/TicketTimeline` | What joins tickets to merged parties, to the audit trail and to the CRM's timeline |
 | `./sales/Sales` | [Sales](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/sales.md): its services, and the migrations of its tables |
 | `./sales/SalesReports` | [The report of what was ordered](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/sales.md#the-reports): its store, and the migration of its table |
-| `./sales/SalesSubscriber`, `./sales/CustomerOrders` | What joins sales to finance, the warehouse, merged parties, products and the CRM's segments |
+| `./sales/SalesSubscriber`, `./sales/CustomerOrders`, `./sales/SalesTimeline` | What joins sales to finance, the warehouse, merged parties, products and the CRM's segments and timeline |
 | `./catalogue/Catalogue` | [The catalogue](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/catalogue.md): its services, and the migrations of its tables |
 | `./catalogue/SupplierCosts` | What a product costs, by its suppliers' terms |
 | `./catalogue/AudienceSubscriber`, `./catalogue/SupplierProductSubscriber` | What keeps price lists, rules and suppliers' terms to parties and products as they are |

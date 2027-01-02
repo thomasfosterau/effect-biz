@@ -10,6 +10,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Timelines from "../../internal/timelines.js";
 import * as Repository from "../../Repository.js";
 import * as Internal from "./tables.js";
 
@@ -46,6 +47,8 @@ const make = Effect.fnUntraced(function* () {
     searchable: ["number"],
   });
 
+  const ofCustomer = (ids: ReadonlyArray<string>) => among("customer_id", ids);
+
   /** What quotations and orders are both found by. */
   const ofDocument = ({
     partyIds,
@@ -69,18 +72,33 @@ const make = Effect.fnUntraced(function* () {
   return {
     quotations: {
       ...quotations,
+      latest: yield* Timelines.latest(
+        tables.quotations,
+        quotations,
+        Quotation.QuotationId,
+        ofCustomer,
+      ),
       find: (query: Quotation.QuotationQuery, request: Page.Request = {}) =>
         quotations.findWhere(query, request, ofDocument(query)),
     },
     orders: {
       ...orders,
+      latest: yield* Timelines.latest(tables.orders, orders, SalesOrder.SalesOrderId, ofCustomer),
       find: (query: SalesOrder.SalesOrderQuery, request: Page.Request = {}) =>
         orders.findWhere(query, request, [
           ...ofDocument(query),
           ...when(given(query.quotationIds), (ids) => among("quotation_id", ids)),
         ]),
     },
-    returns,
+    returns: {
+      ...returns,
+      latest: yield* Timelines.latest(
+        tables.returns,
+        returns,
+        SalesReturn.SalesReturnId,
+        ofCustomer,
+      ),
+    },
   };
 });
 

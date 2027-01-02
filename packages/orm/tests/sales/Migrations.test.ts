@@ -6,7 +6,7 @@ import { sqlOf, writing } from "../migrating.ts";
 
 // Databases record a checksum of this SQL: a change to a snapshot here would
 // stop those that have run it from migrating.
-layer(writing("sqlite"))("sales' first version on SQLite and D1", (it) => {
+layer(writing("sqlite"))("the migrations of sales on SQLite and D1", (it) => {
   it.effect("does not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Sales.module)).toMatchInlineSnapshot(`
@@ -137,13 +137,16 @@ layer(writing("sqlite"))("sales' first version on SQLite and D1", (it) => {
             "CREATE INDEX "effect_biz_sales_returns_status_idx" ON "effect_biz_sales_returns" ("tenant_id", "status", "id")",
             "CREATE UNIQUE INDEX "effect_biz_sales_returns_number_key" ON "effect_biz_sales_returns" ("tenant_id", "company_id", "document_number")",
           ],
+          [
+            "ALTER TABLE "effect_biz_sales_orders" ADD COLUMN "fulfilled" text",
+          ],
         ]
       `);
     }),
   );
 });
 
-layer(writing("postgres"))("sales' first version on Postgres", (it) => {
+layer(writing("postgres"))("the migrations of sales on Postgres", (it) => {
   it.effect("does not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Sales.module)).toMatchInlineSnapshot(`
@@ -275,6 +278,9 @@ layer(writing("postgres"))("sales' first version on Postgres", (it) => {
             "CREATE INDEX "effect_biz_sales_returns_order_id_idx" ON "effect_biz_sales_returns" ("tenant_id", "order_id", "id")",
             "CREATE INDEX "effect_biz_sales_returns_status_idx" ON "effect_biz_sales_returns" ("tenant_id", "status" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_sales_returns_number_key" ON "effect_biz_sales_returns" ("tenant_id", "company_id", "document_number")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_sales_orders" ADD COLUMN "fulfilled" jsonb",
           ],
         ]
       `);
