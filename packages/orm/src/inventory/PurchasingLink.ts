@@ -24,6 +24,7 @@ import * as StockReceiptEvent from "@thomasfosterau/effect-biz/inventory/StockRe
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import { netPriceOf } from "@thomasfosterau/effect-biz/purchasing/ProviderInternal";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
 import { PurchasingStores, type WithoutPurchasing } from "../purchasing/internal/stores.js";
@@ -204,6 +205,34 @@ export const layerNeeds: Layer.Layer<
             })),
           ),
           Effect.catchTags({ BusinessRuleViolation: Effect.die, NotFound: Effect.die }),
+        ),
+    }),
+  ),
+).pipe(Layer.provide(InventoryStores.layer));
+
+/** Tells printed purchase orders what a company's warehouse is called and where it is. */
+export const layerDeliveryPlaces: Layer.Layer<
+  PurchaseOrderDocuments.DeliveryPlaces,
+  never,
+  Layer.Services<typeof InventoryStores.layer>
+> = Layer.effect(
+  PurchaseOrderDocuments.DeliveryPlaces,
+  Effect.map(InventoryStores.from("warehouses"), (warehouses) =>
+    PurchaseOrderDocuments.DeliveryPlaces.of({
+      find: (companyId, destination) =>
+        Option.match(
+          Match.value(destination).pipe(
+            Match.tag("Warehouse", ({ warehouseId }) => warehouseNamed(warehouseId)),
+            Match.orElse(() => Option.none()),
+          ),
+          {
+            onNone: () => Effect.succeedNone,
+            onSome: (id) =>
+              warehouses.get(id).pipe(
+                Effect.map(Option.liftPredicate((each) => each.companyId === companyId)),
+                Effect.catchTag("NotFound", () => Effect.succeedNone),
+              ),
+          },
         ),
     }),
   ),

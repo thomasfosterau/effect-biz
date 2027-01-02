@@ -22,6 +22,7 @@ import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
 import * as SalesLink from "../../src/inventory/SalesLink.ts";
 import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
+import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
@@ -55,6 +56,7 @@ const host = Layer.mergeAll(
   // Another one, which reads addresses off sales orders.
   Layer.fresh(Inventory.layer).pipe(Layer.provide(SalesLink.layerShippingAddresses)),
   PurchasingLink.layerNeeds,
+  PurchasingLink.layerDeliveryPlaces,
   CatalogueLink.layerUsage,
   CatalogueLink.layerCosts,
 ).pipe(Layer.provideMerge(servicesOver(storesIn(sqlite.database))));
@@ -351,6 +353,25 @@ layer(host, { buildPerTest: true })("inventory and the catalogue", (it) => {
       expect(Option.map(HashMap.get(inUsd, mug.variantId), amountOf)).toEqual(Option.some("2"));
       const inEur = yield* costs({ variantIds: both, currency: Currency.make("EUR"), on });
       expect(HashMap.size(inEur)).toBe(0);
+    }).pipe(inCompany),
+  );
+});
+
+layer(host, { buildPerTest: true })("where a printed purchase order goes", (it) => {
+  it.effect("is the company's own warehouse, by its name", () =>
+    Effect.gen(function* () {
+      const { id, companyId } = yield* newWarehouse("SYD");
+      const places = yield* PurchaseOrderDocuments.DeliveryPlaces;
+      const nameOf = (owner: Tenancy.CompanyId, warehouseId: string) =>
+        Effect.map(
+          places.find(owner, { _tag: "Warehouse", warehouseId }),
+          Option.map(({ name }) => name),
+        );
+      expect(yield* nameOf(companyId, id)).toEqual(Option.some("Warehouse SYD"));
+      const other = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000ff");
+      expect(yield* nameOf(other, id)).toEqual(Option.none());
+      expect(yield* nameOf(companyId, other)).toEqual(Option.none());
+      expect(yield* nameOf(companyId, "dock")).toEqual(Option.none());
     }).pipe(inCompany),
   );
 });

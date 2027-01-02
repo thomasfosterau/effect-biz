@@ -12,10 +12,12 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Printed from "../Document.js";
 import * as Document from "./Document.js";
 import * as Internal from "./internal/api.js";
 import * as MatchData from "./MatchData.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
+import { PurchaseOrderDocument } from "./PurchaseOrderDocument.js";
 import * as PurchaseRequisition from "./PurchaseRequisition.js";
 import * as RequestForQuotation from "./RequestForQuotation.js";
 import * as Suggestion from "./Suggestion.js";
@@ -270,6 +272,18 @@ export const OrderRpcs = RpcGroup.make(
   .prefix("purchase-orders.")
   .middleware(Api.RpcContext);
 
+/** The query of `PurchaseOrderDocuments`. */
+export const OrderDocumentRpcs = RpcGroup.make(
+  Rpc.make("purchase-order.document", {
+    payload: { id: PurchaseOrderId, ...Printed.WriteOptions.fields },
+    success: PurchaseOrderDocument.schema,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("purchase-order-documents.")
+  .middleware(Api.RpcContext);
+
 /** Every command and query of `Receiving`. */
 export const ReceivingRpcs = RpcGroup.make(
   Rpc.make("receiving.receive", {
@@ -471,6 +485,12 @@ export const layerOrders = OrderRpcs.toLayer({
     Internal.withOrders((orders) => orders.archive(payload.id, payload.version)),
   "purchase-orders.purchase-order.restore": (payload) =>
     Internal.withOrders((orders) => orders.restore(payload.id, payload.version)),
+});
+
+/** The handlers of {@link OrderDocumentRpcs}, over `PurchaseOrderDocuments`. */
+export const layerOrderDocuments = OrderDocumentRpcs.toLayer({
+  "purchase-order-documents.purchase-order.document": ({ id, ...options }) =>
+    Internal.withOrderDocuments((documents) => documents.get(id, options)),
 });
 
 /** The handlers of {@link ReceivingRpcs}, over `Receiving`. */

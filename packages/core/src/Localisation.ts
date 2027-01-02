@@ -1,12 +1,13 @@
 /**
- * The localisation ports together: identifier schemes, address formats and
- * holiday calendars.
+ * The localisation ports together: identifier schemes, address formats,
+ * holiday calendars and the labels of documents.
  *
- * Domain modules name no jurisdiction: they ask `./Identifier`,
- * `./Address` and `./HolidayCalendar`'s ports. A locale package exports a
- * {@link Locale}, plain data, and {@link layer} provides all three ports over
+ * Domain modules name no jurisdiction: they ask `./Identifier`, `./Address`,
+ * `./HolidayCalendar` and `./Document`'s ports. A locale package exports a
+ * {@link Locale}, plain data, and {@link layer} provides all four ports over
  * the locales a host lists. {@link layerDefault} is the ports with no locale:
- * any non-blank identifier, any address in an ISO country, and no holidays.
+ * any non-blank identifier, any address in an ISO country, no holidays, and
+ * documents in English.
  *
  * See {@link layer} for an example.
  *
@@ -16,6 +17,7 @@
 import * as Array from "effect/Array";
 import * as Layer from "effect/Layer";
 import * as Address from "./Address.js";
+import * as Document from "./Document.js";
 import * as HolidayCalendar from "./HolidayCalendar.js";
 import * as Identifier from "./Identifier.js";
 
@@ -27,17 +29,20 @@ export interface Locale {
   readonly addressFormats?: ReadonlyArray<Address.AddressFormat>;
   /** The countries whose working days it knows. */
   readonly holidayCalendars?: ReadonlyArray<HolidayCalendar.HolidayCalendar>;
+  /** What the parts of documents are called in its languages. */
+  readonly documentLabels?: ReadonlyArray<Document.Translation>;
 }
 
 /** The localisation ports. */
 export type Ports =
   | Identifier.IdentifierSchemes
   | Address.AddressFormats
-  | HolidayCalendar.HolidayCalendars;
+  | HolidayCalendar.HolidayCalendars
+  | Document.Labels;
 
 /**
  * The localisation ports over the locales given. Where two describe the same
- * scheme or country, the last wins, so a host overrides a locale package by
+ * scheme, country or label, the last wins, so a host overrides a locale package by
  * listing its own after it.
  *
  * @example
@@ -77,6 +82,9 @@ export const layer = (locales: ReadonlyArray<Locale>): Layer.Layer<Ports> =>
       HolidayCalendar.makeCalendars(
         Array.flatMap(locales, (locale) => locale.holidayCalendars ?? []),
       ),
+    ),
+    Layer.sync(Document.Labels, () =>
+      Document.makeLabels(Array.flatMap(locales, (locale) => locale.documentLabels ?? [])),
     ),
   );
 

@@ -6,6 +6,7 @@ import * as Record from "effect/Record";
 import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
+import * as PurchaseOrderDocuments from "../../src/purchasing/PurchaseOrderDocuments.ts";
 import * as PurchaseOrders from "../../src/purchasing/PurchaseOrders.ts";
 import * as PurchaseRequisitions from "../../src/purchasing/PurchaseRequisitions.ts";
 import * as Receiving from "../../src/purchasing/Receiving.ts";
@@ -36,40 +37,57 @@ const authorizer = Layer.orDie(
   }),
 );
 
-const services = Layer.mergeAll(
-  Layer.effect(
-    PurchaseOrders.PurchaseOrders,
-    Effect.flatMap(
-      implementationOf<PurchaseOrders.Implementation>("PurchaseOrders"),
-      PurchaseOrders.make,
+/** What prints an order reads it first, so that nobody prints what they may not read. */
+const documents = Layer.effect(
+  PurchaseOrderDocuments.PurchaseOrderDocuments,
+  Effect.gen(function* () {
+    const orders = yield* PurchaseOrders.PurchaseOrders;
+    const standIn =
+      yield* implementationOf<PurchaseOrderDocuments.Service>("PurchaseOrderDocuments");
+
+    return { get: (id, options) => Effect.andThen(orders.get(id), standIn.get(id, options)) };
+  }),
+);
+
+const services = documents.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Layer.effect(
+        PurchaseOrders.PurchaseOrders,
+        Effect.flatMap(
+          implementationOf<PurchaseOrders.Implementation>("PurchaseOrders"),
+          PurchaseOrders.make,
+        ),
+      ),
+      Layer.effect(
+        PurchaseRequisitions.PurchaseRequisitions,
+        Effect.flatMap(
+          implementationOf<PurchaseRequisitions.Implementation>("PurchaseRequisitions"),
+          PurchaseRequisitions.make,
+        ),
+      ),
+      Layer.effect(
+        Receiving.Receiving,
+        Effect.flatMap(implementationOf<Receiving.Implementation>("Receiving"), Receiving.make),
+      ),
+      Layer.effect(
+        Replenishment.Replenishment,
+        Effect.flatMap(
+          implementationOf<Replenishment.Implementation>("Replenishment"),
+          Replenishment.make,
+        ),
+      ),
+      Layer.effect(
+        RequestsForQuotation.RequestsForQuotation,
+        Effect.flatMap(
+          implementationOf<RequestsForQuotation.Implementation>("RequestsForQuotation"),
+          RequestsForQuotation.make,
+        ),
+      ),
     ),
   ),
-  Layer.effect(
-    PurchaseRequisitions.PurchaseRequisitions,
-    Effect.flatMap(
-      implementationOf<PurchaseRequisitions.Implementation>("PurchaseRequisitions"),
-      PurchaseRequisitions.make,
-    ),
-  ),
-  Layer.effect(
-    Receiving.Receiving,
-    Effect.flatMap(implementationOf<Receiving.Implementation>("Receiving"), Receiving.make),
-  ),
-  Layer.effect(
-    Replenishment.Replenishment,
-    Effect.flatMap(
-      implementationOf<Replenishment.Implementation>("Replenishment"),
-      Replenishment.make,
-    ),
-  ),
-  Layer.effect(
-    RequestsForQuotation.RequestsForQuotation,
-    Effect.flatMap(
-      implementationOf<RequestsForQuotation.Implementation>("RequestsForQuotation"),
-      RequestsForQuotation.make,
-    ),
-  ),
-).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
+  Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)),
+);
 
 const everything = Effect.gen(function* () {
   return yield* callEverything({ api: HostApi, rpcs, clients: yield* clients });
@@ -82,6 +100,7 @@ layer(hostOver(services), { buildPerTest: true })("purchasing over any provider"
       const { http, rpc } = yield* everything;
       expect(rpc).toMatchInlineSnapshot(`
         {
+          "purchase-order-documents.purchase-order.document": "PurchaseOrders.get, PurchaseOrderDocuments.get",
           "purchase-orders.purchase-order.add-line": "PurchaseOrders.addLine",
           "purchase-orders.purchase-order.amend": "PurchaseOrders.amend",
           "purchase-orders.purchase-order.archive": "PurchaseOrders.archive",

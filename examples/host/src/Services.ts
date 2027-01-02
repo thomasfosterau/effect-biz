@@ -8,6 +8,7 @@ import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Document from "@thomasfosterau/effect-biz/Document";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
@@ -40,6 +41,8 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/Paym
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
+import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
@@ -89,6 +92,8 @@ const stores = Layer.mergeAll(
 /** What an application decides for the modules, or answers them with. */
 const answers = Layer.mergeAll(
   Localisation.layerDefault,
+  // Documents have no logo or address of yours: look them up here.
+  Document.layerUnbranded,
   Extension.layerEmpty,
   // Rates are entered by hand: give it a source to import them from.
   RateSource.layerNone,
@@ -164,7 +169,10 @@ export const layer = Layer.mergeAll(
   SalesInvoicing.layer,
   SalesReturns.layer,
   // Bills read the orders that they are for.
-  Bills.layer.pipe(Layer.provideMerge(Purchasing.layer)),
+  Layer.mergeAll(
+    Bills.layer,
+    PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
+  ).pipe(Layer.provideMerge(Purchasing.layer)),
   Inventory.layer,
   Invoicing.layer,
   Manufacturing.layer,

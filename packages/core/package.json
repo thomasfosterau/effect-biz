@@ -98,6 +98,10 @@
       "types": "./dist/Dispatcher.d.ts",
       "default": "./dist/Dispatcher.js"
     },
+    "./Document": {
+      "types": "./dist/Document.d.ts",
+      "default": "./dist/Document.js"
+    },
     "./DomainEvent": {
       "types": "./dist/DomainEvent.d.ts",
       "default": "./dist/DomainEvent.js"
@@ -837,6 +841,14 @@
     "./purchasing/PurchaseOrder": {
       "types": "./dist/purchasing/PurchaseOrder.d.ts",
       "default": "./dist/purchasing/PurchaseOrder.js"
+    },
+    "./purchasing/PurchaseOrderDocument": {
+      "types": "./dist/purchasing/PurchaseOrderDocument.d.ts",
+      "default": "./dist/purchasing/PurchaseOrderDocument.js"
+    },
+    "./purchasing/PurchaseOrderDocuments": {
+      "types": "./dist/purchasing/PurchaseOrderDocuments.d.ts",
+      "default": "./dist/purchasing/PurchaseOrderDocuments.js"
     },
     "./purchasing/PurchaseOrderEvent": {
       "types": "./dist/purchasing/PurchaseOrderEvent.d.ts",

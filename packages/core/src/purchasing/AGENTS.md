@@ -20,6 +20,7 @@ Imports only core's foundation, the party, catalogue, workflow and payment terms
 - **Nothing is sent for more than was approved.** An amendment that comes to more waits as the order's `proposal`, and the order stays as it was.
 - **A decision counts only for the request that is waited for** (`submission.requestId`, or the proposal's).
 - **A requisition's line is in one open request or on one order at a time.**
+- **A printed order (`PurchaseOrderDocument`) is for the supplier**: nothing of approvals, charges, requisitions, sales, receipts or bills is on it.
 - **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
 ## Terms
