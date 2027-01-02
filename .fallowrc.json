@@ -54,6 +54,7 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "au", "patterns": ["packages/core/src/au/**"] },
       { "name": "bills", "patterns": ["packages/core/src/bills/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "cloudflare", "patterns": ["packages/cloudflare/src/**"] },
@@ -86,6 +87,7 @@
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
     ],
     "rules": [
+      { "from": "au", "allow": ["foundation"] },
       {
         "from": "bills",
         "allow": [
