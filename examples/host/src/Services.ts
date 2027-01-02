@@ -29,6 +29,7 @@ import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
@@ -43,7 +44,7 @@ import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as CustomerOrders from "@thomasfosterau/effect-biz/sales/CustomerOrders";
-import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import * as SalesInvoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
@@ -158,10 +159,11 @@ export const layer = Layer.mergeAll(
   Delegations.layer,
   Quotations.layer,
   SalesOrders.layer,
-  Invoicing.layer,
+  SalesInvoicing.layer,
   SalesReturns.layer,
   Purchasing.layer,
   Inventory.layer,
+  Invoicing.layer,
   AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer)),
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),

@@ -230,6 +230,38 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./invoicing": {
+      "types": "./dist/invoicing/index.d.ts",
+      "default": "./dist/invoicing/index.js"
+    },
+    "./invoicing/Document": {
+      "types": "./dist/invoicing/Document.d.ts",
+      "default": "./dist/invoicing/Document.js"
+    },
+    "./invoicing/HttpApi": {
+      "types": "./dist/invoicing/HttpApi.d.ts",
+      "default": "./dist/invoicing/HttpApi.js"
+    },
+    "./invoicing/Invoice": {
+      "types": "./dist/invoicing/Invoice.d.ts",
+      "default": "./dist/invoicing/Invoice.js"
+    },
+    "./invoicing/InvoiceEvent": {
+      "types": "./dist/invoicing/InvoiceEvent.d.ts",
+      "default": "./dist/invoicing/InvoiceEvent.js"
+    },
+    "./invoicing/Invoices": {
+      "types": "./dist/invoicing/Invoices.d.ts",
+      "default": "./dist/invoicing/Invoices.js"
+    },
+    "./invoicing/ProviderInternal": {
+      "types": "./dist/invoicing/ProviderInternal.d.ts",
+      "default": "./dist/invoicing/ProviderInternal.js"
+    },
+    "./invoicing/Rpc": {
+      "types": "./dist/invoicing/Rpc.d.ts",
+      "default": "./dist/invoicing/Rpc.js"
+    },
     "./tax": {
       "types": "./dist/tax/index.d.ts",
       "default": "./dist/tax/index.js"
@@ -237,6 +269,10 @@
     "./tax/Calculation": {
       "types": "./dist/tax/Calculation.d.ts",
       "default": "./dist/tax/Calculation.js"
+    },
+    "./tax/Conversion": {
+      "types": "./dist/tax/Conversion.d.ts",
+      "default": "./dist/tax/Conversion.js"
     },
     "./tax/HttpApi": {
       "types": "./dist/tax/HttpApi.d.ts",

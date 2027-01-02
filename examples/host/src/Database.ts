@@ -8,6 +8,7 @@ import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
@@ -82,6 +83,7 @@ const modules = [
   ExchangeRates.module,
   PaymentTerms.module,
   Tax.module,
+  Invoicing.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

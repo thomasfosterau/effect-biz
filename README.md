@@ -60,6 +60,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./exchange-rates`](docs/exchange-rates/README.md) | Exchange rates: what a tenant converted at and who said so, entered by hand or imported from a published source, for pricing and finance |
 | [`./payment-terms`](docs/payment-terms/README.md) | Payment terms: when a document is due, in how many instalments, and what paying early takes off |
 | [`./tax`](docs/tax/README.md) | Tax: a company's tax codes and their rates by date, which code a line gets, and the calculation of tax on a document |
+| [`./invoicing`](docs/invoicing/README.md) | Invoices: what a company bills its customers, the tax on it, when it is due, and what it is in the company's own currency |
 
 ## Docs
 

@@ -58,6 +58,7 @@
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
       { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
+      { "name": "invoicing", "patterns": ["packages/core/src/invoicing/**"] },
       { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
       { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
@@ -83,6 +84,10 @@
       { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
+      {
+        "from": "invoicing",
+        "allow": ["catalogue", "foundation", "party", "payment-terms", "tax"]
+      },
       { "from": "ledger", "allow": ["foundation"] },
       { "from": "payment-terms", "allow": ["foundation"] },
       { "from": "tax", "allow": ["foundation", "ledger", "party", "sales"] },
@@ -101,6 +106,7 @@
       {
         "from": "orm",
         "allow": [
+          "invoicing",
           "tax",
           "payment-terms",
           "exchange-rates",

@@ -56,6 +56,8 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./service/TicketSubscriber`, `./service/TicketTimeline` | What joins tickets to merged parties, to the audit trail and to the CRM's timeline |
 | `./crm/Crm` | [Customer relationships](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/crm.md): their services, the timeline, and the migrations of their tables |
 | `./crm/LeadSubscriber`, `./crm/ConsentSubscriber`, `./crm/SegmentSubscriber`, `./crm/ActivitySubscriber`, `./crm/OpportunitySubscriber` | What joins the CRM to merged parties, to its own events and to sales |
+| `./invoicing/Invoicing` | [Invoicing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/invoicing.md): its services, and the migrations of its tables |
+| `./invoicing/InvoicingSubscriber` | What joins invoices to merged parties |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

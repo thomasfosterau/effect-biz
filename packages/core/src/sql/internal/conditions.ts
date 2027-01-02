@@ -60,6 +60,9 @@ export const conditions = Effect.map(
         isPostgres
           ? sql`${sql(column)} IN (SELECT CAST(value AS ${id}) FROM jsonb_array_elements_text(CAST(${toJson(ids)} AS jsonb)))`
           : sql`${sql(column)} IN ${given(ids)}`,
+      /** A column with one of some texts, such as a document's number. */
+      amongTexts: (column: string, texts: ReadonlyArray<string>) =>
+        sql`${sql(column)} IN ${given(texts)}`,
       /** A list of ids in a column with one of these. */
       listed: (column: string, ids: ReadonlyArray<string>) =>
         sql`EXISTS (SELECT 1 FROM ${sql.literal(isPostgres ? "jsonb_array_elements_text" : "json_each")}(${sql(column)}) AS item WHERE item.value IN ${given(ids)})`,
