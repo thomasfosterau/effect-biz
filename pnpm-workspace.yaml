@@ -51,6 +51,9 @@ catalog:
   "@vitest/coverage-istanbul": 5.1.2
   effect: 4.2.2
   fallow: 4.1.0
+  # Not direct dependencies: the overrides below move docgen's copies to these.
+  glob: ^15.0.14
+  minimatch: ^11.0.31
   # Dev only (an optional peer for the SDK-based webhook verifier's types).
   # Exact, at the release whose API version is DISTILLED_API_VERSION;
   # `tests/distilledApiVersion.test.ts` fails when they differ.
@@ -92,6 +95,10 @@ overrides:
   effect: "catalog:"
   vite@*: "catalog:"
   vitest@*: "catalog:"
+  # Security fixes that docgen's own ranges rule out. Drop each once docgen asks
+  # for glob 15 and ts-morph 29 (whose `@ts-morph/common` takes minimatch 11).
+  "@effect/docgen>glob": "catalog:"
+  "@ts-morph/common>minimatch": "catalog:"
 # docgen runs its examples with `tsx`, which scripts/bin/tsx stands in for
 # (through vpx), so its `tsx` peer is optional and never installed.
 packageExtensions:
