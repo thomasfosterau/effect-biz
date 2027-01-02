@@ -7,7 +7,7 @@
  * @module
  */
 
-import * as Config from "effect/Config";
+import type * as Config from "effect/Config";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -21,6 +21,7 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
+import { account } from "./internal/account.js";
 
 /** A size of paper that Cloudflare knows by name. */
 export type Paper =
@@ -187,11 +188,6 @@ export const layer = (
   options: Options,
 ): Layer.Layer<PdfRenderer.PdfRenderer, never, HttpClient.HttpClient> =>
   Layer.effect(PdfRenderer.PdfRenderer, make(options));
-
-const account = Config.all({
-  accountId: Config.NonEmptyString("CLOUDFLARE_ACCOUNT_ID"),
-  apiToken: Config.schema(Schema.Redacted(Schema.NonEmptyString), "CLOUDFLARE_API_TOKEN"),
-});
 
 /**
  * The same {@link layer}, with the account and its token read from
