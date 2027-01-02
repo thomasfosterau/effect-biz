@@ -72,6 +72,14 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./pos/Pos": {
+      "types": "./dist/pos/Pos.d.ts",
+      "default": "./dist/pos/Pos.js"
+    },
+    "./pos/PosSubscriber": {
+      "types": "./dist/pos/PosSubscriber.d.ts",
+      "default": "./dist/pos/PosSubscriber.js"
+    },
     "./imports/Imports": {
       "types": "./dist/imports/Imports.d.ts",
       "default": "./dist/imports/Imports.js"

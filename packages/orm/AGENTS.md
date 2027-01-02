@@ -158,6 +158,16 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **Employees, departments, warehouses and locations are read through their services** (`internal/placing.ts`), as `assets.look-up`.
 - **`AssetFiles` has a layer of its own**, as it needs the host's `Attachments`.
 
+### Point of sale (`src/pos/`)
+
+- **Opening and closing a shift writes its register too**, in the same unit of work: its version is what two openers, and an opener and an archiver, race for.
+- **Adding or restoring a register writes its store again** (`hold` in `internal/places.ts`), so that it can't be archived meanwhile.
+- **A cash movement is written only with its shift**, whose totals it is added to, and no row of it is ever changed.
+- **A gift card or store credit changes only through `changing`** (`internal/values.ts`), which writes its entries with its row, at the version that was read. That is what stops two tills from spending the same money.
+- **`pos_card_codes` holds digests, and only `withCode` reads it**: no list or read of a card joins it.
+- **The first version of the tables is declared apart** from what the second adds: never change it.
+- **`internal/repositories.ts` is not provided to the host**: `Pos.layer` and the subscriber build it for themselves.
+
 ### Payables (`src/payables/`)
 
 - **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.

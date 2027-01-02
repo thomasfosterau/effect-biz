@@ -837,6 +837,87 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  // An admin sets up the shop. Staff work its till.
+  it.effect("counts the till that staff worked", () =>
+    Effect.gen(function* () {
+      const { pos } = yield* as(Demo.lee);
+      const aud = (amount: string) => Money.make(Decimal.make(amount), Currency.make("AUD"));
+      const { data: registers } = yield* pos["register.list"]({ query: {} });
+      const till = yield* Effect.fromOption(
+        Array.findFirst(registers, ({ attributes }) => attributes.companyId === Demo.australia),
+      );
+      const refused = yield* Effect.flip(
+        pos["register.archive"]({ params: { id: till.id }, ...about(1) }),
+      );
+      expect(refused).toMatchObject({ _tag: "Forbidden" });
+
+      const { data: shift } = yield* pos["shift.open"]({
+        headers,
+        payload: {
+          data: { type: "shifts", attributes: { registerId: till.id, float: aud("100") } },
+        },
+      });
+      const params = { id: shift.id };
+      yield* pos["shift.move-cash"]({
+        params,
+        payload: { meta: { kind: "paid-out", amount: aud("4.50"), reason: "Milk", version: 1 } },
+      });
+      const { data: closed } = yield* pos["shift.close"]({
+        params,
+        payload: {
+          meta: {
+            count: [
+              { denomination: Decimal.make("50"), pieces: 1 },
+              { denomination: Decimal.make("0.50"), pieces: 90 },
+            ],
+            reason: "Fifty cents short",
+            version: 2,
+          },
+        },
+      });
+      const { variance } = yield* Effect.fromOption(closed.attributes.closing);
+      expect(variance).toEqual(aud("-0.5"));
+    }),
+  );
+
+  // Staff sell a card and take it. Only an admin pays one out, and nobody spends one without its code.
+  it.effect("sells a gift card, and takes it at the till", () =>
+    Effect.gen(function* () {
+      const { pos } = yield* as(Demo.lee);
+      const aud = (amount: string) => Money.make(Decimal.make(amount), Currency.make("AUD"));
+      const { meta: issued } = yield* pos["stored-value.issue-card"]({
+        payload: { meta: { amount: aud("50") } },
+      });
+      const params = { id: issued.card.id };
+      const sale = { entityKind: "Sale", entityId: "1" };
+      const hold = { about: sale, amount: aud("30") };
+      const refused = yield* Effect.flip(
+        pos["stored-value.hold"]({ params, payload: { meta: hold } }),
+      );
+      expect(refused).toMatchObject({ code: "pos.unknown-code" });
+      const { data: found } = yield* pos["stored-value.look-up"]({
+        payload: { meta: { code: issued.code } },
+      });
+      expect(found.id).toBe(issued.card.id);
+      yield* pos["stored-value.hold"]({
+        params,
+        payload: { meta: { ...hold, code: issued.code } },
+      });
+      const { data: left } = yield* pos["stored-value.spend"]({
+        params,
+        payload: { meta: { about: sale } },
+      });
+      expect(left.attributes.balance).toEqual(aud("20"));
+      const payOut = yield* Effect.flip(
+        pos["stored-value.refund"]({
+          params,
+          payload: { meta: { amount: aud("20"), version: 3 } },
+        }),
+      );
+      expect(payOut).toMatchObject({ _tag: "Forbidden" });
+    }),
+  );
+
   // Staff enter where a supplier is paid. An admin sees the number, and checks it.
   it.effect("keeps a supplier's bank account, which an admin verifies", () =>
     Effect.gen(function* () {

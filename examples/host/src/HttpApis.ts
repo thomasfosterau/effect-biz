@@ -17,6 +17,7 @@ import * as TaxHttpApi from "@thomasfosterau/effect-biz/tax/HttpApi";
 import * as BillsHttpApi from "@thomasfosterau/effect-biz/bills/HttpApi";
 import * as PayablesHttpApi from "@thomasfosterau/effect-biz/payables/HttpApi";
 import * as ReceivablesHttpApi from "@thomasfosterau/effect-biz/receivables/HttpApi";
+import * as PosHttpApi from "@thomasfosterau/effect-biz/pos/HttpApi";
 import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
 import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
 import * as ServiceHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
@@ -89,6 +90,7 @@ export const HostApi = HttpApi.make("host")
   .add(DimensionsHttpApi.DimensionsGroup)
   .add(ImportsHttpApi.ImportsGroup)
   .add(WebhooksHttpApi.WebhooksGroup)
+  .add(PosHttpApi.PosGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
   .annotate(OpenApi.Title, "effect-biz example host");
 
@@ -266,6 +268,7 @@ export const layerHandlers = Layer.mergeAll(
   HttpApiBuilder.group(HostApi, "webhooks", (handlers) =>
     handlers.handleAll(WebhooksHttpApi.webhooksHandlers),
   ),
+  HttpApiBuilder.group(HostApi, "pos", (handlers) => handlers.handleAll(PosHttpApi.posHandlers)),
   HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
     handlers.handleAll(WorkflowHttpApi.approvalHandlers),
   ),

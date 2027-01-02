@@ -80,6 +80,7 @@
       { "name": "party", "patterns": ["packages/core/src/party/**"] },
       { "name": "payables", "patterns": ["packages/core/src/payables/**"] },
       { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
+      { "name": "pos", "patterns": ["packages/core/src/pos/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
       { "name": "receivables", "patterns": ["packages/core/src/receivables/**"] },
       { "name": "sales", "patterns": ["packages/core/src/sales/**"] },
@@ -147,6 +148,7 @@
           "party",
           "payables",
           "payment-terms",
+          "pos",
           "purchasing",
           "receivables",
           "sales",
@@ -159,6 +161,7 @@
       { "from": "party", "allow": ["foundation", "imports", "payment-terms"] },
       { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
       { "from": "payment-terms", "allow": ["foundation"] },
+      { "from": "pos", "allow": ["catalogue", "foundation", "inventory", "party"] },
       {
         "from": "purchasing",
         "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]

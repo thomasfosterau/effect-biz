@@ -72,6 +72,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./receivables`](docs/receivables/README.md) | What customers owe a company and what they have paid: a receivable for each thing due, what is set against it, and how late it is |
 | [`./assets`](docs/assets/README.md) | The assets a company keeps: what each is, where it is, who has it and what state it is in |
 | [`./webhooks`](docs/webhooks/README.md) | Outgoing webhooks: the endpoints that a tenant registers to be told of its events, signed deliveries with retries, and the log of them |
+| [`./pos`](docs/pos/README.md) | Point of sale: a company's stores and their registers, the shifts worked on them and what was counted when each closed, and the gift cards and store credit that the company owes goods for |
 
 ## Docs
 
