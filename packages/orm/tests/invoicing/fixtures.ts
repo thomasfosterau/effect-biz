@@ -1,0 +1,170 @@
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
+import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
+import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import { day, money, percent } from "../../../core/tests/catalogue/fixtures.ts";
+import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Invoicing from "../../src/invoicing/Invoicing.ts";
+import * as SqlPaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
+import * as Tax from "../../src/tax/Tax.ts";
+import type { Database } from "../databases.ts";
+
+/** An extension of the host's. */
+export const Project = Extension.make({
+  entity: Invoice.ENTITY,
+  namespace: "acme.project",
+  schema: Schema.Struct({ code: Schema.String }),
+});
+
+const catalogues: Authorization.ModelOptions["catalogues"] = [
+  Parties.actions,
+  Profiles.customerActions,
+  Products.actions,
+  PaymentTerms.actions,
+  TaxCodes.actions,
+  TaxSettings.actions,
+  Invoices.actions,
+];
+
+const { eq, isType } = Auth.Policy;
+
+const permit = (
+  name: string,
+  principal: Auth.Entity.EntityRef,
+  entityTypes: ReadonlyArray<string>,
+) =>
+  Array.map(entityTypes, (entityType) =>
+    Auth.Policy.permit({
+      id: `${name}-${entityType}`,
+      principal: eq(principal),
+      resource: isType(entityType),
+    }),
+  );
+
+const typesOf = Array.map(({ entityType }: { readonly entityType: string }) => entityType);
+
+/** Ana does everything; Lee writes invoices, and sees no tax code or payment term. */
+const policies = [
+  ...permit("ana", Auth.Entity.ref("User", "ana"), typesOf(catalogues)),
+  ...permit("lee", Auth.Entity.ref("User", "lee"), typesOf([Parties.actions, Invoices.actions])),
+  ...permit(
+    "working-out",
+    Auth.System.ref(Invoicing.NAME),
+    typesOf([PaymentTerms.actions, TaxCodes.actions, TaxSettings.actions]),
+  ),
+];
+
+const authorizer = Layer.orDie(
+  Auth.Authorizer.Authorizer.layer({
+    policies,
+    model: Authorization.model({ principals: ["User", Auth.System.entityType], catalogues }),
+  }),
+);
+
+const modules = [
+  Foundation.module,
+  PartySql.module,
+  CatalogueSql.module,
+  Tax.module,
+  SqlPaymentTerms.module,
+  Invoicing.module,
+];
+
+/** Invoicing with everything beneath it, kept in a database. */
+export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
+  Invoicing.layer.pipe(
+    Layer.provideMerge(Taxes.layer),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Tax.layer,
+        SqlPaymentTerms.layer,
+        Parties.layer,
+        Profiles.layer,
+        Products.layer,
+      ),
+    ),
+    Layer.provide(InventoryUsage.layerNone),
+    Layer.provideMerge(
+      Layer.mergeAll(authorizer, EventRecorder.layer, ExchangeRate.layer(Sales.rates)),
+    ),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        CatalogueSql.layer,
+        PartySql.layer,
+        SqlNumberSequences.layer,
+        SqlOutbox.layer(),
+      ),
+    ),
+    Layer.provideMerge(SqlCompanies.layer),
+    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
+    Layer.provideMerge(database),
+    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
+    Layer.provideMerge(Extension.layer([Project])),
+  );
+
+/** Runs a case as Ana, for a new company that numbers its invoices. */
+export const inCompany = Sales.inCompanyWith([["INV", Invoice.documentType]]);
+
+/** The company's tax code for sales, at 10% since 1960, which it gives to every line. */
+export const withTax = Effect.fnUntraced(function* () {
+  const codes = yield* TaxCodes.TaxCodes;
+  const settings = yield* TaxSettings.TaxSettings;
+  const { id } = yield* codes.create({
+    code: "GST",
+    name: "GST on sales",
+    use: "sales",
+    kind: "taxable",
+    rates: [{ from: day("1960-01-01"), percentage: percent("10") }],
+  });
+  yield* settings.configure({ rules: [{ use: "sales", taxCodeId: id }] });
+
+  return id;
+});
+
+/** A line for some work that the catalogue does not have. */
+export const workFor = (amount: string, currency = Sales.AUD) => ({
+  description: "Installation",
+  amount: money(amount, currency),
+});
+
+/** An invoice that was issued. */
+export const issuedTo = Effect.fnUntraced(function* (
+  customerId: Party.PartyId,
+  lines: Invoice.CreateInput["lines"] = [workFor("100")],
+  date?: Invoice.IssueInput,
+) {
+  const invoices = yield* Invoices.Invoices;
+  const { id } = yield* invoices.create({ customerId, lines });
+  return yield* invoices.issue(id, date);
+});
+
+/** What something is refused with. */
+export const refusalOf: <A, E extends BizError.BizError, R>(
+  call: Effect.Effect<A, E, R>,
+) => Effect.Effect<string, never, R> = Sales.refusalOf;

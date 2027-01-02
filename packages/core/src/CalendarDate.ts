@@ -21,9 +21,12 @@ const midnight = (value: string): Option.Option<DateTime.Utc> =>
     (parsed) => DateTime.formatIsoDateUtc(parsed) === value,
   );
 
+/** What a generated date is drawn from, nearly all of it days the calendar has: of any digits, few are. */
+const LIKELY = { source: "^[12]\\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|30)$", flags: "" };
+
 /** A calendar date, `"YYYY-MM-DD"`: a day the calendar has (never `"2026-02-30"`). */
 export const CalendarDate = Schema.String.check(
-  Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/),
+  Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/, { arbitraryConstraint: { patterns: [LIKELY] } }),
   Schema.makeFilter((value: string) => Option.isSome(midnight(value)), {
     identifier: "CalendarDate",
     title: "Calendar date",

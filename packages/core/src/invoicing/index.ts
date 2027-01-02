@@ -1,0 +1,10 @@
+/**
+ * Invoices: what a company bills its customers, the tax on it, when it is due, and what it is in the company's own currency.
+ *
+ * @module
+ */
+
+export * as Document from "./Document.js";
+export * as Invoice from "./Invoice.js";
+export * as InvoiceEvent from "./InvoiceEvent.js";
+export * as Invoices from "./Invoices.js";
