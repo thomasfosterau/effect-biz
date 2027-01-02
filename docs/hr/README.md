@@ -163,17 +163,30 @@ To put a mistake right, vary the contract again from the same day: the last one 
 
 Every event of a contract says whether it changed a day that is past already, with `isBackdated`. `hr.contract.varied` also has the `variationId`, and the variation in the contract has its `effectiveFrom`: work out the pay from that day again, with `between`, and pay the difference. A change that isn't back-dated can still be of days you paid in advance.
 
+## Personal details
+
+`PersonalRecords` keeps what few people may see of an employee: their `dateOfBirth` and `emergencyContacts`. It is apart from the employee, under permissions of its own, so whoever may list employees sees none of it. `set` changes what you give and leaves the rest, and `get` gives `None` for somebody who has no details yet.
+
+### Tax numbers
+
+`TaxNumbers` keeps an employee's tax number, and only if you choose to: it is a service that you provide yourself, over a [`SecretStore`](../core/secrets.md) that encrypts what it keeps. Check that your law lets you hold the numbers, and for how long.
+
+- **The number is in the secret store alone.** The database has its scheme (`"AU.TFN"`) and a reference to it. `get` gives those.
+- **`reveal` gives the number**, as a `Redacted`, to whoever has `tax-number:reveal`.
+- **The scheme's own rules check it**: those of your [`IdentifierSchemes`](../core/localisation.md). A number that breaks them is refused without being repeated.
+- **`remove` deletes it for good.** Call it when you may no longer hold the number: ending somebody's employment does not.
+
 ## Permissions
 
 Whoever decides who reports to whom also decides who approves what they ask for. Give these with care: `employee:assign`, `employee:terminate`, `department:update`, `position:update`.
 
-`employment-contract:read` and `employment-contract:list` show what people are paid. `asOf` and `between` take `list`.
+`employment-contract:read` and `employment-contract:list` show what people are paid. `asOf` and `between` take `list`. Reading employees gives neither `personal-record:read` nor `tax-number:read`, and `tax-number:read` only says whether there is a number: `tax-number:reveal` is for whoever runs payroll.
 
 `hire` also needs `party:read` of the person, and `party:update` unless they have the role already.
 
 ## Personal data
 
-Events carry ids, a department's code, the names of changed fields and whether the past changed, and never a date, a name or anything else about the person. An employee's dates and leave, and the terms of a contract, are annotated as [personal data](../core/extensions.md).
+Events carry ids, a department's code, the names of changed fields and whether the past changed, and never a date, a name or anything else about the person. An employee's dates and leave, the terms of a contract and all of their personal details are annotated as [personal data](../core/extensions.md). Events carry ids, a department's code and the names of changed fields, and never a date, a name or anything else about the person. An employee's dates and leave, and all of their personal details, are annotated as [personal data](../core/extensions.md).
 
 ## Entry points
 
@@ -181,6 +194,8 @@ Events carry ids, a department's code, the names of changed fields and whether t
 | --- | --- |
 | `./hr/Employees`, `./hr/EmploymentContracts`, `./hr/Departments`, `./hr/Positions` | The services, their `actions`, and the `make` and `Implementation` of a provider. |
 | `./hr/Employee`, `./hr/EmploymentContract`, `./hr/Department`, `./hr/Position` | The entities and the commands' inputs, `Employee.statusOn`, and `EmploymentContract.segmentsOf`. |
+| `./hr/PersonalRecords`, `./hr/PersonalRecord` | The service of personal details, and the entity. |
+| `./hr/TaxNumbers`, `./hr/TaxNumber` | The service of tax numbers, for a host that keeps them, and where one is. |
 | `./hr/Reporting` | The rule of who reports to whom. |
-| `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
-| `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent`, `./hr/PersonalRecordEvent`, `./hr/TaxNumberEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. Tax numbers are in groups of their own, `TaxNumberGroup` and `TaxNumberRpcs`: add them only if you mean to serve the numbers. |

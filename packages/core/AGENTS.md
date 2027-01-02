@@ -28,6 +28,7 @@ This file's rules are the foundation's: `src/*.ts` and `src/payments/`. It impor
 - **Notes, attachments and the audit trail authorise nothing**: the module that owns the record does, before it calls. Erasing keeps the row and its audit fields; what was written, or the file, is gone. A blob is stored before its attachment commits, under a key made from ids only.
 - **The audit trail is written only by `AuditTrail.subscriber`**, from events. An entry holds ids, codes and field names, no personal data.
 - **Personal data is annotated** (`PersonalData.annotate`), and never enters a domain event. `PersonalData.redactor` takes out whatever it cannot tell apart: it may remove too much, never too little.
+- **A secret is in the host's `SecretStore` alone**, under a reference that holds ids only, and travels as `Redacted`. Whatever needs the port is a service that the host has to provide.
 - **Events leave only through a route of `./Forwarding`**, a subscriber with no inbox: what a route sends is redacted unless the host reveals a class, and was decoded by its definition first. A publisher's failure is `Unavailable` (sent again) or `EventRejected` (dead at once).
 
 ### Payments

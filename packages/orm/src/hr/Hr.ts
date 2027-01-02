@@ -18,10 +18,14 @@ import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
+import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
+import type * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
 import type * as Dialect from "../sql/Dialect.js";
 import type * as Migrator from "../sql/Migrator.js";
 import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
@@ -32,15 +36,18 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import { contracts } from "./internal/contracts.js";
 import { departments } from "./internal/departments.js";
 import { employees } from "./internal/employees.js";
+import { personalRecords } from "./internal/personalRecords.js";
 import { positions } from "./internal/positions.js";
 import { HrStores } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
+import { taxNumbers } from "./internal/taxNumbers.js";
 
 /** The services of the module. */
 export type Services =
   | Departments.Departments
   | Employees.Employees
   | EmploymentContracts.EmploymentContracts
+  | PersonalRecords.PersonalRecords
   | Positions.Positions;
 
 /** The database, and what the module asks the host for. */
@@ -86,5 +93,34 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
     EmploymentContracts.EmploymentContracts,
     Effect.flatMap(contracts, EmploymentContracts.make),
   ),
+  Layer.effect(
+    PersonalRecords.PersonalRecords,
+    Effect.flatMap(personalRecords, PersonalRecords.make),
+  ),
   Layer.effect(Positions.Positions, Effect.flatMap(positions, Positions.make)),
 ).pipe(Layer.provide(HrStores.layer));
+
+/**
+ * Keeps employees' tax numbers in the host's `SecretStore`, and where each is
+ * in the tables of {@link module}. {@link layer} does without it: provide it
+ * only when you must hold the numbers, and have a store that encrypts them.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
+ * import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+ *
+ * // Your own store: this one is for tests, and forgets everything.
+ * export const taxNumbers = Hr.layerTaxNumbers.pipe(Layer.provide(SecretStore.layerMemory));
+ *
+ * console.log(Layer.isLayer(taxNumbers)); // true
+ * ```
+ */
+export const layerTaxNumbers: Layer.Layer<
+  TaxNumbers.TaxNumbers,
+  never,
+  Dependencies | Identifier.IdentifierSchemes | SecretStore.SecretStore
+> = Layer.effect(TaxNumbers.TaxNumbers, Effect.flatMap(taxNumbers, TaxNumbers.make)).pipe(
+  Layer.provide(HrStores.layer),
+);

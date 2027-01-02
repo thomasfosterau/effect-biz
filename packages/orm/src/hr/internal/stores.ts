@@ -6,7 +6,9 @@ import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
+import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
+import * as TaxNumber from "@thomasfosterau/effect-biz/hr/TaxNumber";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import { conditions, when } from "../../sql/internal/conditions.js";
@@ -15,6 +17,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import { keptById } from "../../internal/kept.js";
 import * as Repository from "../../Repository.js";
 import * as Internal from "./tables.js";
 
@@ -80,11 +83,24 @@ const make = Effect.fnUntraced(function* () {
     entity: Entity.make(EmploymentContract.ENTITY, EmploymentContract.EmploymentContract),
     filterable: { companyId: "id", employeeId: "id", startsOn: "text" },
   });
-  const charts = yield* Repository.make({
-    table: tables.charts,
-    entity: Entity.make("OrgChart", Internal.ChartRow),
+  const personalRecords = yield* Repository.make({
+    table: tables.personalRecords,
+    entity: Entity.make(PersonalRecord.ENTITY, PersonalRecord.PersonalRecord),
     filterable: {},
   });
+  const taxNumbers = yield* Repository.make({
+    table: tables.taxNumbers,
+    entity: Entity.make(TaxNumber.ENTITY, TaxNumber.TaxNumber),
+    filterable: {},
+  });
+  const charts = keptById(
+    "OrgChart",
+    yield* Repository.make({
+      table: tables.charts,
+      entity: Entity.make("OrgChart", Internal.ChartRow),
+      filterable: {},
+    }),
+  );
 
   const { endsOn, startsOn } = tables.employees;
   const notEnded = (day: CalendarDate.CalendarDate) =>
@@ -145,6 +161,8 @@ const make = Effect.fnUntraced(function* () {
           ...Option.toArray(Option.map(given(query.overlapping), covering)),
         ]),
     },
+    personalRecords: keptById(PersonalRecord.ENTITY, personalRecords),
+    taxNumbers: keptById(TaxNumber.ENTITY, taxNumbers),
     /**
      * Keeps every other command that changes the tenant's chart out until the
      * open unit of work commits: of two at once, the later runs again. Call it
@@ -153,15 +171,14 @@ const make = Effect.fnUntraced(function* () {
      */
     hold: Effect.gen(function* () {
       const id = yield* Tenancy.currentTenant;
-      yield* charts.get(id).pipe(
-        Effect.flatMap(charts.update),
-        Effect.catchTag("NotFound", () =>
-          Effect.flatMap(Audit.created, (audit) =>
-            charts.insert(new Internal.ChartRow({ id, audit })),
-          ),
-        ),
-        Effect.catchTags({ AlreadyExists: Effect.die, InvalidTransition: Effect.die }),
+      const insert = Effect.flatMap(Audit.created, (audit) =>
+        charts.insert(new Internal.ChartRow({ id, audit })),
       );
+      const row = yield* charts.of(id);
+      yield* Option.match(row, {
+        onNone: () => insert,
+        onSome: (held) => Effect.catchTag(charts.update(held), "InvalidTransition", Effect.die),
+      });
     }),
   };
 });

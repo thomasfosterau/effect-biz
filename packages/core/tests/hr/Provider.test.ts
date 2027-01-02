@@ -12,7 +12,7 @@ import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, StandIn } from "../provider.fixtures.ts";
-import { clients, HostApi, hostOver, rpcs, signIn, user } from "./Api.fixtures.ts";
+import { clients, HostApi, hostOver, rpcs, sendRpc, signIn, user } from "./Api.fixtures.ts";
 import { services } from "./fixtures.ts";
 
 const uuid = "0190a6e4-1c2d-7abc-8def-0123456789ab";
@@ -28,6 +28,10 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
       const { http, rpc } = yield* everything;
       expect(rpc).toMatchInlineSnapshot(`
         {
+          "employee-tax-numbers.tax-number.get": "TaxNumbers.get",
+          "employee-tax-numbers.tax-number.remove": "TaxNumbers.remove",
+          "employee-tax-numbers.tax-number.reveal": "TaxNumbers.reveal",
+          "employee-tax-numbers.tax-number.set": "TaxNumbers.set",
           "hr.department.archive": "Departments.archive",
           "hr.department.create": "Departments.create",
           "hr.department.get": "Departments.get",
@@ -45,6 +49,8 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
           "hr.employee.restore": "Employees.restore",
           "hr.employee.terminate": "Employees.terminate",
           "hr.employee.update": "Employees.update",
+          "hr.personal-record.get": "PersonalRecords.get",
+          "hr.personal-record.set": "PersonalRecords.set",
           "hr.position.archive": "Positions.archive",
           "hr.position.create": "Positions.create",
           "hr.position.get": "Positions.get",
@@ -90,6 +96,24 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
       expect(yield* Ref.get(given)).toMatchObject([holding, { limit: 5 }]);
       yield* rpc["hr.employee.list"]({ query: {}, page: { limit: 5 }, holding });
       expect(yield* Ref.get(given)).toMatchObject([holding, { limit: 5 }]);
+    }).pipe(as("ana")),
+  );
+
+  it.effect("repeats no tax number when it refuses one", () =>
+    Effect.gen(function* () {
+      yield* signIn(user("ana"));
+      const number = "123456782";
+      const refused = yield* Effect.forEach(
+        [Number(number), number.repeat(20), { number }],
+        (value) =>
+          sendRpc("employee-tax-numbers.tax-number.set", {
+            id: uuid,
+            input: { scheme: "AU.TFN", value },
+          }),
+        { concurrency: 1 },
+      );
+      expect(refused.join()).toContain("Expected string");
+      expect(refused.join()).not.toContain(number);
     }).pipe(as("ana")),
   );
 });

@@ -15,7 +15,9 @@ import * as Audit from "../Audit.js";
 import * as Department from "./Department.js";
 import * as Employee from "./Employee.js";
 import * as Internal from "./internal/api.js";
+import * as PersonalRecord from "./PersonalRecord.js";
 import * as Position from "./Position.js";
+import * as TaxNumber from "./TaxNumber.js";
 
 const error = Api.Errors;
 
@@ -26,7 +28,7 @@ const id = Employee.EmployeeId;
 /** The version the caller read, or none to change whatever is stored. */
 const version = Schema.optionalKey(Audit.Version);
 
-/** Every command and query of `Employees`, `Departments` and `Positions`. */
+/** Every command and query of `Employees`, `PersonalRecords`, `Departments` and `Positions`. */
 export const HrRpcs = RpcGroup.make(
   Rpc.make("employee.hire", { payload: Employee.HireInput, success, error }),
   Rpc.make("employee.get", { payload: { id }, success, error }),
@@ -55,6 +57,16 @@ export const HrRpcs = RpcGroup.make(
   Rpc.make("employee.reports", { payload: { id }, success: Schema.Array(success), error }),
   Rpc.make("employee.archive", { payload: { id, version }, success, error }),
   Rpc.make("employee.restore", { payload: { id, version }, success, error }),
+  Rpc.make("personal-record.get", {
+    payload: { id },
+    success: Schema.OptionFromNullOr(PersonalRecord.PersonalRecord),
+    error,
+  }),
+  Rpc.make("personal-record.set", {
+    payload: { id, input: PersonalRecord.SetInput, version },
+    success: PersonalRecord.PersonalRecord,
+    error,
+  }),
   Rpc.make("department.create", {
     payload: Department.CreateInput,
     success: Department.Department,
@@ -162,6 +174,12 @@ export const layer = HrRpcs.toLayer({
     Internal.withEmployees((employees) => employees.managersOf(payload.id)),
   "hr.employee.reports": (payload) =>
     Internal.withEmployees((employees) => employees.reportsOf(payload.id)),
+  "hr.personal-record.get": (payload) =>
+    Internal.withPersonalRecords((records) => records.get(payload.id)),
+  "hr.personal-record.set": (payload) =>
+    Internal.withPersonalRecords((records) =>
+      records.set(payload.id, payload.input, payload.version),
+    ),
   "hr.department.create": (input) =>
     Internal.withDepartments((departments) => departments.create(input)),
   "hr.department.get": (payload) =>
@@ -186,4 +204,43 @@ export const layer = HrRpcs.toLayer({
     Internal.withPositions((positions) => positions.archive(payload.id, payload.version)),
   "hr.position.restore": (payload) =>
     Internal.withPositions((positions) => positions.restore(payload.id, payload.version)),
+});
+
+/**
+ * Every command and query of `TaxNumbers`, in a group of its own: merge it in
+ * only where the host keeps tax numbers, and wants them to be read and written
+ * over RPC.
+ */
+export const TaxNumberRpcs = RpcGroup.make(
+  Rpc.make("tax-number.get", {
+    payload: { id },
+    success: Schema.OptionFromNullOr(TaxNumber.TaxNumber),
+    error,
+  }),
+  Rpc.make("tax-number.reveal", { payload: { id }, success: TaxNumber.Value, error }),
+  Rpc.make("tax-number.set", {
+    payload: { id, input: TaxNumber.SetInput, version },
+    success: TaxNumber.TaxNumber,
+    error,
+  }),
+  Rpc.make("tax-number.remove", {
+    payload: { id, version },
+    success: TaxNumber.TaxNumber,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("employee-tax-numbers.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link TaxNumberRpcs}, over `TaxNumbers`. */
+export const layerTaxNumbers = TaxNumberRpcs.toLayer({
+  "employee-tax-numbers.tax-number.get": (payload) =>
+    Internal.withTaxNumbers((numbers) => numbers.get(payload.id)),
+  "employee-tax-numbers.tax-number.reveal": (payload) =>
+    Internal.withTaxNumbers((numbers) => numbers.reveal(payload.id)),
+  "employee-tax-numbers.tax-number.set": (payload) =>
+    Internal.withTaxNumbers((numbers) => numbers.set(payload.id, payload.input, payload.version)),
+  "employee-tax-numbers.tax-number.remove": (payload) =>
+    Internal.withTaxNumbers((numbers) => numbers.remove(payload.id, payload.version)),
 });

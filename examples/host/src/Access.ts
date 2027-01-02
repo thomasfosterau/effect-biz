@@ -37,6 +37,7 @@ import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
@@ -241,6 +242,7 @@ const model = Authorization.model({
     BillSettings.actions,
     ApprovalPolicies.actions,
     Employees.actions,
+    PersonalRecords.actions,
     Departments.actions,
     Positions.actions,
     Dimensions.actions,

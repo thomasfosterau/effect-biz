@@ -1,22 +1,18 @@
 /** The repository of bills: it checks no policy or rule and records no event. */
 
-import type * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as Settings from "@thomasfosterau/effect-biz/bills/Settings";
-import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
-import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
-import type * as BizRepository from "@thomasfosterau/effect-biz/Repository";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import { keptById } from "../../internal/kept.js";
 import * as Repository from "../../Repository.js";
 import * as BilledOrder from "./billedOrder.js";
 import { OrderClearing } from "./clearing.js";
@@ -24,46 +20,6 @@ import { tables } from "./tables.js";
 
 /** What makes a bill the same as another. */
 type Numbered = Pick<Bill.Bill, "companyId" | "supplierId" | "kind" | "supplierNumber">;
-
-/**
- * What is kept of an order, by the order's id. That there is nothing yet is
- * noted as a read, so that whoever is overtaken by the first to keep something
- * starts again.
- */
-const keptByOrder = <A extends Audit.Audited & { readonly id: PurchaseOrder.PurchaseOrderId }>(
-  entity: string,
-  {
-    getMany,
-    insert,
-    update,
-  }: Pick<BizRepository.Port<A, A["id"]>, "getMany" | "insert" | "update">,
-) => {
-  /** What is kept of each of some orders, without those of which nothing is. */
-  const among = (ids: ReadonlyArray<A["id"]>) =>
-    Effect.tap(getMany(ids), (found) =>
-      UnitOfWork.noteReads(
-        entity,
-        Array.map(
-          Array.filter(ids, (id) => !Array.some(found, (each) => each.id === id)),
-          (id) => ({ id, version: 0 }),
-        ),
-      ),
-    );
-  return {
-    among,
-    update,
-    /** What is kept of one order, if anything. */
-    of: (id: A["id"]) => Effect.map(among([id]), Array.head),
-    insert: (next: A) =>
-      insert(next).pipe(
-        Effect.catchTag("AlreadyExists", () =>
-          Effect.fail(
-            new BizError.ConcurrencyConflict({ entity, id: next.id, expected: 0, actual: 1 }),
-          ),
-        ),
-      ),
-  };
-};
 
 const make = Effect.fnUntraced(function* () {
   const { sql, insideAny } = yield* conditions;
@@ -103,7 +59,7 @@ const make = Effect.fnUntraced(function* () {
         ),
     },
     /** What approved bills have of each order, by its id. */
-    billedOrders: keptByOrder(
+    billedOrders: keptById(
       BilledOrder.ENTITY,
       yield* Repository.make({
         table: billedOrders,
@@ -112,7 +68,7 @@ const make = Effect.fnUntraced(function* () {
       }),
     ),
     /** What came of each order, and what was put right of it, by its id. */
-    clearings: keptByOrder(
+    clearings: keptById(
       ClearingEvent.AGGREGATE,
       yield* Repository.make({
         table: clearings,

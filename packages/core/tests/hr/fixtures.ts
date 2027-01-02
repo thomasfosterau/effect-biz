@@ -5,6 +5,8 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
+import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import { implementationOf, StandIn } from "../provider.fixtures.ts";
 
@@ -23,7 +25,9 @@ const authorizer = Layer.orDie(
         Departments.actions,
         Employees.actions,
         EmploymentContracts.actions,
+        PersonalRecords.actions,
         Positions.actions,
+        TaxNumbers.actions,
       ],
     }),
   }),
@@ -49,5 +53,16 @@ export const services = Layer.mergeAll(
   Layer.effect(
     Positions.Positions,
     Effect.flatMap(implementationOf<Positions.Implementation>("Positions"), Positions.make),
+  ),
+  Layer.effect(
+    PersonalRecords.PersonalRecords,
+    Effect.flatMap(
+      implementationOf<PersonalRecords.Implementation>("PersonalRecords"),
+      PersonalRecords.make,
+    ),
+  ),
+  Layer.effect(
+    TaxNumbers.TaxNumbers,
+    Effect.flatMap(implementationOf<TaxNumbers.Implementation>("TaxNumbers"), TaxNumbers.make),
   ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
