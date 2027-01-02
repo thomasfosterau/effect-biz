@@ -1,13 +1,18 @@
 import { layer } from "@effect/vitest";
+import * as Auth from "@thomasfosterau/effect-auth";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
 import type * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
+import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
+import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
+import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -17,7 +22,9 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Inspectable from "effect/Inspectable";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import { expect } from "vite-plus/test";
 import * as Sales from "../../../core/tests/sales/fixtures.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
@@ -66,13 +73,27 @@ const servicesOn = <E>(database: On<E>["database"]) =>
       ),
     ),
     Layer.provideMerge(
-      servicesWith(storesIn(database), [
-        Bills.actions,
-        Payables.actions,
-        TaxCodes.actions,
-        TaxSettings.actions,
-        PaymentTermService.actions,
-      ]),
+      servicesWith(
+        storesIn(database),
+        [
+          Bills.actions,
+          Payables.actions,
+          PayeeAccounts.actions,
+          TaxCodes.actions,
+          TaxSettings.actions,
+          PaymentTermService.actions,
+        ],
+        [
+          Auth.Policy.permit({
+            id: "bo-verifies",
+            principal: Auth.Policy.eq(Auth.Entity.ref("User", "bo")),
+            action: Auth.Policy.eq(
+              Auth.Entity.ref("Action", PayeeAccounts.actions.action("verify")),
+            ),
+            resource: Auth.Policy.isType(PayeeAccount.ENTITY),
+          }),
+        ],
+      ),
     ),
   );
 
@@ -152,6 +173,19 @@ const ageing = (input: Ageing.AgeingInput) =>
         ...Array.map(overdue, show),
         show(total),
       ]),
+  );
+
+/** Enters an account of a payee. */
+const newAccount = (payeeId: Party.PartyId, value = "XX00123456789012") =>
+  PayeeAccounts.PayeeAccounts.use((accounts) =>
+    accounts.add({
+      payeeId,
+      currency: Sales.AUD,
+      details: Redacted.make({
+        holder: "Clay Holdings",
+        account: new Identifier.Identifier({ scheme: "IBAN", value }),
+      }),
+    }),
   );
 
 /** Every rule of stored payables, on one database. */
@@ -297,14 +331,74 @@ export const payablesSuite = <E>({ name, database, guard }: On<E>): void =>
         yield* approve(supplierId, "INV-1", "100");
         yield* follow;
         yield* approve(supplierId, "INV-2", "50");
+        const account = yield* newAccount(supplierId);
         yield* Parties.Parties.use((parties) => parties.merge(survivor, [supplierId]));
         yield* Effect.flatMap(PayablesSubscriber.repointMerged, handleAll);
+        const accounts = yield* PayeeAccounts.PayeeAccounts;
+        expect((yield* accounts.get(account.id)).payeeId).toBe(survivor);
         // The bill still names the party that was merged, as nothing has moved it yet.
         yield* follow;
         expect(yield* owedTo(supplierId)).toEqual([]);
         expect(yield* ageing({ asAt: day("2026-07-01"), payeeId: survivor, bands: [30] })).toEqual([
           ["150 AUD", "0 AUD", "0 AUD", "150 AUD"],
         ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect(
+      "pays into an account once somebody else has verified it, until it is retired",
+      (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          const accounts = yield* PayeeAccounts.PayeeAccounts;
+          const payeeId = yield* newSupplier("Clay Pty Ltd");
+          const { id, audit } = yield* newAccount(payeeId);
+          const other = yield* newAccount(payeeId, "XX00123456789999");
+
+          const own = yield* Effect.flip(accounts.verify(id));
+          expect(own).toMatchObject({ code: "payables.own-payee-account" });
+          const verified = yield* accounts.verify(id, audit.version).pipe(as("bo"));
+          expect([verified.status, verified.scheme, verified.ending]).toEqual([
+            "verified",
+            "IBAN",
+            "9012",
+          ]);
+          expect(yield* refusalOf(accounts.verify(id).pipe(as("bo")))).toBe("InvalidTransition");
+          yield* accounts.retire(other.id);
+          expect(yield* refusalOf(accounts.verify(other.id).pipe(as("bo")))).toBe(
+            "InvalidTransition",
+          );
+          expect(yield* refusalOf(accounts.retire(other.id))).toBe("InvalidTransition");
+
+          const { items } = yield* accounts.find({ eq: { payeeId, status: "verified" } });
+          expect(Array.map(items, (each) => each.id)).toEqual([id]);
+        }).pipe(inCompany),
+    );
+
+    it.effect("shows an account's numbers to those who may see them, and nowhere else", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const accounts = yield* PayeeAccounts.PayeeAccounts;
+        const account = yield* newAccount(yield* newSupplier("Clay Pty Ltd"));
+        expect(yield* refusalOf(accounts.reveal(account.id).pipe(as("bo")))).toBe("Forbidden");
+        const details = yield* accounts.reveal(account.id);
+        expect(Redacted.value(details)).toMatchObject({
+          holder: "Clay Holdings",
+          account: { value: "XX00123456789012" },
+          bank: Option.none(),
+        });
+
+        const events = yield* takeEvents({
+          added: PayeeAccountEvent.Added,
+          revealed: PayeeAccountEvent.Revealed,
+        });
+        expect(Array.map(events, ({ type }) => type)).toEqual([
+          "payables.payee-account.added",
+          "payables.payee-account.revealed",
+        ]);
+        expect(Inspectable.toStringUnknown([account, events, details])).not.toMatch(
+          /Holdings|XX00123/,
+        );
       }).pipe(inCompany),
     );
   });

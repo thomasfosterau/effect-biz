@@ -8,3 +8,6 @@
 
 /** What happens to a payable, and what payables come to. */
 export * as Rules from "./internal/rules.js";
+
+/** What happens to a payee's account. */
+export * as Accounts from "./internal/accounts.js";

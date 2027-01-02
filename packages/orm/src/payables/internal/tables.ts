@@ -4,6 +4,7 @@ import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
+import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -41,9 +42,33 @@ export const tables = Tables.make((declare) => {
     on: declare.text(CalendarDate.CalendarDate).named("counts_from"),
     amount: declare.wholeNumber(),
   });
+  const accounts = declare.entity("payee_accounts", PayeeAccount.PayeeAccountId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    payeeId: declare.id(Party.PartyId),
+    currency: declare.text(Currency.CurrencyCode),
+    scheme: declare.text(Schema.NonEmptyString),
+    ending: declare.text(Schema.String).named("number_ending"),
+    status: declare.text(PayeeAccount.Status),
+    verified: declare.json(PayeeAccount.Mark).nullable(),
+    retired: declare.json(PayeeAccount.Mark).nullable(),
+  });
+  // The name and the numbers of each: apart, so that only what pays or shows them reads them.
+  const details = declare.table("payee_account_details", {
+    tenantId: declare.id(Tenancy.TenantId),
+    payeeAccountId: declare.id(PayeeAccount.PayeeAccountId),
+    details: declare.json(Schema.RedactedFromValue(PayeeAccount.Details)),
+  });
   return {
     payables,
     entries,
+    accounts,
+    details,
+    accountIndexes: [
+      ...declare.findIndexes(accounts, { companyId: "id", payeeId: "id", status: "text" }),
+      declare.index(details, "account_key", [details.tenantId, details.payeeAccountId], {
+        unique: true,
+      }),
+    ],
     indexes: [
       ...declare.findIndexes(payables, {
         companyId: "id",
@@ -65,17 +90,26 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** What was declared first. */
+const owed = ({ payables, entries, indexes }: Effect.Success<typeof tables>) => [
+  payables,
+  entries,
+  ...indexes,
+];
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "payables",
   dependsOn: ["core"],
   versions: [
+    { id: "0001_create_payables", declared: Effect.map(tables, owed) },
     {
-      id: "0001_create_payables",
-      declared: Effect.map(tables, ({ payables, entries, indexes }) => [
-        payables,
-        entries,
-        ...indexes,
+      id: "0002_create_payee_accounts",
+      declared: Effect.map(tables, (declared) => [
+        ...owed(declared),
+        declared.accounts,
+        declared.details,
+        ...declared.accountIndexes,
       ]),
     },
   ],

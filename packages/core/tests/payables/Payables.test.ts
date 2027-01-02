@@ -6,13 +6,19 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as RpcTest from "effect/rpc/RpcTest";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
+import * as Currency from "../../src/Currency.ts";
+import * as Identifier from "../../src/Identifier.ts";
+import * as Localisation from "../../src/Localisation.ts";
+import * as Party from "../../src/party/Party.ts";
 import type * as Ageing from "../../src/payables/Ageing.ts";
 import * as PayablesHttpApi from "../../src/payables/HttpApi.ts";
 import * as Payables from "../../src/payables/Payables.ts";
+import * as PayeeAccounts from "../../src/payables/PayeeAccounts.ts";
 import * as PayablesRpc from "../../src/payables/Rpc.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
 import * as Testing from "../../src/Testing.ts";
@@ -29,14 +35,39 @@ const authorizer = Layer.orDie(
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
     ],
-    model: Authorization.model({ principals: ["User"], catalogues: [Payables.actions] }),
+    model: Authorization.model({
+      principals: ["User"],
+      catalogues: [Payables.actions, PayeeAccounts.actions],
+    }),
   }),
 );
 
-const services = Layer.effect(
-  Payables.Payables,
-  Effect.flatMap(implementationOf<Payables.Implementation>("Payables"), Payables.make),
-).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
+/** A country whose account numbers have eight digits. */
+const examplia: Localisation.Locale = {
+  identifierSchemes: [
+    {
+      scheme: "XX.ACCOUNT",
+      normalise: (value) => value.replaceAll(" ", ""),
+      validate: (value) => /^\d{8}$/.test(value),
+    },
+  ],
+};
+
+const services = Layer.merge(
+  Layer.effect(
+    Payables.Payables,
+    Effect.flatMap(implementationOf<Payables.Implementation>("Payables"), Payables.make),
+  ),
+  Layer.effect(
+    PayeeAccounts.PayeeAccounts,
+    Effect.flatMap(
+      implementationOf<PayeeAccounts.Implementation>("PayeeAccounts"),
+      PayeeAccounts.make,
+    ),
+  ),
+).pipe(
+  Layer.provideMerge(Layer.mergeAll(StandIn.layer, authorizer, Localisation.layer([examplia]))),
+);
 
 const HostApi = HttpApi.make("host").add(PayablesHttpApi.PayableGroup);
 
@@ -58,6 +89,22 @@ const clients = Effect.all(
 const ageing = (input: Ageing.AgeingInput) =>
   Payables.Payables.use((payables) => payables.ageing(input)).pipe(Tenancy.withCompany(company));
 
+const number = "1234 5678";
+
+/** Enters an account whose name, number or bank is as given. */
+const add = ({ holder = "Clay Pty Ltd", value = number, bank = "0000 0001" }) =>
+  PayeeAccounts.PayeeAccounts.use((accounts) =>
+    accounts.add({
+      payeeId: Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000a1"),
+      currency: Currency.make("AUD"),
+      details: Redacted.make({
+        holder,
+        account: new Identifier.Identifier({ scheme: "XX.ACCOUNT", value }),
+        bank: new Identifier.Identifier({ scheme: "XX.ACCOUNT", value: bank }),
+      }),
+    }),
+  ).pipe(Tenancy.withCompany(company));
+
 const asked = StandIn.use((provider) => Ref.get(provider.asked));
 
 layer(host, { buildPerTest: true })("payables over any provider", (it) => {
@@ -75,6 +122,12 @@ layer(host, { buildPerTest: true })("payables over any provider", (it) => {
         "payables.payable.hold": "Payables.hold",
         "payables.payable.release": "Payables.release",
         "payables.payable.ageing": "Payables.ageing",
+        "payables.payee-account.add": "PayeeAccounts.add",
+        "payables.payee-account.get": "PayeeAccounts.get",
+        "payables.payee-account.list": "PayeeAccounts.find",
+        "payables.payee-account.verify": "PayeeAccounts.verify",
+        "payables.payee-account.retire": "PayeeAccounts.retire",
+        "payables.payee-account.reveal": "PayeeAccounts.reveal",
       });
       expect(http).toEqual(rpc);
     }).pipe(as("ana")),
@@ -86,6 +139,23 @@ layer(host, { buildPerTest: true })("payables over any provider", (it) => {
       const unordered = ageing({ bands: [60, 30] }).pipe(as("ana"));
       expect((yield* Effect.flip(unordered))._tag).toBe("ValidationError");
       expect(yield* asked).toEqual([]);
+    }),
+  );
+
+  it.effect("refuses an account that its scheme does, without repeating what was entered", () =>
+    Effect.gen(function* () {
+      const wrong = yield* Effect.flip(add({ value: "1234 567" }).pipe(as("ana")));
+      const nowhere = yield* Effect.flip(add({ bank: "77" }).pipe(as("ana")));
+      const blank = yield* Effect.flip(add({ holder: " Clay Pty Ltd" }).pipe(as("ana")));
+      expect([String(wrong), String(nowhere), String(blank)]).toEqual([
+        "ValidationError: details.account.value: Not a valid XX.ACCOUNT",
+        "ValidationError: details.bank.value: Not a valid XX.ACCOUNT",
+        "ValidationError: details.value: Expected a valid value",
+      ]);
+      expect((yield* Effect.flip(add({}).pipe(as("lee"))))._tag).toBe("Forbidden");
+      expect(yield* asked).toEqual([]);
+      yield* add({}).pipe(as("ana"));
+      expect(yield* asked).toEqual(["PayeeAccounts.add"]);
     }),
   );
 });

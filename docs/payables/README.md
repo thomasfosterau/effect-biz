@@ -1,6 +1,6 @@
 # Payables
 
-What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is.
+What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; and the bank accounts that it pays into.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -68,7 +68,54 @@ Nothing pays a payable yet, so what is open stays outstanding until its bill is 
 - Amounts of different currencies are never added up.
 - A day that has passed is given as it is now known. A bill that is approved today and dated last month is in last month's ageing, and one that was voided since is still in the days before that.
 
+## Payees' accounts
+
+`PayeeAccounts` keeps the bank accounts that the company pays into. They are not on a party's profile: they have a service and permissions of their own.
+
+```ts
+import { Effect, Redacted } from "effect";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import type * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
+import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
+
+export const enter = (payeeId: Party.PartyId, holder: string, iban: string) =>
+  PayeeAccounts.PayeeAccounts.use((accounts) =>
+    accounts.add({
+      payeeId,
+      currency: Currency.make("EUR"),
+      details: Redacted.make({
+        holder,
+        account: new Identifier.Identifier({ scheme: "IBAN", value: iban }),
+      }),
+    }),
+  );
+
+// Somebody else does this, once they have asked the payee.
+export const verify = (id: PayeeAccount.PayeeAccountId) =>
+  PayeeAccounts.PayeeAccounts.use((accounts) => accounts.verify(id));
+
+console.log(PayeeAccounts.actions.action("verify")); // "payee-account:verify"
+```
+
+| Status       | Meaning                                                    | What may be done   |
+| ------------ | ---------------------------------------------------------- | ------------------ |
+| `unverified` | nobody else has checked it yet, so nothing is paid into it | `verify`, `retire` |
+| `verified`   | it may be paid into                                        | `retire`           |
+| `retired`    | it is not to be paid into any more                         | nothing            |
+
+- **An account never changes.** A payee who moves banks gets another one, and the old one is retired. So a payment that names an account says for good where the money went.
+- **A second person verifies it.** Whoever entered an account may not (`payables.own-payee-account`). A business of one person can allow it with `PayablesSettings`, and then one person alone can send money to an account of their choice.
+- **Its numbers are shown only by `reveal`**, which needs `payee-account:reveal` and records `payables.payee-account.revealed`. Everything else shows the `scheme` and the `ending` of the number: four characters at most, and never more than a third of it. Whoever verifies accounts needs to see them, so give them both permissions.
+- **What a number looks like is for a locale to say.** `account`, and `bank` where the number does not say which, are [identifiers](../core/localisation.md) under a scheme that the host's locales check. A scheme that none of them knows takes any number.
+- **They are `Redacted` in memory**, so a log line has no numbers in it, and no error or event does either. Over HTTP and RPC, `add` takes them and `reveal` answers with them as plain JSON: serve both over TLS, and log no bodies.
+
+Accounts of a payee that is merged into another move to the one that is left.
+
 ## Events
+
+`payables.payee-account.added`, `verified`, `retired` and `revealed` name the account, the payee and the currency, and say nothing of the numbers, not even how they end.
 
 `payables.payable.recorded` and `payables.payable.cancelled` say what is owed to whom, for which document and by when. `held` and `released` name the payable. None carries the payee's reference or the reason of a hold.
 
@@ -80,4 +127,8 @@ Nothing pays a payable yet, so what is open stays outstanding until its bill is 
 | `./payables/Payable` | The `Payable` entity, and how its status follows from it. |
 | `./payables/Ageing` | What an ageing is asked for and answers, and its bands. |
 | `./payables/PayableEvent` | The events, and their `auditTrail` list for `AuditTrail.subscriber`. |
-| `./payables/HttpApi`, `./payables/Rpc` | The service over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./payables/PayeeAccounts` | The service of payees' accounts, its `actions`, and the `make` and `Implementation` of a provider. |
+| `./payables/PayeeAccount` | The `PayeeAccount` entity, and the `Details` that it does not show. |
+| `./payables/PayeeAccountEvent` | The events of payees' accounts, and their `auditTrail` list. |
+| `./payables/PayablesSettings` | What the host decides: whether somebody may verify an account they entered. |
+| `./payables/HttpApi`, `./payables/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

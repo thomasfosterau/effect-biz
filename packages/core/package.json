@@ -310,6 +310,22 @@
       "types": "./dist/payables/Payables.d.ts",
       "default": "./dist/payables/Payables.js"
     },
+    "./payables/PayablesSettings": {
+      "types": "./dist/payables/PayablesSettings.d.ts",
+      "default": "./dist/payables/PayablesSettings.js"
+    },
+    "./payables/PayeeAccount": {
+      "types": "./dist/payables/PayeeAccount.d.ts",
+      "default": "./dist/payables/PayeeAccount.js"
+    },
+    "./payables/PayeeAccountEvent": {
+      "types": "./dist/payables/PayeeAccountEvent.d.ts",
+      "default": "./dist/payables/PayeeAccountEvent.js"
+    },
+    "./payables/PayeeAccounts": {
+      "types": "./dist/payables/PayeeAccounts.d.ts",
+      "default": "./dist/payables/PayeeAccounts.js"
+    },
     "./payables/ProviderInternal": {
       "types": "./dist/payables/ProviderInternal.d.ts",
       "default": "./dist/payables/ProviderInternal.js"

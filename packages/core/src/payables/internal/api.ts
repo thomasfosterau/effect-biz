@@ -12,6 +12,8 @@ import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as Payable from "../Payable.js";
 import * as Payables from "../Payables.js";
+import * as PayeeAccount from "../PayeeAccount.js";
+import * as PayeeAccounts from "../PayeeAccounts.js";
 
 const { fields } = Payable.Payable;
 
@@ -38,3 +40,24 @@ export const withPayables = <A, E extends BizError.BizError, R>(
 /** Runs a list of payables. */
 export const findPayables = ({ query, page }: typeof ListPayables.Type) =>
   withPayables((payables) => payables.find(query, page));
+
+/** What a list of payees' accounts may be filtered by. */
+export const ListPayeeAccounts = Api.listRequest({
+  filter: Struct.pick(PayeeAccount.PayeeAccount.fields, [
+    "companyId",
+    "payeeId",
+    "currency",
+    "status",
+  ]),
+  range: {},
+  sort: ["currency"],
+});
+
+/** Runs a call of `PayeeAccounts` as the caller. */
+export const withPayeeAccounts = <A, E extends BizError.BizError, R>(
+  call: (accounts: PayeeAccounts.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(PayeeAccounts.PayeeAccounts.use(call));
+
+/** Runs a list of payees' accounts. */
+export const findPayeeAccounts = ({ query, page }: typeof ListPayeeAccounts.Type) =>
+  withPayeeAccounts((accounts) => accounts.find(query, page));
