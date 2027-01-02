@@ -19,10 +19,14 @@ import * as PersonalData from "../PersonalData.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Party from "../party/Party.js";
+import * as TimelineSource from "../party/TimelineSource.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import * as Match from "effect/Match";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Queue from "./Queue.js";
+import * as ResponseClock from "./ResponseClock.js";
 import * as TicketAttachment from "./TicketAttachment.js";
 
 /** The kind of entity a ticket is: what errors, events, extensions and policies name. */
@@ -70,6 +74,14 @@ export const Channel = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]*(-[a
 /** How a request arrived. */
 export type Channel = typeof Channel.Type;
 
+/** The BCP 47 tag of the language a request is in: `"fr"`, `"en-AU"`. */
+export const Language = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, { expected: "a BCP 47 language tag" }),
+);
+
+/** The language a request is in. */
+export type Language = typeof Language.Type;
+
 /** An email address as a guest gave it. Nobody has checked that it is theirs. */
 export const Email = Text.check(
   Schema.isPattern(/^[^\s@]+@[^\s@]+$/, { expected: "an email address" }),
@@ -113,6 +125,10 @@ export const Requester = Schema.Union([PartyRequester, GuestRequester]);
 /** Who asked. */
 export type Requester = typeof Requester.Type;
 
+/** The records on a ticket, in the order they were put there. */
+export const recordsOf = ({ records }: Pick<Ticket, "records">): ReadonlyArray<RecordLink> =>
+  Option.getOrElse(records, Array.empty<RecordLink>);
+
 /** The party that asked; `None` for a guest nobody has linked. */
 export const requesterPartyId = (requester: Requester): Option.Option<Party.PartyId> =>
   Match.valueTags(requester, {
@@ -155,6 +171,22 @@ export class ArticleLink extends Schema.Class<ArticleLink, { readonly brand: uni
   messageId: Schema.OptionFromNullOr(TicketMessageId),
 }) {}
 
+/** A record that a ticket is about, or that was started from it: an order, a return, a serial number. */
+export class RecordLink extends Schema.Class<RecordLink, { readonly brand: unique symbol }>(
+  "@effect-biz/service/Ticket/RecordLink",
+)({
+  /** The record. */
+  record: TimelineSource.RecordRef,
+  /** For one that was started from the ticket, the record on it that it was made of: a return's order. */
+  startedFrom: Schema.OptionFromNullOr(TimelineSource.RecordRef),
+}) {}
+
+/** The records on a ticket that has any. */
+export const Records = Schema.NonEmptyArray(RecordLink);
+
+/** The records on a ticket that has any. */
+export type Records = typeof Records.Type;
+
 /** What a ticket's timeline shows of its status, besides that it was opened. */
 export const Milestone = Schema.Literals(["resolved", "closed", "reopened"]);
 
@@ -170,6 +202,26 @@ export class MilestoneReached extends Schema.Class<
   milestone: Milestone,
   /** When. */
   at: Schema.DateTimeUtcFromString,
+}) {}
+
+/** How good the help was, from 1 (the worst) to 5. */
+export const Score = Schema.Literals([1, 2, 3, 4, 5]);
+
+/** How good the help was, from 1 (the worst) to 5. */
+export type Score = typeof Score.Type;
+
+const Comment = Written.check(Schema.isMaxLength(5000));
+
+/** What the requester thought of the help they got. */
+export class Rating extends Schema.Class<Rating, { readonly brand: unique symbol }>(
+  "@effect-biz/service/Ticket/Rating",
+)({
+  /** How good it was. */
+  score: Score,
+  /** What they wrote of it. */
+  comment: Schema.OptionFromNullOr(Comment).pipe(PersonalData.annotate("contact")),
+  /** When they last gave it. */
+  ratedAt: Schema.DateTimeUtcFromString,
 }) {}
 
 /** A customer's request for help. */
@@ -190,16 +242,22 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   channel: Channel,
   /** How soon it needs an answer. */
   priority: Priority,
+  /** The language it is in, when that is known. Nothing works it out from what was written. */
+  language: Schema.OptionFromNullOr(Language),
   /** How far it has got. */
   status: Status,
   /** Who asked. */
   requester: Requester,
   /** The organisation they asked for, whose managers can follow it. */
   organisationId: Schema.OptionFromNullOr(Party.PartyId),
+  /** The queue it is in. */
+  queueId: Schema.OptionFromNullOr(Queue.QueueId),
   /** The staff account answering it. */
   assignee: Schema.OptionFromNullOr(Party.Account),
   /** The articles on it. */
   articles: Schema.Array(ArticleLink),
+  /** The records it is about, and those started from it; `None` when there are none. */
+  records: Schema.OptionFromNullOr(Records),
   /** When it was opened. */
   openedAt: Schema.DateTimeUtcFromString,
   /** When the customer or staff last wrote to the other. An internal note does not count. */
@@ -208,6 +266,14 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   milestones: Schema.Array(MilestoneReached),
   /** When the last of those was, or when it was opened: it has reached none later. */
   lastMilestoneAt: Schema.DateTimeUtcFromString,
+  /** How long staff have to answer and to resolve it; `None` without a target. */
+  clocks: Schema.OptionFromNullOr(ResponseClock.Clocks),
+  /** When the next of the clocks that run is up, or the first of them was; `None` while none runs. */
+  dueAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
+  /** When there is next something to tell staff of the clocks: for `TicketTargets.announceDue`. */
+  alertAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
+  /** What the requester thought of it, once it was resolved. */
+  rating: Schema.OptionFromNullOr(Rating),
   /** The host's own fields (`Extension`). */
   extensions: Extension.Extensions,
   /** Who created and last changed it, its version and archive state. */
@@ -293,6 +359,8 @@ const opening = {
   message: Written,
   /** The host's own grouping. */
   category: Schema.optionalKey(Text),
+  /** The language the request is in, such as that of the form. */
+  language: Schema.optionalKey(Language),
   /** The articles the requester had read. */
   viewedArticles: Schema.optionalKey(Schema.Array(ArticleRef)),
   /** The files sent with the request. */
@@ -353,6 +421,8 @@ export const UpdateInput = Schema.Struct({
   category: Schema.optionalKey(Schema.OptionFromNullOr(Text)),
   /** How soon it needs an answer. */
   priority: Schema.optionalKey(Priority),
+  /** The language it is in; `None` for one that is not known. */
+  language: Schema.optionalKey(Schema.OptionFromNullOr(Language)),
   /** The extensions to set; the other namespaces stay. */
   extensions: Schema.optionalKey(Extension.Extensions),
   /** The extension namespaces to remove. */
@@ -382,6 +452,28 @@ export const ReplyInput = Schema.Struct({
 
 /** What a staff reply takes. */
 export type ReplyInput = typeof ReplyInput.Type;
+
+/** What a requester says of a ticket that was resolved. */
+export const RatingInput = Schema.Struct({
+  /** How good the help was, from 1 (the worst) to 5. */
+  score: Score,
+  /** Anything they write of it: what is left out is taken off. */
+  comment: Schema.optionalKey(Comment),
+});
+
+/** What a requester says of a ticket that was resolved. */
+export type RatingInput = typeof RatingInput.Type;
+
+/** A record to put on a ticket. */
+export const RecordInput = Schema.Struct({
+  /** The record, as the module that holds it names it: `{ type: "SalesOrder", id }`. */
+  record: TimelineSource.RecordRef,
+  /** The record on the ticket that it was made of, when it was started from the ticket. */
+  startedFrom: Schema.optionalKey(TimelineSource.RecordRef),
+});
+
+/** A record to put on a ticket. */
+export type RecordInput = typeof RecordInput.Type;
 
 /** An article to put on a ticket. */
 export const ArticleInput = Schema.Struct({
@@ -434,6 +526,10 @@ export interface TicketQuery extends Query.Query<Ticket> {
   readonly parties?: ReadonlyArray<Party.PartyId>;
   /** Tickets this staff account answers. */
   readonly assignee?: Party.Account;
+  /** Tickets with this record on them. */
+  readonly record?: TimelineSource.RecordRef;
+  /** Tickets in this queue. */
+  readonly queue?: Queue.QueueId;
   /** Tickets a guest with this email address opened, in any case, that nobody has linked. */
   readonly guestEmail?: string;
   /** Only the tickets this read scope admits: how a customer's list is kept to their own. */

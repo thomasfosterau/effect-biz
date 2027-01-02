@@ -13,6 +13,7 @@ import * as PurchasingStorage from "@thomasfosterau/effect-biz-orm/purchasing/Pu
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as InventoryStorage from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as TicketSalesLink from "@thomasfosterau/effect-biz-orm/service/SalesLink";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as BillStorage from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
@@ -125,6 +126,11 @@ import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
+import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
@@ -233,6 +239,7 @@ const everyday = [
   Pipelines.actions,
   Opportunities.actions,
   TicketAccess.actions,
+  CannedResponses.actions,
   Quotations.actions,
   SalesOrders.actions,
   Invoicing.actions,
@@ -262,6 +269,7 @@ const everyday = [
   Shipments.actions,
   ReplenishmentRules.actions,
   StockReports.actions,
+  TicketReports.actions,
   Accounts.actions,
   Journals.actions,
   Balances.actions,
@@ -312,6 +320,9 @@ const model = Authorization.model({
     ImportJobs.actions,
     ImportMappings.actions,
     ImportReferences.actions,
+    Queues.actions,
+    TicketRouting.actions,
+    TicketTargets.actions,
     Authorization.company,
   ],
   entities: {
@@ -328,6 +339,7 @@ const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
+const ticketReporter = eq(Auth.System.ref(TicketReports.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
 const receiptPoster = eq(Auth.System.ref(ReceiptLedgerLink.NAME));
@@ -349,6 +361,8 @@ const systemOnly = HashSet.make<ReadonlyArray<string>>(
   Invoices.actions.action("raise"),
   CreditNotes.actions.action("raise"),
   Invoices.actions.action("record-paid"),
+  // Staff are not to rate their own help: this is for a page that a guest reaches by a link of theirs.
+  TicketAccess.actions.action("rate-as-requester"),
 );
 
 /** What staff see of how the business is arranged, and of what its figures are told apart by. */
@@ -363,6 +377,14 @@ const chartReads = [
   DimensionValues.actions.action("list"),
   DimensionSettings.actions.action("read"),
   DimensionDefaults.actions.action("read"),
+];
+
+/** What staff see of how tickets are shared out, and how soon they are to answer. */
+const queueReads = [
+  Queues.actions.action("read"),
+  Queues.actions.action("list"),
+  TicketRouting.actions.action("read"),
+  TicketTargets.actions.action("read"),
 ];
 
 const policies = [
@@ -427,6 +449,10 @@ const policies = [
   ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
+  // And the queues that tickets go to, and how soon they are to be answered. Changing either is for admins.
+  ...Array.map(queueReads, (id) =>
+    permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
+  ),
   // What shows the tax on quotations and orders.
   ...Array.map([...taxReads, Profiles.customerActions.action("read")], (id) =>
     permit({ id: `tax-estimate-${id}`, principal: taxEstimator, action: action(id) }),
@@ -441,6 +467,7 @@ const policies = [
     PurchasingSubscriber.lastPrices,
     InventoryStorage.lookUp,
     SalesLink.lookUp,
+    TicketSalesLink.lookUp,
     PurchasingLink.lookUp,
     BillStorage.lookUp,
     BillsInventoryLink.lookUp,
@@ -529,6 +556,14 @@ const policies = [
       id: `sales-reports-${verb}-orders`,
       principal: salesReporter,
       action: action(SalesOrders.actions.action(verb)),
+    }),
+  ),
+  // And the one that counts which tickets were answered in time, and how they were rated.
+  ...Array.map(["read", "list"] as const, (verb) =>
+    permit({
+      id: `ticket-reports-${verb}-tickets`,
+      principal: ticketReporter,
+      action: action(TicketAccess.actions.action(verb)),
     }),
   ),
   // The one that posts bills, which reads what they are for.

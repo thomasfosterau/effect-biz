@@ -13,21 +13,30 @@
  */
 
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import { serviceLookUp } from "./internal/lookUp.js";
 import type { LookUp } from "../LookUp.js";
 import { TicketStores, type WithoutTickets } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 import { customerTickets } from "./internal/customerTickets.js";
+import { queues, routing } from "./internal/queues.js";
+import { responses } from "./internal/responses.js";
+import { targets } from "./internal/targets.js";
 import { tickets } from "./internal/tickets.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import type * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import type * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
+import type * as HolidayCalendar from "@thomasfosterau/effect-biz/HolidayCalendar";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import { entityOf } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import type * as Migrator from "../sql/Migrator.js";
@@ -40,7 +49,13 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 /** The services of support tickets. */
-export type Services = Tickets.Tickets | CustomerTickets.CustomerTickets;
+export type Services =
+  | Tickets.Tickets
+  | CustomerTickets.CustomerTickets
+  | Queues.Queues
+  | CannedResponses.CannedResponses
+  | TicketRouting.TicketRouting
+  | TicketTargets.TicketTargets;
 
 /** The database, and what tickets ask the host for. */
 export type Dependencies =
@@ -51,9 +66,11 @@ export type Dependencies =
   | Auth.Authorizer.EntityResolver
   | EventRecorder.EventRecorder
   | Extension.ExtensionRegistry
+  | HolidayCalendar.HolidayCalendars
   | Id.IdGenerator
   | NumberSequence.NumberSequences
-  | Parties.Parties;
+  | Parties.Parties
+  | Profiles.Profiles;
 
 /** What the module asks of others. Allow it with `LookUp.policies`. */
 export const lookUp: LookUp = serviceLookUp;
@@ -77,8 +94,8 @@ const currentTenant = Effect.flatMap(Effect.serviceOption(Tenancy.TenantContext)
 /**
  * An effect-auth resolver for tickets, for `Authorization.composeResolvers`:
  * `{ Ticket: yield* Service.resolver }`. A policy may read a ticket's
- * `requester` and `organisation` (parties), `assignee`, `status`, `channel`
- * and `priority`.
+ * `requester` and `organisation` (parties), `assignee`, `queue`, `status`,
+ * `channel` and `priority`.
  */
 export const resolver: Effect.Effect<
   Authorization.Resolver,
@@ -126,7 +143,11 @@ export const resolver: Effect.Effect<
 export const layer = (
   options?: CustomerTickets.Options,
 ): Layer.Layer<Services, never, Dependencies> =>
-  Layer.merge(
+  Layer.mergeAll(
+    Layer.effect(Queues.Queues, Effect.flatMap(queues, Queues.make)),
+    Layer.effect(CannedResponses.CannedResponses, Effect.flatMap(responses, CannedResponses.make)),
+    Layer.effect(TicketRouting.TicketRouting, Effect.flatMap(routing, TicketRouting.make)),
+    Layer.effect(TicketTargets.TicketTargets, Effect.flatMap(targets, TicketTargets.make)),
     Layer.effect(Tickets.Tickets, Effect.flatMap(tickets, Tickets.make)),
     Layer.effect(
       CustomerTickets.CustomerTickets,

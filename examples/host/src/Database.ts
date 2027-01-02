@@ -25,6 +25,7 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/Paym
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+import * as TicketReports from "@thomasfosterau/effect-biz-orm/service/TicketReports";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as SalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
@@ -91,6 +92,7 @@ const modules = [
   Purchasing.module,
   Inventory.module,
   StockReports.module,
+  TicketReports.module,
   Ledger.module,
   AccountMappings.module,
   ExchangeRates.module,

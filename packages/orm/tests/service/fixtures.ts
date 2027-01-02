@@ -6,6 +6,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
@@ -21,16 +22,28 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
+import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as CannedResponse from "@thomasfosterau/effect-biz/service/CannedResponse";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
+import * as BusinessHours from "@thomasfosterau/effect-biz/service/BusinessHours";
+import * as ResponseTargets from "@thomasfosterau/effect-biz/service/ResponseTargets";
+import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
+import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
+import * as TestClock from "effect/testing/TestClock";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
@@ -39,6 +52,7 @@ import type * as SqlUnitOfWork from "../../src/sql/SqlUnitOfWork.ts";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Crm from "../../src/crm/Crm.ts";
 import * as Service from "../../src/service/Service.ts";
+import * as SqlTicketReports from "../../src/service/TicketReports.ts";
 import * as TicketTimeline from "../../src/service/TicketTimeline.ts";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
@@ -67,6 +81,22 @@ const policies = [
     resource: Auth.Policy.isType(Party.ENTITY),
   }),
   ...Array.map(
+    [
+      Queue.ENTITY,
+      CannedResponse.ENTITY,
+      RoutingRules.ENTITY,
+      ResponseTargets.ENTITY,
+      TicketReports.ENTITY,
+      Profile.CUSTOMER_ENTITY,
+    ],
+    (type) =>
+      Auth.Policy.permit({
+        id: `staff-manage-${type}`,
+        principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
+        resource: Auth.Policy.isType(type),
+      }),
+  ),
+  ...Array.map(
     Array.filter(TicketAccess.actions.ids, (id) => !id.startsWith("ticket:customer-")),
     (id) =>
       Auth.Policy.permit({
@@ -82,13 +112,30 @@ const policies = [
     action: Auth.Policy.eq(Auth.Entity.ref("Action", TicketAccess.actions.action("open-as-guest"))),
     resource: Auth.Policy.isType(Ticket.ENTITY),
   }),
+  ...Array.map(["read", "list"] as const, (verb) =>
+    Auth.Policy.permit({
+      id: `reports-${verb}-tickets`,
+      principal: Auth.Policy.eq(Auth.System.ref(TicketReports.NAME)),
+      action: Auth.Policy.eq(Auth.Entity.ref("Action", TicketAccess.actions.action(verb))),
+      resource: Auth.Policy.isType(Ticket.ENTITY),
+    }),
+  ),
   ...TicketAccess.policies,
   ...LookUp.policies([Service.lookUp, Crm.lookUp]),
 ];
 
 const model = Authorization.model({
   principals: ["User", "System"],
-  catalogues: [Parties.actions, Profiles.customerActions, TicketAccess.actions],
+  catalogues: [
+    Parties.actions,
+    TicketAccess.actions,
+    Queues.actions,
+    CannedResponses.actions,
+    TicketRouting.actions,
+    TicketTargets.actions,
+    TicketReports.actions,
+    Profiles.customerActions,
+  ],
   entities: { User: PartyAccess.declaration },
 });
 
@@ -119,9 +166,25 @@ const layerCrm = Layer.merge(
   Crm.layer,
 ).pipe(Layer.provide([Authorization.layerPermissive, LeadScoring.layerNone, LastOrders.layerNone]));
 
+/** A country with a holiday on the first Monday of October 2026, in one of its states. */
+const examplia: Localisation.Locale = {
+  holidayCalendars: [
+    {
+      country: Company.CountryCode.make("AU"),
+      holidays: (year, subdivision) =>
+        year === 2026 && Option.contains(subdivision, "NSW")
+          ? [{ date: CalendarDate.CalendarDate.make("2026-10-05"), name: "Labour Day" }]
+          : [],
+    },
+  ],
+};
+
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
-  Service.layer().pipe(
+  Layer.mergeAll(
+    Service.layer(),
+    TicketReports.layer.pipe(Layer.provideMerge(SqlTicketReports.layer)),
+  ).pipe(
     Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory))),
     Layer.provideMerge(
@@ -132,7 +195,7 @@ export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =
     Layer.provideMerge(EventRecorder.layer),
     (services) => Layer.provideMerge(layerCrm, services),
     Layer.provideMerge(stores),
-    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
+    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layer([examplia]))),
     Layer.provide(Extension.layer([Plan])),
   );
 
@@ -242,6 +305,56 @@ export const handleMerges = Effect.fn("handleMerges")(function* (
   yield* Effect.forEach(order(events), subscriber.handle, { concurrency: 1, discard: true });
 });
 
+/**
+ * Puts every ticket opened since the last call in its queue, several at a
+ * time. On the real clock, as what has to start again waits first.
+ */
+export const routeOpened = Effect.gen(function* () {
+  const subscriber = yield* TicketSubscriber.routeOpened;
+  const events = yield* take(subscriber.name, subscriber.types);
+  yield* Effect.forEach(events, subscriber.handle, { concurrency: "unbounded", discard: true });
+
+  return events;
+}).pipe(TestClock.withLive);
+
+const opening = (day: number) => new BusinessHours.Opening({ day, from: "09:00", to: "17:00" });
+
+/** Nine to five in Sydney, but for the state's holidays. */
+const sydney = new BusinessHours.BusinessHours({
+  timeZone: "Australia/Sydney",
+  openings: [opening(1), opening(2), opening(3), opening(4), opening(5)],
+  holidays: Option.some({ country: Company.CountryCode.make("AU"), subdivision: "NSW" }),
+});
+
+/** Replaces the company's targets, whose hours are Sydney's. */
+export const configureTargets = Effect.fnUntraced(function* (
+  ...targets: ReadonlyArray<ResponseTargets.TargetInput>
+) {
+  return yield* (yield* TicketTargets.TicketTargets).configure({ hours: sydney, targets });
+});
+
+/** Handles every event of tickets since the last call, for the reports. */
+export const report = Effect.fn("report")(function* () {
+  const subscribers = yield* Effect.all(
+    [TicketReports.projectTargets, TicketReports.projectRatings],
+    { concurrency: 1 },
+  );
+  const events = yield* take(
+    "reports",
+    Array.dedupe(Array.flatMap(subscribers, ({ types }) => types)),
+  );
+  yield* Effect.forEach(
+    subscribers,
+    ({ types, handle }) =>
+      Effect.forEach(
+        Array.filter(events, ({ type }) => Array.contains(types, type)),
+        handle,
+        { concurrency: 1, discard: true },
+      ),
+    { concurrency: 1, discard: true },
+  );
+});
+
 /** A guest's ticket, at version 1. */
 export const newTicket = Effect.fn("newTicket")(function* () {
   const audit = yield* Audit.created;
@@ -252,6 +365,7 @@ export const newTicket = Effect.fn("newTicket")(function* () {
     number: NumberSequence.DocumentNumber.make("T-0001"),
     subject: "Example",
     category: Option.none(),
+    language: Option.none(),
     channel: "web",
     priority: "normal",
     status: "open",
@@ -259,10 +373,16 @@ export const newTicket = Effect.fn("newTicket")(function* () {
       guest: new Ticket.GuestContact({ email: "guest@example.com", name: Option.none() }),
     }),
     organisationId: Option.none(),
+    queueId: Option.none(),
     assignee: Option.none(),
     articles: [],
     openedAt: audit.createdAt,
     lastMessageAt: audit.createdAt,
+    clocks: Option.none(),
+    dueAt: Option.none(),
+    alertAt: Option.none(),
+    rating: Option.none(),
+    records: Option.none(),
     milestones: [],
     lastMilestoneAt: audit.createdAt,
     extensions: {},

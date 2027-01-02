@@ -19,6 +19,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Struct from "effect/Struct";
@@ -41,6 +42,7 @@ export class Widget extends Schema.Class<Widget, { readonly brand: unique symbol
   price: Decimal.Decimal,
   madeAt: Schema.DateTimeUtcFromString,
   weight: Schema.Finite,
+  retiredAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
   extensions: Extension.Extensions,
   audit: Audit.AuditFields,
 }) {}
@@ -56,7 +58,7 @@ const WidgetEntity = Entity.make("Widget", Widget);
 
 /** How the widgets are stored, with these allow-lists. */
 const widgetOptions = (
-  filterable: { readonly [K in Query.FieldsOf<Widget, Query.Value>]?: SqlRepository.Kind },
+  filterable: { readonly [K in Query.OptionalFieldsOf<Widget, Query.Value>]?: SqlRepository.Kind },
   searchable: ReadonlyArray<Query.FieldsOf<Widget, string>>,
 ) => ({
   table: "widgets",
@@ -67,6 +69,7 @@ const widgetOptions = (
     price: columns.decimal,
     madeAt: columns.timestamp,
     weight: Schema.Finite,
+    retiredAt: Schema.OptionFromNullOr(columns.timestamp),
     extensions: columns.json(Extension.Extensions),
   }),
   columns: { code: "widget_code" },
@@ -76,7 +79,14 @@ const widgetOptions = (
 
 /** The widgets' options, every comparable field allow-listed. */
 export const allWidgets = widgetOptions(
-  { name: "text", code: "text", price: "decimal", madeAt: "timestamp", weight: "number" },
+  {
+    name: "text",
+    code: "text",
+    price: "decimal",
+    madeAt: "timestamp",
+    weight: "number",
+    retiredAt: "timestamp",
+  },
   ["name", "code"],
 );
 
@@ -112,6 +122,7 @@ const ddl = (dialect: Dialect.Info): ReadonlyArray<string> => [
     price ${dialect.decimalType} NOT NULL,
     made_at ${dialect.timestampType} NOT NULL,
     weight ${dialect.name === "postgres" ? "double precision" : "real"} NOT NULL,
+    retired_at ${dialect.timestampType},
     extensions ${dialect.jsonType} NOT NULL,
     version integer NOT NULL,
     created_at ${dialect.timestampType} NOT NULL,
@@ -150,6 +161,10 @@ export const widgetFields = (count: number) => ({
   price: Decimal.make(`${count}.50`),
   madeAt: DateTime.makeUnsafe(`2026-01-${count.toString().padStart(2, "0")}T00:00:00Z`),
   weight: count / 4,
+  retiredAt: Option.liftPredicate(
+    DateTime.makeUnsafe(`2027-01-${count.toString().padStart(2, "0")}T00:00:00Z`),
+    () => count % 3 !== 0,
+  ),
   extensions: {},
 });
 

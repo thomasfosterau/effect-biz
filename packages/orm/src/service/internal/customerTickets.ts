@@ -50,6 +50,7 @@ export const customerTickets = Effect.map(
           subject: input.subject,
           message: input.message,
           category: Option.fromUndefinedOr(input.category),
+          language: Option.fromUndefinedOr(input.language),
           channel: input.channel ?? "web",
           priority: "normal",
           viewedArticles: input.viewedArticles ?? [],
@@ -97,6 +98,11 @@ export const customerTickets = Effect.map(
             () => new Ticket.Customer({ partyId: Option.some(partyId) }),
           ),
         );
+      }),
+      rate: Effect.fnUntraced(function* (id, input) {
+        const { id: partyId } = yield* customer;
+
+        return ticketView(yield* desk.rate(id, input, Option.some(partyId)));
       }),
     };
   },

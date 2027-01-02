@@ -1,7 +1,7 @@
 /**
  * Who may see a ticket: the actions this module authorises, and ready-made
  * policies for customers. A policy may read a ticket's `requester` and
- * `organisation` (parties), `assignee`, `status`, `channel` and `priority`,
+ * `organisation` (parties), `assignee`, `queue`, `status`, `channel` and `priority`,
  * through the resolver that the ticket's provider supplies.
  *
  * The policies grant a customer the tickets they asked for, and an
@@ -28,15 +28,19 @@ export type Verb =
   | "list"
   | "reply"
   | "reply-as-requester"
+  | "rate-as-requester"
   | "note"
   | "assign"
+  | "move-to-queue"
   | "set-status"
   | "link-article"
+  | "link-record"
   | "link-requester"
   | "link-verified-guest"
   | "customer-open"
   | "customer-read"
-  | "customer-reply";
+  | "customer-reply"
+  | "customer-rate";
 
 /**
  * The actions `./Tickets` and `./CustomerTickets` authorise, for the host's
@@ -56,15 +60,19 @@ export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.ca
     "list",
     "reply",
     "reply-as-requester",
+    "rate-as-requester",
     "note",
     "assign",
+    "move-to-queue",
     "set-status",
     "link-article",
+    "link-record",
     "link-requester",
     "link-verified-guest",
     "customer-open",
     "customer-read",
     "customer-reply",
+    "customer-rate",
   ],
   declaration: Scope.declaration,
 });
@@ -94,7 +102,7 @@ const isManager = and(
 
 /**
  * The ready-made rules for customers. An account linked to a person opens
- * tickets as them, and reads and answers those they asked for; a manager of
+ * tickets as them, and reads, answers and rates those they asked for; a manager of
  * an organisation reads all that were asked for it. Nothing here is for
  * staff: their access is the host's to write.
  *
@@ -107,12 +115,14 @@ const isManager = and(
  *
  * console.log(TicketAccess.policies.map(({ id }) => id));
  * // ["effect-biz/service:customer-opens", "effect-biz/service:requester-reads",
- * //  "effect-biz/service:requester-replies", "effect-biz/service:manager-reads"]
+ * //  "effect-biz/service:requester-replies", "effect-biz/service:requester-rates",
+ * //  "effect-biz/service:manager-reads"]
  * ```
  */
 export const policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [
   permit("customer-opens", "customer-open", has("principal", "party")),
   permit("requester-reads", "customer-read", isRequester),
   permit("requester-replies", "customer-reply", isRequester),
+  permit("requester-rates", "customer-rate", isRequester),
   permit("manager-reads", "customer-read", isManager),
 ];

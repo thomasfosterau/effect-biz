@@ -292,9 +292,17 @@
       "types": "./dist/sales/SalesSubscriber.d.ts",
       "default": "./dist/sales/SalesSubscriber.js"
     },
+    "./service/SalesLink": {
+      "types": "./dist/service/SalesLink.d.ts",
+      "default": "./dist/service/SalesLink.js"
+    },
     "./service/Service": {
       "types": "./dist/service/Service.d.ts",
       "default": "./dist/service/Service.js"
+    },
+    "./service/TicketReports": {
+      "types": "./dist/service/TicketReports.d.ts",
+      "default": "./dist/service/TicketReports.js"
     },
     "./service/TicketSubscriber": {
       "types": "./dist/service/TicketSubscriber.d.ts",

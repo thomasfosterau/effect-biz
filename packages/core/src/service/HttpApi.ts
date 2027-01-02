@@ -2,7 +2,8 @@
  * The ticket services over JSON:API: {@link StaffGroup} for a staff tool and
  * {@link CustomerGroup} for a help centre or portal. They are separate
  * groups, so that the customer's half of the OpenAPI document has no field
- * for an internal note, and a host can serve either alone.
+ * for an internal note, and a host can serve either alone. {@link QueueGroup}
+ * sets up the queues.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the package does.
@@ -17,6 +18,7 @@ import * as Attachments from "../Attachments.js";
 import * as Audit from "../Audit.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Party from "../party/Party.js";
+import * as TimelineSource from "../party/TimelineSource.js";
 import * as Endpoint from "@thomasfosterau/effect-jsonapi/Endpoint";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Group from "@thomasfosterau/effect-jsonapi/Group";
@@ -28,15 +30,26 @@ import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
+import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
+import * as CannedResponse from "./CannedResponse.js";
+import type * as CannedResponses from "./CannedResponses.js";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
+import * as Report from "../Report.js";
+import * as Queue from "./Queue.js";
+import type * as Queues from "./Queues.js";
+import type * as TicketRouting from "./TicketRouting.js";
+import * as ResponseTargets from "./ResponseTargets.js";
+import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 import type * as TicketAttachment from "./TicketAttachment.js";
+import * as TicketReports from "./TicketReports.js";
+import type * as TicketTargets from "./TicketTargets.js";
 import * as Tickets from "./Tickets.js";
 
 const ticketFields = Ticket.Ticket.fields;
@@ -53,16 +66,25 @@ const TicketResource = Resource.make("tickets", {
     category: ticketFields.category,
     channel: Ticket.Channel.pipe(equality),
     priority: Ticket.Priority.pipe(equality),
+    language: ticketFields.language,
     status: Ticket.Status.pipe(equality),
     /** The party that asked; `null` for a guest nobody has linked. */
     requesterId: Schema.OptionFromNullOr(Party.PartyId),
     /** What a guest gave of themselves. */
     guest: Schema.OptionFromNullOr(Ticket.GuestContact),
     organisationId: ticketFields.organisationId,
+    queueId: ticketFields.queueId,
     assignee: ticketFields.assignee,
     articles: ticketFields.articles,
+    /** The records it is about, and those started from it. */
+    records: Schema.Array(Ticket.RecordLink),
     openedAt: Schema.DateTimeUtcFromString.pipe(range),
     lastMessageAt: Schema.DateTimeUtcFromString.pipe(range),
+    clocks: ticketFields.clocks,
+    /** When the next of its clocks is up; `dueBefore` lists by it. */
+    dueAt: ticketFields.dueAt,
+    /** What the requester thought of the help. */
+    rating: ticketFields.rating,
     extensions: ticketFields.extensions,
   },
   meta: JsonApi.Meta,
@@ -85,16 +107,22 @@ const ticketOf = (ticket: Ticket.Ticket) => ({
       "category",
       "channel",
       "priority",
+      "language",
       "status",
       "organisationId",
+      "queueId",
       "assignee",
       "articles",
       "openedAt",
       "lastMessageAt",
+      "clocks",
+      "dueAt",
+      "rating",
       "extensions",
     ]),
     requesterId: Ticket.requesterPartyId(ticket.requester),
     guest: guestOf(ticket.requester),
+    records: Ticket.recordsOf(ticket),
   },
   meta: JsonApi.metaOf(ticket),
 });
@@ -172,14 +200,18 @@ const optionalVersion = Schema.optionalKey(Audit.Version);
 
 const ticketsQuery = JsonApiQuery.schema(TicketResource, {
   filter: true,
-  sort: ["openedAt", "lastMessageAt", "number"],
+  sort: ["openedAt", "lastMessageAt", "number", "dueAt"],
   page: JsonApi.page,
   parameters: {
     ...JsonApi.listParameters,
     requesterId: Schema.optionalKey(Party.PartyId),
     organisationId: Schema.optionalKey(Party.PartyId),
+    queueId: Schema.optionalKey(Queue.QueueId),
+    dueBefore: Schema.optionalKey(Schema.DateTimeUtcFromString),
     assigneeType: Schema.optionalKey(Schema.String),
     assigneeId: Schema.optionalKey(Schema.String),
+    recordType: Schema.optionalKey(TimelineSource.RecordRef.fields.type),
+    recordId: Schema.optionalKey(TimelineSource.RecordRef.fields.id),
   },
 });
 
@@ -279,6 +311,11 @@ export const StaffGroup = Group.make("tickets")
       idempotency: true,
       error: commandErrors,
     }),
+    Endpoint.action(TicketResource, "ticket.rate-as-requester", {
+      path: "/tickets/:id/rate-as-requester",
+      payload: JsonApi.actionPayload({ ...Ticket.RatingInput.fields, version: optionalVersion }),
+      error: commandErrors,
+    }),
     Endpoint.action(TicketResource, "ticket.add-internal-note", {
       path: "/tickets/:id/add-internal-note",
       payload: JsonApi.actionPayload(Ticket.MessageInput.fields),
@@ -296,6 +333,11 @@ export const StaffGroup = Group.make("tickets")
       payload: JsonApi.VersionPayload,
       error: commandErrors,
     }),
+    Endpoint.action(TicketResource, "ticket.move-to-queue", {
+      path: "/tickets/:id/move-to-queue",
+      payload: JsonApi.actionPayload({ queueId: Queue.QueueId, version }),
+      error: commandErrors,
+    }),
     Endpoint.action(TicketResource, "ticket.set-status", {
       path: "/tickets/:id/set-status",
       payload: JsonApi.actionPayload({ status: Ticket.Status, version }),
@@ -304,6 +346,16 @@ export const StaffGroup = Group.make("tickets")
     Endpoint.action(TicketResource, "ticket.link-article", {
       path: "/tickets/:id/link-article",
       payload: JsonApi.actionPayload({ ...Ticket.ArticleInput.fields, version }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(TicketResource, "ticket.link-record", {
+      path: "/tickets/:id/link-record",
+      payload: JsonApi.actionPayload({ ...Ticket.RecordInput.fields, version }),
+      error: commandErrors,
+    }),
+    Endpoint.action(TicketResource, "ticket.unlink-record", {
+      path: "/tickets/:id/unlink-record",
+      payload: JsonApi.actionPayload({ record: Ticket.RecordInput.fields.record, version }),
       error: ruleErrors,
     }),
     Endpoint.get(TicketResource, {
@@ -335,6 +387,249 @@ export const StaffGroup = Group.make("tickets")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+const queueFields = Queue.Queue.fields;
+
+const QueueResource = Resource.make("ticket-queues", {
+  id: Queue.QueueId,
+  attributes: {
+    ...Struct.omit(queueFields, ["id", "audit"]),
+    companyId: queueFields.companyId.pipe(equality),
+    name: queueFields.name.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const queueOf = (queue: Queue.Queue) => ({
+  type: "ticket-queues" as const,
+  id: queue.id,
+  attributes: Struct.omit(queue, ["id", "audit"]),
+  meta: JsonApi.metaOf(queue),
+});
+
+const queuesQuery = JsonApiQuery.schema(QueueResource, {
+  filter: true,
+  sort: ["name"],
+  page: JsonApi.page,
+  parameters: { archivedState: JsonApi.listParameters.archivedState },
+});
+
+/** The company's routing rules, as a list of one, or of none before it has any. */
+const RoutingResource = Resource.make("ticket-routing", {
+  id: RoutingRules.RoutingId,
+  attributes: Struct.omit(RoutingRules.RoutingRules.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const RoutingDocument = [
+  MediaType.asJsonApi(
+    RoutingResource.document().annotate({ identifier: "TicketRoutingDocument" }),
+    200,
+  ),
+] as const;
+
+const routingOf = (routing: RoutingRules.RoutingRules) => ({
+  type: "ticket-routing" as const,
+  id: routing.id,
+  attributes: Struct.omit(routing, ["id", "audit"]),
+  meta: JsonApi.metaOf(routing),
+});
+
+/** Every command and query of `Queues` and `TicketRouting`. */
+export const QueueGroup = Group.make("ticket-queues")
+  .add(
+    Endpoint.create(QueueResource, {
+      identifier: "queue.create",
+      payload: JsonApi.createPayload("ticket-queues", Queue.CreateInput),
+      idempotency: true,
+      error: commandErrors,
+    }),
+    Endpoint.get(QueueResource, { identifier: "queue.get", error: JsonApi.NotFound }),
+    Endpoint.list(QueueResource, {
+      identifier: "queue.list",
+      query: queuesQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(QueueResource, {
+      identifier: "queue.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("ticket-queues"),
+          id: Queue.QueueId,
+          attributes: Queue.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: commandErrors,
+    }),
+    Endpoint.action(QueueResource, "queue.archive", {
+      path: "/ticket-queues/:id/archive",
+      payload: JsonApi.VersionPayload,
+      error: ruleErrors,
+    }),
+    Endpoint.action(QueueResource, "queue.restore", {
+      path: "/ticket-queues/:id/restore",
+      payload: JsonApi.VersionPayload,
+      error: commandErrors,
+    }),
+    Endpoint.list(RoutingResource, { identifier: "routing.get" }),
+    Endpoint.collectionAction(RoutingResource, "routing.configure", {
+      method: "PATCH",
+      path: "/ticket-routing",
+      payload: JsonApi.actionPayload({
+        ...RoutingRules.ConfigureInput.fields,
+        version: optionalVersion,
+      }),
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const responseFields = CannedResponse.CannedResponse.fields;
+
+const ResponseResource = Resource.make("canned-responses", {
+  id: CannedResponse.CannedResponseId,
+  attributes: {
+    ...Struct.omit(responseFields, ["id", "audit"]),
+    companyId: responseFields.companyId.pipe(equality),
+    name: responseFields.name.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const responseOf = (response: CannedResponse.CannedResponse) => ({
+  type: "canned-responses" as const,
+  id: response.id,
+  attributes: Struct.omit(response, ["id", "audit"]),
+  meta: JsonApi.metaOf(response),
+});
+
+const responsesQuery = JsonApiQuery.schema(ResponseResource, {
+  filter: true,
+  sort: ["name"],
+  page: JsonApi.page,
+  parameters: { ...JsonApi.listParameters, queueId: Schema.optionalKey(Queue.QueueId) },
+});
+
+/** Every command and query of `CannedResponses`. */
+export const ResponseGroup = Group.make("canned-responses")
+  .add(
+    Endpoint.create(ResponseResource, {
+      identifier: "response.create",
+      payload: JsonApi.createPayload("canned-responses", CannedResponse.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(ResponseResource, { identifier: "response.get", error: JsonApi.NotFound }),
+    Endpoint.list(ResponseResource, {
+      identifier: "response.list",
+      query: responsesQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(ResponseResource, {
+      identifier: "response.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("canned-responses"),
+          id: CannedResponse.CannedResponseId,
+          attributes: CannedResponse.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(ResponseResource, "response.archive", {
+      path: "/canned-responses/:id/archive",
+      payload: JsonApi.VersionPayload,
+      error: commandErrors,
+    }),
+    Endpoint.action(ResponseResource, "response.restore", {
+      path: "/canned-responses/:id/restore",
+      payload: JsonApi.VersionPayload,
+      error: commandErrors,
+    }),
+    Endpoint.action(ResponseResource, "response.draft", {
+      path: "/canned-responses/:id/draft",
+      payload: JsonApi.actionPayload(CannedResponse.DraftInput.fields),
+      success: JsonApi.actionPayload(CannedResponse.Draft.fields),
+      error: [...readErrors, JsonApi.InvalidTransition],
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+/** The company's hours and targets, as a list of one, or of none before it has any. */
+const TargetsResource = Resource.make("ticket-targets", {
+  id: ResponseTargets.TargetsId,
+  attributes: Struct.omit(ResponseTargets.ResponseTargets.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const TargetsDocument = [
+  MediaType.asJsonApi(
+    TargetsResource.document().annotate({ identifier: "TicketTargetsDocument" }),
+    200,
+  ),
+] as const;
+
+const targetsOf = (targets: ResponseTargets.ResponseTargets) => ({
+  type: "ticket-targets" as const,
+  id: targets.id,
+  attributes: Struct.omit(targets, ["id", "audit"]),
+  meta: JsonApi.metaOf(targets),
+});
+
+/** The tickets that a command of targets changed. */
+const Changed = JsonApi.actionPayload({ ticketIds: Schema.Array(Ticket.TicketId) });
+
+/** Every command and query of `TicketTargets`. */
+export const TargetGroup = Group.make("ticket-targets")
+  .add(
+    Endpoint.list(TargetsResource, { identifier: "target.get" }),
+    Endpoint.collectionAction(TargetsResource, "target.configure", {
+      method: "PATCH",
+      path: "/ticket-targets",
+      payload: JsonApi.actionPayload({
+        ...ResponseTargets.ConfigureInput.fields,
+        version: optionalVersion,
+      }),
+      success: TargetsDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(TargetsResource, "target.apply-to-open", {
+      path: "/ticket-targets/apply-to-open",
+      success: Changed,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(TargetsResource, "target.announce-due", {
+      path: "/ticket-targets/announce-due",
+      success: Changed,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+/** Every query of `TicketReports`. */
+export const ReportGroup = Group.make("ticket-reports")
+  .add(
+    Endpoint.collectionAction(TicketResource, "targets.query", {
+      path: "/tickets/targets",
+      payload: Schema.Struct({ meta: Report.requestOf(TicketReports.Targets) }),
+      success: Schema.Struct({ meta: Api.page(Report.rowOf(TicketReports.Targets)) }),
+      error: JsonApi.ValidationError,
+    }),
+    Endpoint.collectionAction(TicketResource, "ratings.query", {
+      path: "/tickets/ratings",
+      payload: Schema.Struct({ meta: Report.requestOf(TicketReports.Ratings) }),
+      success: Schema.Struct({ meta: Api.page(Report.rowOf(TicketReports.Ratings)) }),
+      error: JsonApi.ValidationError,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 /** Every command and query of `CustomerTickets`, and a guest's form. */
 export const CustomerGroup = Group.make("customer-tickets")
   .add(
@@ -362,6 +657,11 @@ export const CustomerGroup = Group.make("customer-tickets")
       payload: JsonApi.actionPayload(Ticket.MessageInput.fields),
       success: CustomerMessageResource.document(),
       idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.action(CustomerTicketResource, "ticket.rate", {
+      path: "/customer-tickets/:id/rate",
+      payload: JsonApi.actionPayload(Ticket.RatingInput.fields),
       error: ruleErrors,
     }),
     Endpoint.list(CustomerMessageResource, {
@@ -418,13 +718,22 @@ export const staffHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTickets, query);
       const assignee = yield* JsonApi.pairOf(query, ["assigneeType", "assigneeId"]);
-      const { requesterId, organisationId } = query;
+      const record = yield* JsonApi.pairOf(query, ["recordType", "recordId"]);
+      const { requesterId, organisationId, queueId, dueBefore } = query;
       const page = yield* Internal.listTickets({
         ...request,
+        query: {
+          ...request.query,
+          ...(dueBefore !== undefined && {
+            range: { ...request.query.range, dueAt: { lt: dueBefore } },
+          }),
+        },
         concerning: {
           ...(requesterId !== undefined && { requester: requesterId }),
           ...(organisationId !== undefined && { organisation: organisationId }),
+          ...(queueId !== undefined && { queue: queueId }),
           ...(Option.isSome(assignee) && { assignee: assignee.value }),
+          ...(Option.isSome(record) && { record: record.value }),
         },
       });
 
@@ -449,6 +758,10 @@ export const staffHandlers: JsonApi.HandlersOf<
     Internal.asStaff((tickets) =>
       tickets.replyAsRequester(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(messageDocument),
+  "ticket.rate-as-requester": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) =>
+      tickets.rateAsRequester(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(ticketDocument),
   "ticket.add-internal-note": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) => tickets.addInternalNote(params.id, meta)).pipe(messageDocument),
   "ticket.assign": ({ params, payload: { meta } }) =>
@@ -457,6 +770,10 @@ export const staffHandlers: JsonApi.HandlersOf<
     ),
   "ticket.unassign": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) => tickets.unassign(params.id, meta.version)).pipe(ticketDocument),
+  "ticket.move-to-queue": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) => tickets.moveToQueue(params.id, meta.queueId, meta.version)).pipe(
+      ticketDocument,
+    ),
   "ticket.set-status": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) => tickets.setStatus(params.id, meta.status, meta.version)).pipe(
       ticketDocument,
@@ -464,6 +781,14 @@ export const staffHandlers: JsonApi.HandlersOf<
   "ticket.link-article": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) =>
       tickets.linkArticle(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(ticketDocument),
+  "ticket.link-record": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) =>
+      tickets.linkRecord(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(ticketDocument),
+  "ticket.unlink-record": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) =>
+      tickets.unlinkRecord(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(ticketDocument),
   "ticket.suggest-requesters": ({ params }) =>
     Effect.map(
@@ -493,6 +818,146 @@ export const staffHandlers: JsonApi.HandlersOf<
   "attachment.download": ({ params }) =>
     Internal.asStaff((tickets) => tickets.attachment(params.id, params.attachmentId)).pipe(
       downloadOf,
+    ),
+};
+
+const queueDocument = Effect.map((queue: Queue.Queue) => Handlers.data(queueOf(queue)));
+
+/** The handlers of {@link QueueGroup}, over the `Queues` and `TicketRouting` services. */
+export const queueHandlers: JsonApi.HandlersOf<
+  typeof QueueGroup,
+  Queues.Queues | TicketRouting.TicketRouting | Api.CallerServices
+> = {
+  "queue.create": ({ payload }) =>
+    Internal.withQueues((queues) => queues.create(payload.data.attributes)).pipe(queueDocument),
+  "queue.get": ({ params }) =>
+    Internal.withQueues((queues) => queues.get(params.id)).pipe(queueDocument),
+  "queue.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListQueues, query);
+
+      return JsonApi.collectionOf(
+        yield* Internal.findQueues(request),
+        queueOf,
+        "/ticket-queues",
+        JsonApiQuery.canonicalPairs(queuesQuery)(query),
+      );
+    }),
+  "queue.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withQueues((queues) => queues.update(params.id, data.attributes, data.meta.version)),
+    ).pipe(queueDocument),
+  "queue.archive": ({ params, payload: { meta } }) =>
+    Internal.withQueues((queues) => queues.archive(params.id, meta.version)).pipe(queueDocument),
+  "queue.restore": ({ params, payload: { meta } }) =>
+    Internal.withQueues((queues) => queues.restore(params.id, meta.version)).pipe(queueDocument),
+  "routing.get": () =>
+    Effect.map(
+      Internal.withRouting((routing) => routing.get),
+      (rules) => Handlers.collection(Array.map(Option.toArray(rules), routingOf)),
+    ),
+  "routing.configure": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withRouting((routing) =>
+        routing.configure(Struct.omit(meta, ["version"]), meta.version),
+      ),
+      (rules) => Handlers.data(routingOf(rules)),
+    ),
+};
+
+const responseDocument = Effect.map((response: CannedResponse.CannedResponse) =>
+  Handlers.data(responseOf(response)),
+);
+
+/** The handlers of {@link ResponseGroup}, over the `CannedResponses` service. */
+export const responseHandlers: JsonApi.HandlersOf<
+  typeof ResponseGroup,
+  CannedResponses.CannedResponses | Api.CallerServices
+> = {
+  "response.create": ({ payload }) =>
+    Internal.withResponses((responses) => responses.create(payload.data.attributes)).pipe(
+      responseDocument,
+    ),
+  "response.get": ({ params }) =>
+    Internal.withResponses((responses) => responses.get(params.id)).pipe(responseDocument),
+  "response.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListResponses, query);
+      const { queueId } = query;
+
+      return JsonApi.collectionOf(
+        yield* Internal.findResponses({ ...request, ...(queueId !== undefined && { queueId }) }),
+        responseOf,
+        "/canned-responses",
+        JsonApiQuery.canonicalPairs(responsesQuery)(query),
+      );
+    }),
+  "response.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withResponses((responses) =>
+        responses.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(responseDocument),
+  "response.archive": ({ params, payload: { meta } }) =>
+    Internal.withResponses((responses) => responses.archive(params.id, meta.version)).pipe(
+      responseDocument,
+    ),
+  "response.restore": ({ params, payload: { meta } }) =>
+    Internal.withResponses((responses) => responses.restore(params.id, meta.version)).pipe(
+      responseDocument,
+    ),
+  "response.draft": ({ params, payload: { meta } }) =>
+    Effect.map(
+      Internal.withResponses((responses) => responses.draft(params.id, meta)),
+      ({ body, articles }) => ({ meta: { body, articles } }),
+    ),
+};
+
+const changedDocument = Effect.map((ticketIds: ReadonlyArray<Ticket.TicketId>) => ({
+  meta: { ticketIds },
+}));
+
+/** The handlers of {@link TargetGroup}, over the `TicketTargets` service. */
+export const targetHandlers: JsonApi.HandlersOf<
+  typeof TargetGroup,
+  TicketTargets.TicketTargets | Api.CallerServices
+> = {
+  "target.get": () =>
+    Effect.map(
+      Internal.withTargets((targets) => targets.get),
+      (found) => Handlers.collection(Array.map(Option.toArray(found), targetsOf)),
+    ),
+  "target.configure": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withTargets((targets) =>
+        targets.configure(Struct.omit(meta, ["version"]), meta.version),
+      ),
+      (configured) => Handlers.data(targetsOf(configured)),
+    ),
+  "target.apply-to-open": () =>
+    Internal.withTargets((targets) => targets.applyToOpen).pipe(changedDocument),
+  "target.announce-due": () =>
+    Internal.withTargets((targets) => targets.announceDue).pipe(changedDocument),
+};
+
+/** The handlers of {@link ReportGroup}, over the `TicketReports` service. */
+export const reportHandlers: JsonApi.HandlersOf<
+  typeof ReportGroup,
+  TicketReports.TicketReports | Api.CallerServices
+> = {
+  "targets.query": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReports((reports) => reports.targets(meta)),
+      (page) => ({ meta: page }),
+    ),
+  "ratings.query": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReports((reports) => reports.ratings(meta)),
+      (page) => ({ meta: page }),
     ),
 };
 
@@ -566,6 +1031,8 @@ export const customerHandlers: JsonApi.HandlersOf<
       Internal.asCustomer((tickets) => tickets.reply(params.id, meta)),
       (message) => Handlers.data(customerMessageOf(message)),
     ),
+  "ticket.rate": ({ params, payload: { meta } }) =>
+    Internal.asCustomer((tickets) => tickets.rate(params.id, meta)).pipe(customerTicketDocument),
   "message.list": ({ params, query }) =>
     Effect.map(
       Internal.asCustomer((tickets) => tickets.messages(params.id, JsonApi.pageRequestOf(query))),

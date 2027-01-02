@@ -70,6 +70,11 @@ import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/Ledge
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as BusinessHours from "@thomasfosterau/effect-biz/service/BusinessHours";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
@@ -596,6 +601,47 @@ const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typ
   );
 });
 
+const opening = (day: number) => new BusinessHours.Opening({ day, from: "09:00", to: "17:00" });
+
+/** Kim and Lee answer the tickets, in turn, and by the end of a working day, with an answer to start from. */
+const addSupport = Effect.fnUntraced(function* ({ country, timeZone }: Business) {
+  const support = yield* Queues.Queues.use((queues) =>
+    queues.create({
+      name: "Support",
+      members: Array.map([Demo.kim, Demo.lee], ({ type, id }) => ({ type, id })),
+      assignment: "in-turn",
+    }),
+  );
+  yield* TicketRouting.TicketRouting.use((routing) =>
+    routing.configure({ defaultQueueId: Option.some(support.id) }),
+  );
+  yield* TicketTargets.TicketTargets.use((targets) =>
+    targets.configure({
+      hours: new BusinessHours.BusinessHours({
+        timeZone,
+        openings: [opening(1), opening(2), opening(3), opening(4), opening(5)],
+        holidays: Option.some({ country: Country.CountryCode.make(country) }),
+      }),
+      targets: [
+        {
+          name: "Urgent",
+          when: { priorities: ["urgent"] },
+          firstResponse: 60,
+          resolution: 480,
+          warnBefore: 15,
+        },
+        { name: "Everything", when: {}, firstResponse: 480, resolution: 2400, warnBefore: 60 },
+      ],
+    }),
+  );
+  yield* CannedResponses.CannedResponses.use((responses) =>
+    responses.create({
+      name: "We have your request",
+      body: "Hi {{requesterName}},\n\nWe have your request, {{ticketNumber}}, and are looking into it.",
+    }),
+  );
+});
+
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
 
 const add = Effect.fn("Seed.add")(function* () {
@@ -615,6 +661,7 @@ const add = Effect.fn("Seed.add")(function* () {
         Effect.andThen(addBooks(business)),
         Effect.andThen(stock(business, products)),
         Effect.andThen(employ(staff)),
+        Effect.andThen(addSupport(business)),
         Tenancy.withCompany(business.id),
       ),
     { concurrency: 1, discard: true },

@@ -30,6 +30,8 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import type * as Queue from "./Queue.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAccess from "./TicketAccess.js";
 import * as TicketAttachment from "./TicketAttachment.js";
@@ -135,6 +137,16 @@ export interface Service {
     input: Ticket.MessageInput,
     version?: number,
   ) => Effect.Effect<Ticket.MessageWithAttachments, CommandError, CallContext>;
+  /**
+   * Records how the requester, such as a guest who was sent a form, rates a
+   * resolved ticket, in place of what they gave before. The host vouches for
+   * who rated it: grant `ticket:rate-as-requester` to its form, not to staff.
+   */
+  readonly rateAsRequester: (
+    id: Ticket.TicketId,
+    input: Ticket.RatingInput,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
   /** Adds a note for staff, at any status. No customer read returns it. */
   readonly addInternalNote: (
     id: Ticket.TicketId,
@@ -151,6 +163,17 @@ export interface Service {
     id: Ticket.TicketId,
     version?: number,
   ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
+  /**
+   * Moves the ticket to an active queue of its company, where no rule moves
+   * it again. Whoever has it keeps it when they are a member there, or when
+   * the ticket is resolved or closed; otherwise the queue gives it to
+   * somebody, or to nobody, as it does a new one.
+   */
+  readonly moveToQueue: (
+    id: Ticket.TicketId,
+    queueId: Queue.QueueId,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
   /** Sets the status; one `Ticket.isOpenTo` refuses is `InvalidTransition`. */
   readonly setStatus: (
     id: Ticket.TicketId,
@@ -165,6 +188,22 @@ export interface Service {
   readonly linkArticle: (
     id: Ticket.TicketId,
     input: Ticket.ArticleInput,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError | BizError.BusinessRuleViolation, CallContext>;
+  /**
+   * Puts a record on a ticket, such as the order it is about. It is a
+   * reference: nothing looks the record up. The customer sees it only where
+   * the host says that they may (`./TicketRecords`).
+   */
+  readonly linkRecord: (
+    id: Ticket.TicketId,
+    input: Ticket.RecordInput,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
+  /** Takes a record off a ticket. One that was started from it stays (`service.record-started`). */
+  readonly unlinkRecord: (
+    id: Ticket.TicketId,
+    input: Pick<Ticket.RecordInput, "record">,
     version?: number,
   ) => Effect.Effect<Ticket.Ticket, CommandError | BizError.BusinessRuleViolation, CallContext>;
   /**
@@ -234,6 +273,8 @@ export class Tickets extends Context.Service<Tickets, Service>()(
  */
 export type Implementation = Service;
 
+const RecordToUnlink = Schema.Struct(Struct.pick(Ticket.RecordInput.fields, ["record"]));
+
 /**
  * The service over a provider's implementation: it checks the input, the
  * files (`TicketAttachment.Rules`) and the caller first.
@@ -294,6 +335,11 @@ export const make = (
         yield* authorize("reply-as-requester", id);
         return yield* provider.replyAsRequester(id, input, version);
       }),
+      rateAsRequester: Effect.fn("Tickets.rateAsRequester")(function* (id, raw, version) {
+        const input = yield* validated(Ticket.RatingInput, raw);
+        yield* authorize("rate-as-requester", id);
+        return yield* provider.rateAsRequester(id, input, version);
+      }),
       addInternalNote: Effect.fn("Tickets.addInternalNote")(function* (id, raw) {
         const input = yield* validated(Ticket.MessageInput, raw);
         yield* TicketAttachment.check(rules.staff, input.attachments);
@@ -309,6 +355,10 @@ export const make = (
         yield* authorize("assign", id);
         return yield* provider.unassign(id, version);
       }),
+      moveToQueue: Effect.fn("Tickets.moveToQueue")(function* (id, queueId, version) {
+        yield* authorize("move-to-queue", id);
+        return yield* provider.moveToQueue(id, queueId, version);
+      }),
       setStatus: Effect.fn("Tickets.setStatus")(function* (id, raw, version) {
         const status = yield* validated(Ticket.Status, raw);
         yield* authorize("set-status", id);
@@ -318,6 +368,16 @@ export const make = (
         const input = yield* validated(Ticket.ArticleInput, raw);
         yield* authorize("link-article", id);
         return yield* provider.linkArticle(id, input, version);
+      }),
+      linkRecord: Effect.fn("Tickets.linkRecord")(function* (id, raw, version) {
+        const input = yield* validated(Ticket.RecordInput, raw);
+        yield* authorize("link-record", id);
+        return yield* provider.linkRecord(id, input, version);
+      }),
+      unlinkRecord: Effect.fn("Tickets.unlinkRecord")(function* (id, raw, version) {
+        const input = yield* validated(RecordToUnlink, raw);
+        yield* authorize("link-record", id);
+        return yield* provider.unlinkRecord(id, input, version);
       }),
       suggestRequesters: Effect.fn("Tickets.suggestRequesters")(function* (id) {
         yield* authorize("link-requester", id);

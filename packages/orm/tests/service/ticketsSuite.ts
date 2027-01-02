@@ -19,10 +19,14 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import {
   as,
+  configureTargets,
   asForm,
   asPrincipal,
   handleMerges,
@@ -36,6 +40,9 @@ import {
   TICKET_EVENTS,
   withCompany,
 } from "./fixtures.ts";
+
+/** An order, in whatever module holds it. */
+const record = { type: "SalesOrder", id: "so-1" };
 
 const article = new Ticket.ArticleRef({
   source: "pulpit",
@@ -194,6 +201,26 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         expect(yield* Effect.flip(tickets.linkArticle(id, { ...link, messageId }))).toEqual(
           new BizError.NotFound({ entity: "TicketMessage", id: messageId }),
         );
+      }).pipe(withCompany, as("ana")));
+
+    test("names the records it is about, of which a customer sees none until the host says so", () =>
+      Effect.gen(function* () {
+        const tickets = yield* Tickets.Tickets;
+        const customers = yield* CustomerTickets.CustomerTickets;
+        const requesterId = yield* newPerson("Sam", "sam");
+        const { id } = yield* tickets.open({ ...request, requesterId, channel: "web" });
+        const started = { record: { ...record, id: "so-2" }, startedFrom: record };
+        yield* tickets.linkRecord(id, { record });
+        const { records } = yield* tickets.linkRecord(id, started);
+        expect(Option.getOrElse(records, Array.empty)).toMatchObject([
+          { record, startedFrom: Option.none() },
+          { record: started.record, startedFrom: Option.some(record) },
+        ]);
+        expect(yield* Effect.flip(tickets.unlinkRecord(id, started))).toMatchObject({
+          code: "service.record-started",
+        });
+        expect((yield* customers.get(id).pipe(as("sam"))).records).toEqual([]);
+        expect((yield* customers.find({}).pipe(as("sam"))).items).toMatchObject([{ records: [] }]);
       }).pipe(withCompany, as("ana")));
 
     test("updates its own fields, naming what changed and never what it says", () =>
@@ -412,20 +439,34 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
       Effect.gen(function* () {
         const tickets = yield* Tickets.Tickets;
         const parties = yield* Parties.Parties;
+        const targets = yield* TicketTargets.TicketTargets;
+        const target = { name: "Secret target", when: {}, resolution: 120, warnBefore: 30 };
+        yield* configureTargets(target);
         const sam = yield* newPerson("Sam");
         const { ticketId: id } = yield* tickets.openAsGuest(guest).pipe(asForm);
         yield* tickets.reply(id, { body: "Secret answer", articles: [article] });
         yield* tickets.addInternalNote(id, { body: "Secret note" });
         yield* tickets.assign(id, { type: "User", id: "bo" });
         yield* tickets.setStatus(id, "open");
+        const { id: queueId } = yield* (yield* Queues.Queues).create({ name: "Secret queue" });
+        yield* tickets.moveToQueue(id, queueId);
         yield* tickets.linkArticle(id, { article, relation: "viewed-before" });
+        yield* tickets.linkRecord(id, { record });
+        yield* tickets.unlinkRecord(id, { record });
         yield* tickets.linkRequester(id, sam);
         yield* tickets.update(id, { subject: "Secret subject" });
         yield* parties.merge(yield* newPerson("Samantha"), [sam]);
         yield* handleMerges();
         yield* tickets.setStatus(id, "resolved");
+        yield* tickets.rateAsRequester(id, { score: 2, comment: "Secret comment" });
         yield* tickets.setStatus(id, "closed");
         yield* tickets.setStatus(id, "open");
+        yield* configureTargets({ ...target, resolution: 60 });
+        yield* targets.applyToOpen;
+        yield* TestClock.adjust("45 minutes");
+        yield* targets.announceDue;
+        yield* TestClock.adjust("1 hour");
+        yield* targets.announceDue;
         const events = yield* takeEvents;
         // Every event the package has, so a new one cannot be missed.
         expect(Array.dedupe(events.map(({ type }) => type)).toSorted()).toEqual(
@@ -452,13 +493,17 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           attachment: Effect.asVoid(tickets.attachment(id, Attachments.AttachmentId.make(sam))),
           reply: Effect.asVoid(tickets.reply(id, { body: "x" })),
           replyAsRequester: Effect.asVoid(tickets.replyAsRequester(id, { body: "x" })),
+          rateAsRequester: Effect.asVoid(tickets.rateAsRequester(id, { score: 1 })),
           addInternalNote: Effect.asVoid(tickets.addInternalNote(id, { body: "x" })),
           assign: Effect.asVoid(tickets.assign(id, { type: "User", id: "sam" })),
           unassign: Effect.asVoid(tickets.unassign(id)),
+          moveToQueue: Effect.asVoid(tickets.moveToQueue(id, Queue.QueueId.make(sam))),
           setStatus: Effect.asVoid(tickets.setStatus(id, "resolved")),
           linkArticle: Effect.asVoid(
             tickets.linkArticle(id, { article, relation: "viewed-before" }),
           ),
+          linkRecord: Effect.asVoid(tickets.linkRecord(id, { record })),
+          unlinkRecord: Effect.asVoid(tickets.unlinkRecord(id, { record })),
           suggestRequesters: Effect.asVoid(tickets.suggestRequesters(id)),
           linkRequester: Effect.asVoid(tickets.linkRequester(id, sam)),
           linkVerifiedGuest: Effect.asVoid(tickets.linkVerifiedGuest(guest.email, sam)),

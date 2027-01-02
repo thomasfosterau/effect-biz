@@ -106,7 +106,7 @@ export interface Options<
    * each compares; any other is a `ValidationError`. The id is always
    * allowed.
    */
-  readonly filterable?: { readonly [K in Query.FieldsOf<NoInfer<A>, Query.Value>]?: Kind };
+  readonly filterable?: { readonly [K in Query.OptionalFieldsOf<NoInfer<A>, Query.Value>]?: Kind };
   /** The text fields `search` matches, case-insensitively. */
   readonly searchable?: ReadonlyArray<Query.FieldsOf<NoInfer<A>, string>>;
   /**
@@ -173,7 +173,7 @@ const columnsOf = <A extends Audit.Audited, T extends Type.Any, Event extends Ag
       Option.flatMap(Option.fromNullishOr(given), (kind) =>
         Option.map(Record.get(fields, field), (codec): readonly [string, Internal.Filterable] => [
           field,
-          { column: columnOf(field), kind, codec },
+          { column: columnOf(field), kind, codec, isOptional: Schema.is(codec)(Option.none()) },
         ]),
       ),
       () => undefined,
@@ -362,7 +362,10 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       dialect: dialect.name,
       table,
       filterable: HashMap.fromIterable(
-        Array.append(allowed, ["id", { column: "id", kind: "id", codec: entity.key }] as const),
+        Array.append(allowed, [
+          "id",
+          { column: "id", kind: "id", codec: entity.key, isOptional: false },
+        ] as const),
       ),
       searchable: HashMap.fromIterable(
         Array.map(options.searchable ?? [], (field) => [field, columnOf(field)] as const),

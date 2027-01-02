@@ -7,8 +7,13 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
+import * as CannedResponses from "../../src/service/CannedResponses.ts";
 import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
+import * as Queues from "../../src/service/Queues.ts";
+import * as TicketRouting from "../../src/service/TicketRouting.ts";
 import * as TicketAccess from "../../src/service/TicketAccess.ts";
+import * as TicketReports from "../../src/service/TicketReports.ts";
+import * as TicketTargets from "../../src/service/TicketTargets.ts";
 import * as Tickets from "../../src/service/Tickets.ts";
 import * as TicketsRpc from "../../src/service/Rpc.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
@@ -28,11 +33,62 @@ const authorizer = Layer.orDie(
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
     ],
-    model: Authorization.model({ principals: ["User"], catalogues: [TicketAccess.actions] }),
+    model: Authorization.model({
+      principals: ["User"],
+      catalogues: [
+        TicketAccess.actions,
+        Queues.actions,
+        CannedResponses.actions,
+        TicketRouting.actions,
+        TicketTargets.actions,
+        TicketReports.actions,
+      ],
+    }),
   }),
 ).pipe(Layer.provideMerge(resolver));
 
-const services = Layer.merge(
+const services = Layer.mergeAll(
+  Layer.effect(
+    Queues.Queues,
+    Effect.flatMap(implementationOf<Queues.Implementation>("Queues"), Queues.make),
+  ),
+  Layer.effect(
+    CannedResponses.CannedResponses,
+    Effect.flatMap(
+      implementationOf<CannedResponses.Implementation>("CannedResponses"),
+      CannedResponses.make,
+    ),
+  ),
+  Layer.effect(
+    TicketRouting.TicketRouting,
+    Effect.flatMap(
+      implementationOf<TicketRouting.Implementation>("TicketRouting"),
+      TicketRouting.make,
+    ),
+  ),
+  Layer.effect(
+    TicketTargets.TicketTargets,
+    Effect.flatMap(
+      implementationOf<TicketTargets.Implementation>("TicketTargets"),
+      TicketTargets.make,
+    ),
+  ),
+  TicketReports.layer.pipe(
+    Layer.provide(
+      Layer.effect(
+        TicketReports.TicketReportStore,
+        Effect.all(
+          {
+            targets:
+              implementationOf<TicketReports.TicketReportStore["Service"]["targets"]>("Targets"),
+            ratings:
+              implementationOf<TicketReports.TicketReportStore["Service"]["ratings"]>("Ratings"),
+          },
+          { concurrency: 1 },
+        ),
+      ),
+    ),
+  ),
   Layer.effect(
     Tickets.Tickets,
     Effect.flatMap(implementationOf<Tickets.Implementation>("Tickets"), Tickets.make),
@@ -56,11 +112,21 @@ const inCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 const summaryOf = (outcome: string) => outcome.replace(/^: (\w+):[^]*$/, "refused: $1");
 
 const everything = Effect.fnUntraced(function* () {
-  const { http, staffRpc, customerRpc } = yield* clients;
+  const { http, staffRpc, queueRpc, responseRpc, targetRpc, reportRpc, customerRpc } =
+    yield* clients;
   const outcomes = yield* callEverything({
     api: HostApi,
-    rpcs: TicketsRpc.StaffRpcs.merge(TicketsRpc.CustomerRpcs),
-    clients: { http, rpc: { ...staffRpc, ...customerRpc } },
+    rpcs: TicketsRpc.StaffRpcs.merge(
+      TicketsRpc.QueueRpcs,
+      TicketsRpc.ResponseRpcs,
+      TicketsRpc.TargetRpcs,
+      TicketsRpc.ReportRpcs,
+      TicketsRpc.CustomerRpcs,
+    ),
+    clients: {
+      http,
+      rpc: { ...staffRpc, ...queueRpc, ...responseRpc, ...targetRpc, ...reportRpc, ...customerRpc },
+    },
   });
 
   return { http: Record.map(outcomes.http, summaryOf), rpc: Record.map(outcomes.rpc, summaryOf) };
@@ -73,28 +139,54 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
       const { http, rpc } = yield* everything();
       expect({ ...rpc, ...http }).toMatchInlineSnapshot(`
         {
+          "canned-responses.response.archive": "CannedResponses.archive",
+          "canned-responses.response.create": "CannedResponses.create",
+          "canned-responses.response.draft": "CannedResponses.draft",
+          "canned-responses.response.get": "CannedResponses.get",
+          "canned-responses.response.list": "CannedResponses.find",
+          "canned-responses.response.restore": "CannedResponses.restore",
+          "canned-responses.response.update": "CannedResponses.update",
           "customer-tickets.attachment.get": "CustomerTickets.attachment",
           "customer-tickets.message.list": "CustomerTickets.messages",
           "customer-tickets.ticket.get": "CustomerTickets.get",
           "customer-tickets.ticket.list": "CustomerTickets.find",
           "customer-tickets.ticket.open": "CustomerTickets.open",
           "customer-tickets.ticket.open-as-guest": "Tickets.openAsGuest",
+          "customer-tickets.ticket.rate": "CustomerTickets.rate",
           "customer-tickets.ticket.reply": "CustomerTickets.reply",
+          "ticket-queues.queue.archive": "Queues.archive",
+          "ticket-queues.queue.create": "Queues.create",
+          "ticket-queues.queue.get": "Queues.get",
+          "ticket-queues.queue.list": "Queues.find",
+          "ticket-queues.queue.restore": "Queues.restore",
+          "ticket-queues.queue.update": "Queues.update",
+          "ticket-queues.routing.configure": "TicketRouting.configure",
+          "ticket-queues.routing.get": "TicketRouting.get",
+          "ticket-reports.ratings.query": "Ratings.rows",
+          "ticket-reports.targets.query": "Targets.rows",
+          "ticket-targets.target.announce-due": "TicketTargets.announceDue",
+          "ticket-targets.target.apply-to-open": "TicketTargets.applyToOpen",
+          "ticket-targets.target.configure": "TicketTargets.configure",
+          "ticket-targets.target.get": "TicketTargets.get",
           "tickets.attachment.get": "Tickets.attachment",
           "tickets.message.list": "Tickets.messages",
           "tickets.ticket.add-internal-note": "Tickets.addInternalNote",
           "tickets.ticket.assign": "Tickets.assign",
           "tickets.ticket.get": "Tickets.get",
           "tickets.ticket.link-article": "Tickets.linkArticle",
+          "tickets.ticket.link-record": "Tickets.linkRecord",
           "tickets.ticket.link-requester": "Tickets.linkRequester",
           "tickets.ticket.link-verified-guest": "Tickets.linkVerifiedGuest",
           "tickets.ticket.list": "Tickets.find",
+          "tickets.ticket.move-to-queue": "Tickets.moveToQueue",
           "tickets.ticket.open": "Tickets.open",
+          "tickets.ticket.rate-as-requester": "Tickets.rateAsRequester",
           "tickets.ticket.reply": "Tickets.reply",
           "tickets.ticket.reply-as-requester": "Tickets.replyAsRequester",
           "tickets.ticket.set-status": "Tickets.setStatus",
           "tickets.ticket.suggest-requesters": "Tickets.suggestRequesters",
           "tickets.ticket.unassign": "Tickets.unassign",
+          "tickets.ticket.unlink-record": "Tickets.unlinkRecord",
           "tickets.ticket.update": "Tickets.update",
         }
       `);
@@ -122,6 +214,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
             "customer-tickets.message.list": "refused: NotFound",
             "customer-tickets.ticket.get": "refused: NotFound",
             "customer-tickets.ticket.list": "CustomerTickets.find",
+            "customer-tickets.ticket.rate": "refused: NotFound",
             "customer-tickets.ticket.reply": "refused: NotFound",
           }
         `);
@@ -138,6 +231,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
         messages: nothing.messages,
         attachment: nothing.attachment,
         reply: nothing.reply,
+        rate: nothing.rate,
         find: (query) =>
           Effect.as(Ref.set(asked, [query]), {
             items: [],

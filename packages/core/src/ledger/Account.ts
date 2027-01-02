@@ -106,7 +106,9 @@ export class Account extends Schema.Class<Account, { readonly brand: unique symb
 }) {}
 
 /** Which of a company's accounts to find; archived ones only when `archived` asks for them. */
-export type AccountQuery = Query.Query<Omit<Account, "id" | "companyId" | "isArchived">>;
+export type AccountQuery = Query.Query<
+  Omit<Account, "id" | "companyId" | "isArchived" | "revision">
+>;
 
 /** What a new account is made of. */
 export const CreateInput = Schema.Struct({
