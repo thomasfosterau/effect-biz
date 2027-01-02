@@ -15,6 +15,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
@@ -174,6 +175,7 @@ export const layer = Layer.mergeAll(
   DocumentTemplates.layer().pipe(Layer.provide(DocumentTemplates.layerNoCompanyTemplates)),
   Manufacturing.layer,
   Hr.layer,
+  Dimensions.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(
     Layer.provideMerge(Invoicing.layer),

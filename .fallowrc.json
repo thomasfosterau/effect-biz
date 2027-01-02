@@ -57,6 +57,7 @@
       { "name": "bills", "patterns": ["packages/core/src/bills/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
+      { "name": "dimensions", "patterns": ["packages/core/src/dimensions/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
       { "name": "hr", "patterns": ["packages/core/src/hr/**"] },
       { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
@@ -101,6 +102,7 @@
       },
       { "from": "catalogue", "allow": ["foundation", "party"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
+      { "from": "dimensions", "allow": ["foundation"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation"] },
@@ -129,6 +131,7 @@
       {
         "from": "orm",
         "allow": [
+          "dimensions",
           "manufacturing",
           "payables",
           "invoicing",

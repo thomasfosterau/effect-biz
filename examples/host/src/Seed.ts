@@ -26,6 +26,8 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
+import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
+import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
@@ -545,6 +547,9 @@ const add = Effect.fn("Seed.add")(function* () {
   const staff = yield* addStaff();
   yield* addTerms(parties.supplierId, products);
   yield* addFinance();
+  yield* Dimensions.Dimensions.use((dimensions) =>
+    Effect.forEach(Dimension.standard, dimensions.create, { concurrency: 1, discard: true }),
+  );
   yield* Effect.forEach(
     businesses,
     (business) =>
