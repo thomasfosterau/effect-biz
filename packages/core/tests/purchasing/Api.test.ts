@@ -6,7 +6,8 @@ import * as OpenApi from "effect/http-api/OpenApi";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import { HostApi, rpcs } from "./Api.fixtures.ts";
+import { PurchasingRpcs } from "@thomasfosterau/effect-biz/purchasing/Client";
+import { HostApi } from "./Api.fixtures.ts";
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 const decodeJson = Schema.decodeSync(Schema.fromJsonString(Schema.Json));
@@ -44,6 +45,6 @@ describe("the contract", () => {
         ({ operationId }) => operationId,
       ),
     );
-    expect(http.toSorted()).toEqual([...rpcs.requests.keys()].toSorted());
+    expect(http.toSorted()).toEqual([...PurchasingRpcs.requests.keys()].toSorted());
   });
 });

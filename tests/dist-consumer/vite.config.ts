@@ -9,11 +9,12 @@ export default defineConfig({
       // that no declaration but the webhook verifier's names it
       // (src/declarationsFreeOfSdk.ts), and that only the Stripe resource
       // modules' declarations reach Distilled's generated operations
-      // (src/distilledDeclarations.ts). Depends on every package's build so
+      // (src/distilledDeclarations.ts), and that a browser's bundle of a typed
+      // client holds no server code (src/browserClients.ts). Depends on every package's build so
       // `vp run check` at the root always exercises fresh `dist/` output.
       check: {
         command:
-          "node src/subpaths.ts && tsc -p tsconfig.json && tsc -p tsconfig.nodenext.json && node src/sdkOptional.ts && node src/declarationsFreeOfSdk.ts && node src/distilledDeclarations.ts",
+          "node src/subpaths.ts && tsc -p tsconfig.json && tsc -p tsconfig.nodenext.json && node src/sdkOptional.ts && node src/declarationsFreeOfSdk.ts && node src/distilledDeclarations.ts && node src/browserClients.ts",
         dependsOn: [
           "@thomasfosterau/effect-biz#build",
           "@thomasfosterau/effect-biz-cloudflare#build",

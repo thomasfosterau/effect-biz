@@ -544,7 +544,7 @@ export const writer: (
   Writer,
   BizError.NotFound | BizError.Unavailable | BizError.ValidationError,
   Address.AddressFormats | Branding | Company.CompanyRepository | Labels | Tenancy.TenantContext
-> = Effect.fn("Document.writer")(function* (companyId, options = {}) {
+> = /* @__PURE__ */ Effect.fn("Document.writer")(function* (companyId, options = {}) {
   const { print } = yield* Address.AddressFormats;
   const { labelOf } = yield* Labels;
   const company = yield* Company.get(companyId);

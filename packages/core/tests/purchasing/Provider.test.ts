@@ -14,7 +14,8 @@ import * as Replenishment from "../../src/purchasing/Replenishment.ts";
 import * as RequestsForQuotation from "../../src/purchasing/RequestsForQuotation.ts";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
-import { clients, HostApi, hostOver, rpcs, signIn, user } from "./Api.fixtures.ts";
+import { PurchasingRpcs } from "../../src/purchasing/Client.ts";
+import { clients, HostApi, hostOver, signIn, user } from "./Api.fixtures.ts";
 
 const catalogues = [
   PurchaseOrders.actions,
@@ -90,7 +91,7 @@ const services = documents.pipe(
 );
 
 const everything = Effect.gen(function* () {
-  return yield* callEverything({ api: HostApi, rpcs, clients: yield* clients });
+  return yield* callEverything({ api: HostApi, rpcs: PurchasingRpcs, clients: yield* clients });
 }).pipe(as("ana"));
 
 layer(hostOver(services), { buildPerTest: true })("purchasing over any provider", (it) => {

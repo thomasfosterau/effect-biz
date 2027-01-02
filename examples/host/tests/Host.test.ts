@@ -1,6 +1,8 @@
 import { describe, expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as PurchasingClient from "@thomasfosterau/effect-biz/purchasing/Client";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -10,12 +12,22 @@ import { flow } from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Database from "../src/Database.ts";
 import * as Demo from "../src/Demo.ts";
 import * as Rpcs from "../src/Rpcs.ts";
 import { as, flows, host, quote, requestsOf } from "./suite.ts";
+
+/** The host's RPC endpoint, for requests as Lee. */
+const rpc = RpcClient.layerProtocolHttp({
+  url: "",
+  transformClient: flow(
+    requestsOf(Demo.lee),
+    HttpClient.mapRequest(HttpClientRequest.appendUrl("/rpc")),
+  ),
+}).pipe(Layer.provide(RpcSerialization.layerJson));
 
 /** SQLite in a temporary file, whatever database the environment names. */
 const sqlite = Database.layer.pipe(
@@ -103,19 +115,55 @@ describe("the host on SQLite", () => {
         );
         expect(Array.map(pages, ({ status }) => status)).toEqual([200, 200]);
 
-        const protocol = RpcClient.layerProtocolHttp({
-          url: "",
-          transformClient: flow(
-            requestsOf(Demo.lee),
-            HttpClient.mapRequest(HttpClientRequest.appendUrl("/rpc")),
-          ),
-        }).pipe(Layer.provide(RpcSerialization.layerJson));
         const names = yield* RpcClient.make(Rpcs.HostRpcs).pipe(
           Effect.flatMap((client) => client["parties.party.list"]({ query: {}, page: {} })),
           Effect.map(({ items }) => Array.map(items, ({ displayName }) => displayName)),
-          Effect.provide(protocol),
+          Effect.provide(rpc),
         );
         expect(names).toContain("Acme Studios");
+      }),
+    );
+
+    it.effect("answers purchasing's own clients, over JSON:API and RPC", () =>
+      Effect.gen(function* () {
+        const client = yield* PurchasingClient.makeHttp({ transformClient: requestsOf(Demo.lee) });
+        const requisitions = client["purchase-requisitions"];
+        const { data } = yield* requisitions["purchase-requisition.create"]({
+          headers: {},
+          payload: {
+            data: {
+              type: "purchase-requisitions",
+              attributes: { justification: "For the new office" },
+            },
+          },
+        });
+        const update = (justification: string) =>
+          requisitions["purchase-requisition.update"]({
+            params: { id: data.id },
+            payload: {
+              data: {
+                type: "purchase-requisitions",
+                id: data.id,
+                attributes: { justification: Option.some(justification) },
+                meta: { version: 1 },
+              },
+            },
+          });
+        yield* update("For the workshop");
+        // A second edit of what was read first: the client gets the service's own error back.
+        const conflict = yield* Effect.flip(update("For the shop"));
+        expect(conflict).toBeInstanceOf(BizError.ConcurrencyConflict);
+
+        const stored = yield* PurchasingClient.makeRpc.pipe(
+          Effect.flatMap((rpcs) =>
+            rpcs["purchase-requisitions.purchase-requisition.get"]({ id: data.id }),
+          ),
+          Effect.provide(rpc),
+        );
+        expect([stored.justification, stored.audit.version]).toEqual([
+          Option.some("For the workshop"),
+          2,
+        ]);
       }),
     );
   });

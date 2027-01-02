@@ -287,16 +287,17 @@ export class HttpContext extends HttpApiMiddleware.Service<
 }) {}
 
 /** {@link HttpContext} over the host's `Api.RequestContext`. */
-export const layerContext: Layer.Layer<HttpContext, never, Api.RequestContext> = Layer.effect(
-  HttpContext,
-  Api.RequestContext.useSync(
-    ({ resolve }) =>
-      (effect) =>
-        HttpServerRequest.use(({ headers }) => resolve(headers)).pipe(
-          Effect.flatMap((caller) => Api.withCaller(caller)(effect)),
-        ),
-  ),
-);
+export const layerContext: Layer.Layer<HttpContext, never, Api.RequestContext> =
+  /* @__PURE__ */ Layer.effect(
+    HttpContext,
+    /* @__PURE__ */ Api.RequestContext.useSync(
+      ({ resolve }) =>
+        (effect) =>
+          HttpServerRequest.use(({ headers }) => resolve(headers)).pipe(
+            Effect.flatMap((caller) => Api.withCaller(caller)(effect)),
+          ),
+    ),
+  );
 
 /**
  * Every middleware a module's group needs: {@link HttpContext}, and
@@ -356,7 +357,7 @@ export const layerContext: Layer.Layer<HttpContext, never, Api.RequestContext> =
  * console.log(await Effect.runPromise(program.pipe(Effect.provide(layer), Effect.scoped))); // "scheduler"
  * ```
  */
-export const layer = Layer.merge(layerContext, JsonApiMiddleware.layer);
+export const layer = /* @__PURE__ */ Layer.merge(layerContext, JsonApiMiddleware.layer);
 
 /**
  * `Idempotency-Key` support for the endpoints declared with `idempotency`,
