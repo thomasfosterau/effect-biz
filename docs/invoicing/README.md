@@ -82,6 +82,35 @@ New invoices can't be made out to an archived customer (`invoicing.customer-arch
 
 `CreditNotes` takes some or all of an issued invoice off again, never more than is left of it. `credited` on the invoice is what its credit notes come to. See [Credit notes](credit-notes.md).
 
+## Printing
+
+`InvoiceDocuments` gives what an invoice (`invoice`) or a credit note (`creditNote`) prints for its customer, as a [printed document](../core/documents.md): its lines, the tax of each code, the totals, and what is due when, each written in the company's locale or the one you ask for. Whoever may read it may print it.
+
+An issued invoice prints the same each time, with the customer and the company as they were. Its address, logo and footer are the company's [brand](../core/documents.md#your-brand) as it is now: put the bank account to pay to in the footer. Credit notes are not taken off its total, as it says what was sent.
+
+- **`notice`** says that it is a draft, or that it was voided. A draft has no number, and no tax while that is not known.
+- **`base`** has the rate and the amounts in the company's own currency, when the invoice is in another.
+- **A credit note** has the number of its invoice, and the reason.
+- **"Tax invoice"** and the like are [labels](../core/documents.md#labels): a locale package gives `invoice.title`.
+
+`InvoiceDocuments.layer` serves any provider of `Invoices` and `CreditNotes`.
+
+```ts
+import { Layer } from "effect";
+import * as Document from "@thomasfosterau/effect-biz/Document";
+import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+
+// It still needs the provider and the host's `CompanyRepository`.
+export const layer = InvoiceDocuments.layer.pipe(
+  Layer.provide([Document.layerUnbranded, Localisation.layerDefault]),
+);
+
+console.log(Layer.isLayer(layer)); // true
+```
+
+Over the web it is `POST /invoices/{id}/document` and `POST /credit-notes/{id}/document`, from `InvoiceDocumentGroup` with `documentHandlers`, and `InvoiceDocumentRpcs` with `layerDocuments`.
+
 ## In the ledger
 
 `LedgerLink` posts what the customer owes, what was sold and the tax on it, once an invoice is issued, and takes it back when it is voided. `posting` says whether that has happened. See [Invoices in the ledger](ledger.md).
@@ -101,8 +130,9 @@ It doesn't know what was paid. It raises no invoice by itself when [sales asks f
 | `./invoicing/Invoices` | The service, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./invoicing/Invoice` | The `Invoice` entity, its status, and the commands' inputs. |
 | `./invoicing/CreditNotes`, `./invoicing/CreditNote`, `./invoicing/CreditNoteEvent` | [Credit notes](credit-notes.md): the service, the entity and its events. |
+| `./invoicing/InvoiceDocuments`, `./invoicing/InvoiceDocument`, `./invoicing/CreditNoteDocument` | What they [print](#printing), and the service that gives it. |
 | `./invoicing/Document` | Its lines, and who issued it. |
 | `./invoicing/InvoiceEvent` | The domain events its commands record. |
 | `./invoicing/LedgerLink` | Invoices, posted to the [ledger](ledger.md). |
 | `./invoicing/InvoicePostings` | The port to a ledger, whose `layerNone` is for a host that posts nothing. |
-| `./invoicing/HttpApi`, `./invoicing/Rpc` | Both services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./invoicing/HttpApi`, `./invoicing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

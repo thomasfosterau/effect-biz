@@ -21,12 +21,16 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
+import * as Printed from "../Document.js";
 import * as JsonApi from "../JsonApi.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Internal from "./internal/api.js";
 import * as CreditNote from "./CreditNote.js";
+import { CreditNoteDocument as PrintedCreditNote } from "./CreditNoteDocument.js";
 import type * as CreditNotes from "./CreditNotes.js";
 import * as Invoice from "./Invoice.js";
+import { InvoiceDocument as PrintedInvoice } from "./InvoiceDocument.js";
+import type * as InvoiceDocuments from "./InvoiceDocuments.js";
 import * as InvoicePostings from "./InvoicePostings.js";
 import type * as Invoices from "./Invoices.js";
 
@@ -249,6 +253,25 @@ export const InvoiceGroup = Group.make("invoicing")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** Every query of `InvoiceDocuments`. */
+export const InvoiceDocumentGroup = Group.make("invoice-documents")
+  .add(
+    Endpoint.action(InvoiceResource, "invoice.document", {
+      path: "/invoices/:id/document",
+      payload: JsonApi.actionPayload(Printed.WriteOptions.fields),
+      success: JsonApi.actionPayload(PrintedInvoice.schema.fields),
+      error: [JsonApi.NotFound, JsonApi.ValidationError],
+    }),
+    Endpoint.action(CreditNoteResource, "credit-note.document", {
+      path: "/credit-notes/:id/document",
+      payload: JsonApi.actionPayload(Printed.WriteOptions.fields),
+      success: JsonApi.actionPayload(PrintedCreditNote.schema.fields),
+      error: [JsonApi.NotFound, JsonApi.ValidationError],
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 const invoiceDocument = Effect.map((invoice: Invoice.Invoice) => Handlers.data(invoiceOf(invoice)));
 
 const creditNoteDocument = Effect.map((creditNote: CreditNote.CreditNote) =>
@@ -380,5 +403,22 @@ export const handlers: JsonApi.HandlersOf<
   "credit-note.restore": ({ params, payload: { meta } }) =>
     Internal.withCreditNotes((creditNotes) => creditNotes.restore(params.id, meta.version)).pipe(
       creditNoteDocument,
+    ),
+};
+
+/** The handlers of {@link InvoiceDocumentGroup}, over `InvoiceDocuments`. */
+export const documentHandlers: JsonApi.HandlersOf<
+  typeof InvoiceDocumentGroup,
+  InvoiceDocuments.InvoiceDocuments | Api.CallerServices
+> = {
+  "invoice.document": ({ params, payload }) =>
+    Effect.map(
+      Internal.withInvoiceDocuments((documents) => documents.invoice(params.id, payload.meta)),
+      (meta) => ({ meta }),
+    ),
+  "credit-note.document": ({ params, payload }) =>
+    Effect.map(
+      Internal.withInvoiceDocuments((documents) => documents.creditNote(params.id, payload.meta)),
+      (meta) => ({ meta }),
     ),
 };

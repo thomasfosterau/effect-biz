@@ -342,6 +342,10 @@
       "types": "./dist/invoicing/CreditNote.d.ts",
       "default": "./dist/invoicing/CreditNote.js"
     },
+    "./invoicing/CreditNoteDocument": {
+      "types": "./dist/invoicing/CreditNoteDocument.d.ts",
+      "default": "./dist/invoicing/CreditNoteDocument.js"
+    },
     "./invoicing/CreditNoteEvent": {
       "types": "./dist/invoicing/CreditNoteEvent.d.ts",
       "default": "./dist/invoicing/CreditNoteEvent.js"
@@ -361,6 +365,14 @@
     "./invoicing/Invoice": {
       "types": "./dist/invoicing/Invoice.d.ts",
       "default": "./dist/invoicing/Invoice.js"
+    },
+    "./invoicing/InvoiceDocument": {
+      "types": "./dist/invoicing/InvoiceDocument.d.ts",
+      "default": "./dist/invoicing/InvoiceDocument.js"
+    },
+    "./invoicing/InvoiceDocuments": {
+      "types": "./dist/invoicing/InvoiceDocuments.d.ts",
+      "default": "./dist/invoicing/InvoiceDocuments.js"
     },
     "./invoicing/InvoiceEvent": {
       "types": "./dist/invoicing/InvoiceEvent.d.ts",
