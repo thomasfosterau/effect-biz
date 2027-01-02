@@ -188,6 +188,18 @@ The configurator asks the catalogue and manufacturing as the system principal `c
 
 Whoever asks for a price needs `pricing:quote` of their own too.
 
+## Made to order
+
+`configurator/SalesLink.makeToOrder` is a subscriber that plans a work order for each configured line of a sales order, once the order is confirmed and nothing holds it. Give it to the host's `Dispatcher` with the others, and its `lookUp` to the host's policies. It needs the sales module, inventory and `manufacturing/WorkOrders`.
+
+- **The work order** is made by the configuration's own bill of materials and routing, in the warehouse that the sales order names, or the company's only one. Its `origin` is the line.
+- **It is due** on the day the customer asked for. When they named none, it starts today.
+- **It is only planned.** Staff release it.
+- **An amendment** that takes more has the rest planned, in a work order of its own. After one that takes less, or a cancellation, the work stays as it is, as it may have started: staff cancel it.
+- **A work order that staff cancel** is planned again when the sales order is next amended, if it still takes as much.
+
+A line for a variant that was not configured, or that has no bill of materials, has nothing planned. When something is refused, such as by a company that does not number its work orders, the event is tried again and then set aside with the reason, as any other is ([Events](../core/events.md)).
+
 ## How it is kept
 
 - **One row for each configurable product**, in `effect_biz_configurable_products`, with its groups, rules, effects and operations as JSON. A unique index holds one for each product of a company.

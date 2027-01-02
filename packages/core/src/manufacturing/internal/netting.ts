@@ -18,6 +18,8 @@ export interface Need {
   readonly quantity: BigDecimal.BigDecimal;
   /** The day it is to leave: as soon as can be, if none. */
   readonly on: Option.Option<CalendarDate.CalendarDate>;
+  /** Whether it goes to a customer as it is, on a sales order: no unless given. */
+  readonly isSold?: boolean;
 }
 
 /** Something that is already ordered, in its product's own unit. */

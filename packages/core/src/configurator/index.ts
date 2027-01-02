@@ -10,6 +10,7 @@ export * as ConfigurableProducts from "./ConfigurableProducts.js";
 export * as Choice from "./Choice.js";
 export * as Configuration from "./Configuration.js";
 export * as ConfigurationEvent from "./ConfigurationEvent.js";
+export * as ConfiguredOrderEvent from "./ConfiguredOrderEvent.js";
 export * as Configurator from "./Configurator.js";
 export * as Formula from "./Formula.js";
 export * as Rule from "./Rule.js";

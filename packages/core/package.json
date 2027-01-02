@@ -310,6 +310,10 @@
       "types": "./dist/configurator/ConfigurationEvent.d.ts",
       "default": "./dist/configurator/ConfigurationEvent.js"
     },
+    "./configurator/ConfiguredOrderEvent": {
+      "types": "./dist/configurator/ConfiguredOrderEvent.d.ts",
+      "default": "./dist/configurator/ConfiguredOrderEvent.js"
+    },
     "./configurator/Configurator": {
       "types": "./dist/configurator/Configurator.d.ts",
       "default": "./dist/configurator/Configurator.js"

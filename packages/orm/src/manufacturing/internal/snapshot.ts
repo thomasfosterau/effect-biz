@@ -234,6 +234,7 @@ const readerOf = ({
         variantId: each.variantId,
         quantity: Reservation.openOf(each),
         on: each.requestedOn,
+        isSold: each.demand === "sales-order",
       })),
       forecasts: foreseen,
       sold: yield* soldOf(asked, foreseen),

@@ -41,4 +41,12 @@ export class ConfiguratorStores extends Context.Service<ConfiguratorStores, Repo
 ) {
   /** All of them, made once for whatever shares this layer. */
   static readonly layer = Layer.effect(ConfiguratorStores, make());
+
+  /** Gives them to an effect that is not a layer. */
+  static readonly provide = Effect.provideServiceEffect(ConfiguratorStores, make());
 }
+
+/** What the host gives once an effect that asks for `R` has the stores. */
+export type WithoutStores<R> =
+  | Exclude<R, ConfiguratorStores>
+  | Layer.Services<typeof ConfiguratorStores.layer>;
