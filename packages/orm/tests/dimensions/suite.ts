@@ -1,0 +1,186 @@
+import { layer } from "@effect/vitest";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
+import type * as DimensionValue from "@thomasfosterau/effect-biz/dimensions/DimensionValue";
+import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as O from "effect/Order";
+import * as Result from "effect/Result";
+import * as TestClock from "effect/testing/TestClock";
+import { expect } from "vite-plus/test";
+import * as Stored from "../../src/dimensions/Dimensions.ts";
+import type { Database, On } from "../databases.ts";
+
+const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
+  Stored.layer.pipe(
+    Layer.provide([
+      EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
+      Authorization.layerPermissive,
+    ]),
+    Layer.provide(
+      Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, Stored.module]))),
+    ),
+    Layer.provideMerge(Layer.merge(database, Id.layerSequential)),
+  );
+
+const inTenant = (id: string) => Tenancy.withTenant(Tenancy.TenantId.make(id));
+
+const asTest = <A, E, R>(self: Effect.Effect<A, E, R>) =>
+  self.pipe(
+    Authorization.withActor(),
+    Auth.System.provide("test"),
+    inTenant("0190a6e4-1c2d-7abc-8def-0123456789ab"),
+  );
+
+const elsewhere = inTenant("0190a6e4-1c2d-7abc-8def-0123456789ff");
+
+const last = Option.some(CalendarDate.CalendarDate.make("2026-06-30"));
+
+const refusalOf = <A, R>(
+  self: Effect.Effect<A, { readonly _tag: string; readonly code?: string }, R>,
+) => Effect.map(Effect.flip(self), ({ _tag, code }) => code ?? _tag);
+
+/** A dimension, and how to add values to it. */
+const newDimension = Effect.fnUntraced(function* (code: string) {
+  const dimensions = yield* Dimensions.Dimensions;
+  const values = yield* DimensionValues.DimensionValues;
+  const dimension = yield* dimensions.create({ code, name: code });
+
+  return {
+    id: dimension.id,
+    level: dimension.level,
+    audit: dimension.audit,
+    add: (
+      value: string,
+      input: Partial<DimensionValue.CreateInput> = {},
+    ): ReturnType<typeof values.create> =>
+      values.create({ dimensionId: dimension.id, code: value, name: value, ...input }),
+  };
+});
+
+/** Every rule of stored dimensions, on one database. */
+export const dimensionsSuite = <E>({ name, database, guard }: On<E>): void =>
+  layer(servicesOn(database), { buildPerTest: true })(`dimensions, ${name}`, (it) => {
+    it.effect("keeps a dimension, whose code is the tenant's alone", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const dimensions = yield* Dimensions.Dimensions;
+        const { id, level, audit } = yield* newDimension("project");
+        expect(level).toBe("line");
+        yield* elsewhere(newDimension("project"));
+        expect(yield* refusalOf(newDimension("project"))).toBe("AlreadyExists");
+        yield* dimensions.update(id, { name: "Job", validTo: last });
+        expect((yield* dimensions.get(id)).validTo).toEqual(last);
+        expect(yield* refusalOf(dimensions.update(id, { name: "Late" }, audit.version))).toBe(
+          "ConcurrencyConflict",
+        );
+        yield* dimensions.archive(id);
+        expect(yield* refusalOf(newDimension("project"))).toBe("AlreadyExists");
+      }).pipe(asTest),
+    );
+
+    it.effect("keeps the values of each dimension apart", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const dimensions = yield* Dimensions.Dimensions;
+        const values = yield* DimensionValues.DimensionValues;
+        const project = yield* newDimension("project");
+        const centre = yield* newDimension("cost-centre");
+        const tower = yield* project.add("Tower");
+        const north = yield* project.add("North", { parentId: tower.id });
+        yield* centre.add("Tower");
+        expect(yield* refusalOf(project.add("TOWER"))).toBe("AlreadyExists");
+        expect(yield* refusalOf(centre.add("South", { parentId: tower.id }))).toBe(
+          "ValidationError",
+        );
+        const { items } = yield* values.find({ eq: { dimensionId: project.id } });
+        expect(Array.map(items, ({ id, parentId }) => [id, parentId])).toEqual([
+          [tower.id, Option.none()],
+          [north.id, Option.some(tower.id)],
+        ]);
+        yield* dimensions.archive(centre.id);
+        expect(yield* refusalOf(centre.add("South"))).toBe("ValidationError");
+        expect(yield* refusalOf(elsewhere(project.add("South")))).toBe("ValidationError");
+      }).pipe(asTest),
+    );
+
+    it.effect("keeps no value within itself, and archives none that another needs", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const values = yield* DimensionValues.DimensionValues;
+        const project = yield* newDimension("project");
+        const { id: top } = yield* project.add("Top");
+        const { id: middle } = yield* project.add("Middle", { parentId: top });
+        const { id: leaf } = yield* project.add("Leaf", { parentId: middle });
+        const put = (id: typeof top, parentId: typeof top) =>
+          values.update(id, { parentId: Option.some(parentId) });
+        expect(yield* refusalOf(put(top, leaf))).toBe("dimensions.value-cycle");
+        expect(yield* refusalOf(put(top, top))).toBe("dimensions.value-cycle");
+        expect(yield* refusalOf(values.archive(middle))).toBe("dimensions.value-in-use");
+        yield* values.archive(leaf);
+        expect(Audit.isArchived(yield* values.archive(middle))).toBe(true);
+      }).pipe(asTest),
+    );
+
+    it.effect("merges one value into another, and not back again", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const values = yield* DimensionValues.DimensionValues;
+        const centre = yield* newDimension("cost-centre");
+        const { id: shop } = yield* centre.add("Shop");
+        const { id: retail } = yield* centre.add("Retail");
+        const into = (id: typeof shop) => ({ validTo: last, replacedById: Option.some(id) });
+        expect(yield* refusalOf(values.update(shop, { replacedById: Option.some(retail) }))).toBe(
+          "dimensions.replaced-without-end",
+        );
+        yield* values.update(shop, into(retail));
+        expect((yield* values.get(shop)).replacedById).toEqual(Option.some(retail));
+        expect(yield* refusalOf(values.update(retail, into(shop)))).toBe(
+          "dimensions.replacement-cycle",
+        );
+        expect(yield* refusalOf(values.archive(retail))).toBe("dimensions.value-in-use");
+      }).pipe(asTest),
+    );
+
+    it.effect("lets one of two changes through that would make a circle together", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const values = yield* DimensionValues.DimensionValues;
+        const project = yield* newDimension("project");
+        const { id: one } = yield* project.add("One");
+        const { id: two } = yield* project.add("Two");
+        const outcomes = yield* Effect.forEach(
+          [
+            [one, two],
+            [two, one],
+          ] as const,
+          ([id, parentId]) => Effect.result(values.update(id, { parentId: Option.some(parentId) })),
+          { concurrency: "unbounded" },
+        ).pipe(TestClock.withLive);
+        expect(
+          Array.sort(
+            Array.map(
+              outcomes,
+              Result.match({
+                onSuccess: () => "updated",
+                onFailure: (error) => ("code" in error ? error.code : error._tag),
+              }),
+            ),
+            O.String,
+          ),
+        ).toEqual(["dimensions.value-cycle", "updated"]);
+      }).pipe(asTest),
+    );
+  });

@@ -64,6 +64,10 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./dimensions/Dimensions": {
+      "types": "./dist/dimensions/Dimensions.d.ts",
+      "default": "./dist/dimensions/Dimensions.js"
+    },
     "./manufacturing/Manufacturing": {
       "types": "./dist/manufacturing/Manufacturing.d.ts",
       "default": "./dist/manufacturing/Manufacturing.js"

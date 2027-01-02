@@ -7,6 +7,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
+import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as StockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
@@ -94,6 +95,7 @@ const modules = [
   Manufacturing.module,
   Payables.module,
   Hr.module,
+  Dimensions.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

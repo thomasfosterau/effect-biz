@@ -33,6 +33,8 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
+import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
@@ -238,6 +240,8 @@ const model = Authorization.model({
     Employees.actions,
     Departments.actions,
     Positions.actions,
+    Dimensions.actions,
+    DimensionValues.actions,
     Authorization.company,
   ],
   entities: {
@@ -265,12 +269,16 @@ const taxReads = [
   TaxSettings.actions.action("read"),
 ];
 
-/** What staff see of how the business is arranged. */
+/** What staff see of how the business is arranged, and of what its figures are told apart by. */
 const chartReads = [
   Departments.actions.action("read"),
   Departments.actions.action("list"),
   Positions.actions.action("read"),
   Positions.actions.action("list"),
+  Dimensions.actions.action("read"),
+  Dimensions.actions.action("list"),
+  DimensionValues.actions.action("read"),
+  DimensionValues.actions.action("list"),
 ];
 
 const policies = [
@@ -303,7 +311,7 @@ const policies = [
   ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
-  // And its departments and positions. Who works here, since when and under whom is for admins:
+  // And its departments, positions and dimensions. Who works here, since when and under whom is for admins:
   // it is personal, and it decides who approves what somebody asks for.
   ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),

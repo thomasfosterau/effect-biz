@@ -262,6 +262,42 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./dimensions": {
+      "types": "./dist/dimensions/index.d.ts",
+      "default": "./dist/dimensions/index.js"
+    },
+    "./dimensions/Dimension": {
+      "types": "./dist/dimensions/Dimension.d.ts",
+      "default": "./dist/dimensions/Dimension.js"
+    },
+    "./dimensions/DimensionEvent": {
+      "types": "./dist/dimensions/DimensionEvent.d.ts",
+      "default": "./dist/dimensions/DimensionEvent.js"
+    },
+    "./dimensions/Dimensions": {
+      "types": "./dist/dimensions/Dimensions.d.ts",
+      "default": "./dist/dimensions/Dimensions.js"
+    },
+    "./dimensions/DimensionValue": {
+      "types": "./dist/dimensions/DimensionValue.d.ts",
+      "default": "./dist/dimensions/DimensionValue.js"
+    },
+    "./dimensions/DimensionValueEvent": {
+      "types": "./dist/dimensions/DimensionValueEvent.d.ts",
+      "default": "./dist/dimensions/DimensionValueEvent.js"
+    },
+    "./dimensions/DimensionValues": {
+      "types": "./dist/dimensions/DimensionValues.d.ts",
+      "default": "./dist/dimensions/DimensionValues.js"
+    },
+    "./dimensions/HttpApi": {
+      "types": "./dist/dimensions/HttpApi.d.ts",
+      "default": "./dist/dimensions/HttpApi.js"
+    },
+    "./dimensions/Rpc": {
+      "types": "./dist/dimensions/Rpc.d.ts",
+      "default": "./dist/dimensions/Rpc.js"
+    },
     "./manufacturing": {
       "types": "./dist/manufacturing/index.d.ts",
       "default": "./dist/manufacturing/index.js"
