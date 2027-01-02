@@ -1,0 +1,963 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the default templates > lay out everything that a document has 1`] = `
+[
+  "<!doctype html>
+    <html lang="en-AU" dir="ltr">
+      <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: data:; style-src &#39;unsafe-inline&#39;" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Purchase order DOC-0001</title>
+        
+      </head>
+      <body style="--brand: #0a5c4a">
+        <header>
+          <div>
+            <h1>Purchase order</h1>
+            <p>
+<bdi>DOC-0001</bdi>
+</p>
+          </div>
+          <div class="issuer">
+            <img class="logo" src="data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;160&#39; height=&#39;48&#39;%3E%3Crect width=&#39;160&#39; height=&#39;48&#39; fill=&#39;%230a5c4a&#39;/%3E%3C/svg%3E" alt="" />
+            <p>
+<strong>
+<bdi>Clay &amp; Co</bdi>
+</strong>
+</p>
+            <p>
+<bdi>Clay Holdings Pty Ltd</bdi>
+</p>
+<p>
+<bdi>ABN 51 824 753 556</bdi>
+</p>
+<p>
+<bdi>1 Example St</bdi>
+</p>
+<p>
+<bdi>SYDNEY NSW 2000</bdi>
+</p>
+<p>
+<bdi>+61 2 5550 0100</bdi>
+</p>
+<p>
+<bdi>accounts@example.com</bdi>
+</p>
+<p>
+<bdi>example.com</bdi>
+</p>
+          </div>
+        </header>
+        <main>
+<div class="parties">
+<section>
+        <h2>Supplier</h2>
+        <p>
+<strong>
+<bdi>Acme Studios</bdi>
+</strong>
+</p>
+        <p>
+<bdi>Acme Studios Pty Ltd</bdi>
+</p>
+<p>
+<bdi>2 Sample Rd</bdi>
+</p>
+<p>
+<bdi>MELBOURNE VIC 3000</bdi>
+</p>
+<p>
+<bdi>ABN 53 004 085 616</bdi>
+</p>
+<p>
+<bdi>hello@example.com</bdi>
+</p>
+      </section>
+<section>
+        <h2>Deliver to</h2>
+        <p>
+<strong>
+<bdi>Main warehouse</bdi>
+</strong>
+</p>
+        <p>
+<bdi>3 Dock Rd</bdi>
+</p>
+<p>
+<bdi>BOTANY NSW 2019</bdi>
+</p>
+      </section>
+</div>
+<dl class="facts">
+    <div>
+            <dt>Date</dt>
+            <dd>
+<bdi>2 January 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Revision</dt>
+            <dd>
+<bdi>2</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Expected</dt>
+            <dd>
+<bdi>20 January 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Your reference</dt>
+            <dd>
+<bdi>Q-881</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Payment terms</dt>
+            <dd>
+<bdi>NET30</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Purchase order
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Code</th>
+<th scope="col" class="text">Description</th>
+<th scope="col" class="amount">Quantity</th>
+<th scope="col" class="amount">Unit price</th>
+<th scope="col" class="amount">Discount</th>
+<th scope="col" class="amount">Freight</th>
+<th scope="col" class="amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <td class="text">
+<bdi>CL-10</bdi>
+</td>
+<th scope="row" class="text">
+<bdi>Stoneware clay, 10 kg</bdi>
+<small>
+<bdi>White, not buff</bdi>
+</small>
+<small>
+<bdi>Cancelled: 5 EA</bdi>
+</small>
+</th>
+<td class="amount">
+<bdi>40 EA</bdi>
+</td>
+<td class="amount">
+<bdi>$18.50</bdi>
+</td>
+<td class="amount">
+<bdi>12.5%</bdi>
+</td>
+<td class="amount">
+<bdi>$35.00</bdi>
+</td>
+<td class="amount">
+<bdi>$682.50</bdi>
+</td>
+          </tr>
+<tr>
+            <td class="text">
+</td>
+<th scope="row" class="text">
+<bdi>Glaze</bdi>
+<small>
+<bdi>Expected: 1 February 2027</bdi>
+</small>
+</th>
+<td class="amount">
+<bdi>12 EA</bdi>
+</td>
+<td class="amount">
+<bdi>$9.995</bdi>
+</td>
+<td class="amount">
+</td>
+<td class="amount">
+</td>
+<td class="amount">
+<bdi>$119.94</bdi>
+</td>
+          </tr>
+    </tbody>
+  </table>
+<dl class="sums">
+    <div>
+            <dt>Subtotal</dt>
+            <dd>
+<bdi>$767.44</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Freight</dt>
+            <dd>
+<bdi>$35.00</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Total before tax</dt>
+            <dd>
+<bdi>$802.44</bdi>
+</dd>
+          </div>
+  </dl>
+<section class="remark">
+        <h2>Note</h2>
+        <p>
+<bdi>Ring the bell.
+Ask for Lee.</bdi>
+</p>
+      </section>
+</main>
+        <footer>
+<bdi>Pay to BSB 000-000, account 12345678
+Thank you</bdi>
+</footer>
+      </body>
+    </html> ",
+  "<!doctype html>
+    <html lang="en-AU" dir="ltr">
+      <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: data:; style-src &#39;unsafe-inline&#39;" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Packing slip DOC-0001</title>
+        
+      </head>
+      <body style="--brand: #0a5c4a">
+        <header>
+          <div>
+            <h1>Packing slip</h1>
+            <p>
+<bdi>DOC-0001</bdi>
+</p>
+          </div>
+          <div class="issuer">
+            <img class="logo" src="data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;160&#39; height=&#39;48&#39;%3E%3Crect width=&#39;160&#39; height=&#39;48&#39; fill=&#39;%230a5c4a&#39;/%3E%3C/svg%3E" alt="" />
+            <p>
+<strong>
+<bdi>Clay &amp; Co</bdi>
+</strong>
+</p>
+            <p>
+<bdi>Clay Holdings Pty Ltd</bdi>
+</p>
+<p>
+<bdi>ABN 51 824 753 556</bdi>
+</p>
+<p>
+<bdi>1 Example St</bdi>
+</p>
+<p>
+<bdi>SYDNEY NSW 2000</bdi>
+</p>
+<p>
+<bdi>+61 2 5550 0100</bdi>
+</p>
+<p>
+<bdi>accounts@example.com</bdi>
+</p>
+<p>
+<bdi>example.com</bdi>
+</p>
+          </div>
+        </header>
+        <main>
+<div class="parties">
+<section>
+        <h2>Ship to</h2>
+        <p>
+<strong>
+<bdi>Acme Studios</bdi>
+</strong>
+</p>
+        <p>
+<bdi>Acme Studios Pty Ltd</bdi>
+</p>
+<p>
+<bdi>2 Sample Rd</bdi>
+</p>
+<p>
+<bdi>MELBOURNE VIC 3000</bdi>
+</p>
+<p>
+<bdi>ABN 53 004 085 616</bdi>
+</p>
+<p>
+<bdi>hello@example.com</bdi>
+</p>
+      </section>
+<section>
+        <h2>Ship from</h2>
+        <p>
+<strong>
+<bdi>Main warehouse</bdi>
+</strong>
+</p>
+        <p>
+<bdi>3 Dock Rd</bdi>
+</p>
+<p>
+<bdi>BOTANY NSW 2019</bdi>
+</p>
+      </section>
+</div>
+<dl class="facts">
+    <div>
+            <dt>Shipped</dt>
+            <dd>
+<bdi>2 January 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Order</dt>
+            <dd>
+<bdi>SO-0001, SO-0002</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Your reference</dt>
+            <dd>
+<bdi>PO 77</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Carrier</dt>
+            <dd>
+<bdi>Example Freight</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Service</dt>
+            <dd>
+<bdi>Express</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Tracking number</dt>
+            <dd>
+<bdi>EF123</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Packing slip
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Order</th>
+<th scope="col" class="text">Code</th>
+<th scope="col" class="text">Description</th>
+<th scope="col" class="amount">Quantity</th>
+<th scope="col" class="amount">To follow</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <td class="text">
+<bdi>SO-0001</bdi>
+</td>
+<td class="text">
+<bdi>MUG-W</bdi>
+</td>
+<th scope="row" class="text">
+<bdi>Mug, white</bdi>
+<small>
+<bdi>Lot or serial number: L-1, L-2</bdi>
+</small>
+</th>
+<td class="amount">
+<bdi>6 EA</bdi>
+</td>
+<td class="amount">
+<bdi>2 EA</bdi>
+</td>
+          </tr>
+<tr>
+            <td class="text">
+<bdi>SO-0002</bdi>
+</td>
+<td class="text">
+<bdi>BOWL</bdi>
+</td>
+<th scope="row" class="text">
+<bdi>Bowl</bdi>
+</th>
+<td class="amount">
+<bdi>4 EA</bdi>
+</td>
+<td class="amount">
+</td>
+          </tr>
+    </tbody>
+  </table>
+<table>
+    <caption>
+      Contents
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Package</th>
+<th scope="col" class="text">Contents</th>
+<th scope="col" class="text">Tracking number</th>
+<th scope="col" class="amount">Weight</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <th scope="row" class="text">
+<bdi>BOX-A</bdi>
+</th>
+<td class="text">
+<div>Mug, white, 6 EA</div>
+<div>Bowl, 1 EA</div>
+</td>
+<td class="text">
+<bdi>EF123-1</bdi>
+</td>
+<td class="amount">
+<bdi>4.2 KGM</bdi>
+</td>
+          </tr>
+<tr>
+            <th scope="row" class="text">
+<bdi>2</bdi>
+</th>
+<td class="text">
+<div>Bowl, 3 EA</div>
+</td>
+<td class="text">
+</td>
+<td class="amount">
+</td>
+          </tr>
+    </tbody>
+  </table>
+</main>
+        <footer>
+<bdi>Pay to BSB 000-000, account 12345678
+Thank you</bdi>
+</footer>
+      </body>
+    </html> ",
+  "<!doctype html>
+    <html lang="en-AU" dir="ltr">
+      <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: data:; style-src &#39;unsafe-inline&#39;" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Invoice DOC-0001</title>
+        
+      </head>
+      <body style="--brand: #0a5c4a">
+        <header>
+          <div>
+            <h1>Invoice</h1>
+            <p>
+<bdi>DOC-0001</bdi>
+</p>
+          </div>
+          <div class="issuer">
+            <img class="logo" src="data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;160&#39; height=&#39;48&#39;%3E%3Crect width=&#39;160&#39; height=&#39;48&#39; fill=&#39;%230a5c4a&#39;/%3E%3C/svg%3E" alt="" />
+            <p>
+<strong>
+<bdi>Clay &amp; Co</bdi>
+</strong>
+</p>
+            <p>
+<bdi>Clay Holdings Pty Ltd</bdi>
+</p>
+<p>
+<bdi>ABN 51 824 753 556</bdi>
+</p>
+<p>
+<bdi>1 Example St</bdi>
+</p>
+<p>
+<bdi>SYDNEY NSW 2000</bdi>
+</p>
+<p>
+<bdi>+61 2 5550 0100</bdi>
+</p>
+<p>
+<bdi>accounts@example.com</bdi>
+</p>
+<p>
+<bdi>example.com</bdi>
+</p>
+          </div>
+        </header>
+        <main>
+<div class="parties">
+<section>
+        <h2>Bill to</h2>
+        <p>
+<strong>
+<bdi>Acme Studios</bdi>
+</strong>
+</p>
+        <p>
+<bdi>Acme Studios Pty Ltd</bdi>
+</p>
+<p>
+<bdi>2 Sample Rd</bdi>
+</p>
+<p>
+<bdi>MELBOURNE VIC 3000</bdi>
+</p>
+<p>
+<bdi>ABN 53 004 085 616</bdi>
+</p>
+<p>
+<bdi>hello@example.com</bdi>
+</p>
+      </section>
+</div>
+<dl class="facts">
+    <div>
+            <dt>Date</dt>
+            <dd>
+<bdi>2 January 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Due</dt>
+            <dd>
+<bdi>2 March 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Your reference</dt>
+            <dd>
+<bdi>PO 77</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Payment terms</dt>
+            <dd>
+<bdi>SPLIT</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Invoice
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Code</th>
+<th scope="col" class="text">Description</th>
+<th scope="col" class="amount">Quantity</th>
+<th scope="col" class="amount">Unit price</th>
+<th scope="col" class="amount">Tax</th>
+<th scope="col" class="amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <td class="text">
+<bdi>MUG-W</bdi>
+</td>
+<th scope="row" class="text">
+<bdi>Mug, white</bdi>
+</th>
+<td class="amount">
+<bdi>6 EA</bdi>
+</td>
+<td class="amount">
+<bdi>US$20.00</bdi>
+</td>
+<td class="amount">
+<bdi>GST 10%</bdi>
+</td>
+<td class="amount">
+<bdi>US$120.00</bdi>
+</td>
+          </tr>
+<tr>
+            <td class="text">
+</td>
+<th scope="row" class="text">
+<bdi>Delivery</bdi>
+</th>
+<td class="amount">
+</td>
+<td class="amount">
+</td>
+<td class="amount">
+<bdi>FRE 0%</bdi>
+</td>
+<td class="amount">
+<bdi>US$15.00</bdi>
+</td>
+          </tr>
+    </tbody>
+  </table>
+<small>
+<bdi>Amounts are before tax</bdi>
+</small>
+<dl class="sums">
+    <div>
+            <dt>Subtotal</dt>
+            <dd>
+<bdi>US$135.00</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Tax</dt>
+            <dd>
+<bdi>US$12.00</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Total</dt>
+            <dd>
+<bdi>US$147.00</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Tax
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Tax code</th>
+<th scope="col" class="amount">Rate</th>
+<th scope="col" class="amount">Subtotal</th>
+<th scope="col" class="amount">Tax</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <th scope="row" class="text">
+<bdi>GST</bdi>
+</th>
+<td class="amount">
+<bdi>10%</bdi>
+</td>
+<td class="amount">
+<bdi>US$120.00</bdi>
+</td>
+<td class="amount">
+<bdi>US$12.00</bdi>
+</td>
+          </tr>
+<tr>
+            <th scope="row" class="text">
+<bdi>FRE</bdi>
+</th>
+<td class="amount">
+<bdi>0%</bdi>
+</td>
+<td class="amount">
+<bdi>US$15.00</bdi>
+</td>
+<td class="amount">
+<bdi>US$0.00</bdi>
+</td>
+          </tr>
+    </tbody>
+  </table>
+<dl class="facts">
+    <div>
+            <dt>Exchange rate</dt>
+            <dd>
+<bdi>1 USD = $1.50, 1 January 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Subtotal</dt>
+            <dd>
+<bdi>$202.50</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Tax</dt>
+            <dd>
+<bdi>$18.00</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Total</dt>
+            <dd>
+<bdi>$220.50</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Payments
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Due</th>
+<th scope="col" class="amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <th scope="row" class="text">
+<bdi>1 February 2027</bdi>
+</th>
+<td class="amount">
+<bdi>US$73.50</bdi>
+</td>
+          </tr>
+<tr>
+            <th scope="row" class="text">
+<bdi>2 March 2027</bdi>
+</th>
+<td class="amount">
+<bdi>US$73.50</bdi>
+</td>
+          </tr>
+    </tbody>
+  </table>
+<p class="remark">Discount for paying by 12 January 2027: US$2.94</p>
+<section class="remark">
+        <h2>Note</h2>
+        <p>
+<bdi>Thanks for your order.</bdi>
+</p>
+      </section>
+</main>
+        <footer>
+<bdi>Pay to BSB 000-000, account 12345678
+Thank you</bdi>
+</footer>
+      </body>
+    </html> ",
+  "<!doctype html>
+    <html lang="en-AU" dir="ltr">
+      <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: data:; style-src &#39;unsafe-inline&#39;" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Credit note DOC-0001</title>
+        
+      </head>
+      <body style="--brand: #0a5c4a">
+        <header>
+          <div>
+            <h1>Credit note</h1>
+            <p>
+<bdi>DOC-0001</bdi>
+</p>
+          </div>
+          <div class="issuer">
+            <img class="logo" src="data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;160&#39; height=&#39;48&#39;%3E%3Crect width=&#39;160&#39; height=&#39;48&#39; fill=&#39;%230a5c4a&#39;/%3E%3C/svg%3E" alt="" />
+            <p>
+<strong>
+<bdi>Clay &amp; Co</bdi>
+</strong>
+</p>
+            <p>
+<bdi>Clay Holdings Pty Ltd</bdi>
+</p>
+<p>
+<bdi>ABN 51 824 753 556</bdi>
+</p>
+<p>
+<bdi>1 Example St</bdi>
+</p>
+<p>
+<bdi>SYDNEY NSW 2000</bdi>
+</p>
+<p>
+<bdi>+61 2 5550 0100</bdi>
+</p>
+<p>
+<bdi>accounts@example.com</bdi>
+</p>
+<p>
+<bdi>example.com</bdi>
+</p>
+          </div>
+        </header>
+        <main>
+<div class="parties">
+<section>
+        <h2>Credit to</h2>
+        <p>
+<strong>
+<bdi>Acme Studios</bdi>
+</strong>
+</p>
+        <p>
+<bdi>Acme Studios Pty Ltd</bdi>
+</p>
+<p>
+<bdi>2 Sample Rd</bdi>
+</p>
+<p>
+<bdi>MELBOURNE VIC 3000</bdi>
+</p>
+<p>
+<bdi>ABN 53 004 085 616</bdi>
+</p>
+<p>
+<bdi>hello@example.com</bdi>
+</p>
+      </section>
+</div>
+<dl class="facts">
+    <div>
+            <dt>Date</dt>
+            <dd>
+<bdi>2 January 2027</bdi>
+</dd>
+          </div>
+<div>
+            <dt>For invoice</dt>
+            <dd>
+<bdi>INV-0001</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Reason</dt>
+            <dd>
+<bdi>Two arrived broken</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Credit note
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Code</th>
+<th scope="col" class="text">Description</th>
+<th scope="col" class="amount">Quantity</th>
+<th scope="col" class="amount">Unit price</th>
+<th scope="col" class="amount">Tax</th>
+<th scope="col" class="amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <td class="text">
+<bdi>MUG-W</bdi>
+</td>
+<th scope="row" class="text">
+<bdi>Mug, white</bdi>
+</th>
+<td class="amount">
+<bdi>6 EA</bdi>
+</td>
+<td class="amount">
+<bdi>US$20.00</bdi>
+</td>
+<td class="amount">
+<bdi>GST 10%</bdi>
+</td>
+<td class="amount">
+<bdi>US$120.00</bdi>
+</td>
+          </tr>
+<tr>
+            <td class="text">
+</td>
+<th scope="row" class="text">
+<bdi>Delivery</bdi>
+</th>
+<td class="amount">
+</td>
+<td class="amount">
+</td>
+<td class="amount">
+<bdi>FRE 0%</bdi>
+</td>
+<td class="amount">
+<bdi>US$15.00</bdi>
+</td>
+          </tr>
+    </tbody>
+  </table>
+<small>
+<bdi>Amounts include tax</bdi>
+</small>
+<dl class="sums">
+    <div>
+            <dt>Subtotal</dt>
+            <dd>
+<bdi>US$135.00</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Tax</dt>
+            <dd>
+<bdi>US$12.00</bdi>
+</dd>
+          </div>
+<div>
+            <dt>Total credited</dt>
+            <dd>
+<bdi>US$147.00</bdi>
+</dd>
+          </div>
+  </dl>
+<table>
+    <caption>
+      Tax
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="text">Tax code</th>
+<th scope="col" class="amount">Rate</th>
+<th scope="col" class="amount">Subtotal</th>
+<th scope="col" class="amount">Tax</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+            <th scope="row" class="text">
+<bdi>GST</bdi>
+</th>
+<td class="amount">
+<bdi>10%</bdi>
+</td>
+<td class="amount">
+<bdi>US$120.00</bdi>
+</td>
+<td class="amount">
+<bdi>US$12.00</bdi>
+</td>
+          </tr>
+<tr>
+            <th scope="row" class="text">
+<bdi>FRE</bdi>
+</th>
+<td class="amount">
+<bdi>0%</bdi>
+</td>
+<td class="amount">
+<bdi>US$15.00</bdi>
+</td>
+<td class="amount">
+<bdi>US$0.00</bdi>
+</td>
+          </tr>
+    </tbody>
+  </table>
+</main>
+        <footer>
+<bdi>Pay to BSB 000-000, account 12345678
+Thank you</bdi>
+</footer>
+      </body>
+    </html> ",
+]
+`;

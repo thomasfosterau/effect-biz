@@ -1,0 +1,21 @@
+# `@thomasfosterau/effect-biz/templates`
+
+The default HTML templates of printed documents, and what hosts make their own from. Guide: [`docs/templates/`](../../../../docs/templates/).
+
+## Boundary
+
+Plain functions from a document's data to HTML, and the service that chooses one. No entity, no state, no dependency and no rendering to PDF. Not a domain module, so `scripts/new-module.ts` did not make it.
+
+Imports core's foundation, and of a domain module only its `…Document` files. No module imports it.
+
+## Invariants
+
+- **Every text goes through `html`**, which escapes it. Nothing is put in a `style` or a `script`, and there is no script. A logo is only an `https:` or `data:image/` URL, and a colour only what `isColour` accepts.
+- **A template looks nothing up and writes no value itself**: the texts and labels are the document's. A word that is missing is a label to add to the document, never English in a template.
+- **The brand's colour is never that of text**, as nothing checks its contrast.
+- **A document of a new type gets a default template** in `DefaultTemplates.all`, with a snapshot in `tests/templates/`.
+
+## Terms
+
+- **Template** — a function from one type of document to a page.
+- **Host's template** — one that takes the place of a default for every company. **Company's template** — one that takes the place of both for one company.

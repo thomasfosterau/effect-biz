@@ -20,6 +20,7 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as OpenApi from "effect/http-api/OpenApi";
 import * as Layer from "effect/Layer";
+import * as Pages from "./Pages.ts";
 
 /** The host's API. A typed client is made from it alone, without the handlers. */
 export const HostApi = HttpApi.make("host")
@@ -62,6 +63,7 @@ export const HostApi = HttpApi.make("host")
   .add(TaxHttpApi.TaxGroup)
   .add(InvoicingHttpApi.InvoiceGroup)
   .add(InvoicingHttpApi.InvoiceDocumentGroup)
+  .add(Pages.PageGroup)
   .add(ManufacturingHttpApi.BillGroup)
   .add(HrHttpApi.HrGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
@@ -177,6 +179,12 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "invoice-documents", (handlers) =>
     handlers.handleAll(InvoicingHttpApi.documentHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "pages", (handlers) =>
+    handlers.handleAll({
+      "invoice.page": ({ params }) => Pages.invoicePage(params.id),
+      "purchase-order.page": ({ params }) => Pages.purchaseOrderPage(params.id),
+    }),
   ),
   HttpApiBuilder.group(HostApi, "manufacturing", (handlers) =>
     handlers.handleAll(ManufacturingHttpApi.handlers),

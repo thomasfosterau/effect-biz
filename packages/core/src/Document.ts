@@ -41,7 +41,7 @@ import * as NumberSequence from "./NumberSequence.js";
 import * as Percentage from "./Percentage.js";
 import * as PersonalData from "./PersonalData.js";
 import * as Quantity from "./Quantity.js";
-import type * as Tenancy from "./Tenancy.js";
+import * as Tenancy from "./Tenancy.js";
 
 /** An amount of money, and how it is written. */
 export const Amount = Schema.Struct({
@@ -178,6 +178,8 @@ export type Source = typeof Source.Type;
 type LabelFields<Label extends string> = { readonly [K in Label]: typeof Schema.String };
 
 const headFields = {
+  /** The company it is from, whose templates it is laid out with. */
+  companyId: Tenancy.CompanyId,
   /** What was printed. */
   source: Source,
   /** The BCP 47 locale it is written in. */
@@ -573,6 +575,7 @@ export const writer: (
     );
     return {
       type,
+      companyId,
       source: input.source,
       locale,
       title: labels.title,
