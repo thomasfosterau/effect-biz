@@ -258,7 +258,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
 
       // And it added up what left the warehouse.
       const { "stock-reports": reports } = lee;
-      const left = yield* reports["movements.query"]({
+      const shipped = yield* reports["movements.query"]({
         payload: {
           meta: {
             companyId: Demo.australia,
@@ -275,8 +275,8 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const desk = yield* Effect.flatMap(Effect.fromOption(Array.head(ordered)), ({ variantId }) =>
         Effect.fromOption(variantId),
       );
-      expect(left).toMatchObject([{ warehouseId: warehouse.id, variantId: desk, moves: 1 }]);
-      expect(left[0].out).toEqual(Decimal.make("2"));
+      expect(shipped).toMatchObject([{ warehouseId: warehouse.id, variantId: desk, moves: 1 }]);
+      expect(shipped[0].out).toEqual(Decimal.make("2"));
 
       // The relay kept a trail of what happened to the quotation.
       const trail = yield* AuditTrail.AuditTrail;
