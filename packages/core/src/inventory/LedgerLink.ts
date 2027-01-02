@@ -45,6 +45,7 @@ import * as Decimal from "../Decimal.js";
 import type * as EntityRef from "../EntityRef.js";
 import { dateAt, everyPage, todayAt, zoneOf } from "../internal/service.js";
 import type * as Account from "../ledger/Account.js";
+import { postedThatDay } from "../ledger/internal/happening.js";
 import * as AccountMapping from "../ledger/AccountMapping.js";
 import * as AccountMappings from "../ledger/AccountMappings.js";
 import * as Balances from "../ledger/Balances.js";
@@ -405,19 +406,7 @@ export const postDays = Effect.fn("LedgerLink.postDays")(
 export const poster: Effect.Effect<WaitingPostings.Poster, never, Company.CompanyRepository> =
   Effect.map(Effect.service(Company.CompanyRepository), (companies) => ({
     name: NAME,
-    events: [
-      {
-        type: ValuationEvent.Posted.type,
-        // What cannot be told keeps every period from closing.
-        dateOf: (envelope) =>
-          ValuationEvent.Posted.decode(envelope).pipe(
-            Effect.flatMap(({ payload }) => companies.get(payload.companyId)),
-            Effect.flatMap((company) => dateAt(company, envelope.occurredAt)),
-            Tenancy.withTenant(envelope.tenantId),
-            Effect.option,
-          ),
-      },
-    ],
+    events: [postedThatDay(companies, ValuationEvent.Posted)],
   }));
 
 /**

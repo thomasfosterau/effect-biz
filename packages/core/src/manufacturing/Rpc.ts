@@ -20,6 +20,7 @@ import * as Routing from "./Routing.js";
 import * as WorkCentre from "./WorkCentre.js";
 import * as WorkLoad from "./WorkLoad.js";
 import * as WorkOrder from "./WorkOrder.js";
+import * as WorkOrderCost from "./WorkOrderCost.js";
 import * as Internal from "./internal/api.js";
 
 const error = Api.Errors;
@@ -298,6 +299,16 @@ export const WorkOrderRpcs = RpcGroup.make(
     success: WorkOrder.WorkOrder,
     error,
   }),
+  Rpc.make("work-order.cost", {
+    payload: { id: WorkOrder.WorkOrderId },
+    success: WorkOrderCost.Report,
+    error,
+  }),
+  Rpc.make("work-order.close", {
+    payload: { id: WorkOrder.WorkOrderId, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
   Rpc.make("work-order.cancel", {
     payload: {
       id: WorkOrder.WorkOrderId,
@@ -331,6 +342,10 @@ export const layerWorkOrders = WorkOrderRpcs.toLayer({
     Internal.withWorkOrders((orders) => orders.produce(payload.id, payload.input, payload.version)),
   "work-orders.work-order.complete": (payload) =>
     Internal.withWorkOrders((orders) => orders.complete(payload.id, payload.version)),
+  "work-orders.work-order.cost": (payload) =>
+    Internal.withWorkOrders((orders) => orders.cost(payload.id)),
+  "work-orders.work-order.close": (payload) =>
+    Internal.withWorkOrders((orders) => orders.close(payload.id, payload.version)),
   "work-orders.work-order.cancel": (payload) =>
     Internal.withWorkOrders((orders) => orders.cancel(payload.id, payload.reason, payload.version)),
 });

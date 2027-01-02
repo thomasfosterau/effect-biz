@@ -12,6 +12,8 @@ Without an `AllocationStrategy` of the host's, whoever wants it soonest is first
 
 What is set aside is in particular places: a reservation's `allocations` say how much is where. Only locations that are `isPickable` count.
 
+Stock that was made for a sales order goes to it first, whoever else waits: a line of `Stock.post` says so with `bringsFor`.
+
 `allocate` shares out what there is again. It is only needed when nothing moved but who may have it changed, as when a location becomes pickable.
 
 ## When stock goes missing

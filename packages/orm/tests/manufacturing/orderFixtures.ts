@@ -3,12 +3,14 @@ import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as IncomingStock from "@thomasfosterau/effect-biz/inventory/IncomingStock";
 import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import type * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import type * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
+import type * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
@@ -39,7 +41,7 @@ import { calendars, newCentre, newMade, tenEach } from "./fixtures.ts";
 const { eq, isType } = Auth.Policy;
 
 /** What runs orders may ask inventory for these things and nothing else. */
-const runner = Array.map(
+export const runner = Array.map(
   [
     Warehouses.actions.action("read"),
     Reservations.actions.action("request"),
@@ -48,6 +50,7 @@ const runner = Array.map(
     Arrivals.actions.action("read"),
     Reservations.actions.action("read"),
     Stock.actions.action("post"),
+    Valuations.actions.action("read"),
   ],
   (id) =>
     Auth.Policy.permit({
@@ -68,15 +71,26 @@ export const lee = Auth.Policy.permit({
 export const servicesOn = <E>(
   database: Layer.Layer<Database, E>,
   policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [...runner, lee],
+  /** Other modules on the same database: their tables, and what they authorise. */
+  beside: {
+    readonly modules: Parameters<typeof storesIn>[1];
+    readonly catalogues: NonNullable<Parameters<typeof servicesOver>[2]>;
+  } = { modules: [], catalogues: [] },
 ) =>
   OrderProvider.layer.pipe(
     Layer.provideMerge(Manufacturing.layer),
     Layer.provide([tenEach, calendars]),
     Layer.provideMerge(
       servicesOver(
-        storesIn(database, [Manufacturing.module]),
+        storesIn(database, [Manufacturing.module, ...(beside.modules ?? [])]),
         undefined,
-        [WorkOrders.actions, BillsOfMaterials.actions, Routings.actions, WorkCentres.actions],
+        [
+          WorkOrders.actions,
+          BillsOfMaterials.actions,
+          Routings.actions,
+          WorkCentres.actions,
+          ...beside.catalogues,
+        ],
         [...LookUp.policies([Manufacturing.lookUp]), ...policies],
       ),
     ),
@@ -127,7 +141,10 @@ export const expectedOf = Effect.fnUntraced(function* (variantId: Product.Varian
  * A table of a top, four legs, a bag of fixings that is never kept, which is
  * two screws and a washer, and varnish that nobody counts; sawdust comes of it.
  */
-export const newTable = Effect.fnUntraced(function* () {
+export const newTable = Effect.fnUntraced(function* (
+  /** What an hour costs at the saw, and at the bench. */
+  rates: { readonly saw?: WorkCentre.RatesInput; readonly bench?: WorkCentre.RatesInput } = {},
+) {
   yield* configure();
   const warehouse = yield* newWarehouse("SYD");
   const table = yield* newMade("Table");
@@ -138,8 +155,8 @@ export const newTable = Effect.fnUntraced(function* () {
   const varnish = yield* newProduct("Varnish", { kind: "consumable" });
   const sawdust = yield* newProduct("Sawdust");
   const chair = yield* newProduct("Chair");
-  const saw = yield* newCentre("SAW");
-  const bench = yield* newCentre("BENCH");
+  const saw = yield* newCentre("SAW", { rates: rates.saw ?? {} });
+  const bench = yield* newCentre("BENCH", { rates: rates.bench ?? {} });
   yield* billFor(
     fixings,
     [{ variantId: screw.variantId, quantity: quantity("2"), scrap: percent("10") }],

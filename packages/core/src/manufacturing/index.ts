@@ -20,5 +20,6 @@ export * as WorkCentreEvent from "./WorkCentreEvent.js";
 export * as WorkCentres from "./WorkCentres.js";
 export * as WorkLoad from "./WorkLoad.js";
 export * as WorkOrder from "./WorkOrder.js";
+export * as WorkOrderCost from "./WorkOrderCost.js";
 export * as WorkOrderEvent from "./WorkOrderEvent.js";
 export * as WorkOrders from "./WorkOrders.js";

@@ -82,6 +82,7 @@ import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
@@ -293,6 +294,7 @@ const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
+const workOrderPoster = eq(Auth.System.ref(WorkOrderLedgerLink.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
 /** What working out tax reads. */
@@ -390,7 +392,7 @@ const policies = [
     Manufacturing.lookUp,
     Hr.lookUp,
   ]),
-  // What reserves the components of a work order, and expects what it makes.
+  // What does for a work order all that it asks of stock.
   ...Array.map(
     [
       Warehouses.actions.action("read"),
@@ -400,8 +402,18 @@ const policies = [
       Arrivals.actions.action("read"),
       Stock.actions.action("post"),
       Arrivals.actions.action("expect"),
+      Valuations.actions.action("read"),
     ],
     (id) => permit({ id: `work-orders-${id}`, principal: orderRunner, action: action(id) }),
+  ),
+  // The subscriber that posts what work orders cost.
+  ...Array.map(
+    [
+      WorkOrders.actions.action("cost"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `work-posts-${id}`, principal: workOrderPoster, action: action(id) }),
   ),
   // The subscriber that posts what stock is worth.
   ...Array.map(

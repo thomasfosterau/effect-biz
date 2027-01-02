@@ -140,6 +140,20 @@ export const Line = Schema.Struct({
    * that says unless given. Only for a work order that the posting is for.
    */
   incomingId: Schema.optionalKey(IncomingStock.IncomingId),
+  /**
+   * Whom the stock was brought for: of those that wait for it where it goes,
+   * they have it first. The rest is shared out as ever.
+   */
+  bringsFor: Schema.optionalKey(
+    Schema.Struct({
+      /** The kind of document. */
+      demand: Reservation.Demand,
+      /** The document. */
+      documentId: StockRecord.Text,
+      /** The line of it; any of them unless given. */
+      lineId: Schema.optionalKey(StockRecord.Text),
+    }),
+  ),
 });
 
 /** Something to move. */

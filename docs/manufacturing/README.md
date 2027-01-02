@@ -331,7 +331,8 @@ console.log(WorkOrders.actions.action("release")); // "work-order:release"
 | `planned`     | `update`, `release`, `cancel`.                                               |
 | `released`    | `consume`, `report`, `produce`, each of which puts it in progress; `cancel`. |
 | `in-progress` | `consume`, `report`, `produce`, `complete`.                                  |
-| `completed`   | `consume` and `report`, for what was forgotten.                              |
+| `completed`   | `consume` and `report`, for what was forgotten; `close`.                     |
+| `closed`      | Nothing.                                                                     |
 | `cancelled`   | Nothing.                                                                     |
 
 - **Give the day it starts, or the day it is due**, and the other is worked out as [`leadTime`](#how-long-it-takes) does. With neither, it starts today; with both, they stay as they are. Without a routing it is done the day it starts. `update` moves the days only when it is given one.
@@ -339,6 +340,7 @@ console.log(WorkOrders.actions.action("release")); // "work-order:release"
 - **`billOfMaterialsId` and `routingId`** name what to make it by. Without them it is what is in effect when it is released.
 - **`choices`** are [what the bill leaves open](#what-making-something-takes).
 - **`origin`** says what it is made for: a run of planning, or a line of a sales order. `find` takes `originIds`.
+- **What is made for a sales order is its own first.** As it goes into stock it is set aside for that line (or, without a `lineId`, for any line of that order), ahead of others who want it sooner. What the line doesn't need is shared out as ever. Nothing plans such an order for you.
 - **Its number** is from the company's `NumberSequence` for `WorkOrder.documentType`.
 
 ### Releasing one
@@ -365,6 +367,8 @@ Each command adds to the order's `progress`, which says what was taken, how long
 
 What is made goes into stock at what [`rollUpCost`](#what-it-costs-to-make) said of it when the order was released, and a by-product at the share that it bears. A line may say another `unitCost`. When something had no cost then, it is worth what inventory last valued it at, and one that was never in stock needs a `unitCost`.
 
+`close` ends it, once its costs are all in: see [what one cost](#what-one-cost).
+
 A component that is not `isStocked` is recorded, and nothing moves. What an order moved can't be reversed with `Stock.reverse`: put it right with an adjustment.
 
 | Code | Why it is refused |
@@ -383,15 +387,49 @@ A component that is not `isStocked` is recorded, and nothing moves. What an orde
 | `manufacturing.unknown-operation` | The plan has no such operation. |
 | `manufacturing.minutes` | `report` takes back more than was reported. |
 
+### What one cost
+
+`cost` says what an order cost so far against what it was to, in the company's base currency:
+
+```ts
+import { BigDecimal, Effect, Option } from "effect";
+import type * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
+import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
+
+// Closes an order, and says what each thing cost that was to cost less.
+export const closeAndExplain = Effect.fnUntraced(function* (id: WorkOrder.WorkOrderId) {
+  const orders = yield* WorkOrders.WorkOrders;
+  yield* orders.close(id);
+  const { elements } = yield* orders.cost(id);
+
+  return elements.filter(({ planned, spent }) =>
+    Option.exists(planned, ({ amount }) => BigDecimal.isGreaterThan(spent.amount, amount)),
+  );
+});
+
+console.log(WorkOrders.actions.action("cost")); // "work-order:cost"
+```
+
+- **`elements`** set the `material`, `labour`, `machine` and `overhead` that were spent against what was planned for the whole order. The plan is from when it was released: its components at what each cost then, and its operations at the rates of their work centres.
+- **Stock costs what [inventory](../inventory/valuation.md) took it out at.** Time costs what its work centre does when it is reported: a later change of the rates counts for what is reported after it. Taking time back takes back what it cost.
+- **A component that isn't stocked** costs what [`ProductCosts`](../catalogue/pricing.md) says on the day it is taken. When nothing says that, it is named in `uncosted`, and `spent` is without it.
+- **`made`** is what all that was made went into stock at. `difference` is what was spent beyond that.
+
+What was made never changes its worth for what the work turned out to cost. `close` expenses the difference instead. It is for a `completed` order, and nothing more can be recorded on one that is closed. What inventory finds out later about the cost of stock that an order took is an expense there, and not the order's.
+
+Both have a permission of their own, and `consume`, `report` and `produce` tell whoever does them nothing of what they cost.
+
+To have it in the general ledger, see [Work orders in the ledger](ledger.md).
+
 ## What it does not do yet
 
-What a work order cost is not worked out yet, nor set against its plan. `load` is for the jobs that it is given: it does not read the orders.
+`load` is for the jobs that it is given: it does not read the orders.
 
 ## Events
 
 `manufacturing.bill-of-materials.created`, `.updated`, `.activated`, `.retired`, `.archived` and `.restored`, and the same of `manufacturing.routing`. They carry ids, the revision and its days. `manufacturing.work-centre.created`, `.updated`, `.archived` and `.restored` carry the work centre's id and code.
 
-`manufacturing.work-order.created`, `.updated`, `.released`, `.consumed`, `.reported`, `.produced`, `.completed` and `.cancelled` say which order, how much of what it makes, where, for what and by when. `.consumed` adds what was taken, `.produced` what was made, `.reported` how long an operation took, and `.completed` what was made in all. The first two carry the id of inventory's posting.
+`manufacturing.work-order.created`, `.updated`, `.released`, `.consumed`, `.reported`, `.produced`, `.completed`, `.closed` and `.cancelled` say which order, how much of what it makes, where, for what and by when. `.consumed` adds what was taken, `.produced` what was made, `.reported` how long an operation took, and `.completed` what was made in all. The first two carry the id of inventory's posting. `manufacturing.work-order.cost-recorded` says that something was added to what an order cost, by the id of the record, and never how much.
 
 `auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent` and `WorkOrderEvent` are their lists for `AuditTrail.subscriber`.
 
@@ -401,6 +439,8 @@ What a work order cost is not worked out yet, nor set against its plan. `load` i
 | --- | --- |
 | `./manufacturing/BillsOfMaterials` | The service, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./manufacturing/BillOfMaterials` | The `BillOfMaterials` entity, which one is in effect, and the commands' inputs. |
+| `./manufacturing/WorkOrderCost` | What a work order cost, and the records behind it. |
+| `./manufacturing/LedgerLink` | [What work orders cost, in the general ledger](ledger.md). |
 | `./manufacturing/Explosion` | What making something takes, and where something is used. |
 | `./manufacturing/RolledUpCost` | What making something costs. |
 | `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders` | The other services, as `BillsOfMaterials`. |

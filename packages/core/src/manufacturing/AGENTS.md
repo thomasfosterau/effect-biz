@@ -6,7 +6,7 @@ Manufacturing: bills of materials, which say what a product is made from, and ro
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/manufacturing/` is the provider that stores it, and nothing here may need it.
 
-Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders alone: where they are made, and what they reserve and bring. Neither imports it.
+Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders alone: where they are made, and what they reserve, bring and cost. `LedgerLink.ts` alone also imports `ledger`, and stays out of the barrel. None of them imports it.
 
 ## Invariants
 
@@ -28,6 +28,10 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **What an order asks of inventory is worked out here** (`internal/ordering.ts`): its demand by the ids of its components, and its supply by its own id, or a by-product's.
 - **What is done for an order is added to its `progress`** (`internal/doing.ts`), in one unit of work with the moves, which name the order as their source and the line of the plan. Each command posts once.
 - **What something was to cost is not on the order**, which more people read than may see costs: inventory keeps it with what is expected.
+- **What an order cost is records beside it** (`WorkOrderCost`, `internal/spending.ts`), which are added and never changed. Neither the order nor an event says an amount.
+- **What its stock cost is inventory's to say**, by the valuation entries of its moves, and is never copied. A later true-up of them is not the order's.
+- **What was made keeps its worth.** Closing an order expenses what it cost beyond that, so that nothing of it is left in work in progress.
+- **A cost that nobody knows is named** (`uncosted`), never taken for nothing.
 - **Inventory is asked as the system principal** `WorkOrders.NAME`, never as the caller.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
@@ -45,6 +49,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **Queue** and **move** — waiting at the work centre before an operation, and going on to the next after it.
 - **Explosion** — what making some of a variant takes, down through the bills of its components.
 - **Lead time** — how long making some of a variant takes, from the first queue to the last move.
+- **Work in progress** — what orders cost beyond what they made so far, until they are closed.
 - **Load** — how long jobs take at a work centre, against its **capacity**: how long all of its stations work.
 - **Roll-up** — what making a variant costs, from the bottom up.
 - **By-product** — what else comes of the making. A **co-product** is one that bears part of the cost.
