@@ -39,6 +39,7 @@ export * as Country from "./Country.js";
 export * as Currency from "./Currency.js";
 export * as Decimal from "./Decimal.js";
 export * as Dispatcher from "./Dispatcher.js";
+export * as Document from "./Document.js";
 export * as DomainEvent from "./DomainEvent.js";
 export * as Entity from "./Entity.js";
 export * as EntityRef from "./EntityRef.js";

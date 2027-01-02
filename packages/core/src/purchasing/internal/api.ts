@@ -19,6 +19,7 @@ import * as Tenancy from "../../Tenancy.js";
 import * as Document from "../Document.js";
 import * as MatchData from "../MatchData.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
+import * as PurchaseOrderDocuments from "../PurchaseOrderDocuments.js";
 import * as PurchaseOrders from "../PurchaseOrders.js";
 import * as PurchaseRequisition from "../PurchaseRequisition.js";
 import * as PurchaseRequisitions from "../PurchaseRequisitions.js";
@@ -153,6 +154,11 @@ export const withRequests = <A, E extends BizError.BizError, R>(
 export const withOrders = <A, E extends BizError.BizError, R>(
   call: (orders: PurchaseOrders.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(PurchaseOrders.PurchaseOrders.use(call));
+
+/** Runs a call of the service that prints orders as the caller. */
+export const withOrderDocuments = <A, E extends BizError.BizError, R>(
+  call: (documents: PurchaseOrderDocuments.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(PurchaseOrderDocuments.PurchaseOrderDocuments.use(call));
 
 /** Runs a call of the receiving service as the caller. */
 export const withReceiving = <A, E extends BizError.BizError, R>(

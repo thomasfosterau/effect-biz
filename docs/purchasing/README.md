@@ -80,6 +80,7 @@ It says nothing of who keeps the documents. The host provides that:
 | --- | --- |
 | An [approval policy](../workflow/approvals.md) for `PurchaseRequisition.ENTITY` and one for `PurchaseOrder.ENTITY` | Who approves what. Without one nothing can be submitted (`approval.no-policy`); a rule with no steps approves at once. |
 | `./purchasing/ReplenishmentWorkflow`'s `ReplenishmentNeeds` | What a company needs, when a [planning run](replenishment.md) asks. |
+| `./purchasing/PurchaseOrderDocuments`' `DeliveryPlaces` | Where a warehouse or a project is, for a [printed order](orders.md#printing). |
 | `ExchangeRate` | The rates that quotes in several currencies are compared at. |
 
 Give each company that buys a number sequence for `PurchaseRequisition.documentType`, `PurchaseOrder.documentType` and `RequestForQuotation.documentType`.
@@ -103,6 +104,7 @@ They come with the provider: those named here are `@thomasfosterau/effect-biz-or
 | `./purchasing/PurchaseRequisitions` | The `PurchaseRequisitions` service: `create`, the line commands, `submit`, `revise`, `close` and the reads. |
 | `./purchasing/RequestsForQuotation` | The `RequestsForQuotation` service: `create`, `send`, `quote`, `compare`, `award` and the rest. |
 | `./purchasing/PurchaseOrders` | The `PurchaseOrders` service: `create`, `createFromRequisition`, `submit`, `send`, `amend`, `cancel`, `close` and the rest. |
+| `./purchasing/PurchaseOrderDocuments`, `./purchasing/PurchaseOrderDocument` | What an order [prints](orders.md#printing), and the service that gives it. |
 | `./purchasing/Receiving` | The `Receiving` service: what arrived, was inspected and billed, `matchData` and `receivedNotBilled`. |
 | `./purchasing/Replenishment` | The `Replenishment` service: `suggest`, `suggestions`, `accept` and `dismiss`. |
 | `./purchasing/ReplenishmentWorkflow` | The workflow of a planning run, and the port that knows what is needed. |

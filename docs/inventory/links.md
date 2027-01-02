@@ -29,6 +29,8 @@ From `PurchasingLink`:
 
 Use `requestPurchases`, or a [planning run](../purchasing/replenishment.md#running-it-on-a-schedule) on a schedule with `PurchasingLink.layerNeeds` as its `ReplenishmentNeeds`. Both would suggest the same twice.
 
+`layerDeliveryPlaces` tells [printed orders](../purchasing/orders.md#printing) what a warehouse is called and where it is.
+
 ## The catalogue
 
 From `CatalogueLink`:

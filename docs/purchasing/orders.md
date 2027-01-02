@@ -41,6 +41,32 @@ The status follows from what happened, and nothing sets it:
 
 `send` keeps the supplier's details as they are that day, and records `purchasing.order.sent`. The host sends the order on that event.
 
+## Printing
+
+`PurchaseOrderDocuments.get` gives what an order prints for its supplier, as a [printed document](../core/documents.md): its lines and totals, who it is from and for, and where it goes, each amount and day written in the company's locale or the one you ask for. Whoever may read the order may print it. What is the company's own business, such as the approval, the cost centre and the sales order, is not on it.
+
+Its `notice` says that it is a draft, until it is sent, or that it was cancelled. Its `revision` is 1 as it was first sent, and one more for each amendment. An amendment that waits for approval is not on it.
+
+`PurchaseOrderDocuments.layer` serves any provider of `PurchaseOrders`. It asks the host where a warehouse or a project is (`DeliveryPlaces`). With inventory that is `PurchasingLink.layerDeliveryPlaces`; `layerNoPlaces` knows none.
+
+```ts
+import { Layer } from "effect";
+import * as Document from "@thomasfosterau/effect-biz/Document";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
+
+// It still needs `PurchaseOrders` and the host's `CompanyRepository`.
+export const layer = PurchaseOrderDocuments.layer.pipe(
+  Layer.provide([
+    Document.layerUnbranded,
+    Localisation.layerDefault,
+    PurchaseOrderDocuments.layerNoPlaces,
+  ]),
+);
+
+console.log(Layer.isLayer(layer)); // true
+```
+
 ## Changing and cancelling
 
 `amend` changes an order that was sent, and records what changed, by whom and why, in `amendments`. When it comes to more than was approved, it waits as the order's `proposal` until that is approved too. Until then the order stays as it was sent, and `revise` drops the proposal.

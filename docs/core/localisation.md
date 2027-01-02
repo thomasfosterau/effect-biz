@@ -1,20 +1,21 @@
 # Localisation
 
-Domain modules name no jurisdiction. What differs by country (how a tax number is checked, how an address is written, which days are worked) sits behind three ports in core, which a locale package fills. See also [repositories](repositories.md) and [extension fields](extensions.md).
+Domain modules name no jurisdiction. What differs by country (how a tax number is checked, how an address is written, which days are worked) sits behind four ports in core, which a locale package fills. See also [repositories](repositories.md) and [extension fields](extensions.md).
 
 | Port | Module | Answers |
 | --- | --- | --- |
 | `IdentifierSchemes` | `./Identifier` | Is this `AU.ABN` valid, and what is its stored form? |
 | `AddressFormats` | `./Address` | Which parts does a country's address need, which states does it have, how is it printed? |
 | `HolidayCalendars` | `./HolidayCalendar` | Is this a working day in New South Wales? |
+| `Labels` | `./Document` | What is the total of a [printed document](documents.md#labels) called in French? |
 
 ## Without a locale package
 
-`Localisation.layerDefault` provides all three and is deliberately permissive: any identifier that is not blank, any address with one line and an ISO 3166-1 country, and a Saturday and Sunday weekend with no holidays.
+`Localisation.layerDefault` provides all four and is deliberately permissive: any identifier that is not blank, any address with one line and an ISO 3166-1 country, and a Saturday and Sunday weekend with no holidays. Documents are labelled in English.
 
 ## Writing a locale package
 
-A locale is plain data, a `Localisation.Locale`, and `Localisation.layer` provides the ports over the locales a host lists. Where two describe one scheme or country, the last wins, so a host can override a package. A country or scheme no locale describes keeps the permissive behaviour.
+A locale is plain data, a `Localisation.Locale`, and `Localisation.layer` provides the ports over the locales a host lists. Where two describe one scheme, country or label, the last wins, so a host can override a package. A country or scheme no locale describes keeps the permissive behaviour.
 
 ```ts
 import { Effect, Option, Result } from "effect";

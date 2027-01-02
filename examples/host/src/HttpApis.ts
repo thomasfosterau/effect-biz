@@ -39,6 +39,7 @@ export const HostApi = HttpApi.make("host")
   .add(PurchasingHttpApi.RequisitionGroup)
   .add(PurchasingHttpApi.RequestGroup)
   .add(PurchasingHttpApi.OrderGroup)
+  .add(PurchasingHttpApi.OrderDocumentGroup)
   .add(PurchasingHttpApi.ReceivingGroup)
   .add(PurchasingHttpApi.SuggestionGroup)
   .add(BillsHttpApi.BillGroup)
@@ -110,6 +111,9 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "purchase-orders", (handlers) =>
     handlers.handleAll(PurchasingHttpApi.orderHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "purchase-order-documents", (handlers) =>
+    handlers.handleAll(PurchasingHttpApi.orderDocumentHandlers),
   ),
   HttpApiBuilder.group(HostApi, "purchase-receiving", (handlers) =>
     handlers.handleAll(PurchasingHttpApi.receivingHandlers),

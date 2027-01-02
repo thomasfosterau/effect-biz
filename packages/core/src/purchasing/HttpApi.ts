@@ -25,12 +25,15 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as Printed from "../Document.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Party from "../party/Party.js";
 import * as Document from "./Document.js";
 import * as Internal from "./internal/api.js";
 import * as MatchData from "./MatchData.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
+import { PurchaseOrderDocument } from "./PurchaseOrderDocument.js";
+import type * as PurchaseOrderDocuments from "./PurchaseOrderDocuments.js";
 import type * as PurchaseOrders from "./PurchaseOrders.js";
 import * as PurchaseRequisition from "./PurchaseRequisition.js";
 import type * as PurchaseRequisitions from "./PurchaseRequisitions.js";
@@ -508,6 +511,19 @@ export const OrderGroup = Group.make("purchase-orders")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** The query of `PurchaseOrderDocuments`. */
+export const OrderDocumentGroup = Group.make("purchase-order-documents")
+  .add(
+    Endpoint.action(OrderResource, "purchase-order.document", {
+      path: "/purchase-orders/:id/document",
+      payload: JsonApi.actionPayload(Printed.WriteOptions.fields),
+      success: JsonApi.actionPayload(PurchaseOrderDocument.schema.fields),
+      error: [JsonApi.NotFound, JsonApi.ValidationError],
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 /** Every command and query of `Receiving`. */
 export const ReceivingGroup = Group.make("purchase-receiving")
   .add(
@@ -860,6 +876,18 @@ export const orderHandlers: JsonApi.HandlersOf<
     Internal.withOrders((orders) => orders.archive(params.id, meta.version)).pipe(orderDocument),
   "purchase-order.restore": ({ params, payload: { meta } }) =>
     Internal.withOrders((orders) => orders.restore(params.id, meta.version)).pipe(orderDocument),
+};
+
+/** The handlers of {@link OrderDocumentGroup}, over `PurchaseOrderDocuments`. */
+export const orderDocumentHandlers: JsonApi.HandlersOf<
+  typeof OrderDocumentGroup,
+  PurchaseOrderDocuments.PurchaseOrderDocuments | Api.CallerServices
+> = {
+  "purchase-order.document": ({ params, payload }) =>
+    Effect.map(
+      Internal.withOrderDocuments((documents) => documents.get(params.id, payload.meta)),
+      (meta) => ({ meta }),
+    ),
 };
 
 /** The handlers of {@link ReceivingGroup}, over `Receiving`. */

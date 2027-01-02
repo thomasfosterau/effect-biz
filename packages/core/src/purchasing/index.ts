@@ -7,6 +7,8 @@
 export * as Document from "./Document.js";
 export * as MatchData from "./MatchData.js";
 export * as PurchaseOrder from "./PurchaseOrder.js";
+export * as PurchaseOrderDocument from "./PurchaseOrderDocument.js";
+export * as PurchaseOrderDocuments from "./PurchaseOrderDocuments.js";
 export * as PurchaseOrderEvent from "./PurchaseOrderEvent.js";
 export * as PurchaseOrders from "./PurchaseOrders.js";
 export * as PurchaseRequisition from "./PurchaseRequisition.js";
