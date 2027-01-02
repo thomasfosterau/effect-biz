@@ -29,6 +29,37 @@ The template looks nothing up, so a document that you kept as JSON renders again
 
 Serve the page as `text/html; charset=utf-8`. The [example host](../../examples/host/src/Pages.ts) does.
 
+## Files
+
+`DocumentFiles` makes a file of a document, as `"pdf"` or as `"html"`:
+
+- **`make`** gives its name, media type and bytes, for a download or an email.
+- **`keep`** also [attaches](../core/records.md) it to the record that was printed, and records `documents.document.rendered`. The event names the file, and the record and its version. Keep a file when you send it: printing again prints the record as it is now, with the brand and templates of now.
+
+```ts
+import { Effect, Layer } from "effect";
+import type * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
+import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
+import * as DocumentEvent from "@thomasfosterau/effect-biz/templates/DocumentEvent";
+import * as DocumentFiles from "@thomasfosterau/effect-biz/templates/DocumentFiles";
+import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
+
+export const keepInvoice = Effect.fnUntraced(function* (id: Invoice.InvoiceId) {
+  const documents = yield* InvoiceDocuments.InvoiceDocuments;
+  const files = yield* DocumentFiles.DocumentFiles;
+  return yield* files.keep(yield* documents.invoice(id), "pdf");
+});
+
+// Refuses every PDF, as `templates.no-pdf`: give it a renderer of yours instead.
+export const layerFiles = DocumentFiles.layer.pipe(Layer.provide(PdfRenderer.layerNone));
+
+console.log(DocumentEvent.Rendered.type); // "documents.document.rendered"
+```
+
+effect-biz sends no email: subscribe to the event, read the file with `Attachments.content` and send it yourself. `DocumentFiles` authorises nothing, so ask whether the caller may keep a file on the record before you call `keep`.
+
+`PdfRenderer` is the port that makes a PDF of a page. [`@thomasfosterau/effect-biz-cloudflare`](../cloudflare/README.md) fills it with Cloudflare's browser service, and any browser of yours that prints will do.
+
 ## Your own templates
 
 A template is a function from the document's data to HTML. `html` escapes any text it is given, and `Page` has the parts that the defaults are made of:

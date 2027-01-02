@@ -56,6 +56,7 @@
     "zones": [
       { "name": "bills", "patterns": ["packages/core/src/bills/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
+      { "name": "cloudflare", "patterns": ["packages/cloudflare/src/**"] },
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
       { "name": "hr", "patterns": ["packages/core/src/hr/**"] },
@@ -150,6 +151,7 @@
           "workflow"
         ]
       },
+      { "from": "cloudflare", "allow": ["foundation", "templates"] },
       { "from": "stripe", "allow": ["foundation"] },
       { "from": "workflow", "allow": ["foundation", "sql"] }
     ]

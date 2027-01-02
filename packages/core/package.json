@@ -1638,6 +1638,14 @@
       "types": "./dist/templates/DefaultTemplates.d.ts",
       "default": "./dist/templates/DefaultTemplates.js"
     },
+    "./templates/DocumentEvent": {
+      "types": "./dist/templates/DocumentEvent.d.ts",
+      "default": "./dist/templates/DocumentEvent.js"
+    },
+    "./templates/DocumentFiles": {
+      "types": "./dist/templates/DocumentFiles.d.ts",
+      "default": "./dist/templates/DocumentFiles.js"
+    },
     "./templates/DocumentTemplates": {
       "types": "./dist/templates/DocumentTemplates.d.ts",
       "default": "./dist/templates/DocumentTemplates.js"
@@ -1649,6 +1657,10 @@
     "./templates/Page": {
       "types": "./dist/templates/Page.d.ts",
       "default": "./dist/templates/Page.js"
+    },
+    "./templates/PdfRenderer": {
+      "types": "./dist/templates/PdfRenderer.d.ts",
+      "default": "./dist/templates/PdfRenderer.js"
     },
     "./templates/Template": {
       "types": "./dist/templates/Template.d.ts",

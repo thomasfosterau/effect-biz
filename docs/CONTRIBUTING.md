@@ -83,4 +83,4 @@ Business features are directories of core, not packages, and core holds no state
 
 Mount a finished module in the [example host](../examples/host/README.md#adding-a-module).
 
-A separate package is for what core must not depend on: a vendor's SDK, or storage. It is named for that (`@thomasfosterau/effect-biz-stripe`, in `packages/stripe`; `@thomasfosterau/effect-biz-orm`, in `packages/orm`). Adding one is the owner's decision. It joins the lists of packages in `vite.config.ts`, `tsconfig.json`, `tests/dist-consumer`, `.fallowrc.json` and the root README.
+A separate package is for what core must not depend on: a vendor's SDK, or storage. It is named for that (`@thomasfosterau/effect-biz-stripe`, in `packages/stripe`; `@thomasfosterau/effect-biz-cloudflare`, in `packages/cloudflare`; `@thomasfosterau/effect-biz-orm`, in `packages/orm`). Adding one is the owner's decision. It joins the lists of packages in `vite.config.ts`, `tsconfig.json`, `tests/dist-consumer`, `.fallowrc.json` and the root README.
