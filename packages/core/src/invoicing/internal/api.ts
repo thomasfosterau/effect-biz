@@ -14,6 +14,7 @@ import * as NumberSequence from "../../NumberSequence.js";
 import * as CreditNote from "../CreditNote.js";
 import * as CreditNotes from "../CreditNotes.js";
 import * as Invoice from "../Invoice.js";
+import * as InvoiceDocuments from "../InvoiceDocuments.js";
 import * as Invoices from "../Invoices.js";
 
 const { fields } = Invoice.Invoice;
@@ -47,6 +48,11 @@ export type SearchInvoices = typeof SearchInvoices.Type;
 export const withInvoices = <A, E extends BizError.BizError, R>(
   call: (invoices: Invoices.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Invoices.Invoices.use(call));
+
+/** Runs a call of the service that prints invoices and credit notes as the caller. */
+export const withInvoiceDocuments = <A, E extends BizError.BizError, R>(
+  call: (documents: InvoiceDocuments.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(InvoiceDocuments.InvoiceDocuments.use(call));
 
 /** Runs a list of invoices. */
 export const findInvoices = ({ query, page, holding: held }: SearchInvoices) =>

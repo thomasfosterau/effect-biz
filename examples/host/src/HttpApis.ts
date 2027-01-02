@@ -57,6 +57,7 @@ export const HostApi = HttpApi.make("host")
   .add(PaymentTermsHttpApi.TermsGroup)
   .add(TaxHttpApi.TaxGroup)
   .add(InvoicingHttpApi.InvoiceGroup)
+  .add(InvoicingHttpApi.InvoiceDocumentGroup)
   .add(ManufacturingHttpApi.BillGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
   .annotate(OpenApi.Title, "effect-biz example host");
@@ -159,6 +160,9 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "invoicing", (handlers) =>
     handlers.handleAll(InvoicingHttpApi.handlers),
+  ),
+  HttpApiBuilder.group(HostApi, "invoice-documents", (handlers) =>
+    handlers.handleAll(InvoicingHttpApi.documentHandlers),
   ),
   HttpApiBuilder.group(HostApi, "manufacturing", (handlers) =>
     handlers.handleAll(ManufacturingHttpApi.handlers),

@@ -11,9 +11,12 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Printed from "../Document.js";
 import * as Internal from "./internal/api.js";
 import * as CreditNote from "./CreditNote.js";
+import { CreditNoteDocument } from "./CreditNoteDocument.js";
 import * as Invoice from "./Invoice.js";
+import { InvoiceDocument } from "./InvoiceDocument.js";
 import * as InvoicePostings from "./InvoicePostings.js";
 
 const error = Api.Errors;
@@ -98,6 +101,23 @@ export const InvoiceRpcs = RpcGroup.make(
   .prefix("invoicing.")
   .middleware(Api.RpcContext);
 
+/** Every query of `InvoiceDocuments`. */
+export const InvoiceDocumentRpcs = RpcGroup.make(
+  Rpc.make("invoice.document", {
+    payload: { id, ...Printed.WriteOptions.fields },
+    success: InvoiceDocument.schema,
+    error,
+  }),
+  Rpc.make("credit-note.document", {
+    payload: { id: CreditNote.CreditNoteId, ...Printed.WriteOptions.fields },
+    success: CreditNoteDocument.schema,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("invoice-documents.")
+  .middleware(Api.RpcContext);
+
 /**
  * The handlers of {@link InvoiceRpcs}, over `Invoices` and `CreditNotes`.
  *
@@ -161,4 +181,12 @@ export const layer = InvoiceRpcs.toLayer({
     Internal.withCreditNotes((creditNotes) => creditNotes.archive(payload.id, payload.version)),
   "invoicing.credit-note.restore": (payload) =>
     Internal.withCreditNotes((creditNotes) => creditNotes.restore(payload.id, payload.version)),
+});
+
+/** The handlers of {@link InvoiceDocumentRpcs}, over `InvoiceDocuments`. */
+export const layerDocuments = InvoiceDocumentRpcs.toLayer({
+  "invoice-documents.invoice.document": ({ id: invoiceId, ...options }) =>
+    Internal.withInvoiceDocuments((documents) => documents.invoice(invoiceId, options)),
+  "invoice-documents.credit-note.document": ({ id: creditNoteId, ...options }) =>
+    Internal.withInvoiceDocuments((documents) => documents.creditNote(creditNoteId, options)),
 });

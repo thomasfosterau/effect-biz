@@ -7,6 +7,7 @@ import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as CreditNotes from "../../src/invoicing/CreditNotes.ts";
+import * as InvoiceDocuments from "../../src/invoicing/InvoiceDocuments.ts";
 import * as Invoices from "../../src/invoicing/Invoices.ts";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
@@ -28,7 +29,23 @@ const authorizer = Layer.orDie(
   }),
 );
 
-const services = Layer.merge(
+/** What prints a document reads it first, so that nobody prints what they may not read. */
+const documents = Layer.effect(
+  InvoiceDocuments.InvoiceDocuments,
+  Effect.gen(function* () {
+    const invoices = yield* Invoices.Invoices;
+    const creditNotes = yield* CreditNotes.CreditNotes;
+    const standIn = yield* implementationOf<InvoiceDocuments.Service>("InvoiceDocuments");
+
+    return {
+      invoice: (id, options) => Effect.andThen(invoices.get(id), standIn.invoice(id, options)),
+      creditNote: (id, options) =>
+        Effect.andThen(creditNotes.get(id), standIn.creditNote(id, options)),
+    };
+  }),
+);
+
+const provided = Layer.merge(
   Layer.effect(
     Invoices.Invoices,
     Effect.flatMap(implementationOf<Invoices.Implementation>("Invoices"), Invoices.make),
@@ -37,7 +54,12 @@ const services = Layer.merge(
     CreditNotes.CreditNotes,
     Effect.flatMap(implementationOf<CreditNotes.Implementation>("CreditNotes"), CreditNotes.make),
   ),
-).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
+);
+
+const services = documents.pipe(
+  Layer.provideMerge(provided),
+  Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)),
+);
 
 const everything = Effect.gen(function* () {
   return yield* callEverything({ api: HostApi, rpcs, clients: yield* clients });
@@ -50,6 +72,8 @@ layer(hostOver(services), { buildPerTest: true })("invoicing over any provider",
       const { http, rpc } = yield* everything;
       expect(rpc).toMatchInlineSnapshot(`
         {
+          "invoice-documents.credit-note.document": "CreditNotes.get, InvoiceDocuments.creditNote",
+          "invoice-documents.invoice.document": "Invoices.get, InvoiceDocuments.invoice",
           "invoicing.credit-note.archive": "CreditNotes.archive",
           "invoicing.credit-note.create": "CreditNotes.create",
           "invoicing.credit-note.get": "CreditNotes.get",

@@ -2191,6 +2191,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "_effect-biz_Quantity_QuantityEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string",
+          },
+          "unit": {
+            "minLength": 1,
+            "type": "string",
+          },
+        },
+        "required": [
+          "amount",
+          "unit",
+        ],
+        "type": "object",
+      },
       "_effect-biz_Rate_RateEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -5115,6 +5132,993 @@ exports[`the contract > is this OpenAPI document 1`] = `
         "security": [],
         "tags": [
           "invoicing",
+        ],
+      },
+    },
+    "/credit-notes/{id}/document": {
+      "post": {
+        "operationId": "invoice-documents.credit-note.document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "locale": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "base": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "net": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "rate": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "rateOn": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/CalendarDate_2",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "tax": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "total": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                              },
+                              "required": [
+                                "rate",
+                                "rateOn",
+                                "net",
+                                "tax",
+                                "total",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "date": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                            },
+                            "value": {
+                              "$ref": "#/components/schemas/CalendarDate_2",
+                            },
+                          },
+                          "required": [
+                            "value",
+                            "text",
+                          ],
+                          "type": "object",
+                        },
+                        "invoiceNumber": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "isTaxInclusive": {
+                          "type": "boolean",
+                        },
+                        "issuer": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "colour": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "email": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "footer": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "legalName": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "logo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "phone": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "registrations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                  },
+                                  "scheme": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "scheme",
+                                  "label",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "website": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "legalName",
+                            "registrations",
+                            "addressLines",
+                            "email",
+                            "phone",
+                            "website",
+                            "logo",
+                            "colour",
+                            "footer",
+                          ],
+                          "type": "object",
+                        },
+                        "labels": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "customer": {
+                              "type": "string",
+                            },
+                            "date": {
+                              "type": "string",
+                            },
+                            "description": {
+                              "type": "string",
+                            },
+                            "draft": {
+                              "type": "string",
+                            },
+                            "invoiceNumber": {
+                              "type": "string",
+                            },
+                            "lineAmount": {
+                              "type": "string",
+                            },
+                            "lineTax": {
+                              "type": "string",
+                            },
+                            "net": {
+                              "type": "string",
+                            },
+                            "note": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "type": "string",
+                            },
+                            "rate": {
+                              "type": "string",
+                            },
+                            "reason": {
+                              "type": "string",
+                            },
+                            "sku": {
+                              "type": "string",
+                            },
+                            "tax": {
+                              "type": "string",
+                            },
+                            "taxCode": {
+                              "type": "string",
+                            },
+                            "taxExclusive": {
+                              "type": "string",
+                            },
+                            "taxInclusive": {
+                              "type": "string",
+                            },
+                            "taxRate": {
+                              "type": "string",
+                            },
+                            "title": {
+                              "type": "string",
+                            },
+                            "total": {
+                              "type": "string",
+                            },
+                            "unitPrice": {
+                              "type": "string",
+                            },
+                            "voided": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "draft",
+                            "voided",
+                            "number",
+                            "date",
+                            "note",
+                            "sku",
+                            "description",
+                            "quantity",
+                            "unitPrice",
+                            "lineTax",
+                            "lineAmount",
+                            "taxInclusive",
+                            "taxExclusive",
+                            "taxCode",
+                            "taxRate",
+                            "net",
+                            "tax",
+                            "rate",
+                            "title",
+                            "customer",
+                            "invoiceNumber",
+                            "reason",
+                            "total",
+                          ],
+                          "type": "object",
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "description": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "position": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "quantity": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "sku": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "tax": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "type": "string",
+                                          },
+                                          "value": {
+                                            "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "value",
+                                          "text",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "code": {
+                                        "maxLength": 50,
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      "percentage": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "type": "string",
+                                          },
+                                          "value": {
+                                            "$ref": "#/components/schemas/_effect-biz_Percentage_PercentageEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "value",
+                                          "text",
+                                        ],
+                                        "type": "object",
+                                      },
+                                    },
+                                    "required": [
+                                      "code",
+                                      "percentage",
+                                      "amount",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "unitPrice": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "position",
+                              "sku",
+                              "description",
+                              "quantity",
+                              "unitPrice",
+                              "tax",
+                              "amount",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "locale": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "note": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "number": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "recipient": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "addressLines": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "type": "array",
+                                },
+                                "email": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "legalName": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "phone": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "registrations": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                      },
+                                      "scheme": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "scheme",
+                                      "label",
+                                      "value",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "type": "array",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "legalName",
+                                "registrations",
+                                "addressLines",
+                                "email",
+                                "phone",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "source": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "entityId": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "entityKind": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "entityKind",
+                            "entityId",
+                            "version",
+                          ],
+                          "type": "object",
+                        },
+                        "taxes": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "code": {
+                                "maxLength": 50,
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "taxable",
+                                  "zero-rated",
+                                  "exempt",
+                                ],
+                                "type": "string",
+                              },
+                              "net": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "percentage": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Percentage_PercentageEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "tax": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "code",
+                              "kind",
+                              "percentage",
+                              "net",
+                              "tax",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "title": {
+                          "type": "string",
+                        },
+                        "totals": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "net": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "tax": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "total": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                          },
+                          "required": [
+                            "net",
+                            "tax",
+                            "total",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "credit-note",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "source",
+                        "locale",
+                        "title",
+                        "number",
+                        "notice",
+                        "issuer",
+                        "recipient",
+                        "type",
+                        "labels",
+                        "date",
+                        "note",
+                        "isTaxInclusive",
+                        "lines",
+                        "taxes",
+                        "totals",
+                        "base",
+                        "invoiceNumber",
+                        "reason",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "invoice-documents",
         ],
       },
     },
@@ -8322,6 +9326,1127 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/invoices/{id}/document": {
+      "post": {
+        "operationId": "invoice-documents.invoice.document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "locale": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "base": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "net": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "rate": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "rateOn": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/CalendarDate_2",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "tax": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "total": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                              },
+                              "required": [
+                                "rate",
+                                "rateOn",
+                                "net",
+                                "tax",
+                                "total",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "customerReference": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "date": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                            },
+                            "value": {
+                              "$ref": "#/components/schemas/CalendarDate_2",
+                            },
+                          },
+                          "required": [
+                            "value",
+                            "text",
+                          ],
+                          "type": "object",
+                        },
+                        "dueOn": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                            },
+                            "value": {
+                              "$ref": "#/components/schemas/CalendarDate_2",
+                            },
+                          },
+                          "required": [
+                            "value",
+                            "text",
+                          ],
+                          "type": "object",
+                        },
+                        "earlyPayment": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "discount": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                "until": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/CalendarDate_2",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                              },
+                              "required": [
+                                "until",
+                                "discount",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "instalments": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "dueOn": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/CalendarDate_2",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "dueOn",
+                              "amount",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "isTaxInclusive": {
+                          "type": "boolean",
+                        },
+                        "issuer": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "colour": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "email": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "footer": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "legalName": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "logo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "phone": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "registrations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                  },
+                                  "scheme": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "scheme",
+                                  "label",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "website": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "legalName",
+                            "registrations",
+                            "addressLines",
+                            "email",
+                            "phone",
+                            "website",
+                            "logo",
+                            "colour",
+                            "footer",
+                          ],
+                          "type": "object",
+                        },
+                        "labels": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "customer": {
+                              "type": "string",
+                            },
+                            "customerReference": {
+                              "type": "string",
+                            },
+                            "date": {
+                              "type": "string",
+                            },
+                            "description": {
+                              "type": "string",
+                            },
+                            "draft": {
+                              "type": "string",
+                            },
+                            "dueOn": {
+                              "type": "string",
+                            },
+                            "earlyPayment": {
+                              "type": "string",
+                            },
+                            "instalments": {
+                              "type": "string",
+                            },
+                            "lineAmount": {
+                              "type": "string",
+                            },
+                            "lineTax": {
+                              "type": "string",
+                            },
+                            "net": {
+                              "type": "string",
+                            },
+                            "note": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "type": "string",
+                            },
+                            "paymentTerms": {
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "type": "string",
+                            },
+                            "rate": {
+                              "type": "string",
+                            },
+                            "sku": {
+                              "type": "string",
+                            },
+                            "tax": {
+                              "type": "string",
+                            },
+                            "taxCode": {
+                              "type": "string",
+                            },
+                            "taxExclusive": {
+                              "type": "string",
+                            },
+                            "taxInclusive": {
+                              "type": "string",
+                            },
+                            "taxRate": {
+                              "type": "string",
+                            },
+                            "title": {
+                              "type": "string",
+                            },
+                            "total": {
+                              "type": "string",
+                            },
+                            "unitPrice": {
+                              "type": "string",
+                            },
+                            "voided": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "draft",
+                            "voided",
+                            "number",
+                            "date",
+                            "note",
+                            "sku",
+                            "description",
+                            "quantity",
+                            "unitPrice",
+                            "lineTax",
+                            "lineAmount",
+                            "taxInclusive",
+                            "taxExclusive",
+                            "taxCode",
+                            "taxRate",
+                            "net",
+                            "tax",
+                            "rate",
+                            "title",
+                            "customer",
+                            "customerReference",
+                            "paymentTerms",
+                            "dueOn",
+                            "instalments",
+                            "earlyPayment",
+                            "total",
+                          ],
+                          "type": "object",
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "description": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "position": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "quantity": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "sku": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "tax": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "type": "string",
+                                          },
+                                          "value": {
+                                            "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "value",
+                                          "text",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "code": {
+                                        "maxLength": 50,
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      "percentage": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "type": "string",
+                                          },
+                                          "value": {
+                                            "$ref": "#/components/schemas/_effect-biz_Percentage_PercentageEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "value",
+                                          "text",
+                                        ],
+                                        "type": "object",
+                                      },
+                                    },
+                                    "required": [
+                                      "code",
+                                      "percentage",
+                                      "amount",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "unitPrice": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "position",
+                              "sku",
+                              "description",
+                              "quantity",
+                              "unitPrice",
+                              "tax",
+                              "amount",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "locale": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "note": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "number": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "paymentTerms": {
+                          "anyOf": [
+                            {
+                              "maxLength": 50,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "recipient": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "addressLines": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "type": "array",
+                                },
+                                "email": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "legalName": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "phone": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "registrations": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                      },
+                                      "scheme": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "scheme",
+                                      "label",
+                                      "value",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "type": "array",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "legalName",
+                                "registrations",
+                                "addressLines",
+                                "email",
+                                "phone",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "source": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "entityId": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "entityKind": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "entityKind",
+                            "entityId",
+                            "version",
+                          ],
+                          "type": "object",
+                        },
+                        "taxes": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "code": {
+                                "maxLength": 50,
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "taxable",
+                                  "zero-rated",
+                                  "exempt",
+                                ],
+                                "type": "string",
+                              },
+                              "net": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "percentage": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Percentage_PercentageEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "tax": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "code",
+                              "kind",
+                              "percentage",
+                              "net",
+                              "tax",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "title": {
+                          "type": "string",
+                        },
+                        "totals": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "net": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "tax": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "total": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                          },
+                          "required": [
+                            "net",
+                            "tax",
+                            "total",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "invoice",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "source",
+                        "locale",
+                        "title",
+                        "number",
+                        "notice",
+                        "issuer",
+                        "recipient",
+                        "type",
+                        "labels",
+                        "date",
+                        "note",
+                        "isTaxInclusive",
+                        "lines",
+                        "taxes",
+                        "totals",
+                        "base",
+                        "customerReference",
+                        "paymentTerms",
+                        "dueOn",
+                        "instalments",
+                        "earlyPayment",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "invoice-documents",
+        ],
+      },
+    },
     "/invoices/{id}/issue": {
       "post": {
         "operationId": "invoicing.invoice.issue",
@@ -9005,6 +11130,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
   "tags": [
     {
       "name": "invoicing",
+    },
+    {
+      "name": "invoice-documents",
     },
   ],
 }

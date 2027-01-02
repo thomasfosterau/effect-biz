@@ -40,6 +40,7 @@ import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountM
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
+import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -188,7 +189,8 @@ export const layer = Layer.mergeAll(
   ),
   Manufacturing.layer,
   // No invoice is issued that the ledger would not take.
-  Invoicing.layer.pipe(
+  InvoiceDocuments.layer.pipe(
+    Layer.provideMerge(Invoicing.layer),
     Layer.provide(InvoiceLedgerLink.layerPostings),
     Layer.provideMerge(AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer))),
   ),

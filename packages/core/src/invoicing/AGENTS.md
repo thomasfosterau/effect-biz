@@ -20,6 +20,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **Issuing never posts.** It asks the `InvoicePostings` port whether the ledger would take the invoice, last before the number, and the subscriber in `./LedgerLink` posts it after the event. What the two look up is one function (`partsOf`), so that they cannot differ.
 - **One journal for each document**, keyed by its kind and id, and its opposite once it is voided. A credit note's is an invoice's the other way round. Its amounts are those of `base`, never worked out again.
 - **An event carries ids, days and amounts**, never a name, a description or other personal data.
+- **A printed invoice says what was issued** (`InvoiceDocument`): nothing of its credit notes, its source, its accounts or who issued it, and it is the same each time it is printed.
 - **A method added to `Invoices` or `CreditNotes` goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
 ## Terms
