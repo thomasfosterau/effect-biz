@@ -674,6 +674,13 @@ export const StockGroup = Group.make("inventory")
       success: JsonApi.actionPayload(StockMove.Posting.fields),
       error: ruleErrors,
     }),
+    Endpoint.collectionAction(MoveResource, "stock.open", {
+      path: "/stock-moves/open",
+      payload: JsonApi.actionPayload(StockMove.OpenInput.fields),
+      idempotency: true,
+      success: JsonApi.actionPayload(StockMove.Posting.fields),
+      error: ruleErrors,
+    }),
     Endpoint.collectionAction(MoveResource, "stock.reverse", {
       path: "/stock-moves/reverse",
       payload: JsonApi.actionPayload(StockMove.ReverseInput.fields),
@@ -1304,6 +1311,11 @@ export const stockHandlers: JsonApi.HandlersOf<
   "stock.post": ({ payload: { meta } }) =>
     Effect.map(
       Internal.withStock((stock) => stock.post(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "stock.open": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withStock((stock) => stock.open(meta)),
       (answer) => ({ meta: answer }),
     ),
   "stock.reverse": ({ payload: { meta } }) =>

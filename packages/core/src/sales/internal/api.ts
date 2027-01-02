@@ -16,6 +16,7 @@ import * as NumberSequence from "../../NumberSequence.js";
 import * as Party from "../../party/Party.js";
 import * as Tenancy from "../../Tenancy.js";
 import * as Invoicing from "../Invoicing.js";
+import * as Line from "../Line.js";
 import * as Quotation from "../Quotation.js";
 import * as Quotations from "../Quotations.js";
 import * as SalesDocuments from "../SalesDocuments.js";
@@ -81,6 +82,7 @@ export const SearchOrders = Schema.Struct({
     Schema.Struct({
       ...holding,
       quotationIds: Schema.optionalKey(Schema.Array(Quotation.QuotationId)),
+      formerNumbers: Schema.optionalKey(Schema.Array(Line.Text)),
     }),
   ),
 });

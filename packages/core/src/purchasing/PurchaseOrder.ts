@@ -40,7 +40,10 @@ import * as Tenancy from "../Tenancy.js";
 import * as Document from "./Document.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 /** The entity kind of a purchase order in events, errors, policies and approvals. */
@@ -345,6 +348,12 @@ export const Totals = Schema.Struct({
 /** What the lines of an order come to. */
 export type Totals = typeof Totals.Type;
 
+/**
+ * The reference of the receipt and the bill that stand for what was received
+ * and billed of an order in the system that had it before this one.
+ */
+export const carriedOverReference = "effect-biz:carried-over";
+
 /** A purchase order. */
 export class PurchaseOrder extends Schema.Class<PurchaseOrder, { readonly brand: unique symbol }>(
   "@effect-biz/purchasing/PurchaseOrder/PurchaseOrder",
@@ -361,6 +370,11 @@ export class PurchaseOrder extends Schema.Class<PurchaseOrder, { readonly brand:
   supplier: PartySnapshot.PartySnapshot,
   /** The supplier's own reference. */
   supplierReference: Schema.OptionFromNullOr(Document.Text),
+  /** Its number in the system that it was brought in from. */
+  formerNumber: Schema.OptionFromNullOr(Document.Text).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+    Schema.withConstructorDefault(Effect.succeedNone),
+  ),
   /** Where it goes. */
   deliverTo: Schema.OptionFromNullOr(Document.Destination),
   /** The customer it goes to, as they were. */
@@ -478,10 +492,54 @@ export const statusOf = ({
     : "sent";
 };
 
+/** How much of a line another system had received and billed, in the line's unit. */
+export interface CarriedOver {
+  readonly received: BigDecimal.BigDecimal;
+  readonly billed: BigDecimal.BigDecimal;
+}
+
+/**
+ * How much of a line was received and billed in the system that had its order
+ * before this one, in the line's unit: nothing for an order that was made here.
+ *
+ * @example
+ * ```ts
+ * import * as BigDecimal from "effect/BigDecimal";
+ * import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+ *
+ * const lineId = PurchaseOrder.LineId.make("0190a6e4-1c2d-7abc-8def-0123456789ab");
+ * const { received } = PurchaseOrder.carriedOverOf({ receipts: [], bills: [] }, lineId);
+ * console.log(BigDecimal.format(received)); // "0"
+ * ```
+ */
+export const carriedOverOf = (
+  { receipts, bills }: Pick<PurchaseOrder, "receipts" | "bills">,
+  lineId: LineId,
+): CarriedOver => {
+  const amountIn = (
+    documents: ReadonlyArray<{
+      readonly reference: string;
+      readonly lines: ReadonlyArray<Pick<BilledLine, "lineId" | "quantity">>;
+    }>,
+  ) =>
+    BigDecimal.sumAll(
+      Array.flatMap(documents, ({ reference, lines }) =>
+        reference === carriedOverReference
+          ? Array.map(
+              Array.filter(lines, (each) => each.lineId === lineId),
+              ({ quantity }) => quantity.amount,
+            )
+          : [],
+      ),
+    );
+  return { received: amountIn(receipts), billed: amountIn(bills) };
+};
+
 /**
  * How much of what an order was billed so far was paid: `None` until finance
  * has said so of a bill, and when no bill asks for anything. A bill that was
- * credited under its own reference, as one that is voided is, does not count.
+ * credited under its own reference, as one that is voided is, does not count,
+ * and neither does what another system had before this one.
  *
  * @example
  * ```ts
@@ -522,6 +580,7 @@ export const paymentStatusOf = ({
         bills,
         (bill) =>
           bill.kind === "bill" &&
+          bill.reference !== carriedOverReference &&
           !isUndone(bill) &&
           Array.some(bill.lines, ({ amount }) => isPositive(amount.amount)),
       ),
@@ -621,6 +680,81 @@ export const CreateInput = Schema.Struct({
 
 /** What a new order is given. */
 export type CreateInput = typeof CreateInput.Type;
+
+/** A line of an order that another system had, at the price agreed on there. */
+export const CarriedLine = Schema.Struct({
+  /** The variant bought. */
+  variantId: Schema.optionalKey(Product.VariantId),
+  /** What it is, when it is not in the catalogue. */
+  description: Schema.optionalKey(Document.Text),
+  /** How much of it was ordered, without what was cancelled. */
+  quantity: Document.PositiveQuantity,
+  /** The price of one, before the discount. */
+  unitPrice: Document.Price,
+  /** What the supplier takes off. */
+  discount: Schema.optionalKey(Product.Fraction),
+  /** What the supplier is still to charge to bring it. */
+  freight: Schema.optionalKey(Document.Price),
+  /** Its tax category: the product's unless given. */
+  taxCategory: Schema.optionalKey(Document.Text),
+  /** What the company tells its figures apart by. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
+  /** A remark on it for the supplier. */
+  note: Schema.optionalKey(Document.Text),
+  /** When the rest is expected: as the supplier's lead time says unless given. */
+  expectedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** How much of it was accepted already, or shipped to the customer, in its unit. */
+  received: Schema.optionalKey(Document.Amount),
+  /** How much of it was billed and not credited, in its unit. */
+  billed: Schema.optionalKey(Document.Amount),
+}).check(
+  Schema.makeFilter(
+    ({ variantId, description, quantity, received, billed }) => {
+      if ((variantId === undefined) === (description === undefined)) {
+        return "Give a variant or a description, and not both";
+      }
+      return Array.filterMap(Record.toEntries({ received, billed }), ([field, done]) =>
+        done === undefined || BigDecimal.isLessThanOrEqualTo(done, quantity.amount)
+          ? Result.failVoid
+          : Result.succeed({ path: [field], issue: "That is more than was ordered" }),
+      );
+    },
+    {
+      identifier: "PurchaseCarriedLine",
+      title: "Carried line",
+      description: "A variant or a described thing, of which no more was done than was ordered",
+      expected: "a variant or a described thing, of which no more was done than was ordered",
+    },
+  ),
+);
+
+/** A line of an order that another system had. */
+export type CarriedLine = typeof CarriedLine.Type;
+
+/**
+ * An order that another system had, and that is still to be finished here. The
+ * supplier has it already: what was received and billed of each line was so
+ * there, and only the rest is still to come.
+ */
+export const CarryOverInput = Schema.Struct({
+  /** The supplier. */
+  supplierId: Party.PartyId,
+  ...headerFields,
+  /** Its number there. */
+  formerNumber: Document.Text,
+  /** The day it was ordered. */
+  orderedOn: CalendarDate.CalendarDate,
+  /** What was bought. */
+  lines: Schema.Array(CarriedLine).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(Document.maxLines),
+  ),
+  /** Extension fields, by namespace. */
+  extensions: Schema.optionalKey(Extension.Extensions),
+});
+
+/** An order that another system had. */
+export type CarryOverInput = typeof CarryOverInput.Type;
 
 /** What turning a requisition into orders is given. */
 export const FromRequisitionInput = Schema.Struct({
@@ -732,4 +866,6 @@ export interface PurchaseOrderQuery extends Query.Query<PurchaseOrder> {
   readonly salesOrderIds?: ReadonlyArray<string>;
   /** It goes to any of these customers. */
   readonly customerIds?: ReadonlyArray<string>;
+  /** It had any of these numbers in the system that it was brought in from. */
+  readonly formerNumbers?: ReadonlyArray<string>;
 }

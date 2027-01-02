@@ -183,7 +183,11 @@ const ordersQuery = JsonApiQuery.schema(OrderResource, {
   filter: true,
   sort: ["number", "pricedOn"],
   page: JsonApi.page,
-  parameters: { ...aboutParameters, quotationId: Schema.optionalKey(Quotation.QuotationId) },
+  parameters: {
+    ...aboutParameters,
+    quotationId: Schema.optionalKey(Quotation.QuotationId),
+    formerNumber: Schema.optionalKey(Line.Text),
+  },
 });
 
 const bookQuery = JsonApiQuery.schema(EntryResource, {
@@ -310,6 +314,13 @@ export const OrderGroup = Group.make("sales-orders")
       path: "/quotations/:id/convert-to-order",
       params: { id: Quotation.QuotationId },
       payload: JsonApi.actionPayload({ ...SalesOrder.FromQuotationInput.fields, version }),
+      idempotency: true,
+      success: OrderDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(OrderResource, "sales-order.carry-over", {
+      path: "/sales-orders/carry-over",
+      payload: JsonApi.actionPayload(SalesOrder.CarryOverInput.fields),
       idempotency: true,
       success: OrderDocument,
       error: ruleErrors,
@@ -682,17 +693,20 @@ export const orderHandlers: JsonApi.HandlersOf<
     Internal.withOrders((orders) =>
       orders.createFromQuotation(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(orderDocument),
+  "sales-order.carry-over": ({ payload: { meta } }) =>
+    Internal.withOrders((orders) => orders.carryOver(meta)).pipe(orderDocument),
   "sales-order.get": ({ params }) =>
     Internal.withOrders((orders) => orders.get(params.id)).pipe(orderDocument),
   "sales-order.list": ({ query }) =>
     Effect.gen(function* () {
-      const { quotationId } = query;
+      const { quotationId, formerNumber } = query;
       const request = yield* JsonApi.toListRequest(Internal.ListOrders, query);
       const page = yield* Internal.findOrders({
         ...request,
         holding: {
           ...Internal.aboutOf(query),
           ...(quotationId !== undefined && { quotationIds: [quotationId] }),
+          ...(formerNumber !== undefined && { formerNumbers: [formerNumber] }),
         },
       });
 

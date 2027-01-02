@@ -5,7 +5,7 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
 import * as ImportJob from "@thomasfosterau/effect-biz/imports/ImportJob";
-import type * as ImportPlan from "@thomasfosterau/effect-biz/imports/ImportPlan";
+import * as ImportPlan from "@thomasfosterau/effect-biz/imports/ImportPlan";
 import * as ImportReference from "@thomasfosterau/effect-biz/imports/ImportReference";
 import { patched } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -108,7 +108,8 @@ const likelyMatch = (
 
 /** What came of a row, unless what it failed with stops the pass. */
 const told = (
-  { fields }: Importer.Importer,
+  importer: Importer.Importer,
+  row: ImportPlan.Row,
   pass: Pass,
   doing: Effect.Effect<Omit<Settled, "faults">, BizError.BizError | Refused, Importer.PerRow>,
 ): Effect.Effect<Settled, Stop, Importer.PerRow> =>
@@ -120,18 +121,12 @@ const told = (
       onFailure: (error) =>
         isStop(error) && stops(error, pass)
           ? Effect.fail(error)
-          : Effect.succeed(
-              failed(
-                Array.map(Importer.faultsOf(error), (fault) => ({
-                  ...fault,
-                  // A service names its own input's fields, which the row may not have.
-                  field: Option.filter(fault.field, (field) =>
-                    Array.some(fields, ({ name }) => name === field),
-                  ),
-                })),
-              ),
-            ),
+          : Effect.succeed(failed(Importer.faultsOf(error))),
     }),
+    Effect.map((settled) => ({
+      ...settled,
+      faults: Array.map(settled.faults, ImportPlan.located(importer, row)),
+    })),
   );
 
 /** Checks and saves the rows of an importer. */
@@ -175,7 +170,15 @@ export const rows = Effect.fnUntraced(function* () {
     (job: Job, isDry: boolean) =>
     (reference: ImportPlan.Reference): Effect.Effect<Found, BizError.BizError, Importer.PerRow> =>
       Effect.gen(function* () {
-        const importer = yield* importers.get(reference.importer);
+        const found = yield* Effect.result(importers.get(reference.importer));
+        if (Result.isFailure(found)) {
+          return Result.fail({
+            field: Option.some(reference.field),
+            code: found.failure.code,
+            message: `There is nothing here that brings in ${reference.importer}`,
+          });
+        }
+        const importer = found.success;
         const saved = yield* savedAs(importer, job, reference.key);
 
         if (Option.isSome(saved)) {
@@ -381,7 +384,7 @@ export const rows = Effect.fnUntraced(function* () {
      * it. Nothing that a failed row stored is kept.
      */
     settle: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
-      told(importer, pass, attempt(importer, job, row, pass)),
+      told(importer, row, pass, attempt(importer, job, row, pass)),
     /**
      * Saves a row in the commits that its importer makes by itself, if it
      * makes any for such a row. `settle` then keeps what it was saved as.
@@ -389,6 +392,7 @@ export const rows = Effect.fnUntraced(function* () {
     saveApart: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
       told(
         importer,
+        row,
         pass,
         Effect.gen(function* () {
           const { outcome, call } = yield* examine(importer, job, row, pass.isDry);

@@ -1,13 +1,10 @@
 /** What the importers of this module's records have in common. */
 
 import * as Array from "effect/Array";
-import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Address from "../../Address.js";
-import * as BizError from "../../BizError.js";
 import * as Country from "../../Country.js";
 import * as Party from "../Party.js";
 
@@ -145,30 +142,3 @@ export const addressColumns = {
   postcode: "postcode",
   country: "country",
 };
-
-/**
- * Names what a service found wrong by the column that it came from: that of
- * the last part of its path which has one.
- */
-export const atColumns =
-  (columns: Readonly<Record<string, string>>) =>
-  <A, E extends BizError.BizError, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.mapError(effect, (error): E | BizError.ValidationError =>
-      Predicate.isTagged(error, "ValidationError")
-        ? new BizError.ValidationError({
-            issues: Array.map(error.issues, ({ path, message }) => {
-              const column = Array.last(
-                Array.getSomes(
-                  Array.map(Array.filter(path, Predicate.isString), (part) =>
-                    Record.get(columns, part),
-                  ),
-                ),
-              );
-              return new BizError.Issue({
-                path: Option.match(column, { onNone: () => path, onSome: (found) => [found] }),
-                message,
-              });
-            }),
-          })
-        : error,
-    );

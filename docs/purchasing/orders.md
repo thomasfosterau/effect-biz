@@ -77,6 +77,17 @@ console.log(Layer.isLayer(layer)); // true
 
 An order can be closed once all of it is received. Cancel the rest first of one that the supplier will not complete.
 
+## From another system
+
+`carryOver` brings in an order that another system had sent, with how much of each line was `received` and `billed` there. [Files of them](../imports/README.md#stock-and-open-orders) use it.
+
+- It is sent already, as of the day it was ordered on there (`orderedOn`), and nobody is asked to approve it.
+- It gets a number of its own, and its `formerNumber` is the one that it had. `find` takes either.
+- Only the rest is expected, and only the rest can be billed: [matching](../bills/README.md#matching) counts what was billed before. A line's `freight` is what the supplier is still to charge.
+- It records `purchasing.order.carried-over` alone, so no stock moves and no bill is raised for what happened before. Its `paymentStatus` is of the bills that are recorded here.
+
+It takes `purchase-order:carry-over`, which passes by approval. Give it only for a move.
+
 ## From the supplier to the customer
 
 A sales order's `dropship` lines are bought here, with two subscribers of the provider's `DropshipSubscriber` ([how to run them](../orm/purchasing.md#subscribers)):
@@ -93,6 +104,7 @@ A change to the sales order after step 1 does not change what is bought. Staff t
 | Event | Who acts on it |
 | --- | --- |
 | `purchasing.order.sent`, `.amended`, `.cancelled` | Whoever tells the supplier, and whoever expects the goods. |
+| `purchasing.order.carried-over` | Whoever expects the goods: an order from another system, with what had arrived. |
 | `purchasing.order.received`, `.shipped`, `.return-requested`, `.billed`, `.over-billed` | Stock and finance: see [receipts and bills](receiving.md#events). |
 | `purchasing.order.created`, `.updated`, `.submitted`, `.approved`, `.rejected`, `.closed`, `.reopened`, `.archived`, `.restored` | Whoever wants to know. |
 

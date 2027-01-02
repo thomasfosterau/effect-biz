@@ -20,6 +20,7 @@ import * as Orders from "../../src/purchasing/internal/orders.ts";
 import * as Quoting from "../../src/purchasing/internal/quoting.ts";
 import * as Requisitions from "../../src/purchasing/internal/requisitions.ts";
 import * as PurchaseOrder from "../../src/purchasing/PurchaseOrder.ts";
+import * as PurchaseOrderEvent from "../../src/purchasing/PurchaseOrderEvent.ts";
 import * as PurchaseRequisition from "../../src/purchasing/PurchaseRequisition.ts";
 import * as RequestForQuotation from "../../src/purchasing/RequestForQuotation.ts";
 import * as Rate from "../../src/Rate.ts";
@@ -132,6 +133,37 @@ describe("an order", () => {
           Orders.received(half.next, arrival("two", box, "1", { unit: "KGM" }), made, true),
         ),
       ).toBe("purchasing.unit-mismatch");
+    }),
+  );
+
+  it.effect("starts from what another system had received and billed of it", () =>
+    Effect.gen(function* () {
+      const order = yield* sentOrder();
+      const made = yield* stamp;
+      const agreedAt = DateTime.makeUnsafe("2026-01-05T00:00:00Z");
+      const done = (received: string, billed: string) => ({
+        received: decimal(received),
+        billed: decimal(billed),
+      });
+      const { next, events } = Orders.carriedOver(order, [done("10", "4"), done("0", "0")], {
+        stamp: made,
+        agreedAt,
+        mode: "half-from-zero",
+      });
+      expect(typesOf(events)).toEqual(["carried-over"]);
+      expect(Option.map(next.sent, ({ at }) => at)).toEqual(Option.some(agreedAt));
+      expect(next).toMatchObject({ status: "partially-received", hasUnbilled: true });
+      expect(MatchData.of(next).lines).toMatchObject([
+        { billed: decimal("4"), billedBefore: decimal("4"), billedAmount: money("16") },
+        { billed: decimal("0") },
+      ]);
+      expect(PurchaseOrderEvent.expectedOf(next).lines).toMatchObject([
+        { quantity: quantity("10"), carriedOver: quantity("10") },
+        { quantity: quantity("2", "DZN") },
+      ]);
+      // Nobody asks about a bill that was paid before.
+      const payments = Option.some([{ reference: "B-1", status: "paid" }] as const);
+      expect(PurchaseOrder.paymentStatusOf({ bills: next.bills, payments })).toEqual(Option.none());
     }),
   );
 

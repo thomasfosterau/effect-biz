@@ -866,6 +866,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "PurchaseCarriedLine": {
+        "additionalProperties": false,
+        "properties": {
+          "billed": {
+            "$ref": "#/components/schemas/PurchasedAmountEncoded",
+          },
+          "description": {
+            "minLength": 1,
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "type": "string",
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/DimensionSet",
+          },
+          "discount": {
+            "$ref": "#/components/schemas/FractionEncoded",
+          },
+          "expectedOn": {
+            "$ref": "#/components/schemas/CalendarDate",
+          },
+          "freight": {
+            "$ref": "#/components/schemas/PriceEncoded",
+          },
+          "note": {
+            "minLength": 1,
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "type": "string",
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/PurchasedQuantityEncoded",
+          },
+          "received": {
+            "$ref": "#/components/schemas/PurchasedAmountEncoded",
+          },
+          "taxCategory": {
+            "minLength": 1,
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "type": "string",
+          },
+          "unitPrice": {
+            "$ref": "#/components/schemas/PriceEncoded",
+          },
+          "variantId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "quantity",
+          "unitPrice",
+        ],
+        "type": "object",
+      },
       "PurchaseLineInput": {
         "additionalProperties": false,
         "properties": {
@@ -1348,6 +1407,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   },
                   "extensions": {
                     "type": "object",
+                  },
+                  "formerNumber": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
                   },
                   "hasUnbilled": {
                     "type": "boolean",
@@ -2475,6 +2546,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     },
                     "extensions": {
                       "type": "object",
+                    },
+                    "formerNumber": {
+                      "anyOf": [
+                        {
+                          "minLength": 1,
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
                     },
                     "hasUnbilled": {
                       "type": "boolean",
@@ -6543,6 +6626,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "type": "string",
             },
           },
+          {
+            "in": "query",
+            "name": "formerNumber",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
         ],
         "responses": {
           "200": {
@@ -6949,6 +7040,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               },
                               "extensions": {
                                 "type": "object",
+                              },
+                              "formerNumber": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
                               },
                               "hasUnbilled": {
                                 "type": "boolean",
@@ -8341,6 +8444,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "extensions": {
                               "type": "object",
                             },
+                            "formerNumber": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "hasUnbilled": {
                               "type": "boolean",
                             },
@@ -9187,6 +9302,313 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/purchase-orders/carry-over": {
+      "post": {
+        "operationId": "purchase-orders.purchase-order.carry-over",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "costCentre": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "currency": {
+                        "type": "string",
+                      },
+                      "deliverTo": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "_tag": {
+                                "enum": [
+                                  "Warehouse",
+                                ],
+                                "type": "string",
+                              },
+                              "locationId": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "warehouseId": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "_tag",
+                              "warehouseId",
+                            ],
+                            "type": "object",
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "_tag": {
+                                "enum": [
+                                  "Project",
+                                ],
+                                "type": "string",
+                              },
+                              "projectId": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId",
+                            ],
+                            "type": "object",
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "_tag": {
+                                "enum": [
+                                  "Customer",
+                                ],
+                                "type": "string",
+                              },
+                              "partyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "_tag",
+                              "partyId",
+                            ],
+                            "type": "object",
+                          },
+                        ],
+                      },
+                      "department": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "expectedOn": {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                      "extensions": {
+                        "type": "object",
+                      },
+                      "formerNumber": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "lines": {
+                        "items": {
+                          "$ref": "#/components/schemas/PurchaseCarriedLine",
+                        },
+                        "maxItems": 500,
+                        "minItems": 1,
+                        "type": "array",
+                      },
+                      "note": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "orderedOn": {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                      "paymentTerms": {
+                        "maxLength": 50,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "supplierId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "supplierReference": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "supplierId",
+                      "formerNumber",
+                      "orderedOn",
+                      "lines",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderDocument",
+                },
+              },
+            },
+            "description": "PurchaseOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "purchase-orders",
+        ],
+      },
+    },
     "/purchase-orders/{id}": {
       "get": {
         "operationId": "purchase-orders.purchase-order.get",
@@ -9611,6 +10033,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             },
                             "extensions": {
                               "type": "object",
+                            },
+                            "formerNumber": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "hasUnbilled": {
                               "type": "boolean",
@@ -11058,6 +11492,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             },
                             "extensions": {
                               "type": "object",
+                            },
+                            "formerNumber": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "hasUnbilled": {
                               "type": "boolean",
@@ -14320,6 +14766,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               },
                               "billedAmount": {
                                 "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                              },
+                              "billedBefore": {
+                                "$ref": "#/components/schemas/PurchasedAmountEncoded",
                               },
                               "description": {
                                 "minLength": 1,

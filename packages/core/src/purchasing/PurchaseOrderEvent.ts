@@ -3,7 +3,7 @@
  * ids, numbers, codes, quantities and amounts, never a name, an address or
  * what somebody wrote.
  *
- * {@link Sent} and {@link Amended} tell inventory what to expect,
+ * {@link Sent}, {@link CarriedOver} and {@link Amended} tell inventory what to expect,
  * {@link ReturnRequested} what to send back, and {@link Shipped} tells sales
  * what a supplier shipped to a customer.
  *
@@ -46,6 +46,8 @@ const Expected = Schema.Struct({
       variantId: Schema.OptionFromNullOr(Product.VariantId),
       /** How much is ordered, in the line's unit, what has arrived included. */
       quantity: Quantity.Quantity,
+      /** How much of that arrived in the system that the order was brought in from, if any did. */
+      carriedOver: Schema.optionalKey(Quantity.Quantity),
       /** What one of that unit holds, in the product's base unit. */
       contents: Schema.OptionFromNullOr(Quantity.Quantity),
       expectedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
@@ -76,15 +78,21 @@ export const expectedOf = (order: PurchaseOrder.PurchaseOrder): typeof Expected.
   deliverTo: order.deliverTo,
   lines: Array.map(
     order.lines,
-    ({ id, kind, variantId, quantity, contents, expectedOn, sales }) => ({
-      lineId: id,
-      kind,
-      variantId,
-      quantity,
-      contents,
-      expectedOn: Option.orElse(expectedOn, () => order.expectedOn),
-      sales,
-    }),
+    ({ id, kind, variantId, quantity, contents, expectedOn, sales }) => {
+      const { received } = PurchaseOrder.carriedOverOf(order, id);
+      return {
+        lineId: id,
+        kind,
+        variantId,
+        quantity,
+        ...(BigDecimal.isPositive(received) && {
+          carriedOver: new Quantity.Quantity({ amount: received, unit: quantity.unit }),
+        }),
+        contents,
+        expectedOn: Option.orElse(expectedOn, () => order.expectedOn),
+        sales,
+      };
+    },
   ),
 });
 
@@ -133,6 +141,12 @@ export const Rejected = DomainEvent.make("purchasing.order.rejected", Named);
 
 /** An order was sent to the supplier: this is what is to come. */
 export const Sent = DomainEvent.make("purchasing.order.sent", Expected);
+
+/**
+ * An order that another system had was brought in, and the rest of it is to
+ * come. Nothing is to be done for what was received or billed there.
+ */
+export const CarriedOver = DomainEvent.make("purchasing.order.carried-over", Expected);
 
 /** An order that was sent changed, or some of it was cancelled: this is what is to come instead. */
 export const Amended = DomainEvent.make("purchasing.order.amended", Expected);
@@ -239,6 +253,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Approved,
   Rejected,
   Sent,
+  CarriedOver,
   Amended,
   Cancelled,
   Received,

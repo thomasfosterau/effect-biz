@@ -66,19 +66,24 @@ export const implementationOf = <Implementation extends object>(
     });
   });
 
-/** Something small that a schema allows, the same in each run: an order has many fields that a draw may not fit. */
-export const sampleOf = <A>(schema: Schema.Schema<A>): Effect.Effect<A> =>
-  Effect.flatMap(
-    Effect.orDie(
-      Arbitrary.sampleEffect(Arbitrary.schema(schema), {
-        count: 1,
-        seed: 7,
-        size: 2,
-        maxDiscards: 20_000,
-      }),
-    ),
-    (samples) => Effect.orDie(Effect.fromOption(Array.head(samples))),
+/**
+ * Something small that a schema allows, the same in each run: an order has many fields that a draw may not fit.
+ * A bigger one is drawn where nothing small passes, as of what needs one of two optional fields.
+ */
+export const sampleOf = <A>(schema: Schema.Schema<A>): Effect.Effect<A> => {
+  const ofSize = (size: number) =>
+    Arbitrary.sampleEffect(Arbitrary.schema(schema), {
+      count: 1,
+      seed: 7,
+      size,
+      maxDiscards: 20_000,
+    });
+  return ofSize(2).pipe(
+    Effect.catch(() => ofSize(10)),
+    Effect.flatMap((samples) => Effect.fromOption(Array.head(samples))),
+    Effect.orDie,
   );
+};
 
 const named = Schema.decodeUnknownOption(
   Schema.Struct({ data: Schema.Struct({ id: Schema.String }) }),

@@ -216,6 +216,57 @@ describe("an order's holds", () => {
   );
 });
 
+describe("an order that another system had", () => {
+  const carried: Orders.Carried = {
+    id: SalesOrder.InvoiceRequestId.make(idOf("41")),
+    requested: stamp,
+    agreedAt: DateTime.makeUnsafe("2026-01-05T00:00:00Z"),
+    mode,
+  };
+  const done = (fulfilled: string, invoiced: string) => ({
+    fulfilled: decimal(fulfilled),
+    invoiced: decimal(invoiced),
+  });
+
+  it.effect("is confirmed with what was done of it, and only the rest to do", () =>
+    Effect.gen(function* () {
+      const low = orderLine(lineFor(chairs, "4", "400", "100", { approval: "needed" }));
+      const draft = yield* draftOf({ lines: [low, ...standard.slice(1)] });
+      const { next, events } = yield* Effect.fromResult(
+        Orders.carriedOver(draft, [done("3", "1"), done("0", "0")], carried),
+      );
+      expect(events).toHaveLength(1);
+      expect(next).toMatchObject({
+        status: "in-fulfilment",
+        isReleased: true,
+        confirmed: Option.some({ at: carried.agreedAt }),
+      });
+      expect(next.lines).toMatchObject([
+        {
+          approval: "given",
+          isFixed: true,
+          parts: [{ shipped: decimal("3"), carriedOver: decimal("3") }],
+        },
+        { parts: [{ shipped: decimal("0") }] },
+      ]);
+      expect(Array.map(next.invoiceRequests, ({ charges }) => amounts(charges))).toEqual([
+        [["1", "100 AUD"]],
+      ]);
+      const untouched = yield* Effect.fromResult(
+        Orders.carriedOver(draft, [done("0", "0"), done("0", "0")], carried),
+      );
+      expect(untouched.next).toMatchObject({ status: "confirmed", invoiceRequests: [] });
+    }),
+  );
+
+  it.effect("can't be invoiced by milestones", () =>
+    Effect.gen(function* () {
+      const draft = yield* draftOf({ invoicing: "milestone" });
+      expect(refusal(Orders.carriedOver(draft, [], carried))).toBe("sales.milestones-not-carried");
+    }),
+  );
+});
+
 describe("the fulfilment of an order", () => {
   it.effect("moves what was reserved on, and says when the last of it left", () =>
     Effect.gen(function* () {

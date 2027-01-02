@@ -281,11 +281,13 @@ export const orderHandlers: JsonApi.HandlersOf<
     Internal.withOrders((orders) => orders.create(payload.data.attributes)).pipe(orderDocument),
   "purchase-order.create-from-requisition": ({ params, payload: { meta } }) =>
     Internal.withOrders((orders) => orders.createFromRequisition(params.id, meta)).pipe(orderList),
+  "purchase-order.carry-over": ({ payload: { meta } }) =>
+    Internal.withOrders((orders) => orders.carryOver(meta)).pipe(orderDocument),
   "purchase-order.get": ({ params }) =>
     Internal.withOrders((orders) => orders.get(params.id)).pipe(orderDocument),
   "purchase-order.list": ({ query }) =>
     Effect.gen(function* () {
-      const { requisitionId, salesOrderId, customerId } = query;
+      const { requisitionId, salesOrderId, customerId, formerNumber } = query;
       const request = yield* JsonApi.toListRequest(Requests.ListOrders, query);
       const page = yield* Internal.findOrders({
         ...request,
@@ -293,6 +295,7 @@ export const orderHandlers: JsonApi.HandlersOf<
           ...(requisitionId !== undefined && { requisitionIds: [requisitionId] }),
           ...(salesOrderId !== undefined && { salesOrderIds: [salesOrderId] }),
           ...(customerId !== undefined && { customerIds: [customerId] }),
+          ...(formerNumber !== undefined && { formerNumbers: [formerNumber] }),
         },
       });
 

@@ -45,6 +45,8 @@ export const MatchLine = Schema.Struct({
   rejected: line.rejected,
   /** What was billed, less what was credited. */
   billed: line.billed,
+  /** How much of that was billed in the system that the order was brought in from, if any was. */
+  billedBefore: Schema.optionalKey(line.received),
   /** What that came to. */
   billedAmount: line.billedAmount,
   /** What was accepted and is not billed. */
@@ -163,11 +165,17 @@ const named = ({ id, number, companyId, supplierId, currency }: PurchaseOrder.Pu
   currency,
 });
 
+const billedBeforeOf = (each: PurchaseOrder.PurchaseOrder, { id }: PurchaseOrder.OrderLine) => {
+  const { billed } = PurchaseOrder.carriedOverOf(each, id);
+  return { ...(BigDecimal.isPositive(billed) && { billedBefore: billed }) };
+};
+
 /** What there is to match of an order. */
 export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
   ...named(each),
   status: each.status,
   lines: Array.map(each.lines, (one) => ({
+    ...billedBeforeOf(each, one),
     lineId: one.id,
     kind: one.kind,
     variantId: one.variantId,

@@ -104,6 +104,11 @@ export const accounts: ReadonlyArray<StarterAccount> = [
     ["3-1100", "Owner's capital"],
     ["3-1200", "Drawings and dividends"],
     [
+      "3-1800",
+      "Opening balances",
+      { description: "What was brought in from other books. It is at nothing once all of it is" },
+    ],
+    [
       "3-1900",
       "Retained earnings",
       { description: "Choose it in the ledger's periods, for the closing of a year" },
@@ -214,6 +219,7 @@ export const rules: ReadonlyArray<StarterRule> = [
   rule("inventory.revaluation", "5-1200"),
   rule("inventory.work-in-progress", "1-1400"),
   rule("inventory.transfer", "2-1900"),
+  rule("inventory.opening", "3-1800"),
   rule("manufacturing.labour", "5-1500"),
   rule("manufacturing.machine", "5-1500"),
   rule("manufacturing.overhead", "5-1500"),

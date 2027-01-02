@@ -2,15 +2,19 @@
 
 import { allocator } from "./allocating.js";
 import { availabilityReader } from "./availability.js";
-import { bookkeeping, rowsOf } from "./books.js";
+import { type Book, bookkeeping, invalid, rowsOf } from "./books.js";
 import { arrivalKeeping } from "./incoming.js";
 import { promising } from "./promising.js";
+import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import { violation } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import * as StockLevel from "@thomasfosterau/effect-biz/inventory/StockLevel";
 import * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import { refuseIf, startOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
@@ -19,6 +23,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
 
 const dependencies = Effect.all(
   {
@@ -101,6 +106,72 @@ const serviceOf = ({
     );
   });
 
+  /** Refuses stock to be there from the start of what has moved since. */
+  const checkUnmoved = Effect.fnUntraced(function* (
+    companyId: Tenancy.CompanyId,
+    variantIds: ReadonlyArray<Product.VariantId>,
+  ) {
+    const { items } = yield* books.moves
+      .find(
+        {
+          eq: { companyId },
+          in: {
+            variantId: variantIds,
+            kind: Array.filter(StockMove.Kind.literals, (kind) => kind !== "opening"),
+          },
+        },
+        { limit: 1 },
+      )
+      .pipe(Effect.catchTag("ValidationError", Effect.die));
+    yield* Effect.forEach(
+      items,
+      ({ variantId }) =>
+        violation("stock-moved", "It has moved already, so its stock is put right instead", {
+          variantId,
+        }),
+      { concurrency: 1, discard: true },
+    );
+  });
+
+  /** One line of opening stock, as the move that it is. */
+  const openingOf = Effect.fnUntraced(function* (
+    book: Book,
+    on: CalendarDate.CalendarDate,
+    line: StockMove.OpeningLine,
+    index: number,
+  ) {
+    const { variantId, quantity, warehouseId, receivedOn = on, lot, unitCost, value } = line;
+    const at = (field: string) => ["lines", String(index), field];
+    if (receivedOn > on) {
+      return yield* invalid(at("receivedOn"), "It came in after the day that the stock is as at");
+    }
+    const worth =
+      value ?? (unitCost === undefined ? undefined : Money.multiply(unitCost, quantity.amount));
+    if (worth === undefined) return yield* invalid(at("value"), "Say what it is worth");
+    const named = value === undefined ? "unitCost" : "value";
+    if (worth.currency !== book.company.baseCurrency) {
+      return yield* invalid(at(named), "Stock is worth an amount of the company's base currency");
+    }
+    const rounded = book.round(worth.amount);
+    if (value !== undefined && !BigDecimal.equals(rounded, value.amount)) {
+      return yield* invalid(at(named), "It has more decimal places than its currency");
+    }
+    const { defaults } = yield* book.warehouseOf(warehouseId);
+
+    return {
+      variantId,
+      quantity,
+      from: { _tag: "Outside" as const, outside: "adjustment" as const },
+      to: {
+        _tag: "Location" as const,
+        warehouseId,
+        locationId: line.locationId ?? defaults.stock,
+      },
+      opening: { value: rounded, receivedAt: yield* startOf(book.company, receivedOn) },
+      ...Record.getSomes({ lot: Option.fromUndefinedOr(lot) }),
+    };
+  });
+
   return {
     post: Effect.fnUntraced(function* ({ companyId, ...input }) {
       return yield* books.change(
@@ -119,6 +190,31 @@ const serviceOf = ({
             ),
           );
           yield* afterMoves(book, posting.moves, input.lines);
+
+          return posting;
+        }),
+        (_book, posting) => Effect.succeed(posting),
+      );
+    }),
+    open: Effect.fnUntraced(function* ({ companyId, on, lines }) {
+      return yield* books.change(
+        companyId,
+        Effect.fnUntraced(function* (book) {
+          yield* refuseIf(on > book.today, () =>
+            violation("opening-to-come", "Stock is opened at a day that has begun"),
+          );
+          yield* checkUnmoved(
+            companyId,
+            Array.dedupe(Array.map(lines, ({ variantId }) => variantId)),
+          );
+          const posting = yield* book.post({
+            kind: "opening",
+            postedAt: yield* startOf(book.company, on),
+            lines: yield* Effect.forEach(lines, (line, index) => openingOf(book, on, line, index), {
+              concurrency: 1,
+            }),
+          });
+          yield* afterMoves(book, posting.moves);
 
           return posting;
         }),

@@ -106,6 +106,7 @@ layer(hostOver(services), { buildPerTest: true })("purchasing over any provider"
           "purchase-orders.purchase-order.amend": "PurchaseOrders.amend",
           "purchase-orders.purchase-order.archive": "PurchaseOrders.archive",
           "purchase-orders.purchase-order.cancel": "PurchaseOrders.cancel",
+          "purchase-orders.purchase-order.carry-over": "PurchaseOrders.carryOver",
           "purchase-orders.purchase-order.close": "PurchaseOrders.close",
           "purchase-orders.purchase-order.create": "PurchaseOrders.create",
           "purchase-orders.purchase-order.create-from-requisition": "PurchaseOrders.createFromRequisition",

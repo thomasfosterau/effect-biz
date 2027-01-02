@@ -94,6 +94,7 @@ export const SearchOrders = Schema.Struct({
       requisitionIds: Schema.optionalKey(Schema.Array(Document.PurchaseRequisitionId)),
       salesOrderIds: Schema.optionalKey(Schema.Array(Document.SalesLink.fields.orderId)),
       customerIds: partyIds,
+      formerNumbers: Schema.optionalKey(Schema.Array(Document.Text)),
     }),
   ),
 });

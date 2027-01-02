@@ -20,6 +20,7 @@
  * | `inventory.revaluation` | what another method or standard cost changed |
  * | `inventory.work-in-progress` | what production took, and what it made |
  * | `inventory.transfer` | what was moved to or from another company |
+ * | `inventory.opening` | what there was when the company began to keep its stock here |
  *
  * A host may let its companies have one journal a day instead, with
  * {@link postValuationsAsChosen} and {@link postDays}.
@@ -44,7 +45,7 @@ import * as CalendarDate from "../CalendarDate.js";
 import * as Company from "../Company.js";
 import * as Decimal from "../Decimal.js";
 import type * as EntityRef from "../EntityRef.js";
-import { dateAt, everyPage, todayAt, zoneOf } from "../internal/service.js";
+import { dateAt, everyPage, startOf, todayAt, zoneOf } from "../internal/service.js";
 import type * as Account from "../ledger/Account.js";
 import { postedThatDay } from "../ledger/internal/happening.js";
 import * as AccountMapping from "../ledger/AccountMapping.js";
@@ -93,6 +94,8 @@ export const purposes = {
   workInProgress: purpose("work-in-progress"),
   /** What was moved to or from another company. */
   transfer: purpose("transfer"),
+  /** What there was from the start: what the opening balances say of stock clears it. */
+  opening: purpose("opening"),
 } as const;
 
 const need = (
@@ -114,6 +117,7 @@ export const needs: ReadonlyArray<AccountMapping.Need> = [
   need(purposes.revaluation, ["expense", "income", "equity"]),
   need(purposes.workInProgress, ["asset", "expense"], true),
   need(purposes.transfer, ["asset", "liability"], true),
+  need(purposes.opening, ["equity", "asset", "liability"], true),
 ];
 
 /** The subscriber's name, and that of the system principal it posts as. */
@@ -147,6 +151,7 @@ const purposeOfMove = (kind: StockMove.Kind, move: Option.Option<StockMove.Stock
     Match.when("adjustment", () => purposes.adjustment),
     Match.when("scrap", () => purposes.scrap),
     Match.when("transfer", () => purposes.transfer),
+    Match.when("opening", () => purposes.opening),
     Match.whenOr("production-consume", "production-output", () => purposes.workInProgress),
     Match.exhaustive,
   );
@@ -260,7 +265,15 @@ const readPosted = Effect.fnUntraced(function* ({ aggregate, occurredAt, payload
       (move) => [move.id, move] as const,
     ),
   );
-  const date = yield* dateAt(company, occurredAt);
+  // Opening stock is posted at a day that may be long past when it is recorded.
+  const postedAt = Option.map(
+    Array.head(Array.fromIterable(HashMap.values(moves))),
+    (move) => move.postedAt,
+  );
+  const date = yield* dateAt(
+    company,
+    Option.getOrElse(postedAt, () => occurredAt),
+  );
 
   return {
     date,
@@ -533,16 +546,9 @@ const activityOf = (
 
 /** The last moment of a day where a company is. */
 const endOf = (company: Company.Company, day: CalendarDate.CalendarDate) =>
-  Effect.map(zoneOf(company), (timeZone) =>
-    DateTime.toUtc(
-      DateTime.subtract(
-        DateTime.makeZonedUnsafe(`${CalendarDate.addDays(day, 1)}T00:00:00`, {
-          timeZone,
-          adjustForTimeZone: true,
-        }),
-        { milliseconds: 1 },
-      ),
-    ),
+  Effect.map(
+    startOf(company, CalendarDate.addDays(day, 1)),
+    DateTime.subtract({ milliseconds: 1 }),
   );
 
 /**

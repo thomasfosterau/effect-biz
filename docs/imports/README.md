@@ -54,6 +54,10 @@ The host lists its importers with `Importer.layer`. These come with the modules:
 | `ProductImporter.products`, `ProductImporter.variants`, in `./catalogue/ProductImporter` | Products with their SKUs, barcodes and packs, and each way that they come |
 | `SupplierProductImporter.supplierProducts`, in `./catalogue/SupplierProductImporter` | What each supplier sells, and for how much |
 | `PriceListImporter.priceLists`, `PriceListImporter.prices`, in `./catalogue/PriceListImporter` | A company's price lists, whom each is for, and the prices on them |
+| `WarehouseImporter.warehouses`, `WarehouseImporter.locations`, in `./inventory/WarehouseImporter` | A company's warehouses, and the locations in them |
+| `OpeningStockImporter.openingStock`, in `./inventory/OpeningStockImporter` | What it has in stock, by location and lot, and what that is worth |
+| `SalesOrderImporter.orders`, in `./sales/SalesOrderImporter` | Its open sales orders, with what was shipped and invoiced of them |
+| `PurchaseOrderImporter.orders`, in `./purchasing/PurchaseOrderImporter` | Its open purchase orders, with what was received and billed of them |
 | `DepartmentImporter.departments`, in `./hr/DepartmentImporter` | A company's departments, under their codes, and what each is part of |
 | `PositionImporter.positions`, in `./hr/PositionImporter` | Its positions, the department of each, and what it reports to |
 | `EmployeeImporter.employees`, in `./hr/EmployeeImporter` | Its employees, under their numbers: who each is, their first day, where they are, and whom they report to |
@@ -73,6 +77,10 @@ Make one of your own with `Importer.make`:
 - **`match`** finds the records that a new row may be already: see [below](#likely-duplicates).
 - **`secrets`** names the fields that are secret: see [below](#secrets).
 - **`unique`** is the fields that no two rows may have alike. A dry run can't find these by itself, as it never saves the first of the two.
+
+`Importer.optionalReference` names a record of a module that the host may not have, as an order does a warehouse. Where its importer is not listed, only a row that names one fails.
+
+`Importer.makeDocument` makes one of records that take several rows, as an order has one for each line. The rows with the same key are one record. What they say of the record itself is the same in each, or is in one of them and empty in the others; two that differ fail with `imports.header-differs`. It is saved whole or not at all, and a later file never changes it. Its `line` and `lineReferences` are the columns of each line.
 
 `Importer.YesOrNo` reads a cell that says yes or no, and `Importer.several` one that holds a list with semicolons in it.
 
@@ -103,7 +111,25 @@ Run the files in this order, with the same `source` as the suppliers and custome
 
 A price file that names a customer or a product that no earlier file had fails those rows in the dry run, with the line and the field.
 
-Kits are not brought in, nor is stock.
+Kits are not brought in.
+
+### Stock and open orders
+
+Run these last, on the day that you move, with the same `source`:
+
+1. `inventory.warehouses`, then `inventory.locations` if stock is kept apart within them.
+2. `inventory.opening-stock`, for each company: how much there is of each variant, in each location and lot, and what it is worth.
+3. `sales.orders` and `purchasing.orders`, a row for each line, for each company. Leave out those that are finished. Each keeps its old number as its `formerNumber`, which `find` takes, and gets a new one of the company's own.
+
+Let no stock move here before its opening stock is in: a variant that has moved is refused.
+
+- **Nothing happens again for what had happened.** What an order says was shipped, received, invoiced or billed raises no message, invoice or stock movement. Only the rest is reserved, expected, shipped and invoiced. Opening stock is what is left after all of it.
+- **What was shipped and not invoiced** is asked for with the order's next shipment, or at once by [`Invoicing.request`](../sales/invoicing.md#when).
+- **Approvals and credit checks don't look at these orders**, as they were agreed on before. Give `sales-order:carry-over`, `purchase-order:carry-over` and `stock:open` to whoever does the move, and take them away after it.
+- **An order in another currency** needs the exchange rate of the day that it was ordered on.
+- **Products must be sold or bought still**: an order of one that was retired is refused.
+- **What is owed from before is not brought in**: invoices, bills and prepayments are the finance migration's. A return of goods that the old system invoiced finds no invoice here to credit, so credit it by hand.
+- **The ledger** has the stock's value against one account, [`inventory.opening`](../inventory/ledger.md#opening-stock), for the opening balances to clear.
 
 ### A company's people
 

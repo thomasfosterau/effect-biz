@@ -165,7 +165,7 @@ type LineInput = Partial<Omit<StockMove.Line, "variantId">>;
 
 /** Posts moves of the current company. */
 export const post = Effect.fnUntraced(function* (
-  kind: StockMove.Kind,
+  kind: StockMove.PostInput["kind"],
   lines: ReadonlyArray<StockMove.Line>,
   input: Partial<StockMove.PostInput> = {},
 ) {

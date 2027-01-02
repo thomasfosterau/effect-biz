@@ -86,11 +86,13 @@ export const chargedTo = ({
 });
 
 /** What a new order is drafted from. */
-export interface Opening {
+interface Opening {
   readonly supplierId: Party.PartyId;
   readonly input: Omit<PurchaseOrder.CreateInput, "supplierId" | "lines">;
   readonly wanted: ReadonlyArray<Orders.Wanted>;
   readonly rfqId?: typeof Document.RequestForQuotationId.Type;
+  /** What an order that another system had was there. */
+  readonly former?: Pick<PurchaseOrder.CarryOverInput, "formerNumber" | "orderedOn">;
 }
 
 /** What makes new orders, and new lines of them. */
@@ -126,62 +128,70 @@ export const makeWriting = Effect.map(
       };
     });
 
+    /** A new draft under the next number, which is not stored yet. */
+    const draft = Effect.fnUntraced(function* (
+      company: Company.Company,
+      id: PurchaseOrder.PurchaseOrderId,
+      { supplierId, input, wanted, rfqId, former }: Opening,
+    ) {
+      const supplier = yield* drafting.supplierOf(company, supplierId);
+      const deliverTo = yield* Effect.transposeOption(
+        Option.map(Option.fromUndefinedOr(input.deliverTo), drafting.destination),
+      );
+      const header = {
+        supplierId: supplier.id,
+        currency: input.currency ?? Drafting.currencyOf(company, supplier.profile),
+        orderedOn: former?.orderedOn ?? (yield* todayAt(company)),
+        deliverTo,
+      };
+      const lines = yield* drafting.linesOf(company, supplier, header, wanted);
+
+      return Orders.derived({
+        ...header,
+        ...(yield* snapshots(company, supplier.id, deliverTo)),
+        id,
+        companyId: company.id,
+        number: yield* numbers.next(company.id, PurchaseOrder.documentType),
+        formerNumber: Option.fromUndefinedOr(former?.formerNumber),
+        supplierReference: Option.fromUndefinedOr(input.supplierReference),
+        expectedOn: Option.fromUndefinedOr(input.expectedOn),
+        paymentTerms: Option.orElse(Option.fromUndefinedOr(input.paymentTerms), () =>
+          Option.flatMap(supplier.profile, ({ paymentTerms }) => paymentTerms),
+        ),
+        department: Option.fromUndefinedOr(input.department),
+        costCentre: Option.fromUndefinedOr(input.costCentre),
+        note: Option.fromUndefinedOr(input.note),
+        rfqId: Option.fromUndefinedOr(rfqId),
+        lines,
+        submission: Option.none(),
+        approved: Option.none(),
+        rejected: Option.none(),
+        sent: Option.none(),
+        cancelled: Option.none(),
+        closed: Option.none(),
+        proposal: Option.none(),
+        amendments: [],
+        receipts: [],
+        bills: [],
+        payments: Option.none(),
+        extensions: yield* registry.validate(PurchaseOrder.ENTITY, input.extensions ?? {}),
+        audit: yield* Audit.created,
+      });
+    });
+
     return {
       drafting,
       snapshots,
       registry,
+      draft,
       /** Stores a new draft; the caller opens the transaction, and says of which company. */
-      open: Effect.fnUntraced(function* (
-        company: Company.Company,
-        id: PurchaseOrder.PurchaseOrderId,
-        { supplierId, input, wanted, rfqId }: Opening,
-      ) {
-        const supplier = yield* drafting.supplierOf(company, supplierId);
-        const deliverTo = yield* Effect.transposeOption(
-          Option.map(Option.fromUndefinedOr(input.deliverTo), drafting.destination),
-        );
-        const header = {
-          supplierId: supplier.id,
-          currency: input.currency ?? Drafting.currencyOf(company, supplier.profile),
-          orderedOn: yield* todayAt(company),
-          deliverTo,
-        };
-        const lines = yield* drafting.linesOf(company, supplier, header, wanted);
-        const next = Orders.derived({
-          ...header,
-          ...(yield* snapshots(company, supplier.id, deliverTo)),
-          id,
-          companyId: company.id,
-          number: yield* numbers.next(company.id, PurchaseOrder.documentType),
-          supplierReference: Option.fromUndefinedOr(input.supplierReference),
-          expectedOn: Option.fromUndefinedOr(input.expectedOn),
-          paymentTerms: Option.orElse(Option.fromUndefinedOr(input.paymentTerms), () =>
-            Option.flatMap(supplier.profile, ({ paymentTerms }) => paymentTerms),
-          ),
-          department: Option.fromUndefinedOr(input.department),
-          costCentre: Option.fromUndefinedOr(input.costCentre),
-          note: Option.fromUndefinedOr(input.note),
-          rfqId: Option.fromUndefinedOr(rfqId),
-          lines,
-          submission: Option.none(),
-          approved: Option.none(),
-          rejected: Option.none(),
-          sent: Option.none(),
-          cancelled: Option.none(),
-          closed: Option.none(),
-          proposal: Option.none(),
-          amendments: [],
-          receipts: [],
-          bills: [],
-          payments: Option.none(),
-          extensions: yield* registry.validate(PurchaseOrder.ENTITY, input.extensions ?? {}),
-          audit: yield* Audit.created,
-        });
+      open: Effect.fnUntraced(function* (...args: Parameters<typeof draft>) {
+        const next = yield* draft(...args);
         const stored = yield* orderStore.insert({
           next,
           events: [happened(PurchaseOrderEvent.Created, PurchaseOrderEvent.payloadOf(next))],
         });
-        yield* link(linksOf(lines), { orderId: Option.some(id) });
+        yield* link(linksOf(next.lines), { orderId: Option.some(next.id) });
 
         return stored;
       }),

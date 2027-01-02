@@ -121,6 +121,8 @@ export const layerOrders = Groups.OrderRpcs.toLayer({
     Internal.withOrders((orders) => orders.create(input)),
   "purchase-orders.purchase-order.create-from-requisition": ({ requisitionId, input }) =>
     Internal.withOrders((orders) => orders.createFromRequisition(requisitionId, input)),
+  "purchase-orders.purchase-order.carry-over": (input) =>
+    Internal.withOrders((orders) => orders.carryOver(input)),
   "purchase-orders.purchase-order.get": ({ id }) => Internal.withOrders((orders) => orders.get(id)),
   "purchase-orders.purchase-order.list": Internal.findOrders,
   "purchase-orders.purchase-order.update": (payload) =>

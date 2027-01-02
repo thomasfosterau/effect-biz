@@ -123,6 +123,11 @@ export const OrderRpcs = RpcGroup.make(
     success: SalesOrder.SalesOrder,
     error,
   }),
+  Rpc.make("sales-order.carry-over", {
+    payload: SalesOrder.CarryOverInput,
+    success: SalesOrder.SalesOrder,
+    error,
+  }),
   Rpc.make("sales-order.get", {
     payload: { id: orderId },
     success: SalesOrder.SalesOrder,
@@ -409,6 +414,8 @@ export const layerOrders = OrderRpcs.toLayer({
     Internal.withOrders((orders) =>
       orders.createFromQuotation(payload.quotationId, payload.input, payload.version),
     ),
+  "sales-orders.sales-order.carry-over": (input) =>
+    Internal.withOrders((orders) => orders.carryOver(input)),
   "sales-orders.sales-order.get": ({ id }) => Internal.withOrders((orders) => orders.get(id)),
   "sales-orders.sales-order.list": Internal.findOrders,
   "sales-orders.sales-order.book": Internal.findOrderBook,

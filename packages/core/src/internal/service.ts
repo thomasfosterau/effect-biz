@@ -70,6 +70,17 @@ export const zoneOf = ({
 export const dateAt = (company: Pick<Company.Company, "timeZone">, moment: DateTime.DateTime) =>
   Effect.map(zoneOf(company), (zone) => CalendarDate.fromDateTime(DateTime.setZone(moment, zone)));
 
+/** The moment that a date begins at in the company's time zone. */
+export const startOf = (
+  company: Pick<Company.Company, "timeZone">,
+  date: CalendarDate.CalendarDate,
+) =>
+  Effect.map(zoneOf(company), (timeZone) =>
+    DateTime.toUtc(
+      DateTime.makeZonedUnsafe(`${date}T00:00:00`, { timeZone, adjustForTimeZone: true }),
+    ),
+  );
+
 /** The date it is in the company's time zone. */
 export const todayAt = (company: Pick<Company.Company, "timeZone">) =>
   Effect.flatMap(DateTime.now, (now) => dateAt(company, now));

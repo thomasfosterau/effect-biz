@@ -7,6 +7,7 @@
 
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import type * as BizError from "../../BizError.js";
@@ -94,6 +95,8 @@ export const currentCost = (state: State): Option.Option<BigDecimal.BigDecimal> 
 export interface Arrival extends Pick<StockCost.Layer, "moveId" | "receivedAt" | "quantity"> {
   /** What one of it cost; what it is worth as things are when not known. */
   readonly unitCost: Option.Option<BigDecimal.BigDecimal>;
+  /** What all of it cost, where that is what is known. */
+  readonly paid?: BigDecimal.BigDecimal;
 }
 
 /** What something that came in did. */
@@ -107,6 +110,17 @@ export interface Received {
   readonly trueUp: BigDecimal.BigDecimal;
 }
 
+/** Layers with another among them, after those that came in no later than it. */
+const placed = (
+  layers: ReadonlyArray<StockCost.Layer>,
+  layer: StockCost.Layer,
+): ReadonlyArray<StockCost.Layer> => {
+  const [earlier, later] = Array.span(layers, ({ receivedAt }) =>
+    DateTime.isLessThanOrEqualTo(receivedAt, layer.receivedAt),
+  );
+  return [...earlier, layer, ...later];
+};
+
 /** Takes something in. */
 export const receive = (state: State, arrival: Arrival, round: Round): Outcome<Received> =>
   Result.gen(function* () {
@@ -116,7 +130,7 @@ export const receive = (state: State, arrival: Arrival, round: Round): Outcome<R
       Option.orElse(arrival.unitCost, () => currentCost(state)),
       () => violation("cost-unknown", "Nothing says what it cost, and none has come in before"),
     );
-    const paid = round(BigDecimal.multiply(quantity, cost));
+    const paid = arrival.paid ?? round(BigDecimal.multiply(quantity, cost));
     const value =
       state.method === "standard"
         ? round(BigDecimal.multiply(quantity, yield* standardOf(state)))
@@ -131,16 +145,13 @@ export const receive = (state: State, arrival: Arrival, round: Round): Outcome<R
     const left = BigDecimal.subtract(quantity, covered);
     const layers = BigDecimal.isZero(left)
       ? state.layers
-      : [
-          ...state.layers,
-          {
-            moveId,
-            receivedAt,
-            received: quantity,
-            quantity: left,
-            value: BigDecimal.subtract(value, actual),
-          },
-        ];
+      : placed(state.layers, {
+          moveId,
+          receivedAt,
+          received: quantity,
+          quantity: left,
+          value: BigDecimal.subtract(value, actual),
+        });
     return {
       state: {
         ...state,
@@ -155,6 +166,32 @@ export const receive = (state: State, arrival: Arrival, round: Round): Outcome<R
       variance: BigDecimal.subtract(paid, value),
       trueUp: BigDecimal.subtract(provisional, actual),
     };
+  });
+
+/** Something that was there from the start. */
+export interface Opening extends Pick<Arrival, "moveId" | "receivedAt" | "quantity"> {
+  /** What all of it is worth. */
+  readonly value: BigDecimal.BigDecimal;
+}
+
+/** Takes in something that was there from the start, at what it is worth, whatever the method. */
+export const open = (state: State, opening: Opening, round: Round): Outcome<Received> =>
+  Result.gen(function* () {
+    const { quantity, value } = opening;
+    const each = Decimal.divide(value, quantity, unitCostRounding);
+    const standard = Option.orElse(state.standard, () => each);
+    const isOther =
+      state.method === "standard" &&
+      !Option.exists(standard, (cost) =>
+        BigDecimal.equals(round(BigDecimal.multiply(quantity, cost)), value),
+      );
+    if (isOther) {
+      return yield* Result.fail(
+        violation("other-standard-cost", "Its standard cost says that it is worth something else"),
+      );
+    }
+    const from = state.method === "standard" ? { ...state, standard } : state;
+    return yield* receive(from, { ...opening, unitCost: each, paid: value }, round);
   });
 
 /** What something that went out did. */

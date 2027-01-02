@@ -14,6 +14,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import type * as Line from "@thomasfosterau/effect-biz/sales/Line";
+import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
 import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
@@ -24,6 +25,7 @@ import {
   amountOf,
   asLee,
   at,
+  day,
   decimal,
   Host,
   handleAll,
@@ -104,6 +106,114 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         const more = yield* orders.addLine(order.id, lineFor(mug, "1"));
         expect(soldOf(more).lines.slice(0, 3)).toEqual(soldOf(quotation).lines);
         expect(amountOf(at(more, 3).total)).toBe("10");
+      }));
+
+    test("come from another system as far as they had come there, and only the rest is to do", () =>
+      Effect.gen(function* () {
+        const orders = yield* SalesOrders.SalesOrders;
+        const invoicing = yield* Invoicing.Invoicing;
+        const { owed } = yield* Host;
+        const { customerId, mug, price } = yield* newShop();
+        // Neither a debt nor a low price holds what was agreed on.
+        yield* Ref.set(owed, "1000000");
+        const box = yield* newProduct("Gift box", price("25"), {
+          packs: [],
+          kit: {
+            components: [{ choices: [{ variantId: mug.variantId, quantity: quantity("2") }] }],
+            pricing: { _tag: "Listed" },
+          },
+        });
+        yield* typesOf;
+        const input: SalesOrder.CarryOverInput = {
+          customerId,
+          formerNumber: "OLD-7",
+          orderedOn: day("1970-01-01"),
+          lines: [
+            {
+              variantId: mug.variantId,
+              quantity: quantity("3", "DZN"),
+              unitPrice: money("3.33"),
+              fulfilled: decimal("2"),
+              invoiced: decimal("1"),
+            },
+            {
+              variantId: box.variantId,
+              quantity: quantity("4"),
+              unitPrice: money("20"),
+              fulfilled: decimal("1"),
+            },
+            {
+              description: "Installation",
+              quantity: quantity("2", "HUR"),
+              unitPrice: money("95"),
+              taxCategory: "gst",
+              fulfilled: decimal("2"),
+              invoiced: decimal("2"),
+            },
+          ],
+        };
+        const order = yield* orders.carryOver(input);
+        expect(order).toMatchObject({
+          status: "in-fulfilment",
+          isReleased: true,
+          holds: [],
+          formerNumber: Option.some("OLD-7"),
+        });
+        expect(
+          Array.map(order.lines, ({ parts, total, approval }) => [
+            amountOf(total),
+            approval,
+            ...Array.map(parts, ({ shipped, delivered, carriedOver = decimal("0") }) =>
+              Array.map([shipped, delivered, carriedOver], BigDecimal.format).join("/"),
+            ),
+          ]),
+        ).toEqual([
+          ["9.99", "given", "24/24/24"],
+          ["80", "not-needed", "2/2/2"],
+          ["190", "not-needed", "2/2/2"],
+        ]);
+        // Nobody is asked to ship or to invoice what was.
+        expect(yield* typesOf).toEqual(["carried-over"]);
+        const stored = yield* orders.get(order.id);
+        expect(stored.formerNumber).toEqual(Option.some("OLD-7"));
+        expect(stored.lines[0]?.parts[0]?.carriedOver).toEqual(decimal("24"));
+        const { items } = yield* orders.find({ formerNumbers: ["OLD-7"] });
+        expect(Array.map(items, ({ id }) => id)).toEqual([order.id]);
+        expect((yield* orders.find({ formerNumbers: ["OLD-8"] })).items).toEqual([]);
+
+        const left = yield* invoicing.invoiceable(order.id);
+        expect(
+          Array.map(left, ({ quantity: each, amount }) => [
+            BigDecimal.format(each),
+            amountOf(amount),
+          ]),
+        ).toEqual([
+          ["1", "3.33"],
+          ["1", "20"],
+        ]);
+        yield* orders.recordFulfilment(order.id, [
+          ship(at(order, 0), "12"),
+          { ...ship(at(order, 1), "6"), variantId: mug.variantId },
+        ]);
+        expect((yield* orders.get(order.id)).status).toBe("fulfilled");
+        expect(yield* refusalOf(orders.recordFulfilment(order.id, [ship(at(order, 0), "1")]))).toBe(
+          "sales.more-than-ordered",
+        );
+
+        const again = (changes: Partial<SalesOrder.CarryOverInput>) =>
+          refusalOf(orders.carryOver({ ...input, ...changes }));
+        expect(
+          yield* Effect.all(
+            [
+              again({ orderedOn: day("1970-01-02") }),
+              again({ invoicing: "milestone" }),
+              again({
+                lines: [{ ...hoursOf("2"), unitPrice: money("1"), invoiced: decimal("3") }],
+              }),
+            ],
+            { concurrency: 1 },
+          ),
+        ).toEqual(["ValidationError", "sales.milestones-not-carried", "ValidationError"]);
       }));
 
     test("say all that is to be reserved once confirmed", () =>

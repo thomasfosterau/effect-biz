@@ -1350,6 +1350,10 @@
       "types": "./dist/inventory/Locations.d.ts",
       "default": "./dist/inventory/Locations.js"
     },
+    "./inventory/OpeningStockImporter": {
+      "types": "./dist/inventory/OpeningStockImporter.d.ts",
+      "default": "./dist/inventory/OpeningStockImporter.js"
+    },
     "./inventory/Lot": {
       "types": "./dist/inventory/Lot.d.ts",
       "default": "./dist/inventory/Lot.js"
@@ -1518,6 +1522,10 @@
       "types": "./dist/inventory/WarehouseEvent.d.ts",
       "default": "./dist/inventory/WarehouseEvent.js"
     },
+    "./inventory/WarehouseImporter": {
+      "types": "./dist/inventory/WarehouseImporter.d.ts",
+      "default": "./dist/inventory/WarehouseImporter.js"
+    },
     "./inventory/Warehouses": {
       "types": "./dist/inventory/Warehouses.d.ts",
       "default": "./dist/inventory/Warehouses.js"
@@ -1681,6 +1689,10 @@
     "./purchasing/PurchaseOrderEvent": {
       "types": "./dist/purchasing/PurchaseOrderEvent.d.ts",
       "default": "./dist/purchasing/PurchaseOrderEvent.js"
+    },
+    "./purchasing/PurchaseOrderImporter": {
+      "types": "./dist/purchasing/PurchaseOrderImporter.d.ts",
+      "default": "./dist/purchasing/PurchaseOrderImporter.js"
     },
     "./purchasing/PurchaseOrders": {
       "types": "./dist/purchasing/PurchaseOrders.d.ts",
@@ -2157,6 +2169,10 @@
     "./sales/SalesOrderEvent": {
       "types": "./dist/sales/SalesOrderEvent.d.ts",
       "default": "./dist/sales/SalesOrderEvent.js"
+    },
+    "./sales/SalesOrderImporter": {
+      "types": "./dist/sales/SalesOrderImporter.d.ts",
+      "default": "./dist/sales/SalesOrderImporter.js"
     },
     "./sales/SalesOrders": {
       "types": "./dist/sales/SalesOrders.d.ts",

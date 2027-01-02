@@ -99,6 +99,7 @@ const make = Effect.fnUntraced(function* () {
             insideAny("lines", [["sales", "orderId"]], ids),
           ),
           ...when(given(query.customerIds), (ids) => inside("deliver_to", ["partyId"], ids)),
+          ...when(given(query.formerNumbers), (numbers) => sql.in("former_number", numbers)),
         ]),
     },
     suggestions: {

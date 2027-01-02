@@ -239,6 +239,8 @@ const events = [
   SalesOrderEvent.Amended,
   SalesOrderEvent.Cancelled,
   SalesOrderEvent.Repointed,
+  // One that another system had, under the day it was ordered on there.
+  SalesOrderEvent.CarriedOver,
 ] as const;
 
 const bookings: Report.Projection<

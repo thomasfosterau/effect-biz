@@ -152,6 +152,10 @@ layer(writing("sqlite"))("purchasing's first version on SQLite and D1", (it) => 
             "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payments" text",
             "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payment_status" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "former_number" text",
+            "CREATE INDEX "effect_biz_purchase_orders_former_number_idx" ON "effect_biz_purchase_orders" ("tenant_id", "former_number") WHERE "former_number" IS NOT NULL",
+          ],
         ]
       `);
     }),
@@ -306,6 +310,10 @@ layer(writing("postgres"))("purchasing's first version on Postgres", (it) => {
           [
             "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payments" jsonb",
             "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payment_status" text",
+          ],
+          [
+            "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "former_number" text",
+            "CREATE INDEX "effect_biz_purchase_orders_former_number_idx" ON "effect_biz_purchase_orders" ("tenant_id", "former_number") WHERE "former_number" IS NOT NULL",
           ],
         ]
       `);

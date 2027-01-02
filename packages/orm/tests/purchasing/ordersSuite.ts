@@ -534,6 +534,106 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         expect((yield* orders.get(order.id)).status).toBe("received");
       }));
 
+    test("come from another system as far as they had come there", () =>
+      Effect.gen(function* () {
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const receiving = yield* Receiving.Receiving;
+        const { clay, mug } = yield* newRange();
+        const former = {
+          supplierId: clay,
+          deliverTo: sydney,
+          formerNumber: "OLD-PO-9",
+          orderedOn: day("1969-12-01"),
+          lines: [
+            {
+              variantId: mug.variantId,
+              quantity: quantity("10"),
+              unitPrice: money("4"),
+              discount: percent("10"),
+              received: decimal("6"),
+              billed: decimal("4"),
+            },
+            { ...hoursOf("2"), received: decimal("2") },
+          ],
+        };
+        const { id } = yield* orders.carryOver(former);
+        // Nobody is asked, and nothing else is heard of what had happened.
+        expect(yield* typesOf).toEqual(["carried-over"]);
+        const order = yield* orders.get(id);
+        expect(order).toMatchObject({
+          number: "PO-0001",
+          formerNumber: Option.some("OLD-PO-9"),
+          orderedOn: "1969-12-01",
+          status: "partially-received",
+          hasUnbilled: true,
+          paymentStatus: Option.none(),
+        });
+        expect(
+          Array.map(order.lines, (line) => [
+            BigDecimal.format(line.received),
+            BigDecimal.format(line.billed),
+            show(line.billedAmount),
+          ]),
+        ).toEqual([
+          ["6", "4", "14.4 AUD"],
+          ["2", "0", "0 AUD"],
+        ]);
+        expect((yield* orders.find({ formerNumbers: ["OLD-PO-9"] })).items).toHaveLength(1);
+        expect((yield* orders.find({ formerNumbers: ["OLD-PO-8"] })).items).toEqual([]);
+
+        expect(
+          yield* refusalOf(
+            receiving
+              .recordBill(id, {
+                reference: "B-1",
+                lines: [{ lineId: at(order, 0).id, quantity: quantity("2"), amount: money("7.2") }],
+              })
+              .pipe(
+                Effect.andThen(
+                  orders.amend(id, {
+                    lines: [{ lineId: at(order, 0).id, quantity: decimal("5") }],
+                  }),
+                ),
+              ),
+          ),
+        ).toBe("purchasing.already-received");
+        const { lines } = yield* orders.cancel(id);
+        expect(show(at({ lines }, 0).quantity)).toBe("6 EA");
+        expect((yield* orders.close(id)).status).toBe("closed");
+
+        const { deliverTo: _, ...nowhere } = former;
+        expect(yield* refusalOf(orders.carryOver(nowhere))).toBe("purchasing.no-destination");
+        expect(
+          yield* refusalOf(orders.carryOver({ ...former, orderedOn: day("1970-02-01") })),
+        ).toBe("ValidationError");
+        expect(yield* refusalOf(orders.carryOver(former).pipe(as("bo")))).toBe("Forbidden");
+      }));
+
+    test("from another system that go to a customer were shipped by the supplier", () =>
+      Effect.gen(function* () {
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const receiving = yield* Receiving.Receiving;
+        const { clay, mug } = yield* newRange();
+        const customerId = yield* newCustomer("Cafe");
+        const order = yield* orders.carryOver({
+          supplierId: clay,
+          deliverTo: { _tag: "Customer", partyId: customerId },
+          formerNumber: "OLD-PO-10",
+          orderedOn: day("1970-01-01"),
+          lines: [
+            {
+              variantId: mug.variantId,
+              quantity: quantity("10"),
+              unitPrice: money("4"),
+              received: decimal("6"),
+            },
+          ],
+        });
+        expect(Array.map(order.receipts, ({ kind }) => kind)).toEqual(["shipped"]);
+        const all = yield* receiving.confirmShipment(order.id, arrived("ASN-1", at(order, 0), "4"));
+        expect(all.status).toBe("received");
+      }));
+
     test("keep what they paid as the last price of the terms", () =>
       Effect.gen(function* () {
         const terms = yield* SupplierProducts.SupplierProducts;

@@ -6,7 +6,7 @@ Inventory: warehouses and their locations, the stock ledger, reservations, lots 
 
 The module is inventory as abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/inventory/` is the provider that stores it, with the subscribers that join it to sales and purchasing. Nothing here may need it.
 
-Imports only core's foundation, the party, catalogue and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink` and `./DailyJournals` alone import the ledger module too, and stay out of the barrel. Never manufacturing: it posts moves and reads events. Whoever else needs or brings stock says so through `Reservations.request` and `Arrivals.expect`.
+Imports only core's foundation, the party, catalogue and workflow modules, the imports module's `Importer` (in this module's importers alone), effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink` and `./DailyJournals` alone import the ledger module too, and stay out of the barrel. Never manufacturing: it posts moves and reads events. Whoever else needs or brings stock says so through `Reservations.request` and `Arrivals.expect`.
 
 ## Invariants
 
@@ -19,6 +19,7 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **Nothing is valued without a method**, and a method in use changes only through `Valuations.revalue`.
 - **`request` and `expect` say all of a document, each time**, so a subscriber may run late or twice. A subscriber reads the document as it is now, never the event's own amounts, unless each event counts once by its id.
 - **What was counted or adjusted is so, even when it was set aside**: the reservations give way. No other command does, unless the settings allow negative stock.
+- **Opening stock is worth what it says, by every method**, and is only of variants that never moved. Its other side is `inventory.opening` alone, so that one entry of the opening balances clears it.
 - **A document posts once**: its status and its `postingId` are written with its moves, and `Stock.reverse` refuses its posting.
 - **A work order has no document here**: it posts with `Stock.post`, whose lines settle its own reservations and what is expected of it (`reservationId`, `incomingId`), and nobody else's. `bringsFor` only says who is first in line for what comes in.
 - **`Withdrawals` is for other modules, as their system principals**, and neither web API serves it. What it takes for an asset (`StockMove.CAPITALISED`) is posted to `inventory.capitalised`, not to cost of goods sold, so its source must name one.

@@ -107,10 +107,10 @@ export const jobs = Effect.fnUntraced(function* () {
   });
 
   /** Keeps why a row was refused. */
-  const report = (job: Job, { line }: ImportPlan.Row, { faults }: Settled) =>
+  const report = (job: Job, row: ImportPlan.Row, { faults }: Settled) =>
     Effect.forEach(
       faults,
-      Effect.fnUntraced(function* ({ field, code, message, matches }) {
+      Effect.fnUntraced(function* ({ field, code, message, matches, line = row.line }) {
         const problem = new ImportJob.Problem({
           id: yield* generate(ImportJob.ProblemId),
           importJobId: job.id,

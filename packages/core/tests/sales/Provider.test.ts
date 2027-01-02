@@ -147,6 +147,7 @@ layer(hostOver(services), { buildPerTest: true })("sales over any provider", (it
           "sales-orders.sales-order.archive": "SalesOrders.archive",
           "sales-orders.sales-order.book": "SalesOrders.orderBook",
           "sales-orders.sales-order.cancel": "SalesOrders.cancel",
+          "sales-orders.sales-order.carry-over": "SalesOrders.carryOver",
           "sales-orders.sales-order.close": "SalesOrders.close",
           "sales-orders.sales-order.confirm": "SalesOrders.confirm",
           "sales-orders.sales-order.create": "SalesOrders.create",

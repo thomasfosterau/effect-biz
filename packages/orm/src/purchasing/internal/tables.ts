@@ -246,16 +246,46 @@ const first = Tables.make((declare) => {
   };
 });
 
-const second = Tables.make((declare) => ({
-  orders: declare.entity("purchase_orders", PurchaseOrder.PurchaseOrderId, {
-    ...orderColumns(declare),
-    payments: declare.json(Schema.NonEmptyArray(PurchaseOrder.Payment)).nullable(),
-    paymentStatus: declare.text(PurchaseOrder.PaymentStatus).nullable(),
-  }),
-}));
+/** The columns of orders in the second version, which never change. */
+const paidColumns = (declare: Tables.Declare) => ({
+  ...orderColumns(declare),
+  payments: declare.json(Schema.NonEmptyArray(PurchaseOrder.Payment)).nullable(),
+  paymentStatus: declare.text(PurchaseOrder.PaymentStatus).nullable(),
+});
+
+const second = Effect.zipWith(
+  first,
+  Tables.make((declare) => ({
+    orders: declare.entity("purchase_orders", PurchaseOrder.PurchaseOrderId, paidColumns(declare)),
+  })),
+  (before, now) => ({ ...before, ...now }),
+);
+
+const third = Tables.make((declare) => {
+  const orders = declare.entity("purchase_orders", PurchaseOrder.PurchaseOrderId, {
+    ...paidColumns(declare),
+    formerNumber: said(declare),
+  });
+  return {
+    orders,
+    added: [
+      declare.index(orders, "former_number_idx", [orders.tenantId, orders.formerNumber], {
+        where: isNotNull(orders.formerNumber),
+      }),
+    ],
+  };
+});
 
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+export const tables = Effect.zipWith(
+  second,
+  third,
+  ({ indexes, ...before }, { added, orders }) => ({
+    ...before,
+    orders,
+    indexes: [...indexes, ...added],
+  }),
+);
 
 /** All that a version declares. */
 const everything = ({
@@ -278,6 +308,7 @@ export const module = Migrations.make({
   dependsOn: ["core"],
   versions: [
     { id: "0001_create_purchasing", declared: Effect.map(first, everything) },
-    { id: "0002_add_order_payments", declared: Effect.map(tables, everything) },
+    { id: "0002_add_order_payments", declared: Effect.map(second, everything) },
+    { id: "0003_add_former_numbers", declared: Effect.map(tables, everything) },
   ],
 });

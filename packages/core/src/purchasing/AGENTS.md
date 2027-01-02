@@ -6,7 +6,7 @@ Purchasing: requisitions, requests for quotation, purchase orders, what of them 
 
 The module is purchasing as abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/purchasing/` is the provider that stores it, with the subscribers that join it to approvals, parties and sales. Nothing here may need it.
 
-Imports only core's foundation, the party, catalogue, workflow and payment terms modules (the last for the code that an order names terms by), effect-jsonapi (an optional peer, from `./HttpApi` and `./Client` alone) and effect-auth (an optional peer of core, which this module needs). Never sales, inventory, manufacturing or finance: what purchasing learns of them comes through the provider's subscribers or the `ReplenishmentNeeds` port. It keeps no stock, raises no bill and pays none.
+Imports only core's foundation, the party, catalogue, workflow and payment terms modules (the last for the code that an order names terms by), the imports module's `Importer` (in `./PurchaseOrderImporter` alone), effect-jsonapi (an optional peer, from `./HttpApi` and `./Client` alone) and effect-auth (an optional peer of core, which this module needs). Never sales, inventory, manufacturing or finance: what purchasing learns of them comes through the provider's subscribers or the `ReplenishmentNeeds` port. It keeps no stock, raises no bill and pays none.
 
 ## Invariants
 
@@ -17,6 +17,7 @@ Imports only core's foundation, the party, catalogue, workflow and payment terms
 - **How much was paid is always `paymentStatusOf`** the order's `bills` and `payments`. What finance says of a bill replaces what it said before, and may come before the bill does.
 - **Every receipt and bill counts once**, by its kind and reference.
 - **What a subscriber records is what happened**: more than was ordered or accepted is recorded and flagged. Only a command refuses it.
+- **An order that is carried over says so, and nothing else**: what had arrived and was billed are a receipt and a bill under `carriedOverReference`, which no command records, and only `purchasing.order.carried-over` tells of them. `MatchData` has the bill as `billedBefore`, for whoever adds up its own bills.
 - **No line goes below what arrived of it**, by an amendment or a cancellation.
 - **Nothing is sent for more than was approved.** An amendment that comes to more waits as the order's `proposal`, and the order stays as it was.
 - **A decision counts only for the request that is waited for** (`submission.requestId`, or the proposal's).

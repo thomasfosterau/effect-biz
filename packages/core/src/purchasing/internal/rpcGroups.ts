@@ -185,6 +185,11 @@ export const OrderRpcs = RpcGroup.make(
     success: Schema.Array(PurchaseOrder.PurchaseOrder),
     error,
   }),
+  Rpc.make("purchase-order.carry-over", {
+    payload: PurchaseOrder.CarryOverInput,
+    success: PurchaseOrder.PurchaseOrder,
+    error,
+  }),
   Rpc.make("purchase-order.get", {
     payload: { id: PurchaseOrderId },
     success: PurchaseOrder.PurchaseOrder,
