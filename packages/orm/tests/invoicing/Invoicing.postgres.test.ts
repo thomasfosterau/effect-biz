@@ -1,7 +1,9 @@
-/** Integration: stored invoices, on Postgres. */
+/** Integration: stored invoices and credit notes, on Postgres. */
 import { postgres } from "../databases.ts";
+import { creditNoteSuite } from "./creditSuite.ts";
 import { ledgerLinkSuite } from "./ledgerSuite.ts";
 import { invoicingSuite } from "./suite.ts";
 
 invoicingSuite(postgres);
+creditNoteSuite(postgres);
 ledgerLinkSuite(postgres);

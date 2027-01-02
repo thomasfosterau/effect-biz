@@ -1,5 +1,5 @@
 /**
- * Invoices over `effect/rpc`: the same commands and queries as over HTTP.
+ * Invoices and credit notes over `effect/rpc`: the same commands and queries as over HTTP.
  *
  * See {@link layer} for an example.
  *
@@ -12,6 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as Internal from "./internal/api.js";
+import * as CreditNote from "./CreditNote.js";
 import * as Invoice from "./Invoice.js";
 import * as InvoicePostings from "./InvoicePostings.js";
 
@@ -24,7 +25,7 @@ const id = Invoice.InvoiceId;
 /** The version the caller read, or none to change whatever is stored. */
 const version = Schema.optionalKey(Audit.Version);
 
-/** Every command and query of `Invoices`. */
+/** Every command and query of `Invoices` and `CreditNotes`. */
 export const InvoiceRpcs = RpcGroup.make(
   Rpc.make("invoice.create", { payload: Invoice.CreateInput, success, error }),
   Rpc.make("invoice.get", { payload: { id }, success, error }),
@@ -47,13 +48,58 @@ export const InvoiceRpcs = RpcGroup.make(
   Rpc.make("invoice.void", { payload: { id, input: Invoice.VoidInput, version }, success, error }),
   Rpc.make("invoice.archive", { payload: { id, version }, success, error }),
   Rpc.make("invoice.restore", { payload: { id, version }, success, error }),
+  Rpc.make("credit-note.create", {
+    payload: CreditNote.CreateInput,
+    success: CreditNote.CreditNote,
+    error,
+  }),
+  Rpc.make("credit-note.get", {
+    payload: { id: CreditNote.CreditNoteId },
+    success: CreditNote.CreditNote,
+    error,
+  }),
+  Rpc.make("credit-note.posting", {
+    payload: { id: CreditNote.CreditNoteId },
+    success: InvoicePostings.Posting,
+    error,
+  }),
+  Rpc.make("credit-note.list", {
+    payload: Internal.SearchCreditNotes,
+    success: Api.page(CreditNote.CreditNote),
+    error,
+  }),
+  Rpc.make("credit-note.update", {
+    payload: { id: CreditNote.CreditNoteId, input: CreditNote.UpdateInput, version },
+    success: CreditNote.CreditNote,
+    error,
+  }),
+  Rpc.make("credit-note.issue", {
+    payload: { id: CreditNote.CreditNoteId, input: Invoice.IssueInput, version },
+    success: CreditNote.CreditNote,
+    error,
+  }),
+  Rpc.make("credit-note.void", {
+    payload: { id: CreditNote.CreditNoteId, input: Invoice.VoidInput, version },
+    success: CreditNote.CreditNote,
+    error,
+  }),
+  Rpc.make("credit-note.archive", {
+    payload: { id: CreditNote.CreditNoteId, version },
+    success: CreditNote.CreditNote,
+    error,
+  }),
+  Rpc.make("credit-note.restore", {
+    payload: { id: CreditNote.CreditNoteId, version },
+    success: CreditNote.CreditNote,
+    error,
+  }),
 )
   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("invoicing.")
   .middleware(Api.RpcContext);
 
 /**
- * The handlers of {@link InvoiceRpcs}, over `Invoices`.
+ * The handlers of {@link InvoiceRpcs}, over `Invoices` and `CreditNotes`.
  *
  * @example
  * ```ts
@@ -62,7 +108,7 @@ export const InvoiceRpcs = RpcGroup.make(
  * import * as Api from "@thomasfosterau/effect-biz/Api";
  * import * as InvoicingRpc from "@thomasfosterau/effect-biz/invoicing/Rpc";
  *
- * // Give it the service, a protocol, and an `Api.RequestContext` of your own
+ * // Give it the services, a protocol, and an `Api.RequestContext` of your own
  * // that names the caller's principal.
  * export const Server = RpcServer.layer(InvoicingRpc.InvoiceRpcs).pipe(
  *   Layer.provide(InvoicingRpc.layer),
@@ -92,4 +138,27 @@ export const layer = InvoiceRpcs.toLayer({
     Internal.withInvoices((invoices) => invoices.archive(payload.id, payload.version)),
   "invoicing.invoice.restore": (payload) =>
     Internal.withInvoices((invoices) => invoices.restore(payload.id, payload.version)),
+  "invoicing.credit-note.create": (input) =>
+    Internal.withCreditNotes((creditNotes) => creditNotes.create(input)),
+  "invoicing.credit-note.get": (payload) =>
+    Internal.withCreditNotes((creditNotes) => creditNotes.get(payload.id)),
+  "invoicing.credit-note.posting": (payload) =>
+    Internal.withCreditNotes((creditNotes) => creditNotes.posting(payload.id)),
+  "invoicing.credit-note.list": Internal.findCreditNotes,
+  "invoicing.credit-note.update": (payload) =>
+    Internal.withCreditNotes((creditNotes) =>
+      creditNotes.update(payload.id, payload.input, payload.version),
+    ),
+  "invoicing.credit-note.issue": (payload) =>
+    Internal.withCreditNotes((creditNotes) =>
+      creditNotes.issue(payload.id, payload.input, payload.version),
+    ),
+  "invoicing.credit-note.void": (payload) =>
+    Internal.withCreditNotes((creditNotes) =>
+      creditNotes.void(payload.id, payload.input, payload.version),
+    ),
+  "invoicing.credit-note.archive": (payload) =>
+    Internal.withCreditNotes((creditNotes) => creditNotes.archive(payload.id, payload.version)),
+  "invoicing.credit-note.restore": (payload) =>
+    Internal.withCreditNotes((creditNotes) => creditNotes.restore(payload.id, payload.version)),
 });

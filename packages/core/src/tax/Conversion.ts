@@ -8,16 +8,15 @@
  */
 
 import * as Array from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as BizError from "../BizError.js";
 import * as Currency from "../Currency.js";
-import * as Decimal from "../Decimal.js";
 import * as ExchangeRate from "../ExchangeRate.js";
 import * as Money from "../Money.js";
 import * as Rounding from "../Rounding.js";
 import type * as Calculation from "./Calculation.js";
+import { share } from "./internal/sharing.js";
 import * as TaxCode from "./TaxCode.js";
 
 /** What a document comes to in the company's own currency. */
@@ -37,21 +36,6 @@ export class Conversion extends Schema.Class<Conversion, { readonly brand: uniqu
   /** What it comes to with the tax: exactly `net` and `tax`. */
   gross: Money.Money,
 }) {}
-
-/** Splits what rounding left over between lines by their size, or evenly when they come to nothing. */
-const share = (
-  left: Money.Money,
-  nets: ReadonlyArray<Money.Money>,
-  policy: Rounding.RoundingPolicy,
-): Result.Result<ReadonlyArray<Money.Money>, BizError.BusinessRuleViolation> => {
-  const sizes = Array.map(nets, ({ amount }) => BigDecimal.abs(amount));
-  const weights = Array.every(sizes, BigDecimal.isZero)
-    ? Array.map(sizes, () => Decimal.one)
-    : sizes;
-  return Array.isReadonlyArrayNonEmpty(weights)
-    ? Money.allocate(left, weights, policy)
-    : Result.succeed([]);
-};
 
 /**
  * A document's amounts in the rate's other currency, in whole minor units.

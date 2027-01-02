@@ -6,6 +6,7 @@
 
 export * as Calculation from "./Calculation.js";
 export * as Conversion from "./Conversion.js";
+export * as Crediting from "./Crediting.js";
 export * as SalesTax from "./SalesTax.js";
 export * as Settings from "./Settings.js";
 export * as SettingsEvent from "./SettingsEvent.js";

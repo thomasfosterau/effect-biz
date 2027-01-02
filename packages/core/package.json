@@ -290,6 +290,18 @@
       "types": "./dist/invoicing/index.d.ts",
       "default": "./dist/invoicing/index.js"
     },
+    "./invoicing/CreditNote": {
+      "types": "./dist/invoicing/CreditNote.d.ts",
+      "default": "./dist/invoicing/CreditNote.js"
+    },
+    "./invoicing/CreditNoteEvent": {
+      "types": "./dist/invoicing/CreditNoteEvent.d.ts",
+      "default": "./dist/invoicing/CreditNoteEvent.js"
+    },
+    "./invoicing/CreditNotes": {
+      "types": "./dist/invoicing/CreditNotes.d.ts",
+      "default": "./dist/invoicing/CreditNotes.js"
+    },
     "./invoicing/Document": {
       "types": "./dist/invoicing/Document.d.ts",
       "default": "./dist/invoicing/Document.js"
@@ -425,6 +437,10 @@
     "./tax/Conversion": {
       "types": "./dist/tax/Conversion.d.ts",
       "default": "./dist/tax/Conversion.js"
+    },
+    "./tax/Crediting": {
+      "types": "./dist/tax/Crediting.d.ts",
+      "default": "./dist/tax/Crediting.js"
     },
     "./tax/HttpApi": {
       "types": "./dist/tax/HttpApi.d.ts",

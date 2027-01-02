@@ -1,6 +1,6 @@
 # Invoices in the ledger
 
-`@thomasfosterau/effect-biz/invoicing/LedgerLink` posts each [invoice](README.md) that is issued to the [general ledger](../ledger/README.md), and takes it back when it is voided. It works with any provider of either.
+`@thomasfosterau/effect-biz/invoicing/LedgerLink` posts each [invoice](README.md) and [credit note](credit-notes.md) that is issued to the [general ledger](../ledger/README.md), and takes it back when it is voided. It works with any provider of either.
 
 ## Setting it up
 
@@ -27,7 +27,7 @@ export const postings = LedgerLink.layerPostings;
 console.log(LedgerLink.NAME); // invoicing.post-invoices
 ```
 
-1. **Let it post.** It runs as the system principal `LedgerLink.NAME`, which needs `invoice:read`, `account-mapping:read`, `ledger-account:read`, `journal:list` and `journal:record`.
+1. **Let it post.** It runs as the system principal `LedgerLink.NAME`, which needs `invoice:read`, `credit-note:read`, `account-mapping:read`, `ledger-account:read`, `journal:list` and `journal:record`.
 2. **Map its accounts**, in each company, with [`AccountMappings.set`](../ledger/README.md#which-accounts-modules-post-to-ledgeraccountmappings). `readiness({ module: "invoicing" })` says what is still missing, and `readiness({ module: "tax" })` what tax needs.
 
 A host that posts no invoices provides `InvoicePostings.layerNone` in place of `layerPostings`, and needs none of the rest.
@@ -44,19 +44,21 @@ One journal for each invoice, on the invoice's own day, in the company's own cur
 
 What goes to one account is one line. The amounts are the invoice's `base`, and so agree with it to the cent. One in another currency has what each line was in that currency too, and the rate.
 
-A rule for `invoicing.revenue` may depend on the line's `accountCategory` (`productCategory`), and one for `tax.collected` on the tax code. A rule for any of them may depend on the kind of document, `Invoice`.
+A rule for `invoicing.revenue` may depend on the line's `accountCategory` (`productCategory`), and one for `tax.collected` on the tax code. A rule for any of them may depend on the kind of document, `Invoice` or `CreditNote`: returns may have an account of their own.
 
-Voiding posts the opposite, on the day the invoice is taken back on. An invoice that comes to nothing has no journal.
+A credit note's journal is the other way round, to the same purposes, on its own day. Once all of an invoice is credited, nothing is left of it in the receivable and tax accounts.
+
+Voiding either posts the opposite, on the day it is taken back on. One that comes to nothing has no journal.
 
 Make the receivable account a control account, so that nobody posts to it by hand.
 
 ## Before it is issued
 
-Issuing asks the ledger first. An invoice with no account for something on it is refused (`ledger.account-mapping-missing`), and so is one whose account is archived, is a group or is gone. It takes no number. When the ledger can't be asked, nothing is issued (`Unavailable`).
+Issuing asks the ledger first, for a credit note too. An invoice with no account for something on it is refused (`ledger.account-mapping-missing`), and so is one whose account is archived, is a group or is gone. It takes no number. When the ledger can't be asked, nothing is issued (`Unavailable`).
 
 ## Whether it is posted
 
-Posting happens after issuing, and may fail on its own. `posting` says how far an invoice is, to whoever may read the invoice:
+Posting happens after issuing, and may fail on its own. `posting` says how far an invoice is, to whoever may read the invoice. `CreditNotes.posting` says it of a credit note:
 
 ```ts
 import { Effect, Option } from "effect";

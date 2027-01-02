@@ -170,6 +170,32 @@ export const issued = (
     }),
   );
 
+/** A day that was asked for, if any, and today. */
+export interface Asked {
+  readonly given: Option.Option<CalendarDate.CalendarDate>;
+  readonly today: CalendarDate.CalendarDate;
+}
+
+/** The day given or today, which is not before another: a later one stands in for today. */
+export const dayFrom = (
+  date: CalendarDate.CalendarDate,
+  { given, today }: Asked,
+  refusal: () => BizError.BusinessRuleViolation,
+): Result.Result<CalendarDate.CalendarDate, BizError.BusinessRuleViolation> =>
+  Result.fromOption(
+    Option.filter(
+      Option.orElse(given, () => Option.some(today < date ? date : today)),
+      (on) => on >= date,
+    ),
+    refusal,
+  );
+
+/** The day a document is taken back on, which is not before its own. */
+export const voidedOn = (date: CalendarDate.CalendarDate, asked: Asked) =>
+  dayFrom(date, asked, () =>
+    violation("void-before-date", "Nothing is voided before its own day", { date }),
+  );
+
 /**
  * An invoice as it is voided, on the day given or today. One of a later day
  * than today is voided on its own.
@@ -177,24 +203,30 @@ export const issued = (
 export const voided = (
   invoice: Invoice.Invoice,
   mark: Document.Mark,
-  {
-    given,
-    today,
-  }: {
-    readonly given: Option.Option<CalendarDate.CalendarDate>;
-    readonly today: CalendarDate.CalendarDate;
-  },
-): Result.Result<Decided<Invoice.Invoice>, BizError.BusinessRuleViolation> => {
-  const { date } = invoice;
-  const on = Option.getOrElse(given, () => (today < date ? date : today));
-  return on < date
-    ? Result.fail(
-        violation("void-before-date", "An invoice is not voided before its own day", { date, on }),
-      )
-    : Result.succeed(
+  asked: Asked,
+): Result.Result<Decided<Invoice.Invoice>, BizError.BusinessRuleViolation> =>
+  Option.isSome(invoice.credited)
+    ? Result.fail(violation("credited", "An invoice is not voided while it has a credit note"))
+    : Result.map(voidedOn(invoice.date, asked), (on) =>
         decided(invoice, { voided: Option.some({ ...mark, on }) }, InvoiceEvent.Voided, (next) => ({
           ...InvoiceEvent.payloadOf(next),
           on,
         })),
       );
+
+/** An invoice after its credit notes have come to so much. */
+export const credited = (
+  invoice: Invoice.Invoice,
+  notes: ReadonlyArray<{ readonly total: Money.Money }>,
+): Decided<Invoice.Invoice> => {
+  const sum = totalOf(
+    invoice.currency,
+    Array.map(notes, ({ total }) => total),
+  );
+  return decided(
+    invoice,
+    { credited: Array.isReadonlyArrayEmpty(notes) ? Option.none() : Option.some(sum) },
+    InvoiceEvent.Credited,
+    (next) => ({ ...InvoiceEvent.payloadOf(next), credited: sum }),
+  );
 };

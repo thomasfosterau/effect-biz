@@ -11,8 +11,8 @@
  * | `voided` | for good |
  *
  * A draft has no number, and everything on it can change. Issuing takes the
- * number and keeps what was sent: nothing but {@link Invoice.voided} changes
- * after.
+ * number and keeps what was sent: nothing but {@link Invoice.credited} and
+ * {@link Invoice.voided} changes after.
  *
  * See {@link statusOf} for an example.
  *
@@ -108,6 +108,8 @@ export class Invoice extends Schema.Class<Invoice, { readonly brand: unique symb
   total: Money.Money,
   /** What it comes to in the company's own currency, once it is issued. */
   base: Schema.OptionFromNullOr(Conversion.Conversion),
+  /** What its credit notes come to, with the tax, once it has one that is issued. */
+  credited: Schema.OptionFromNullOr(Money.Money),
   /** When it was issued. */
   issued: Schema.OptionFromNullOr(Document.Mark),
   /** When it was voided. */

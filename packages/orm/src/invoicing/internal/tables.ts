@@ -1,7 +1,9 @@
 /** The tables of invoicing, declared once. */
 
+import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
 import * as Document from "@thomasfosterau/effect-biz/invoicing/Document";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
+import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTerm";
 import * as Calculation from "@thomasfosterau/effect-biz/tax/Calculation";
@@ -12,11 +14,12 @@ import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
 
 const { fields } = Invoice.Invoice;
+const { fields: noteFields } = CreditNote.CreditNote;
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** The columns of an invoice in the first version, which never change. */
+const firstColumns = (declare: Tables.Declare) => {
   const said = () => declare.text(Document.Text).nullable();
-  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, {
+  return {
     companyId: declare.id(fields.companyId),
     number: declare.text(NumberSequence.DocumentNumber).named("document_number").nullable(),
     status: declare.text(Invoice.Status),
@@ -38,7 +41,12 @@ export const tables = Tables.make((declare) => {
     issued: declare.json(Document.Mark).nullable(),
     voided: declare.json(Invoice.Voided).nullable(),
     extensions: declare.json(fields.extensions),
-  });
+  };
+};
+
+/** The first version, which never changes. Its indexes are those of invoices still. */
+const first = Tables.make((declare) => {
+  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, firstColumns(declare));
   return {
     invoices,
     indexes: [
@@ -60,6 +68,56 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** The tables as they are now, for the repositories. */
+export const tables = Tables.make((declare) => {
+  const said = () => declare.text(Document.Text).nullable();
+  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, {
+    ...firstColumns(declare),
+    credited: declare.json(Money.Money).nullable(),
+  });
+  const creditNotes = declare.entity("invoicing_credit_notes", CreditNote.CreditNoteId, {
+    companyId: declare.id(noteFields.companyId),
+    number: declare.text(NumberSequence.DocumentNumber).named("document_number").nullable(),
+    status: declare.text(Invoice.Status),
+    invoiceId: declare.id(noteFields.invoiceId),
+    invoiceNumber: declare.text(noteFields.invoiceNumber),
+    customerId: declare.id(noteFields.customerId),
+    billTo: declare.json(noteFields.billTo),
+    issuer: declare.json(Document.Issuer).nullable(),
+    reason: said(),
+    note: said(),
+    currency: declare.text(noteFields.currency),
+    isTaxInclusive: declare.boolean(),
+    date: declare.text(noteFields.date).named("document_date"),
+    lines: declare.json(noteFields.lines),
+    tax: declare.json(noteFields.tax),
+    total: declare.json(noteFields.total),
+    base: declare.json(noteFields.base).named("base_amounts"),
+    issued: declare.json(Document.Mark).nullable(),
+    voided: declare.json(Invoice.Voided).nullable(),
+    extensions: declare.json(noteFields.extensions),
+  });
+  return {
+    invoices,
+    creditNotes,
+    indexes: [
+      ...declare.findIndexes(creditNotes, {
+        invoiceId: "id",
+        customerId: "id",
+        status: "text",
+        date: "text",
+      }),
+      declare.index(
+        creditNotes,
+        "number_key",
+        [creditNotes.tenantId, creditNotes.companyId, creditNotes.number],
+        { unique: true, where: isNotNull(creditNotes.number) },
+      ),
+      ...declare.extensionIndexes(creditNotes, creditNotes.extensions),
+    ],
+  };
+});
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "invoicing",
@@ -67,7 +125,16 @@ export const module = Migrations.make({
   versions: [
     {
       id: "0001_create_invoicing",
-      declared: Effect.map(tables, ({ invoices, indexes }) => [invoices, ...indexes]),
+      declared: Effect.map(first, ({ invoices, indexes }) => [invoices, ...indexes]),
+    },
+    {
+      id: "0002_create_credit_notes",
+      declared: Effect.zipWith(first, tables, (before, { invoices, creditNotes, indexes }) => [
+        invoices,
+        creditNotes,
+        ...before.indexes,
+        ...indexes,
+      ]),
     },
   ],
 });

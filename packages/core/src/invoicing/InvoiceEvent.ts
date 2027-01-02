@@ -89,6 +89,16 @@ export const Voided = DomainEvent.make(
   }),
 );
 
+/** A credit note took some of an invoice off, or no longer does as it was voided. */
+export const Credited = DomainEvent.make(
+  "invoicing.invoice.credited",
+  Schema.Struct({
+    ...Payload.fields,
+    /** What its credit notes now come to, with the tax. */
+    credited: Money.Money,
+  }),
+);
+
 /** An invoice was archived. */
 export const Archived = DomainEvent.make("invoicing.invoice.archived", Payload);
 
@@ -100,6 +110,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Created,
   Updated,
   Issued,
+  Credited,
   Voided,
   Archived,
   Restored,

@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/invoicing`
 
-Invoices: what a company bills its customers, the tax on it, when it is due, and what it is in the company's own currency. Guide: [`docs/invoicing/`](../../../../docs/invoicing/).
+Invoices and credit notes: what a company bills its customers, the tax on it, when it is due, and what it is in the company's own currency. Guide: [`docs/invoicing/`](../../../../docs/invoicing/).
 
 ## Boundary
 
@@ -11,19 +11,22 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 ## Invariants
 
 - **`make` validates and authorises**, and a provider does neither.
-- **An issued invoice never changes** but to be voided, or to follow a customer who was merged. What it was issued with (customer, company, tax, schedule, rate) is on it, and is never read again from where it came from.
+- **An issued invoice never changes** but to be credited or voided, or to follow a customer who was merged. What it was issued with (customer, company, tax, schedule, rate) is on it, and is never read again from where it came from.
 - **A number is taken only by `issue`**, last of what may refuse it and in its unit of work, so that there are no gaps. A voided invoice keeps its number.
 - **Tax, terms and rate are of the invoice's own day.** A draft's are a preview for the day it was last changed.
 - **Nothing is issued without a tax code for each line.** A draft may be.
 - **Base-currency amounts come from `tax/Conversion`**, which adds up exactly. Never convert one of them again.
+- **A credit note is for one invoice, and all of them never come to more than it.** Its amounts come from `tax/Crediting`, at the invoice's own rates, never from `Taxes` or `ExchangeRates`. Issuing or voiding one writes the invoice's `credited` in the same unit of work: that write is the guard between two at once.
 - **Issuing never posts.** It asks the `InvoicePostings` port whether the ledger would take the invoice, last before the number, and the subscriber in `./LedgerLink` posts it after the event. What the two look up is one function (`partsOf`), so that they cannot differ.
-- **One journal for each invoice**, keyed by its id, and its opposite once it is voided. Its amounts are those of `base`, never worked out again.
+- **One journal for each document**, keyed by its kind and id, and its opposite once it is voided. A credit note's is an invoice's the other way round. Its amounts are those of `base`, never worked out again.
 - **An event carries ids, days and amounts**, never a name, a description or other personal data.
-- **A method added to `Invoices` goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
+- **A method added to `Invoices` or `CreditNotes` goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
 ## Terms
 
 - **Invoice** — what a company bills a customer. It is a **draft** until it is **issued**, and may then be **voided**: taken back whole.
+- **Credit note** — what is taken off an invoice again. Its lines have the ids of the invoice's lines that they credit.
+- **Credited** — what an invoice's issued credit notes come to, with the tax.
 - **Line** — one thing billed, and what it comes to.
 - **Source** — the line of another document, such as a sales order, that a line bills.
 - **Issuer** — the company, as it was on the day.
