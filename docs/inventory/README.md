@@ -87,6 +87,7 @@ It says nothing of who keeps the stock. The host provides that:
 | `InventorySettings.configure` | How a company's stock is [valued](valuation.md), once, before anything moves; and what may go below nothing, or leave after it expired. |
 | `./inventory/Carriers` | What carriers ask, their labels, and where a shipment is. `layerNone` for a company that writes tracking numbers down. |
 | `./inventory/ShippingAddresses` | Where an order goes: `SalesLink.layerShippingAddresses`, or `layerNone`. |
+| `./inventory/PackingSlipDocuments`' `ShippedOrders` | What an order is called, for a [packing slip](shipments.md#packing-slips). `layerNoOrders` knows none. |
 | `./inventory/AllocationStrategy` | Who is promised stock first, and which lot. Without one: whoever wants it soonest, and what expires first. |
 | An [approval policy](../workflow/approvals.md) for `StockAdjustment.ENTITY` and one for `Stocktake.ENTITY` | Who approves a correction that is worth more than the settings' `approveAbove`. |
 | `ExchangeRate` | The rate that goods bought in another currency are valued at. |
@@ -117,6 +118,7 @@ On a schedule, for each company: `Stocktakes.openDue` for [cycle counts](documen
 | `./inventory/Arrivals` | What is to come: `expect` and `find`. |
 | `./inventory/Valuations` | What stock is worth: `report`, `setStandard`, `land`, `revalue`, `entries` and `costs`. |
 | `./inventory/Receipts`, `./inventory/Transfers`, `./inventory/Adjustments`, `./inventory/Stocktakes`, `./inventory/Shipments` | The documents that move stock. |
+| `./inventory/PackingSlipDocuments`, `./inventory/PackingSlipDocument` | What a [packing slip](shipments.md#packing-slips) prints, and the service that gives it. |
 | `./inventory/ReplenishmentRules` | When a warehouse has too little. |
 | `./inventory/Carriers`, `./inventory/ShippingAddresses`, `./inventory/AllocationStrategy` | The ports. |
 | `./inventory/Warehouse`, `./inventory/StockMove`, `./inventory/Shipment` and the like | The entities and the commands' inputs, each with its `…Event`. |

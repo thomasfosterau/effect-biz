@@ -12,11 +12,13 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Printed from "../Document.js";
 import * as Carriers from "./Carriers.js";
 import * as IncomingStock from "./IncomingStock.js";
 import * as Location from "./Location.js";
 import * as Lot from "./Lot.js";
 import * as Lots from "./Lots.js";
+import { PackingSlipDocument } from "./PackingSlipDocument.js";
 import * as ReplenishmentRule from "./ReplenishmentRule.js";
 import * as Reservation from "./Reservation.js";
 import * as Settings from "./Settings.js";
@@ -469,6 +471,18 @@ export const ShipmentRpcs = RpcGroup.make(
   .prefix("shipments.")
   .middleware(Api.RpcContext);
 
+/** The query of `PackingSlipDocuments`. */
+export const PackingSlipRpcs = RpcGroup.make(
+  Rpc.make("shipment.packing-slip", {
+    payload: { id: Shipment.ShipmentId, ...Printed.WriteOptions.fields },
+    success: PackingSlipDocument.schema,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("packing-slips.")
+  .middleware(Api.RpcContext);
+
 /** Every command and query of `ReplenishmentRules`. */
 export const RuleRpcs = RpcGroup.make(
   Rpc.make("rule.create", {
@@ -695,6 +709,12 @@ export const layerShipment = ShipmentRpcs.toLayer({
     Internal.withShipments((shipments) => shipments.cancel(id, reason, at)),
   "shipments.shipment.delivery-note": ({ id }) =>
     Internal.withShipments((shipments) => shipments.deliveryNote(id)),
+});
+
+/** The handlers of {@link PackingSlipRpcs}. */
+export const layerPackingSlip = PackingSlipRpcs.toLayer({
+  "packing-slips.shipment.packing-slip": ({ id, ...options }) =>
+    Internal.withPackingSlips((documents) => documents.get(id, options)),
 });
 
 /** The handlers of {@link RuleRpcs}. */

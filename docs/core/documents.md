@@ -1,6 +1,6 @@
 # Printed documents
 
-`./Document` is the data of a printed document, such as a [purchase order](../purchasing/orders.md#printing). It has everything a template lays out, so that the template looks nothing up. effect-biz does not render it yet: give it to templates of your own.
+`./Document` is the data of a printed document, such as a [purchase order](../purchasing/orders.md#printing) or a [packing slip](../inventory/shipments.md#packing-slips). It has everything a template lays out, so that the template looks nothing up. effect-biz does not render it yet: give it to templates of your own.
 
 ## What a document has
 
