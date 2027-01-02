@@ -36,6 +36,7 @@ import * as Column from "./Column.js";
 import * as Dialect from "./Dialect.js";
 import * as Rows from "./internal/rows.js";
 import * as SqlFailure from "./internal/sqlFailure.js";
+import * as RowSecurity from "./RowSecurity.js";
 import type * as Migrator from "./Migrator.js";
 import * as SqlUnitOfWork from "./SqlUnitOfWork.js";
 import * as Tables from "./Tables.js";
@@ -185,6 +186,10 @@ const read = <A, I>(
     Effect.catchTags({ SqlError: SqlFailure.raise, SchemaError: Effect.die }),
   );
 
+/** {@link read}, of every tenant's rows. */
+const readAcross: typeof read = (schema, statement) =>
+  RowSecurity.acrossTenants(read(schema, statement));
+
 const bySequence = Order.mapInput(Order.Number, (claim: Outbox.Claim) => claim.sequence);
 
 const makeOutbox = Effect.fnUntraced(function* (options: Options) {
@@ -278,7 +283,7 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
           Array.map(claimed, (row) => new Outbox.Claim({ ...row, owner: request.owner })),
           bySequence,
         );
-      }).pipe(Effect.provideContext(services)),
+      }).pipe(Effect.provideContext(services), RowSecurity.acrossTenants),
 
     markDispatched: (claim) => settle(claim, sql`status = 'dispatched', retry_at = NULL`),
 
@@ -291,7 +296,7 @@ const makeOutbox = Effect.fnUntraced(function* (options: Options) {
       ),
 
     deadLetters: Effect.map(
-      read(
+      readAcross(
         Dead,
         sql`SELECT d.sequence, d.subscriber, d.attempts, d.error_tag, d.error_message, o.envelope
           FROM ${sql(deliveries)} AS d JOIN ${sql(outbox)} AS o ON o.sequence = d.sequence
@@ -517,5 +522,5 @@ export const purge = (
           SELECT 1 FROM ${sql(outbox)} AS o WHERE o.event_id = ${sql(inbox)}.event_id
         )`),
       ])
-      .pipe(Effect.catchTag("ConcurrencyConflict", Effect.die));
+      .pipe(Effect.catchTag("ConcurrencyConflict", Effect.die), RowSecurity.acrossTenants);
   }).pipe(Effect.withSpan("SqlOutbox.purge"));

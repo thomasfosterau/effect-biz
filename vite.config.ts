@@ -231,6 +231,15 @@ export default defineConfig({
           "effect/casting-awareness": "off",
         },
       },
+      // 1 site, with a `// SAFETY:` comment: `SqlClient.batch` gives a result
+      // for each statement by its place, which a mapped array can't say.
+      {
+        files: ["packages/orm/src/sql/internal/tenantClient.ts"],
+        rules: {
+          "typescript/no-unsafe-type-assertion": "off",
+          "effect/casting-awareness": "off",
+        },
+      },
       // 4 sites, each with a `// SAFETY:` comment: a report names its dimensions
       // and measures in its type, which a schema, a table or a row made by going
       // through them can't say.

@@ -28,8 +28,8 @@
  * serialisation failure: that command is retried like a conflict. Any other
  * `SqlError` is a defect.
  *
- * Row-level security will set the tenant inside the commit; this
- * module has no hook for it yet.
+ * Where a host turns on row-level security, `./RowSecurity`'s client sets the
+ * tenant within the commit; nothing here knows of it.
  *
  * See {@link layer} for an example.
  *

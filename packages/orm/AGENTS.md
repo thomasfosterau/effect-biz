@@ -145,4 +145,6 @@ Every suite takes its database from `tests/databases.ts`, whose guard (`tests/te
 - each row it inserts is the caller's tenant's;
 - each table it creates has a `tenant_id`. Only the tables listed there, each with its reason, have none or are read across tenants.
 
-It sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard. The exception is `tests/sql/`, whose suites of the foundation's own parts write their SQL by hand; those of core's own tables (`foundationSuite.ts`) have the guard.
+With `EFFECT_BIZ_PG_ROW_SECURITY=true` the Postgres suites run with row-level security on, as a role that owns no table (`tests/rowSecurity.ts`), and CI runs them both ways. A case that fails only then runs a statement without its tenant in the context. If it is meant to reach every tenant, see `RowSecurity` in [`src/sql/AGENTS.md`](src/sql/AGENTS.md), and add the table to the list in `tests/rowSecurity.ts`.
+
+The guard sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard. The exception is `tests/sql/`, whose suites of the foundation's own parts write their SQL by hand; those of core's own tables (`foundationSuite.ts`) have the guard.

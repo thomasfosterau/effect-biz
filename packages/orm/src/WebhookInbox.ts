@@ -13,6 +13,7 @@
 
 import type * as Dialect from "./sql/Dialect.js";
 import type * as Migrator from "./sql/Migrator.js";
+import * as RowSecurity from "./sql/RowSecurity.js";
 import * as SqlUnitOfWork from "./sql/SqlUnitOfWork.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as WebhookInbox from "@thomasfosterau/effect-biz/WebhookInbox";
@@ -50,6 +51,8 @@ const tables = Tables.make((declare) => {
 export const module: Migrator.Module = Migrations.make({
   name: "webhook-inbox",
   dependsOn: [],
+  // `purge` clears every tenant's old marks.
+  acrossTenants: ["webhook_inbox"],
   versions: [
     {
       id: "0001_create_webhook_inbox",
@@ -107,7 +110,7 @@ const make = Effect.fnUntraced(function* () {
         const old = yield* statementOf(db.deleteFrom(marks).where(lt(marks.markedAt, before)));
         yield* committer
           .commit([SqlUnitOfWork.unguarded(old)])
-          .pipe(Effect.catchTag("ConcurrencyConflict", Effect.die));
+          .pipe(Effect.catchTag("ConcurrencyConflict", Effect.die), RowSecurity.acrossTenants);
       }),
   });
 });

@@ -148,9 +148,12 @@ export const make = (options: {
   readonly dependsOn: ReadonlyArray<string>;
   /** Its versions, oldest first. */
   readonly versions: ReadonlyArray<Version>;
+  /** The tables some of its work reaches for every tenant at once: `Migrator.Module`'s. */
+  readonly acrossTenants?: ReadonlyArray<string>;
 }): Migrator.Module => ({
   name: options.name,
   dependsOn: options.dependsOn,
+  acrossTenants: options.acrossTenants ?? [],
   migrations: Array.map(options.versions, (version, index) =>
     migrationOf(options.name, version, Array.get(options.versions, index - 1)),
   ),

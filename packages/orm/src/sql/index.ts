@@ -15,6 +15,7 @@ export * as Column from "./Column.js";
 export * as Dialect from "./Dialect.js";
 export * as Foundation from "./Foundation.js";
 export * as Migrator from "./Migrator.js";
+export * as RowSecurity from "./RowSecurity.js";
 export * as SqlAttachments from "./SqlAttachments.js";
 export * as SqlAuditTrail from "./SqlAuditTrail.js";
 export * as SqlCompanies from "./SqlCompanies.js";
