@@ -37,27 +37,33 @@ const keptByOrder = <A extends Audit.Audited & { readonly id: PurchaseOrder.Purc
     insert,
     update,
   }: Pick<BizRepository.Port<A, A["id"]>, "getMany" | "insert" | "update">,
-) => ({
-  getMany,
-  update,
-  /** What is kept of one order, if anything. */
-  of: (id: A["id"]) =>
-    Effect.tap(
-      Effect.map(getMany([id]), Array.head),
-      Option.match({
-        onNone: () => UnitOfWork.noteReads(entity, [{ id, version: 0 }]),
-        onSome: () => Effect.void,
-      }),
-    ),
-  insert: (next: A) =>
-    insert(next).pipe(
-      Effect.catchTag("AlreadyExists", () =>
-        Effect.fail(
-          new BizError.ConcurrencyConflict({ entity, id: next.id, expected: 0, actual: 1 }),
+) => {
+  /** What is kept of each of some orders, without those of which nothing is. */
+  const among = (ids: ReadonlyArray<A["id"]>) =>
+    Effect.tap(getMany(ids), (found) =>
+      UnitOfWork.noteReads(
+        entity,
+        Array.map(
+          Array.filter(ids, (id) => !Array.some(found, (each) => each.id === id)),
+          (id) => ({ id, version: 0 }),
         ),
       ),
-    ),
-});
+    );
+  return {
+    among,
+    update,
+    /** What is kept of one order, if anything. */
+    of: (id: A["id"]) => Effect.map(among([id]), Array.head),
+    insert: (next: A) =>
+      insert(next).pipe(
+        Effect.catchTag("AlreadyExists", () =>
+          Effect.fail(
+            new BizError.ConcurrencyConflict({ entity, id: next.id, expected: 0, actual: 1 }),
+          ),
+        ),
+      ),
+  };
+};
 
 const make = Effect.fnUntraced(function* () {
   const { sql, insideAny } = yield* StorageInternal.conditions;
