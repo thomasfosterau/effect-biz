@@ -3,6 +3,8 @@
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as Checklist from "@thomasfosterau/effect-biz/hr/Checklist";
+import * as ChecklistTemplate from "@thomasfosterau/effect-biz/hr/ChecklistTemplate";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
@@ -83,6 +85,28 @@ const make = Effect.fnUntraced(function* () {
     entity: Entity.make(EmploymentContract.ENTITY, EmploymentContract.EmploymentContract),
     filterable: { companyId: "id", employeeId: "id", startsOn: "text" },
   });
+  const departures = yield* Repository.make({
+    table: tables.departures,
+    entity: Entity.make("Departure", Internal.DepartureRow),
+    filterable: { employeeId: "id" },
+  });
+  const checklistTemplates = yield* Repository.make({
+    table: tables.checklistTemplates,
+    entity: Entity.make(ChecklistTemplate.ENTITY, ChecklistTemplate.ChecklistTemplate),
+    filterable: { companyId: "id", kind: "text", name: "text" },
+    searchable: ["name"],
+  });
+  const checklists = yield* Repository.make({
+    table: tables.checklists,
+    entity: Entity.make(Checklist.ENTITY, Checklist.Checklist),
+    filterable: {
+      companyId: "id",
+      employeeId: "id",
+      templateId: "id",
+      kind: "text",
+      basisOn: "text",
+    },
+  });
   const personalRecords = yield* Repository.make({
     table: tables.personalRecords,
     entity: Entity.make(PersonalRecord.ENTITY, PersonalRecord.PersonalRecord),
@@ -149,6 +173,23 @@ const make = Effect.fnUntraced(function* () {
           ),
           ...Option.toArray(Option.map(given(query.notEndedOn), notEnded)),
         ]),
+    },
+    departures,
+    checklistTemplates,
+    checklists: {
+      ...checklists,
+      find: (query: Checklist.ChecklistQuery, request: Page.Request = {}) => {
+        const due = sql(tables.checklists.nextDueOn.name);
+        return checklists.findWhere(query, request, [
+          ...when(given(query.employeeIds), (ids) => among(tables.checklists.employeeId.name, ids)),
+          ...Option.toArray(
+            Option.map(given(query.isOpen), (isOpen) =>
+              isOpen ? sql`${due} IS NOT NULL` : sql`${due} IS NULL`,
+            ),
+          ),
+          ...Option.toArray(Option.map(given(query.overdueOn), (day) => sql`${due} < ${day}`)),
+        ]);
+      },
     },
     contracts: {
       ...contracts,

@@ -6,7 +6,6 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -14,6 +13,7 @@ import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Array from "effect/Array";
@@ -605,6 +605,86 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         payload: { meta: { managerId: Option.some(boss.id), version: member.meta?.version ?? 0 } },
       });
       expect(yield* asked()).toEqual({ ana: true, kim: false });
+    }),
+  );
+
+  // Ana hires somebody on a contract. The relay starts the checklist for who starts.
+  it.effect("starts the checklist of somebody new, and keeps what they are employed on", () =>
+    Effect.gen(function* () {
+      const [ana, lee] = yield* Effect.all([as(Demo.ana), as(Demo.lee)], { concurrency: 1 });
+      const startsOn = CalendarDate.CalendarDate.make("2026-08-03");
+      const { data: person } = yield* ana.parties["party.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "parties",
+            attributes: {
+              details: new Party.Person({
+                givenName: "Noa",
+                familyName: Option.some("Example"),
+                preferredName: Option.none(),
+              }),
+            },
+          },
+        },
+      });
+      const { data: template } = yield* ana.hr["checklist-template.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "checklist-templates",
+            attributes: {
+              kind: "onboarding",
+              name: "First week",
+              tasks: [{ title: "Order a laptop", role: "it", dueAfter: -7, documents: [] }],
+            },
+          },
+        },
+      });
+      const { data: employee } = yield* ana.hr["employee.hire"]({
+        headers,
+        payload: { data: { type: "employees", attributes: { partyId: person.id, startsOn } } },
+      });
+
+      const query = { filter: Filter.eq("employeeId", employee.id), isOpen: "true" } as const;
+      const started = yield* eventually(
+        Effect.flatMap(ana.hr["checklist.list"]({ query }), ({ data }) =>
+          Effect.fromOption(Array.head(data)),
+        ),
+      );
+      expect(started.attributes.templateId).toBe(template.id);
+      const [{ id: taskId }] = started.attributes.tasks;
+      const { data: done } = yield* ana.hr["checklist.complete-task"]({
+        params: { id: started.id, taskId },
+        payload: { meta: { version: 1 } },
+      });
+      expect(done.attributes.nextDueOn).toEqual(Option.none());
+
+      const { data: contract } = yield* ana.hr["contract.start"]({
+        headers,
+        payload: {
+          data: {
+            type: "employment-contracts",
+            attributes: {
+              employeeId: employee.id,
+              startsOn,
+              terms: {
+                employmentType: "casual",
+                hours: { perWeek: Decimal.zero, pattern: Option.none() },
+                pay: {
+                  per: "hour",
+                  rate: Money.make(Decimal.make("32.5"), Currency.make("AUD")),
+                  award: Option.none(),
+                },
+              },
+            },
+          },
+        },
+      });
+      const denied = yield* Effect.flip(
+        lee.hr["contract.get"]({ params: { id: contract.id }, query: {} }),
+      );
+      expect(denied._tag).toBe("Forbidden");
     }),
   );
 

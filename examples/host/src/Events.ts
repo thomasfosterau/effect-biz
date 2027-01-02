@@ -24,7 +24,10 @@ import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/Dime
 import * as ImportJobEvent from "@thomasfosterau/effect-biz/imports/ImportJobEvent";
 import * as ImportMappingEvent from "@thomasfosterau/effect-biz/imports/ImportMappingEvent";
 import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
+import * as ChecklistEvent from "@thomasfosterau/effect-biz/hr/ChecklistEvent";
+import * as ChecklistTemplateEvent from "@thomasfosterau/effect-biz/hr/ChecklistTemplateEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
+import * as EmploymentContractEvent from "@thomasfosterau/effect-biz/hr/EmploymentContractEvent";
 import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
 import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
@@ -129,6 +132,9 @@ const trailed = Array.flatten([
   SegmentEvent.auditTrail,
   DepartmentEvent.auditTrail,
   EmployeeEvent.auditTrail,
+  EmploymentContractEvent.auditTrail,
+  ChecklistEvent.auditTrail,
+  ChecklistTemplateEvent.auditTrail,
   PersonalRecordEvent.auditTrail,
   PositionEvent.auditTrail,
   IncomingStockEvent.auditTrail,
@@ -210,6 +216,8 @@ const own = Effect.all(
     PayablesSubscriber.repointMerged,
     HrSubscriber.repointMerged,
     ReceivablesSubscriber.repointMerged,
+    // Who starts and leaves gets the checklists for it.
+    HrSubscriber.followEmployees,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,

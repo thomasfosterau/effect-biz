@@ -62,7 +62,10 @@ import * as ImportMappings from "@thomasfosterau/effect-biz/imports/ImportMappin
 import * as ImportReferences from "@thomasfosterau/effect-biz/imports/ImportReferences";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
+import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
+import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
@@ -275,6 +278,9 @@ const model = Authorization.model({
     BillSettings.actions,
     ApprovalPolicies.actions,
     Employees.actions,
+    EmploymentContracts.actions,
+    Checklists.actions,
+    ChecklistTemplates.actions,
     PersonalRecords.actions,
     Departments.actions,
     Positions.actions,
@@ -372,7 +378,7 @@ const policies = [
   ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
-  // And its departments, positions and dimensions. Who works here, since when and under whom is for admins:
+  // And its departments, positions and dimensions. Who works here, on what terms and under whom is for admins:
   // it is personal, and it decides who approves what somebody asks for.
   ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),

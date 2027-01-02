@@ -13,6 +13,10 @@ import * as Authorization from "../../src/Authorization.ts";
 import type * as BizError from "../../src/BizError.ts";
 import * as CalendarDate from "../../src/CalendarDate.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
+import * as Checklist from "../../src/hr/Checklist.ts";
+import * as Checklists from "../../src/hr/Checklists.ts";
+import * as ChecklistTemplate from "../../src/hr/ChecklistTemplate.ts";
+import * as ChecklistTemplates from "../../src/hr/ChecklistTemplates.ts";
 import * as Department from "../../src/hr/Department.ts";
 import * as Departments from "../../src/hr/Departments.ts";
 import * as Employee from "../../src/hr/Employee.ts";
@@ -75,8 +79,30 @@ const callsOf = Effect.fnUntraced(function* () {
   const position = Position.PositionId.make(uuid);
   const contracts = yield* EmploymentContracts.EmploymentContracts;
   const contract = EmploymentContract.EmploymentContractId.make(uuid);
+  const templates = yield* ChecklistTemplates.ChecklistTemplates;
+  const template = ChecklistTemplate.ChecklistTemplateId.make(uuid);
+  const checklists = yield* Checklists.Checklists;
+  const checklist = Checklist.ChecklistId.make(uuid);
+  const task = Checklist.ChecklistTaskId.make(uuid);
 
   return {
+    "ChecklistTemplates.create": templates.create({
+      kind: "onboarding",
+      name: "Everybody",
+      tasks: [{ title: "Order a laptop", role: "it", dueAfter: -7, documents: [] }],
+    }),
+    "ChecklistTemplates.update": templates.update(template, { name: "All" }),
+    "ChecklistTemplates.archive": templates.archive(template),
+    "ChecklistTemplates.restore": templates.restore(template),
+    "ChecklistTemplates.get": templates.get(template),
+    "ChecklistTemplates.find": templates.find({}),
+    "Checklists.start": checklists.start({ employeeId: employee, templateId: template }),
+    "Checklists.complete": checklists.complete(checklist, task),
+    "Checklists.waive": checklists.waive(checklist, task),
+    "Checklists.reopen": checklists.reopen(checklist, task),
+    "Checklists.cancel": checklists.cancel(checklist),
+    "Checklists.get": checklists.get(checklist),
+    "Checklists.find": checklists.find({}),
     "Departments.create": departments.create({ code: "sales", name: "Sales" }),
     "Departments.update": departments.update(department, { name: "Sales" }),
     "Departments.archive": departments.archive(department),
@@ -94,6 +120,7 @@ const callsOf = Effect.fnUntraced(function* () {
     "Employees.assign": employees.assign(employee, { managerId: Option.none() }),
     "Employees.terminate": employees.terminate(employee, { endsOn: day }),
     "Employees.reinstate": employees.reinstate(employee),
+    "Employees.finalPay": employees.finalPay(employee),
     "Employees.managersOf": employees.managersOf(employee),
     "Employees.reportsOf": employees.reportsOf(employee),
     "Employees.archive": employees.archive(employee),
@@ -167,6 +194,8 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
   it.effect("record no personal data in any event", () =>
     Effect.sync(() => {
       const events = [
+        HrEvents.ChecklistEvent,
+        HrEvents.ChecklistTemplateEvent,
         HrEvents.DepartmentEvent,
         HrEvents.EmployeeEvent,
         HrEvents.EmploymentContractEvent,

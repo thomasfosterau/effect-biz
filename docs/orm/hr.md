@@ -1,12 +1,12 @@
 # Human resources, in your database
 
-`@thomasfosterau/effect-biz-orm/hr/Hr` is a provider of [human resources](../hr/README.md): it keeps employees, their contracts, departments and positions in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/hr/Hr` is a provider of [human resources](../hr/README.md): it keeps employees, their contracts and checklists, departments and positions in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
 ## Example
 
-`Hr.layer` provides the four services, over the tables that `Hr.module` makes. `team` is the module's own example, which knows nothing of either:
+`Hr.layer` provides the module's services, over the tables that `Hr.module` makes. `team` is the module's own example, which knows nothing of either:
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -127,6 +127,10 @@ console.log(Layer.isLayer(approvals)); // true
 
 It finds people by the accounts linked to their parties (`Parties.linkAccount`), and answers for the company that approval is asked in. Where a manager has no account, or it isn't clear who is meant, it names nobody, and the approval is refused rather than sent to somebody else.
 
+## Checklists that start by themselves
+
+Give `HrSubscriber.followEmployees` to the host's `Dispatcher`. It starts the [checklists](../hr/README.md#checklists) of somebody who is hired or is to leave, moves them with the first or last day, and cancels them when that is off. Without it, checklists start only by hand.
+
 ## Tax numbers
 
 `Hr.layer` keeps no tax number. To keep them, provide `Hr.layerTaxNumbers` too, over a [`SecretStore`](../core/secrets.md), such as [the one that encrypts them in your database](../core/secrets.md#in-your-database):
@@ -153,7 +157,9 @@ Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's tw
 
 - **One row for each** employee, department and position, in `effect_biz_hr_employees`, `_departments` and `_positions`.
 - **A contract is one row** in `effect_biz_hr_contracts`, with the terms it started on and its variations as JSON. The terms of a day are never stored.
-- **Changes to the chart, and to contracts, take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, or give them two contracts for a day. The later one runs again.
+- **Why somebody left** is in `effect_biz_hr_departures`, apart from the employee. Its row is archived when they are reinstated.
+- **A checklist is one row** in `effect_biz_hr_checklists`, with its tasks as JSON and the day the next one is due, which is indexed. Templates are in `effect_biz_hr_checklist_templates`.
+- **Changes to the chart, and to contracts, take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, give them two contracts for a day, or start a checklist twice. The later one runs again.
 - **Numbers and codes** are unique within a company, a code whatever its case, and archived records keep theirs.
 - **The status and who reports to whom** are worked out when they are asked for, and never stored.
 - **Personal details** are in `effect_biz_hr_personal_records`, as they are: encrypt the database's disk, and limit who can query it. `effect_biz_hr_tax_numbers` has where each tax number is, never the number.

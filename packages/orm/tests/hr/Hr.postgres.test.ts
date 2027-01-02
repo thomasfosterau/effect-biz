@@ -1,7 +1,9 @@
-/** Integration: employees, departments and positions, and contracts, on Postgres. */
+/** Integration: employees, departments and positions, contracts and checklists, on Postgres. */
 import { postgres } from "../databases.ts";
+import { checklistSuite } from "./checklistSuite.ts";
 import { contractSuite } from "./contractSuite.ts";
 import { hrSuite } from "./suite.ts";
 
 hrSuite(postgres);
 contractSuite(postgres);
+checklistSuite(postgres);

@@ -26,10 +26,17 @@ import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
+import * as Checklist from "./Checklist.js";
+import type * as Checklists from "./Checklists.js";
+import * as ChecklistTemplate from "./ChecklistTemplate.js";
+import type * as ChecklistTemplates from "./ChecklistTemplates.js";
 import * as Department from "./Department.js";
 import type * as Departments from "./Departments.js";
 import * as Employee from "./Employee.js";
 import type * as Employees from "./Employees.js";
+import * as EmploymentContract from "./EmploymentContract.js";
+import type * as EmploymentContracts from "./EmploymentContracts.js";
+import * as FinalPay from "./FinalPay.js";
 import * as Internal from "./internal/api.js";
 import * as PersonalRecord from "./PersonalRecord.js";
 import type * as PersonalRecords from "./PersonalRecords.js";
@@ -188,6 +195,113 @@ const TaxNumberDocument = [
   ),
 ] as const;
 
+const EmploymentContractResource = Resource.make("employment-contracts", {
+  id: EmploymentContract.EmploymentContractId,
+  attributes: {
+    ...Struct.omit(EmploymentContract.EmploymentContract.fields, ["id", "audit"]),
+    companyId: EmploymentContract.EmploymentContract.fields.companyId.pipe(equality),
+    employeeId: EmploymentContract.EmploymentContract.fields.employeeId.pipe(equality),
+    startsOn: EmploymentContract.EmploymentContract.fields.startsOn.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const contractOf = (each: EmploymentContract.EmploymentContract) => ({
+  type: "employment-contracts" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const EmploymentContractDocument = [
+  MediaType.asJsonApi(
+    EmploymentContractResource.document().annotate({ identifier: "EmploymentContractDocument" }),
+    200,
+  ),
+] as const;
+
+const contractsQuery = JsonApiQuery.schema(EmploymentContractResource, {
+  filter: true,
+  sort: ["startsOn"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+    inForceOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  },
+});
+
+const ChecklistTemplateResource = Resource.make("checklist-templates", {
+  id: ChecklistTemplate.ChecklistTemplateId,
+  attributes: {
+    ...Struct.omit(ChecklistTemplate.ChecklistTemplate.fields, ["id", "audit"]),
+    companyId: ChecklistTemplate.ChecklistTemplate.fields.companyId.pipe(equality),
+    kind: ChecklistTemplate.ChecklistTemplate.fields.kind.pipe(equality),
+    name: ChecklistTemplate.ChecklistTemplate.fields.name.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const templateOf = (each: ChecklistTemplate.ChecklistTemplate) => ({
+  type: "checklist-templates" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const ChecklistTemplateDocument = [
+  MediaType.asJsonApi(
+    ChecklistTemplateResource.document().annotate({ identifier: "ChecklistTemplateDocument" }),
+    200,
+  ),
+] as const;
+
+const templatesQuery = JsonApiQuery.schema(ChecklistTemplateResource, {
+  filter: true,
+  sort: ["name"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+  },
+});
+
+const ChecklistResource = Resource.make("checklists", {
+  id: Checklist.ChecklistId,
+  attributes: {
+    ...Struct.omit(Checklist.Checklist.fields, ["id", "audit"]),
+    companyId: Checklist.Checklist.fields.companyId.pipe(equality),
+    employeeId: Checklist.Checklist.fields.employeeId.pipe(equality),
+    templateId: Checklist.Checklist.fields.templateId.pipe(equality),
+    kind: Checklist.Checklist.fields.kind.pipe(equality),
+    basisOn: Checklist.Checklist.fields.basisOn.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const checklistOf = (each: Checklist.Checklist) => ({
+  type: "checklists" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const ChecklistDocument = [
+  MediaType.asJsonApi(
+    ChecklistResource.document().annotate({ identifier: "ChecklistDocument" }),
+    200,
+  ),
+] as const;
+
+const checklistsQuery = JsonApiQuery.schema(ChecklistResource, {
+  filter: true,
+  sort: ["basisOn"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+    isOpen: Schema.optionalKey(Schema.Literals(["true", "false"])),
+    overdueOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  },
+});
+
 /** The version that was read, or none for what is not there yet. */
 const firstVersion = Schema.optionalKey(Audit.Version);
 
@@ -209,7 +323,7 @@ const chartErrors = [
   JsonApi.BusinessRuleViolation,
 ] as const;
 
-/** Every command and query of `Employees`, `PersonalRecords`, `Departments` and `Positions`. */
+/** Every command and query of HR's services, but for `TaxNumbers`. */
 export const HrGroup = Group.make("hr")
   .add(
     Endpoint.create(EmployeeResource, {
@@ -292,6 +406,140 @@ export const HrGroup = Group.make("hr")
         version: firstVersion,
       }),
       success: PersonalRecordDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmployeeResource, "employee.final-pay", {
+      path: "/employees/:id/final-pay",
+      success: JsonApi.actionPayload(FinalPay.FinalPay.fields),
+      error: ruleErrors,
+    }),
+    Endpoint.create(EmploymentContractResource, {
+      identifier: "contract.start",
+      payload: JsonApi.createPayload("employment-contracts", EmploymentContract.StartInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(EmploymentContractResource, {
+      identifier: "contract.get",
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.list(EmploymentContractResource, {
+      identifier: "contract.list",
+      query: contractsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.collectionAction(EmploymentContractResource, "contract.segments", {
+      path: "/employment-contracts/segments",
+      payload: JsonApi.actionPayload(EmploymentContract.BetweenInput.fields),
+      success: JsonApi.actionPayload({ segments: Schema.Array(EmploymentContract.Segment) }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmploymentContractResource, "contract.vary", {
+      path: "/employment-contracts/:id/vary",
+      payload: JsonApi.actionPayload({ ...EmploymentContract.VaryInput.fields, version }),
+      success: EmploymentContractDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmploymentContractResource, "contract.end", {
+      path: "/employment-contracts/:id/end",
+      payload: JsonApi.actionPayload({ ...EmploymentContract.EndInput.fields, version }),
+      success: EmploymentContractDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmploymentContractResource, "contract.reopen", {
+      path: "/employment-contracts/:id/reopen",
+      payload: JsonApi.VersionPayload,
+      success: EmploymentContractDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmploymentContractResource, "contract.archive", {
+      path: "/employment-contracts/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: EmploymentContractDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmploymentContractResource, "contract.restore", {
+      path: "/employment-contracts/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: EmploymentContractDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.create(ChecklistTemplateResource, {
+      identifier: "checklist-template.create",
+      payload: JsonApi.createPayload("checklist-templates", ChecklistTemplate.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(ChecklistTemplateResource, {
+      identifier: "checklist-template.get",
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.list(ChecklistTemplateResource, {
+      identifier: "checklist-template.list",
+      query: templatesQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(ChecklistTemplateResource, {
+      identifier: "checklist-template.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("checklist-templates"),
+          id: ChecklistTemplate.ChecklistTemplateId,
+          attributes: ChecklistTemplate.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(ChecklistTemplateResource, "checklist-template.archive", {
+      path: "/checklist-templates/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: ChecklistTemplateDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(ChecklistTemplateResource, "checklist-template.restore", {
+      path: "/checklist-templates/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: ChecklistTemplateDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.create(ChecklistResource, {
+      identifier: "checklist.start",
+      payload: JsonApi.createPayload("checklists", Checklist.StartInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(ChecklistResource, { identifier: "checklist.get", error: JsonApi.NotFound }),
+    Endpoint.list(ChecklistResource, {
+      identifier: "checklist.list",
+      query: checklistsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.action(ChecklistResource, "checklist.complete-task", {
+      path: "/checklists/:id/tasks/:taskId/complete",
+      params: { id: Checklist.ChecklistId, taskId: Checklist.ChecklistTaskId },
+      payload: JsonApi.actionPayload({ ...Checklist.CompleteInput.fields, version }),
+      success: ChecklistDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(ChecklistResource, "checklist.waive-task", {
+      path: "/checklists/:id/tasks/:taskId/waive",
+      params: { id: Checklist.ChecklistId, taskId: Checklist.ChecklistTaskId },
+      payload: JsonApi.VersionPayload,
+      success: ChecklistDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(ChecklistResource, "checklist.reopen-task", {
+      path: "/checklists/:id/tasks/:taskId/reopen",
+      params: { id: Checklist.ChecklistId, taskId: Checklist.ChecklistTaskId },
+      payload: JsonApi.VersionPayload,
+      success: ChecklistDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(ChecklistResource, "checklist.cancel", {
+      path: "/checklists/:id/cancel",
+      payload: JsonApi.VersionPayload,
+      success: ChecklistDocument,
       error: ruleErrors,
     }),
     Endpoint.create(DepartmentResource, {
@@ -413,6 +661,18 @@ const departmentDocument = Effect.map((each: Department.Department) =>
 
 const positionDocument = Effect.map((each: Position.Position) => Handlers.data(positionOf(each)));
 
+const contractDocument = Effect.map((each: EmploymentContract.EmploymentContract) =>
+  Handlers.data(contractOf(each)),
+);
+
+const templateDocument = Effect.map((each: ChecklistTemplate.ChecklistTemplate) =>
+  Handlers.data(templateOf(each)),
+);
+
+const checklistDocument = Effect.map((each: Checklist.Checklist) =>
+  Handlers.data(checklistOf(each)),
+);
+
 const personalRecordDocument = Effect.map((each: PersonalRecord.PersonalRecord) =>
   Handlers.data(personalRecordOf(each)),
 );
@@ -450,8 +710,11 @@ const employeesDocument = Effect.map((all: ReadonlyArray<Employee.Employee>) =>
  */
 export const handlers: JsonApi.HandlersOf<
   typeof HrGroup,
+  | Checklists.Checklists
+  | ChecklistTemplates.ChecklistTemplates
   | Departments.Departments
   | Employees.Employees
+  | EmploymentContracts.EmploymentContracts
   | PersonalRecords.PersonalRecords
   | Positions.Positions
   | Api.CallerServices
@@ -525,6 +788,135 @@ export const handlers: JsonApi.HandlersOf<
     Internal.withPersonalRecords((records) =>
       records.set(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(personalRecordDocument),
+  "employee.final-pay": ({ params }) =>
+    Effect.map(
+      Internal.withEmployees((employees) => employees.finalPay(params.id)),
+      (meta) => ({ meta }),
+    ),
+  "contract.start": ({ payload }) =>
+    Internal.withContracts((contracts) => contracts.start(payload.data.attributes)).pipe(
+      contractDocument,
+    ),
+  "contract.get": ({ params }) =>
+    Internal.withContracts((contracts) => contracts.get(params.id)).pipe(contractDocument),
+  "contract.list": ({ query }) =>
+    Effect.gen(function* () {
+      const { inForceOn } = query;
+      const request = yield* JsonApi.toListRequest(Internal.ListContracts, query);
+      const page = yield* Internal.findContracts({
+        ...request,
+        holding: {
+          ...(inForceOn !== undefined && { inForceOn }),
+        },
+      });
+
+      return JsonApi.collectionOf(
+        page,
+        contractOf,
+        "/employment-contracts",
+        JsonApiQuery.canonicalPairs(contractsQuery)(query),
+      );
+    }),
+  "contract.segments": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withContracts((contracts) => contracts.between(meta)),
+      (segments) => ({ meta: { segments } }),
+    ),
+  "contract.vary": ({ params, payload: { meta } }) =>
+    Internal.withContracts((contracts) =>
+      contracts.vary(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(contractDocument),
+  "contract.end": ({ params, payload: { meta } }) =>
+    Internal.withContracts((contracts) =>
+      contracts.end(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(contractDocument),
+  "contract.reopen": ({ params, payload: { meta } }) =>
+    Internal.withContracts((contracts) => contracts.reopen(params.id, meta.version)).pipe(
+      contractDocument,
+    ),
+  "contract.archive": ({ params, payload: { meta } }) =>
+    Internal.withContracts((contracts) => contracts.archive(params.id, meta.version)).pipe(
+      contractDocument,
+    ),
+  "contract.restore": ({ params, payload: { meta } }) =>
+    Internal.withContracts((contracts) => contracts.restore(params.id, meta.version)).pipe(
+      contractDocument,
+    ),
+  "checklist-template.create": ({ payload }) =>
+    Internal.withTemplates((templates) => templates.create(payload.data.attributes)).pipe(
+      templateDocument,
+    ),
+  "checklist-template.get": ({ params }) =>
+    Internal.withTemplates((templates) => templates.get(params.id)).pipe(templateDocument),
+  "checklist-template.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListTemplates, query);
+      const page = yield* Internal.findTemplates(request);
+
+      return JsonApi.collectionOf(
+        page,
+        templateOf,
+        "/checklist-templates",
+        JsonApiQuery.canonicalPairs(templatesQuery)(query),
+      );
+    }),
+  "checklist-template.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withTemplates((templates) =>
+        templates.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(templateDocument),
+  "checklist-template.archive": ({ params, payload: { meta } }) =>
+    Internal.withTemplates((templates) => templates.archive(params.id, meta.version)).pipe(
+      templateDocument,
+    ),
+  "checklist-template.restore": ({ params, payload: { meta } }) =>
+    Internal.withTemplates((templates) => templates.restore(params.id, meta.version)).pipe(
+      templateDocument,
+    ),
+  "checklist.start": ({ payload }) =>
+    Internal.withChecklists((checklists) => checklists.start(payload.data.attributes)).pipe(
+      checklistDocument,
+    ),
+  "checklist.get": ({ params }) =>
+    Internal.withChecklists((checklists) => checklists.get(params.id)).pipe(checklistDocument),
+  "checklist.list": ({ query }) =>
+    Effect.gen(function* () {
+      const { isOpen, overdueOn } = query;
+      const request = yield* JsonApi.toListRequest(Internal.ListChecklists, query);
+      const page = yield* Internal.findChecklists({
+        ...request,
+        holding: {
+          ...(isOpen !== undefined && { isOpen: isOpen === "true" }),
+          ...(overdueOn !== undefined && { overdueOn }),
+        },
+      });
+
+      return JsonApi.collectionOf(
+        page,
+        checklistOf,
+        "/checklists",
+        JsonApiQuery.canonicalPairs(checklistsQuery)(query),
+      );
+    }),
+  "checklist.complete-task": ({ params, payload: { meta } }) =>
+    Internal.withChecklists((checklists) =>
+      checklists.complete(params.id, params.taskId, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(checklistDocument),
+  "checklist.waive-task": ({ params, payload: { meta } }) =>
+    Internal.withChecklists((checklists) =>
+      checklists.waive(params.id, params.taskId, meta.version),
+    ).pipe(checklistDocument),
+  "checklist.reopen-task": ({ params, payload: { meta } }) =>
+    Internal.withChecklists((checklists) =>
+      checklists.reopen(params.id, params.taskId, meta.version),
+    ).pipe(checklistDocument),
+  "checklist.cancel": ({ params, payload: { meta } }) =>
+    Internal.withChecklists((checklists) => checklists.cancel(params.id, meta.version)).pipe(
+      checklistDocument,
+    ),
   "department.create": ({ payload }) =>
     Internal.withDepartments((departments) => departments.create(payload.data.attributes)).pipe(
       departmentDocument,

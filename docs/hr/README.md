@@ -1,6 +1,6 @@
 # Human resources
 
-Who works for a company, where they are in it, who they report to, and the terms they are employed on.
+Who works for a company, where they are in it, who they report to, the terms they are employed on, and what is to be done when they start or leave.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -163,6 +163,50 @@ To put a mistake right, vary the contract again from the same day: the last one 
 
 Every event of a contract says whether it changed a day that is past already, with `isBackdated`. `hr.contract.varied` also has the `variationId`, and the variation in the contract has its `effectiveFrom`: work out the pay from that day again, with `between`, and pay the difference. A change that isn't back-dated can still be of days you paid in advance.
 
+## Leaving
+
+`terminate` also takes a `departure`: the `kind` (a resignation, a redundancy, a dismissal, the end of a contract, a retirement, a death, or other) and the reason that was given. Call `terminate` again to put either right. `reinstate` forgets it.
+
+`finalPay` gives what payroll settles with somebody who was given a last day: that day, the departure, and the terms on it, notice included. Read it on `hr.employee.terminated`, and again when `hr.employee.updated` names `endsOn` or `departure`. Leave that is owed isn't in it yet.
+
+The departure is not part of the employee, as many people may read those. `finalPay` takes a permission of its own.
+
+## Checklists
+
+A `ChecklistTemplates` template says what is to be done for everybody who starts (`onboarding`) or leaves (`offboarding`), or only for those of a department and its parts, or of a position. Each of its tasks has a role, which is your own name for who does it, a number of days before (less than 0) or after the person's first or last day, and the documents that must be in.
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
+import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
+
+export const welcome = Effect.gen(function* () {
+  const templates = yield* ChecklistTemplates.ChecklistTemplates;
+  yield* templates.create({
+    kind: "onboarding",
+    name: "Everybody who starts",
+    tasks: [
+      { title: "Order a laptop", role: "it", dueAfter: -7, documents: [] },
+      { title: "Collect the forms", role: "hr", dueAfter: 0, documents: ["Tax declaration"] },
+    ],
+  });
+});
+
+export const overdue = Effect.gen(function* () {
+  const checklists = yield* Checklists.Checklists;
+  return yield* checklists.find({ overdueOn: CalendarDate.CalendarDate.make("2026-02-09") });
+});
+
+console.log(Effect.isEffect(welcome), Effect.isEffect(overdue)); // true true
+```
+
+When somebody is hired or given a last day, a checklist starts from each template that is for where they are then. A provider does this with a subscriber, which the host gives to its `Dispatcher`. `start` starts one by hand. A checklist keeps the tasks it started with, whatever becomes of the template. Its days follow the person's first or last day, and it is cancelled when they are reinstated, for a leaving, or archived.
+
+`complete` takes the names of the documents that are in, and refuses a task that lacks one. It doesn't look at any file: keep those with [attachments](../core/records.md#attachments). `waive` says that a task need not be done, and `reopen` takes either back.
+
+Nothing runs on the day a task is due. To remind people, call `find({ overdueOn: today })` on a schedule of your own, and `Checklist.overdueTasks` for the tasks. The events `hr.checklist.*` say when one starts, moves, is completed or is cancelled, and what came of each task.
+
 ## Personal details
 
 `PersonalRecords` keeps what few people may see of an employee: their `dateOfBirth` and `emergencyContacts`. It is apart from the employee, under permissions of its own, so whoever may list employees sees none of it. `set` changes what you give and leaves the rest, and `get` gives `None` for somebody who has no details yet.
@@ -180,13 +224,17 @@ Every event of a contract says whether it changed a day that is past already, wi
 
 Whoever decides who reports to whom also decides who approves what they ask for. Give these with care: `employee:assign`, `employee:terminate`, `department:update`, `position:update`.
 
-`employment-contract:read` and `employment-contract:list` show what people are paid. `asOf` and `between` take `list`. Reading employees gives neither `personal-record:read` nor `tax-number:read`, and `tax-number:read` only says whether there is a number: `tax-number:reveal` is for whoever runs payroll.
+`employee:read-final-pay` shows why somebody left, and what they were paid. `employment-contract:read` and `employment-contract:list` show what people are paid. `asOf` and `between` take `list`.
+
+Anybody with `checklist:complete` may complete any task, whatever its role: to let people do only their own, check the role before you call.
+
+Reading employees gives neither `personal-record:read` nor `tax-number:read`, and `tax-number:read` only says whether there is a number: `tax-number:reveal` is for whoever runs payroll.
 
 `hire` also needs `party:read` of the person, and `party:update` unless they have the role already.
 
 ## Personal data
 
-Events carry ids, a department's code, the names of changed fields and whether the past changed, and never a date, a name or anything else about the person. An employee's dates and leave, the terms of a contract and all of their personal details are annotated as [personal data](../core/extensions.md). Events carry ids, a department's code and the names of changed fields, and never a date, a name or anything else about the person. An employee's dates and leave, and all of their personal details, are annotated as [personal data](../core/extensions.md).
+Events carry ids, a department's code, the names of changed fields and whether the past changed, and never a date, a name or anything else about the person. An employee's dates and leave, the terms of a contract, the day a checklist goes by, and all of their personal details, are annotated as [personal data](../core/extensions.md).
 
 ## Entry points
 
@@ -194,9 +242,12 @@ Events carry ids, a department's code, the names of changed fields and whether t
 | --- | --- |
 | `./hr/Employees`, `./hr/EmploymentContracts`, `./hr/Departments`, `./hr/Positions` | The services, their `actions`, and the `make` and `Implementation` of a provider. |
 | `./hr/Employee`, `./hr/EmploymentContract`, `./hr/Department`, `./hr/Position` | The entities and the commands' inputs, `Employee.statusOn`, and `EmploymentContract.segmentsOf`. |
+| `./hr/FinalPay` | What payroll settles with somebody who leaves. |
+| `./hr/ChecklistTemplates`, `./hr/Checklists` | The services of checklists, in the same way. |
+| `./hr/ChecklistTemplate`, `./hr/Checklist` | The entities and the commands' inputs, `Checklist.dueOn`, `statusOf` and `overdueTasks`. |
 | `./hr/PersonalRecords`, `./hr/PersonalRecord` | The service of personal details, and the entity. |
 | `./hr/TaxNumbers`, `./hr/TaxNumber` | The service of tax numbers, for a host that keeps them, and where one is. |
 | `./hr/Reporting` | The rule of who reports to whom. |
 | `./hr/DepartmentImporter`, `./hr/PositionImporter`, `./hr/EmployeeImporter`, `./hr/EmploymentContractImporter`, `./hr/PersonalRecordImporter` | Bring a company's people in from files, for [imports](../imports/README.md#a-companys-people). |
-| `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent`, `./hr/PersonalRecordEvent`, `./hr/TaxNumberEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
-| `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. Tax numbers are in groups of their own, `TaxNumberGroup` and `TaxNumberRpcs`: add them only if you mean to serve the numbers. |
+| `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/ChecklistTemplateEvent`, `./hr/ChecklistEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent`, `./hr/PersonalRecordEvent`, `./hr/TaxNumberEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. `asOf` is `contract.segments` of one day. Tax numbers are in groups of their own, `TaxNumberGroup` and `TaxNumberRpcs`: add them only if you mean to serve the numbers. |

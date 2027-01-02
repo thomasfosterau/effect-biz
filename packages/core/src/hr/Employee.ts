@@ -185,10 +185,45 @@ export const AssignInput = Schema.Struct(placed);
 /** Where to put an employee in the business. */
 export type AssignInput = typeof AssignInput.Type;
 
+/** How somebody came to leave. What is owed for it is for payroll to say. */
+export const DepartureKind = Schema.Literals([
+  "resignation",
+  "redundancy",
+  "dismissal",
+  "end-of-contract",
+  "retirement",
+  "death",
+  "other",
+]);
+
+/** How somebody came to leave. */
+export type DepartureKind = typeof DepartureKind.Type;
+
+/**
+ * Why an employment ended. It is no field of the {@link Employee}, which many
+ * may read: `Employees.finalPay` gives it, under a permission of its own.
+ */
+export const Departure = Schema.Struct({
+  /** How they came to leave. */
+  kind: DepartureKind,
+  /** What was said about it. */
+  reason: Schema.OptionFromNullOr(Schema.Trimmed.check(Schema.isNonEmpty())),
+});
+
+/** Why an employment ended. */
+export type Departure = typeof Departure.Type;
+
 /** How an employment ends. */
 export const TerminateInput = Schema.Struct({
   /** Their last day, which may be to come. */
   endsOn: CalendarDate.CalendarDate.pipe(PersonalData.annotate("employment")),
+  /** Why it ends. What was given before stays unless this is given. */
+  departure: Schema.optionalKey(
+    Schema.Struct({
+      kind: Departure.fields.kind,
+      reason: Schema.optionalKey(Departure.fields.reason),
+    }).pipe(PersonalData.annotate("employment")),
+  ),
 });
 
 /** How an employment ends. */

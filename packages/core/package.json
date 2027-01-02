@@ -730,6 +730,30 @@
       "types": "./dist/hr/index.d.ts",
       "default": "./dist/hr/index.js"
     },
+    "./hr/Checklist": {
+      "types": "./dist/hr/Checklist.d.ts",
+      "default": "./dist/hr/Checklist.js"
+    },
+    "./hr/ChecklistEvent": {
+      "types": "./dist/hr/ChecklistEvent.d.ts",
+      "default": "./dist/hr/ChecklistEvent.js"
+    },
+    "./hr/Checklists": {
+      "types": "./dist/hr/Checklists.d.ts",
+      "default": "./dist/hr/Checklists.js"
+    },
+    "./hr/ChecklistTemplate": {
+      "types": "./dist/hr/ChecklistTemplate.d.ts",
+      "default": "./dist/hr/ChecklistTemplate.js"
+    },
+    "./hr/ChecklistTemplateEvent": {
+      "types": "./dist/hr/ChecklistTemplateEvent.d.ts",
+      "default": "./dist/hr/ChecklistTemplateEvent.js"
+    },
+    "./hr/ChecklistTemplates": {
+      "types": "./dist/hr/ChecklistTemplates.d.ts",
+      "default": "./dist/hr/ChecklistTemplates.js"
+    },
     "./hr/Department": {
       "types": "./dist/hr/Department.d.ts",
       "default": "./dist/hr/Department.js"
@@ -777,6 +801,10 @@
     "./hr/EmploymentContracts": {
       "types": "./dist/hr/EmploymentContracts.d.ts",
       "default": "./dist/hr/EmploymentContracts.js"
+    },
+    "./hr/FinalPay": {
+      "types": "./dist/hr/FinalPay.d.ts",
+      "default": "./dist/hr/FinalPay.js"
     },
     "./hr/HttpApi": {
       "types": "./dist/hr/HttpApi.d.ts",

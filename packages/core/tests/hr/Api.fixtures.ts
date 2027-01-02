@@ -1,7 +1,10 @@
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
+import type * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
+import type * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
 import type * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import type * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import type * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as HrHttpApi from "@thomasfosterau/effect-biz/hr/HttpApi";
 import type * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import type * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
@@ -26,8 +29,11 @@ export const signIn = signInTo(tenant);
 export const user = (id: string) => Auth.Entity.ref("User", id);
 
 type Services =
+  | Checklists.Checklists
+  | ChecklistTemplates.ChecklistTemplates
   | Departments.Departments
   | Employees.Employees
+  | EmploymentContracts.EmploymentContracts
   | PersonalRecords.PersonalRecords
   | Positions.Positions
   | TaxNumbers.TaxNumbers;

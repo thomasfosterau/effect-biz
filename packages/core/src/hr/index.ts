@@ -4,6 +4,12 @@
  * @module
  */
 
+export * as Checklist from "./Checklist.js";
+export * as ChecklistEvent from "./ChecklistEvent.js";
+export * as Checklists from "./Checklists.js";
+export * as ChecklistTemplate from "./ChecklistTemplate.js";
+export * as ChecklistTemplateEvent from "./ChecklistTemplateEvent.js";
+export * as ChecklistTemplates from "./ChecklistTemplates.js";
 export * as Department from "./Department.js";
 export * as DepartmentEvent from "./DepartmentEvent.js";
 export * as DepartmentImporter from "./DepartmentImporter.js";
@@ -16,6 +22,7 @@ export * as EmploymentContract from "./EmploymentContract.js";
 export * as EmploymentContractEvent from "./EmploymentContractEvent.js";
 export * as EmploymentContractImporter from "./EmploymentContractImporter.js";
 export * as EmploymentContracts from "./EmploymentContracts.js";
+export * as FinalPay from "./FinalPay.js";
 export * as PersonalRecord from "./PersonalRecord.js";
 export * as PersonalRecordEvent from "./PersonalRecordEvent.js";
 export * as PersonalRecordImporter from "./PersonalRecordImporter.js";

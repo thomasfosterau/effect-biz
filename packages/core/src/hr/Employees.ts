@@ -17,6 +17,7 @@ import type * as Tenancy from "../Tenancy.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Employee from "./Employee.js";
+import type * as FinalPay from "./FinalPay.js";
 
 /** What a caller may do with employees. */
 export type Verb =
@@ -26,6 +27,7 @@ export type Verb =
   | "update"
   | "assign"
   | "terminate"
+  | "read-final-pay"
   | "archive"
   | "restore";
 
@@ -33,11 +35,22 @@ export type Verb =
  * The actions this service authorises, on `Employee::"<id>"`, for the host's
  * `AuthorizationModel`. `employee:assign` decides who somebody reports to,
  * and so who approves what they ask for: give it with care.
+ * `employee:read-final-pay` shows why somebody left, and what they were paid.
  */
 export const actions: Authorization.Catalogue<"employee", Verb> = Authorization.catalogue({
   resource: "employee",
   entityType: Employee.ENTITY,
-  verbs: ["hire", "read", "list", "update", "assign", "terminate", "archive", "restore"],
+  verbs: [
+    "hire",
+    "read",
+    "list",
+    "update",
+    "assign",
+    "terminate",
+    "read-final-pay",
+    "archive",
+    "restore",
+  ],
 });
 
 /** What a command on a stored employee gives. */
@@ -99,7 +112,7 @@ export interface Service extends Crud<
   /**
    * Gives an employment its last day, or another one. Until then nothing
    * changes, and nothing else needs to be called on the day. It keeps the
-   * party's role.
+   * party's role. Call it again to put the day or the reason right.
    */
   readonly terminate: (
     id: Employee.EmployeeId,
@@ -107,10 +120,25 @@ export interface Service extends Crud<
     version?: number,
   ) => Changed;
   /**
-   * Takes back an employment's last day. It is refused when they were hired
+   * Takes back an employment's last day, and why it was to end. It is refused when they were hired
    * again since (`hr.already-employed`).
    */
   readonly reinstate: (id: Employee.EmployeeId, version?: number) => Changed;
+  /**
+   * What payroll needs to settle with an employee who was given a last day
+   * (`hr.not-terminated`). It takes `employee:read-final-pay`.
+   */
+  readonly finalPay: (
+    id: Employee.EmployeeId,
+  ) => Effect.Effect<
+    FinalPay.FinalPay,
+    | BizError.Forbidden
+    | BizError.Unavailable
+    | BizError.NotFound
+    | BizError.ValidationError
+    | BizError.BusinessRuleViolation,
+    CallContext
+  >;
   /** Everybody an employee answers to today, the nearest first (`./Reporting`). */
   readonly managersOf: (id: Employee.EmployeeId) => Read;
   /** Everybody who reports to an employee today. It takes `employee:list`. */
@@ -169,6 +197,10 @@ export const make = (
       reinstate: Effect.fn("Employees.reinstate")(function* (id, version) {
         yield* authorize("terminate", id);
         return yield* provider.reinstate(id, version);
+      }),
+      finalPay: Effect.fn("Employees.finalPay")(function* (id) {
+        yield* authorize("read-final-pay", id);
+        return yield* provider.finalPay(id);
       }),
       managersOf: Effect.fn("Employees.managersOf")(function* (id) {
         yield* authorize("read", id);
