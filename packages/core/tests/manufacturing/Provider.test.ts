@@ -7,6 +7,8 @@ import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as BillsOfMaterials from "../../src/manufacturing/BillsOfMaterials.ts";
+import * as Routings from "../../src/manufacturing/Routings.ts";
+import * as WorkCentres from "../../src/manufacturing/WorkCentres.ts";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
 import { clients, HostApi, hostOver, rpcs, signIn, user } from "./Api.fixtures.ts";
@@ -20,15 +22,28 @@ const authorizer = Layer.orDie(
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
     ],
-    model: Authorization.model({ principals: ["User"], catalogues: [BillsOfMaterials.actions] }),
+    model: Authorization.model({
+      principals: ["User"],
+      catalogues: [BillsOfMaterials.actions, Routings.actions, WorkCentres.actions],
+    }),
   }),
 );
 
-const services = Layer.effect(
-  BillsOfMaterials.BillsOfMaterials,
-  Effect.flatMap(
-    implementationOf<BillsOfMaterials.Implementation>("BillsOfMaterials"),
-    BillsOfMaterials.make,
+const services = Layer.mergeAll(
+  Layer.effect(
+    BillsOfMaterials.BillsOfMaterials,
+    Effect.flatMap(
+      implementationOf<BillsOfMaterials.Implementation>("BillsOfMaterials"),
+      BillsOfMaterials.make,
+    ),
+  ),
+  Layer.effect(
+    Routings.Routings,
+    Effect.flatMap(implementationOf<Routings.Implementation>("Routings"), Routings.make),
+  ),
+  Layer.effect(
+    WorkCentres.WorkCentres,
+    Effect.flatMap(implementationOf<WorkCentres.Implementation>("WorkCentres"), WorkCentres.make),
   ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
@@ -55,6 +70,21 @@ layer(hostOver(services), { buildPerTest: true })("manufacturing over any provid
           "manufacturing.bill-of-materials.roll-up-cost": "BillsOfMaterials.rollUpCost",
           "manufacturing.bill-of-materials.update": "BillsOfMaterials.update",
           "manufacturing.bill-of-materials.where-used": "BillsOfMaterials.whereUsed",
+          "routings.routing.activate": "Routings.activate",
+          "routings.routing.archive": "Routings.archive",
+          "routings.routing.create": "Routings.create",
+          "routings.routing.get": "Routings.get",
+          "routings.routing.list": "Routings.find",
+          "routings.routing.restore": "Routings.restore",
+          "routings.routing.retire": "Routings.retire",
+          "routings.routing.revise": "Routings.revise",
+          "routings.routing.update": "Routings.update",
+          "work-centres.work-centre.archive": "WorkCentres.archive",
+          "work-centres.work-centre.create": "WorkCentres.create",
+          "work-centres.work-centre.get": "WorkCentres.get",
+          "work-centres.work-centre.list": "WorkCentres.find",
+          "work-centres.work-centre.restore": "WorkCentres.restore",
+          "work-centres.work-centre.update": "WorkCentres.update",
         }
       `);
       expect(http).toEqual(rpc);

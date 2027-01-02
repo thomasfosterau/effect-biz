@@ -1,5 +1,5 @@
 /**
- * Bills of materials over JSON:API.
+ * Bills of materials, routings and work centres over JSON:API.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -26,6 +26,10 @@ import * as BillOfMaterials from "./BillOfMaterials.js";
 import type * as BillsOfMaterials from "./BillsOfMaterials.js";
 import * as Explosion from "./Explosion.js";
 import * as RolledUpCost from "./RolledUpCost.js";
+import * as Routing from "./Routing.js";
+import type * as Routings from "./Routings.js";
+import * as WorkCentre from "./WorkCentre.js";
+import type * as WorkCentres from "./WorkCentres.js";
 import * as Internal from "./internal/api.js";
 
 const equality = Filter.able(["eq", "in"]);
@@ -58,6 +62,21 @@ const BillDocument = [
     200,
   ),
 ] as const;
+
+/** The payload that changes a resource at a version. */
+const updatePayload = <const Type extends string, Id extends Schema.Top, Input extends Schema.Top>(
+  type: Type,
+  id: Id,
+  attributes: Input,
+) =>
+  Schema.Struct({
+    data: Schema.Struct({
+      type: Schema.Literal(type),
+      id,
+      attributes,
+      meta: JsonApi.VersionPayload.fields.meta,
+    }),
+  });
 
 const { version } = JsonApi.VersionPayload.fields.meta.fields;
 
@@ -107,14 +126,11 @@ export const BillGroup = Group.make("manufacturing")
     }),
     Endpoint.update(BillResource, {
       identifier: "bill-of-materials.update",
-      payload: Schema.Struct({
-        data: Schema.Struct({
-          type: Schema.Literal("bills-of-materials"),
-          id: BillOfMaterials.BillOfMaterialsId,
-          attributes: BillOfMaterials.UpdateInput,
-          meta: JsonApi.VersionPayload.fields.meta,
-        }),
-      }),
+      payload: updatePayload(
+        "bills-of-materials",
+        BillOfMaterials.BillOfMaterialsId,
+        BillOfMaterials.UpdateInput,
+      ),
       error: ruleErrors,
     }),
     Endpoint.action(BillResource, "bill-of-materials.revise", {
@@ -251,5 +267,266 @@ export const handlers: JsonApi.HandlersOf<
     Effect.map(
       Internal.withBills((bills) => bills.rollUpCost(meta)),
       (cost) => ({ meta: cost }),
+    ),
+};
+
+const { fields: routingFields } = Routing.Routing;
+
+const RoutingResource = Resource.make("routings", {
+  id: Routing.RoutingId,
+  attributes: {
+    ...Struct.omit(routingFields, ["id", "audit"]),
+    companyId: routingFields.companyId.pipe(equality),
+    variantId: routingFields.variantId.pipe(equality),
+    productId: routingFields.productId.pipe(equality),
+    status: routingFields.status.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const routingOf = (each: Routing.Routing) => ({
+  type: "routings" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const RoutingDocument = [
+  MediaType.asJsonApi(RoutingResource.document().annotate({ identifier: "RoutingDocument" }), 200),
+] as const;
+
+const routingsQuery = JsonApiQuery.schema(RoutingResource, {
+  filter: true,
+  sort: ["revision"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+    workCentreId: Schema.optionalKey(WorkCentre.WorkCentreId),
+  },
+});
+
+/** Every command and query of `Routings`. */
+export const RoutingGroup = Group.make("routings")
+  .add(
+    Endpoint.create(RoutingResource, {
+      identifier: "routing.create",
+      payload: JsonApi.createPayload("routings", Routing.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(RoutingResource, { identifier: "routing.get", error: JsonApi.NotFound }),
+    Endpoint.list(RoutingResource, {
+      identifier: "routing.list",
+      query: routingsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(RoutingResource, {
+      identifier: "routing.update",
+      payload: updatePayload("routings", Routing.RoutingId, Routing.UpdateInput),
+      error: ruleErrors,
+    }),
+    Endpoint.action(RoutingResource, "routing.revise", {
+      path: "/routings/:id/revise",
+      payload: JsonApi.VersionPayload,
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(RoutingResource, "routing.activate", {
+      path: "/routings/:id/activate",
+      payload: JsonApi.actionPayload({ ...BillOfMaterials.ActivateInput.fields, version }),
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(RoutingResource, "routing.retire", {
+      path: "/routings/:id/retire",
+      payload: JsonApi.VersionPayload,
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(RoutingResource, "routing.archive", {
+      path: "/routings/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(RoutingResource, "routing.restore", {
+      path: "/routings/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const { fields: centreFields } = WorkCentre.WorkCentre;
+
+const WorkCentreResource = Resource.make("work-centres", {
+  id: WorkCentre.WorkCentreId,
+  attributes: {
+    ...Struct.omit(centreFields, ["id", "audit"]),
+    companyId: centreFields.companyId.pipe(equality),
+    code: centreFields.code.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const workCentreOf = (each: WorkCentre.WorkCentre) => ({
+  type: "work-centres" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const WorkCentreDocument = [
+  MediaType.asJsonApi(
+    WorkCentreResource.document().annotate({ identifier: "WorkCentreDocument" }),
+    200,
+  ),
+] as const;
+
+const workCentresQuery = JsonApiQuery.schema(WorkCentreResource, {
+  filter: true,
+  sort: ["code", "name"],
+  page: JsonApi.page,
+  parameters: JsonApi.listParameters,
+});
+
+/** Every command and query of `WorkCentres`. */
+export const WorkCentreGroup = Group.make("work-centres")
+  .add(
+    Endpoint.create(WorkCentreResource, {
+      identifier: "work-centre.create",
+      payload: JsonApi.createPayload("work-centres", WorkCentre.CreateInput),
+      idempotency: true,
+      error: [...ruleErrors, JsonApi.AlreadyExists] as const,
+    }),
+    Endpoint.get(WorkCentreResource, { identifier: "work-centre.get", error: JsonApi.NotFound }),
+    Endpoint.list(WorkCentreResource, {
+      identifier: "work-centre.list",
+      query: workCentresQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(WorkCentreResource, {
+      identifier: "work-centre.update",
+      payload: updatePayload("work-centres", WorkCentre.WorkCentreId, WorkCentre.UpdateInput),
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkCentreResource, "work-centre.archive", {
+      path: "/work-centres/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: WorkCentreDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkCentreResource, "work-centre.restore", {
+      path: "/work-centres/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: WorkCentreDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const routingDocument = Effect.map((each: Routing.Routing) => Handlers.data(routingOf(each)));
+
+/** The handlers of {@link RoutingGroup}. */
+export const routingHandlers: JsonApi.HandlersOf<
+  typeof RoutingGroup,
+  Routings.Routings | Api.CallerServices
+> = {
+  "routing.create": ({ payload }) =>
+    Internal.withRoutings((routings) => routings.create(payload.data.attributes)).pipe(
+      routingDocument,
+    ),
+  "routing.get": ({ params }) =>
+    Internal.withRoutings((routings) => routings.get(params.id)).pipe(routingDocument),
+  "routing.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListRoutings, query);
+      const page = yield* Internal.findRoutings({
+        ...request,
+        ...(query.workCentreId !== undefined && { workCentreIds: [query.workCentreId] }),
+      });
+
+      return JsonApi.collectionOf(
+        page,
+        routingOf,
+        "/routings",
+        JsonApiQuery.canonicalPairs(routingsQuery)(query),
+      );
+    }),
+  "routing.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withRoutings((routings) =>
+        routings.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(routingDocument),
+  "routing.revise": ({ params, payload: { meta } }) =>
+    Internal.withRoutings((routings) => routings.revise(params.id, meta.version)).pipe(
+      routingDocument,
+    ),
+  "routing.activate": ({ params, payload: { meta } }) =>
+    Internal.withRoutings((routings) =>
+      routings.activate(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(routingDocument),
+  "routing.retire": ({ params, payload: { meta } }) =>
+    Internal.withRoutings((routings) => routings.retire(params.id, meta.version)).pipe(
+      routingDocument,
+    ),
+  "routing.archive": ({ params, payload: { meta } }) =>
+    Internal.withRoutings((routings) => routings.archive(params.id, meta.version)).pipe(
+      routingDocument,
+    ),
+  "routing.restore": ({ params, payload: { meta } }) =>
+    Internal.withRoutings((routings) => routings.restore(params.id, meta.version)).pipe(
+      routingDocument,
+    ),
+};
+
+const workCentreDocument = Effect.map((each: WorkCentre.WorkCentre) =>
+  Handlers.data(workCentreOf(each)),
+);
+
+/** The handlers of {@link WorkCentreGroup}. */
+export const workCentreHandlers: JsonApi.HandlersOf<
+  typeof WorkCentreGroup,
+  WorkCentres.WorkCentres | Api.CallerServices
+> = {
+  "work-centre.create": ({ payload }) =>
+    Internal.withWorkCentres((centres) => centres.create(payload.data.attributes)).pipe(
+      workCentreDocument,
+    ),
+  "work-centre.get": ({ params }) =>
+    Internal.withWorkCentres((centres) => centres.get(params.id)).pipe(workCentreDocument),
+  "work-centre.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListWorkCentres, query);
+      const page = yield* Internal.findWorkCentres(request);
+
+      return JsonApi.collectionOf(
+        page,
+        workCentreOf,
+        "/work-centres",
+        JsonApiQuery.canonicalPairs(workCentresQuery)(query),
+      );
+    }),
+  "work-centre.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withWorkCentres((centres) =>
+        centres.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(workCentreDocument),
+  "work-centre.archive": ({ params, payload: { meta } }) =>
+    Internal.withWorkCentres((centres) => centres.archive(params.id, meta.version)).pipe(
+      workCentreDocument,
+    ),
+  "work-centre.restore": ({ params, payload: { meta } }) =>
+    Internal.withWorkCentres((centres) => centres.restore(params.id, meta.version)).pipe(
+      workCentreDocument,
     ),
 };

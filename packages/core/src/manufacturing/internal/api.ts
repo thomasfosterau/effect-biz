@@ -1,6 +1,6 @@
 /**
- * What the HTTP and RPC surfaces share: the request of the list, and each call
- * of the service as the caller.
+ * What the HTTP and RPC surfaces share: the requests of the lists, and each
+ * call of a service as the caller.
  *
  * @internal
  */
@@ -12,6 +12,10 @@ import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as BillOfMaterials from "../BillOfMaterials.js";
 import * as BillsOfMaterials from "../BillsOfMaterials.js";
+import * as Routing from "../Routing.js";
+import * as Routings from "../Routings.js";
+import * as WorkCentre from "../WorkCentre.js";
+import * as WorkCentres from "../WorkCentres.js";
 
 const { fields } = BillOfMaterials.BillOfMaterials;
 
@@ -36,7 +40,7 @@ export const SearchBills = Schema.Struct({
 /** A list of bills, as asked for. */
 export type SearchBills = typeof SearchBills.Type;
 
-/** Runs a call of the service as the caller. */
+/** Runs a call of `BillsOfMaterials` as the caller. */
 export const withBills = <A, E extends BizError.BizError, R>(
   call: (bills: BillsOfMaterials.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(BillsOfMaterials.BillsOfMaterials.use(call));
@@ -49,3 +53,55 @@ export const findBills = ({ query, page, componentVariantIds }: SearchBills) =>
       page,
     ),
   );
+
+const { fields: routingFields } = Routing.Routing;
+
+/** What a list of routings may be filtered and sorted by. */
+export const ListRoutings = Api.listRequest({
+  filter: {
+    companyId: routingFields.companyId,
+    variantId: routingFields.variantId,
+    productId: routingFields.productId,
+    status: routingFields.status,
+  },
+  range: {},
+  sort: ["revision"],
+});
+
+/** A list of routings, with every condition a caller can write down. */
+export const SearchRoutings = Schema.Struct({
+  ...ListRoutings.fields,
+  workCentreIds: Schema.optionalKey(Schema.Array(WorkCentre.WorkCentreId)),
+});
+
+/** A list of routings, as asked for. */
+export type SearchRoutings = typeof SearchRoutings.Type;
+
+/** Runs a call of `Routings` as the caller. */
+export const withRoutings = <A, E extends BizError.BizError, R>(
+  call: (routings: Routings.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Routings.Routings.use(call));
+
+/** Runs a list of routings. */
+export const findRoutings = ({ query, page, workCentreIds }: SearchRoutings) =>
+  withRoutings((routings) =>
+    routings.find({ ...query, ...(workCentreIds !== undefined && { workCentreIds }) }, page),
+  );
+
+const { fields: centreFields } = WorkCentre.WorkCentre;
+
+/** What a list of work centres may be filtered and sorted by. */
+export const ListWorkCentres = Api.listRequest({
+  filter: { companyId: centreFields.companyId, code: centreFields.code },
+  range: {},
+  sort: ["code", "name"],
+});
+
+/** Runs a call of `WorkCentres` as the caller. */
+export const withWorkCentres = <A, E extends BizError.BizError, R>(
+  call: (centres: WorkCentres.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(WorkCentres.WorkCentres.use(call));
+
+/** Runs a list of work centres. */
+export const findWorkCentres = ({ query, page }: typeof ListWorkCentres.Type) =>
+  withWorkCentres((centres) => centres.find(query, page));

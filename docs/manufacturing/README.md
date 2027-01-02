@@ -1,6 +1,6 @@
 # Manufacturing
 
-Manufacturing: bills of materials, which say what a product is made from, in revisions, and what making it takes and costs.
+Manufacturing: bills of materials, which say what a product is made from and what that comes to, and routings, which say what work it takes and at which work centres.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -50,7 +50,7 @@ console.log(BillsOfMaterials.actions.action("activate")); // "bill-of-materials:
 It says nothing of who keeps them. The host provides that:
 
 - **In your own database.** `@thomasfosterau/effect-biz-orm` stores them in Postgres, SQLite or Cloudflare D1. [Its guide](../orm/manufacturing.md) runs this same program.
-- **Somewhere else.** `BillsOfMaterials.make` takes what a provider does ([Providers](../core/providers.md)).
+- **Somewhere else.** Each service's `make` (`BillsOfMaterials.make`, `Routings.make`, `WorkCentres.make`) takes what a provider does ([Providers](../core/providers.md)).
 
 ## A bill's life
 
@@ -79,7 +79,7 @@ A component's `quantity` is how much of it ends up in the whole `quantity` of th
 - **`scrap`** is what is used up on top of that: 5% of 100 m takes 105 m.
 - **`isOptional`** components are used only when somebody asks for them.
 - **`alternates`** may be used in its place, the first to turn to first. Each says how much of it does what the component does.
-- **`operation`** is the code of the step of the work that uses it.
+- **`operation`** is the code of the [routing's operation](#routings) that uses it. Nothing checks that a routing has one.
 
 `isPhantom` is for a variant that is only ever made on the way to something else, and never put into stock.
 
@@ -166,13 +166,91 @@ It asks for a permission of its own, `bill-of-materials:cost`.
 | `manufacturing.too-many-lines` | An explosion comes to more than 10,000 lines. |
 | `manufacturing.no-cost` | Nothing says what some of what is used costs. `variantIds` names them. |
 
+## Work centres
+
+A work centre is where a company does its work: a saw, a bench, a team.
+
+- **`code`** is what documents name it by. It never changes, and no two of a company's are alike, whatever their case.
+- **`hoursPerDay`** is how long it works on a working day, and **`subdivision`** the state or province whose holidays it keeps.
+- **`stations`** is how many jobs it can do at once.
+- **`efficiency`** is how fast the work goes there: at 80%, it takes 1.25 times as long as a routing says.
+- **`rates`** are what an hour of a job costs in `labour`, `machine` and `overhead`, in the company's base currency. Whoever may read a work centre sees them.
+
+A work centre keeps no history: what changes counts from then on, for every day. An archived one is refused on a routing that is drafted, changed or activated. Routings that are active already go on with it.
+
+## Routings
+
+A routing says how a variant is made, one operation after another. It is a revision of its own beside the bill's, with [the same life](#a-bills-life) and the same rule for [which one is in effect](#which-one-is-in-effect).
+
+```ts
+import { Effect } from "effect";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
+import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
+import * as Money from "@thomasfosterau/effect-biz/Money";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+
+// Ten tables take 15 minutes to set up for, and then two hours at the bench.
+export const routeTable = Effect.fnUntraced(function* (table: Product.VariantId) {
+  const centres = yield* WorkCentres.WorkCentres;
+  const routings = yield* Routings.Routings;
+  const bench = yield* centres.create({
+    code: "BENCH",
+    name: "Assembly bench",
+    hoursPerDay: Decimal.make("7.6"),
+    rates: { labour: Money.make(Decimal.make("45"), Currency.make("AUD")) },
+  });
+  const draft = yield* routings.create({
+    variantId: table,
+    quantity: new Quantity.Quantity({
+      amount: Decimal.make("10"),
+      unit: Quantity.UnitCode.make("EA"),
+    }),
+    operations: [
+      {
+        code: "ASSEMBLE",
+        workCentreId: bench.id,
+        setupMinutes: Decimal.make("15"),
+        runMinutes: Decimal.make("120"),
+      },
+    ],
+  });
+  return yield* routings.activate(draft.id);
+});
+
+console.log(Routings.actions.action("activate")); // "routing:activate"
+```
+
+Its `quantity` is a usual batch. Each operation has a `code`, which no other of the routing has, and its times in minutes:
+
+| Time           | What it is                                                  |
+| -------------- | ----------------------------------------------------------- |
+| `queueMinutes` | Waiting at the work centre first.                           |
+| `setupMinutes` | Getting ready, once however much is made.                   |
+| `runMinutes`   | The work itself, for the routing's whole `quantity`.        |
+| `moveMinutes`  | Going on to the next operation, drying or cooling included. |
+
+`update` replaces all of the operations when it is given any. `find` takes `workCentreIds`: the routings with an operation at one of them.
+
+| Code | Why it is refused |
+| --- | --- |
+| `manufacturing.not-manufacturable` | The product is not one the business makes, or is a kit or a service. |
+| `manufacturing.work-centre` | A work centre is archived, or is not the company's. |
+| `manufacturing.no-operations` | It is activated with nothing to do. |
+| `manufacturing.days` | Its last day is before its first. |
+| `manufacturing.currency` | A work centre's rate is not in the company's base currency. |
+
 ## What it does not do yet
 
-It has no work centres, routings or production orders, so a cost is that of the materials alone.
+It has no production orders. What the work of a routing costs is not in the roll-up, and nothing says how long it takes.
 
 ## Events
 
-`manufacturing.bill-of-materials.created`, `.updated`, `.activated`, `.retired`, `.archived` and `.restored`. They carry ids, the revision and its days. `BillOfMaterialsEvent.auditTrail` is their list for `AuditTrail.subscriber`.
+`manufacturing.bill-of-materials.created`, `.updated`, `.activated`, `.retired`, `.archived` and `.restored`, and the same of `manufacturing.routing`. They carry ids, the revision and its days. `manufacturing.work-centre.created`, `.updated`, `.archived` and `.restored` carry the work centre's id and code.
+
+`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent` and `WorkCentreEvent` are their lists for `AuditTrail.subscriber`.
 
 ## Entry points
 
@@ -182,5 +260,7 @@ It has no work centres, routings or production orders, so a cost is that of the 
 | `./manufacturing/BillOfMaterials` | The `BillOfMaterials` entity, which one is in effect, and the commands' inputs. |
 | `./manufacturing/Explosion` | What making something takes, and where something is used. |
 | `./manufacturing/RolledUpCost` | What making something costs. |
-| `./manufacturing/BillOfMaterialsEvent` | The domain events its commands record. |
-| `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The service over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./manufacturing/Routings`, `./manufacturing/WorkCentres` | The other services, as `BillsOfMaterials`. |
+| `./manufacturing/Routing`, `./manufacturing/WorkCentre` | Their entities and the commands' inputs. |
+| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent` | The domain events their commands record. |
+| `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

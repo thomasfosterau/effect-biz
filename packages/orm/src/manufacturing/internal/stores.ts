@@ -1,9 +1,12 @@
-/** The repository of bills of materials: it checks no policy or rule and records no event. */
+/** The repositories of manufacturing: they check no policy or rule and record no event. */
 
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
-import { Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import { RoutingRules, Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
+import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
+import type * as Query from "@thomasfosterau/effect-biz/Query";
 import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
@@ -16,23 +19,40 @@ import * as Repository from "../../Repository.js";
 import * as Statements from "../../Statements.js";
 import { tables } from "./tables.js";
 
-const make = Effect.fnUntraced(function* () {
-  const { boms, uses } = yield* tables;
-  const db = yield* Effect.orDie(Client.make(Database.make("manufacturing", { uses })));
-  const { sql, among } = yield* StorageInternal.conditions;
+const tools = Effect.fnUntraced(function* () {
+  const declared = yield* tables;
+  const { uses, routingCentres } = declared;
+  const db = yield* Effect.orDie(
+    Client.make(Database.make("manufacturing", { uses, routingCentres })),
+  );
+  const conditions = yield* StorageInternal.conditions;
+
+  return { declared, db, ...conditions };
+});
+
+const revisionFields = {
+  companyId: "id",
+  variantId: "id",
+  productId: "id",
+  status: "text",
+  revision: "number",
+} as const;
+
+const makeBillStore = Effect.fnUntraced(function* () {
+  const {
+    declared: { boms, uses },
+    db,
+    sql,
+    among,
+  } = yield* tools();
+  const usesTable = sql(Table.qualifiedName(uses));
   const bills = yield* Repository.make({
     table: boms,
     entity: Entity.make(BillOfMaterials.ENTITY, BillOfMaterials.BillOfMaterials),
-    filterable: {
-      companyId: "id",
-      variantId: "id",
-      productId: "id",
-      status: "text",
-      revision: "number",
-    },
+    filterable: revisionFields,
     alongside: (bill, tenantId) =>
       Effect.gen(function* () {
-        const cleared = sql`DELETE FROM ${sql(Table.qualifiedName(uses))} WHERE tenant_id = ${tenantId} AND bom_id = ${bill.id}`;
+        const cleared = sql`DELETE FROM ${usesTable} WHERE tenant_id = ${tenantId} AND bom_id = ${bill.id}`;
         const written = yield* Statements.insertAll(
           uses,
           Array.map(Rules.usedBy(bill), (variantId) => ({ tenantId, bomId: bill.id, variantId })),
@@ -53,7 +73,7 @@ const make = Effect.fnUntraced(function* () {
           StorageInternal.when(
             Option.fromUndefinedOr(query.componentVariantIds),
             (ids) =>
-              sql`id IN (SELECT bom_id FROM ${sql(Table.qualifiedName(uses))} WHERE tenant_id = ${tenantId} AND ${among("variant_id", ids)})`,
+              sql`id IN (SELECT bom_id FROM ${usesTable} WHERE tenant_id = ${tenantId} AND ${among("variant_id", ids)})`,
           ),
         ),
       ),
@@ -61,4 +81,90 @@ const make = Effect.fnUntraced(function* () {
 });
 
 /** The stored bills of materials. */
-export const billStore = make();
+export const billStore = makeBillStore();
+
+const makeRoutingStore = Effect.fnUntraced(function* () {
+  const {
+    declared: { routings: table, routingCentres },
+    db,
+    sql,
+    among,
+  } = yield* tools();
+  const centresTable = sql(Table.qualifiedName(routingCentres));
+  const routings = yield* Repository.make({
+    table,
+    entity: Entity.make(Routing.ENTITY, Routing.Routing),
+    filterable: revisionFields,
+    alongside: (routing, tenantId) =>
+      Effect.gen(function* () {
+        const cleared = sql`DELETE FROM ${centresTable} WHERE tenant_id = ${tenantId} AND routing_id = ${routing.id}`;
+        const written = yield* Statements.insertAll(
+          routingCentres,
+          Array.map(RoutingRules.centresOf(routing), (workCentreId) => ({
+            tenantId,
+            routingId: routing.id,
+            workCentreId,
+          })),
+          (some) => db.insert(routingCentres).values(some),
+        );
+
+        return Array.map([cleared, ...written], (statement) => ({ statement }));
+      }),
+  });
+
+  return {
+    ...routings,
+    find: (query: Routing.RoutingQuery, request: Page.Request = {}) =>
+      Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
+        routings.findWhere(
+          query,
+          request,
+          StorageInternal.when(
+            Option.fromUndefinedOr(query.workCentreIds),
+            (ids) =>
+              sql`id IN (SELECT routing_id FROM ${centresTable} WHERE tenant_id = ${tenantId} AND ${among("work_centre_id", ids)})`,
+          ),
+        ),
+      ),
+  };
+});
+
+/** The stored routings. */
+export const routingStore = makeRoutingStore();
+
+/** What the module itself also asks of its work centres. */
+interface WorkCentresQuery extends Query.Query<WorkCentre.WorkCentre> {
+  /** This is their code, whatever its case. */
+  readonly named?: WorkCentre.Code;
+}
+
+const makeWorkCentreStore = Effect.fnUntraced(function* () {
+  const {
+    declared: { workCentres: table },
+    sql,
+  } = yield* tools();
+  const centres = yield* Repository.make({
+    table,
+    entity: Entity.make(WorkCentre.ENTITY, WorkCentre.WorkCentre),
+    filterable: { companyId: "id", code: "text", name: "text" },
+    searchable: ["code", "name"],
+  });
+
+  return {
+    ...centres,
+    find: (query: WorkCentresQuery, request: Page.Request = {}) =>
+      centres.findWhere(
+        query,
+        request,
+        Option.toArray(
+          Option.map(
+            Option.fromUndefinedOr(query.named),
+            (code) => sql`lower(${sql(table.code.name)}) = lower(${code})`,
+          ),
+        ),
+      ),
+  };
+});
+
+/** The stored work centres. */
+export const workCentreStore = makeWorkCentreStore();
