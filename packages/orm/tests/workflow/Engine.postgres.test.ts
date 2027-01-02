@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Layer from "effect/Layer";
-import * as Suite from "./engineSuite.ts";
+import * as Suite from "../../../core/tests/workflow/engineSuite.ts";
 import { guard, postgres } from "./postgres.ts";
 import * as Sql from "./sql.ts";
 

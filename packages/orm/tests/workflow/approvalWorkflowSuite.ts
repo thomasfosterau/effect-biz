@@ -9,12 +9,12 @@ import * as Schedule from "effect/Schedule";
 import * as Workflow from "effect/workflow/Workflow";
 import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
 import { expect, type TestContext } from "vite-plus/test";
-import type * as ApprovalPolicy from "../../src/workflow/ApprovalPolicy.ts";
-import type * as ApprovalRequest from "../../src/workflow/ApprovalRequest.ts";
-import * as Approvals from "../../src/workflow/Approvals.ts";
+import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
+import type * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as ApprovalWorkflow from "../../src/workflow/ApprovalWorkflow.ts";
 import type * as Engine from "../../src/workflow/Engine.ts";
-import * as WorkflowScope from "../../src/workflow/WorkflowScope.ts";
+import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
 import {
   approve,
   as,
@@ -28,7 +28,7 @@ import {
   tenant,
   user,
 } from "./approvalFixtures.ts";
-import { scope } from "./sample.ts";
+import { scope } from "../../../core/tests/workflow/sample.ts";
 
 const { Approvals: Service } = Approvals;
 

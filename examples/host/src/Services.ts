@@ -61,10 +61,7 @@ import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/Invent
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
-import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
-import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
-import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -80,7 +77,6 @@ const stores = Layer.mergeAll(
   SqlAuditTrail.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
   PartySql.layer,
-  WorkflowSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 /** What an application decides for the modules, or answers them with. */
@@ -153,7 +149,7 @@ const shared = Layer.mergeAll(
   ),
   Catalogue.layer({ rounding: "half-from-zero" }),
   // Approvals ask the chart of employees who somebody's manager is.
-  Approvals.layer.pipe(Layer.provide(OrgChart.layer)),
+  Workflow.layer.pipe(Layer.provide(OrgChart.layer)),
 );
 
 /** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
@@ -161,8 +157,6 @@ export const layer = Layer.mergeAll(
   Crm.layer,
   Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Service.layer(),
-  ApprovalPolicies.layer,
-  Delegations.layer,
   Sales.layer,
   // Bills read the orders that they are for.
   Layer.mergeAll(

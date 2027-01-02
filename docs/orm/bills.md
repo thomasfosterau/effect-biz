@@ -47,14 +47,13 @@ import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
-import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Storage from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 
 const enter = Effect.gen(function* () {
   const parties = yield* Parties.Parties;
@@ -120,7 +119,7 @@ const program = Effect.gen(function* () {
     Foundation.module,
     PartySql.module,
     Catalogue.module,
-    WorkflowSql.module,
+    Workflow.module,
     Purchasing.module,
     PaymentTerms.module,
     Tax.module,
@@ -152,8 +151,7 @@ const layer = Storage.layer.pipe(
       Parties.layer,
       Profiles.layer,
       Catalogue.layer({ rounding: "half-from-zero" }),
-      ApprovalPolicies.layer,
-      Approvals.layer,
+      Workflow.layer,
     ),
   ),
   Layer.provide([
@@ -165,7 +163,7 @@ const layer = Storage.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide([PartySql.layer, WorkflowSql.layer]),
+  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

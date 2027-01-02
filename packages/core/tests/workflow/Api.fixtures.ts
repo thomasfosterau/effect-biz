@@ -7,10 +7,13 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as RpcTest from "effect/rpc/RpcTest";
-import * as ApprovalHttpApi from "../../src/workflow/HttpApi.ts";
-import * as ApprovalRpc from "../../src/workflow/Rpc.ts";
+import type * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import type * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import type * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+import * as ApprovalHttpApi from "@thomasfosterau/effect-biz/workflow/HttpApi";
+import * as ApprovalRpc from "@thomasfosterau/effect-biz/workflow/Rpc";
 import { sendRpcTo, signInTo, surfaces } from "../host.fixtures.ts";
-import { company, servicesOver, storesMemory, tenant } from "./approvalFixtures.ts";
+import { company, tenant } from "./fixtures.ts";
 
 /** A host that serves the approvals. */
 export const HostApi = HttpApi.make("host").add(ApprovalHttpApi.ApprovalGroup);
@@ -19,15 +22,17 @@ export const HostApi = HttpApi.make("host").add(ApprovalHttpApi.ApprovalGroup);
 export const signIn = (id: string) =>
   signInTo(tenant)(Auth.Entity.ref("User", id)).pipe(Tenancy.withCompany(company));
 
-const services = servicesOver(storesMemory);
+/** What the handlers of the approvals call. */
+type Services = ApprovalPolicies.ApprovalPolicies | Approvals.Approvals | Delegations.Delegations;
 
-/** The approvals' services over both surfaces, in memory. */
-export const host = Layer.mergeAll(
-  HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
-    handlers.handleAll(ApprovalHttpApi.approvalHandlers),
-  ).pipe(HttpRouter.provideRequest(services)),
-  ApprovalRpc.layer,
-).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
+/** The approvals' services over both surfaces. */
+export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
+  Layer.mergeAll(
+    HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
+      handlers.handleAll(ApprovalHttpApi.approvalHandlers),
+    ).pipe(HttpRouter.provideRequest(services)),
+    ApprovalRpc.layer,
+  ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** A typed client of each surface. */
 export const clients = Effect.all(

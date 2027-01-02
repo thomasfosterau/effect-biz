@@ -3,7 +3,7 @@
  * give it, and everything that was decided about it.
  *
  * A {@link Request} is written only through `./Approvals` and the escalations
- * of `./ApprovalWorkflow`. It keeps the steps its policy asked for when it was
+ * of the provider that keeps it. It keeps the steps its policy asked for when it was
  * made, so a change of the policy is for later requests only.
  *
  * See {@link waitingOn} for an example.
@@ -15,6 +15,7 @@ import * as Audit from "../Audit.js";
 import * as EntityRef from "../EntityRef.js";
 import * as Id from "../Id.js";
 import * as PersonalData from "../PersonalData.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
@@ -248,3 +249,16 @@ export const waitingOn = ({
         ),
       )
     : [];
+
+/**
+ * A query over requests: core's `Query` (`eq: { status }`, `range` and `sort`
+ * by `requestedAt`), and conditions of its own. All must hold.
+ */
+export interface RequestQuery extends Query.Query<Request> {
+  /** Requests about this document. */
+  readonly document?: EntityRef.EntityRef;
+  /** Requests this account made. */
+  readonly requestedBy?: Account.Account;
+  /** Requests that wait for any of these accounts ({@link waitingOn}). */
+  readonly waitingOn?: ReadonlyArray<Account.Account>;
+}

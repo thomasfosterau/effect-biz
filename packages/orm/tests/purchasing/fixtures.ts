@@ -28,10 +28,6 @@ import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import type * as Account from "@thomasfosterau/effect-biz/workflow/Account";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
-import type * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz/workflow/ApprovalPolicyRepository";
-import type * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/workflow/ApprovalRequestRepository";
-import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
-import type * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -49,6 +45,8 @@ import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishm
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
 import * as Purchasing from "../../src/purchasing/Purchasing.ts";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as Workflow from "../../src/workflow/Workflow.ts";
 import * as CatalogueStorage from "../../src/catalogue/Catalogue.ts";
 import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
 import * as Catalogue from "../catalogue/fixtures.ts";
@@ -152,10 +150,7 @@ export type Stores =
   | Catalogue.Stores
   | Company.CompanyRepository
   | NumberSequence.NumberSequences
-  | NumberSequence.SequenceDefinitions
-  | ApprovalPolicyRepository.ApprovalPolicyRepository
-  | ApprovalRequestRepository.ApprovalRequestRepository
-  | DelegationRepository.DelegationRepository;
+  | NumberSequence.SequenceDefinitions;
 
 /**
  * The purchasing services over `stores`, with everything beneath them exposed,
@@ -172,8 +167,7 @@ export const servicesWith = <Others, E>(
         CatalogueStorage.layer({ rounding: "half-from-zero" }),
         Parties.layer,
         Profiles.layer,
-        ApprovalPolicies.layer,
-        Approvals.layer,
+        Workflow.layer,
       ),
     ),
     Layer.provideMerge(Sales.ports),

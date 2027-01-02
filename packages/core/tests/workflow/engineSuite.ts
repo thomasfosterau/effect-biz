@@ -9,7 +9,6 @@ import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
 import { expect, type TestContext } from "vite-plus/test";
-import type * as Engine from "../../src/workflow/Engine.ts";
 import * as Sample from "./sample.ts";
 
 /** What outlives the engine's process: the stores, and the log of what the steps did. */
@@ -21,8 +20,8 @@ export type Stores =
   | Sample.Log;
 
 /** An engine under test. */
-export interface Suite<R> {
-  readonly engine: Layer.Layer<WorkflowEngine.WorkflowEngine, Engine.UnsupportedDatabase, R>;
+export interface Suite<E, R> {
+  readonly engine: Layer.Layer<WorkflowEngine.WorkflowEngine, E, R>;
   /** Skips a case that the database is not there for. */
   readonly guard: (context: TestContext) => Effect.Effect<void, never, R>;
 }
@@ -32,8 +31,8 @@ const { companyId, tenantId } = Sample;
 const ended = (decision: string) => [decision, tenantId, companyId, "user sam", "request-1"];
 
 /** Runs `effect` in a process of its own, which stops when it ends. */
-const inProcess = <A, E, R, RE>(
-  suite: Suite<RE>,
+const inProcess = <A, E, R, EE, RE>(
+  suite: Suite<EE, RE>,
   effect: Effect.Effect<A, E, R | Dispatcher.Dispatcher | WorkflowEngine.WorkflowEngine>,
 ) =>
   Effect.scoped(
@@ -48,7 +47,7 @@ const lines = Effect.map(Effect.flatMap(Effect.service(Sample.Log), Ref.get), (l
 );
 
 /** What every engine does. */
-export const cases = <R>(it: Vitest.MethodsNonLive<R | Stores>, suite: Suite<R>) => {
+export const cases = <E, R>(it: Vitest.MethodsNonLive<R | Stores>, suite: Suite<E, R>) => {
   it.effect("runs a step, a timer and a signal to the end, for who started it", (context) =>
     Effect.gen(function* () {
       yield* suite.guard(context);
@@ -90,7 +89,7 @@ export const cases = <R>(it: Vitest.MethodsNonLive<R | Stores>, suite: Suite<R>)
 };
 
 /** What only a durable engine does. */
-export const durableCases = <R>(it: Vitest.MethodsNonLive<R | Stores>, suite: Suite<R>) => {
+export const durableCases = <E, R>(it: Vitest.MethodsNonLive<R | Stores>, suite: Suite<E, R>) => {
   it.effect("goes on after a restart in the middle of a timer, and one while it waits", (context) =>
     Effect.gen(function* () {
       yield* suite.guard(context);

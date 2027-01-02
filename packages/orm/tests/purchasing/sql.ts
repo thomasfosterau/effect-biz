@@ -7,13 +7,13 @@ import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import * as Purchasing from "../../src/purchasing/Purchasing.ts";
 import * as Sales from "../../src/sales/Sales.ts";
+import * as Workflow from "../../src/workflow/Workflow.ts";
 import { ordersSuite } from "./ordersSuite.ts";
 import { quotationsSuite } from "./quotationsSuite.ts";
 import { receivingSuite } from "./receivingSuite.ts";
@@ -33,18 +33,13 @@ const modules = [
   PartySql.module,
   Catalogue.module,
   Sales.module,
-  WorkflowSql.module,
+  Workflow.module,
   Purchasing.module,
 ];
 
 /** Everything that purchasing reads and writes in tables of the database, created as a host creates them. */
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
-  Layer.mergeAll(
-    WorkflowSql.layer,
-    PartySql.layer,
-    SqlNumberSequences.layer,
-    SqlOutbox.layer(),
-  ).pipe(
+  Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
     Layer.provideMerge(database),

@@ -9,6 +9,7 @@ import type * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import type * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import type * as Rpc from "effect/rpc/Rpc";
@@ -84,6 +85,18 @@ const named = Schema.decodeUnknownOption(
 const leastOf = (schema: Schema.Top) =>
   Schema.is(schema)({}) ? Effect.succeed<unknown>({}) : sampleOf(schema);
 
+/** The schema of a list's request, which has a query. */
+const Listing = Schema.declare(
+  (schema: unknown): schema is Schema.Struct<{ readonly query: Schema.Top }> =>
+    Predicate.hasProperty(schema, "fields") && Predicate.hasProperty(schema.fields, "query"),
+);
+
+/** A procedure's request: a list's filters may allow nothing to be sorted by, which no sample fits. */
+const payloadOf = (schema: Schema.Top) =>
+  Schema.is(Listing)(schema)
+    ? Effect.all(Record.map(schema.fields, leastOf), { concurrency: 1 })
+    : sampleOf(schema);
+
 /** A request of an endpoint, which names its resource by the same id in the path and the body. */
 const requestOf = Effect.fnUntraced(function* (endpoint: HttpApiEndpoint.Top) {
   const bodies = Array.flatMap([...endpoint.payload.values()], ({ schemas }) =>
@@ -158,7 +171,7 @@ export const callEverything = Effect.fnUntraced(function* <
     rpcs.requests,
     Effect.fnUntraced(function* ([tag, { payloadSchema, successSchema }]) {
       const call: Call = Reflect.get(clients.rpc, tag);
-      return [tag, yield* outcomeOf(successSchema, call(yield* sampleOf(payloadSchema)))] as const;
+      return [tag, yield* outcomeOf(successSchema, call(yield* payloadOf(payloadSchema)))] as const;
     }),
     { concurrency: 1 },
   );

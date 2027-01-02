@@ -232,6 +232,18 @@
       "types": "./dist/service/TicketSubscriber.d.ts",
       "default": "./dist/service/TicketSubscriber.js"
     },
+    "./workflow/ApprovalWorkflow": {
+      "types": "./dist/workflow/ApprovalWorkflow.d.ts",
+      "default": "./dist/workflow/ApprovalWorkflow.js"
+    },
+    "./workflow/Engine": {
+      "types": "./dist/workflow/Engine.d.ts",
+      "default": "./dist/workflow/Engine.js"
+    },
+    "./workflow/Workflow": {
+      "types": "./dist/workflow/Workflow.d.ts",
+      "default": "./dist/workflow/Workflow.js"
+    },
     "./service/TicketTimeline": {
       "types": "./dist/service/TicketTimeline.d.ts",
       "default": "./dist/service/TicketTimeline.js"

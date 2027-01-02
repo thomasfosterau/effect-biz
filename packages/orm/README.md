@@ -4,7 +4,7 @@
 
 Stores the records of [`@thomasfosterau/effect-biz`](https://www.npmjs.com/package/@thomasfosterau/effect-biz) in your own database, Postgres, SQLite or Cloudflare D1, on [effect-orm](https://www.npmjs.com/package/@thomasfosterau/effect-orm). effect-biz defines the services; this package is one provider of them.
 
-It holds the ledger, inventory, purchasing, support tickets, the CRM, sales and the catalogue, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
+It holds the ledger, inventory, purchasing, support tickets, the CRM, sales, the catalogue and approvals, the durable workflow engine, and the base that storage is built on: tables declared once, and the migrations, repositories and typed queries that come from them. The other modules' storage is still in effect-biz and moves here one module at a time.
 
 ## Install
 
@@ -61,6 +61,9 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./catalogue/Catalogue` | [The catalogue](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/catalogue.md): its services, and the migrations of its tables |
 | `./catalogue/SupplierCosts` | What a product costs, by its suppliers' terms |
 | `./catalogue/AudienceSubscriber`, `./catalogue/SupplierProductSubscriber` | What keeps price lists, rules and suppliers' terms to parties and products as they are |
+| `./workflow/Workflow` | [Approvals](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/workflow.md): their services, and the migrations of their tables |
+| `./workflow/ApprovalWorkflow` | The workflow and subscribers that escalate an approval that waits too long |
+| `./workflow/Engine` | The durable workflow engine, on Postgres and SQLite |
 | `./crm/Crm` | [Customer relationships](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/crm.md): their services, the timeline, and the migrations of their tables |
 | `./crm/LeadSubscriber`, `./crm/ConsentSubscriber`, `./crm/SegmentSubscriber`, `./crm/ActivitySubscriber`, `./crm/OpportunitySubscriber` | What joins the CRM to merged parties, to its own events and to sales |
 | `./invoicing/Invoicing` | [Invoicing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/invoicing.md): its services, and the migrations of its tables |

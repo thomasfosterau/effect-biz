@@ -1630,21 +1630,9 @@
       "types": "./dist/workflow/ApprovalPolicy.d.ts",
       "default": "./dist/workflow/ApprovalPolicy.js"
     },
-    "./workflow/ApprovalPolicyRepository": {
-      "types": "./dist/workflow/ApprovalPolicyRepository.d.ts",
-      "default": "./dist/workflow/ApprovalPolicyRepository.js"
-    },
     "./workflow/ApprovalRequest": {
       "types": "./dist/workflow/ApprovalRequest.d.ts",
       "default": "./dist/workflow/ApprovalRequest.js"
-    },
-    "./workflow/ApprovalRequestRepository": {
-      "types": "./dist/workflow/ApprovalRequestRepository.d.ts",
-      "default": "./dist/workflow/ApprovalRequestRepository.js"
-    },
-    "./workflow/ApprovalWorkflow": {
-      "types": "./dist/workflow/ApprovalWorkflow.d.ts",
-      "default": "./dist/workflow/ApprovalWorkflow.js"
     },
     "./workflow/Approvals": {
       "types": "./dist/workflow/Approvals.d.ts",
@@ -1654,17 +1642,9 @@
       "types": "./dist/workflow/Delegation.d.ts",
       "default": "./dist/workflow/Delegation.js"
     },
-    "./workflow/DelegationRepository": {
-      "types": "./dist/workflow/DelegationRepository.d.ts",
-      "default": "./dist/workflow/DelegationRepository.js"
-    },
     "./workflow/Delegations": {
       "types": "./dist/workflow/Delegations.d.ts",
       "default": "./dist/workflow/Delegations.js"
-    },
-    "./workflow/Engine": {
-      "types": "./dist/workflow/Engine.d.ts",
-      "default": "./dist/workflow/Engine.js"
     },
     "./workflow/HttpApi": {
       "types": "./dist/workflow/HttpApi.d.ts",
@@ -1681,10 +1661,6 @@
     "./workflow/Rpc": {
       "types": "./dist/workflow/Rpc.d.ts",
       "default": "./dist/workflow/Rpc.js"
-    },
-    "./workflow/Sql": {
-      "types": "./dist/workflow/Sql.d.ts",
-      "default": "./dist/workflow/Sql.js"
     },
     "./workflow/Step": {
       "types": "./dist/workflow/Step.d.ts",

@@ -132,7 +132,7 @@ Only the first signal counts, and one that comes early is kept.
 | Engine | For | What it keeps |
 | --- | --- | --- |
 | `WorkflowEngine.layerMemory`, from Effect | Tests | Nothing, once the process stops |
-| `Engine.layer()` | Postgres and SQLite | Everything, in tables of the host's database |
+| `Engine.layer()`, from [`@thomasfosterau/effect-biz-orm/workflow/Engine`](../orm/workflow.md) | Postgres and SQLite | Everything, in tables of the host's database |
 
 `Engine.layer()` needs the `SqlClient` and `Dialect` that the [repositories](../sql/core-tables.md) use:
 

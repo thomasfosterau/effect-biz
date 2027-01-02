@@ -1,6 +1,6 @@
 # Workflows and approvals
 
-Durable workflows for effect-biz: an engine on the host's own database, and workflows that run for a tenant, start from an event, wait for people and timers, and go on after a restart. Built on `effect/workflow`. It also has approvals, for the documents of any module.
+Durable workflows for effect-biz: workflows that run for a tenant, start from an event, wait for people and timers, and go on after a restart. Built on `effect/workflow`. It also has approvals, for the documents of any module. [`@thomasfosterau/effect-biz-orm`](../orm/workflow.md) has the engine on the host's own database, and keeps the approvals there.
 
 ## Example
 
@@ -90,13 +90,10 @@ The [guide](workflows.md) covers the durable engine, steps that write, and waiti
 | `./workflow/WorkflowSubscriber` | The subscribers that start a workflow, and signal one that waits, when an event happens. |
 | `./workflow/Step` | `once`: a step whose writes commit once, however often it runs. |
 | `./workflow/WorkflowScope` | Whose behalf a workflow runs on. |
-| `./workflow/Engine` | The durable engine on Postgres or SQLite. |
 | `./workflow/Approvals` | Submitting a document for approval, and answering for it. The model is `./ApprovalRequest`. |
 | `./workflow/ApprovalPolicies` | Who approves a company's documents. The model is `./ApprovalPolicy`. |
 | `./workflow/Delegations` | Who answers for an approver who is away. The model is `./Delegation`. |
-| `./workflow/ApprovalWorkflow` | The workflow and subscribers that escalate a step that takes too long. |
 | `./workflow/ApprovalEvent` | The events the module that owns a document subscribes to. |
 | `./workflow/OrgChart`, `./workflow/Account` | The port that says who manages whom, and the accounts it names. |
-| `./workflow/ApprovalPolicyRepository`, `./workflow/ApprovalRequestRepository`, `./workflow/DelegationRepository` | The persistence ports, each with a `layerMemory`. |
-| `./workflow/Sql` | Their tables and layers for Postgres, SQLite and D1. |
 | `./workflow/HttpApi`, `./workflow/Rpc` | The approvals over JSON:API and `effect/rpc`. |
+| `./workflow/ProviderInternal` | The rules that a provider of the approvals needs. Not for applications. |

@@ -48,10 +48,10 @@ import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 
 const AUD = Currency.make("AUD");
 const EACH = Quantity.UnitCode.make("EA");
@@ -103,7 +103,7 @@ const program = Effect.gen(function* () {
     Foundation.module,
     PartySql.module,
     Catalogue.module,
-    WorkflowSql.module,
+    Workflow.module,
     Inventory.module,
   ]);
   const { id: companyId } = yield* Company.create({
@@ -132,7 +132,7 @@ const program = Effect.gen(function* () {
 });
 
 const layer = Layer.mergeAll(Inventory.layer, Catalogue.layer({ rounding: "half-from-zero" })).pipe(
-  Layer.provide(Approvals.layer),
+  Layer.provide(Workflow.layer),
   Layer.provide([
     InventoryUsage.layerNone, // `CatalogueLink.layerUsage` beside a real catalogue
     ProductCosts.layerNone, // `CatalogueLink.layerCosts`
@@ -144,7 +144,7 @@ const layer = Layer.mergeAll(Inventory.layer, Catalogue.layer({ rounding: "half-
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide([PartySql.layer, WorkflowSql.layer]),
+  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

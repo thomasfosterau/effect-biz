@@ -1,39 +1,41 @@
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
-import * as Currency from "@thomasfosterau/effect-biz/Currency";
-import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import type * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import type * as Account from "../../src/workflow/Account.ts";
-import * as ApprovalEvent from "../../src/workflow/ApprovalEvent.ts";
-import * as ApprovalPolicies from "../../src/workflow/ApprovalPolicies.ts";
-import * as ApprovalPolicy from "../../src/workflow/ApprovalPolicy.ts";
-import * as ApprovalPolicyRepository from "../../src/workflow/ApprovalPolicyRepository.ts";
-import * as ApprovalRequest from "../../src/workflow/ApprovalRequest.ts";
-import * as ApprovalRequestRepository from "../../src/workflow/ApprovalRequestRepository.ts";
-import * as Approvals from "../../src/workflow/Approvals.ts";
-import * as Delegation from "../../src/workflow/Delegation.ts";
-import * as DelegationRepository from "../../src/workflow/DelegationRepository.ts";
-import * as Delegations from "../../src/workflow/Delegations.ts";
-import * as OrgChart from "../../src/workflow/OrgChart.ts";
+import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
+import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
+import * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as Delegation from "@thomasfosterau/effect-biz/workflow/Delegation";
+import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
+import * as Workflow from "../../src/workflow/Workflow.ts";
+import type { Database } from "../databases.ts";
+import { as, order, user } from "../../../core/tests/workflow/fixtures.ts";
 
-export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
+export {
+  as,
+  aud,
+  company,
+  managerStep,
+  order,
+  step,
+  tenant,
+  user,
+} from "../../../core/tests/workflow/fixtures.ts";
+
 export const otherTenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000b2");
-export const company = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1");
-
-export const user = (id: string): Account.Account => ({ type: "User", id });
 
 /** Sam reports to Kim, who heads sales and reports to Max. */
 const chart = OrgChart.layerStatic({
@@ -77,61 +79,16 @@ const model = Authorization.model({
 });
 
 /** Where a suite keeps its data. */
-export type Stores =
-  | ApprovalPolicyRepository.ApprovalPolicyRepository
-  | ApprovalRequestRepository.ApprovalRequestRepository
-  | DelegationRepository.DelegationRepository
-  | UnitOfWork.UnitOfWork
-  | Subscriber.Inbox
-  | Outbox.Outbox;
+export type Stores = Database | Subscriber.Inbox | Outbox.Outbox;
 
 /** The approvals' services over `stores`, with everything beneath them exposed. */
 export const servicesOver = <Beneath, E, R>(stores: Layer.Layer<Stores | Beneath, E, R>) =>
-  Layer.mergeAll(ApprovalPolicies.layer, Approvals.layer, Delegations.layer).pipe(
+  Workflow.layer.pipe(
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provideMerge(Layer.merge(EventRecorder.layer, chart)),
     Layer.provideMerge(stores),
     Layer.provideMerge(Id.layer),
   );
-
-/** Everything in memory. */
-export const storesMemory = Layer.mergeAll(
-  ApprovalPolicyRepository.layerMemory,
-  ApprovalRequestRepository.layerMemory,
-  DelegationRepository.layerMemory,
-  Subscriber.layerInboxMemory,
-  UnitOfWork.layerMemory,
-  Outbox.layerMemory,
-);
-
-/** Runs an effect as a user, for the company. */
-export const as =
-  (id: string, tenantId = tenant) =>
-  <A, E, R>(self: Effect.Effect<A, E, R>) =>
-    self.pipe(
-      Authorization.withActor(),
-      Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", id)),
-      Tenancy.withCompany(company),
-      Tenancy.withTenant(tenantId),
-    );
-
-export const aud = (amount: string) => Money.make(Decimal.make(amount), Currency.make("AUD"));
-
-export const order = (entityId: string) => ({ entityKind: "PurchaseOrder", entityId });
-
-export const step = (
-  name: string,
-  mode: ApprovalPolicy.Mode,
-  ids: Array.NonEmptyReadonlyArray<string>,
-): ApprovalPolicy.Step => ({
-  name,
-  approvers: { kind: "accounts", mode, accounts: Array.map(ids, user) },
-});
-
-export const managerStep: ApprovalPolicy.Step = {
-  name: "Manager",
-  approvers: { kind: "manager" },
-};
 
 /** Sets the company's policy for purchase orders. */
 export const policyOf = (

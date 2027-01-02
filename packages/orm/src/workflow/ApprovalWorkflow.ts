@@ -12,14 +12,14 @@
  * @module
  */
 
-import * as Actor from "../Actor.js";
-import * as EventRecorder from "../EventRecorder.js";
-import * as Subscriber from "../Subscriber.js";
-import * as UnitOfWork from "../UnitOfWork.js";
+import * as Actor from "@thomasfosterau/effect-biz/Actor";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import type * as Layer from "effect/Layer";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -27,14 +27,14 @@ import * as Activity from "effect/workflow/Activity";
 import * as DurableClock from "effect/workflow/DurableClock";
 import * as DurableDeferred from "effect/workflow/DurableDeferred";
 import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
-import * as ApprovalEvent from "./ApprovalEvent.js";
-import * as ApprovalRequest from "./ApprovalRequest.js";
-import * as ApprovalRequestRepository from "./ApprovalRequestRepository.js";
-import * as Commands from "./internal/approvalRequests.js";
-import * as Step from "./Step.js";
-import * as TenantWorkflow from "./TenantWorkflow.js";
-import type * as WorkflowScope from "./WorkflowScope.js";
-import * as WorkflowSubscriber from "./WorkflowSubscriber.js";
+import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
+import * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
+import { Requests } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
+import { ApprovalStores, type WithoutApprovals } from "./internal/stores.js";
+import * as Step from "@thomasfosterau/effect-biz/workflow/Step";
+import * as TenantWorkflow from "@thomasfosterau/effect-biz/workflow/TenantWorkflow";
+import type * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
+import * as WorkflowSubscriber from "@thomasfosterau/effect-biz/workflow/WorkflowSubscriber";
 
 /** The workflow of one request, from when it is made until it is decided or withdrawn. */
 export const Approval = TenantWorkflow.make("approval.request", {
@@ -65,7 +65,7 @@ const readPlan = (requestId: ApprovalRequest.RequestId) =>
     name: "plan",
     success: Plan,
     execute: Effect.gen(function* () {
-      const requests = yield* ApprovalRequestRepository.ApprovalRequestRepository;
+      const requests = yield* ApprovalStores.from("requests");
       const { steps } = yield* requests.get(requestId);
 
       return Array.map(steps, ({ escalation }) => Option.map(escalation, ({ after }) => after));
@@ -79,9 +79,9 @@ const escalate = (requestId: ApprovalRequest.RequestId, step: number) =>
   Step.once({
     name: `escalate/${step}`,
     execute: Effect.gen(function* () {
-      const requests = yield* ApprovalRequestRepository.ApprovalRequestRepository;
+      const requests = yield* ApprovalStores.from("requests");
       const at = yield* DateTime.now;
-      yield* requests.execute(Commands.aggregate, requestId, new Commands.Escalate({ at, step }));
+      yield* requests.execute(Requests.aggregate, requestId, new Requests.Escalate({ at, step }));
     }).pipe(
       Effect.catchTags({
         AlreadyExists: Effect.die,
@@ -89,7 +89,7 @@ const escalate = (requestId: ApprovalRequest.RequestId, step: number) =>
         InvalidTransition: Effect.die,
         NotFound: Effect.die,
       }),
-      Actor.withActor(Actor.system(Commands.system.id)),
+      Actor.withActor(Actor.system(Requests.system.id)),
     ),
   });
 
@@ -130,7 +130,7 @@ export const layer: Layer.Layer<
   never,
   never,
   | WorkflowEngine.WorkflowEngine
-  | ApprovalRequestRepository.ApprovalRequestRepository
+  | WithoutApprovals<never>
   | EventRecorder.EventRecorder
   | UnitOfWork.UnitOfWork
   | Subscriber.Inbox
@@ -145,7 +145,7 @@ export const layer: Layer.Layer<
       ),
     );
   }),
-);
+).pipe(Layer.provide(ApprovalStores.layer));
 
 const about = (
   scope: WorkflowScope.WorkflowScope,
@@ -164,7 +164,7 @@ const about = (
  * import { WorkflowEngine } from "effect/workflow";
  * import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as ApprovalWorkflow from "@thomasfosterau/effect-biz/workflow/ApprovalWorkflow";
+ * import * as ApprovalWorkflow from "@thomasfosterau/effect-biz-orm/workflow/ApprovalWorkflow";
  *
  * const layer = Layer.mergeAll(
  *   WorkflowEngine.layerMemory, // `Engine.layer()` instead

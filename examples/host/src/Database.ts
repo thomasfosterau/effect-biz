@@ -22,11 +22,11 @@ import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -79,7 +79,7 @@ const modules = [
   Catalogue.module,
   Crm.module,
   Service.module,
-  WorkflowSql.module,
+  Workflow.module,
   Sales.module,
   Purchasing.module,
   Inventory.module,

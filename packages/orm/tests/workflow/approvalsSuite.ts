@@ -5,11 +5,11 @@ import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { expect } from "vite-plus/test";
-import * as ApprovalPolicies from "../../src/workflow/ApprovalPolicies.ts";
-import * as ApprovalRequest from "../../src/workflow/ApprovalRequest.ts";
-import * as Approvals from "../../src/workflow/Approvals.ts";
-import type * as Delegation from "../../src/workflow/Delegation.ts";
-import * as Delegations from "../../src/workflow/Delegations.ts";
+import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
+import * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import type * as Delegation from "@thomasfosterau/effect-biz/workflow/Delegation";
+import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
 import {
   approve,
   as,

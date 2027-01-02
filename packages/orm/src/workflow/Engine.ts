@@ -3,8 +3,8 @@
  *
  * {@link layer} is Effect's cluster engine in one process. What a workflow has
  * done, waits for and was told is stored before it is acted on, so after a
- * restart it goes on from there. Only the `WorkflowEngine` service is used
- * elsewhere in this module: tests give Effect's `WorkflowEngine.layerMemory`,
+ * restart it goes on from there. Everything else needs only the
+ * `WorkflowEngine` service: tests give Effect's `WorkflowEngine.layerMemory`,
  * and a host that runs a cluster gives `ClusterWorkflowEngine.layer` over its
  * own `Sharding`.
  *
@@ -16,8 +16,8 @@
  * @module
  */
 
-import * as Dialect from "../sql/Dialect.js";
-import * as Tables from "../sql/Tables.js";
+import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
 import * as ClusterWorkflowEngine from "effect/cluster/ClusterWorkflowEngine";
 import * as RunnerHealth from "effect/cluster/RunnerHealth";
 import * as Runners from "effect/cluster/Runners";
@@ -115,7 +115,7 @@ export interface Options {
  * import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
- * import * as Engine from "@thomasfosterau/effect-biz/workflow/Engine";
+ * import * as Engine from "@thomasfosterau/effect-biz-orm/workflow/Engine";
  * import * as TenantWorkflow from "@thomasfosterau/effect-biz/workflow/TenantWorkflow";
  * import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
  *

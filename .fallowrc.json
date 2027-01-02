@@ -151,7 +151,7 @@
         ]
       },
       { "from": "stripe", "allow": ["foundation"] },
-      { "from": "workflow", "allow": ["foundation", "sql"] }
+      { "from": "workflow", "allow": ["foundation"] }
     ]
   },
   "health": {

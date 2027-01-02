@@ -5,7 +5,7 @@ import * as Suite from "./approvalWorkflowSuite.ts";
 import { guard, postgres } from "./postgres.ts";
 import * as Sql from "./sql.ts";
 
-const stores = Sql.approvalStores(postgres);
+const stores = Sql.storesIn(postgres);
 
 approvalsSuite({ name: "on Postgres", stores, guard });
 
