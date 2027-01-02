@@ -926,6 +926,10 @@
       "types": "./dist/hr/TaxNumberEvent.d.ts",
       "default": "./dist/hr/TaxNumberEvent.js"
     },
+    "./hr/TaxNumberImporter": {
+      "types": "./dist/hr/TaxNumberImporter.d.ts",
+      "default": "./dist/hr/TaxNumberImporter.js"
+    },
     "./hr/TaxNumbers": {
       "types": "./dist/hr/TaxNumbers.d.ts",
       "default": "./dist/hr/TaxNumbers.js"

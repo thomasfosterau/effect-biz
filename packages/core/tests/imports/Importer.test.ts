@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
+import * as Encryption from "@thomasfosterau/effect-biz/Encryption";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
@@ -128,6 +129,21 @@ describe("layer", () => {
     Effect.gen(function* () {
       expect(yield* reasonOf(built("test.pets", "test.pets"))).toContain("one name");
       expect(yield* reasonOf(built("test.dogs"))).toContain("test.pets, which is not there");
+    }),
+  );
+
+  it.effect("refuses an importer with a secret in its key, which is kept as it is", () =>
+    Effect.gen(function* () {
+      const encryption = Encryption.Encryption.of({
+        currentKey: Effect.succeed("none"),
+        encrypt: () => Effect.die("It encrypted"),
+        decrypt: () => Effect.die("It decrypted"),
+      });
+      const importer = Importer.make({ ...pets, secrets: { fields: ["tag"], encryption } });
+      const reason = yield* reasonOf(
+        Layer.build(Importer.layer(Effect.map(importer, Array.of))).pipe(Effect.scoped, Log.empty),
+      );
+      expect(reason).toContain("secret in its key");
     }),
   );
 

@@ -26,7 +26,7 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, the impo
 - **A checklist keeps its tasks** as the template had them when it started. `nextDueOn` is always `Checklist.nextDue`, and its status is worked out from it.
 - **Checklists go by what the employee is, not by what an event says**, so that events which come late or twice do no harm.
 - **Nothing runs on the day that a task is due**: the host asks for what is overdue.
-- **A personal detail is never in an employee**: it is in `PersonalRecord`, under permissions of its own. A tax number is in the host's `SecretStore` alone, through `TaxNumbers`, which nothing else here needs and no host gets unasked. Neither is in an event, a log line or an error; `tests/hr/` and `packages/orm/tests/hr/` check it.
+- **A personal detail is never in an employee**: it is in `PersonalRecord`, under permissions of its own. A tax number is in the host's `SecretStore` alone, through `TaxNumbers`, which only `TaxNumberImporter` needs and no host gets unasked. Neither is in an event, a log line or an error; `tests/hr/` and `packages/orm/tests/hr/` check it.
 - **Both surfaces call `internal/api.ts`**, and a service's new method goes on each, under one name (`hr.employee.hire`). `tests/hr/Provider.test.ts` checks that they ask the same of a provider.
 - **An event carries ids, a department's code, the names of fields and whether the past changed**, never a date, a name or other personal data. `tests/hr/services.test.ts` checks every payload.
 

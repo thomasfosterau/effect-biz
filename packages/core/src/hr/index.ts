@@ -34,4 +34,5 @@ export * as Positions from "./Positions.js";
 export * as Reporting from "./Reporting.js";
 export * as TaxNumber from "./TaxNumber.js";
 export * as TaxNumberEvent from "./TaxNumberEvent.js";
+export * as TaxNumberImporter from "./TaxNumberImporter.js";
 export * as TaxNumbers from "./TaxNumbers.js";

@@ -189,7 +189,7 @@ export const contracts: Effect.Effect<
         terms: termsOf(row, Option.none(), () => true),
       }),
     ).pipe(Effect.map(({ id }) => id)),
-  updatesInSteps: true,
+  ownCommits: "updates",
   update: Effect.fnUntraced(function* (id, row, _, columns) {
     const service = yield* EmploymentContracts.EmploymentContracts;
     const contract = yield* service.get(id);

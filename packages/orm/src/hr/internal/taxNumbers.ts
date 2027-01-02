@@ -67,19 +67,31 @@ export const taxNumbers = Effect.map(
         }),
       );
 
+    /** The number as its scheme writes it, for an employee that there is. */
+    const accepted = Effect.fnUntraced(function* (
+      id: Employee.EmployeeId,
+      { scheme, value }: TaxNumber.SetInput,
+      version?: number,
+    ) {
+      const number = yield* Effect.fromResult(
+        schemes.parse(new Identifier.Identifier({ scheme, value: Redacted.value(value) })),
+      );
+      yield* records.load(id, version);
+
+      return Redacted.make(number.value);
+    });
+
     return {
       get: records.get,
+      check: (id, input) => Effect.asVoid(accepted(id, input)),
       reveal: Effect.fnUntraced(function* (id) {
         const missing = () => new BizError.NotFound({ entity: TaxNumber.ENTITY, id });
         const reference = yield* Effect.fromOption(referenceOf(yield* records.get(id)), missing);
 
         return yield* Effect.flatMap(secrets.get(reference), Effect.fromOption(missing));
       }),
-      set: Effect.fnUntraced(function* (id, { scheme, value }, version) {
-        const number = yield* Effect.fromResult(
-          schemes.parse(new Identifier.Identifier({ scheme, value: Redacted.value(value) })),
-        );
-        yield* records.load(id, version);
+      set: Effect.fnUntraced(function* (id, input, version) {
+        const number = yield* accepted(id, input, version);
         const reference = yield* Effect.provideService(
           SecretStore.newRef,
           Id.IdGenerator,
@@ -88,11 +100,15 @@ export const taxNumbers = Effect.map(
         const discard = Effect.ignore(secrets.delete(reference));
         // Uninterruptible from the end of `put` to the end of the commit, so that neither is left alone.
         const { saved, replaced } = yield* Effect.uninterruptibleMask((restore) =>
-          restore(secrets.put(reference, Redacted.make(number.value))).pipe(
+          restore(secrets.put(reference, number)).pipe(
             Effect.onError(() => discard),
             Effect.andThen(
               Effect.onExit(
-                hold(id, Option.fromUndefinedOr(version), Option.some({ scheme, reference })),
+                hold(
+                  id,
+                  Option.fromUndefinedOr(version),
+                  Option.some({ scheme: input.scheme, reference }),
+                ),
                 (exit) =>
                   Exit.isSuccess(exit)
                     ? Effect.void

@@ -218,6 +218,7 @@ Nothing runs on the day a task is due. To remind people, call `find({ overdueOn:
 - **The number is in the secret store alone.** The employee's record has its scheme (`"AU.TFN"`) and a reference to it. `get` gives those.
 - **`reveal` gives the number**, as a `Redacted`, to whoever has `tax-number:reveal`.
 - **The scheme's own rules check it**: those of your [`IdentifierSchemes`](../core/localisation.md). A number that breaks them is refused without being repeated.
+- **`check` says whether `set` would take a number**, and keeps nothing. Numbers from another system come in through [an import](../imports/README.md#secrets).
 - **`remove` deletes it for good.** Call it when you may no longer hold the number: ending somebody's employment does not.
 
 ## Permissions
@@ -248,6 +249,6 @@ Events carry ids, a department's code, the names of changed fields and whether t
 | `./hr/PersonalRecords`, `./hr/PersonalRecord` | The service of personal details, and the entity. |
 | `./hr/TaxNumbers`, `./hr/TaxNumber` | The service of tax numbers, for a host that keeps them, and where one is. |
 | `./hr/Reporting` | The rule of who reports to whom. |
-| `./hr/DepartmentImporter`, `./hr/PositionImporter`, `./hr/EmployeeImporter`, `./hr/EmploymentContractImporter`, `./hr/PersonalRecordImporter` | Bring a company's people in from files, for [imports](../imports/README.md#a-companys-people). |
+| `./hr/DepartmentImporter`, `./hr/PositionImporter`, `./hr/EmployeeImporter`, `./hr/EmploymentContractImporter`, `./hr/PersonalRecordImporter`, `./hr/TaxNumberImporter` | Bring a company's people in from files, for [imports](../imports/README.md#a-companys-people). |
 | `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/ChecklistTemplateEvent`, `./hr/ChecklistEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent`, `./hr/PersonalRecordEvent`, `./hr/TaxNumberEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
 | `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. `asOf` is `contract.segments` of one day. Tax numbers are in groups of their own, `TaxNumberGroup` and `TaxNumberRpcs`: add them only if you mean to serve the numbers. |

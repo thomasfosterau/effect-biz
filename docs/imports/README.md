@@ -51,6 +51,7 @@ The host lists its importers with `Importer.layer`. These come with the modules:
 | `EmployeeImporter.employees`, in `./hr/EmployeeImporter` | Its employees, under their numbers: who each is, their first day, where they are, and whom they report to |
 | `EmploymentContractImporter.contracts`, in `./hr/EmploymentContractImporter` | The contracts that they are on, from the day each took effect |
 | `PersonalRecordImporter.personalRecords`, in `./hr/PersonalRecordImporter` | Their dates of birth, and somebody to call in an emergency |
+| `TaxNumberImporter.taxNumbers`, in `./hr/TaxNumberImporter` | Their tax numbers, for a host that keeps them |
 
 Each says in its doc comment which columns it reads. An importer that names another's records needs that one in the list too.
 
@@ -60,7 +61,8 @@ Make one of your own with `Importer.make`:
 - **`key`** is the fields that the source tells one record from another by.
 - **`references`** are the fields that name another record by its key, each an `Importer.reference`. Your calls are given our id of it.
 - **`create` and `update`** call the service that saves the record. Without `update`, a record that was brought in before is left alone. `update` is told which fields the file has a column for: leave the others as they are.
-- **`updatesInSteps`** says that `update` calls several commands that change one record. Each is then committed by itself, so each must change nothing when it is run again.
+- **`ownCommits`** says which calls commit by themselves, before the import does: `"updates"` where `update` calls several commands that change one record, or `"all"` where `create` also keeps something that no unit of work holds. They are run again if the import is stopped there, so they must then come to the same. `"all"` needs a `check` too.
+- **`secrets`** names the fields that are secret: see [below](#secrets).
 - **`unique`** is the fields that no two rows may have alike. A dry run can't find these by itself, as it never saves the first of the two.
 
 Call a service, never a repository, so that the module's own rules and permissions hold. What they store must be in the unit of work that the import runs in, as it is for every service of effect-biz-orm. If yours is not, give a `check` too: a dry run calls that instead.
@@ -73,10 +75,35 @@ Run the files in this order, with the same `source`, as each names records of th
 2. `hr.departments` and `hr.positions`, if there are any.
 3. `hr.employees`, whose `person` is the `id` of the first file, and whose `manager` is another employee's `number`.
 4. `hr.employment-contracts` and `hr.personal-records`, whose `employee` is that `number`.
+5. `hr.tax-numbers`, if you keep them, by the same `employee`.
 
 One file may do for several of them: map both `person` and `number` to its one column of staff numbers, for example. People who report to each other in a circle are refused in the dry run, with the lines they are on.
 
-**A person who is in the system already is brought in a second time**: nothing looks for likely duplicates yet. Merge the two with `Parties.merge`. Tax numbers, leave balances and people who have left are not brought in.
+**A person who is in the system already is brought in a second time**: nothing looks for likely duplicates yet. Merge the two with `Parties.merge`. Leave balances and people who have left are not brought in.
+
+### Secrets
+
+An importer that reads secrets says which fields they are in, and with which [`Encryption`](../core/secrets.md) their files are to be kept. `TaxNumberImporter.taxNumbers` needs that service, and [`TaxNumbers`](../hr/README.md#tax-numbers). You give it the scheme of a number whose row has none:
+
+```ts
+import { Effect } from "effect";
+import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
+import * as TaxNumberImporter from "@thomasfosterau/effect-biz/hr/TaxNumberImporter";
+
+// For `Importer.layer`, beside the importers of departments, positions and parties.
+const importers = Effect.all(
+  [EmployeeImporter.employees, TaxNumberImporter.taxNumbers({ scheme: "AU.TFN" })],
+  { concurrency: 1 },
+);
+
+console.log(Effect.isEffect(importers)); // true
+```
+
+- The file is encrypted in the `BlobStore` until the import is over. Complete it or cancel it: one that is left keeps its file.
+- The secret goes to the service that keeps it, and is in no job, problem, event or cross-reference.
+- Nothing tells whether a secret changed, so a row that has one is saved again each time, and counted as updated. `onChange: "skip"` leaves it.
+
+Only the fields that the importer names are protected. Leave a column of tax numbers out of any other file, even where no field is read from it: the whole file is kept as it is while that import waits.
 
 ## The file
 

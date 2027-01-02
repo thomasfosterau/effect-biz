@@ -1,10 +1,15 @@
 import { layer } from "@effect/vitest";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Encryption from "@thomasfosterau/effect-biz/Encryption";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as ImportJobEvent from "@thomasfosterau/effect-biz/imports/ImportJobEvent";
 import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
 import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContractImporter from "@thomasfosterau/effect-biz/hr/EmploymentContractImporter";
+import * as TaxNumberEvent from "@thomasfosterau/effect-biz/hr/TaxNumberEvent";
+import * as TaxNumberImporter from "@thomasfosterau/effect-biz/hr/TaxNumberImporter";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as PersonalRecordImporter from "@thomasfosterau/effect-biz/hr/PersonalRecordImporter";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
@@ -20,17 +25,23 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
+import * as HashMap from "effect/HashMap";
+import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import { expect } from "vite-plus/test";
 import * as Hr from "../../src/hr/Hr.ts";
 import * as Imports from "../../src/imports/Imports.ts";
+import { ImportsStores } from "../../src/imports/internal/stores.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as Foundation from "../../src/sql/Foundation.ts";
 import * as Migrator from "../../src/sql/Migrator.ts";
 import type { Database, On } from "../databases.ts";
 import * as HrFixtures from "../hr/fixtures.ts";
+import { takeEvents } from "../sales/fixtures.ts";
 import { checked, Fates, imported, problemsOf } from "./fixtures.ts";
 
 /** The importer of employees, whose changes meet the case's fate once they are made. */
@@ -49,8 +60,29 @@ const employeesWithFates = Effect.fnUntraced(function* () {
   return { ...importer, read };
 });
 
+/** The importer of tax numbers, whose rows meet the case's fate once they are saved. */
+const taxNumbersWithFates = Effect.fnUntraced(function* () {
+  const fates = yield* Fates;
+  const importer = yield* TaxNumberImporter.taxNumbers({ scheme: "XX.TAX" });
+  const meets = (cells: Importer.Cells) =>
+    Effect.flatMap(Ref.get(fates), (fate) => fate(cells["employee"] ?? ""));
+
+  const read: Importer.Importer["read"] = (cells, columns) =>
+    Result.map(importer.read(cells, columns), (reading) => ({
+      ...reading,
+      create: (ids) => Effect.tap(reading.create(ids), () => meets(cells)),
+    }));
+  return { ...importer, read };
+});
+
+const layerEncryption = Layer.unwrap(
+  Effect.map(Encryption.generateKey, (key) =>
+    Encryption.layer({ current: "test", keys: { test: key } }),
+  ),
+);
+
 const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  Imports.layer.pipe(
+  Layer.merge(Imports.layer, ImportsStores.layer).pipe(
     Layer.provideMerge(
       Importer.layer(
         Effect.all(
@@ -61,12 +93,13 @@ const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
             employeesWithFates(),
             EmploymentContractImporter.contracts,
             PersonalRecordImporter.personalRecords,
+            taxNumbersWithFates(),
           ],
           { concurrency: 1 },
         ),
       ),
     ),
-    Layer.provideMerge(Layer.merge(Fates.layer, BlobStore.layerMemory)),
+    Layer.provideMerge(Layer.mergeAll(Fates.layer, BlobStore.layerMemory, layerEncryption)),
     Layer.provideMerge(
       Layer.effectDiscard(
         Effect.orDie(
@@ -76,7 +109,9 @@ const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
     ),
   );
 
-const { inCompany, day } = HrFixtures;
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+const { inCompany, day, Vault } = HrFixtures;
 
 const file = (...lines: ReadonlyArray<string>) => lines.join("\n");
 
@@ -152,6 +187,23 @@ const termsOf = Effect.fnUntraced(function* (number: string, on: string) {
     service.asOf(id, day(on)),
   );
   return yield* Effect.orDie(Effect.fromOption(terms));
+});
+
+const taxNumbers = (...lines: ReadonlyArray<string>) => file("employee,value,scheme", ...lines);
+
+/** What the store of secrets holds. */
+const secrets = Vault.use(({ held }) =>
+  Effect.map(Ref.get(held), (all) =>
+    Array.sort(Array.map(HashMap.toValues(all), Redacted.value), Order.String),
+  ),
+);
+
+/** What is kept of an import's file. */
+const keptFile = Effect.fnUntraced(function* (id: ImportJob.ImportJobId) {
+  const key = `${yield* Tenancy.currentTenant}/${id}`;
+  const stored = yield* BlobStore.BlobStore.use((blobs) => blobs.get(key));
+
+  return { key, text: Option.map(stored, (bytes) => new TextDecoder().decode(bytes)) };
 });
 
 /** Bringing a business's people in, on one database. */
@@ -387,6 +439,106 @@ export const peopleSuite = <E>({ name, database, guard }: On<E>): void =>
           [3, "givenName", "imports.invalid-value"],
           [4, "email", "imports.invalid-value"],
         ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("keeps tax numbers in the store of secrets, and nowhere else", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        yield* settled();
+        const jobs = yield* ImportJobs.ImportJobs;
+        const importer = "hr.tax-numbers";
+        const { id, counts } = yield* checked(
+          taxNumbers("E1,123456782,", "E2,876543210,XX.OTHER", "E3, ,", "E9,555555555,"),
+          { importer },
+        );
+        // The dry run asked, and kept nothing.
+        expect(counts).toEqual(counted({ created: 2, failed: 2 }));
+        expect(yield* secrets).toEqual([]);
+        const waiting = yield* keptFile(id);
+        expect(Option.exists(waiting.text, (text) => text.includes("ciphertext"))).toBe(true);
+
+        const job = yield* jobs.commit(id, { skipFailed: true });
+        expect(job.status).toBe("completed");
+        expect(yield* secrets).toEqual(["123456782", "876543210"]);
+        expect((yield* keptFile(id)).text).toEqual(Option.none());
+
+        const problems = yield* jobs.problems(id);
+        expect(yield* problemsOf(id)).toEqual([
+          [4, "value", "imports.invalid-value"],
+          [5, "employee", "imports.unknown-reference"],
+        ]);
+        const { items: references } = yield* ImportsStores.use((stores) =>
+          stores.references.find({ eq: { importer } }),
+        );
+        expect(references).toHaveLength(2);
+        const events = yield* takeEvents({ ...ImportJobEvent, ...TaxNumberEvent });
+        const said = encodeJson([waiting, job, problems, references, events]);
+        const numbers = ["123456782", "876543210", "555555555"];
+        expect(Array.filter(numbers, (each) => said.includes(each))).toEqual([]);
+
+        // Nothing tells whether a number changed, so each is put again, in place of the last.
+        const again = yield* run(importer, taxNumbers("E1,111111111,", "E2,876543210,XX.OTHER"));
+        expect(again).toEqual(counted({ updated: 2 }));
+        expect(yield* secrets).toEqual(["111111111", "876543210"]);
+        const { items: now } = yield* ImportsStores.use((stores) =>
+          stores.references.find({ eq: { importer } }),
+        );
+        const digests = Array.map(({ digest }: { readonly digest: string }) => digest);
+        expect(digests(now)).toEqual(digests(references));
+      }).pipe(inCompany),
+    );
+
+    it.effect("finishes an import that was stopped after a tax number was kept", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        yield* settled();
+        const jobs = yield* ImportJobs.ImportJobs;
+        const importer = "hr.tax-numbers";
+        const { id } = yield* checked(taxNumbers("E1,123456782,", "E2,876543210,"), { importer });
+        yield* Fates.set((number) =>
+          number === "E2"
+            ? Effect.fail(new BizError.Unavailable({ service: "Database" }))
+            : Effect.void,
+        );
+        expect((yield* Effect.flip(jobs.commit(id)))._tag).toBe("Unavailable");
+        expect((yield* jobs.get(id)).done).toBe(1);
+
+        yield* Fates.set(() => Effect.void);
+        expect((yield* jobs.commit(id)).counts).toEqual(counted({ created: 2 }));
+        expect(yield* secrets).toEqual(["123456782", "876543210"]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("reads no file of tax numbers that was put in place of another's", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        yield* settled();
+        const importer = "hr.tax-numbers";
+        const jobs = yield* ImportJobs.ImportJobs;
+        const blobs = yield* BlobStore.BlobStore;
+        const [one, other] = [
+          yield* checked(taxNumbers("E1,123456782,"), { importer }),
+          yield* checked(taxNumbers("E1,876543210,"), { importer }),
+        ];
+        const swap = Effect.fnUntraced(function* (text: string) {
+          const content = new TextEncoder().encode(text);
+          yield* blobs.put((yield* keptFile(one.id)).key, {
+            content,
+            contentType: "text/csv",
+            size: content.byteLength,
+            checksum: "",
+          });
+          return yield* Effect.flip(jobs.commit(one.id));
+        });
+        const moved = Option.getOrElse((yield* keptFile(other.id)).text, () => "");
+        const plain = taxNumbers("E1,876543210,");
+        expect([yield* swap(moved), yield* swap(plain)]).toMatchObject([
+          { code: "imports.file-unreadable" },
+          { code: "imports.file-unreadable" },
+        ]);
+        expect(yield* secrets).toEqual([]);
+        expect((yield* jobs.cancel(one.id)).status).toBe("cancelled");
       }).pipe(inCompany),
     );
   });

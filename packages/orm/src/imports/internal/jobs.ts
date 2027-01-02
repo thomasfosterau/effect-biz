@@ -26,7 +26,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Struct from "effect/Struct";
-import { rows, type Settled } from "./rows.js";
+import { failed, rows, type Settled } from "./rows.js";
+import * as files from "./files.js";
 import { ImportsStores } from "./stores.js";
 
 type Job = ImportJob.ImportJob;
@@ -69,7 +70,7 @@ export const jobs = Effect.fnUntraced(function* () {
   const importers = yield* Importer.Importers;
   const blobs = yield* BlobStore.BlobStore;
   const digest = yield* Digest.Digest;
-  const { settle, change } = yield* rows();
+  const { settle, saveApart } = yield* rows();
   const { unitOfWork, recorder, ids } = yield* lifecycleTools;
   const { load, insert, save } = documents(ImportJob.ENTITY, repository, recorder);
 
@@ -95,7 +96,7 @@ export const jobs = Effect.fnUntraced(function* () {
     );
     const plan = yield* Effect.fromResult(
       ImportPlan.make(known, {
-        content: new TextDecoder().decode(file),
+        content: yield* files.open(known, id, file),
         delimiter,
         columns: Option.some(columns),
       }),
@@ -168,7 +169,7 @@ export const jobs = Effect.fnUntraced(function* () {
       counts: ImportJob.noCounts,
       audit: yield* Audit.created,
     });
-    const content = new TextEncoder().encode(input.content);
+    const content = yield* files.seal(importer, job.id, input.content);
     const checksum = yield* digest.digestHex(Digest.sha256, content);
     const key = yield* fileOf(job.id);
     const put = blobs.put(key, {
@@ -273,24 +274,22 @@ export const jobs = Effect.fnUntraced(function* () {
         }),
       );
     const saving = Effect.gen(function* () {
-      if (!importer.updatesInSteps)
+      if (Option.isNone(importer.ownCommits))
         return yield* counting((job) => settle(importer, job, row, pass));
-      const changed = yield* change(importer, seen, row, pass).pipe(
+      const apart = yield* saveApart(importer, seen, row, pass).pipe(
         Tenancy.withCompany(seen.companyId),
       );
       return yield* counting((job) =>
-        changed.outcome === "failed"
-          ? Effect.succeed(changed)
-          : settle(importer, job, row, { ...pass, isChanged: changed.outcome === "updated" }),
+        apart.outcome === "failed"
+          ? Effect.succeed(apart)
+          : settle(importer, job, row, { ...pass, saved: apart.saved }),
       );
     });
 
     return yield* saving.pipe(
       // The row is in the way of another record, however often it is tried.
       Effect.catchTag("ConcurrencyConflict", (conflict) =>
-        counting(() =>
-          Effect.succeed({ outcome: "failed", faults: Importer.faultsOf(conflict) } as const),
-        ),
+        counting(() => Effect.succeed(failed(Importer.faultsOf(conflict)))),
       ),
     );
   });

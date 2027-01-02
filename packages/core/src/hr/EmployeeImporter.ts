@@ -121,7 +121,7 @@ export const employees: Effect.Effect<
 
     return id;
   }),
-  updatesInSteps: true,
+  ownCommits: "updates",
   update: Effect.fnUntraced(function* (id, row, ids, columns) {
     const service = yield* Employees.Employees;
     yield* checkPerson(yield* service.get(id), ids.person);

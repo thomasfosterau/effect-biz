@@ -155,6 +155,7 @@ const callsOf = Effect.fnUntraced(function* () {
     "TaxNumbers.get": numbers.get(employee),
     "TaxNumbers.reveal": numbers.reveal(employee),
     "TaxNumbers.set": numbers.set(employee, { scheme: "AU.TFN", value: Redacted.make("1") }),
+    "TaxNumbers.check": numbers.check(employee, { scheme: "AU.TFN", value: Redacted.make("1") }),
     "TaxNumbers.remove": numbers.remove(employee),
   } satisfies Readonly<Record<string, Call>>;
 });
