@@ -202,6 +202,16 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         Option.some("INV-0001"),
       ]);
 
+      // The relay posts it, to the accounts that the company maps.
+      const posting = yield* invoicing["invoice.posting"]({
+        params: { id: bill.id },
+        query: {},
+      }).pipe(
+        Effect.filterOrFail((answer) => answer.meta.status === "posted"),
+        eventually,
+      );
+      expect(posting.meta.journalIds).toHaveLength(1);
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",

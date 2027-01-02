@@ -33,6 +33,7 @@ import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
@@ -104,7 +105,7 @@ const answers = Layer.mergeAll(
   // No module keeps what customers owe yet.
   CreditExposure.layerNone,
   // What the modules that post to the ledger need accounts for.
-  PostingNeeds.layer(Array.appendAll(LedgerLink.needs, TaxAccounts.needs)),
+  PostingNeeds.layer(Array.flatten([LedgerLink.needs, InvoiceLedgerLink.needs, TaxAccounts.needs])),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({
@@ -126,7 +127,11 @@ const foundation = Layer.mergeAll(
   // What segments ask of sales.
   CustomerOrders.layerLastOrders,
   // No period closes on what the subscribers that post to the ledger have not posted yet.
-  Layer.unwrap(Effect.map(LedgerLink.poster, (poster) => WaitingPostings.layer([poster]))),
+  Layer.unwrap(
+    Effect.map(LedgerLink.poster, (poster) =>
+      WaitingPostings.layer([poster, InvoiceLedgerLink.poster]),
+    ),
+  ),
 ).pipe(
   // What pricing, stock and the ledger convert at.
   Layer.provideMerge(ExchangeRates.layer),
@@ -174,9 +179,12 @@ export const layer = Layer.mergeAll(
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   Inventory.layer,
-  Invoicing.layer,
   Manufacturing.layer,
-  AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer)),
+  // No invoice is issued that the ledger would not take.
+  Invoicing.layer.pipe(
+    Layer.provide(InvoiceLedgerLink.layerPostings),
+    Layer.provideMerge(AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer))),
+  ),
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),
   Layer.provideMerge(shared),

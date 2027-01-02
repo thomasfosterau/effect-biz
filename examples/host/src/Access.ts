@@ -35,6 +35,7 @@ import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -232,6 +233,7 @@ const role = (name: Account["roles"][number]) => Auth.Entity.ref("Role", name);
 const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
+const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -280,6 +282,17 @@ const policies = [
       Journals.actions.action("record"),
     ],
     (id) => permit({ id: `stock-posts-${id}`, principal: stockPoster, action: action(id) }),
+  ),
+  // The one that posts invoices, and what asks the ledger before one is issued.
+  ...Array.map(
+    [
+      Invoices.actions.action("read"),
+      AccountMappings.actions.action("read"),
+      Accounts.actions.action("read"),
+      Journals.actions.action("list"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `invoice-posts-${id}`, principal: invoicePoster, action: action(id) }),
   ),
   // The website's forms, which anybody fills in.
   permit({

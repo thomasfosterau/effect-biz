@@ -28,6 +28,7 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
@@ -457,6 +458,8 @@ const mapped = [
   [LedgerLink.purposes.scrap, "5100"],
   [LedgerLink.purposes.revaluation, "5100"],
   [LedgerLink.purposes.variance, "5200"],
+  [InvoiceLedgerLink.purposes.receivable, "1100"],
+  [InvoiceLedgerLink.purposes.revenue, "4000"],
   [TaxAccounts.purposes.collected, "2300"],
   [TaxAccounts.purposes.paid, "1300"],
 ] as const;

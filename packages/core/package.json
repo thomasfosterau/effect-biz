@@ -306,9 +306,17 @@
       "types": "./dist/invoicing/InvoiceEvent.d.ts",
       "default": "./dist/invoicing/InvoiceEvent.js"
     },
+    "./invoicing/InvoicePostings": {
+      "types": "./dist/invoicing/InvoicePostings.d.ts",
+      "default": "./dist/invoicing/InvoicePostings.js"
+    },
     "./invoicing/Invoices": {
       "types": "./dist/invoicing/Invoices.d.ts",
       "default": "./dist/invoicing/Invoices.js"
+    },
+    "./invoicing/LedgerLink": {
+      "types": "./dist/invoicing/LedgerLink.d.ts",
+      "default": "./dist/invoicing/LedgerLink.js"
     },
     "./invoicing/ProviderInternal": {
       "types": "./dist/invoicing/ProviderInternal.d.ts",
@@ -789,6 +797,10 @@
     "./ledger/JournalEvent": {
       "types": "./dist/ledger/JournalEvent.d.ts",
       "default": "./dist/ledger/JournalEvent.js"
+    },
+    "./ledger/JournalLines": {
+      "types": "./dist/ledger/JournalLines.d.ts",
+      "default": "./dist/ledger/JournalLines.js"
     },
     "./ledger/JournalRecorder": {
       "types": "./dist/ledger/JournalRecorder.d.ts",
