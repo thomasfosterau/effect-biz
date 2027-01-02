@@ -50,6 +50,11 @@ export const inEffect = <A extends Revised>(
 
 type Changes = Partial<Pick<Revised, "status" | "validFrom" | "validUntil">>;
 
+/** What a new revision has of its own. */
+export interface Fresh<Id> extends Pick<Revised, "revision" | "audit"> {
+  readonly id: Id;
+}
+
 /** What the commands that a revision goes through its life by decide. */
 export const decisions = <A extends Revised, P>({
   make,
@@ -58,7 +63,7 @@ export const decisions = <A extends Revised, P>({
   checkComplete,
 }: {
   /** One with some of its fields changed. */
-  readonly make: (current: A, changes: Partial<A> & Changes) => A;
+  readonly make: (current: A, changes: Partial<A> | Changes | Fresh<A["id"]>) => A;
   readonly events: {
     readonly [K in "Created" | "Updated" | "Activated" | "Retired"]: DomainEvent.DomainEvent<
       string,
@@ -78,10 +83,9 @@ export const decisions = <A extends Revised, P>({
     /** A new draft. */
     drafted: (next: A) => decided(next, "Created"),
     /** A new draft with all that is on another revision but its days. */
-    revised: (current: A, fresh: Pick<A, "id" | "revision" | "audit">) =>
+    revised: (current: A, fresh: Fresh<A["id"]>) =>
       decided(
-        make(current, {
-          ...fresh,
+        make(make(current, fresh), {
           status: "draft",
           validFrom: Option.none(),
           validUntil: Option.none(),
