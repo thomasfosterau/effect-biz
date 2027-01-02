@@ -112,6 +112,10 @@
       "types": "./dist/inventory/CatalogueLink.d.ts",
       "default": "./dist/inventory/CatalogueLink.js"
     },
+    "./inventory/DailyJournals": {
+      "types": "./dist/inventory/DailyJournals.d.ts",
+      "default": "./dist/inventory/DailyJournals.js"
+    },
     "./inventory/Inventory": {
       "types": "./dist/inventory/Inventory.d.ts",
       "default": "./dist/inventory/Inventory.js"

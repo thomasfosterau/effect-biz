@@ -187,6 +187,16 @@ console.log(subscribers.length); // 9
 
 `./inventory/CatalogueLink` answers the catalogue's `InventoryUsage` and `ProductCosts`. `SalesLink` and `PurchasingLink` load those modules.
 
+## One journal a day
+
+`./inventory/DailyJournals` keeps the choice of [one journal a day](../inventory/ledger.md#one-journal-a-day), and what is collected until the day is over. It is apart from `Inventory`: a host that offers the choice adds its `module` to `Migrator.run` and provides its `layer`.
+
+```ts
+import * as DailyJournals from "@thomasfosterau/effect-biz-orm/inventory/DailyJournals";
+
+console.log(DailyJournals.module.name); // inventory-daily-journals
+```
+
 ## How it is kept
 
 | Table (with the prefix `effect_biz_inventory_`) | Holds |
@@ -197,6 +207,7 @@ console.log(subscribers.length); // 9
 | `reservations`, `incoming` | What is promised, and what is to come, by the document's line. |
 | `receipts`, `transfers`, `adjustments`, `stocktakes`, `shipments` | One row for each document, with its lines as JSON. |
 | `replenishment_rules` | One row for each rule. |
+| `daily_journals`, `stock_days` | What each company chose, and one row for each day that has one journal: what it comes to by purpose, not by posting. Made by `DailyJournals.module`. |
 
 Two moves of one variant change the same rows, so the later one is run again on what the first left. Nothing is sold twice, and nothing is lost.
 

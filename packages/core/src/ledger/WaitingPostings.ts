@@ -88,6 +88,17 @@ export interface Poster {
   readonly name: string;
   /** The events that it posts. */
   readonly events: ReadonlyArray<Posted>;
+  /**
+   * What it has handled and is still to post, in the current company, for a
+   * day up to this one: that of a subscriber which posts many events together.
+   */
+  readonly collected?: (
+    to: CalendarDate.CalendarDate,
+  ) => Effect.Effect<
+    ReadonlyArray<Pick<Period.Waiting, "event" | "source" | "date">>,
+    BizError.Unavailable,
+    Tenancy.TenantContext | Tenancy.CompanyContext
+  >;
 }
 
 /**
@@ -164,7 +175,24 @@ export const layer = (
             { concurrency: 1 },
           );
 
-          return Array.filter(waiting, ({ date }) =>
+          // After the outbox: what is collected meanwhile is seen in one of the two.
+          const collected = yield* Effect.forEach(
+            posters,
+            ({ name, collected: read }) =>
+              read === undefined
+                ? Effect.succeed([])
+                : Effect.map(
+                    read(to),
+                    Array.map((each): Period.Waiting => ({
+                      ...each,
+                      subscriber: name,
+                      isDeadLettered: false,
+                    })),
+                  ),
+            { concurrency: 1 },
+          );
+
+          return Array.filter([...waiting, ...Array.flatten(collected)], ({ date }) =>
             Option.match(date, { onNone: () => true, onSome: (day) => day <= to }),
           );
         }),

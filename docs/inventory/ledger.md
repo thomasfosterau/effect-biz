@@ -52,6 +52,41 @@ Each is a purpose that begins with `inventory.`. At a standard cost, `goods-rece
 
 A rule may depend on the product's `accountCategory`, the warehouse and the kind of document. **Rules for `inventory.stock` may depend only on the category**: stock keeps its account when it moves to another warehouse.
 
+### One journal a day
+
+A company with many movements may have one journal of each day instead. A host that offers the choice uses another subscriber, which has the same name, and a job:
+
+```ts
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as DailyJournals from "@thomasfosterau/effect-biz/inventory/DailyJournals";
+import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
+
+// In place of `postValuations` and `poster`.
+export const subscribers = [LedgerLink.postValuationsAsChosen];
+export const waiting = Layer.unwrap(
+  Effect.map(LedgerLink.posterAsChosen, (poster) => WaitingPostings.layer([poster])),
+);
+
+// A company chooses, from tomorrow unless it names a later day.
+export const choose = DailyJournals.DailyJournals.use((daily) => daily.choose({ each: "day" }));
+
+// Run it for each company, after midnight where the company is or more often.
+export const job = LedgerLink.postDays();
+
+console.log(DailyJournals.DAY); // StockDay
+```
+
+`DailyJournals` and the `CollectedPostings` beneath it come from a provider, such as [effect-biz-orm's](../orm/inventory.md#one-journal-a-day). Choosing needs `stock-journals:configure`.
+
+- **Each day is posted one way.** A choice begins on a day that has not begun yet (`inventory.day-has-begun`).
+- **A day is posted once it is over**, for the document `StockDay` whose id is the day, on the accounts mapped by then. What arrives after that has another journal of the same day.
+- **A day that is not posted keeps its period open**, like an event that waits.
+- **A purpose with no account fails the job.** That day and those after it wait until it has one.
+
+## When it cannot post
+
 With no account for a purpose, the journal is not posted, and the event [waits](../ledger/README.md#when-a-posting-does-not-arrive). Nothing goes to an account that nobody chose.
 
 ## Whether they agree
@@ -74,6 +109,8 @@ export const check = Effect.gen(function* () {
 console.log(Effect.isEffect(check)); // true
 ```
 
-They differ while an event waits, when a journal of a closed period was moved to the next, and when another module posted to a stock account. Once another account is mapped for stock, name the old one too, in `accountIds`: what is in it stays there.
+A day that has one journal is compared as a whole, as its journal names no documents.
+
+They differ while an event or a day waits, when a journal of a closed period was moved to the next, and when another module posted to a stock account. Once another account is mapped for stock, name the old one too, in `accountIds`: what is in it stays there.
 
 It runs as its caller, who needs `stock-valuation:read`, `ledger:read` and, unless it names the accounts, `account-mapping:read`. It reads everything up to the day, so run it as a job where there is a lot.
