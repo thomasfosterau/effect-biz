@@ -71,6 +71,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./imports`](docs/imports/README.md) | Data imports: files of records read, checked in a dry run, and saved through each module's own service, once however often they are run |
 | [`./receivables`](docs/receivables/README.md) | What customers owe a company and what they have paid: a receivable for each thing due, what is set against it, and how late it is |
 | [`./assets`](docs/assets/README.md) | The assets a company keeps: what each is, where it is, who has it and what state it is in |
+| [`./webhooks`](docs/webhooks/README.md) | Outgoing webhooks: the endpoints that a tenant registers to be told of its events, signed deliveries with retries, and the log of them |
 
 ## Docs
 

@@ -374,6 +374,54 @@
       "types": "./dist/assets/Rpc.d.ts",
       "default": "./dist/assets/Rpc.js"
     },
+    "./webhooks": {
+      "types": "./dist/webhooks/index.d.ts",
+      "default": "./dist/webhooks/index.js"
+    },
+    "./webhooks/Destination": {
+      "types": "./dist/webhooks/Destination.d.ts",
+      "default": "./dist/webhooks/Destination.js"
+    },
+    "./webhooks/HttpApi": {
+      "types": "./dist/webhooks/HttpApi.d.ts",
+      "default": "./dist/webhooks/HttpApi.js"
+    },
+    "./webhooks/Rpc": {
+      "types": "./dist/webhooks/Rpc.d.ts",
+      "default": "./dist/webhooks/Rpc.js"
+    },
+    "./webhooks/WebhookDeliveries": {
+      "types": "./dist/webhooks/WebhookDeliveries.d.ts",
+      "default": "./dist/webhooks/WebhookDeliveries.js"
+    },
+    "./webhooks/WebhookDelivery": {
+      "types": "./dist/webhooks/WebhookDelivery.d.ts",
+      "default": "./dist/webhooks/WebhookDelivery.js"
+    },
+    "./webhooks/WebhookDeliveryQueue": {
+      "types": "./dist/webhooks/WebhookDeliveryQueue.d.ts",
+      "default": "./dist/webhooks/WebhookDeliveryQueue.js"
+    },
+    "./webhooks/WebhookEndpoint": {
+      "types": "./dist/webhooks/WebhookEndpoint.d.ts",
+      "default": "./dist/webhooks/WebhookEndpoint.js"
+    },
+    "./webhooks/WebhookEndpointEvent": {
+      "types": "./dist/webhooks/WebhookEndpointEvent.d.ts",
+      "default": "./dist/webhooks/WebhookEndpointEvent.js"
+    },
+    "./webhooks/WebhookEndpoints": {
+      "types": "./dist/webhooks/WebhookEndpoints.d.ts",
+      "default": "./dist/webhooks/WebhookEndpoints.js"
+    },
+    "./webhooks/WebhookRoute": {
+      "types": "./dist/webhooks/WebhookRoute.d.ts",
+      "default": "./dist/webhooks/WebhookRoute.js"
+    },
+    "./webhooks/WebhookSender": {
+      "types": "./dist/webhooks/WebhookSender.d.ts",
+      "default": "./dist/webhooks/WebhookSender.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"

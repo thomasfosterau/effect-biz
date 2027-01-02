@@ -322,6 +322,14 @@ export default defineConfig({
           "effect/use-http-client-service": "off",
         },
       },
+      // Node.js looks up the names of hosts, and Effect's own resolver is
+      // experimental, which lint refuses.
+      {
+        files: ["examples/host/src/Webhooks.ts"],
+        rules: {
+          "effect/avoid-node-imports": "off",
+        },
+      },
       // The webhook verifier's MAC runs on WebCrypto alone, with nothing to
       // configure or release, so it provides its own layer rather than make
       // every webhook handler require `Mac`.

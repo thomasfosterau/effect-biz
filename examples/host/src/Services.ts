@@ -89,6 +89,7 @@ import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/Ledge
 import * as Receivables from "@thomasfosterau/effect-biz-orm/receivables/Receivables";
 import * as ReceivablesSalesLink from "@thomasfosterau/effect-biz-orm/receivables/SalesLink";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
+import * as Webhooks from "@thomasfosterau/effect-biz-orm/webhooks/Webhooks";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -98,12 +99,14 @@ import * as BankFiles from "./BankFiles.ts";
 import * as Access from "./Access.ts";
 import * as Database from "./Database.ts";
 import * as SalesApprovals from "./SalesApprovals.ts";
+import * as Secrets from "./Secrets.ts";
 
 /** Where everything is kept. */
 const stores = Layer.mergeAll(
   SqlOutbox.layer(),
   SqlAttachments.layer,
   SqlAuditTrail.layer,
+  Secrets.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
@@ -274,6 +277,8 @@ export const layer = Layer.mergeAll(
   Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
   Hr.layerLeave,
   LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
+  // Where the tenant wants to be told of its events, and what was sent there.
+  Webhooks.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(
     Layer.provideMerge(Invoicing.layer),

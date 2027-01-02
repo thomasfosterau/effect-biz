@@ -80,6 +80,10 @@
       "types": "./dist/assets/Assets.d.ts",
       "default": "./dist/assets/Assets.js"
     },
+    "./webhooks/Webhooks": {
+      "types": "./dist/webhooks/Webhooks.d.ts",
+      "default": "./dist/webhooks/Webhooks.js"
+    },
     "./dimensions/Dimensions": {
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"

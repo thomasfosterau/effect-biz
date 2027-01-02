@@ -29,7 +29,9 @@ import * as TicketReports from "@thomasfosterau/effect-biz-orm/service/TicketRep
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as SalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
+import * as Webhooks from "@thomasfosterau/effect-biz-orm/webhooks/Webhooks";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
+import * as SecretStore from "@thomasfosterau/effect-biz-orm/SecretStore";
 import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
@@ -82,6 +84,7 @@ export const layer = Dialect.layer.pipe(Layer.provideMerge(client));
 /** The tables of each module the host uses. Order is no matter: each names those it needs. */
 const modules = [
   Foundation.module,
+  SecretStore.module,
   PartyDirectory.module,
   Catalogue.module,
   Crm.module,
@@ -108,6 +111,7 @@ const modules = [
   Dimensions.module,
   Imports.module,
   Receivables.module,
+  Webhooks.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

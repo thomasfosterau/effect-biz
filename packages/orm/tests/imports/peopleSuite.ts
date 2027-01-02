@@ -42,6 +42,7 @@ import * as Migrator from "../../src/sql/Migrator.ts";
 import type { Database, On } from "../databases.ts";
 import * as HrFixtures from "../hr/fixtures.ts";
 import { takeEvents } from "../sales/fixtures.ts";
+import { Vault } from "../vault.ts";
 import { checked, Fates, imported, problemsOf } from "./fixtures.ts";
 
 /** The importer of employees, whose changes meet the case's fate once they are made. */
@@ -111,7 +112,7 @@ const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
-const { inCompany, day, Vault } = HrFixtures;
+const { inCompany, day } = HrFixtures;
 
 const file = (...lines: ReadonlyArray<string>) => lines.join("\n");
 

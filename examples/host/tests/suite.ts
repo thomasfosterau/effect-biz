@@ -16,15 +16,22 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
+import * as WebhookSignature from "@thomasfosterau/effect-biz/WebhookSignature";
+import * as Destination from "@thomasfosterau/effect-biz/webhooks/Destination";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Schedule from "effect/Schedule";
@@ -38,6 +45,10 @@ import * as Seed from "../src/Seed.ts";
 export const host = Layer.effectDiscard(Seed.run).pipe(
   Layer.provideMerge(Host.layer({ pollInterval: "50 millis" })),
   Layer.provide(Layer.succeed(Access.Directory, Demo.accounts)),
+  // The tests receive webhooks on this machine, which nothing else may be sent to.
+  Layer.provide(
+    Layer.succeed(Destination.AllowedDestinations, { http: true, networks: ["127.0.0.0/8"] }),
+  ),
   Layer.provideMerge(NodeHttpServer.layerTest),
   Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
 );
@@ -141,6 +152,28 @@ const approve = Effect.fnUntraced(function* (entityId: string) {
     params: { id: request.id },
     payload: { meta: { version: request.meta?.version ?? 1 } },
   });
+});
+
+/** Somebody else's server, which takes webhooks: its URL, and what it was sent. */
+const receive = Effect.fn("receive")(function* () {
+  const received = yield* Queue.unbounded<{
+    readonly headers: HttpServerRequest.HttpServerRequest["headers"];
+    readonly body: string;
+  }>();
+  const server = Context.get(
+    yield* Layer.build(Layer.fresh(NodeHttpServer.layerTest)),
+    HttpServer.HttpServer,
+  );
+  yield* server.serve(
+    Effect.gen(function* () {
+      const { headers: given, text } = yield* HttpServerRequest.HttpServerRequest;
+      yield* Queue.offer(received, { headers: given, body: yield* text });
+
+      return HttpServerResponse.empty({ status: 204 });
+    }),
+  );
+
+  return { url: HttpServer.formatAddress(server.address), received };
 });
 
 /** The cases every database has to pass. */
@@ -1038,6 +1071,56 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
 
       const lee = yield* as(Demo.lee);
       const refused = yield* Effect.flip(lee.imports["importer.list"]({ query: {} }));
+      expect(refused).toMatchObject({ _tag: "Forbidden" });
+    }),
+  );
+
+  it.effect("tells another system of a confirmed order, with a webhook it can check", () =>
+    Effect.gen(function* () {
+      const { url, received } = yield* receive();
+      const { webhooks } = yield* as(Demo.ana);
+      const { data: endpoint, meta } = yield* webhooks["endpoint.create"]({
+        payload: {
+          data: {
+            type: "webhook-endpoints",
+            attributes: { url, description: "Warehouse", types: ["sales.order.*"] },
+          },
+        },
+      });
+
+      const { lee, quotation } = yield* quote();
+      const params = { id: quotation.id };
+      yield* lee.quotations["quotation.send"]({ params, ...about(1) });
+      yield* lee.quotations["quotation.accept"]({ params, ...about(2) });
+      const orders = lee["sales-orders"];
+      const { data: order } = yield* orders["sales-order.create-from-quotation"]({
+        headers,
+        params,
+        ...about(3),
+      });
+      yield* orders["sales-order.confirm"]({ params: { id: order.id }, ...about(1) });
+
+      const sent = yield* Queue.take(received);
+      const { id } = yield* WebhookSignature.verify({ ...sent, secrets: [meta.secret] });
+      expect(sent.body).toContain("sales.order.confirmed");
+      expect(sent.body).toContain(order.id);
+
+      // The log has it, under the id that the receiver got.
+      const [delivery] = yield* webhooks["delivery.list"]({
+        query: { filter: Filter.eq("endpointId", endpoint.id) },
+      }).pipe(
+        Effect.map(({ data }) => data),
+        Effect.filterOrFail((found) => found[0]?.attributes.status === "delivered"),
+        eventually,
+      );
+      expect(delivery?.attributes).toMatchObject({
+        eventId: id,
+        eventType: "sales.order.confirmed",
+        tries: 1,
+      });
+
+      // Staff may neither have events sent somewhere nor read the log.
+      const refused = yield* Effect.flip(lee.webhooks["delivery.list"]({ query: {} }));
       expect(refused).toMatchObject({ _tag: "Forbidden" });
     }),
   );

@@ -16,11 +16,12 @@ vp run --filter ./examples/host dev
 
 It serves the API's documentation on <http://localhost:3000/docs>. The database is a new SQLite file each time, already holding a demo tenant: two companies, three products, stock of each, a customer and a supplier.
 
-| Variable        | What it does                       |
-| --------------- | ---------------------------------- |
-| `PORT`          | The port: 3000 by default          |
-| `DATABASE_FILE` | A SQLite file to keep              |
-| `DATABASE_URL`  | A Postgres database to use instead |
+| Variable | What it does |
+| --- | --- |
+| `PORT` | The port: 3000 by default |
+| `DATABASE_FILE` | A SQLite file to keep |
+| `DATABASE_URL` | A Postgres database to use instead |
+| `ENCRYPTION_KEY` | What [secrets](../../docs/core/secrets.md) are encrypted with (`openssl rand -base64 32`): a new one each time by default, so set it with either of those |
 
 `vp run --filter ./examples/host seed` puts the demo tenant in a database you name with either, without serving it. `dev` does so too when it isn't there.
 
@@ -64,6 +65,8 @@ JSON
 | [Access.ts](src/Access.ts) | Whom a request acts for, and the policies over every module's actions |
 | [SalesApprovals.ts](src/SalesApprovals.ts) | One module's port filled by another: a low price waits for an approval |
 | [BankFiles.ts](src/BankFiles.ts) | The file that a batch of payments is exported as, in a layout of its own |
+| [Secrets.ts](src/Secrets.ts) | Signing keys in the database, encrypted with a key that is not |
+| [Webhooks.ts](src/Webhooks.ts) | The events that a tenant can have sent to its own systems, and what sends them |
 | [Events.ts](src/Events.ts) | The relay, the subscribers that join modules together, and the durable workflows |
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Pages.ts](src/Pages.ts) | Invoices and purchase orders as web pages, which a browser prints |
@@ -81,11 +84,11 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Paying.** Write [BankFiles.ts](src/BankFiles.ts) in the layout that your bank takes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
-- **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles. To let a company have [one journal a day](../../docs/inventory/ledger.md#one-journal-a-day) of its stock, mount `DailyJournals` and schedule `LedgerLink.postDays` too. A company that had stock before you mounted `StockReports` needs `StockReports.rebuildMovements` [once](../../docs/inventory/reports.md#setting-it-up), and one that had orders before `SalesReports` needs [`SalesReports.rebuildBookings`](../../docs/sales/reports.md#setting-it-up).
+- **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, `purge` of `WebhookDeliveryQueue` for all of them at once, and `Stocktakes.openDue` for each company that counts in cycles. To let a company have [one journal a day](../../docs/inventory/ledger.md#one-journal-a-day) of its stock, mount `DailyJournals` and schedule `LedgerLink.postDays` too. A company that had stock before you mounted `StockReports` needs `StockReports.rebuildMovements` [once](../../docs/inventory/reports.md#setting-it-up), and one that had orders before `SalesReports` needs [`SalesReports.rebuildBookings`](../../docs/sales/reports.md#setting-it-up).
 - **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a carrier charges.
 - **Leave.** `LeaveRules` has one rule, as an example: give it those of the law and the agreements that your companies are under. Nothing accrues leave by itself: call `LeaveLedger.accrue` with each pay run, or on a schedule ([HR](../../docs/hr/leave.md)).
 - **Tickets.** Schedule `TicketTargets.announceDue` every few minutes, for each company that answers them. No public holidays are known, so tickets fall due on them: give `Localisation.layer` your calendars.
-- **Tax numbers.** It keeps none of its employees'. To keep them, fill `SecretStore` and provide `Hr.layerTaxNumbers` ([HR](../../docs/orm/hr.md#tax-numbers)).
+- **Tax numbers.** It keeps none of its employees'. To keep them, provide `Hr.layerTaxNumbers` ([HR](../../docs/orm/hr.md#tax-numbers)).
 
 Of finance, only the [ledger](../../docs/ledger/README.md), [exchange rates](../../docs/exchange-rates/README.md), [payment terms](../../docs/payment-terms/README.md), [tax](../../docs/tax/README.md), [invoices](../../docs/invoicing/README.md), [supplier bills](../../docs/bills/README.md), [what is owed for them](../../docs/payables/README.md), and [what customers owe and have paid](../../docs/receivables/README.md) are built yet, kept in this host's database by [`@thomasfosterau/effect-biz-orm`](../../docs/orm/README.md). An order's shipment asks for an invoice, which is [drafted](../../docs/invoicing/sales.md) for staff to issue. [Invoices](../../docs/invoicing/ledger.md), [what customers paid](../../docs/receivables/ledger.md), [bills](../../docs/bills/ledger.md), [the payments of them](../../docs/payables/ledger.md) and [what stock is worth](../../docs/inventory/ledger.md) are posted to the accounts that [Seed.ts](src/Seed.ts) maps. Nothing takes a payment online here: see the [payments guide](../../docs/core/payments.md).
 

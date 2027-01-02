@@ -23,7 +23,7 @@ import * as Statement from "effect/sql/Statement";
 export const role = "effect_biz_test_app";
 
 /** Every list of the modules' `acrossTenants`: a policy on a table is made only where it is created. */
-const acrossTenants = ["outbox", "inbox", "webhook_inbox"];
+const acrossTenants = ["outbox", "inbox", "webhook_inbox", "webhook_queue"];
 
 /** Makes the role, and lets it use the case's schema and what is created in it. */
 export const granted = Effect.gen(function* () {

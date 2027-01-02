@@ -73,6 +73,7 @@
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
       { "name": "receivables", "patterns": ["packages/core/src/receivables/**"] },
       { "name": "tax", "patterns": ["packages/core/src/tax/**"] },
+      { "name": "webhooks", "patterns": ["packages/core/src/webhooks/**"] },
       {
         "name": "foundation",
         "patterns": [
@@ -118,6 +119,7 @@
       },
       { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
       { "from": "receivables", "allow": ["foundation", "invoicing", "ledger", "party"] },
+      { "from": "webhooks", "allow": ["foundation"] },
       {
         "from": "invoicing",
         "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]
@@ -146,6 +148,7 @@
         "allow": [
           "imports",
           "assets",
+          "webhooks",
           "dimensions",
           "receivables",
           "manufacturing",

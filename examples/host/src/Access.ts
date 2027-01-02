@@ -68,6 +68,8 @@ import * as DimensionSettings from "@thomasfosterau/effect-biz/dimensions/Dimens
 import * as ImportJobs from "@thomasfosterau/effect-biz/imports/ImportJobs";
 import * as ImportMappings from "@thomasfosterau/effect-biz/imports/ImportMappings";
 import * as ImportReferences from "@thomasfosterau/effect-biz/imports/ImportReferences";
+import * as WebhookDeliveries from "@thomasfosterau/effect-biz/webhooks/WebhookDeliveries";
+import * as WebhookEndpoints from "@thomasfosterau/effect-biz/webhooks/WebhookEndpoints";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
@@ -323,6 +325,9 @@ const model = Authorization.model({
     Queues.actions,
     TicketRouting.actions,
     TicketTargets.actions,
+    // For admins too: an endpoint is sent the tenant's events, and a delivery holds one.
+    WebhookEndpoints.actions,
+    WebhookDeliveries.actions,
     Authorization.company,
   ],
   entities: {

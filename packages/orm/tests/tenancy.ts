@@ -36,6 +36,8 @@ const shared = HashSet.make(
   "inbox",
   // The clean-up of old marks is of every tenant's. The inbox's contract checks that they are apart.
   "webhook_inbox",
+  // The sender claims every tenant's deliveries from one queue, which holds ids and times alone.
+  "webhook_queue",
   // What the migrator has applied to the database.
   "migrations",
 );
