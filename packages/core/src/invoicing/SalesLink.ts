@@ -59,6 +59,21 @@ import * as Invoices from "./Invoices.js";
 /** The name of the system principal that reads and answers sales. */
 export const NAME = "invoicing.sales";
 
+/** The sales orders that an invoice bills something of, as its lines' `source` says. */
+export const ordersOf = ({
+  lines,
+}: Pick<Invoice.Invoice, "lines">): ReadonlyArray<SalesOrder.SalesOrderId> =>
+  Array.dedupeWith(
+    Array.flatMap(lines, ({ source }) =>
+      Array.flatMap(Option.toArray(source), ({ document }) =>
+        document.entityKind === SalesOrder.ENTITY
+          ? Option.toArray(Schema.decodeOption(SalesOrder.SalesOrderId)(document.entityId))
+          : [],
+      ),
+    ),
+    Equivalence.strictEqual(),
+  );
+
 /** A request of an order's for an invoice. */
 interface Request {
   readonly orderId: SalesOrder.SalesOrderId;
@@ -378,16 +393,7 @@ const creditReturn = Effect.fnUntraced(function* (returnId: SalesReturn.SalesRet
 /** Credits what came back of an invoice's orders before it was issued. */
 const creditEarlier = Effect.fnUntraced(function* (invoiceId: Invoice.InvoiceId) {
   const { lines, companyId } = yield* Invoices.Invoices.use(({ get }) => get(invoiceId));
-  const orderIds = Array.dedupeWith(
-    Array.flatMap(lines, ({ source }) =>
-      Array.flatMap(Option.toArray(source), ({ document }) =>
-        document.entityKind === SalesOrder.ENTITY
-          ? Option.toArray(Schema.decodeOption(SalesOrder.SalesOrderId)(document.entityId))
-          : [],
-      ),
-    ),
-    Equivalence.strictEqual(),
-  );
+  const orderIds = ordersOf({ lines });
   const returns = yield* SalesReturns.SalesReturns;
   yield* Effect.forEach(
     orderIds,

@@ -19,7 +19,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { show } from "../../../core/tests/catalogue/fixtures.ts";
-import { handleAll, inCompanyWith } from "../sales/fixtures.ts";
+import { handleAll, inCompanyWith, numbered } from "../sales/fixtures.ts";
 import * as InvoicingLink from "../../src/receivables/InvoicingLink.ts";
 import * as ReceivableStorage from "../../src/receivables/Receivables.ts";
 import * as SalesLink from "../../src/receivables/SalesLink.ts";
@@ -36,6 +36,10 @@ const receivablesLayer = Layer.merge(ReceivableStorage.layer, SalesLink.layerCre
 /** Receivables over the real invoicing, in one database. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   receivablesLayer.pipe(Layer.provideMerge(Invoicing.servicesOn(database)));
+
+/** The same, beside sales. */
+export const servicesWithSales = <E>(database: Layer.Layer<Database, E>) =>
+  receivablesLayer.pipe(Layer.provideMerge(Invoicing.servicesWithSales(database)));
 
 /** The same, posted to a ledger in the same database. */
 export const servicesWithLedger = <E>(database: Layer.Layer<Database, E>) =>
@@ -55,6 +59,7 @@ export const inCompany = inCompanyWith([
   ["CN", CreditNote.documentType],
   ["PAY", CustomerPayment.documentType],
   ["J", Journal.documentType],
+  ...numbered,
 ]);
 
 /** Money that came in by transfer. */

@@ -429,6 +429,39 @@ describe("what of an order is invoiced", () => {
     }),
   );
 
+  it.effect("is all invoiced once every line is, but for what came back", () =>
+    Effect.gen(function* () {
+      const order = yield* confirmedOf();
+      const onOrder = new SalesOrder.SalesOrder({ ...fieldsOf(order), invoicing: "on-order" });
+      const invoicedFor = Effect.fnUntraced(function* (charges: ReadonlyArray<SalesOrder.Charge>) {
+        const asked = Billing.requested(onOrder, charges, first, stamp).next;
+        const answered = Billing.answered(asked, first, Option.some("INV-1"));
+        return { asked, invoiced: (yield* Effect.fromResult(answered)).next };
+      });
+      const charges = Invoices.invoiceable(onOrder, mode);
+      const { asked, invoiced } = yield* invoicedFor(charges);
+      expect([asked, invoiced].map(Invoices.isAllInvoiced)).toEqual([false, true]);
+
+      // The policy may let no more be invoiced yet, and there is more to come all the same.
+      const some = yield* invoicedFor(Array.drop(charges, 1));
+      const shipping = new SalesOrder.SalesOrder({
+        ...fieldsOf(some.invoiced),
+        invoicing: "on-shipment",
+      });
+      expect(amounts(Invoices.invoiceable(shipping, mode))).toEqual([]);
+      expect(Invoices.isAllInvoiced(shipping)).toBe(false);
+      const back = new SalesOrder.SalesOrder({
+        ...fieldsOf(shipping),
+        lines: Array.map(shipping.lines, (line) =>
+          line.id === charges[0]?.lineId
+            ? new SalesOrder.OrderLine({ ...fieldsOf(line), returned: line.quantity.amount })
+            : line,
+        ),
+      });
+      expect(Invoices.isAllInvoiced(back)).toBe(true);
+    }),
+  );
+
   it.effect("is asked for, answered and credited once", () =>
     Effect.gen(function* () {
       const order = yield* confirmedOf();

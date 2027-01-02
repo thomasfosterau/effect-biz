@@ -13,6 +13,7 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as PaymentsLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
+import * as PaymentsSalesLink from "@thomasfosterau/effect-biz/receivables/SalesLink";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
@@ -148,6 +149,21 @@ const policies = [
       Auth.Policy.permit({
         id: `sales-link-${id}`,
         principal: eq(Auth.System.ref(SalesLink.NAME)),
+        action: eq(Auth.Entity.ref("Action", id)),
+      }),
+  ),
+  ...Array.map(
+    [
+      SalesOrders.actions.action("read"),
+      SalesOrders.actions.action("record-payment"),
+      Invoices.actions.action("read"),
+      Invoices.actions.action("list"),
+      CreditNotes.actions.action("list"),
+    ],
+    (id) =>
+      Auth.Policy.permit({
+        id: `payments-sales-link-${id}`,
+        principal: eq(Auth.System.ref(PaymentsSalesLink.NAME)),
         action: eq(Auth.Entity.ref("Action", id)),
       }),
   ),

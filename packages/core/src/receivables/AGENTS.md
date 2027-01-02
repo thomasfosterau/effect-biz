@@ -6,7 +6,7 @@ What customers owe a company, and what they paid: a receivable for each thing du
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/receivables/` is the provider that stores it, with the subscribers that join it to invoices and parties. Nothing here may need it.
 
-Imports only core's foundation, the party module, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink`, which stays out of the barrel, imports the ledger module and the names that invoicing posts under. Nothing else here knows a document by its module: a receivable names its own by an `EntityRef`. What makes receivables of a module's documents is a link in the provider, and that module never imports this one.
+Imports only core's foundation, the party module, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink`, which stays out of the barrel, imports the ledger module and the names that invoicing posts under, and `./SalesLink`, out of it too, imports invoicing and sales. Nothing else here knows a document by its module: a receivable names its own by an `EntityRef`. What makes receivables of a module's documents is a link in the provider, and that module never imports this one.
 
 ## Invariants
 
@@ -25,6 +25,7 @@ Imports only core's foundation, the party module, effect-jsonapi (an optional pe
 - **What is owed on a day is added up from `entriesOf` and `allocationEntriesOf`.** An entry never changes and is never taken out: what undoes one is another, on its own day. An allocation's two add up to nothing, so it changes no customer's total.
 - **A statement leaves allocations out**, and its closing balance is what the ageing of that day comes to.
 - **`OnlinePayments` only translates**: what is recorded once is decided by the external key, never there.
+- **An order is told how much of it was paid as things are now**, not by an event alone, and by the version that was read, so that the last to tell it knew the most.
 - **Amounts of different currencies are never added up.**
 - **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which the contract test compares.
 

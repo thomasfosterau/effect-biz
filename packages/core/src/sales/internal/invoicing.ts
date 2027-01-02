@@ -132,6 +132,20 @@ export const creditable = (
 ): SalesOrder.Charge =>
   chargeOf(line, beyond(committedOf(order, line.id), dueOf(order, line, mode)));
 
+/**
+ * Whether all of an order's price was invoiced, but for what came back,
+ * whatever its policy lets be invoiced by now.
+ */
+export const isAllInvoiced = (
+  order: Pick<SalesOrder.SalesOrder, "lines" | "milestones" | "invoiceRequests" | "credits">,
+): boolean =>
+  Array.every(order.invoiceRequests, ({ status }) => status !== "requested") &&
+  Array.every(order.lines, (line) => {
+    // Rounded down, as a cent that only rounding makes is not left to invoice.
+    const due = dueOf({ ...order, invoicing: "on-order" }, line, "floor");
+    return !BigDecimal.isPositive(beyond(due, committedOf(order, line.id)).amount);
+  });
+
 /** What of an order is still to be invoiced, in the company's base currency. */
 export const uninvoicedOf = (
   order: Pick<SalesOrder.SalesOrder, "lines" | "totals" | "invoiceRequests" | "credits">,

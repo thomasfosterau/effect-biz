@@ -24,7 +24,7 @@ Nothing is asked for while an order is on hold.
 2. Finance raises the invoice and calls `recordInvoiced` with its reference, or `withdraw` when there will be none, and what was asked for may be again.
 3. `SalesOrders.recordPayment` records how much of the order was paid. It is for show: nothing in sales depends on it.
 
-[`invoicing/SalesLink`](../invoicing/sales.md) does the second step, with this package's own invoices.
+With this package's own invoices, [`invoicing/SalesLink`](../invoicing/sales.md) does the second step, and [`receivables/SalesLink`](../receivables/sales.md) the third.
 
 `recordInvoiced` may be said twice, and so may `recordCredited`.
 

@@ -67,4 +67,6 @@ Your own code can use a `requestKey` for what it bills too: any text that names 
 
 ## What it does not do yet
 
-Telling the order of a credit note that staff write (`recordCredited`) is still yours to do, as the order may then ask for the same to be invoiced again. So is telling it what was paid (`recordPayment`).
+Telling the order of a credit note that staff write (`recordCredited`) is still yours to do, as the order may then ask for the same to be invoiced again.
+
+How much of an order was paid is told by [receivables](../receivables/sales.md).

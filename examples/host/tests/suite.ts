@@ -370,6 +370,11 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         eventually,
       );
       expect(paid.attributes.paidOn).toEqual(Option.some("2028-03-03"));
+      // All of the order was invoiced, so it is paid too.
+      yield* orders["sales-order.get"]({ ...order, query: {} }).pipe(
+        Effect.filterOrFail(({ data }) => Option.contains(data.attributes.paymentStatus, "paid")),
+        eventually,
+      );
       const { meta: statement } = yield* lee.receivables["receivable.statement"]({
         payload: {
           meta: {
