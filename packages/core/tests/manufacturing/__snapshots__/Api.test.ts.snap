@@ -693,6 +693,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
       "CalendarDate": {
         "type": "string",
       },
+      "CalendarDate_1": {
+        "type": "string",
+      },
+      "CalendarDate_2": {
+        "type": "string",
+      },
       "ConcurrencyConflictDocument": {
         "additionalProperties": false,
         "properties": {
@@ -2296,6 +2302,613 @@ exports[`the contract > is this OpenAPI document 1`] = `
           "jobs",
           "from",
           "until",
+        ],
+        "type": "object",
+      },
+      "WorkOrderDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": false,
+                "properties": {
+                  "billOfMaterialsId": {
+                    "anyOf": [
+                      {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "cancelled": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                          },
+                          "by": {
+                            "type": "string",
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "at",
+                          "by",
+                          "reason",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "choices": {
+                    "$ref": "#/components/schemas/BillChoices",
+                  },
+                  "companyId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "dueOn": {
+                    "$ref": "#/components/schemas/CalendarDate_2",
+                  },
+                  "extensions": {
+                    "type": "object",
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "number": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "origin": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "kind": {
+                            "enum": [
+                              "planning",
+                              "sales-order",
+                            ],
+                            "type": "string",
+                          },
+                          "lineId": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "kind",
+                          "id",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "plan": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "billOfMaterialsId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "byProducts": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "isStocked": {
+                                  "type": "boolean",
+                                },
+                                "productId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "quantity": {
+                                  "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                },
+                                "variantId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "id",
+                                "variantId",
+                                "productId",
+                                "quantity",
+                                "isStocked",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "components": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "componentId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "id": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "isStocked": {
+                                  "type": "boolean",
+                                },
+                                "operation": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "productId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "quantity": {
+                                  "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                },
+                                "variantId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "id",
+                                "componentId",
+                                "variantId",
+                                "productId",
+                                "quantity",
+                                "isStocked",
+                                "operation",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "endsOn": {
+                            "$ref": "#/components/schemas/CalendarDate",
+                          },
+                          "isStocked": {
+                            "type": "boolean",
+                          },
+                          "on": {
+                            "$ref": "#/components/schemas/CalendarDate",
+                          },
+                          "operations": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "endsOn": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                "instructions": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "minutes": {
+                                  "type": "string",
+                                },
+                                "startsOn": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                "workCentreId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "code",
+                                "workCentreId",
+                                "startsOn",
+                                "endsOn",
+                                "minutes",
+                                "instructions",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "routingId": {
+                            "anyOf": [
+                              {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "billOfMaterialsId",
+                          "routingId",
+                          "on",
+                          "endsOn",
+                          "isStocked",
+                          "components",
+                          "byProducts",
+                          "operations",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "productId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "quantity": {
+                    "$ref": "#/components/schemas/MadeQuantityEncoded",
+                  },
+                  "released": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                          },
+                          "by": {
+                            "type": "string",
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "at",
+                          "by",
+                          "reason",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "routingId": {
+                    "anyOf": [
+                      {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "startsOn": {
+                    "$ref": "#/components/schemas/CalendarDate_1",
+                  },
+                  "status": {
+                    "enum": [
+                      "planned",
+                      "released",
+                      "cancelled",
+                    ],
+                    "type": "string",
+                  },
+                  "variantId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "warehouseId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "companyId",
+                  "number",
+                  "variantId",
+                  "productId",
+                  "quantity",
+                  "warehouseId",
+                  "status",
+                  "origin",
+                  "startsOn",
+                  "dueOn",
+                  "billOfMaterialsId",
+                  "routingId",
+                  "choices",
+                  "plan",
+                  "note",
+                  "released",
+                  "cancelled",
+                  "extensions",
+                ],
+                "type": "object",
+              },
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^[^A-Z]*$",
+                  },
+                ],
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "type": "string",
+              },
+              "meta": {
+                "additionalProperties": false,
+                "properties": {
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "createdAt": {
+                    "type": "string",
+                  },
+                  "createdBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                  },
+                  "updatedBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "createdAt",
+                  "createdBy",
+                  "updatedAt",
+                  "updatedBy",
+                  "version",
+                  "archivedAt",
+                ],
+                "type": "object",
+              },
+              "type": {
+                "enum": [
+                  "work-orders",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "type",
+              "id",
+              "attributes",
+            ],
+            "type": "object",
+          },
+          "meta": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "createdAt": {
+                "type": "string",
+              },
+              "createdBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "updatedAt": {
+                "type": "string",
+              },
+              "updatedBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy",
+              "version",
+              "archivedAt",
+            ],
+            "type": "object",
+          },
+        },
+        "required": [
+          "data",
         ],
         "type": "object",
       },
@@ -11291,6 +11904,3584 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/work-orders": {
+      "get": {
+        "operationId": "work-orders.work-order.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[cursor]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[size]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "archivedState",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "originId",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "billOfMaterialsId": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "cancelled": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                      },
+                                      "by": {
+                                        "type": "string",
+                                      },
+                                      "reason": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          {
+                                            "type": "null",
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    "required": [
+                                      "at",
+                                      "by",
+                                      "reason",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "choices": {
+                                "$ref": "#/components/schemas/BillChoices",
+                              },
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "dueOn": {
+                                "$ref": "#/components/schemas/CalendarDate_2",
+                              },
+                              "extensions": {
+                                "type": "object",
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "number": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "origin": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "id": {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      "kind": {
+                                        "enum": [
+                                          "planning",
+                                          "sales-order",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      "lineId": {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "id",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "plan": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "billOfMaterialsId": {
+                                        "allOf": [
+                                          {
+                                            "pattern": "^[^A-Z]*$",
+                                          },
+                                        ],
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                        "type": "string",
+                                      },
+                                      "byProducts": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "id": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "isStocked": {
+                                              "type": "boolean",
+                                            },
+                                            "productId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "quantity": {
+                                              "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                            },
+                                            "variantId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                          },
+                                          "required": [
+                                            "id",
+                                            "variantId",
+                                            "productId",
+                                            "quantity",
+                                            "isStocked",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "components": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "componentId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "id": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "isStocked": {
+                                              "type": "boolean",
+                                            },
+                                            "operation": {
+                                              "anyOf": [
+                                                {
+                                                  "minLength": 1,
+                                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                  "type": "string",
+                                                },
+                                                {
+                                                  "type": "null",
+                                                },
+                                              ],
+                                            },
+                                            "productId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "quantity": {
+                                              "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                            },
+                                            "variantId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                          },
+                                          "required": [
+                                            "id",
+                                            "componentId",
+                                            "variantId",
+                                            "productId",
+                                            "quantity",
+                                            "isStocked",
+                                            "operation",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "endsOn": {
+                                        "$ref": "#/components/schemas/CalendarDate",
+                                      },
+                                      "isStocked": {
+                                        "type": "boolean",
+                                      },
+                                      "on": {
+                                        "$ref": "#/components/schemas/CalendarDate",
+                                      },
+                                      "operations": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "code": {
+                                              "minLength": 1,
+                                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                              "type": "string",
+                                            },
+                                            "endsOn": {
+                                              "$ref": "#/components/schemas/CalendarDate",
+                                            },
+                                            "instructions": {
+                                              "anyOf": [
+                                                {
+                                                  "minLength": 1,
+                                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                  "type": "string",
+                                                },
+                                                {
+                                                  "type": "null",
+                                                },
+                                              ],
+                                            },
+                                            "minutes": {
+                                              "type": "string",
+                                            },
+                                            "startsOn": {
+                                              "$ref": "#/components/schemas/CalendarDate",
+                                            },
+                                            "workCentreId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                          },
+                                          "required": [
+                                            "code",
+                                            "workCentreId",
+                                            "startsOn",
+                                            "endsOn",
+                                            "minutes",
+                                            "instructions",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "routingId": {
+                                        "anyOf": [
+                                          {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          {
+                                            "type": "null",
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    "required": [
+                                      "billOfMaterialsId",
+                                      "routingId",
+                                      "on",
+                                      "endsOn",
+                                      "isStocked",
+                                      "components",
+                                      "byProducts",
+                                      "operations",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "productId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "quantity": {
+                                "$ref": "#/components/schemas/MadeQuantityEncoded",
+                              },
+                              "released": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                      },
+                                      "by": {
+                                        "type": "string",
+                                      },
+                                      "reason": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          {
+                                            "type": "null",
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    "required": [
+                                      "at",
+                                      "by",
+                                      "reason",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "routingId": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "startsOn": {
+                                "$ref": "#/components/schemas/CalendarDate_1",
+                              },
+                              "status": {
+                                "enum": [
+                                  "planned",
+                                  "released",
+                                  "cancelled",
+                                ],
+                                "type": "string",
+                              },
+                              "variantId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "warehouseId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "number",
+                              "variantId",
+                              "productId",
+                              "quantity",
+                              "warehouseId",
+                              "status",
+                              "origin",
+                              "startsOn",
+                              "dueOn",
+                              "billOfMaterialsId",
+                              "routingId",
+                              "choices",
+                              "plan",
+                              "note",
+                              "released",
+                              "cancelled",
+                              "extensions",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "work-orders",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidQueryDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+      "post": {
+        "operationId": "work-orders.work-order.create",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "billOfMaterialsId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "choices": {
+                            "$ref": "#/components/schemas/BillChoices",
+                          },
+                          "dueOn": {
+                            "$ref": "#/components/schemas/CalendarDate",
+                          },
+                          "extensions": {
+                            "type": "object",
+                          },
+                          "note": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "origin": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "planning",
+                                  "sales-order",
+                                ],
+                                "type": "string",
+                              },
+                              "lineId": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                            ],
+                            "type": "object",
+                          },
+                          "quantity": {
+                            "$ref": "#/components/schemas/MadeQuantityEncoded",
+                          },
+                          "routingId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "startsOn": {
+                            "$ref": "#/components/schemas/CalendarDate",
+                          },
+                          "variantId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "warehouseId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "variantId",
+                          "quantity",
+                          "warehouseId",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "work-orders",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "attributes",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/vnd.api+json;profile="https://thomasfosterau.github.io/effect-jsonapi/profiles/idempotency/v1"": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "billOfMaterialsId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "cancelled": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "choices": {
+                              "$ref": "#/components/schemas/BillChoices",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "dueOn": {
+                              "$ref": "#/components/schemas/CalendarDate_2",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "number": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "origin": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "planning",
+                                        "sales-order",
+                                      ],
+                                      "type": "string",
+                                    },
+                                    "lineId": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "plan": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "billOfMaterialsId": {
+                                      "allOf": [
+                                        {
+                                          "pattern": "^[^A-Z]*$",
+                                        },
+                                      ],
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                      "type": "string",
+                                    },
+                                    "byProducts": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "id": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "isStocked": {
+                                            "type": "boolean",
+                                          },
+                                          "productId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                          "variantId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "id",
+                                          "variantId",
+                                          "productId",
+                                          "quantity",
+                                          "isStocked",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "components": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "componentId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "id": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "isStocked": {
+                                            "type": "boolean",
+                                          },
+                                          "operation": {
+                                            "anyOf": [
+                                              {
+                                                "minLength": 1,
+                                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                "type": "string",
+                                              },
+                                              {
+                                                "type": "null",
+                                              },
+                                            ],
+                                          },
+                                          "productId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                          "variantId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "id",
+                                          "componentId",
+                                          "variantId",
+                                          "productId",
+                                          "quantity",
+                                          "isStocked",
+                                          "operation",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "endsOn": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                    "isStocked": {
+                                      "type": "boolean",
+                                    },
+                                    "on": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                    "operations": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "code": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "endsOn": {
+                                            "$ref": "#/components/schemas/CalendarDate",
+                                          },
+                                          "instructions": {
+                                            "anyOf": [
+                                              {
+                                                "minLength": 1,
+                                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                "type": "string",
+                                              },
+                                              {
+                                                "type": "null",
+                                              },
+                                            ],
+                                          },
+                                          "minutes": {
+                                            "type": "string",
+                                          },
+                                          "startsOn": {
+                                            "$ref": "#/components/schemas/CalendarDate",
+                                          },
+                                          "workCentreId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "code",
+                                          "workCentreId",
+                                          "startsOn",
+                                          "endsOn",
+                                          "minutes",
+                                          "instructions",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "routingId": {
+                                      "anyOf": [
+                                        {
+                                          "allOf": [
+                                            {
+                                              "pattern": "^[^A-Z]*$",
+                                            },
+                                          ],
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "billOfMaterialsId",
+                                    "routingId",
+                                    "on",
+                                    "endsOn",
+                                    "isStocked",
+                                    "components",
+                                    "byProducts",
+                                    "operations",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "productId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "released": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "routingId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "startsOn": {
+                              "$ref": "#/components/schemas/CalendarDate_1",
+                            },
+                            "status": {
+                              "enum": [
+                                "planned",
+                                "released",
+                                "cancelled",
+                              ],
+                              "type": "string",
+                            },
+                            "variantId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "warehouseId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "number",
+                            "variantId",
+                            "productId",
+                            "quantity",
+                            "warehouseId",
+                            "status",
+                            "origin",
+                            "startsOn",
+                            "dueOn",
+                            "billOfMaterialsId",
+                            "routingId",
+                            "choices",
+                            "plan",
+                            "note",
+                            "released",
+                            "cancelled",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "work-orders",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}": {
+      "get": {
+        "operationId": "work-orders.work-order.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "billOfMaterialsId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "cancelled": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "choices": {
+                              "$ref": "#/components/schemas/BillChoices",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "dueOn": {
+                              "$ref": "#/components/schemas/CalendarDate_2",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "number": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "origin": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "planning",
+                                        "sales-order",
+                                      ],
+                                      "type": "string",
+                                    },
+                                    "lineId": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "plan": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "billOfMaterialsId": {
+                                      "allOf": [
+                                        {
+                                          "pattern": "^[^A-Z]*$",
+                                        },
+                                      ],
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                      "type": "string",
+                                    },
+                                    "byProducts": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "id": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "isStocked": {
+                                            "type": "boolean",
+                                          },
+                                          "productId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                          "variantId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "id",
+                                          "variantId",
+                                          "productId",
+                                          "quantity",
+                                          "isStocked",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "components": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "componentId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "id": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "isStocked": {
+                                            "type": "boolean",
+                                          },
+                                          "operation": {
+                                            "anyOf": [
+                                              {
+                                                "minLength": 1,
+                                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                "type": "string",
+                                              },
+                                              {
+                                                "type": "null",
+                                              },
+                                            ],
+                                          },
+                                          "productId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                          "variantId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "id",
+                                          "componentId",
+                                          "variantId",
+                                          "productId",
+                                          "quantity",
+                                          "isStocked",
+                                          "operation",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "endsOn": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                    "isStocked": {
+                                      "type": "boolean",
+                                    },
+                                    "on": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                    "operations": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "code": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "endsOn": {
+                                            "$ref": "#/components/schemas/CalendarDate",
+                                          },
+                                          "instructions": {
+                                            "anyOf": [
+                                              {
+                                                "minLength": 1,
+                                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                "type": "string",
+                                              },
+                                              {
+                                                "type": "null",
+                                              },
+                                            ],
+                                          },
+                                          "minutes": {
+                                            "type": "string",
+                                          },
+                                          "startsOn": {
+                                            "$ref": "#/components/schemas/CalendarDate",
+                                          },
+                                          "workCentreId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "code",
+                                          "workCentreId",
+                                          "startsOn",
+                                          "endsOn",
+                                          "minutes",
+                                          "instructions",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "routingId": {
+                                      "anyOf": [
+                                        {
+                                          "allOf": [
+                                            {
+                                              "pattern": "^[^A-Z]*$",
+                                            },
+                                          ],
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "billOfMaterialsId",
+                                    "routingId",
+                                    "on",
+                                    "endsOn",
+                                    "isStocked",
+                                    "components",
+                                    "byProducts",
+                                    "operations",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "productId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "released": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "routingId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "startsOn": {
+                              "$ref": "#/components/schemas/CalendarDate_1",
+                            },
+                            "status": {
+                              "enum": [
+                                "planned",
+                                "released",
+                                "cancelled",
+                              ],
+                              "type": "string",
+                            },
+                            "variantId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "warehouseId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "number",
+                            "variantId",
+                            "productId",
+                            "quantity",
+                            "warehouseId",
+                            "status",
+                            "origin",
+                            "startsOn",
+                            "dueOn",
+                            "billOfMaterialsId",
+                            "routingId",
+                            "choices",
+                            "plan",
+                            "note",
+                            "released",
+                            "cancelled",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "work-orders",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+      "patch": {
+        "operationId": "work-orders.work-order.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "billOfMaterialsId": {
+                            "anyOf": [
+                              {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "choices": {
+                            "$ref": "#/components/schemas/BillChoices",
+                          },
+                          "dueOn": {
+                            "$ref": "#/components/schemas/CalendarDate",
+                          },
+                          "extensions": {
+                            "type": "object",
+                          },
+                          "note": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "quantity": {
+                            "$ref": "#/components/schemas/MadeQuantityEncoded",
+                          },
+                          "routingId": {
+                            "anyOf": [
+                              {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "startsOn": {
+                            "$ref": "#/components/schemas/CalendarDate",
+                          },
+                          "warehouseId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "id": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "meta": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "version": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                        },
+                        "required": [
+                          "version",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "work-orders",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "attributes",
+                      "meta",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "billOfMaterialsId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "cancelled": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "choices": {
+                              "$ref": "#/components/schemas/BillChoices",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "dueOn": {
+                              "$ref": "#/components/schemas/CalendarDate_2",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "number": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "origin": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "planning",
+                                        "sales-order",
+                                      ],
+                                      "type": "string",
+                                    },
+                                    "lineId": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "plan": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "billOfMaterialsId": {
+                                      "allOf": [
+                                        {
+                                          "pattern": "^[^A-Z]*$",
+                                        },
+                                      ],
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                      "type": "string",
+                                    },
+                                    "byProducts": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "id": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "isStocked": {
+                                            "type": "boolean",
+                                          },
+                                          "productId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                          "variantId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "id",
+                                          "variantId",
+                                          "productId",
+                                          "quantity",
+                                          "isStocked",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "components": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "componentId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "id": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "isStocked": {
+                                            "type": "boolean",
+                                          },
+                                          "operation": {
+                                            "anyOf": [
+                                              {
+                                                "minLength": 1,
+                                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                "type": "string",
+                                              },
+                                              {
+                                                "type": "null",
+                                              },
+                                            ],
+                                          },
+                                          "productId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                          "variantId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "id",
+                                          "componentId",
+                                          "variantId",
+                                          "productId",
+                                          "quantity",
+                                          "isStocked",
+                                          "operation",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "endsOn": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                    "isStocked": {
+                                      "type": "boolean",
+                                    },
+                                    "on": {
+                                      "$ref": "#/components/schemas/CalendarDate",
+                                    },
+                                    "operations": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "code": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "endsOn": {
+                                            "$ref": "#/components/schemas/CalendarDate",
+                                          },
+                                          "instructions": {
+                                            "anyOf": [
+                                              {
+                                                "minLength": 1,
+                                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                                "type": "string",
+                                              },
+                                              {
+                                                "type": "null",
+                                              },
+                                            ],
+                                          },
+                                          "minutes": {
+                                            "type": "string",
+                                          },
+                                          "startsOn": {
+                                            "$ref": "#/components/schemas/CalendarDate",
+                                          },
+                                          "workCentreId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "code",
+                                          "workCentreId",
+                                          "startsOn",
+                                          "endsOn",
+                                          "minutes",
+                                          "instructions",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "routingId": {
+                                      "anyOf": [
+                                        {
+                                          "allOf": [
+                                            {
+                                              "pattern": "^[^A-Z]*$",
+                                            },
+                                          ],
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "billOfMaterialsId",
+                                    "routingId",
+                                    "on",
+                                    "endsOn",
+                                    "isStocked",
+                                    "components",
+                                    "byProducts",
+                                    "operations",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "productId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "released": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "routingId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "startsOn": {
+                              "$ref": "#/components/schemas/CalendarDate_1",
+                            },
+                            "status": {
+                              "enum": [
+                                "planned",
+                                "released",
+                                "cancelled",
+                              ],
+                              "type": "string",
+                            },
+                            "variantId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "warehouseId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "number",
+                            "variantId",
+                            "productId",
+                            "quantity",
+                            "warehouseId",
+                            "status",
+                            "origin",
+                            "startsOn",
+                            "dueOn",
+                            "billOfMaterialsId",
+                            "routingId",
+                            "choices",
+                            "plan",
+                            "note",
+                            "released",
+                            "cancelled",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "work-orders",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/cancel": {
+      "post": {
+        "operationId": "work-orders.work-order.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "reason": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/release": {
+      "post": {
+        "operationId": "work-orders.work-order.release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
   },
   "tags": [
     {
@@ -11301,6 +15492,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
     },
     {
       "name": "work-centres",
+    },
+    {
+      "name": "work-orders",
     },
   ],
 }

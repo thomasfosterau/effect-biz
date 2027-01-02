@@ -5,6 +5,7 @@ import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillO
 import { RoutingRules, Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
+import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
@@ -168,3 +169,38 @@ const makeWorkCentreStore = Effect.fnUntraced(function* () {
 
 /** The stored work centres. */
 export const workCentreStore = makeWorkCentreStore();
+
+const makeWorkOrderStore = Effect.fnUntraced(function* () {
+  const { workOrders: table } = yield* tables;
+  const { inside } = yield* StorageInternal.conditions;
+  const orders = yield* Repository.make({
+    table,
+    entity: Entity.make(WorkOrder.ENTITY, WorkOrder.WorkOrder),
+    filterable: {
+      companyId: "id",
+      number: "text",
+      status: "text",
+      variantId: "id",
+      productId: "id",
+      warehouseId: "id",
+      startsOn: "text",
+      dueOn: "text",
+    },
+    searchable: ["number"],
+  });
+
+  return {
+    ...orders,
+    find: (query: WorkOrder.WorkOrderQuery, request: Page.Request = {}) =>
+      orders.findWhere(
+        query,
+        request,
+        StorageInternal.when(Option.fromUndefinedOr(query.originIds), (ids) =>
+          inside("origin", ["id"], ids),
+        ),
+      ),
+  };
+});
+
+/** The stored work orders. */
+export const workOrderStore = makeWorkOrderStore();

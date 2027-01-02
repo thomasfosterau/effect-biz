@@ -1,6 +1,7 @@
 /**
  * Manufacturing: bills of materials, which say what a product is made from, and
- * routings, which say what work that takes and at which work centres, in revisions.
+ * routings, which say what work that takes and at which work centres, in
+ * revisions; and work orders, which have some of it made.
  *
  * @module
  */
@@ -18,3 +19,6 @@ export * as WorkCentre from "./WorkCentre.js";
 export * as WorkCentreEvent from "./WorkCentreEvent.js";
 export * as WorkCentres from "./WorkCentres.js";
 export * as WorkLoad from "./WorkLoad.js";
+export * as WorkOrder from "./WorkOrder.js";
+export * as WorkOrderEvent from "./WorkOrderEvent.js";
+export * as WorkOrders from "./WorkOrders.js";

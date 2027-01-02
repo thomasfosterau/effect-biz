@@ -87,6 +87,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **What bills and routings do alike is in `internal/revisions.ts`**: drafting, revising, activating, retiring and archiving.
 - **A bill's uses are written with its row** (`manufacturing_bom_uses`), and a routing's work centres with its own (`manufacturing_routing_centres`), in one transaction. The uses are every variant of its components and their alternates, and where-used and the check for cycles go by them.
 - **A revision's number is the highest there is and one more**, archived bills included; the unique index refuses one that was taken meanwhile, and the unit of work tries again.
+- **A work order is written in one unit of work with its reservations and what is expected of it**, and one is numbered in each. `WorkOrders` loads the inventory module, so it is a subpath of its own.
 - **`internal/stores.ts` is not provided to the host**.
 
 ### HR (`src/hr/`)

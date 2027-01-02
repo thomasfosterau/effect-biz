@@ -1,6 +1,6 @@
 # Manufacturing
 
-Manufacturing: bills of materials, which say what a product is made from and what that comes to, and routings, which say what work it takes and at which work centres.
+Manufacturing: bills of materials, which say what a product is made from and what that comes to, and routings, which say what work it takes and at which work centres; and work orders, which have some of it made.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -50,7 +50,7 @@ console.log(BillsOfMaterials.actions.action("activate")); // "bill-of-materials:
 It says nothing of who keeps them. The host provides that:
 
 - **In your own database.** `@thomasfosterau/effect-biz-orm` stores them in Postgres, SQLite or Cloudflare D1. [Its guide](../orm/manufacturing.md) runs this same program.
-- **Somewhere else.** Each service's `make` (`BillsOfMaterials.make`, `Routings.make`, `WorkCentres.make`) takes what a provider does ([Providers](../core/providers.md)).
+- **Somewhere else.** Each service's `make` (`BillsOfMaterials.make`, `Routings.make`, `WorkCentres.make`, `WorkOrders.make`) takes what a provider does ([Providers](../core/providers.md)).
 
 ## A bill's life
 
@@ -292,15 +292,86 @@ Both ask for `routing:list`, and refuse what these say:
 | `manufacturing.no-routing` | No routing of the variant is in effect on the day.             |
 | `manufacturing.too-long`   | The work goes on for more than ten years, or no day is worked. |
 
+## Work orders
+
+A work order has some of a variant made in one [warehouse](../inventory/README.md), by a day.
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
+import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+
+// Has 50 tables made by the end of July, starting as late as that allows.
+export const makeTables = Effect.fnUntraced(function* (
+  table: Product.VariantId,
+  warehouseId: Location.WarehouseId,
+) {
+  const orders = yield* WorkOrders.WorkOrders;
+  const planned = yield* orders.create({
+    variantId: table,
+    warehouseId,
+    quantity: new Quantity.Quantity({
+      amount: Decimal.make("50"),
+      unit: Quantity.UnitCode.make("EA"),
+    }),
+    dueOn: CalendarDate.CalendarDate.make("2026-07-31"),
+  });
+  return yield* orders.release(planned.id);
+});
+
+console.log(WorkOrders.actions.action("release")); // "work-order:release"
+```
+
+| Status      | What may be done               |
+| ----------- | ------------------------------ |
+| `planned`   | `update`, `release`, `cancel`. |
+| `released`  | `cancel`.                      |
+| `cancelled` | Nothing.                       |
+
+- **Give the day it starts, or the day it is due**, and the other is worked out as [`leadTime`](#how-long-it-takes) does. With neither, it starts today; with both, they stay as they are. Without a routing it is done the day it starts. `update` moves the days only when it is given one.
+- **`quantity`** is kept in the product's own unit.
+- **`billOfMaterialsId` and `routingId`** name what to make it by. Without them it is what is in effect when it is released.
+- **`choices`** are [what the bill leaves open](#what-making-something-takes).
+- **`origin`** says what it is made for: a run of planning, or a line of a sales order. `find` takes `originIds`.
+- **Its number** is from the company's `NumberSequence` for `WorkOrder.documentType`.
+
+### Releasing one
+
+`release` keeps a `plan` on the order: the bill and the routing that are in effect on the day it starts, or today if that is later, with all that they say. What is revised after that changes nothing of it.
+
+- **`components`** are what it takes, each with the code of the operation that uses it. What goes into a phantom is listed in its place.
+- **`operations`** are the work, and the days it is to be done on.
+- **`byProducts`** are what else comes of it.
+
+What it takes is [reserved](../inventory/README.md) in its warehouse, by the day that its operation starts, and what it makes is expected there. An order may be released before all of that is there: the rest is reserved as it comes in. Only products that are `stocked` are; the rest are listed with `isStocked: false`.
+
+`cancel` frees what was reserved, and expects nothing more.
+
+| Code | Why it is refused |
+| --- | --- |
+| `manufacturing.not-manufacturable` | The product is not one the business makes, or is a kit or a service. |
+| `manufacturing.warehouse` | The warehouse is archived, or is not the company's. |
+| `manufacturing.days` | It is due before it starts. |
+| `manufacturing.no-bill` | It is released, and no bill of the variant is in effect. |
+| `manufacturing.phantom` | It is released, and the variant is never put into stock. |
+| `manufacturing.revision` | It is released with a bill or a routing that is a draft or archived. |
+| `manufacturing.too-many-lines` | It is released, and takes more than 500 components. |
+
 ## What it does not do yet
 
-It has no production orders, so `load` is for the jobs that it is given.
+What a work order takes, makes and costs is not recorded yet, nor how long its work took. `load` is for the jobs that it is given: it does not read the orders.
 
 ## Events
 
 `manufacturing.bill-of-materials.created`, `.updated`, `.activated`, `.retired`, `.archived` and `.restored`, and the same of `manufacturing.routing`. They carry ids, the revision and its days. `manufacturing.work-centre.created`, `.updated`, `.archived` and `.restored` carry the work centre's id and code.
 
-`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent` and `WorkCentreEvent` are their lists for `AuditTrail.subscriber`.
+`manufacturing.work-order.created`, `.updated`, `.released` and `.cancelled` say which order, how much of what it makes, where, for what and by when.
+
+`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent` and `WorkOrderEvent` are their lists for `AuditTrail.subscriber`.
 
 ## Entry points
 
@@ -310,8 +381,8 @@ It has no production orders, so `load` is for the jobs that it is given.
 | `./manufacturing/BillOfMaterials` | The `BillOfMaterials` entity, which one is in effect, and the commands' inputs. |
 | `./manufacturing/Explosion` | What making something takes, and where something is used. |
 | `./manufacturing/RolledUpCost` | What making something costs. |
-| `./manufacturing/Routings`, `./manufacturing/WorkCentres` | The other services, as `BillsOfMaterials`. |
-| `./manufacturing/Routing`, `./manufacturing/WorkCentre` | Their entities and the commands' inputs. |
-| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent` | The domain events their commands record. |
+| `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders` | The other services, as `BillsOfMaterials`. |
+| `./manufacturing/Routing`, `./manufacturing/WorkCentre`, `./manufacturing/WorkOrder` | Their entities and the commands' inputs. |
+| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent`, `./manufacturing/WorkOrderEvent` | The domain events their commands record. |
 | `./manufacturing/LeadTime`, `./manufacturing/WorkLoad` | What is asked, and what is answered, of lead times and of the load. |
 | `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
