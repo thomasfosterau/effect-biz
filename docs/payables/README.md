@@ -235,7 +235,7 @@ The company's own account isn't kept here: whoever writes the layout knows it by
 | `./payables/Payables` | The service, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./payables/PayableRecorder` | The service that other modules say what they owe with. |
 | `./payables/Payable` | The `Payable` entity, and how its status follows from it. |
-| `./payables/Ageing` | What an ageing is asked for and answers, and its bands. |
+| `./payables/Ageing` | What an ageing is asked for and answers. Its bands are `./AgeingBands`. |
 | `./payables/PayableEvent` | The events, and their `auditTrail` list for `AuditTrail.subscriber`. |
 | `./payables/PayeeAccounts` | The service of payees' accounts, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./payables/PayeeAccount` | The `PayeeAccount` entity, and the `Details` that it does not show. |

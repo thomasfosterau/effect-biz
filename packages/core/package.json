@@ -42,6 +42,10 @@
       "types": "./dist/Address.d.ts",
       "default": "./dist/Address.js"
     },
+    "./AgeingBands": {
+      "types": "./dist/AgeingBands.d.ts",
+      "default": "./dist/AgeingBands.js"
+    },
     "./Api": {
       "types": "./dist/Api.d.ts",
       "default": "./dist/Api.js"
@@ -369,6 +373,50 @@
     "./dimensions/Rpc": {
       "types": "./dist/dimensions/Rpc.d.ts",
       "default": "./dist/dimensions/Rpc.js"
+    },
+    "./receivables": {
+      "types": "./dist/receivables/index.d.ts",
+      "default": "./dist/receivables/index.js"
+    },
+    "./receivables/Ageing": {
+      "types": "./dist/receivables/Ageing.d.ts",
+      "default": "./dist/receivables/Ageing.js"
+    },
+    "./receivables/Allocation": {
+      "types": "./dist/receivables/Allocation.d.ts",
+      "default": "./dist/receivables/Allocation.js"
+    },
+    "./receivables/AllocationEvent": {
+      "types": "./dist/receivables/AllocationEvent.d.ts",
+      "default": "./dist/receivables/AllocationEvent.js"
+    },
+    "./receivables/Allocations": {
+      "types": "./dist/receivables/Allocations.d.ts",
+      "default": "./dist/receivables/Allocations.js"
+    },
+    "./receivables/HttpApi": {
+      "types": "./dist/receivables/HttpApi.d.ts",
+      "default": "./dist/receivables/HttpApi.js"
+    },
+    "./receivables/ProviderInternal": {
+      "types": "./dist/receivables/ProviderInternal.d.ts",
+      "default": "./dist/receivables/ProviderInternal.js"
+    },
+    "./receivables/Rpc": {
+      "types": "./dist/receivables/Rpc.d.ts",
+      "default": "./dist/receivables/Rpc.js"
+    },
+    "./receivables/Receivable": {
+      "types": "./dist/receivables/Receivable.d.ts",
+      "default": "./dist/receivables/Receivable.js"
+    },
+    "./receivables/ReceivableEvent": {
+      "types": "./dist/receivables/ReceivableEvent.d.ts",
+      "default": "./dist/receivables/ReceivableEvent.js"
+    },
+    "./receivables/Receivables": {
+      "types": "./dist/receivables/Receivables.d.ts",
+      "default": "./dist/receivables/Receivables.js"
     },
     "./manufacturing": {
       "types": "./dist/manufacturing/index.d.ts",

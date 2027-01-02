@@ -70,6 +70,7 @@
       { "name": "payables", "patterns": ["packages/core/src/payables/**"] },
       { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
+      { "name": "receivables", "patterns": ["packages/core/src/receivables/**"] },
       { "name": "tax", "patterns": ["packages/core/src/tax/**"] },
       {
         "name": "foundation",
@@ -111,6 +112,7 @@
       { "from": "imports", "allow": ["foundation"] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
       { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
+      { "from": "receivables", "allow": ["foundation", "party"] },
       {
         "from": "invoicing",
         "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]
@@ -139,6 +141,7 @@
         "allow": [
           "imports",
           "dimensions",
+          "receivables",
           "manufacturing",
           "payables",
           "invoicing",

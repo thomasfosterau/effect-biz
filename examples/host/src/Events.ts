@@ -69,6 +69,8 @@ import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLi
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
 import * as PaymentBatchEvent from "@thomasfosterau/effect-biz/payables/PaymentBatchEvent";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
+import * as AllocationEvent from "@thomasfosterau/effect-biz/receivables/AllocationEvent";
+import * as ReceivableEvent from "@thomasfosterau/effect-biz/receivables/ReceivableEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
@@ -96,6 +98,8 @@ import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubs
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
+import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
+import * as ReceivablesSubscriber from "@thomasfosterau/effect-biz-orm/receivables/ReceivablesSubscriber";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz-orm/sales/SalesSubscriber";
@@ -166,6 +170,8 @@ const trailed = Array.flatten([
   PayableEvent.auditTrail,
   PayeeAccountEvent.auditTrail,
   PaymentBatchEvent.auditTrail,
+  ReceivableEvent.auditTrail,
+  AllocationEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -201,6 +207,7 @@ const own = Effect.all(
     BillsSubscriber.repointMerged,
     PayablesSubscriber.repointMerged,
     HrSubscriber.repointMerged,
+    ReceivablesSubscriber.repointMerged,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,
@@ -217,6 +224,7 @@ const own = Effect.all(
     BillsLink.followBills,
     PayablesPurchasingLink.recordPayments,
     PayablesSubscriber.applyDecisions,
+    InvoicingLink.followInvoices,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,

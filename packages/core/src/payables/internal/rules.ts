@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import * as Struct from "effect/Struct";
+import type * as AgeingBands from "../../AgeingBands.js";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
 import * as CalendarDate from "../../CalendarDate.js";
@@ -429,7 +430,7 @@ const sumOf = (parts: ReadonlyArray<Part>, currency: Currency.CurrencyCode) =>
 /** The rows of an ageing with so many bands, without those who are owed nothing in any. */
 export const rowsOf = (
   parts: ReadonlyArray<Part>,
-  bands: Ageing.Bands,
+  bands: AgeingBands.AgeingBands,
 ): ReadonlyArray<Ageing.Row> =>
   Array.match(
     Array.sort(
