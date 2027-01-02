@@ -680,6 +680,42 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  it.effect("brings departments in from a file, once however often it is run", () =>
+    Effect.gen(function* () {
+      const ana = yield* as(Demo.ana);
+      const run = Effect.fnUntraced(function* (content: string) {
+        const { data } = yield* ana.imports["job.start"]({
+          headers,
+          payload: {
+            data: {
+              type: "import-jobs",
+              attributes: {
+                importer: "hr.departments",
+                source: "old",
+                fileName: "departments.csv",
+                content,
+              },
+            },
+          },
+        });
+        const job = { params: { id: data.id }, payload: { meta: {} } };
+        const checked = yield* ana.imports["job.check"](job);
+        expect(checked.data.attributes.status).toBe("checked");
+        return yield* ana.imports["job.commit"](job);
+      });
+
+      const content = "code,name,parent\nIMPORT-B,Night shift,IMPORT-A\nIMPORT-A,Stores,\n";
+      const first = yield* run(content);
+      expect(first.data.attributes).toMatchObject({ status: "completed", counts: { created: 2 } });
+      const second = yield* run(content);
+      expect(second.data.attributes.counts).toMatchObject({ created: 0, skipped: 2 });
+
+      const lee = yield* as(Demo.lee);
+      const refused = yield* Effect.flip(lee.imports["importer.list"]({ query: {} }));
+      expect(refused).toMatchObject({ _tag: "Forbidden" });
+    }),
+  );
+
   it.effect("keeps a journal in one company's ledger", () =>
     Effect.gen(function* () {
       const { ledger } = yield* as(Demo.lee);

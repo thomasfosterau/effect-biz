@@ -274,6 +274,62 @@
       "types": "./dist/WebhookSignature.d.ts",
       "default": "./dist/WebhookSignature.js"
     },
+    "./imports": {
+      "types": "./dist/imports/index.d.ts",
+      "default": "./dist/imports/index.js"
+    },
+    "./imports/Csv": {
+      "types": "./dist/imports/Csv.d.ts",
+      "default": "./dist/imports/Csv.js"
+    },
+    "./imports/HttpApi": {
+      "types": "./dist/imports/HttpApi.d.ts",
+      "default": "./dist/imports/HttpApi.js"
+    },
+    "./imports/Importer": {
+      "types": "./dist/imports/Importer.d.ts",
+      "default": "./dist/imports/Importer.js"
+    },
+    "./imports/ImportJob": {
+      "types": "./dist/imports/ImportJob.d.ts",
+      "default": "./dist/imports/ImportJob.js"
+    },
+    "./imports/ImportJobEvent": {
+      "types": "./dist/imports/ImportJobEvent.d.ts",
+      "default": "./dist/imports/ImportJobEvent.js"
+    },
+    "./imports/ImportJobs": {
+      "types": "./dist/imports/ImportJobs.d.ts",
+      "default": "./dist/imports/ImportJobs.js"
+    },
+    "./imports/ImportMapping": {
+      "types": "./dist/imports/ImportMapping.d.ts",
+      "default": "./dist/imports/ImportMapping.js"
+    },
+    "./imports/ImportMappingEvent": {
+      "types": "./dist/imports/ImportMappingEvent.d.ts",
+      "default": "./dist/imports/ImportMappingEvent.js"
+    },
+    "./imports/ImportMappings": {
+      "types": "./dist/imports/ImportMappings.d.ts",
+      "default": "./dist/imports/ImportMappings.js"
+    },
+    "./imports/ImportPlan": {
+      "types": "./dist/imports/ImportPlan.d.ts",
+      "default": "./dist/imports/ImportPlan.js"
+    },
+    "./imports/ImportReference": {
+      "types": "./dist/imports/ImportReference.d.ts",
+      "default": "./dist/imports/ImportReference.js"
+    },
+    "./imports/ImportReferences": {
+      "types": "./dist/imports/ImportReferences.d.ts",
+      "default": "./dist/imports/ImportReferences.js"
+    },
+    "./imports/Rpc": {
+      "types": "./dist/imports/Rpc.d.ts",
+      "default": "./dist/imports/Rpc.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"
@@ -605,6 +661,10 @@
     "./hr/DepartmentEvent": {
       "types": "./dist/hr/DepartmentEvent.d.ts",
       "default": "./dist/hr/DepartmentEvent.js"
+    },
+    "./hr/DepartmentImporter": {
+      "types": "./dist/hr/DepartmentImporter.d.ts",
+      "default": "./dist/hr/DepartmentImporter.js"
     },
     "./hr/Departments": {
       "types": "./dist/hr/Departments.d.ts",
