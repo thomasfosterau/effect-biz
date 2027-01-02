@@ -74,12 +74,17 @@ A draft shows the tax and due days of the day it was last changed. It has no tax
 | `invoicing.no-lines` | There is nothing on it. |
 | `tax.no-code`, `tax.no-rate` | A line has no tax code, or its code had no rate on that day. Whatever is not taxed has a code that says so. |
 | `core.no-exchange-rate` | No rate to the company's currency is known for that day. |
+| `ledger.account-mapping-missing` and others | The [ledger](ledger.md) would not take it, if invoices are posted. |
 
 New invoices can't be made out to an archived customer (`invoicing.customer-archived`). One that was merged into another is billed as the other.
 
+## In the ledger
+
+`LedgerLink` posts what the customer owes, what was sold and the tax on it, once an invoice is issued, and takes it back when it is voided. `posting` says whether that has happened. See [Invoices in the ledger](ledger.md).
+
 ## What it does not do yet
 
-It posts nothing to the ledger, and has no credit notes: voiding takes back a whole invoice. It doesn't know what was paid. It raises no invoice by itself when [sales asks for one](../sales/invoicing.md).
+It has no credit notes: voiding takes back a whole invoice. It doesn't know what was paid. It raises no invoice by itself when [sales asks for one](../sales/invoicing.md).
 
 ## Events
 
@@ -93,4 +98,6 @@ It posts nothing to the ledger, and has no credit notes: voiding takes back a wh
 | `./invoicing/Invoice` | The `Invoice` entity, its status, and the commands' inputs. |
 | `./invoicing/Document` | Its lines, and who issued it. |
 | `./invoicing/InvoiceEvent` | The domain events its commands record. |
+| `./invoicing/LedgerLink` | Invoices, posted to the [ledger](ledger.md). |
+| `./invoicing/InvoicePostings` | The port to a ledger, whose `layerNone` is for a host that posts nothing. |
 | `./invoicing/HttpApi`, `./invoicing/Rpc` | The service over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

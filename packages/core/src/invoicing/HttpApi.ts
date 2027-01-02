@@ -25,6 +25,7 @@ import * as JsonApi from "../JsonApi.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Internal from "./internal/api.js";
 import * as Invoice from "./Invoice.js";
+import * as InvoicePostings from "./InvoicePostings.js";
 import type * as Invoices from "./Invoices.js";
 
 const equality = Filter.able(["eq", "in"]);
@@ -90,6 +91,12 @@ export const InvoiceGroup = Group.make("invoicing")
       error: ruleErrors,
     }),
     Endpoint.get(InvoiceResource, { identifier: "invoice.get", error: JsonApi.NotFound }),
+    Endpoint.get(InvoiceResource, {
+      identifier: "invoice.posting",
+      path: "/invoices/:id/posting",
+      success: JsonApi.actionPayload(InvoicePostings.Posting.fields),
+      error: JsonApi.NotFound,
+    }),
     Endpoint.list(InvoiceResource, {
       identifier: "invoice.list",
       query: invoicesQuery,
@@ -169,6 +176,11 @@ export const handlers: JsonApi.HandlersOf<
     ),
   "invoice.get": ({ params }) =>
     Internal.withInvoices((invoices) => invoices.get(params.id)).pipe(invoiceDocument),
+  "invoice.posting": ({ params }) =>
+    Effect.map(
+      Internal.withInvoices((invoices) => invoices.posting(params.id)),
+      (meta) => ({ meta }),
+    ),
   "invoice.list": ({ query }) =>
     Effect.gen(function* () {
       const { number, sourceId } = query;

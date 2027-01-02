@@ -13,6 +13,7 @@ import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
 import * as Internal from "./internal/api.js";
 import * as Invoice from "./Invoice.js";
+import * as InvoicePostings from "./InvoicePostings.js";
 
 const error = Api.Errors;
 
@@ -27,6 +28,7 @@ const version = Schema.optionalKey(Audit.Version);
 export const InvoiceRpcs = RpcGroup.make(
   Rpc.make("invoice.create", { payload: Invoice.CreateInput, success, error }),
   Rpc.make("invoice.get", { payload: { id }, success, error }),
+  Rpc.make("invoice.posting", { payload: { id }, success: InvoicePostings.Posting, error }),
   Rpc.make("invoice.list", {
     payload: Internal.SearchInvoices,
     success: Api.page(success),
@@ -75,6 +77,8 @@ export const layer = InvoiceRpcs.toLayer({
     Internal.withInvoices((invoices) => invoices.create(input)),
   "invoicing.invoice.get": (payload) =>
     Internal.withInvoices((invoices) => invoices.get(payload.id)),
+  "invoicing.invoice.posting": (payload) =>
+    Internal.withInvoices((invoices) => invoices.posting(payload.id)),
   "invoicing.invoice.list": Internal.findInvoices,
   "invoicing.invoice.update": (payload) =>
     Internal.withInvoices((invoices) =>

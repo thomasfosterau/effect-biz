@@ -9,7 +9,16 @@ import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
+import * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
+import * as LedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
+import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
+import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
+import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
+import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
+import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
+import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -21,6 +30,7 @@ import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
@@ -31,6 +41,8 @@ import * as Schema from "effect/Schema";
 import { day, money, percent } from "../../../core/tests/catalogue/fixtures.ts";
 import * as Sales from "../../../core/tests/sales/fixtures.ts";
 import * as Invoicing from "../../src/invoicing/Invoicing.ts";
+import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
+import * as Ledger from "../../src/ledger/Ledger.ts";
 import * as SqlPaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
 import * as Tax from "../../src/tax/Tax.ts";
 import type { Database } from "../databases.ts";
@@ -50,6 +62,10 @@ const catalogues: Authorization.ModelOptions["catalogues"] = [
   TaxCodes.actions,
   TaxSettings.actions,
   Invoices.actions,
+  Accounts.actions,
+  AccountMappings.actions,
+  Journals.actions,
+  Periods.actions,
 ];
 
 const { eq, isType } = Auth.Policy;
@@ -71,6 +87,21 @@ const typesOf = Array.map(({ entityType }: { readonly entityType: string }) => e
 
 /** Ana does everything; Lee writes invoices, and sees no tax code or payment term. */
 const policies = [
+  ...Array.map(
+    [
+      Invoices.actions.action("read"),
+      AccountMappings.actions.action("read"),
+      Accounts.actions.action("read"),
+      Journals.actions.action("list"),
+      Journals.actions.action("record"),
+    ],
+    (id) =>
+      Auth.Policy.permit({
+        id: `posting-${id}`,
+        principal: eq(Auth.System.ref(LedgerLink.NAME)),
+        action: eq(Auth.Entity.ref("Action", id)),
+      }),
+  ),
   ...permit("ana", Auth.Entity.ref("User", "ana"), typesOf(catalogues)),
   ...permit("lee", Auth.Entity.ref("User", "lee"), typesOf([Parties.actions, Invoices.actions])),
   ...permit(
@@ -94,12 +125,13 @@ const modules = [
   Tax.module,
   SqlPaymentTerms.module,
   Invoicing.module,
+  Ledger.module,
+  SqlAccountMappings.module,
 ];
 
-/** Invoicing with everything beneath it, kept in a database. */
-export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  Invoicing.layer.pipe(
-    Layer.provideMerge(Taxes.layer),
+/** Everything beneath invoicing, kept in a database. */
+const beneath = <E>(database: Layer.Layer<Database, E>) =>
+  Taxes.layer.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Tax.layer,
@@ -128,8 +160,28 @@ export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(Extension.layer([Project])),
   );
 
-/** Runs a case as Ana, for a new company that numbers its invoices. */
-export const inCompany = Sales.inCompanyWith([["INV", Invoice.documentType]]);
+/** Invoicing for a host that posts nothing. */
+export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
+  Invoicing.layer.pipe(
+    Layer.provide(InvoicePostings.layerNone),
+    Layer.provideMerge(beneath(database)),
+  );
+
+/** Invoicing that is posted to a ledger in the same database. */
+export const servicesWithLedger = <E>(database: Layer.Layer<Database, E>) =>
+  Invoicing.layer.pipe(
+    Layer.provide(LedgerLink.layerPostings),
+    Layer.provideMerge(SqlAccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer))),
+    Layer.provide(PostingNeeds.layer(Array.appendAll(LedgerLink.needs, TaxAccounts.needs))),
+    Layer.provide(WaitingPostings.layer([LedgerLink.poster])),
+    Layer.provideMerge(beneath(database)),
+  );
+
+/** Runs a case as Ana, for a new company that numbers its invoices and journals. */
+export const inCompany = Sales.inCompanyWith([
+  ["INV", Invoice.documentType],
+  ["J", Journal.documentType],
+]);
 
 /** The company's tax code for sales, at 10% since 1960, which it gives to every line. */
 export const withTax = Effect.fnUntraced(function* () {

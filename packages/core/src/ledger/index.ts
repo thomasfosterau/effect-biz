@@ -17,6 +17,7 @@ export * as FinancialStatement from "./FinancialStatement.js";
 export * as FinancialStatements from "./FinancialStatements.js";
 export * as Journal from "./Journal.js";
 export * as JournalEvent from "./JournalEvent.js";
+export * as JournalLines from "./JournalLines.js";
 export * as JournalRecorder from "./JournalRecorder.js";
 export * as Journals from "./Journals.js";
 export * as Period from "./Period.js";

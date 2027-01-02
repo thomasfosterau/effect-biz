@@ -49,6 +49,7 @@ import * as AccountMapping from "../ledger/AccountMapping.js";
 import * as AccountMappings from "../ledger/AccountMappings.js";
 import * as Balances from "../ledger/Balances.js";
 import type * as Journal from "../ledger/Journal.js";
+import * as JournalLines from "../ledger/JournalLines.js";
 import * as JournalRecorder from "../ledger/JournalRecorder.js";
 import type * as WaitingPostings from "../ledger/WaitingPostings.js";
 import * as Money from "../Money.js";
@@ -187,53 +188,6 @@ const partsOf = (
   );
 };
 
-type Sum = Pick<Journal.LineInput, "accountId" | "side" | "amount">;
-
-/** Debits first, then by account. */
-const bySide = O.combine(
-  O.mapInput(O.flip(O.String), ({ side }: Sum) => side),
-  O.mapInput(O.String, ({ accountId }: Sum) => accountId),
-);
-
-/** The lines of a journal: one for each side of an account. */
-const linesOf = Effect.fnUntraced(function* (
-  parts: ReadonlyArray<DailyJournals.Part>,
-  rules: ReadonlyArray<AccountMapping.Rule>,
-) {
-  const sums = yield* Effect.forEach(
-    parts,
-    ({ amount, ...input }) =>
-      Effect.map(Effect.fromResult(AccountMapping.resolve(rules, input)), ({ accountId }): Sum => ({
-        accountId,
-        side: BigDecimal.isNegative(amount.amount) ? "credit" : "debit",
-        amount: Money.make(BigDecimal.abs(amount.amount), amount.currency),
-      })),
-    { concurrency: 1 },
-  );
-
-  return Array.match(sums, {
-    onEmpty: () => [],
-    onNonEmpty: (all) =>
-      Array.map(
-        Array.groupWith(
-          Array.sort(all, bySide),
-          (left, right) =>
-            left.accountId === right.accountId &&
-            left.side === right.side &&
-            left.amount.currency === right.amount.currency,
-        ),
-        (same): Journal.LineInput => ({
-          accountId: same[0].accountId,
-          side: same[0].side,
-          amount: Money.make(
-            BigDecimal.sumAll(Array.map(same, ({ amount }) => amount.amount)),
-            same[0].amount.currency,
-          ),
-        }),
-      ),
-  });
-});
-
 /** What a journal is for, by why stock changed: `"Stock: receipt, true-up"`. */
 const descriptionOf = (entries: ReadonlyArray<Entry>) =>
   `Stock: ${Array.join(
@@ -291,7 +245,7 @@ const recordParts = Effect.fnUntraced(function* (
   input: Omit<Journal.RecordInput, "lines">,
 ) {
   const { rules } = yield* AccountMappings.AccountMappings.use(({ mapping }) => mapping);
-  const lines = yield* linesOf(parts, rules);
+  const lines = yield* Effect.fromResult(JournalLines.make(parts, rules));
   return yield* JournalRecorder.JournalRecorder.use((recorder) =>
     recorder.record({ ...input, lines }),
   );

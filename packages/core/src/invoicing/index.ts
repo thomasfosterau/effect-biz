@@ -7,4 +7,5 @@
 export * as Document from "./Document.js";
 export * as Invoice from "./Invoice.js";
 export * as InvoiceEvent from "./InvoiceEvent.js";
+export * as InvoicePostings from "./InvoicePostings.js";
 export * as Invoices from "./Invoices.js";

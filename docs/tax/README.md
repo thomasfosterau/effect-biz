@@ -121,7 +121,7 @@ What posts an invoice or a bill asks the company's [account mapping](../ledger/R
 | `tax.collected` | The tax charged to customers.                  |
 | `tax.paid`      | The tax paid to suppliers that can be claimed. |
 
-Give `TaxAccounts.needs` to the host's `PostingNeeds.layer`. A mapping's rule may be for one code, with the condition `taxCode`. `TaxAccounts.accountOf(code)` is what to resolve. Nothing here posts.
+Give `TaxAccounts.needs` to the host's `PostingNeeds.layer`. A mapping's rule may be for one code, with the condition `taxCode`. `TaxAccounts.accountOf(code)` is what to resolve. Nothing here posts: whatever bills or is billed does, as [invoicing](../invoicing/ledger.md).
 
 ## Entry points
 

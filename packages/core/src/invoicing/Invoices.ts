@@ -16,6 +16,7 @@ import type { CallContext, CommandError, Crud } from "../internal/crud.js";
 import { authorizing, validated } from "../internal/service.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as Invoice from "./Invoice.js";
+import type * as InvoicePostings from "./InvoicePostings.js";
 
 const verbs = ["create", "read", "list", "update", "issue", "void", "archive", "restore"] as const;
 
@@ -55,7 +56,8 @@ export interface Service extends Omit<
    *
    * It is refused without lines (`invoicing.no-lines`), a tax code for each
    * (`tax.no-code`) and its rate (`tax.no-rate`), or an exchange rate
-   * (`core.no-exchange-rate`).
+   * (`core.no-exchange-rate`), and by what `InvoicePostings` would not post,
+   * such as one that an account is missing for (`ledger.account-mapping-missing`).
    */
   readonly issue: (id: Invoice.InvoiceId, input?: Invoice.IssueInput, version?: number) => Changed;
   /**
@@ -68,6 +70,14 @@ export interface Service extends Omit<
   readonly archive: (id: Invoice.InvoiceId, version?: number) => Changed;
   /** Restores an archived one. */
   readonly restore: (id: Invoice.InvoiceId, version?: number) => Changed;
+  /** Whether an invoice is in the general ledger yet, as `InvoicePostings` says. */
+  readonly posting: (
+    id: Invoice.InvoiceId,
+  ) => Effect.Effect<
+    InvoicePostings.Posting,
+    BizError.Forbidden | BizError.NotFound | BizError.Unavailable,
+    CallContext
+  >;
 }
 
 /**
@@ -146,6 +156,10 @@ export const make = (
       get: Effect.fn("Invoices.get")(function* (id) {
         yield* authorize("read", id);
         return yield* provider.get(id);
+      }),
+      posting: Effect.fn("Invoices.posting")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.posting(id);
       }),
       find: Effect.fn("Invoices.find")(function* (query, request) {
         yield* authorize("list", "*");

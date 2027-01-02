@@ -102,7 +102,7 @@
       { "from": "manufacturing", "allow": ["catalogue", "foundation"] },
       {
         "from": "invoicing",
-        "allow": ["catalogue", "foundation", "party", "payment-terms", "tax"]
+        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "tax"]
       },
       { "from": "hr", "allow": ["foundation", "party"] },
       { "from": "ledger", "allow": ["foundation"] },

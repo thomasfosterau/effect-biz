@@ -23,6 +23,7 @@ import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
+import * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
@@ -120,6 +121,7 @@ const layer = Invoicing.layer.pipe(
   Layer.provideMerge(Taxes.layer),
   Layer.provideMerge(Layer.mergeAll(Tax.layer, PaymentTerms.layer, Parties.layer)),
   Layer.provide([
+    InvoicePostings.layerNone, // posts nothing: give `LedgerLink.layerPostings`, over a ledger
     ExchangeRate.layer([]), // the rates that other currencies are converted at
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
@@ -149,6 +151,8 @@ Run the migrations with those of the host's other modules, before anything uses 
 An invoice's customer is read as the caller, who needs `party:read`. Its tax and due days are worked out as the system principal `invoicing.work-out` (`Invoicing.NAME`), because whoever writes an invoice may not see the tax settings. Permit it `tax-code:read`, `tax-code:list`, `tax-settings:read` and `payment-term:read`. Without them no invoice can be written (`Unavailable`).
 
 ## Subscribers
+
+`LedgerLink.postInvoices` [posts invoices to the ledger](../invoicing/ledger.md).
 
 When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoices to the one that is left. Give it to the host's `Dispatcher`. The names and addresses on them stay as they were sent.
 

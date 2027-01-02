@@ -17,6 +17,7 @@ import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
+import type * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
@@ -50,6 +51,7 @@ export type Dependencies =
   | ExchangeRate.ExchangeRates
   | Extension.ExtensionRegistry
   | Id.IdGenerator
+  | InvoicePostings.InvoicePostings
   | NumberSequence.NumberSequences
   | Parties.Parties
   | PartyRepository.PartyRepository
@@ -73,6 +75,9 @@ export const module: Migrator.Module = Internal.module;
  *
  * Each company numbers its invoices by its `NumberSequence` for
  * `Invoice.documentType`, one in each unit of work.
+ *
+ * `InvoicePostings` is the ledger: `invoicing/LedgerLink` of core over
+ * effect-biz's, or `InvoicePostings.layerNone` for a host that posts nothing.
  *
  * @example
  * ```ts

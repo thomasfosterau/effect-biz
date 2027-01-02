@@ -7,6 +7,7 @@ import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
+import * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import type * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import { Rules } from "@thomasfosterau/effect-biz/invoicing/ProviderInternal";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
@@ -41,6 +42,7 @@ const dependencies = Effect.all(
     rates: ExchangeRate.ExchangeRates,
     parties: Parties.Parties,
     partyRows: PartyRepository.PartyRepository,
+    postings: InvoicePostings.InvoicePostings,
   },
   { concurrency: 1 },
 );
@@ -64,6 +66,7 @@ const serviceOf = ({
   rates,
   parties,
   partyRows,
+  postings,
 }: Effect.Success<typeof dependencies>): Invoices.Implementation => {
   const store = documents(Invoice.ENTITY, repository, recorder);
   const change = changer(store, companies, unitOfWork);
@@ -145,6 +148,7 @@ const serviceOf = ({
       );
     }),
     get: (id) => repository.get(id),
+    posting: (id) => Effect.flatMap(repository.get(id), postings.postingOf),
     find: Effect.fnUntraced(function* (query, request) {
       yield* registry.checkConditions(Invoice.ENTITY, query.extensions);
       return yield* repository.find(query, request);
@@ -194,6 +198,8 @@ const serviceOf = ({
           const base = yield* Effect.fromResult(
             Conversion.convert(settled.tax, rate, company.rounding.mode),
           );
+          const { lines } = current;
+          yield* postings.check({ id, companyId: company.id, lines, tax: settled.tax, base });
           const billTo = yield* snapshotOf(company, current.customerId);
 
           return Rules.issued(current, company, {
