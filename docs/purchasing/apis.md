@@ -1,4 +1,4 @@
-# Serving purchasing over the web (`./HttpApi` and `./Rpc`)
+# Purchasing over the web (`./HttpApi`, `./Rpc` and `./Client`)
 
 The services are served over [JSON:API and RPC](../core/api.md), a group for each, so a host adds only the ones it uses:
 
@@ -11,7 +11,7 @@ The services are served over [JSON:API and RPC](../core/api.md), a group for eac
 | `ReceivingGroup`, `receivingHandlers` | `ReceivingRpcs`, `layerReceiving` | `purchase-receiving.` | `Receiving` |
 | `SuggestionGroup`, `suggestionHandlers` | `SuggestionRpcs`, `layerSuggestions` | `purchase-suggestions.` | `Replenishment` |
 
-`./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
+`./HttpApi` and `./Client` need `@thomasfosterau/effect-jsonapi`, an optional peer.
 
 ```ts
 import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
@@ -33,6 +33,54 @@ console.log("/purchase-orders/{id}/receive" in OpenApi.fromApi(HostApi).paths); 
 ```
 
 [The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
+
+## Calling it from a browser (`./Client`)
+
+`./Client` has typed clients of both surfaces, which load purchasing's schemas and none of its services. They send what the schemas encode, decode what comes back, and fail with the `BizError` that the service raised.
+
+```ts
+import { Effect } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import * as PurchasingClient from "@thomasfosterau/effect-biz/purchasing/Client";
+
+const send = Effect.fn("send")(function* (id: PurchaseOrder.PurchaseOrderId, version: number) {
+  const client = yield* PurchasingClient.makeHttp({
+    baseUrl: "https://erp.example.com",
+    // However the host tells who is calling, and for which company.
+    transformClient: HttpClient.mapRequest(HttpClientRequest.bearerToken("…")),
+  });
+  return yield* client["purchase-orders"]
+    ["purchase-order.send"]({
+      params: { id },
+      payload: { meta: { version } },
+    })
+    .pipe(
+      Effect.asSome,
+      // Somebody else changed it: read it again, and show that.
+      Effect.catchTag("ConcurrencyConflict", () => Effect.succeedNone),
+    );
+});
+
+export const onSend = (id: PurchaseOrder.PurchaseOrderId, version: number) =>
+  Effect.runPromise(send(id, version).pipe(Effect.provide(FetchHttpClient.layer)));
+```
+
+`PurchasingClient.makeRpc` is the same over RPC, on the host's protocol. Both cover all of purchasing, and a part that the host doesn't serve fails when it is called. An application that calls several modules can add their groups to one API of its own, from each module's `./Client`:
+
+```ts
+import * as Client from "@thomasfosterau/effect-jsonapi/Client";
+import { HttpApi } from "effect/http-api";
+import * as PurchasingClient from "@thomasfosterau/effect-biz/purchasing/Client";
+
+const Erp = HttpApi.make("erp")
+  .add(PurchasingClient.OrderGroup)
+  .add(PurchasingClient.ReceivingGroup);
+
+export const makeClient = Client.make(Erp, { baseUrl: "https://erp.example.com" });
+```
+
+## What to know
 
 - **Commands** are `POST /purchase-orders/{id}/send`, `POST /purchase-requisitions/{id}/submit` and so on, with their input in `meta`. Most of those that change something stored need `meta.version`.
 - **From requisition to orders** is `POST /purchase-requisitions/{id}/convert-to-orders`, in the orders' group. It answers with several.

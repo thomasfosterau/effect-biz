@@ -114,5 +114,6 @@ They come with the provider: those named here are `@thomasfosterau/effect-biz-or
 | `./purchasing/PurchaseRequisitionEvent`, `./purchasing/RequestForQuotationEvent`, `./purchasing/PurchaseOrderEvent`, `./purchasing/SuggestionEvent` | The domain events the commands record. |
 | `./purchasing/HttpApi` | The services over JSON:API, a group for each. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./purchasing/Rpc` | The services over `effect/rpc`, a group for each. |
+| `./purchasing/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |
 
 Each service module has its action catalogue (`actions`), and the `make` and `Implementation` of a provider.

@@ -48,6 +48,7 @@ import type * as Actor from "./Actor.js";
 import * as Audit from "./Audit.js";
 import * as BizError from "./BizError.js";
 import * as Company from "./Company.js";
+import { DocumentNumber, DocumentType } from "./DocumentNumber.js";
 import * as Entity from "./Entity.js";
 import * as Id from "./Id.js";
 import * as Memory from "./Memory.js";
@@ -55,28 +56,13 @@ import type * as Repository from "./Repository.js";
 import * as Tenancy from "./Tenancy.js";
 import * as UnitOfWork from "./UnitOfWork.js";
 
+export { DocumentNumber, DocumentType } from "./DocumentNumber.js";
+
 /** The id of a sequence definition. */
 export const SequenceId = Id.make("SequenceId");
 
 /** A sequence definition's id. */
 export type SequenceId = typeof SequenceId.Type;
-
-/**
- * A document type a company numbers: lower-case, dot-separated words, the
- * owning module first (`"sales.invoice"`, `"purchasing.order"`).
- */
-export const DocumentType = Schema.String.check(
-  Schema.isPattern(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/),
-).pipe(Schema.brand("DocumentType"));
-
-/** A document type. */
-export type DocumentType = typeof DocumentType.Type;
-
-/** A number issued by a sequence: the text a document carries as its number. */
-export const DocumentNumber = Schema.NonEmptyString.pipe(Schema.brand("DocumentNumber"));
-
-/** An issued document number. */
-export type DocumentNumber = typeof DocumentNumber.Type;
 
 /**
  * The tokens a {@link Pattern} may contain, each in braces:

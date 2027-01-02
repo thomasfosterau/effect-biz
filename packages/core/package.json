@@ -106,6 +106,10 @@
       "types": "./dist/Document.d.ts",
       "default": "./dist/Document.js"
     },
+    "./DocumentNumber": {
+      "types": "./dist/DocumentNumber.d.ts",
+      "default": "./dist/DocumentNumber.js"
+    },
     "./DomainEvent": {
       "types": "./dist/DomainEvent.d.ts",
       "default": "./dist/DomainEvent.js"
@@ -1057,6 +1061,10 @@
     "./purchasing": {
       "types": "./dist/purchasing/index.d.ts",
       "default": "./dist/purchasing/index.js"
+    },
+    "./purchasing/Client": {
+      "types": "./dist/purchasing/Client.d.ts",
+      "default": "./dist/purchasing/Client.js"
     },
     "./purchasing/Document": {
       "types": "./dist/purchasing/Document.d.ts",
