@@ -63,6 +63,8 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
@@ -106,6 +108,8 @@ const answers = Layer.mergeAll(
       LedgerLink.needs,
       InvoiceLedgerLink.needs,
       BillLedgerLink.needs,
+      PaymentLedgerLink.needs,
+      ExchangeAccounts.needs,
       TaxAccounts.needs,
     ]),
   ),
@@ -136,7 +140,8 @@ const foundation = Layer.mergeAll(
       Effect.all([LedgerLink.poster, BillsInventoryLink.poster, BillLedgerLink.poster], {
         concurrency: 1,
       }),
-      (posters) => WaitingPostings.layer([...posters, InvoiceLedgerLink.poster]),
+      (posters) =>
+        WaitingPostings.layer([...posters, InvoiceLedgerLink.poster, PaymentLedgerLink.poster]),
     ),
   ),
 ).pipe(

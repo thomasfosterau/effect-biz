@@ -499,6 +499,21 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         query: {},
       });
       expect(settled.attributes.status).toBe("settled");
+
+      // The relay posts it too: nothing is owed any more, and the bank has less.
+      yield* lee.ledger["account.trial-balance"]({
+        payload: { meta: { asAt: CalendarDate.CalendarDate.make("2026-07-20") } },
+      }).pipe(
+        Effect.filterOrFail(
+          ({ meta: posted }) =>
+            Array.some(
+              posted.rows,
+              ({ code, credit }) =>
+                code === "1000" && BigDecimal.format(credit.amount) === "329.97",
+            ) && !Array.some(posted.rows, ({ code }) => code === "2000"),
+        ),
+        eventually,
+      );
     }),
   );
 

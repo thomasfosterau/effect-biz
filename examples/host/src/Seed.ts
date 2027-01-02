@@ -32,6 +32,7 @@ import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
+import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -52,6 +53,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
@@ -463,6 +465,7 @@ const chart = [
   { code: "5100", name: "Stock adjustments", kind: "expense" },
   { code: "5200", name: "Cost variances", kind: "expense" },
   { code: "6000", name: "Rent", kind: "expense" },
+  { code: "6100", name: "Exchange gains and losses", kind: "expense" },
 ] as const;
 
 /** Which of them the modules post to. Nothing here makes things, or sells to a company of its own. */
@@ -480,6 +483,9 @@ const mapped = [
   [BillLedgerLink.purposes.payable, "2000"],
   [BillLedgerLink.purposes.priceVariance, "5200"],
   [BillLedgerLink.purposes.expense, "6000"],
+  [PaymentLedgerLink.purposes.bank, "1000"],
+  [ExchangeAccounts.purposes.gain, "6100"],
+  [ExchangeAccounts.purposes.loss, "6100"],
   [TaxAccounts.purposes.collected, "2300"],
   [TaxAccounts.purposes.paid, "1300"],
 ] as const;

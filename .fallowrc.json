@@ -110,7 +110,7 @@
       { "from": "foundation", "allow": [] },
       { "from": "imports", "allow": ["foundation"] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
-      { "from": "payables", "allow": ["foundation", "party", "workflow"] },
+      { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
       {
         "from": "invoicing",
         "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]

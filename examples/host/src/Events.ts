@@ -65,6 +65,7 @@ import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
 import * as PaymentBatchEvent from "@thomasfosterau/effect-biz/payables/PaymentBatchEvent";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
@@ -237,6 +238,8 @@ const own = Effect.all(
     StockReports.projectMovements,
     BillsInventoryLink.clearReceipts,
     BillLedgerLink.postBills,
+    // What the payables of each kind of document were posted to.
+    PaymentLedgerLink.postPayments({ Bill: BillLedgerLink.purposes.payable }),
     auditTrail,
   ],
   { concurrency: 1 },

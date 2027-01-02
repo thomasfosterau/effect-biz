@@ -117,6 +117,9 @@ layer(writing("sqlite"))("the migrations of payables on SQLite and D1", (it) => 
             "CREATE INDEX "effect_biz_payment_batches_status_idx" ON "effect_biz_payment_batches" ("tenant_id", "status", "id")",
             "CREATE UNIQUE INDEX "effect_biz_payment_batches_number_key" ON "effect_biz_payment_batches" ("tenant_id", "company_id", "document_number")",
           ],
+          [
+            "ALTER TABLE "effect_biz_payables" ADD COLUMN "disputed" text",
+          ],
         ]
       `);
     }),
@@ -233,6 +236,9 @@ layer(writing("postgres"))("the migrations of payables on Postgres", (it) => {
             "CREATE INDEX "effect_biz_payment_batches_pay_on_idx" ON "effect_biz_payment_batches" ("tenant_id", "pay_on" COLLATE "C", "id")",
             "CREATE INDEX "effect_biz_payment_batches_status_idx" ON "effect_biz_payment_batches" ("tenant_id", "status" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_payment_batches_number_key" ON "effect_biz_payment_batches" ("tenant_id", "company_id", "document_number")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_payables" ADD COLUMN "disputed" jsonb",
           ],
         ]
       `);

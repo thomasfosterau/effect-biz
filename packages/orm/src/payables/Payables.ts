@@ -23,6 +23,7 @@ import type * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as BankFiles from "@thomasfosterau/effect-biz/payables/BankFiles";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as PayableRecorder from "@thomasfosterau/effect-biz/payables/PayableRecorder";
 import * as PayableService from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PaymentBatchService from "@thomasfosterau/effect-biz/payables/PaymentBatches";
 import * as PayeeAccountService from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
@@ -37,12 +38,14 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import { payeeAccounts } from "./internal/accounts.js";
 import { paymentBatches } from "./internal/batches.js";
 import { payables } from "./internal/payables.js";
+import { payableRecorder } from "./internal/recorder.js";
 import { PayableStore, PayeeAccountStore, PaymentBatchStore } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 
 /** The services of the module. */
 export type Services =
   | PayableService.Payables
+  | PayableRecorder.PayableRecorder
   | PayeeAccountService.PayeeAccounts
   | PaymentBatchService.PaymentBatches;
 
@@ -92,6 +95,10 @@ export const module: Migrator.Module = Internal.module;
  */
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(PayableService.Payables, Effect.flatMap(payables, PayableService.make)),
+  Layer.effect(
+    PayableRecorder.PayableRecorder,
+    Effect.flatMap(payableRecorder, PayableRecorder.make),
+  ),
   Layer.effect(
     PayeeAccountService.PayeeAccounts,
     Effect.flatMap(payeeAccounts, PayeeAccountService.make),

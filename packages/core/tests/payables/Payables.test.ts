@@ -1,6 +1,7 @@
 /** Unit: what core promises of the service, whatever provider is beneath it. */
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -18,6 +19,7 @@ import * as Party from "../../src/party/Party.ts";
 import type * as Ageing from "../../src/payables/Ageing.ts";
 import * as PayablesHttpApi from "../../src/payables/HttpApi.ts";
 import * as Payables from "../../src/payables/Payables.ts";
+import * as PayableRecorder from "../../src/payables/PayableRecorder.ts";
 import * as PaymentBatches from "../../src/payables/PaymentBatches.ts";
 import * as PayeeAccounts from "../../src/payables/PayeeAccounts.ts";
 import * as PayablesRpc from "../../src/payables/Rpc.ts";
@@ -64,6 +66,13 @@ const services = Layer.mergeAll(
     Effect.flatMap(
       implementationOf<PayeeAccounts.Implementation>("PayeeAccounts"),
       PayeeAccounts.make,
+    ),
+  ),
+  Layer.effect(
+    PayableRecorder.PayableRecorder,
+    Effect.flatMap(
+      implementationOf<PayableRecorder.Implementation>("PayableRecorder"),
+      PayableRecorder.make,
     ),
   ),
   Layer.effect(
@@ -157,6 +166,23 @@ layer(host, { buildPerTest: true })("payables over any provider", (it) => {
       const unordered = ageing({ bands: [60, 30] }).pipe(as("ana"));
       expect((yield* Effect.flip(unordered))._tag).toBe("ValidationError");
       expect(yield* asked).toEqual([]);
+    }),
+  );
+
+  it.effect("records what is owed for those who may, and never for another payable", () =>
+    Effect.gen(function* () {
+      const cancel = (entityKind: string) =>
+        PayableRecorder.PayableRecorder.use((recorder) =>
+          recorder.cancel({ entityKind, entityId: "EXP-12" }),
+        ).pipe(Tenancy.withCompany(company));
+      const refusals = [
+        yield* Effect.flip(cancel("ExpenseClaim").pipe(as("lee"))),
+        yield* Effect.flip(cancel("Payable").pipe(as("ana"))),
+      ];
+      expect(Array.map(refusals, ({ _tag }) => _tag)).toEqual(["Forbidden", "ValidationError"]);
+      expect(yield* asked).toEqual([]);
+      yield* cancel("ExpenseClaim").pipe(as("ana"));
+      expect(yield* asked).toEqual(["PayableRecorder.cancel"]);
     }),
   );
 

@@ -36,6 +36,13 @@ const payableColumns = (declare: Tables.Declare) => ({
   cancelled: declare.json(Payable.Cancellation).nullable(),
 });
 
+/** Those of the third version, which never change either. */
+const payableColumnsInBatches = (declare: Tables.Declare) => ({
+  ...payableColumns(declare),
+  paying: declare.json(Payable.Paying).nullable(),
+  settlements: declare.json(Schema.NonEmptyArray(Payable.Settlement)).nullable(),
+});
+
 /** What the first two versions declare, which never changes. */
 const first = Tables.make((declare) => {
   const payables = declare.entity("payables", Payable.PayableId, payableColumns(declare));
@@ -95,6 +102,7 @@ const first = Tables.make((declare) => {
   };
 });
 
+/** What the third version adds, which never changes. */
 const added = Tables.make((declare) => {
   const mark = () => declare.json(PayeeAccount.Mark).nullable();
   const batches = declare.entity("payment_batches", Payable.PaymentBatchId, {
@@ -114,11 +122,7 @@ const added = Tables.make((declare) => {
     cancelled: mark(),
   });
   return {
-    payables: declare.entity("payables", Payable.PayableId, {
-      ...payableColumns(declare),
-      paying: declare.json(Payable.Paying).nullable(),
-      settlements: declare.json(Schema.NonEmptyArray(Payable.Settlement)).nullable(),
-    }),
+    payables: declare.entity("payables", Payable.PayableId, payableColumnsInBatches(declare)),
     batches,
     batchIndexes: [
       ...declare.findIndexes(batches, { companyId: "id", status: "text", payOn: "text" }),
@@ -129,8 +133,21 @@ const added = Tables.make((declare) => {
   };
 });
 
+/** What the first three versions declare. */
+const batched = Effect.zipWith(first, added, (before, now) => ({ ...before, ...now }));
+
+const disputable = Tables.make((declare) =>
+  declare.entity("payables", Payable.PayableId, {
+    ...payableColumnsInBatches(declare),
+    disputed: declare.json(Payable.Dispute).nullable(),
+  }),
+);
+
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(first, added, (before, now) => ({ ...before, ...now }));
+export const tables = Effect.zipWith(batched, disputable, (before, payables) => ({
+  ...before,
+  payables,
+}));
 
 /** What the first version declares. */
 const owed = ({
@@ -142,11 +159,22 @@ const owed = ({
 }) => [payables, entries, ...indexes];
 
 /** What the second version adds. */
-const accounted = ({ accounts, details, accountIndexes }: Effect.Success<typeof first>) => [
+const accounted = ({
+  accounts,
+  details,
+  accountIndexes,
+}: Pick<Effect.Success<typeof first>, "accounts" | "details" | "accountIndexes">) => [
   accounts,
   details,
   ...accountIndexes,
 ];
+
+/** What the third version adds. */
+const paid = (
+  declared: Omit<Effect.Success<typeof tables>, "payables"> & {
+    readonly payables: Tables.Declared;
+  },
+) => [...owed(declared), ...accounted(declared), declared.batches, ...declared.batchIndexes];
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -158,14 +186,7 @@ export const module = Migrations.make({
       id: "0002_create_payee_accounts",
       declared: Effect.map(first, (declared) => [...owed(declared), ...accounted(declared)]),
     },
-    {
-      id: "0003_create_payment_batches",
-      declared: Effect.map(tables, (declared) => [
-        ...owed(declared),
-        ...accounted(declared),
-        declared.batches,
-        ...declared.batchIndexes,
-      ]),
-    },
+    { id: "0003_create_payment_batches", declared: Effect.map(batched, paid) },
+    { id: "0004_add_payable_disputes", declared: Effect.map(tables, paid) },
   ],
 });

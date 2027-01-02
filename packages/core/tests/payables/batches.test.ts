@@ -171,6 +171,40 @@ describe("what a batch pays", () => {
   );
 });
 
+describe("what a module says is owed", () => {
+  it("is so much of one currency, and as much of the company's own", () => {
+    const check = (amounts: Array.NonEmptyReadonlyArray<string>, base: string, currency = AUD) =>
+      Result.match(
+        Rules.checkOwed(
+          Array.map(amounts, (amount) => money(amount, currency)),
+          money(base),
+          AUD,
+        ),
+        { onSuccess: () => "accepted", onFailure: ({ code }) => code },
+      );
+    const mixed = Rules.checkOwed([money("1"), money("1", USD)], money("2"), AUD);
+    expect([
+      check(["30", "20"], "50"),
+      check(["30", "20"], "75", USD),
+      check(["30", "20"], "75"),
+      check(["30", "0"], "30"),
+      check(["30", "-20"], "10"),
+      check(["0.001"], "0.001"),
+      Result.isFailure(mixed),
+      Result.isFailure(Rules.checkOwed([money("1", USD)], money("1", USD), AUD)),
+    ]).toEqual([
+      "accepted",
+      "accepted",
+      "payables.wrong-base",
+      "payables.wrong-amount",
+      "payables.wrong-amount",
+      "core.money-scale",
+      true,
+      true,
+    ]);
+  });
+});
+
 describe("a payable that is paid", () => {
   const settle = (
     each: Payable.Payable,
