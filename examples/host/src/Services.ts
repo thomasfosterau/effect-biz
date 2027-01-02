@@ -12,6 +12,7 @@ import * as Document from "@thomasfosterau/effect-biz/Document";
 import * as DocumentFiles from "@thomasfosterau/effect-biz/templates/DocumentFiles";
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
 import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
+import * as Australia from "@thomasfosterau/effect-biz/au/Australia";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
@@ -84,7 +85,8 @@ const stores = Layer.mergeAll(
 
 /** What an application decides for the modules, or answers them with. */
 const answers = Layer.mergeAll(
-  Localisation.layerDefault,
+  // The seeded companies are in Australia and New Zealand: list a locale for each country you know.
+  Localisation.layer([Australia.locale]),
   // Documents have no logo or address of yours: look them up here.
   Document.layerUnbranded,
   Extension.layerEmpty,

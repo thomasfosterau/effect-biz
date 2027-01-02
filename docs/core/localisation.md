@@ -13,6 +13,10 @@ Domain modules name no jurisdiction. What differs by country (how a tax number i
 
 `Localisation.layerDefault` provides all four and is deliberately permissive: any identifier that is not blank, any address with one line and an ISO 3166-1 country, and a Saturday and Sunday weekend with no holidays. Documents are labelled in English.
 
+## Australia
+
+Core has one country's rules, in a directory that nothing imports until you do: [`./au`](../au/README.md). Give `Localisation.layer` its `Australia.locale`.
+
 ## Writing a locale package
 
 A locale is plain data, a `Localisation.Locale`, and `Localisation.layer` provides the ports over the locales a host lists. Where two describe one scheme, country or label, the last wins, so a host can override a package. A country or scheme no locale describes keeps the permissive behaviour.
@@ -75,5 +79,7 @@ console.log(Effect.runSync(program.pipe(Effect.provide(Localisation.layer([newZe
 ```
 
 Name a scheme for its country and register, in upper case (`AU.ABN`, `GB.VAT`). A failure names the scheme or the part of the address, never the value, which may be personal.
+
+A postcode check is also given the address's subdivision, to refuse one of another state. A holiday that is only part of a day has `hours`, and its day is still worked.
 
 A calendar kept in a service rather than in data is a layer of `HolidayCalendars` itself; its methods may fail with `Unavailable`.

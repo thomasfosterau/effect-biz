@@ -514,6 +514,30 @@
       "types": "./dist/invoicing/Rpc.d.ts",
       "default": "./dist/invoicing/Rpc.js"
     },
+    "./au": {
+      "types": "./dist/au/index.d.ts",
+      "default": "./dist/au/index.js"
+    },
+    "./au/AbnLookup": {
+      "types": "./dist/au/AbnLookup.d.ts",
+      "default": "./dist/au/AbnLookup.js"
+    },
+    "./au/Addresses": {
+      "types": "./dist/au/Addresses.d.ts",
+      "default": "./dist/au/Addresses.js"
+    },
+    "./au/Australia": {
+      "types": "./dist/au/Australia.d.ts",
+      "default": "./dist/au/Australia.js"
+    },
+    "./au/Holidays": {
+      "types": "./dist/au/Holidays.d.ts",
+      "default": "./dist/au/Holidays.js"
+    },
+    "./au/Identifiers": {
+      "types": "./dist/au/Identifiers.d.ts",
+      "default": "./dist/au/Identifiers.js"
+    },
     "./bills": {
       "types": "./dist/bills/index.d.ts",
       "default": "./dist/bills/index.js"
