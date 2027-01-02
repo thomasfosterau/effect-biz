@@ -5,6 +5,7 @@
 import { assets } from "./modules/assets.ts";
 import { bills } from "./modules/bills.ts";
 import { catalogue } from "./modules/catalogue.ts";
+import { configurator } from "./modules/configurator.ts";
 import { crm } from "./modules/crm.ts";
 import { dimensions } from "./modules/dimensions.ts";
 import { exchangeRates } from "./modules/exchangeRates.ts";
@@ -29,6 +30,7 @@ export const modules = [
   assets,
   bills,
   catalogue,
+  configurator,
   crm,
   dimensions,
   exchangeRates,

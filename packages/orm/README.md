@@ -93,6 +93,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./assets/Acquisitions` | What makes [assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/assets/README.md#from-stock) of stock |
 | `./assets/Assets` | [Assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/assets.md): its services, and the migrations of its tables |
 | `./webhooks/Webhooks` | [Webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/webhooks.md): its services, and the migrations of its tables |
+| `./configurator/Configurator` | [Configurator](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/configurator.md): its services, and the migrations of its tables |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

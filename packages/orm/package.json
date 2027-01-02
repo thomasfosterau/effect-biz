@@ -72,6 +72,10 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./configurator/Configurator": {
+      "types": "./dist/configurator/Configurator.d.ts",
+      "default": "./dist/configurator/Configurator.js"
+    },
     "./imports/Imports": {
       "types": "./dist/imports/Imports.d.ts",
       "default": "./dist/imports/Imports.js"

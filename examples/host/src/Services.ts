@@ -23,6 +23,7 @@ import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as Acquisitions from "@thomasfosterau/effect-biz-orm/assets/Acquisitions";
 import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
+import * as Configurator from "@thomasfosterau/effect-biz-orm/configurator/Configurator";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
 import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
@@ -201,7 +202,10 @@ const shared = Layer.mergeAll(
   PaymentTerms.layer,
   // What tax quotations and orders show: by each company's own codes, and its customers' treatment.
   SalesTax.layer.pipe(Layer.provideMerge(Taxes.layer.pipe(Layer.provideMerge(Tax.layer)))),
-  Catalogue.layer({ rounding: "half-from-zero" }),
+  // A configured product costs what its options add.
+  Catalogue.layer({ rounding: "half-from-zero" }).pipe(
+    Layer.provide(Configurator.layerConfiguredPrices),
+  ),
   // Approvals ask the chart of employees who somebody's manager is.
   Workflow.layer.pipe(Layer.provide(OrgChart.layer)),
 ).pipe(Layer.provideMerge(PartyDirectory.layer));
@@ -249,7 +253,8 @@ export const layer = Layer.mergeAll(
       DocumentTemplates.layer().pipe(Layer.provide(DocumentTemplates.layerNoCompanyTemplates)),
     ),
   ),
-  Manufacturing.layer,
+  // What is configured is made by a bill and a routing of its own.
+  Configurator.layer.pipe(Layer.provideMerge(Manufacturing.layer)),
   // Work orders reserve what they take, and say what they bring. Planning reads what there is,
   // what is promised and what is to come, and plans more of them.
   Planning.layer.pipe(Layer.provideMerge(WorkOrders.layer), Layer.provide(inventory)),

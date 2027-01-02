@@ -3,6 +3,7 @@ import * as CatalogueRpc from "@thomasfosterau/effect-biz/catalogue/Rpc";
 import * as CrmRpc from "@thomasfosterau/effect-biz/crm/Rpc";
 import * as AssetsRpc from "@thomasfosterau/effect-biz/assets/Rpc";
 import * as ExchangeRatesRpc from "@thomasfosterau/effect-biz/exchange-rates/Rpc";
+import * as ConfiguratorRpc from "@thomasfosterau/effect-biz/configurator/Rpc";
 import * as DimensionsRpc from "@thomasfosterau/effect-biz/dimensions/Rpc";
 import * as ImportsRpc from "@thomasfosterau/effect-biz/imports/Rpc";
 import * as LeaveRequestRpc from "@thomasfosterau/effect-biz/hr/LeaveRequestRpc";
@@ -80,6 +81,7 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   InvoicingRpc.InvoiceRpcs,
   InvoicingRpc.InvoiceDocumentRpcs,
   ManufacturingRpc.BillRpcs,
+  ConfiguratorRpc.ConfiguratorRpcs,
   HrRpc.HrRpcs,
   LeaveRpc.LeaveRpcs,
   LeaveRequestRpc.LeaveRequestRpcs,
@@ -145,6 +147,7 @@ export const layerHandlers = Layer.mergeAll(
   InvoicingRpc.layer,
   InvoicingRpc.layerDocuments,
   ManufacturingRpc.layer,
+  ConfiguratorRpc.layer,
   HrRpc.layer,
   LeaveRpc.layer,
   LeaveRequestRpc.layer,

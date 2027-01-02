@@ -18,6 +18,7 @@ The modules whose storage is here:
 - [the catalogue](catalogue.md)
 - [parties](party.md)
 - [approvals, and the engine of durable workflows](workflow.md)
+- [configurator](configurator.md)
 - [manufacturing](manufacturing.md)
 - [human resources](hr.md)
 - [assets](assets.md)

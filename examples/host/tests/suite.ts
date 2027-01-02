@@ -1126,6 +1126,81 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  it.effect("configures a product, and prices and describes how to make what was chosen", () =>
+    Effect.gen(function* () {
+      const lee = yield* as(Demo.lee);
+      const { data: products } = yield* lee.catalogue["product.list"]({ query: {} });
+      const desk = yield* Effect.fromOption(
+        Array.findFirst(products, ({ attributes }) => attributes.name === "Oak desk"),
+      );
+      const { data: made } = yield* lee.catalogue["product.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "products",
+            attributes: {
+              name: "Desk to order",
+              kind: "stocked",
+              baseUnit: Quantity.UnitCode.make("EA"),
+              isManufacturable: true,
+            },
+          },
+        },
+      });
+      yield* lee.catalogue["product.activate"]({ params: { id: made.id }, ...about(1) });
+      yield* lee.configurator["product.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "configurable-products",
+            attributes: {
+              productId: made.id,
+              groups: [
+                {
+                  _tag: "Options",
+                  code: "base",
+                  name: "Base",
+                  options: [
+                    {
+                      code: "oak",
+                      name: "Oak",
+                      effects: {
+                        components: [
+                          {
+                            variantId: desk.attributes.variants[0].id,
+                            quantity: { _tag: "Value", value: Decimal.make("1") },
+                            unit: Quantity.UnitCode.make("EA"),
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      });
+      const choices = [{ group: "base", options: ["oak"] }];
+      const { meta } = yield* lee.configurator.configure({
+        payload: { meta: { productId: made.id, choices } },
+      });
+      expect(meta.configuration.description).toBe("Base Oak");
+      expect(Option.map(meta.billOfMaterials, ({ status }) => status)).toEqual(
+        Option.some("active"),
+      );
+      const unpriced = yield* Effect.flip(
+        lee.configurator.configure({
+          payload: {
+            meta: { productId: made.id, choices, pricing: { currency: Currency.make("AUD") } },
+          },
+        }),
+      );
+      // The catalogue knows the configuration, and no list has a price for the desk.
+      expect(unpriced).toMatchObject({ code: "catalogue.no-price" });
+    }),
+  );
+
   it.effect("brings departments and staff in from files, once however often they are run", () =>
     Effect.gen(function* () {
       const ana = yield* as(Demo.ana);
