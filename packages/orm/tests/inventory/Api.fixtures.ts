@@ -1,4 +1,6 @@
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
+import * as Document from "@thomasfosterau/effect-biz/Document";
+import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -24,4 +26,9 @@ const layerPost = Layer.succeed(
 );
 
 /** Inventory over both surfaces, on SQLite. */
-export const host = hostOver(servicesOver(storesIn(sqlite.database), layerPost));
+export const host = hostOver(
+  PackingSlipDocuments.layer.pipe(
+    Layer.provide(Layer.merge(Document.layerUnbranded, PackingSlipDocuments.layerNoOrders)),
+    Layer.provideMerge(servicesOver(storesIn(sqlite.database), layerPost)),
+  ),
+);

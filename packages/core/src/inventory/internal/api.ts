@@ -19,6 +19,7 @@ import * as Location from "../Location.js";
 import * as Locations from "../Locations.js";
 import * as Lot from "../Lot.js";
 import * as Lots from "../Lots.js";
+import * as PackingSlipDocuments from "../PackingSlipDocuments.js";
 import * as Receipts from "../Receipts.js";
 import * as ReplenishmentRule from "../ReplenishmentRule.js";
 import * as ReplenishmentRules from "../ReplenishmentRules.js";
@@ -406,6 +407,11 @@ export const withStocktakes = <A, E extends BizError.BizError, R>(
 export const withShipments = <A, E extends BizError.BizError, R>(
   call: (shipments: Shipments.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Shipments.Shipments.use(call));
+
+/** Runs a call of `PackingSlipDocuments` as the caller. */
+export const withPackingSlips = <A, E extends BizError.BizError, R>(
+  call: (documents: PackingSlipDocuments.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(PackingSlipDocuments.PackingSlipDocuments.use(call));
 
 /** Runs a call of `ReplenishmentRules` as the caller. */
 export const withReplenishmentRules = <A, E extends BizError.BizError, R>(

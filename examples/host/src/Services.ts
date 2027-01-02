@@ -39,6 +39,7 @@ import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPosti
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
+import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -180,7 +181,11 @@ export const layer = Layer.mergeAll(
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   Payables.layer,
-  Inventory.layer,
+  // Slips do not say which order they are for: look up its number here.
+  PackingSlipDocuments.layer.pipe(
+    Layer.provide(PackingSlipDocuments.layerNoOrders),
+    Layer.provideMerge(Inventory.layer),
+  ),
   Manufacturing.layer,
   // No invoice is issued that the ledger would not take.
   Invoicing.layer.pipe(

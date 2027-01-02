@@ -27,6 +27,7 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as Printed from "../Document.js";
 import * as JsonApi from "../JsonApi.js";
 import type * as Adjustments from "./Adjustments.js";
 import type * as Arrivals from "./Arrivals.js";
@@ -37,6 +38,8 @@ import * as Location from "./Location.js";
 import type * as Locations from "./Locations.js";
 import * as Lot from "./Lot.js";
 import * as Lots from "./Lots.js";
+import { PackingSlipDocument } from "./PackingSlipDocument.js";
+import type * as PackingSlipDocuments from "./PackingSlipDocuments.js";
 import type * as Receipts from "./Receipts.js";
 import * as ReplenishmentRule from "./ReplenishmentRule.js";
 import type * as ReplenishmentRules from "./ReplenishmentRules.js";
@@ -1052,6 +1055,19 @@ export const ShipmentGroup = Group.make("shipments")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** The query of `PackingSlipDocuments`. */
+export const PackingSlipGroup = Group.make("packing-slips")
+  .add(
+    Endpoint.action(ShipmentResource, "shipment.packing-slip", {
+      path: "/shipments/:id/packing-slip",
+      payload: JsonApi.actionPayload(Printed.WriteOptions.fields),
+      success: JsonApi.actionPayload(PackingSlipDocument.schema.fields),
+      error: [JsonApi.NotFound, JsonApi.BusinessRuleViolation, JsonApi.ValidationError],
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 /** Every command and query of `ReplenishmentRules`. */
 export const RuleGroup = Group.make("replenishment")
   .add(
@@ -1688,6 +1704,18 @@ export const shipmentHandlers: JsonApi.HandlersOf<
     Effect.map(
       Internal.withShipments((shipments) => shipments.deliveryNote(params.id)),
       (answer) => ({ meta: answer }),
+    ),
+};
+
+/** The handlers of {@link PackingSlipGroup}. */
+export const packingSlipHandlers: JsonApi.HandlersOf<
+  typeof PackingSlipGroup,
+  PackingSlipDocuments.PackingSlipDocuments | Api.CallerServices
+> = {
+  "shipment.packing-slip": ({ params, payload }) =>
+    Effect.map(
+      Internal.withPackingSlips((documents) => documents.get(params.id, payload.meta)),
+      (meta) => ({ meta }),
     ),
 };
 

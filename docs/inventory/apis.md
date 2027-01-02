@@ -9,6 +9,7 @@ The services are served over [JSON:API and RPC](../core/api.md), in groups by wh
 | `ValuationGroup`, `valuationHandlers` | `ValuationRpcs`, `layerValuation` | `stock-valuation.` | `Valuations` |
 | `DocumentGroup`, `documentHandlers` | `DocumentRpcs`, `layerDocument` | `stock-documents.` | `Receipts`, `Transfers`, `Adjustments`, `Stocktakes` |
 | `ShipmentGroup`, `shipmentHandlers` | `ShipmentRpcs`, `layerShipment` | `shipments.` | `Shipments` |
+| `PackingSlipGroup`, `packingSlipHandlers` | `PackingSlipRpcs`, `layerPackingSlip` | `packing-slips.` | `PackingSlipDocuments` |
 | `RuleGroup`, `ruleHandlers` | `RuleRpcs`, `layerRule` | `replenishment.` | `ReplenishmentRules` |
 
 `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
@@ -37,6 +38,7 @@ console.log("/shipments/{id}/pick" in OpenApi.fromApi(HostApi).paths); // true
 - **Commands** are `POST /shipments/{id}/ship`, `POST /stock-receipts/{id}/post` and so on, with their input in `meta`. Those that change something stored need `meta.version`.
 - **Posting and asking** are on their collections: `POST /stock-moves/post`, `POST /stock-levels/availability`, `POST /stock-costs/report`.
 - **A company's settings** are `GET /inventory-settings`, a list of one, or of none before it has any, and `PATCH` with what to set in `meta`.
+- **Printing** is `POST /shipments/{id}/packing-slip`, with a `locale` in `meta` if it is not to be the company's. It answers with the data that a template lays out.
 - **Finding** takes `lotId`, `locationId`, `documentId` and the like beside `filter`. RPC's `holding` takes several of each.
 - **Retries.** Whatever makes something new takes an `Idempotency-Key`, and so do `stock-moves/post` and `valuation-entries/land`. Provide `JsonApi.layerIdempotency` with a store that lasts.
 - **These are for staff.** They say what stock costs, so give a customer endpoints of your own.

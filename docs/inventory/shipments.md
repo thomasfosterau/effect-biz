@@ -15,6 +15,31 @@ A shipment takes what is [set aside](reservations.md) for sales orders to a cust
 
 `deliveryNote` has what the note that goes with it says: the lines with their lots, and what is still to come of each.
 
+## Packing slips
+
+`PackingSlipDocuments.get` gives what the packing slip prints, as a [printed document](../core/documents.md): what `deliveryNote` says, with the packages and what is in each, where it goes and where it leaves from, and the day it left by the warehouse's clock. Each quantity and day is written in the company's locale, or the one you ask for. It has no prices. Its `notice` says that it is a draft until it is packed, or that it was cancelled.
+
+Whoever may read the shipment and its warehouse may print it. `PackingSlipDocuments.layer` serves any provider of `Shipments` and `Warehouses`. It asks the host for the number of each order, and what the customer calls it (`ShippedOrders`):
+
+```ts
+import { Effect, Layer, Option } from "effect";
+import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
+
+const layerOrders = Layer.succeed(PackingSlipDocuments.ShippedOrders, {
+  // Look the document up in your orders.
+  find: (documentId) =>
+    Effect.succeed(Option.some({ number: documentId, customerReference: Option.none() })),
+});
+
+export const layer = PackingSlipDocuments.layer.pipe(Layer.provide(layerOrders));
+
+console.log(Layer.isLayer(layer)); // true
+```
+
+`layerNoOrders` knows none, and then the slip names no order.
+
+To call it a delivery note, give `packing-slip.title` as a [label](../core/documents.md#labels).
+
 ## Carriers
 
 `./inventory/Carriers` is the port to those who carry shipments: `quote`, `createLabel` and `track`. A label is asked for with the same `idempotencyKey` each time for one shipment, so that a booking that is tried again is made once.

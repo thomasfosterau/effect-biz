@@ -638,6 +638,14 @@
       "types": "./dist/inventory/Lots.d.ts",
       "default": "./dist/inventory/Lots.js"
     },
+    "./inventory/PackingSlipDocument": {
+      "types": "./dist/inventory/PackingSlipDocument.d.ts",
+      "default": "./dist/inventory/PackingSlipDocument.js"
+    },
+    "./inventory/PackingSlipDocuments": {
+      "types": "./dist/inventory/PackingSlipDocuments.d.ts",
+      "default": "./dist/inventory/PackingSlipDocuments.js"
+    },
     "./inventory/ProviderInternal": {
       "types": "./dist/inventory/ProviderInternal.d.ts",
       "default": "./dist/inventory/ProviderInternal.js"

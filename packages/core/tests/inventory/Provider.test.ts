@@ -11,6 +11,7 @@ import * as Arrivals from "../../src/inventory/Arrivals.ts";
 import * as InventorySettings from "../../src/inventory/InventorySettings.ts";
 import * as Locations from "../../src/inventory/Locations.ts";
 import * as Lots from "../../src/inventory/Lots.ts";
+import * as PackingSlipDocuments from "../../src/inventory/PackingSlipDocuments.ts";
 import * as Receipts from "../../src/inventory/Receipts.ts";
 import * as ReplenishmentRules from "../../src/inventory/ReplenishmentRules.ts";
 import * as Reservations from "../../src/inventory/Reservations.ts";
@@ -54,7 +55,18 @@ const authorizer = Layer.orDie(
   }),
 );
 
-const services = Layer.mergeAll(
+/** What prints a shipment reads it first, so that nobody prints what they may not read. */
+const documents = Layer.effect(
+  PackingSlipDocuments.PackingSlipDocuments,
+  Effect.gen(function* () {
+    const shipments = yield* Shipments.Shipments;
+    const standIn = yield* implementationOf<PackingSlipDocuments.Service>("PackingSlipDocuments");
+
+    return { get: (id, options) => Effect.andThen(shipments.get(id), standIn.get(id, options)) };
+  }),
+);
+
+const provided = Layer.mergeAll(
   Layer.effect(
     Adjustments.Adjustments,
     Effect.flatMap(implementationOf<Adjustments.Implementation>("Adjustments"), Adjustments.make),
@@ -117,7 +129,12 @@ const services = Layer.mergeAll(
     Warehouses.Warehouses,
     Effect.flatMap(implementationOf<Warehouses.Implementation>("Warehouses"), Warehouses.make),
   ),
-).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
+);
+
+const services = documents.pipe(
+  Layer.provideMerge(provided),
+  Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)),
+);
 
 const everything = Effect.gen(function* () {
   return yield* callEverything({ api: HostApi, rpcs, clients: yield* clients });
@@ -148,6 +165,7 @@ layer(hostOver(services), { buildPerTest: true })("inventory over any provider",
           "inventory.stock.moves": "Stock.moves",
           "inventory.stock.post": "Stock.post",
           "inventory.stock.reverse": "Stock.reverse",
+          "packing-slips.shipment.packing-slip": "Shipments.get, PackingSlipDocuments.get",
           "replenishment.rule.archive": "ReplenishmentRules.archive",
           "replenishment.rule.create": "ReplenishmentRules.create",
           "replenishment.rule.evaluate": "ReplenishmentRules.evaluate",

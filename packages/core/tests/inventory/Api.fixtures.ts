@@ -5,6 +5,7 @@ import type * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import type * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import type * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import type * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
+import type * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import type * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import type * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
 import type * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
@@ -32,6 +33,7 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.ValuationGroup)
   .add(InventoryHttpApi.DocumentGroup)
   .add(InventoryHttpApi.ShipmentGroup)
+  .add(InventoryHttpApi.PackingSlipGroup)
   .add(InventoryHttpApi.RuleGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
@@ -47,6 +49,7 @@ type Services =
   | InventorySettings.InventorySettings
   | Locations.Locations
   | Lots.Lots
+  | PackingSlipDocuments.PackingSlipDocuments
   | Receipts.Receipts
   | ReplenishmentRules.ReplenishmentRules
   | Reservations.Reservations
@@ -76,6 +79,9 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       HttpApiBuilder.group(HostApi, "shipments", (handlers) =>
         handlers.handleAll(InventoryHttpApi.shipmentHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "packing-slips", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.packingSlipHandlers),
+      ),
       HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
         handlers.handleAll(InventoryHttpApi.ruleHandlers),
       ),
@@ -85,6 +91,7 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
     InventoryRpc.layerValuation,
     InventoryRpc.layerDocument,
     InventoryRpc.layerShipment,
+    InventoryRpc.layerPackingSlip,
     InventoryRpc.layerRule,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
@@ -94,6 +101,7 @@ export const rpcs = InventoryRpc.WarehouseRpcs.merge(
   InventoryRpc.ValuationRpcs,
   InventoryRpc.DocumentRpcs,
   InventoryRpc.ShipmentRpcs,
+  InventoryRpc.PackingSlipRpcs,
   InventoryRpc.RuleRpcs,
 );
 
@@ -106,6 +114,7 @@ export const clients = Effect.all(
       "stock-valuation",
       "stock-documents",
       "shipments",
+      "packing-slips",
       "replenishment",
     ]),
     rpc: RpcTest.makeClient(rpcs),
