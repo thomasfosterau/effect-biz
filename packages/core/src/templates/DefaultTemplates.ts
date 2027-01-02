@@ -13,6 +13,8 @@ import * as PackingSlipDocument from "../inventory/PackingSlipDocument.js";
 import * as CreditNoteDocument from "../invoicing/CreditNoteDocument.js";
 import * as InvoiceDocument from "../invoicing/InvoiceDocument.js";
 import * as PurchaseOrderDocument from "../purchasing/PurchaseOrderDocument.js";
+import * as QuotationDocument from "../sales/QuotationDocument.js";
+import * as SalesOrderDocument from "../sales/SalesOrderDocument.js";
 import { html } from "./Html.js";
 import type * as Html from "./Html.js";
 import * as Page from "./Page.js";
@@ -33,6 +35,13 @@ const parties = (...all: ReadonlyArray<Option.Option<Html.Html>>) =>
 const labelled = (label: string, text: Option.Option<string>) =>
   Option.map(text, (each) => Page.beneath(`${label}: ${each}`));
 
+/** A revision, but for the first. */
+const revisionOf = (revision: number) =>
+  Option.map(
+    Option.liftPredicate(revision, (each) => each > 1),
+    (each) => `${each}`,
+  );
+
 /** What is ordered of a supplier. */
 export const purchaseOrder: Template.Template = Template.make(
   PurchaseOrderDocument.PurchaseOrderDocument,
@@ -46,13 +55,7 @@ export const purchaseOrder: Template.Template = Template.make(
       ),
       Page.facts([
         [labels.orderedOn, Option.some(order.orderedOn.text)],
-        [
-          labels.revision,
-          Option.map(
-            Option.liftPredicate(order.revision, (revision) => revision > 1),
-            (revision) => `${revision}`,
-          ),
-        ],
+        [labels.revision, revisionOf(order.revision)],
         [labels.expectedOn, textIf(order.expectedOn)],
         [labels.supplierReference, order.supplierReference],
         [labels.paymentTerms, order.paymentTerms],
@@ -324,6 +327,108 @@ export const creditNote: Template.Template = Template.make(
   },
 );
 
+type Sold = QuotationDocument.Shared & {
+  readonly labels: Readonly<Record<keyof typeof QuotationDocument.sharedLabels, string>>;
+};
+
+type SoldLine = QuotationDocument.Line & Partial<Pick<SalesOrderDocument.Line, "cancelled">>;
+
+const soldLines = (
+  { labels, isTaxInclusive }: Sold,
+  title: string,
+  lines: ReadonlyArray<SoldLine>,
+  cancelled = "",
+) => [
+  Page.table(
+    title,
+    [
+      ...Page.columnIfAny(
+        lines,
+        labels.sku,
+        ({ sku }) => sku,
+        (sku) => sku,
+      ),
+      {
+        label: labels.description,
+        kind: "name",
+        cell: (line) => [
+          line.description,
+          Option.map(line.note, Page.beneath),
+          labelled(labels.requestedOn, textIf(line.requestedOn)),
+          labelled(cancelled, textIf(line.cancelled ?? Option.none())),
+        ],
+      },
+      { label: labels.quantity, kind: "amount", cell: ({ quantity }) => quantity.text },
+      { label: labels.unitPrice, kind: "amount", cell: ({ unitPrice }) => unitPrice.text },
+      ...Page.columnIfAny(lines, labels.lineDiscount, ({ discount }) => discount, textOf, "amount"),
+      { label: labels.lineAmount, kind: "amount", cell: ({ amount }) => amount.text },
+    ],
+    lines,
+  ),
+  Page.beneath(isTaxInclusive ? labels.taxInclusive : labels.taxExclusive),
+];
+
+const soldTotals = ({ labels, totals, isTaxInclusive }: Sold) => {
+  const added = isTaxInclusive ? Option.none() : totals.tax;
+  const hasSubtotal = Option.isSome(totals.discount) || Option.isSome(added);
+  return [
+    Page.sums([
+      [labels.subtotal, hasSubtotal ? Option.some(totals.subtotal.text) : Option.none()],
+      [labels.discount, Option.map(totals.discount, ({ text }) => `−${text}`)],
+      [labels.tax, textIf(added)],
+      [labels.total, Option.some(totals.total.text)],
+    ]),
+    // It is in the total already, so it is no part of the sum.
+    isTaxInclusive ? Page.facts([[labels.includedTax, textIf(totals.tax)]]) : "",
+  ];
+};
+
+/** What a customer is offered. */
+export const quotation: Template.Template = Template.make(
+  QuotationDocument.QuotationDocument,
+  (document) => {
+    const { labels } = document;
+    return Page.page(document, [
+      parties(
+        Page.party(labels.customer, document.recipient),
+        Page.party(labels.shipTo, Option.some(document.shipTo)),
+      ),
+      Page.facts([
+        [labels.date, Option.some(document.date.text)],
+        [labels.validUntil, Option.some(document.validUntil.text)],
+        [labels.revision, revisionOf(document.revision)],
+        [labels.paymentTerms, document.paymentTerms],
+      ]),
+      soldLines(document, labels.title, document.lines),
+      soldTotals(document),
+      Page.remark(labels.terms, document.terms),
+    ]);
+  },
+);
+
+/** What a customer ordered. */
+export const salesOrder: Template.Template = Template.make(
+  SalesOrderDocument.SalesOrderDocument,
+  (document) => {
+    const { labels } = document;
+    return Page.page(document, [
+      parties(
+        Page.party(labels.customer, document.recipient),
+        Page.party(labels.shipTo, Option.some(document.shipTo)),
+      ),
+      Page.facts([
+        [labels.date, Option.some(document.date.text)],
+        [labels.revision, revisionOf(document.revision)],
+        [labels.requestedOn, textIf(document.requestedOn)],
+        [labels.customerReference, document.customerReference],
+        [labels.paymentTerms, document.paymentTerms],
+      ]),
+      soldLines(document, labels.title, document.lines, labels.cancelled),
+      soldTotals(document),
+    ]);
+  },
+);
+
 /**
  * Every default template.
  *
@@ -332,10 +437,12 @@ export const creditNote: Template.Template = Template.make(
  * import * as DefaultTemplates from "@thomasfosterau/effect-biz/templates/DefaultTemplates";
  *
  * const types = DefaultTemplates.all.map(({ type }) => type);
- * console.log(types.join(", ")); // "purchase-order, packing-slip, invoice, credit-note"
+ * console.log(types.length, types.includes("quotation")); // 6 true
  * ```
  */
 export const all: ReadonlyArray<Template.Template> = [
+  quotation,
+  salesOrder,
   purchaseOrder,
   packingSlip,
   invoice,

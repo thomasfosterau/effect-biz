@@ -16,6 +16,7 @@ import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
+import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatches";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
@@ -37,6 +38,7 @@ import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
@@ -237,12 +239,14 @@ const model = Authorization.model({
     ...everyday,
     AccountMappings.actions,
     PayeeAccounts.actions,
+    PaymentBatches.actions,
     Periods.actions,
     TaxCodes.actions,
     TaxSettings.actions,
     BillSettings.actions,
     ApprovalPolicies.actions,
     Employees.actions,
+    PersonalRecords.actions,
     Departments.actions,
     Positions.actions,
     Dimensions.actions,
@@ -312,6 +316,14 @@ const policies = [
       id: `staff-${verb}-payee-accounts`,
       principal: inScope(role("staff")),
       action: action(PayeeAccounts.actions.action(verb)),
+    }),
+  ),
+  // They choose what to pay as well. An admin takes the file to the bank, and says what came of it.
+  ...Array.map(["create", "read", "list", "update", "submit", "cancel"] as const, (verb) =>
+    permit({
+      id: `staff-${verb}-payment-batches`,
+      principal: inScope(role("staff")),
+      action: action(PaymentBatches.actions.action(verb)),
     }),
   ),
   // And how the company taxes what it sells and buys.

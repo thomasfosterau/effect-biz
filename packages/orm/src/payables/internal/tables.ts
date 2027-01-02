@@ -2,8 +2,10 @@
 
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
+import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
 import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Effect from "effect/Effect";
@@ -13,27 +15,30 @@ import * as Tables from "../../Tables.js";
 
 const { fields } = Payable.Payable;
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
-  const payables = declare.entity("payables", Payable.PayableId, {
-    companyId: declare.id(Tenancy.CompanyId),
-    payeeId: declare.id(Party.PartyId),
-    kind: declare.text(Payable.Kind),
-    entityKind: declare.text(fields.entityKind),
-    entityId: declare.text(fields.entityId),
-    instalment: declare.integer(fields.instalment),
-    number: declare.text(Payable.Text).named("document_number"),
-    reference: declare.text(Payable.Text),
-    currency: declare.text(Currency.CurrencyCode),
-    amount: declare.json(fields.amount),
-    base: declare.json(fields.base).named("base_amount"),
-    outstanding: declare.json(fields.outstanding),
-    date: declare.text(CalendarDate.CalendarDate).named("owed_from"),
-    dueOn: declare.text(CalendarDate.CalendarDate),
-    status: declare.text(Payable.Status),
-    hold: declare.json(Payable.Hold).nullable(),
-    cancelled: declare.json(Payable.Cancellation).nullable(),
-  });
+/** The columns of payables in the first version, which never change. */
+const payableColumns = (declare: Tables.Declare) => ({
+  companyId: declare.id(Tenancy.CompanyId),
+  payeeId: declare.id(Party.PartyId),
+  kind: declare.text(Payable.Kind),
+  entityKind: declare.text(fields.entityKind),
+  entityId: declare.text(fields.entityId),
+  instalment: declare.integer(fields.instalment),
+  number: declare.text(Payable.Text).named("document_number"),
+  reference: declare.text(Payable.Text),
+  currency: declare.text(Currency.CurrencyCode),
+  amount: declare.json(fields.amount),
+  base: declare.json(fields.base).named("base_amount"),
+  outstanding: declare.json(fields.outstanding),
+  date: declare.text(CalendarDate.CalendarDate).named("owed_from"),
+  dueOn: declare.text(CalendarDate.CalendarDate),
+  status: declare.text(Payable.Status),
+  hold: declare.json(Payable.Hold).nullable(),
+  cancelled: declare.json(Payable.Cancellation).nullable(),
+});
+
+/** What the first two versions declare, which never changes. */
+const first = Tables.make((declare) => {
+  const payables = declare.entity("payables", Payable.PayableId, payableColumns(declare));
   // What each payable has changed of what is owed, which an ageing adds up.
   const entries = declare.table("payable_entries", {
     tenantId: declare.id(Tenancy.TenantId),
@@ -90,11 +95,57 @@ export const tables = Tables.make((declare) => {
   };
 });
 
-/** What was declared first. */
-const owed = ({ payables, entries, indexes }: Effect.Success<typeof tables>) => [
+const added = Tables.make((declare) => {
+  const mark = () => declare.json(PayeeAccount.Mark).nullable();
+  const batches = declare.entity("payment_batches", Payable.PaymentBatchId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    number: declare.text(Payable.Text).named("document_number"),
+    currency: declare.text(Currency.CurrencyCode),
+    payOn: declare.text(CalendarDate.CalendarDate),
+    payments: declare.json(PaymentBatch.PaymentBatch.fields.payments),
+    total: declare.json(PaymentBatch.PaymentBatch.fields.total),
+    rate: declare.json(ExchangeRate.ExchangeRate).nullable(),
+    status: declare.text(PaymentBatch.Status),
+    submission: declare.json(PaymentBatch.Submission).nullable(),
+    approved: mark(),
+    rejected: mark(),
+    exported: mark(),
+    completed: mark(),
+    cancelled: mark(),
+  });
+  return {
+    payables: declare.entity("payables", Payable.PayableId, {
+      ...payableColumns(declare),
+      paying: declare.json(Payable.Paying).nullable(),
+      settlements: declare.json(Schema.NonEmptyArray(Payable.Settlement)).nullable(),
+    }),
+    batches,
+    batchIndexes: [
+      ...declare.findIndexes(batches, { companyId: "id", status: "text", payOn: "text" }),
+      declare.index(batches, "number_key", [batches.tenantId, batches.companyId, batches.number], {
+        unique: true,
+      }),
+    ],
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, added, (before, now) => ({ ...before, ...now }));
+
+/** What the first version declares. */
+const owed = ({
   payables,
   entries,
-  ...indexes,
+  indexes,
+}: Pick<Effect.Success<typeof tables>, "entries" | "indexes"> & {
+  readonly payables: Tables.Declared;
+}) => [payables, entries, ...indexes];
+
+/** What the second version adds. */
+const accounted = ({ accounts, details, accountIndexes }: Effect.Success<typeof first>) => [
+  accounts,
+  details,
+  ...accountIndexes,
 ];
 
 /** The migrations that make them. */
@@ -102,14 +153,18 @@ export const module = Migrations.make({
   name: "payables",
   dependsOn: ["core"],
   versions: [
-    { id: "0001_create_payables", declared: Effect.map(tables, owed) },
+    { id: "0001_create_payables", declared: Effect.map(first, owed) },
     {
       id: "0002_create_payee_accounts",
+      declared: Effect.map(first, (declared) => [...owed(declared), ...accounted(declared)]),
+    },
+    {
+      id: "0003_create_payment_batches",
       declared: Effect.map(tables, (declared) => [
         ...owed(declared),
-        declared.accounts,
-        declared.details,
-        ...declared.accountIndexes,
+        ...accounted(declared),
+        declared.batches,
+        ...declared.batchIndexes,
       ]),
     },
   ],

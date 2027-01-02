@@ -54,6 +54,7 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "au", "patterns": ["packages/core/src/au/**"] },
       { "name": "bills", "patterns": ["packages/core/src/bills/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "cloudflare", "patterns": ["packages/cloudflare/src/**"] },
@@ -86,6 +87,7 @@
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
     ],
     "rules": [
+      { "from": "au", "allow": ["foundation"] },
       {
         "from": "bills",
         "allow": [
@@ -106,7 +108,7 @@
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
-      { "from": "payables", "allow": ["foundation", "party"] },
+      { "from": "payables", "allow": ["foundation", "party", "workflow"] },
       {
         "from": "invoicing",
         "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "tax"]
@@ -126,7 +128,10 @@
       },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
       { "from": "service", "allow": ["foundation", "party"] },
-      { "from": "templates", "allow": ["foundation", "inventory", "invoicing", "purchasing"] },
+      {
+        "from": "templates",
+        "allow": ["foundation", "inventory", "invoicing", "purchasing", "sales"]
+      },
       {
         "from": "orm",
         "allow": [

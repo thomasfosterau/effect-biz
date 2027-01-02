@@ -12,6 +12,7 @@ import * as Document from "@thomasfosterau/effect-biz/Document";
 import * as DocumentFiles from "@thomasfosterau/effect-biz/templates/DocumentFiles";
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
 import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
+import * as Australia from "@thomasfosterau/effect-biz/au/Australia";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
@@ -50,6 +51,7 @@ import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SqlSalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
+import * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as SqlAttachments from "@thomasfosterau/effect-biz-orm/sql/SqlAttachments";
@@ -70,6 +72,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as BankFiles from "./BankFiles.ts";
 import * as Access from "./Access.ts";
 import * as Database from "./Database.ts";
 import * as SalesApprovals from "./SalesApprovals.ts";
@@ -84,7 +87,8 @@ const stores = Layer.mergeAll(
 
 /** What an application decides for the modules, or answers them with. */
 const answers = Layer.mergeAll(
-  Localisation.layerDefault,
+  // The seeded companies are in Australia and New Zealand: list a locale for each country you know.
+  Localisation.layer([Australia.locale]),
   // Documents have no logo or address of yours: look them up here.
   Document.layerUnbranded,
   Extension.layerEmpty,
@@ -159,7 +163,7 @@ export const layer = Layer.mergeAll(
   Crm.layer,
   Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Service.layer(),
-  Sales.layer,
+  SalesDocuments.layer.pipe(Layer.provideMerge(Sales.layer)),
   SalesReports.layer.pipe(Layer.provideMerge(SqlSalesReports.layer)),
   // Bills read the orders that they are for.
   Layer.mergeAll(
@@ -167,10 +171,10 @@ export const layer = Layer.mergeAll(
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
-  Payables.layer,
+  Payables.layer.pipe(Layer.provide(BankFiles.layer)),
   // Slips do not say which order they are for: look up its number here.
   PackingSlipDocuments.layer.pipe(
-    Layer.provide(PackingSlipDocuments.layerNoOrders),
+    Layer.provide(SalesLink.layerShippedOrders),
     Layer.provideMerge(Inventory.layer),
   ),
   // To give a company its own templates, answer `CompanyTemplates` here.

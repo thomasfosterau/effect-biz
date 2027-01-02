@@ -127,6 +127,24 @@ console.log(Layer.isLayer(approvals)); // true
 
 It finds people by the accounts linked to their parties (`Parties.linkAccount`), and answers for the company that approval is asked in. Where a manager has no account, or it isn't clear who is meant, it names nobody, and the approval is refused rather than sent to somebody else.
 
+## Tax numbers
+
+`Hr.layer` keeps no tax number. To keep them, provide `Hr.layerTaxNumbers` too, over your own [`SecretStore`](../core/secrets.md):
+
+```ts
+import { Layer } from "effect";
+import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+
+export const taxNumbers = Hr.layerTaxNumbers.pipe(
+  Layer.provide(SecretStore.layerMemory), // for tests: give your own, which encrypts
+);
+
+console.log(Layer.isLayer(taxNumbers)); // true
+```
+
+Each number is stored under a new reference before the database names it, so a command that fails overwrites nothing. A number that is replaced is then deleted. Where the store refuses that, the command still succeeds and logs a warning with the old `reference`: delete that one yourself. If the database's answer to the commit is lost, `set` fails with `Unavailable` and logs the new `reference`: check whether the employee's record has it, and delete it from the store if not. `remove` deletes the number first, and fails if the store does, so call it again.
+
 ## Merged parties
 
 Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's two parties are merged, it moves their employments to the one that is left. If both were employed by one company at once, end or archive the employment that isn't theirs.
@@ -138,4 +156,5 @@ Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's tw
 - **Changes to the chart, and to contracts, take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, or give them two contracts for a day. The later one runs again.
 - **Numbers and codes** are unique within a company, a code whatever its case, and archived records keep theirs.
 - **The status and who reports to whom** are worked out when they are asked for, and never stored.
+- **Personal details** are in `effect_biz_hr_personal_records`, as they are: encrypt the database's disk, and limit who can query it. `effect_biz_hr_tax_numbers` has where each tax number is, never the number.
 - **Ids** are UUIDs. Any other is `NotFound`.

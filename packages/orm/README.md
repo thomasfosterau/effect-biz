@@ -78,9 +78,9 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./manufacturing/WorkOrders` | Work orders, which need inventory |
 | `./hr/Hr` | [Human resources](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/hr.md): its services, and the migrations of its tables |
 | `./hr/OrgChart`, `./hr/HrSubscriber` | What tells approvals who manages whom, and what joins employees to merged parties |
-| `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their services and payees' accounts, and the migrations of their tables |
+| `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their services, payees' accounts and payment batches, and the migrations of their tables |
 | `./payables/BillsLink` | What makes payables of supplier bills |
-| `./payables/PayablesSubscriber` | What joins payables and payees' accounts to merged parties |
+| `./payables/PayablesSubscriber` | What takes approvals to payment batches, and joins payables and payees' accounts to merged parties |
 | `./WebhookInbox` | Which [incoming webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/webhooks.md) were acted on, and the migration of its table |
 | `./dimensions/Dimensions` | [Dimensions](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/dimensions.md): their services, and the migrations of their tables |
 

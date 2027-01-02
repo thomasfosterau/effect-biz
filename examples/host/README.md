@@ -63,6 +63,7 @@ JSON
 | [Services.ts](src/Services.ts) | Every service over that database, and the ports the host answers |
 | [Access.ts](src/Access.ts) | Whom a request acts for, and the policies over every module's actions |
 | [SalesApprovals.ts](src/SalesApprovals.ts) | One module's port filled by another: a low price waits for an approval |
+| [BankFiles.ts](src/BankFiles.ts) | The file that a batch of payments is exported as, in a layout of its own |
 | [Events.ts](src/Events.ts) | The relay, the subscribers that join modules together, and the durable workflows |
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Pages.ts](src/Pages.ts) | Invoices and purchase orders as web pages, which a browser prints |
@@ -78,9 +79,11 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Tax.** [Seed.ts](src/Seed.ts) has a rate for each country as an example. Check yours, and its other codes, before anybody relies on them.
 - **Policies.** These let staff do almost anything but close the books, change how things are taxed or what figures are told apart by, and see or change who works there, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
+- **Paying.** Write [BankFiles.ts](src/BankFiles.ts) in the layout that your bank takes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles. To let a company have [one journal a day](../../docs/inventory/ledger.md#one-journal-a-day) of its stock, mount `DailyJournals` and schedule `LedgerLink.postDays` too. A company that had stock before you mounted `StockReports` needs `StockReports.rebuildMovements` [once](../../docs/inventory/reports.md#setting-it-up), and one that had orders before `SalesReports` needs [`SalesReports.rebuildBookings`](../../docs/sales/reports.md#setting-it-up).
 - **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a customer owes, or what a carrier charges.
+- **Tax numbers.** It keeps none of its employees'. To keep them, fill `SecretStore` and provide `Hr.layerTaxNumbers` ([HR](../../docs/orm/hr.md#tax-numbers)).
 
 Of finance, only the [ledger](../../docs/ledger/README.md), [exchange rates](../../docs/exchange-rates/README.md), [payment terms](../../docs/payment-terms/README.md), [tax](../../docs/tax/README.md), [invoices](../../docs/invoicing/README.md), [supplier bills](../../docs/bills/README.md) and [what is owed for them](../../docs/payables/README.md) are built yet, kept in this host's database by [`@thomasfosterau/effect-biz-orm`](../../docs/orm/README.md). Staff raise the invoice that an order's shipment asks for. [Invoices](../../docs/invoicing/ledger.md) and [what stock is worth](../../docs/inventory/ledger.md) are posted to the accounts that [Seed.ts](src/Seed.ts) maps, and bills are not posted yet. No module serves payments either: see the [payments guide](../../docs/core/payments.md).
 

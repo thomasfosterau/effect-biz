@@ -5,6 +5,9 @@ import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
+import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
+import * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
+import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
 import type * as Template from "@thomasfosterau/effect-biz/templates/Template";
 import * as Effect from "effect/Effect";
@@ -29,6 +32,14 @@ export const PageGroup = HttpApiGroup.make("pages")
       ...options,
       params: { id: PurchaseOrder.PurchaseOrderId },
     }),
+    HttpApiEndpoint.get("quotation.page", "/quotations/:id/page", {
+      ...options,
+      params: { id: Quotation.QuotationId },
+    }),
+    HttpApiEndpoint.get("sales-order.page", "/sales-orders/:id/page", {
+      ...options,
+      params: { id: SalesOrder.SalesOrderId },
+    }),
   )
   .middleware(JsonApi.HttpContext);
 
@@ -45,6 +56,20 @@ export const invoicePage = (id: Invoice.InvoiceId) =>
 /** The page of a purchase order. */
 export const purchaseOrderPage = (id: PurchaseOrder.PurchaseOrderId) =>
   PurchaseOrderDocuments.PurchaseOrderDocuments.use((documents) => documents.get(id)).pipe(
+    Effect.flatMap(pageOf),
+    Authorization.withCallerPrincipal,
+  );
+
+/** The page of a quotation. */
+export const quotationPage = (id: Quotation.QuotationId) =>
+  SalesDocuments.SalesDocuments.use((documents) => documents.quotation(id)).pipe(
+    Effect.flatMap(pageOf),
+    Authorization.withCallerPrincipal,
+  );
+
+/** The page of a sales order. */
+export const salesOrderPage = (id: SalesOrder.SalesOrderId) =>
+  SalesDocuments.SalesDocuments.use((documents) => documents.order(id)).pipe(
     Effect.flatMap(pageOf),
     Authorization.withCallerPrincipal,
   );

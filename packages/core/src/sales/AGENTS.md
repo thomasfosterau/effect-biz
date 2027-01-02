@@ -20,6 +20,7 @@ Imports only core, the party, catalogue and payment terms modules (the last for 
 - **A kit's components are the order's `parts`**, exploded when the line is written and not again.
 - **An order says that it is confirmed only once nothing holds it** (`isReleased`).
 - **A report's facts are made from the order itself**, in `SalesReports`, never from an event's amounts, so that `rebuildBookings` writes what the subscriber did. An event that changes what an order comes to, or whose it is, joins the ones it listens to. A change to `factsOf` needs every host to rebuild: say so in its changeset.
+- **A printed quotation or order says nothing of the company's own business** (`QuotationDocument`, `SalesOrderDocument`): no step, approval, hold, sales rep, opportunity, or what was fulfilled, invoiced and paid.
 - **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `SalesReportStore` is served by neither: it authorises nobody.
 
 ## Terms

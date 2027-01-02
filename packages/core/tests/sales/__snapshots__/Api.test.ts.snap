@@ -9041,6 +9041,883 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/quotations/{id}/document": {
+      "post": {
+        "operationId": "sales-documents.quotation.document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "locale": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "companyId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "date": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                            },
+                            "value": {
+                              "$ref": "#/components/schemas/CalendarDate",
+                            },
+                          },
+                          "required": [
+                            "value",
+                            "text",
+                          ],
+                          "type": "object",
+                        },
+                        "isTaxInclusive": {
+                          "type": "boolean",
+                        },
+                        "issuer": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "colour": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "email": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "footer": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "legalName": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "logo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "phone": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "registrations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                  },
+                                  "scheme": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "scheme",
+                                  "label",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "website": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "legalName",
+                            "registrations",
+                            "addressLines",
+                            "email",
+                            "phone",
+                            "website",
+                            "logo",
+                            "colour",
+                            "footer",
+                          ],
+                          "type": "object",
+                        },
+                        "labels": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "customer": {
+                              "type": "string",
+                            },
+                            "date": {
+                              "type": "string",
+                            },
+                            "declined": {
+                              "type": "string",
+                            },
+                            "description": {
+                              "type": "string",
+                            },
+                            "discount": {
+                              "type": "string",
+                            },
+                            "draft": {
+                              "type": "string",
+                            },
+                            "expired": {
+                              "type": "string",
+                            },
+                            "includedTax": {
+                              "type": "string",
+                            },
+                            "lineAmount": {
+                              "type": "string",
+                            },
+                            "lineDiscount": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "type": "string",
+                            },
+                            "paymentTerms": {
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "type": "string",
+                            },
+                            "requestedOn": {
+                              "type": "string",
+                            },
+                            "revision": {
+                              "type": "string",
+                            },
+                            "shipTo": {
+                              "type": "string",
+                            },
+                            "sku": {
+                              "type": "string",
+                            },
+                            "subtotal": {
+                              "type": "string",
+                            },
+                            "tax": {
+                              "type": "string",
+                            },
+                            "taxExclusive": {
+                              "type": "string",
+                            },
+                            "taxInclusive": {
+                              "type": "string",
+                            },
+                            "terms": {
+                              "type": "string",
+                            },
+                            "title": {
+                              "type": "string",
+                            },
+                            "total": {
+                              "type": "string",
+                            },
+                            "unitPrice": {
+                              "type": "string",
+                            },
+                            "validUntil": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "draft",
+                            "number",
+                            "revision",
+                            "date",
+                            "customer",
+                            "shipTo",
+                            "requestedOn",
+                            "paymentTerms",
+                            "sku",
+                            "description",
+                            "quantity",
+                            "unitPrice",
+                            "lineDiscount",
+                            "lineAmount",
+                            "taxInclusive",
+                            "taxExclusive",
+                            "subtotal",
+                            "discount",
+                            "tax",
+                            "includedTax",
+                            "total",
+                            "title",
+                            "declined",
+                            "expired",
+                            "validUntil",
+                            "terms",
+                          ],
+                          "type": "object",
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "description": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "discount": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "position": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "quantity": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "requestedOn": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/CalendarDate",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "sku": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "unitPrice": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "position",
+                              "sku",
+                              "description",
+                              "note",
+                              "quantity",
+                              "unitPrice",
+                              "discount",
+                              "amount",
+                              "requestedOn",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "locale": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "number": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "paymentTerms": {
+                          "anyOf": [
+                            {
+                              "maxLength": 50,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "recipient": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "addressLines": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "type": "array",
+                                },
+                                "email": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "legalName": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "phone": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "registrations": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                      },
+                                      "scheme": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "scheme",
+                                      "label",
+                                      "value",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "type": "array",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "legalName",
+                                "registrations",
+                                "addressLines",
+                                "email",
+                                "phone",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "revision": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "shipTo": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "addressLines",
+                          ],
+                          "type": "object",
+                        },
+                        "source": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "entityId": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "entityKind": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "entityKind",
+                            "entityId",
+                            "version",
+                          ],
+                          "type": "object",
+                        },
+                        "terms": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "title": {
+                          "type": "string",
+                        },
+                        "totals": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "discount": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "subtotal": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                            "tax": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "total": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                          },
+                          "required": [
+                            "subtotal",
+                            "discount",
+                            "tax",
+                            "total",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "quotation",
+                          ],
+                          "type": "string",
+                        },
+                        "validUntil": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                            },
+                            "value": {
+                              "$ref": "#/components/schemas/CalendarDate",
+                            },
+                          },
+                          "required": [
+                            "value",
+                            "text",
+                          ],
+                          "type": "object",
+                        },
+                      },
+                      "required": [
+                        "companyId",
+                        "source",
+                        "locale",
+                        "title",
+                        "number",
+                        "notice",
+                        "issuer",
+                        "recipient",
+                        "type",
+                        "labels",
+                        "date",
+                        "shipTo",
+                        "paymentTerms",
+                        "isTaxInclusive",
+                        "totals",
+                        "revision",
+                        "validUntil",
+                        "terms",
+                        "lines",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "sales-documents",
+        ],
+      },
+    },
     "/quotations/{id}/remove-line": {
       "post": {
         "operationId": "quotations.quotation.remove-line",
@@ -17870,6 +18747,906 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/sales-orders/{id}/document": {
+      "post": {
+        "operationId": "sales-documents.sales-order.document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "locale": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "companyId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "customerReference": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "date": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                            },
+                            "value": {
+                              "$ref": "#/components/schemas/CalendarDate",
+                            },
+                          },
+                          "required": [
+                            "value",
+                            "text",
+                          ],
+                          "type": "object",
+                        },
+                        "isTaxInclusive": {
+                          "type": "boolean",
+                        },
+                        "issuer": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "colour": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "email": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "footer": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "legalName": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "logo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "phone": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "registrations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                  },
+                                  "scheme": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "scheme",
+                                  "label",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "website": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "legalName",
+                            "registrations",
+                            "addressLines",
+                            "email",
+                            "phone",
+                            "website",
+                            "logo",
+                            "colour",
+                            "footer",
+                          ],
+                          "type": "object",
+                        },
+                        "labels": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "cancelled": {
+                              "type": "string",
+                            },
+                            "customer": {
+                              "type": "string",
+                            },
+                            "customerReference": {
+                              "type": "string",
+                            },
+                            "date": {
+                              "type": "string",
+                            },
+                            "description": {
+                              "type": "string",
+                            },
+                            "discount": {
+                              "type": "string",
+                            },
+                            "draft": {
+                              "type": "string",
+                            },
+                            "includedTax": {
+                              "type": "string",
+                            },
+                            "lineAmount": {
+                              "type": "string",
+                            },
+                            "lineDiscount": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "type": "string",
+                            },
+                            "paymentTerms": {
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "type": "string",
+                            },
+                            "requestedOn": {
+                              "type": "string",
+                            },
+                            "revision": {
+                              "type": "string",
+                            },
+                            "shipTo": {
+                              "type": "string",
+                            },
+                            "sku": {
+                              "type": "string",
+                            },
+                            "subtotal": {
+                              "type": "string",
+                            },
+                            "tax": {
+                              "type": "string",
+                            },
+                            "taxExclusive": {
+                              "type": "string",
+                            },
+                            "taxInclusive": {
+                              "type": "string",
+                            },
+                            "title": {
+                              "type": "string",
+                            },
+                            "total": {
+                              "type": "string",
+                            },
+                            "unitPrice": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "draft",
+                            "number",
+                            "revision",
+                            "date",
+                            "customer",
+                            "shipTo",
+                            "requestedOn",
+                            "paymentTerms",
+                            "sku",
+                            "description",
+                            "quantity",
+                            "unitPrice",
+                            "lineDiscount",
+                            "lineAmount",
+                            "taxInclusive",
+                            "taxExclusive",
+                            "subtotal",
+                            "discount",
+                            "tax",
+                            "includedTax",
+                            "total",
+                            "title",
+                            "cancelled",
+                            "customerReference",
+                          ],
+                          "type": "object",
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "cancelled": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "description": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "discount": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "position": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "quantity": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "requestedOn": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/CalendarDate",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "sku": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "unitPrice": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "position",
+                              "sku",
+                              "description",
+                              "note",
+                              "quantity",
+                              "unitPrice",
+                              "discount",
+                              "amount",
+                              "requestedOn",
+                              "cancelled",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "locale": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "number": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "paymentTerms": {
+                          "anyOf": [
+                            {
+                              "maxLength": 50,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "recipient": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "addressLines": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "type": "array",
+                                },
+                                "email": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "legalName": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "phone": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "registrations": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                      },
+                                      "scheme": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "scheme",
+                                      "label",
+                                      "value",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "type": "array",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "legalName",
+                                "registrations",
+                                "addressLines",
+                                "email",
+                                "phone",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "requestedOn": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "revision": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "shipTo": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "addressLines",
+                          ],
+                          "type": "object",
+                        },
+                        "source": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "entityId": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "entityKind": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "entityKind",
+                            "entityId",
+                            "version",
+                          ],
+                          "type": "object",
+                        },
+                        "title": {
+                          "type": "string",
+                        },
+                        "totals": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "discount": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "subtotal": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                            "tax": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                    "value": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "value",
+                                    "text",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "total": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                          },
+                          "required": [
+                            "subtotal",
+                            "discount",
+                            "tax",
+                            "total",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "sales-order",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "companyId",
+                        "source",
+                        "locale",
+                        "title",
+                        "number",
+                        "notice",
+                        "issuer",
+                        "recipient",
+                        "type",
+                        "labels",
+                        "date",
+                        "shipTo",
+                        "paymentTerms",
+                        "isTaxInclusive",
+                        "totals",
+                        "revision",
+                        "customerReference",
+                        "requestedOn",
+                        "lines",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "sales-documents",
+        ],
+      },
+    },
     "/sales-orders/{id}/invoiceable": {
       "post": {
         "operationId": "sales-invoicing.invoicing.invoiceable",
@@ -22994,6 +24771,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
     },
     {
       "name": "sales-reports",
+    },
+    {
+      "name": "sales-documents",
     },
   ],
 }

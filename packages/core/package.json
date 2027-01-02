@@ -242,6 +242,10 @@
       "types": "./dist/Rounding.d.ts",
       "default": "./dist/Rounding.js"
     },
+    "./SecretStore": {
+      "types": "./dist/SecretStore.d.ts",
+      "default": "./dist/SecretStore.js"
+    },
     "./Subscriber": {
       "types": "./dist/Subscriber.d.ts",
       "default": "./dist/Subscriber.js"
@@ -261,6 +265,10 @@
     "./WebhookInbox": {
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
+    },
+    "./WebhookSignature": {
+      "types": "./dist/WebhookSignature.d.ts",
+      "default": "./dist/WebhookSignature.js"
     },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
@@ -386,6 +394,10 @@
       "types": "./dist/payables/Ageing.d.ts",
       "default": "./dist/payables/Ageing.js"
     },
+    "./payables/BankFiles": {
+      "types": "./dist/payables/BankFiles.d.ts",
+      "default": "./dist/payables/BankFiles.js"
+    },
     "./payables/HttpApi": {
       "types": "./dist/payables/HttpApi.d.ts",
       "default": "./dist/payables/HttpApi.js"
@@ -417,6 +429,18 @@
     "./payables/PayeeAccounts": {
       "types": "./dist/payables/PayeeAccounts.d.ts",
       "default": "./dist/payables/PayeeAccounts.js"
+    },
+    "./payables/PaymentBatch": {
+      "types": "./dist/payables/PaymentBatch.d.ts",
+      "default": "./dist/payables/PaymentBatch.js"
+    },
+    "./payables/PaymentBatchEvent": {
+      "types": "./dist/payables/PaymentBatchEvent.d.ts",
+      "default": "./dist/payables/PaymentBatchEvent.js"
+    },
+    "./payables/PaymentBatches": {
+      "types": "./dist/payables/PaymentBatches.d.ts",
+      "default": "./dist/payables/PaymentBatches.js"
     },
     "./payables/ProviderInternal": {
       "types": "./dist/payables/ProviderInternal.d.ts",
@@ -489,6 +513,30 @@
     "./invoicing/Rpc": {
       "types": "./dist/invoicing/Rpc.d.ts",
       "default": "./dist/invoicing/Rpc.js"
+    },
+    "./au": {
+      "types": "./dist/au/index.d.ts",
+      "default": "./dist/au/index.js"
+    },
+    "./au/AbnLookup": {
+      "types": "./dist/au/AbnLookup.d.ts",
+      "default": "./dist/au/AbnLookup.js"
+    },
+    "./au/Addresses": {
+      "types": "./dist/au/Addresses.d.ts",
+      "default": "./dist/au/Addresses.js"
+    },
+    "./au/Australia": {
+      "types": "./dist/au/Australia.d.ts",
+      "default": "./dist/au/Australia.js"
+    },
+    "./au/Holidays": {
+      "types": "./dist/au/Holidays.d.ts",
+      "default": "./dist/au/Holidays.js"
+    },
+    "./au/Identifiers": {
+      "types": "./dist/au/Identifiers.d.ts",
+      "default": "./dist/au/Identifiers.js"
     },
     "./bills": {
       "types": "./dist/bills/index.d.ts",
@@ -586,6 +634,18 @@
       "types": "./dist/hr/HttpApi.d.ts",
       "default": "./dist/hr/HttpApi.js"
     },
+    "./hr/PersonalRecord": {
+      "types": "./dist/hr/PersonalRecord.d.ts",
+      "default": "./dist/hr/PersonalRecord.js"
+    },
+    "./hr/PersonalRecordEvent": {
+      "types": "./dist/hr/PersonalRecordEvent.d.ts",
+      "default": "./dist/hr/PersonalRecordEvent.js"
+    },
+    "./hr/PersonalRecords": {
+      "types": "./dist/hr/PersonalRecords.d.ts",
+      "default": "./dist/hr/PersonalRecords.js"
+    },
     "./hr/Position": {
       "types": "./dist/hr/Position.d.ts",
       "default": "./dist/hr/Position.js"
@@ -605,6 +665,18 @@
     "./hr/Rpc": {
       "types": "./dist/hr/Rpc.d.ts",
       "default": "./dist/hr/Rpc.js"
+    },
+    "./hr/TaxNumber": {
+      "types": "./dist/hr/TaxNumber.d.ts",
+      "default": "./dist/hr/TaxNumber.js"
+    },
+    "./hr/TaxNumberEvent": {
+      "types": "./dist/hr/TaxNumberEvent.d.ts",
+      "default": "./dist/hr/TaxNumberEvent.js"
+    },
+    "./hr/TaxNumbers": {
+      "types": "./dist/hr/TaxNumbers.d.ts",
+      "default": "./dist/hr/TaxNumbers.js"
     },
     "./tax": {
       "types": "./dist/tax/index.d.ts",
@@ -1005,6 +1077,10 @@
     "./ledger/JournalEvent": {
       "types": "./dist/ledger/JournalEvent.d.ts",
       "default": "./dist/ledger/JournalEvent.js"
+    },
+    "./ledger/ExchangeAccounts": {
+      "types": "./dist/ledger/ExchangeAccounts.d.ts",
+      "default": "./dist/ledger/ExchangeAccounts.js"
     },
     "./ledger/JournalLines": {
       "types": "./dist/ledger/JournalLines.d.ts",
@@ -1482,6 +1558,10 @@
       "types": "./dist/sales/Quotation.d.ts",
       "default": "./dist/sales/Quotation.js"
     },
+    "./sales/QuotationDocument": {
+      "types": "./dist/sales/QuotationDocument.d.ts",
+      "default": "./dist/sales/QuotationDocument.js"
+    },
     "./sales/QuotationEvent": {
       "types": "./dist/sales/QuotationEvent.d.ts",
       "default": "./dist/sales/QuotationEvent.js"
@@ -1494,9 +1574,17 @@
       "types": "./dist/sales/Rpc.d.ts",
       "default": "./dist/sales/Rpc.js"
     },
+    "./sales/SalesDocuments": {
+      "types": "./dist/sales/SalesDocuments.d.ts",
+      "default": "./dist/sales/SalesDocuments.js"
+    },
     "./sales/SalesOrder": {
       "types": "./dist/sales/SalesOrder.d.ts",
       "default": "./dist/sales/SalesOrder.js"
+    },
+    "./sales/SalesOrderDocument": {
+      "types": "./dist/sales/SalesOrderDocument.d.ts",
+      "default": "./dist/sales/SalesOrderDocument.js"
     },
     "./sales/SalesOrderEvent": {
       "types": "./dist/sales/SalesOrderEvent.d.ts",

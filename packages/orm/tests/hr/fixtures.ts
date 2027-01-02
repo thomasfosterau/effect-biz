@@ -1,4 +1,5 @@
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
@@ -15,6 +16,7 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
 import * as Foundation from "../../src/sql/Foundation.ts";
 import * as Migrator from "../../src/sql/Migrator.ts";
 import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
@@ -23,18 +25,61 @@ import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ChartPort from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as Array from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import type * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
 import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Hr from "../../src/hr/Hr.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as OrgChart from "../../src/hr/OrgChart.ts";
 import type { Database } from "../databases.ts";
 
+/** What the host's store of secrets holds, and whether it refuses to delete. */
+export class Vault extends Context.Service<
+  Vault,
+  {
+    readonly held: Ref.Ref<HashMap.HashMap<SecretStore.SecretRef, Redacted.Redacted>>;
+    readonly isStuck: Ref.Ref<boolean>;
+  }
+>()("test/Vault") {}
+
+const layerVault = Layer.effect(
+  SecretStore.SecretStore,
+  Effect.map(Vault, ({ held, isStuck }) =>
+    SecretStore.SecretStore.of({
+      put: (ref, secret) => Ref.update(held, HashMap.set(ref, secret)),
+      get: (ref) => Effect.map(Ref.get(held), HashMap.get(ref)),
+      delete: (ref) =>
+        Effect.flatMap(Ref.get(isStuck), (stuck) =>
+          stuck
+            ? Effect.fail(new BizError.Unavailable({ service: "SecretStore" }))
+            : Ref.update(held, HashMap.remove(ref)),
+        ),
+    }),
+  ),
+).pipe(
+  Layer.provideMerge(
+    Layer.effect(
+      Vault,
+      Effect.all(
+        {
+          held: Ref.make(HashMap.empty<SecretStore.SecretRef, Redacted.Redacted>()),
+          isStuck: Ref.make(false),
+        },
+        { concurrency: 1 },
+      ),
+    ),
+  ),
+);
+
 /** HR and the chart it gives approvals, over the parties and companies of a database. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  Layer.merge(Hr.layer, OrgChart.layer).pipe(
+  Layer.mergeAll(Hr.layer, Hr.layerTaxNumbers, OrgChart.layer).pipe(
+    Layer.provideMerge(layerVault),
     Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(EventRecorder.layer),
     Layer.provideMerge(Layer.merge(SqlNumberSequences.layer, SqlOutbox.layer())),

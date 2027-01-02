@@ -32,12 +32,13 @@ const storesIn = <E>(database: Layer.Layer<Database, E>) =>
 export const servicesOn = <E>(
   database: Layer.Layer<Database, E>,
   authorizer: Layer.Layer<Auth.Authorizer.Authorizer> = Authorization.layerPermissive,
+  locales: ReadonlyArray<Localisation.Locale> = [locale],
 ) =>
   PartyDirectory.layer.pipe(
     Layer.provideMerge(EventRecorder.layer),
     Layer.provideMerge(storesIn(database)),
     Layer.provideMerge(Id.layerSequential),
-    Layer.provide([Localisation.layer([locale]), Extension.layer([Loyalty, Birthday]), authorizer]),
+    Layer.provide([Localisation.layer(locales), Extension.layer([Loyalty, Birthday]), authorizer]),
   );
 
 type Services = Layer.Success<ReturnType<typeof servicesOn>>;

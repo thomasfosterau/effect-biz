@@ -1,15 +1,36 @@
 /** Unit: who may say that a payee's account is right, and what it is after. */
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Inspectable from "effect/Inspectable";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import { expect } from "vite-plus/test";
 import { fieldsOf } from "../../src/internal/copying.ts";
 import * as Accounts from "../../src/payables/internal/accounts.ts";
 import * as PayablesSettings from "../../src/payables/PayablesSettings.ts";
 import * as PayeeAccount from "../../src/payables/PayeeAccount.ts";
+import * as Identifier from "../../src/Identifier.ts";
 import { audit } from "../fixtures.ts";
 import { sampleOf } from "../provider.fixtures.ts";
+
+it.effect("shows only how a new account's number ends, and has nobody's word for it yet", () =>
+  Effect.gen(function* () {
+    const sample = yield* sampleOf(PayeeAccount.PayeeAccount);
+    const input = PayeeAccount.AddInput.make({
+      payeeId: sample.payeeId,
+      currency: sample.currency,
+      details: Redacted.make({
+        holder: "Clay Supplies",
+        account: new Identifier.Identifier({ scheme: "TEST", value: "XX00123456789012" }),
+      }),
+    });
+    const { next, events } = Accounts.added(input, { ...fieldsOf(sample), audit });
+    expect([next.status, next.ending]).toEqual(["unverified", "9012"]);
+    expect(Inspectable.toStringUnknown([next, events])).not.toMatch(/XX00|Clay/);
+    expect(Redacted.value(Accounts.detailsOf(input)).bank).toEqual(Option.none());
+  }),
+);
 
 it.effect("lets whoever entered an account verify it only where the host allows it", () =>
   Effect.gen(function* () {

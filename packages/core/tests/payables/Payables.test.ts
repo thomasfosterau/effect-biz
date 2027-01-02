@@ -18,6 +18,7 @@ import * as Party from "../../src/party/Party.ts";
 import type * as Ageing from "../../src/payables/Ageing.ts";
 import * as PayablesHttpApi from "../../src/payables/HttpApi.ts";
 import * as Payables from "../../src/payables/Payables.ts";
+import * as PaymentBatches from "../../src/payables/PaymentBatches.ts";
 import * as PayeeAccounts from "../../src/payables/PayeeAccounts.ts";
 import * as PayablesRpc from "../../src/payables/Rpc.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
@@ -37,7 +38,7 @@ const authorizer = Layer.orDie(
     ],
     model: Authorization.model({
       principals: ["User"],
-      catalogues: [Payables.actions, PayeeAccounts.actions],
+      catalogues: [Payables.actions, PayeeAccounts.actions, PaymentBatches.actions],
     }),
   }),
 );
@@ -53,7 +54,7 @@ const examplia: Localisation.Locale = {
   ],
 };
 
-const services = Layer.merge(
+const services = Layer.mergeAll(
   Layer.effect(
     Payables.Payables,
     Effect.flatMap(implementationOf<Payables.Implementation>("Payables"), Payables.make),
@@ -63,6 +64,13 @@ const services = Layer.merge(
     Effect.flatMap(
       implementationOf<PayeeAccounts.Implementation>("PayeeAccounts"),
       PayeeAccounts.make,
+    ),
+  ),
+  Layer.effect(
+    PaymentBatches.PaymentBatches,
+    Effect.flatMap(
+      implementationOf<PaymentBatches.Implementation>("PaymentBatches"),
+      PaymentBatches.make,
     ),
   ),
 ).pipe(
@@ -128,6 +136,16 @@ layer(host, { buildPerTest: true })("payables over any provider", (it) => {
         "payables.payee-account.verify": "PayeeAccounts.verify",
         "payables.payee-account.retire": "PayeeAccounts.retire",
         "payables.payee-account.reveal": "PayeeAccounts.reveal",
+        "payables.payment-batch.create": "PaymentBatches.create",
+        "payables.payment-batch.get": "PaymentBatches.get",
+        "payables.payment-batch.list": "PaymentBatches.find",
+        "payables.payment-batch.update": "PaymentBatches.update",
+        "payables.payment-batch.submit": "PaymentBatches.submit",
+        "payables.payment-batch.revise": "PaymentBatches.revise",
+        "payables.payment-batch.cancel": "PaymentBatches.cancel",
+        "payables.payment-batch.export": "PaymentBatches.export",
+        "payables.payment-batch.confirm": "PaymentBatches.confirm",
+        "payables.payment-batch.return-payment": "PaymentBatches.returnPayment",
       });
       expect(http).toEqual(rpc);
     }).pipe(as("ana")),

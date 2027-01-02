@@ -45,6 +45,7 @@ Each is imported by its own path, whole (`@thomasfosterau/effect-biz/party`) or 
 | [`./purchasing`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/purchasing/README.md) | Requisitions, requests for quotation, purchase orders, receipts and what bills are matched against, and replenishment. |
 | [`./workflow`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/README.md) | Durable workflows and approvals. |
 | [`./templates`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/templates/README.md) | HTML templates of printed documents. |
+| [`./au`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/au/README.md) | Australia's rules: its identifiers, addresses and public holidays, and the port that looks up an ABN. |
 
 ## Entry points
 
@@ -78,6 +79,7 @@ Each module of the foundation is its own subpath. Guides are in [`docs/core`](ht
 | `./EventPublisher` | The port over what carries events out of the process: a queue, a broker, a webhook sender. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
 | `./Forwarding` | Routes that forward chosen events to a publisher, through the dispatcher, without personal data. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
 | `./WebhookInbox` | `once`: acts once on each event a provider sends by webhook, however often it is delivered. | [Incoming webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/webhooks.md) |
+| `./WebhookSignature` | Signs webhooks and checks their signatures, as Standard Webhooks has it. | [Incoming webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/webhooks.md#check-the-signature) |
 | `./Report` | Declaring a report's dimensions and measures, its typed requests, and the subscriber and rebuild that write its facts. | [Reports](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/reports.md) |
 | `./Notes` | Plain-text and Markdown notes on any record: `add`, `edit`, `list`, `erase`. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./Attachments` | Files on any record, checked against their SHA-256 when read. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
@@ -85,6 +87,7 @@ Each module of the foundation is its own subpath. Guides are in [`docs/core`](ht
 | `./AuditTrail` | What happened to a record, built from its domain events by one subscriber. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./Retention` | `purge`: erases every note and attachment on the records given. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./DimensionSet` | What a line of a document or a journal is told apart by beside its account, such as a cost centre or a project. | [Journals](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/ledger/README.md#journals-ledgerjournals) |
+| `./SecretStore` | The port over the host's encrypted store of secrets. | [Secrets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/secrets.md) |
 | `./EntityRef` | A record of any module, by its kind and id. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./Testing` | The repository, unit-of-work, events, numbering, records, blob-store and webhook-inbox contract suites every implementation runs, runner-agnostic, and `httpClient`, an in-process client of an HTTP API. | [Repositories](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/repositories.md), [unit of work](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/unit-of-work.md), [domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md), [document numbering](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/numbering.md) |
 | `./Localisation` | The localisation ports together: what a locale package exports (`Locale`), `layer` over the locales a host lists, `layerDefault` without one. | [Localisation](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/localisation.md) |

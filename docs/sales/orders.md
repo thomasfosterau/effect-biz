@@ -67,6 +67,10 @@ Several shipments can follow one order. `shouldShipComplete` asks for all of it 
 
 More than was ordered is refused (`sales.more-than-ordered`).
 
+## Printing
+
+`SalesDocuments.order` gives the confirmation of an order, as [for a quotation](quotations.md#printing), with the customer's own reference. Its `revision` is 1, and one more for each amendment, and a line says what of it was cancelled. Its `notice` says that it is a draft, or was cancelled. It does not say that the order is on hold, so look at the order before you send one.
+
 ## Events
 
 | Event | Who acts on it |

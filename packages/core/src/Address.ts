@@ -62,8 +62,11 @@ export interface AddressFormat {
   readonly required?: ReadonlyArray<Part>;
   /** Every state or province, which an address's must be one of; any by default. */
   readonly subdivisions?: ReadonlyArray<Subdivision>;
-  /** What a postcode must look like; anything by default. */
-  readonly postcode?: (postcode: string) => boolean;
+  /**
+   * Whether a postcode is one of the country's, or of the subdivision that the
+   * address names; anything by default.
+   */
+  readonly postcode?: (postcode: string, subdivision: Option.Option<string>) => boolean;
   /**
    * The lines of the address as printed within the country, without the
    * country's name. By default, the lines and then the locality, subdivision
@@ -150,7 +153,7 @@ const problemsOf = (address: Address, format: AddressFormat): ReadonlyArray<BizE
   ...Option.match(address.postcode, {
     onNone: () => [],
     onSome: (postcode) =>
-      format.postcode === undefined || format.postcode(postcode)
+      format.postcode === undefined || format.postcode(postcode, address.subdivision)
         ? []
         : [issue("postcode", `Not a postcode of ${format.country}`)],
   }),

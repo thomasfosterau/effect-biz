@@ -44,9 +44,39 @@ console.log(
 - **Answer a repeat with a success**, or the provider keeps sending it.
 - **Only what goes through the unit of work happens once.** To send an email or call another service, record a [domain event](events.md) in the work, and do it in a subscriber.
 
+## Check the signature
+
+Many senders sign as [Standard Webhooks](https://www.standardwebhooks.com) has it. `WebhookSignature.verify` checks those, and `WebhookSignature.sign` makes them. Stripe has a scheme of its own, which [`Webhook.verify`](../stripe/webhooks.md) checks.
+
+```ts
+import { Effect, type Redacted } from "effect";
+import * as WebhookSignature from "@thomasfosterau/effect-biz/WebhookSignature";
+
+// The secret is the one that the sender gave you.
+const receive = (secret: Redacted.Redacted, headers: Record<string, string>, body: string) =>
+  WebhookSignature.verify({ headers, body, secrets: [secret] }).pipe(
+    // Here, act on the event with `WebhookInbox.once`, under this id.
+    Effect.map(({ id }) => `200 ${id}`),
+    Effect.catchTag("WebhookSignatureError", () => Effect.succeed("400")),
+  );
+
+const program = Effect.gen(function* () {
+  const secret = yield* WebhookSignature.generateSecret;
+  const body = '{"hello":"world"}';
+  const headers = yield* WebhookSignature.sign({ id: "msg_1", body, secrets: [secret] });
+  return [yield* receive(secret, headers, body), yield* receive(secret, headers, "{}")];
+});
+
+Effect.runPromise(program).then(console.log); // ["200 msg_1", "400"]
+```
+
+- **Give it the body as it came.** JSON that was parsed and written again has another signature.
+- **The time counts too.** A webhook signed more than 5 minutes from now, either way, is refused. Set `tolerance` for another limit.
+- **To replace a secret**, give both until the sender has stopped using the old one. A sender signs with both in the meantime.
+
 ## What you have to get right
 
-- **Verify the signature first.** An id from an unsigned body would let anyone mark an event that is still to come, and you would then ignore the real one. Stripe's is [`Webhook.verify`](../stripe/webhooks.md).
+- **Verify the signature first.** An id from an unsigned body would let anyone mark an event that is still to come, and you would then ignore the real one. See [Check the signature](#check-the-signature).
 - **Run it under the right tenant.** An event does not say whose it is. Take the tenant from the endpoint, or from the account whose secret signed the event. Marks are apart for each tenant.
 - **Name two endpoints apart when both act on the same events**, such as `"stripe/billing"` and `"stripe/shop"`. Under one name, the first to act stops the other.
 - **Don't count on order.** A provider may deliver an older event after a newer one. `once` only stops repeats.

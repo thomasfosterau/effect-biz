@@ -1,21 +1,36 @@
+import { HrStores } from "../../src/hr/internal/stores.ts";
+import * as Deferred from "effect/Deferred";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import { layer } from "@effect/vitest";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
-import type * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
+import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
+import * as TaxNumberEvent from "@thomasfosterau/effect-biz/hr/TaxNumberEvent";
+import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
+import * as Logger from "effect/Logger";
+import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
+import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
+import * as References from "effect/References";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
 import { handleAll, inCompanyWith, refusalOf, takeEvents } from "../sales/fixtures.ts";
@@ -33,7 +48,10 @@ import {
   newPerson,
   newPosition,
   servicesOn,
+  Vault,
 } from "./fixtures.ts";
+
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 const some = Option.some;
 const none = Option.none();
@@ -380,5 +398,175 @@ export const hrSuite = <E>({ name, database, guard }: On<E>): void =>
         yield* parties.merge(survivor, [partyId]);
         yield* handleAll(yield* HrSubscriber.repointMerged);
         expect((yield* employees.get(id)).partyId).toBe(survivor);
+      }));
+
+    test("keeps personal details apart from the employee, and only once asked", () =>
+      Effect.gen(function* () {
+        const records = yield* PersonalRecords.PersonalRecords;
+        const ana = yield* hire("ana");
+        const contact = { name: "Sam", phone: "0400 000 000" };
+        expect(yield* records.get(ana.id)).toEqual(none);
+        const given = yield* records.set(ana.id, { dateOfBirth: some(day("1950-03-04")) });
+        const next = yield* records.set(ana.id, { emergencyContacts: [contact] }, 1);
+        expect(given.emergencyContacts).toEqual([]);
+        expect(next).toMatchObject({ companyId: ana.companyId, emergencyContacts: [contact] });
+        expect(next.dateOfBirth).toEqual(some("1950-03-04"));
+        expect(yield* records.get(ana.id)).toEqual(some(next));
+
+        const stranger = Employee.EmployeeId.make(ana.partyId);
+        expect(
+          yield* refusalsOf([
+            records.set(ana.id, { dateOfBirth: none }, 1),
+            records.get(stranger),
+            records.set(stranger, {}),
+            records.get(ana.id).pipe(Tenancy.withTenant(otherTenant)),
+          ]),
+        ).toEqual(["ConcurrencyConflict", "NotFound", "NotFound", "NotFound"]);
+      }));
+
+    test("keeps a tax number in the store of secrets alone, and one at a time", () =>
+      Effect.gen(function* () {
+        const numbers = yield* TaxNumbers.TaxNumbers;
+        const { held, isStuck } = yield* Vault;
+        const secrets = Effect.map(Ref.get(held), (all) =>
+          Array.sort(Array.map(HashMap.toValues(all), Redacted.value), O.String),
+        );
+        const set = (value: string, version?: number) =>
+          numbers.set(ana.id, { scheme: "AU.TFN", value: Redacted.make(value) }, version);
+        const ana = yield* hire("ana");
+        expect(yield* numbers.get(ana.id)).toEqual(none);
+        expect(yield* refusalsOf([numbers.reveal(ana.id), numbers.remove(ana.id)])).toEqual([
+          "NotFound",
+          "NotFound",
+        ]);
+
+        yield* set("111");
+        const { version } = (yield* set("222", 1)).audit;
+        expect(version).toBe(2);
+        expect(Redacted.value(yield* numbers.reveal(ana.id))).toBe("222");
+        // A command that is refused leaves nothing behind.
+        expect(yield* refusalsOf([set("333", 1), set(" ")])).toEqual([
+          "ConcurrencyConflict",
+          "ValidationError",
+        ]);
+        expect(yield* secrets).toEqual(["222"]);
+
+        // Where the store won't delete, a new number still counts, and a removal is to be tried again.
+        yield* Ref.set(isStuck, true);
+        yield* set("444");
+        expect(Redacted.value(yield* numbers.reveal(ana.id))).toBe("444");
+        expect(yield* refusalsOf([numbers.remove(ana.id)])).toEqual(["Unavailable"]);
+        expect(Redacted.value(yield* numbers.reveal(ana.id))).toBe("444");
+        yield* Ref.set(isStuck, false);
+        expect((yield* numbers.remove(ana.id)).held).toEqual(none);
+        expect(yield* secrets).toEqual(["222"]);
+        expect(yield* refusalsOf([numbers.reveal(ana.id)])).toEqual(["NotFound"]);
+      }));
+
+    test("keeps one tax number of two that are given at once", () =>
+      Effect.gen(function* () {
+        const numbers = yield* TaxNumbers.TaxNumbers;
+        const { held } = yield* Vault;
+        const ana = yield* hire("ana");
+        yield* Effect.forEach(
+          ["111", "222"],
+          (value) => numbers.set(ana.id, { scheme: "AU.TFN", value: Redacted.make(value) }),
+          { concurrency: "unbounded" },
+        ).pipe(TestClock.withLive);
+        const kept = Redacted.value(yield* numbers.reveal(ana.id));
+        const left = Array.map(HashMap.toValues(yield* Ref.get(held)), Redacted.value);
+        expect(left).toEqual([kept]);
+      }));
+
+    test("starts a command again that another was the first to keep something before", () =>
+      Effect.gen(function* () {
+        const records = yield* PersonalRecords.PersonalRecords;
+        const { personalRecords } = yield* HrStores;
+        const unitOfWork = yield* UnitOfWork.UnitOfWork;
+        const { id, companyId } = yield* hire("ana");
+        const read = yield* Deferred.make<void>();
+        const overtaken = yield* Deferred.make<void>();
+        const contact = { name: "Sam", phone: "0400 000 000" };
+        const other = Deferred.await(read).pipe(
+          Effect.andThen(records.set(id, { emergencyContacts: [contact] })),
+          Effect.andThen(Deferred.succeed(overtaken, undefined)),
+        );
+        const [seen] = yield* Effect.all(
+          [
+            UnitOfWork.within(
+              unitOfWork,
+              Effect.gen(function* () {
+                const found = yield* personalRecords.of(id);
+                yield* Deferred.succeed(read, undefined);
+                yield* Deferred.await(overtaken);
+                if (Option.isSome(found)) return found.value.emergencyContacts;
+                yield* personalRecords.insert(
+                  new PersonalRecord.PersonalRecord({
+                    id,
+                    companyId,
+                    dateOfBirth: none,
+                    emergencyContacts: [],
+                    audit: yield* Audit.created,
+                  }),
+                );
+
+                return [];
+              }),
+            ),
+            other,
+          ],
+          {
+            concurrency: "unbounded",
+          },
+        ).pipe(TestClock.withLive);
+        expect(seen).toEqual([contact]);
+      }).pipe(HrStores.provide));
+
+    test("puts no personal detail in an event, a log line or an error", () =>
+      Effect.gen(function* () {
+        const employees = yield* Employees.Employees;
+        const records = yield* PersonalRecords.PersonalRecords;
+        const numbers = yield* TaxNumbers.TaxNumbers;
+        const { isStuck } = yield* Vault;
+        const lines = MutableRef.make(Array.empty<string>());
+        const logger = Logger.map(Logger.formatJson, (line) => {
+          MutableRef.update(lines, Array.append(line));
+        });
+        const refusal = <A, F extends BizError.BizError, R>(call: Effect.Effect<A, F, R>) =>
+          Effect.map(Effect.flip(call), (error) => encodeJson([error.message, error]));
+        const ana = yield* hire("ana");
+        const value = Redacted.make("123456782");
+        const refusals = yield* Effect.gen(function* () {
+          yield* records.set(ana.id, {
+            dateOfBirth: some(day("1950-03-04")),
+            emergencyContacts: [{ name: "Sam Secret", phone: "0400 000 000" }],
+          });
+          yield* numbers.set(ana.id, { scheme: "AU.TFN", value });
+          yield* Ref.set(isStuck, true);
+          const again = yield* numbers.set(ana.id, { scheme: "AU.TFN", value });
+          yield* Effect.logInfo("Given", { again, number: yield* numbers.reveal(ana.id) });
+          return yield* Effect.all(
+            [
+              numbers.set(ana.id, { scheme: "AU.TFN", value }, 1).pipe(refusal),
+              records.set(ana.id, { dateOfBirth: some(day("1950-03-04")) }, 7).pipe(refusal),
+              employees.terminate(ana.id, { endsOn: day("1950-03-04") }).pipe(refusal),
+            ],
+            { concurrency: 1 },
+          );
+        }).pipe(
+          Effect.withLogger(logger),
+          Effect.provideService(References.MinimumLogLevel, "All"),
+        );
+        const events = yield* takeEvents({
+          ...EmployeeEvent,
+          ...PersonalRecordEvent,
+          ...TaxNumberEvent,
+        });
+        const logged = MutableRef.get(lines);
+        expect(logged.join()).toContain("still in the secret store");
+        expect(Array.map(events, ({ type }) => type)).toContain("hr.tax-number.set");
+        const said = encodeJson([...events, ...logged, ...refusals]);
+        const personal = ["123456782", "1950-03-04", "Sam Secret", "0400 000 000"];
+        expect(Array.filter(personal, (each) => said.includes(each))).toEqual([]);
       }));
   });

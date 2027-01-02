@@ -19,6 +19,7 @@ import { bookkeeping } from "./internal/books.js";
 import { warehouseFinder } from "./internal/linking.js";
 import { receiving } from "./internal/receiving.js";
 import { productsOf } from "../catalogue/internal/reads.js";
+import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as ReservationEvent from "@thomasfosterau/effect-biz/inventory/ReservationEvent";
 import * as ShipmentEvent from "@thomasfosterau/effect-biz/inventory/ShipmentEvent";
 import * as ShippingAddresses from "@thomasfosterau/effect-biz/inventory/ShippingAddresses";
@@ -342,6 +343,44 @@ export const layerShippingAddresses: Layer.Layer<
           onSome: (id) =>
             Effect.map(orders.getMany([id]), (found) =>
               Option.map(Array.head(found), ({ shipTo }) => shipTo),
+            ),
+        }),
+    }),
+  ),
+).pipe(Layer.provide(SalesStores.layer));
+
+/**
+ * What a packing slip calls the sales orders that its shipment is for: the
+ * number, and what the customer calls it.
+ *
+ * @example
+ * ```ts
+ * import * as Layer from "effect/Layer";
+ * import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+ * import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
+ *
+ * export const layer = PackingSlipDocuments.layer.pipe(Layer.provide(SalesLink.layerShippedOrders));
+ *
+ * console.log(Layer.isLayer(layer)); // true
+ * ```
+ */
+export const layerShippedOrders: Layer.Layer<
+  PackingSlipDocuments.ShippedOrders,
+  never,
+  WithoutSales<never>
+> = Layer.effect(
+  PackingSlipDocuments.ShippedOrders,
+  Effect.map(SalesStores.from("orders"), (orders) =>
+    PackingSlipDocuments.ShippedOrders.of({
+      find: (documentId) =>
+        Option.match(orderNamed(documentId), {
+          onNone: () => Effect.succeedNone,
+          onSome: (id) =>
+            Effect.map(orders.getMany([id]), (found) =>
+              Option.map(Array.head(found), ({ number, customerReference }) => ({
+                number,
+                customerReference,
+              })),
             ),
         }),
     }),

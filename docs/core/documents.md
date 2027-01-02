@@ -1,6 +1,6 @@
 # Printed documents
 
-`./Document` is the data of a printed document, such as a [purchase order](../purchasing/orders.md#printing), a [packing slip](../inventory/shipments.md#packing-slips) or an [invoice](../invoicing/README.md#printing). It has everything a template lays out, so that the template looks nothing up. [`./templates`](../templates/README.md) lays it out as HTML, or give it to templates of your own.
+`./Document` is the data of a printed document, such as a [purchase order](../purchasing/orders.md#printing), a [packing slip](../inventory/shipments.md#packing-slips), a [quotation](../sales/quotations.md#printing) or an [invoice](../invoicing/README.md#printing). It has everything a template lays out, so that the template looks nothing up. [`./templates`](../templates/README.md) lays it out as HTML, or give it to templates of your own.
 
 ## What a document has
 

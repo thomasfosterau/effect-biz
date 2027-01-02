@@ -19,9 +19,11 @@ import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
+import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Department from "./Department.js";
@@ -29,8 +31,12 @@ import type * as Departments from "./Departments.js";
 import * as Employee from "./Employee.js";
 import type * as Employees from "./Employees.js";
 import * as Internal from "./internal/api.js";
+import * as PersonalRecord from "./PersonalRecord.js";
+import type * as PersonalRecords from "./PersonalRecords.js";
 import * as Position from "./Position.js";
 import type * as Positions from "./Positions.js";
+import * as TaxNumber from "./TaxNumber.js";
+import type * as TaxNumbers from "./TaxNumbers.js";
 
 const equality = Filter.able(["eq", "in"]);
 const range = Filter.able(["gt", "gte", "lt", "lte"]);
@@ -142,6 +148,49 @@ const positionsQuery = JsonApiQuery.schema(PositionResource, {
   },
 });
 
+const PersonalRecordResource = Resource.make("personal-records", {
+  id: Employee.EmployeeId,
+  attributes: Struct.omit(PersonalRecord.PersonalRecord.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const personalRecordOf = (each: PersonalRecord.PersonalRecord) => ({
+  type: "personal-records" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const PersonalRecordDocument = [
+  MediaType.asJsonApi(
+    PersonalRecordResource.document().annotate({ identifier: "PersonalRecordDocument" }),
+    200,
+  ),
+] as const;
+
+const TaxNumberResource = Resource.make("tax-numbers", {
+  id: Employee.EmployeeId,
+  attributes: Struct.omit(TaxNumber.TaxNumber.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const taxNumberOf = (each: TaxNumber.TaxNumber) => ({
+  type: "tax-numbers" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const TaxNumberDocument = [
+  MediaType.asJsonApi(
+    TaxNumberResource.document().annotate({ identifier: "TaxNumberDocument" }),
+    200,
+  ),
+] as const;
+
+/** The version that was read, or none for what is not there yet. */
+const firstVersion = Schema.optionalKey(Audit.Version);
+
 const { version } = JsonApi.VersionPayload.fields.meta.fields;
 
 /** What a command is refused with. */
@@ -160,7 +209,7 @@ const chartErrors = [
   JsonApi.BusinessRuleViolation,
 ] as const;
 
-/** Every command and query of `Employees`, `Departments` and `Positions`. */
+/** Every command and query of `Employees`, `PersonalRecords`, `Departments` and `Positions`. */
 export const HrGroup = Group.make("hr")
   .add(
     Endpoint.create(EmployeeResource, {
@@ -227,6 +276,22 @@ export const HrGroup = Group.make("hr")
       path: "/employees/:id/restore",
       payload: JsonApi.VersionPayload,
       success: EmployeeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.list(PersonalRecordResource, {
+      identifier: "personal-record.get",
+      path: "/employees/:id/personal-record",
+      params: { id: Employee.EmployeeId },
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.action(PersonalRecordResource, "personal-record.set", {
+      method: "PATCH",
+      path: "/employees/:id/personal-record",
+      payload: JsonApi.actionPayload({
+        ...PersonalRecord.SetInput.fields,
+        version: firstVersion,
+      }),
+      success: PersonalRecordDocument,
       error: ruleErrors,
     }),
     Endpoint.create(DepartmentResource, {
@@ -305,6 +370,41 @@ export const HrGroup = Group.make("hr")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/**
+ * Every command and query of `TaxNumbers`, in a group of its own: add it only
+ * where the host keeps tax numbers, and wants them to be read and written
+ * over HTTP. Nothing but `tax-number.reveal` answers with one.
+ */
+export const TaxNumberGroup = Group.make("employee-tax-numbers")
+  .add(
+    Endpoint.list(TaxNumberResource, {
+      identifier: "tax-number.get",
+      path: "/employees/:id/tax-number",
+      params: { id: Employee.EmployeeId },
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.action(TaxNumberResource, "tax-number.reveal", {
+      path: "/employees/:id/tax-number/reveal",
+      success: JsonApi.actionPayload({ value: TaxNumber.Value }),
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.action(TaxNumberResource, "tax-number.set", {
+      method: "PATCH",
+      path: "/employees/:id/tax-number",
+      payload: JsonApi.actionPayload({ ...TaxNumber.SetInput.fields, version: firstVersion }),
+      success: TaxNumberDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(TaxNumberResource, "tax-number.remove", {
+      path: "/employees/:id/tax-number/remove",
+      payload: JsonApi.VersionPayload,
+      success: TaxNumberDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 const employeeDocument = Effect.map((each: Employee.Employee) => Handlers.data(employeeOf(each)));
 
 const departmentDocument = Effect.map((each: Department.Department) =>
@@ -312,6 +412,14 @@ const departmentDocument = Effect.map((each: Department.Department) =>
 );
 
 const positionDocument = Effect.map((each: Position.Position) => Handlers.data(positionOf(each)));
+
+const personalRecordDocument = Effect.map((each: PersonalRecord.PersonalRecord) =>
+  Handlers.data(personalRecordOf(each)),
+);
+
+const taxNumberDocument = Effect.map((each: TaxNumber.TaxNumber) =>
+  Handlers.data(taxNumberOf(each)),
+);
 
 /** Everybody above or below an employee, in one answer. */
 const employeesDocument = Effect.map((all: ReadonlyArray<Employee.Employee>) =>
@@ -342,7 +450,11 @@ const employeesDocument = Effect.map((all: ReadonlyArray<Employee.Employee>) =>
  */
 export const handlers: JsonApi.HandlersOf<
   typeof HrGroup,
-  Departments.Departments | Employees.Employees | Positions.Positions | Api.CallerServices
+  | Departments.Departments
+  | Employees.Employees
+  | PersonalRecords.PersonalRecords
+  | Positions.Positions
+  | Api.CallerServices
 > = {
   "employee.hire": ({ payload }) =>
     Internal.withEmployees((employees) => employees.hire(payload.data.attributes)).pipe(
@@ -403,6 +515,16 @@ export const handlers: JsonApi.HandlersOf<
     Internal.withEmployees((employees) => employees.restore(params.id, meta.version)).pipe(
       employeeDocument,
     ),
+  // As a list, as an employee may have none.
+  "personal-record.get": ({ params }) =>
+    Effect.map(
+      Internal.withPersonalRecords((records) => records.get(params.id)),
+      (record) => Handlers.collection(Array.map(Option.toArray(record), personalRecordOf)),
+    ),
+  "personal-record.set": ({ params, payload: { meta } }) =>
+    Internal.withPersonalRecords((records) =>
+      records.set(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(personalRecordDocument),
   "department.create": ({ payload }) =>
     Internal.withDepartments((departments) => departments.create(payload.data.attributes)).pipe(
       departmentDocument,
@@ -470,5 +592,30 @@ export const handlers: JsonApi.HandlersOf<
   "position.restore": ({ params, payload: { meta } }) =>
     Internal.withPositions((positions) => positions.restore(params.id, meta.version)).pipe(
       positionDocument,
+    ),
+};
+
+/** The handlers of {@link TaxNumberGroup}, over `TaxNumbers`. */
+export const taxNumberHandlers: JsonApi.HandlersOf<
+  typeof TaxNumberGroup,
+  TaxNumbers.TaxNumbers | Api.CallerServices
+> = {
+  "tax-number.get": ({ params }) =>
+    Effect.map(
+      Internal.withTaxNumbers((numbers) => numbers.get(params.id)),
+      (number) => Handlers.collection(Array.map(Option.toArray(number), taxNumberOf)),
+    ),
+  "tax-number.reveal": ({ params }) =>
+    Effect.map(
+      Internal.withTaxNumbers((numbers) => numbers.reveal(params.id)),
+      (value) => ({ meta: { value } }),
+    ),
+  "tax-number.set": ({ params, payload: { meta } }) =>
+    Internal.withTaxNumbers((numbers) =>
+      numbers.set(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(taxNumberDocument),
+  "tax-number.remove": ({ params, payload: { meta } }) =>
+    Internal.withTaxNumbers((numbers) => numbers.remove(params.id, meta.version)).pipe(
+      taxNumberDocument,
     ),
 };

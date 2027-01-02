@@ -40,6 +40,7 @@ import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
+import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
@@ -75,6 +76,7 @@ import * as Page from "./Page.js";
 import type * as Repository from "./Repository.js";
 import * as Retention from "./Retention.js";
 import * as Rounding from "./Rounding.js";
+import * as SecretStore from "./SecretStore.js";
 import * as Subscriber from "./Subscriber.js";
 import * as Tenancy from "./Tenancy.js";
 import * as UnitOfWork from "./UnitOfWork.js";
@@ -1999,6 +2001,69 @@ const webhookInboxCases: ReadonlyArray<readonly [string, WebhookInboxBody]> = [
  */
 export const webhookInboxContract = (): ReadonlyArray<Case<WebhookInboxServices>> =>
   casesOf(webhookInboxCases, 6000, (_, other) => other, Effect.void);
+
+type SecretStoreBody = (store: SecretStore.SecretStore["Service"]) => Effect.Effect<void, Failure>;
+
+const contractRef = (name: string) => SecretStore.SecretRef.make(`effect-biz-contract/${name}`);
+
+/** Whether a reference holds exactly this value. */
+const holdsSecret = (
+  store: SecretStore.SecretStore["Service"],
+  ref: SecretStore.SecretRef,
+  value: string,
+) =>
+  Effect.map(
+    store.get(ref),
+    Option.exists((stored) => Redacted.value(stored) === value),
+  );
+
+const secretStoreCases: ReadonlyArray<readonly [string, SecretStoreBody]> = [
+  [
+    "a value comes back exactly, and a second put replaces it",
+    Effect.fnUntraced(function* (store) {
+      const ref = contractRef("kept");
+      const value = ' päss\n"wörd" \u{1f511} ';
+      yield* store.put(ref, Redacted.make(value));
+      yield* ensure(yield* holdsSecret(store, ref, value), "every character is kept");
+      yield* store.put(ref, Redacted.make("second"));
+      yield* ensure(yield* holdsSecret(store, ref, "second"), "the reference holds the second");
+      yield* store.delete(ref);
+    }),
+  ],
+  [
+    "a delete empties its own reference, and succeeds on one that is empty",
+    Effect.fnUntraced(function* (store) {
+      const [ref, longer] = [contractRef("a"), contractRef("ab")];
+      yield* store.put(ref, Redacted.make("one"));
+      yield* store.put(longer, Redacted.make("two"));
+      yield* store.delete(ref);
+      yield* store.delete(ref);
+      yield* ensure(Option.isNone(yield* store.get(ref)), "the reference holds nothing");
+      yield* ensure(yield* holdsSecret(store, longer, "two"), "no other reference is emptied");
+      yield* store.delete(longer);
+    }),
+  ],
+];
+
+/**
+ * The cases for a `SecretStore` adapter: run each against a store you can
+ * write to, such as one in a test account. They clean up after themselves.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
+ *
+ * const cases = Testing.secretStoreContract();
+ * const program = Effect.forEach(cases, ({ run }) => run, { concurrency: 1 }).pipe(
+ *   Effect.provide(SecretStore.layerMemory), // your adapter's layer
+ * );
+ * Effect.runPromise(program).then(() => console.log(cases.length)); // 2
+ * ```
+ */
+export const secretStoreContract = (): ReadonlyArray<Case<SecretStore.SecretStore>> =>
+  casesOf(secretStoreCases, 7000, (store) => store, Effect.service(SecretStore.SecretStore));
 
 /** What serving an HTTP API needs of its platform, with no files. */
 const httpPlatform = Layer.mergeAll(HttpPlatform.layer, Etag.layer, Path.layer).pipe(

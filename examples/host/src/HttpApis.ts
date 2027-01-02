@@ -41,6 +41,7 @@ export const HostApi = HttpApi.make("host")
   .add(SalesHttpApi.InvoicingGroup)
   .add(SalesHttpApi.ReturnGroup)
   .add(SalesHttpApi.ReportGroup)
+  .add(SalesHttpApi.SalesDocumentGroup)
   .add(PurchasingHttpApi.RequisitionGroup)
   .add(PurchasingHttpApi.RequestGroup)
   .add(PurchasingHttpApi.OrderGroup)
@@ -121,6 +122,9 @@ export const layerHandlers = Layer.mergeAll(
   HttpApiBuilder.group(HostApi, "sales-reports", (handlers) =>
     handlers.handleAll(SalesHttpApi.reportHandlers),
   ),
+  HttpApiBuilder.group(HostApi, "sales-documents", (handlers) =>
+    handlers.handleAll(SalesHttpApi.documentHandlers),
+  ),
   HttpApiBuilder.group(HostApi, "purchase-requisitions", (handlers) =>
     handlers.handleAll(PurchasingHttpApi.requisitionHandlers),
   ),
@@ -194,6 +198,8 @@ export const layerHandlers = Layer.mergeAll(
     handlers.handleAll({
       "invoice.page": ({ params }) => Pages.invoicePage(params.id),
       "purchase-order.page": ({ params }) => Pages.purchaseOrderPage(params.id),
+      "quotation.page": ({ params }) => Pages.quotationPage(params.id),
+      "sales-order.page": ({ params }) => Pages.salesOrderPage(params.id),
     }),
   ),
   HttpApiBuilder.group(HostApi, "manufacturing", (handlers) =>

@@ -5,7 +5,9 @@ import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
+import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
+import * as TaxNumber from "@thomasfosterau/effect-biz/hr/TaxNumber";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -110,6 +112,18 @@ const declareContracts = (declare: Tables.Declare) => {
   return { contracts, indexes: declare.findIndexes(contracts, { employeeId: "id" }) };
 };
 
+const declarePersonal = (declare: Tables.Declare) => ({
+  personalRecords: declare.entity("hr_personal_records", Employee.EmployeeId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    dateOfBirth: declare.text(CalendarDate.CalendarDate).nullable(),
+    emergencyContacts: declare.json(PersonalRecord.PersonalRecord.fields.emergencyContacts),
+  }),
+  taxNumbers: declare.entity("hr_tax_numbers", Employee.EmployeeId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    held: declare.json(TaxNumber.Held).nullable(),
+  }),
+});
+
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const parts = {
@@ -122,6 +136,7 @@ export const tables = Tables.make((declare) => {
     ...parts.departments,
     ...parts.positions,
     ...parts.employees,
+    ...declarePersonal(declare),
     charts: declare.entity("hr_charts", Tenancy.TenantId, {}),
     indexes: [...parts.departments.indexes, ...parts.positions.indexes, ...parts.employees.indexes],
     contracts: contracts.contracts,
@@ -138,18 +153,26 @@ const first = Effect.map(tables, ({ departments, positions, employees, charts, i
   ...indexes,
 ]);
 
+/** What the second version declares, which never changes. */
+const second = Effect.zipWith(first, tables, (before, { contracts, contractIndexes }) => [
+  ...before,
+  contracts,
+  ...contractIndexes,
+]);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "hr",
   dependsOn: ["core"],
   versions: [
     { id: "0001_create_hr", declared: first },
+    { id: "0002_create_hr_contracts", declared: second },
     {
-      id: "0002_create_hr_contracts",
-      declared: Effect.zipWith(first, tables, (before, { contracts, contractIndexes }) => [
+      id: "0003_create_hr_personal_records",
+      declared: Effect.zipWith(second, tables, (before, { personalRecords, taxNumbers }) => [
         ...before,
-        contracts,
-        ...contractIndexes,
+        personalRecords,
+        taxNumbers,
       ]),
     },
   ],

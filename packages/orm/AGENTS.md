@@ -124,6 +124,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **Every command runs in `command` of `internal/changing.ts`**, which holds the tenant's row in `hr_charts` before it reads: cycles, overlapping employments and contracts, and things in use are checked on what is still so at the commit.
 - **`internal/reporting.ts` looks up, and core's `Reporting` decides.** Neither a status nor a manager is stored.
 - **`OrgChart` names nobody where it is not clear who is meant**: the wrong approver is worse than none. It loads the workflow module's port, so it is a subpath of its own.
+- **A tax number is put under a new reference before the commit** (`internal/taxNumbers.ts`), and the one it replaces deleted after it, so that no failure loses or swaps a number.
 - **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.
 - **`internal/stores.ts` is not provided to the host**: `Hr.layer`, `OrgChart.layer` and the subscriber build it for themselves, over the same database.
 
@@ -132,6 +133,8 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.
 - **`BillsLink` loads the bills module**, so it is a subpath of its own. What makes payables of another module's documents is another.
 - **Payables are made from the document as it is now**, not from its event alone: one that was voided before its approval was heard of owes nothing.
+- **What is decided of a payable goes through `move`** (`internal/payables.ts`), which also stores the payable that it makes, if any.
+- **The first two versions of the tables are declared apart** from what later ones add: never change them.
 - **`payee_account_details` is read only by `PayeeAccountStore.detailsOf`**, for `reveal` and for what pays. No list or read of an account joins it, and no index or unique constraint holds a number, as a database's error repeats the key.
 - **`internal/stores.ts` is not provided to the host**: `Payables.layer` and each subscriber build it for themselves, over the same database.
 

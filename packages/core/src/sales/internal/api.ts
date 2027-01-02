@@ -18,6 +18,7 @@ import * as Tenancy from "../../Tenancy.js";
 import * as Invoicing from "../Invoicing.js";
 import * as Quotation from "../Quotation.js";
 import * as Quotations from "../Quotations.js";
+import * as SalesDocuments from "../SalesDocuments.js";
 import * as SalesOrder from "../SalesOrder.js";
 import * as SalesOrders from "../SalesOrders.js";
 import * as SalesReports from "../SalesReports.js";
@@ -110,6 +111,11 @@ export const withQuotations = <A, E extends BizError.BizError, R>(
 export const withOrders = <A, E extends BizError.BizError, R>(
   call: (orders: SalesOrders.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(SalesOrders.SalesOrders.use(call));
+
+/** Runs a call of the service that prints quotations and orders as the caller. */
+export const withSalesDocuments = <A, E extends BizError.BizError, R>(
+  call: (documents: SalesDocuments.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(SalesDocuments.SalesDocuments.use(call));
 
 /** Runs a call of the invoicing service as the caller. */
 export const withInvoicing = <A, E extends BizError.BizError, R>(

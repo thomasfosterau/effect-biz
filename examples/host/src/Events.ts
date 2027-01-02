@@ -23,6 +23,7 @@ import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/Dimension
 import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/DimensionValueEvent";
 import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
+import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
 import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
@@ -62,6 +63,7 @@ import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
+import * as PaymentBatchEvent from "@thomasfosterau/effect-biz/payables/PaymentBatchEvent";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
@@ -118,6 +120,7 @@ const trailed = Array.flatten([
   SegmentEvent.auditTrail,
   DepartmentEvent.auditTrail,
   EmployeeEvent.auditTrail,
+  PersonalRecordEvent.auditTrail,
   PositionEvent.auditTrail,
   IncomingStockEvent.auditTrail,
   LocationEvent.auditTrail,
@@ -156,6 +159,7 @@ const trailed = Array.flatten([
   BillSettingsEvent.auditTrail,
   PayableEvent.auditTrail,
   PayeeAccountEvent.auditTrail,
+  PaymentBatchEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -198,11 +202,12 @@ const own = Effect.all(
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
     SalesReports.projectBookings,
-    // From requisition to bill.
+    // From requisition to payment.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
     BillsSubscriber.recordOrders,
     BillsLink.followBills,
+    PayablesSubscriber.applyDecisions,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,

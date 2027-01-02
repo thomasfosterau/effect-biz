@@ -13,7 +13,15 @@ import { html } from "@thomasfosterau/effect-biz/templates/Html";
 import * as Template from "@thomasfosterau/effect-biz/templates/Template";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { as } from "../catalogue/fixtures.ts";
-import { companyId, creditNote, invoice, packingSlip, purchaseOrder } from "./fixtures.ts";
+import {
+  companyId,
+  creditNote,
+  invoice,
+  packingSlip,
+  purchaseOrder,
+  quotation,
+  salesOrder,
+} from "./fixtures.ts";
 
 const render = (document: Template.AnyDocument) =>
   DocumentTemplates.DocumentTemplates.use((templates) => templates.render(document)).pipe(
@@ -57,6 +65,8 @@ layer(defaults)("the default templates", (it) => {
         yield* packingSlip(),
         yield* invoice(),
         yield* creditNote(),
+        yield* quotation(),
+        yield* salesOrder(),
       ];
       const pages = yield* Effect.forEach(documents, render, { concurrency: 1 });
       expect(Array.map(pages, outline)).toMatchSnapshot();

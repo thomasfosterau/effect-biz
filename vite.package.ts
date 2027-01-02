@@ -6,6 +6,7 @@
  * Pack entries are derived from each package's `exports` (one flat module
  * per subpath), so the manifest is the single list of entry points.
  */
+import { strictEqual } from "node:assert";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import * as Array from "effect/Array";
 import * as Record from "effect/Record";
@@ -110,7 +111,10 @@ const entriesOf = (url: string, exports: Manifest["exports"]): Record<string, st
  */
 const Manifest = Schema.Struct({
   name: Schema.String,
-  exports: Schema.Record(Schema.String, Schema.Struct({ default: Schema.String })),
+  exports: Schema.Record(
+    Schema.String,
+    Schema.Struct({ types: Schema.optionalKey(Schema.String), default: Schema.String }),
+  ),
 });
 
 /** A decoded package manifest. */
@@ -127,6 +131,20 @@ const decodeManifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest))
  */
 const checkProjectOf = (url: string): string =>
   existsSync(new URL("./tsconfig.check.json", url)) ? "tsconfig.check.json" : "tsconfig.json";
+
+/**
+ * Fails a build that left out a file that `exports` names. The bundler reports
+ * success without it, and a release would publish a module with no types.
+ */
+const checkExports = (url: string, exports: Manifest["exports"]) => (): void => {
+  const missing = Array.filter(
+    Array.flatMap(Record.values(exports), ({ types, default: module }) =>
+      types === undefined ? [module] : [types, module],
+    ),
+    (file) => !existsSync(new URL(file, url)),
+  );
+  strictEqual(missing.join(", "), "", `The build left out ${missing.join(", ")}`);
+};
 
 /** Whether the package at `url` has Postgres suites (`tests/**\/*.postgres.test.ts`). */
 const hasPostgresSuites = (url: string): boolean =>
@@ -259,6 +277,10 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
       dts: true,
       outDir: "dist",
       clean: true,
+      hooks: { "build:done": checkExports(url, manifest.exports) },
+      // With it, rolldown now and then merges an entry's declarations into a
+      // chunk that others share, and writes no `.d.ts` for the entry.
+      inputOptions: { experimental: { chunkOptimization: { mergeCommonChunks: false } } },
     },
     resolve: {
       // A test that imports its OWN package by name (as a consumer would, and
