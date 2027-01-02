@@ -77,6 +77,13 @@ layer(writing("sqlite"))("the migrations of assets on SQLite and D1", (it) => {
             "CREATE INDEX "effect_biz_asset_placements_tenant_idx" ON "effect_biz_asset_placements" ("tenant_id", "id")",
             "CREATE UNIQUE INDEX "effect_biz_asset_placements_asset_version_key" ON "effect_biz_asset_placements" ("tenant_id", "asset_id", "asset_version")",
           ],
+          [
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "merged" text",
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "receipt_line_id" text",
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "posting_id" text",
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "split_from_id" text",
+            "CREATE UNIQUE INDEX "effect_biz_assets_receipt_line_id_key" ON "effect_biz_assets" ("tenant_id", "receipt_line_id") WHERE "receipt_line_id" IS NOT NULL",
+          ],
         ]
       `);
     }),
@@ -153,6 +160,13 @@ layer(writing("postgres"))("the migrations of assets on Postgres", (it) => {
             "CREATE INDEX "effect_biz_assets_department_id_idx" ON "effect_biz_assets" ("tenant_id", "department_id") WHERE "department_id" IS NOT NULL",
             "CREATE INDEX "effect_biz_asset_placements_tenant_idx" ON "effect_biz_asset_placements" ("tenant_id", "id")",
             "CREATE UNIQUE INDEX "effect_biz_asset_placements_asset_version_key" ON "effect_biz_asset_placements" ("tenant_id", "asset_id", "asset_version")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "merged" jsonb",
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "receipt_line_id" uuid",
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "posting_id" uuid",
+            "ALTER TABLE "effect_biz_assets" ADD COLUMN "split_from_id" uuid",
+            "CREATE UNIQUE INDEX "effect_biz_assets_receipt_line_id_key" ON "effect_biz_assets" ("tenant_id", "receipt_line_id") WHERE "receipt_line_id" IS NOT NULL",
           ],
         ]
       `);

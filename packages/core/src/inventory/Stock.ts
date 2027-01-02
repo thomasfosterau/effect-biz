@@ -23,12 +23,16 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
-const verbs = ["read", "post", "reverse"] as const;
+const verbs = ["read", "post", "reverse", "withdraw"] as const;
 
 /** What a caller may do with stock. */
 export type Verb = (typeof verbs)[number];
 
-/** The actions this service authorises, on `StockMove::"*"`, for the host's `AuthorizationModel`. */
+/**
+ * The actions this service authorises, on `StockMove::"*"`, for the host's
+ * `AuthorizationModel`. `stock:withdraw` is of `Withdrawals`, for the system
+ * principals of other modules.
+ */
 export const actions: Authorization.Catalogue<"stock", Verb> = Authorization.catalogue({
   resource: "stock",
   entityType: StockMove.ENTITY,

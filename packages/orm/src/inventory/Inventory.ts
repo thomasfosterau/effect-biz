@@ -37,6 +37,7 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as Withdrawals from "@thomasfosterau/effect-biz/inventory/Withdrawals";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Dialect from "../sql/Dialect.js";
 import type * as Migrator from "../sql/Migrator.js";
@@ -62,6 +63,7 @@ import * as Internal from "./internal/tables.js";
 import { transfers } from "./internal/transfers.js";
 import { valuations } from "./internal/valuations.js";
 import { warehouses } from "./internal/warehouses.js";
+import { withdrawals } from "./internal/withdrawals.js";
 
 /** The services of inventory. */
 export type Services =
@@ -78,7 +80,8 @@ export type Services =
   | Stocktakes.Stocktakes
   | Transfers.Transfers
   | Valuations.Valuations
-  | Warehouses.Warehouses;
+  | Warehouses.Warehouses
+  | Withdrawals.Withdrawals;
 
 /** The database, and what inventory asks the host for. */
 export type Dependencies =
@@ -150,4 +153,5 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Transfers.Transfers, Effect.flatMap(transfers, Transfers.make)),
   Layer.effect(Valuations.Valuations, Effect.flatMap(valuations, Valuations.make)),
   Layer.effect(Warehouses.Warehouses, Effect.flatMap(warehouses, Warehouses.make)),
+  Layer.effect(Withdrawals.Withdrawals, Effect.flatMap(withdrawals, Withdrawals.make)),
 ).pipe(Layer.provide(InventoryStores.layer));

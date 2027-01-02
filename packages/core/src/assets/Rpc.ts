@@ -49,6 +49,8 @@ export const AssetRpcs = RpcGroup.make(
     success,
     error,
   }),
+  Rpc.make("asset.split", { payload: { id, input: Asset.SplitInput, version }, success, error }),
+  Rpc.make("asset.merge", { payload: { id, input: Asset.MergeInput, version }, success, error }),
   Rpc.make("asset.placements", {
     payload: { id, page: Schema.optionalKey(Api.PageRequest) },
     success: Api.page(Placement.Placement),
@@ -98,6 +100,10 @@ export const layer = AssetRpcs.toLayer({
     Internal.withAssets((assets) => assets.transfer(payload.id, payload.input, payload.version)),
   "assets.asset.dispose": (payload) =>
     Internal.withAssets((assets) => assets.dispose(payload.id, payload.input, payload.version)),
+  "assets.asset.split": (payload) =>
+    Internal.withAssets((assets) => assets.split(payload.id, payload.input, payload.version)),
+  "assets.asset.merge": (payload) =>
+    Internal.withAssets((assets) => assets.merge(payload.id, payload.input, payload.version)),
   "assets.asset.placements": (payload) =>
     Internal.withAssets((assets) => assets.placements(payload.id, payload.page)),
   "assets.asset.placement-on": (payload) =>
@@ -106,6 +112,20 @@ export const layer = AssetRpcs.toLayer({
     Internal.withAssets((assets) => assets.archive(payload.id, payload.version)),
   "assets.asset.restore": (payload) =>
     Internal.withAssets((assets) => assets.restore(payload.id, payload.version)),
+});
+
+/** The command of `Acquisitions`, in a group of its own, for a host that keeps inventory. */
+export const AcquisitionRpcs = RpcGroup.make(
+  Rpc.make("asset.capitalise", { payload: Asset.CapitaliseInput, success, error }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("asset-acquisitions.")
+  .middleware(Api.RpcContext);
+
+/** The handler of {@link AcquisitionRpcs}, over `Acquisitions`. */
+export const layerAcquisitions = AcquisitionRpcs.toLayer({
+  "asset-acquisitions.asset.capitalise": (input) =>
+    Internal.withAcquisitions((acquisitions) => acquisitions.capitalise(input)),
 });
 
 const fileId = Attachments.AttachmentId;

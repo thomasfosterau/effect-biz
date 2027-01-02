@@ -6,6 +6,8 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
+import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -34,25 +36,28 @@ const placed = (declare: Tables.Declare) => ({
   departmentId: declare.id(Department.DepartmentId).nullable(),
 });
 
+/** The columns of an asset that the first version has. */
+const assetColumns = (declare: Tables.Declare) => ({
+  companyId: declare.id(Tenancy.CompanyId),
+  number: declare.text(NumberSequence.DocumentNumber).named("asset_number"),
+  category: declare.text(Asset.Category),
+  description: declare.text(Schema.String),
+  make: declare.text(Schema.String).nullable(),
+  model: declare.text(Schema.String).nullable(),
+  serialNumber: declare.text(Schema.String).nullable(),
+  parentId: declare.id(Asset.AssetId).nullable(),
+  acquiredOn: declare.text(CalendarDate.CalendarDate).nullable(),
+  cost: declare.json(Money.Money).nullable(),
+  warrantyEndsOn: declare.text(CalendarDate.CalendarDate).nullable(),
+  insuredUntil: declare.text(CalendarDate.CalendarDate).nullable(),
+  status: declare.text(Asset.Status),
+  ...placed(declare),
+  placedOn: declare.text(CalendarDate.CalendarDate),
+  disposal: declare.json(Asset.Disposal).nullable(),
+});
+
 const declareAssets = (declare: Tables.Declare) => {
-  const assets = declare.entity("assets", Asset.AssetId, {
-    companyId: declare.id(Tenancy.CompanyId),
-    number: declare.text(NumberSequence.DocumentNumber).named("asset_number"),
-    category: declare.text(Asset.Category),
-    description: declare.text(Schema.String),
-    make: declare.text(Schema.String).nullable(),
-    model: declare.text(Schema.String).nullable(),
-    serialNumber: declare.text(Schema.String).nullable(),
-    parentId: declare.id(Asset.AssetId).nullable(),
-    acquiredOn: declare.text(CalendarDate.CalendarDate).nullable(),
-    cost: declare.json(Money.Money).nullable(),
-    warrantyEndsOn: declare.text(CalendarDate.CalendarDate).nullable(),
-    insuredUntil: declare.text(CalendarDate.CalendarDate).nullable(),
-    status: declare.text(Asset.Status),
-    ...placed(declare),
-    placedOn: declare.text(CalendarDate.CalendarDate),
-    disposal: declare.json(Asset.Disposal).nullable(),
-  });
+  const assets = declare.entity("assets", Asset.AssetId, assetColumns(declare));
   const pointing = (
     suffix: string,
     column: typeof assets.parentId | typeof assets.custodianId | typeof assets.departmentId,
@@ -99,30 +104,65 @@ const declarePlacements = (declare: Tables.Declare) => {
   };
 };
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => ({
+const first = Tables.make((declare) => ({
   ...declareAssets(declare),
   ...declarePlacements(declare),
   registers: declare.entity("asset_registers", Tenancy.CompanyId, {}),
 }));
+
+const second = Tables.make((declare) => {
+  const assets = declare.entity("assets", Asset.AssetId, {
+    ...assetColumns(declare),
+    merged: declare.json(Asset.Merger).nullable(),
+    receiptLineId: declare.id(StockRecord.LineId).nullable(),
+    postingId: declare.id(StockMove.PostingId).nullable(),
+    splitFromId: declare.id(Asset.AssetId).nullable(),
+  });
+  return {
+    assets,
+    added: [
+      declare.index(assets, "receipt_line_id_key", [assets.tenantId, assets.receiptLineId], {
+        unique: true,
+        where: isNotNull(assets.receiptLineId),
+      }),
+    ],
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, (before, { assets, added }) => ({
+  ...before,
+  assets,
+  indexes: [...before.indexes, ...added],
+}));
+
+/** All that a version declares. */
+const everything = ({
+  assets,
+  indexes,
+  placements,
+  placementIndexes,
+  registers,
+}: {
+  readonly assets: Tables.Declared;
+  readonly indexes: ReadonlyArray<Tables.Declared>;
+  readonly placements: Tables.Declared;
+  readonly placementIndexes: ReadonlyArray<Tables.Declared>;
+  readonly registers: Tables.Declared;
+}): ReadonlyArray<Tables.Declared> => [
+  assets,
+  placements,
+  registers,
+  ...indexes,
+  ...placementIndexes,
+];
 
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "assets",
   dependsOn: ["core"],
   versions: [
-    {
-      id: "0001_create_assets",
-      declared: Effect.map(
-        tables,
-        ({ assets, indexes, placements, placementIndexes, registers }) => [
-          assets,
-          placements,
-          registers,
-          ...indexes,
-          ...placementIndexes,
-        ],
-      ),
-    },
+    { id: "0001_create_assets", declared: Effect.map(first, everything) },
+    { id: "0002_add_acquisitions", declared: Effect.map(tables, everything) },
   ],
 });

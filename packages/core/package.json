@@ -342,6 +342,10 @@
       "types": "./dist/assets/index.d.ts",
       "default": "./dist/assets/index.js"
     },
+    "./assets/Acquisitions": {
+      "types": "./dist/assets/Acquisitions.d.ts",
+      "default": "./dist/assets/Acquisitions.js"
+    },
     "./assets/Asset": {
       "types": "./dist/assets/Asset.d.ts",
       "default": "./dist/assets/Asset.js"
@@ -1445,6 +1449,14 @@
     "./inventory/Warehouses": {
       "types": "./dist/inventory/Warehouses.d.ts",
       "default": "./dist/inventory/Warehouses.js"
+    },
+    "./inventory/Withdrawal": {
+      "types": "./dist/inventory/Withdrawal.d.ts",
+      "default": "./dist/inventory/Withdrawal.js"
+    },
+    "./inventory/Withdrawals": {
+      "types": "./dist/inventory/Withdrawals.d.ts",
+      "default": "./dist/inventory/Withdrawals.js"
     },
     "./ledger": {
       "types": "./dist/ledger/index.d.ts",

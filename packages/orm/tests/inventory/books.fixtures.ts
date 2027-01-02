@@ -15,10 +15,12 @@ import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPosti
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Record from "effect/Record";
 import * as SqlDailyJournals from "../../src/inventory/DailyJournals.ts";
 import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
-import { amountOf, newShelf, servicesOver } from "./fixtures.ts";
+import { amountOf, handleAll, newShelf, servicesOver } from "./fixtures.ts";
 import type { Database } from "../databases.ts";
 import { storesIn } from "./sql.ts";
 
@@ -37,8 +39,18 @@ const grants = Array.map(
     }),
 );
 
+/** What a suite keeps in the same database, and what may be done with it. */
+interface Beside {
+  readonly modules?: Parameters<typeof storesIn>[1];
+  readonly catalogues?: Parameters<typeof servicesOver>[2];
+  readonly policies?: Parameters<typeof servicesOver>[3];
+}
+
 /** Inventory and a ledger on one database, for companies that may choose one journal a day. */
-export const booksOver = <E>(database: Layer.Layer<Database, E>) =>
+export const booksOver = <E>(
+  database: Layer.Layer<Database, E>,
+  { modules = [], catalogues = [], policies = [] }: Beside = {},
+) =>
   SqlAccountMappings.layer.pipe(
     Layer.provideMerge(Ledger.layer),
     Layer.provide(PostingNeeds.layer(LedgerLink.needs)),
@@ -50,7 +62,12 @@ export const booksOver = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(SqlDailyJournals.layer),
     Layer.provideMerge(
       servicesOver(
-        storesIn(database, [Ledger.module, SqlAccountMappings.module, SqlDailyJournals.module]),
+        storesIn(database, [
+          Ledger.module,
+          SqlAccountMappings.module,
+          SqlDailyJournals.module,
+          ...modules,
+        ]),
         undefined,
         [
           Accounts.actions,
@@ -59,8 +76,9 @@ export const booksOver = <E>(database: Layer.Layer<Database, E>) =>
           Balances.actions,
           Periods.actions,
           DailyJournals.actions,
+          ...catalogues,
         ],
-        grants,
+        [...grants, ...policies],
       ),
     ),
   );
@@ -97,4 +115,43 @@ export const compared = Effect.fnUntraced(function* (input?: LedgerLink.Reconcil
   const { valuation, ledger, differences } = yield* LedgerLink.reconcile(input);
 
   return [amountOf(valuation), amountOf(ledger), differences.length];
+});
+
+/**
+ * Posts what waits, and gives each journal: `"Stock: receipt | stock 40 | goods-received -40"`.
+ * A line with dimensions names them: `"scrap (project) 4"`.
+ */
+export const booked = Effect.fnUntraced(function* () {
+  const journals = yield* Journals.Journals;
+  const { items: accounts } = yield* Accounts.Accounts.use(({ find }) => find({}));
+  const nameOf = (id: Account.AccountId) =>
+    Option.match(
+      Array.findFirst(accounts, (each) => each.id === id),
+      { onNone: () => id, onSome: ({ name }) => name },
+    );
+  const events = yield* handleAll(yield* LedgerLink.postValuations);
+  const posted = yield* Effect.forEach(
+    events,
+    ({ aggregate }) => journals.find({ keys: [`inventory.valuation/${aggregate.id}`] }),
+    { concurrency: 1 },
+  );
+
+  return Array.map(
+    Array.flatMap(posted, ({ items }) => items),
+    ({ description, lines }) =>
+      Array.join(
+        [
+          description,
+          ...Array.map(
+            lines,
+            ({ accountId, side, amount, dimensions }) =>
+              `${nameOf(accountId)}${Array.join(
+                Array.map(Record.keys(dimensions), (code) => ` (${code})`),
+                "",
+              )} ${side === "debit" ? "" : "-"}${amountOf(amount)}`,
+          ),
+        ],
+        " | ",
+      ),
+  );
 });

@@ -17,6 +17,9 @@ import * as Department from "../hr/Department.js";
 import * as Employee from "../hr/Employee.js";
 import * as Id from "../Id.js";
 import * as Location from "../inventory/Location.js";
+import * as StockMove from "../inventory/StockMove.js";
+import * as StockRecord from "../inventory/StockRecord.js";
+import * as Withdrawal from "../inventory/Withdrawal.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
 import type * as Query from "../Query.js";
@@ -70,8 +73,8 @@ export const WorkingStatus = Schema.Literals(["in-service", "under-maintenance",
 /** What state an asset is in, while the company has it. */
 export type WorkingStatus = typeof WorkingStatus.Type;
 
-/** What state an asset is in. One that is `disposed` changes no more. */
-export const Status = Schema.Literals([...WorkingStatus.literals, "disposed"]);
+/** What state an asset is in. One that is `disposed`, or `merged` into another, changes no more. */
+export const Status = Schema.Literals([...WorkingStatus.literals, "disposed", "merged"]);
 
 /** What state an asset is in. */
 export type Status = typeof Status.Type;
@@ -108,6 +111,27 @@ export const Disposal = Schema.Struct({
 
 /** How and when an asset left the company. */
 export type Disposal = typeof Disposal.Type;
+
+/** Which asset another became a part of the cost of, and when. */
+export const Merger = Schema.Struct({
+  /** The asset that it is now. */
+  intoId: AssetId,
+  /** The last day it was an asset of its own. */
+  on: CalendarDate.CalendarDate,
+});
+
+/** Which asset another became a part of the cost of, and when. */
+export type Merger = typeof Merger.Type;
+
+/** Where an asset's cost came from, when nobody entered it. */
+export const costed = {
+  /** The line of a stock receipt that it came on. One line makes one asset. */
+  receiptLineId: Schema.OptionFromNullOr(StockRecord.LineId),
+  /** What took it out of inventory. */
+  postingId: Schema.OptionFromNullOr(StockMove.PostingId),
+  /** The asset that it was split from. */
+  splitFromId: Schema.OptionFromNullOr(AssetId),
+};
 
 /** Where an asset is, who has it, and for which department. */
 export const placed = {
@@ -167,6 +191,9 @@ export class Asset extends Schema.Class<Asset, { readonly brand: unique symbol }
   placedOn: CalendarDate.CalendarDate,
   /** How and when it left the company, once it has. */
   disposal: Schema.OptionFromNullOr(Disposal),
+  /** What it was merged into, once it was. */
+  merged: Schema.OptionFromNullOr(Merger),
+  ...costed,
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -185,6 +212,8 @@ export interface AssetQuery extends Query.Query<Asset> {
   readonly custodianIds?: ReadonlyArray<Employee.EmployeeId>;
   /** They are for any of these departments. */
   readonly departmentIds?: ReadonlyArray<Department.DepartmentId>;
+  /** They came on any of these lines of stock receipts. */
+  readonly receiptLineIds?: ReadonlyArray<StockRecord.LineId>;
 }
 
 const { fields } = Asset;
@@ -244,7 +273,7 @@ export const UpdateInput = Schema.Struct({
   parentId: Schema.optionalKey(fields.parentId),
   /** The day the company got it, or `None`. */
   acquiredOn: Schema.optionalKey(fields.acquiredOn),
-  /** What it cost without its parts, or `None`. */
+  /** What it cost without its parts, or `None`. Not of one whose cost came from stock or a split. */
   cost: Schema.optionalKey(fields.cost),
   /** The last day of its warranty, or `None`. */
   warrantyEndsOn: Schema.optionalKey(fields.warrantyEndsOn),
@@ -284,3 +313,51 @@ export const DisposeInput = Schema.Struct({
 
 /** How an asset leaves the company. */
 export type DisposeInput = typeof DisposeInput.Type;
+
+/** What to take out of an asset as an asset of its own. */
+export const SplitInput = Schema.Struct({
+  /** What it is. */
+  description: Text,
+  /** How much of the asset's cost is its: needed when that is known, and refused when not. */
+  cost: Schema.optionalKey(Amount),
+  /** Whether it stays part of the asset, or stands beside it: `part` unless given. */
+  as: Schema.optionalKey(Schema.Literals(["part", "separate"])),
+  /** The day: today unless given. */
+  on: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** The number on its label, where it has one already. */
+  number: Schema.optionalKey(NumberSequence.DocumentNumber),
+  /** What kind of thing it is: the asset's own unless given. */
+  category: Schema.optionalKey(Category),
+  /** Who made it. */
+  make: Schema.optionalKey(Text),
+  /** Which of their models it is. */
+  model: Schema.optionalKey(Text),
+  /** The number its maker gave it. */
+  serialNumber: Schema.optionalKey(Text),
+});
+
+/** What to take out of an asset as an asset of its own. */
+export type SplitInput = typeof SplitInput.Type;
+
+/** Which assets become one with another. */
+export const MergeInput = Schema.Struct({
+  /** The assets that are no longer assets of their own. */
+  from: Schema.NonEmptyArray(AssetId).check(Schema.isMaxLength(100)),
+  /** The day: today unless given. */
+  on: Schema.optionalKey(CalendarDate.CalendarDate),
+});
+
+/** Which assets become one with another. */
+export type MergeInput = typeof MergeInput.Type;
+
+const { cost: _cost, ...entered } = CreateInput.fields;
+
+/** An asset to make of stock: as one that is created, but that what the stock was worth is its cost. */
+export const CapitaliseInput = Schema.Struct({
+  ...entered,
+  /** What becomes the asset. */
+  goods: Withdrawal.Goods,
+});
+
+/** An asset to make of stock. */
+export type CapitaliseInput = typeof CapitaliseInput.Type;

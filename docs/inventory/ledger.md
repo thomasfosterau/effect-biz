@@ -37,6 +37,7 @@ One journal for each posting that changed what stock is worth, for the same docu
 | --- | --- | --- |
 | A receipt | `stock` | `goods-received` |
 | An issue to a customer | `cost-of-goods-sold` | `stock` |
+| Goods that the company [keeps as an asset](../assets/README.md#from-stock) | `capitalised` | `stock` |
 | A customer's return | `stock` | `cost-of-goods-sold` |
 | A return to a supplier | `goods-received` | `stock` |
 | Something lost, or thrown away | `adjustment`, `scrap` | `stock` |
@@ -48,7 +49,7 @@ One journal for each posting that changed what stock is worth, for the same docu
 | Production made something | `stock` | `work-in-progress` |
 | A `transfer` to outside the company | `transfer` | `stock` |
 
-Each is a purpose that begins with `inventory.`. At a standard cost, `goods-received` has what was paid, and `variance` the rest. What takes a posting back posts the opposite. `work-in-progress` and `transfer` are optional: only what needs them asks for them.
+Each is a purpose that begins with `inventory.`. At a standard cost, `goods-received` has what was paid, and `variance` the rest. What takes a posting back posts the opposite. `work-in-progress`, `transfer` and `capitalised` are optional: only what needs them asks for them.
 
 A rule may depend on the product's `accountCategory`, the warehouse and the kind of document. **Rules for `inventory.stock` may depend only on the category**: stock keeps its account when it moves to another warehouse.
 

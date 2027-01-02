@@ -206,6 +206,7 @@ export const rules: ReadonlyArray<StarterRule> = [
   rule("inventory.stock", "1-1300"),
   rule("inventory.goods-received", "2-1200"),
   rule("inventory.cost-of-goods-sold", "5-1100"),
+  rule("inventory.capitalised", "1-2100"),
   rule("inventory.adjustment", "5-1200"),
   rule("inventory.scrap", "5-1300"),
   rule("inventory.landed-cost", "2-1210"),

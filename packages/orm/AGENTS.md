@@ -152,11 +152,13 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 
 ### Assets (`src/assets/`)
 
-- **What changes what is part of what holds the company's row in `asset_registers` first** (`holding` in `internal/assets.ts`), as a check for cycles, or for parts, must be so still at the commit. What changes one asset alone does not.
+- **What changes what is part of what holds the company's row in `asset_registers` first** (`holding` in `internal/keeping.ts`), as a check for cycles, or for parts, must be so still at the commit. What changes one asset alone does not.
 - **A placement is written with each version of an asset that is somewhere else**, in one unit of work, under that version, and no row of `asset_placements` is ever changed.
 - **What is part of an asset moves and goes with it**, each part with a placement and an event of its own.
 - **Employees, departments, warehouses and locations are read through their services** (`internal/placing.ts`), as `assets.look-up`.
-- **`AssetFiles` has a layer of its own**, as it needs the host's `Attachments`.
+- **`AssetFiles` has a layer of its own**, as it needs the host's `Attachments`, and so has `Acquisitions`, which needs inventory.
+- **Goods become an asset in one unit of work** with the move that takes them out of stock, which asks inventory's `Withdrawals` as `assets.capitalise`. Two that want one receipt's line take turns by `asset_registers`, and a unique index holds them to one asset.
+- **The first version of the table of assets is declared apart** from what the second adds: never change it.
 
 ### Payables (`src/payables/`)
 

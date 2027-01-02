@@ -63,7 +63,7 @@ An asset belongs to one company. `create` numbers it by the company's [number se
 
 It has a description and a category, and may have a make, a model, a serial number, the last days of its warranty and its insurance, the day the company acquired it, and its cost. The category is a name of your own, such as `"vehicles"`, and depreciation will go by it. The cost is in the company's base currency.
 
-Its status is `in-service`, `under-maintenance` or `idle`, which `setStatus` changes, or `disposed`.
+Its status is `in-service`, `under-maintenance` or `idle`, which `setStatus` changes, or else `disposed` or `merged`.
 
 `archive` is for an asset entered by mistake. One that the company had and has no more is disposed of.
 
@@ -85,6 +85,27 @@ Nothing of that is forgotten. Each time makes a `Placement`, which is never chan
 - `placementOn(id, day)` gives the one at the end of a day. There is none before the history starts, nor after the asset was disposed of.
 
 The history starts on the day given as `placedOn` when the asset was created, or that day itself.
+
+## From stock
+
+`Acquisitions.capitalise` makes an asset of goods in [inventory](../inventory/README.md), and takes them out of stock in the same unit of work. The goods are either of:
+
+- **A line of a stock receipt.** All that was accepted of it becomes one asset. Calling it again for the same line gives the same asset and changes nothing. Give the location if the goods were moved since they came.
+- **Some of what is in a location**, by variant, quantity and lot.
+
+The asset costs what the goods were worth as they left, by the company's valuation method, so that what inventory is worth less is what the asset cost, to the cent. A serial number goes with the goods. The day the asset was acquired is the day the goods came, or today, unless you give one.
+
+In the [ledger](../inventory/ledger.md), such goods go to the purpose `inventory.capitalised` and not to cost of goods sold. Map an account of the kind `asset` to it in each company that does this. A landed cost that comes later is not added to the asset.
+
+It refuses goods that were not accepted, are set aside for somebody, or were issued before they came in, when their cost is still a guess.
+
+## Splitting and merging
+
+`split` takes some of an asset, and of its cost, out of it as an asset of its own: the engine of a truck, or one of five laptops that came on one line. The new asset is part of the old one, or stands beside it (`as: "separate"`), where it is and with the day it was acquired. Say what it costs: the rest stays with the old one.
+
+`merge` makes other assets one with an asset, which takes their costs and their parts. They stay to be read, with the status `merged`, the asset they went into, and no cost.
+
+So what all assets cost stays the same whatever is split, merged or disposed of. For that, an asset that came from stock or a split can't be archived nor its cost edited, and assets whose cost is known don't merge with those whose cost is not.
 
 ## Disposing of one
 
@@ -109,17 +130,19 @@ Serve a file as `./assets/HttpApi` does, with `Attachments.downloadHeaders` and 
 | `asset:set-status` | Saying what state one is in |
 | `asset:transfer` | Moving one, and giving it to somebody |
 | `asset:dispose` | Taking one off the register |
+| `asset:split`, `asset:merge` | Dividing and joining assets, and what they cost. Merging needs it on each asset |
+| `asset:capitalise` | Making assets of stock, which needs no permission on the stock itself |
 | `asset:archive`, `asset:restore` | Hiding one entered by mistake, and bringing it back |
 
 ## Events
 
-Each command records an event: `assets.asset.created`, `.updated` (with the names of the fields), `.status-changed`, `.transferred`, `.disposed`, `.archived` and `.restored`. Every part that moves or goes has its own.
+Each command records an event: `assets.asset.created`, `.updated` (with the names of the fields), `.status-changed`, `.transferred`, `.capitalised`, `.split`, `.merged`, `.disposed`, `.archived` and `.restored`. Every part that moves or goes has its own.
 
-The module posts nothing to the [ledger](../ledger/README.md). `.transferred` and `.disposed` carry what accounting for assets needs: the day, the category, the cost, the departments before and after, and the proceeds. None carries an address, a description or who has the asset.
+The module posts nothing to the [ledger](../ledger/README.md). `.capitalised`, `.split`, `.merged`, `.transferred` and `.disposed` carry what accounting for assets needs: the day, the category, the cost, the departments before and after, and the proceeds. None carries an address, a description or who has the asset.
 
 ## HTTP and RPC
 
-`./assets/HttpApi` has the groups `AssetGroup` and `AssetFileGroup` with their `handlers` and `fileHandlers`, and `./assets/Rpc` the same operations as `AssetRpcs` and `AssetFileRpcs`. Leave out the two groups of files if you keep none. See [APIs](../core/api.md).
+`./assets/HttpApi` has the groups `AssetGroup`, `AcquisitionGroup` and `AssetFileGroup` with their `handlers`, `acquisitionHandlers` and `fileHandlers`, and `./assets/Rpc` the same operations as `AssetRpcs`, `AcquisitionRpcs` and `AssetFileRpcs`. Leave out the groups of files if you keep none, and those of acquisitions if you have no stock. See [APIs](../core/api.md).
 
 ## Entry points
 
@@ -130,5 +153,6 @@ The module posts nothing to the [ledger](../ledger/README.md). `.transferred` an
 | `./assets/AssetFile` | A file kept with an asset. |
 | `./assets/AssetEvent` | The domain events its commands record. |
 | `./assets/Assets` | The register, its actions, and the `make` and `Implementation` of a provider. |
+| `./assets/Acquisitions` | The service that makes assets of stock, with the same. |
 | `./assets/AssetFiles` | The service of files, with the same. |
 | `./assets/HttpApi`, `./assets/Rpc` | The module over JSON:API and RPC. |

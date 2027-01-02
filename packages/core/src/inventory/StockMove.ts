@@ -37,6 +37,9 @@ export const PostingId = Id.make("StockPostingId");
 /** The id that the moves posted together share. */
 export type PostingId = typeof PostingId.Type;
 
+/** The kind of document that an issue is for when the company keeps the goods as an asset. */
+export const CAPITALISED = "Asset";
+
 /** The kinds of document that post moves of their own. What one posted is not taken back apart from it. */
 export const documents: ReadonlyArray<string> = [
   "StockReceipt",
@@ -45,6 +48,7 @@ export const documents: ReadonlyArray<string> = [
   "Stocktake",
   "Shipment",
   "WorkOrder",
+  CAPITALISED,
 ];
 
 /** Why stock moves. */

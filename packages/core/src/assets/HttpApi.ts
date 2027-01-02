@@ -31,9 +31,11 @@ import * as CalendarDate from "../CalendarDate.js";
 import * as Department from "../hr/Department.js";
 import * as Employee from "../hr/Employee.js";
 import * as Location from "../inventory/Location.js";
+import * as StockRecord from "../inventory/StockRecord.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Asset from "./Asset.js";
 import * as AssetFile from "./AssetFile.js";
+import type * as Acquisitions from "./Acquisitions.js";
 import type * as AssetFiles from "./AssetFiles.js";
 import type * as Assets from "./Assets.js";
 import * as Internal from "./internal/api.js";
@@ -78,6 +80,7 @@ const assetsQuery = JsonApiQuery.schema(AssetResource, {
     locationId: Schema.optionalKey(Location.LocationId),
     custodianId: Schema.optionalKey(Employee.EmployeeId),
     departmentId: Schema.optionalKey(Department.DepartmentId),
+    receiptLineId: Schema.optionalKey(StockRecord.LineId),
   },
 });
 
@@ -176,6 +179,19 @@ export const AssetGroup = Group.make("assets")
       success: AssetDocument,
       error: ruleErrors,
     }),
+    Endpoint.action(AssetResource, "asset.split", {
+      path: "/assets/:id/split",
+      payload: JsonApi.actionPayload({ ...Asset.SplitInput.fields, version }),
+      success: AssetDocument,
+      idempotency: true,
+      error: [...ruleErrors, JsonApi.AlreadyExists],
+    }),
+    Endpoint.action(AssetResource, "asset.merge", {
+      path: "/assets/:id/merge",
+      payload: JsonApi.actionPayload({ ...Asset.MergeInput.fields, version }),
+      success: AssetDocument,
+      error: ruleErrors,
+    }),
     Endpoint.list(PlacementResource, {
       identifier: "asset.placements",
       path: "/assets/:id/placements",
@@ -200,6 +216,20 @@ export const AssetGroup = Group.make("assets")
       payload: JsonApi.VersionPayload,
       success: AssetDocument,
       error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+/** The command of `Acquisitions`, in a group of its own, for a host that keeps inventory. */
+export const AcquisitionGroup = Group.make("asset-acquisitions")
+  .add(
+    Endpoint.collectionAction(AssetResource, "asset.capitalise", {
+      path: "/assets/capitalise",
+      payload: JsonApi.actionPayload(Asset.CapitaliseInput.fields),
+      success: AssetDocument,
+      idempotency: true,
+      error: [...ruleErrors, JsonApi.AlreadyExists],
     }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
@@ -281,6 +311,7 @@ export const handlers: JsonApi.HandlersOf<typeof AssetGroup, Assets.Assets | Api
   "asset.list": ({ query }) =>
     Effect.gen(function* () {
       const { serialNumber, parentId, warehouseId, locationId, custodianId, departmentId } = query;
+      const { receiptLineId } = query;
       const request = yield* JsonApi.toListRequest(Internal.ListAssets, query);
       const page = yield* Internal.findAssets({
         ...request,
@@ -291,6 +322,7 @@ export const handlers: JsonApi.HandlersOf<typeof AssetGroup, Assets.Assets | Api
           ...(locationId !== undefined && { locationIds: [locationId] }),
           ...(custodianId !== undefined && { custodianIds: [custodianId] }),
           ...(departmentId !== undefined && { departmentIds: [departmentId] }),
+          ...(receiptLineId !== undefined && { receiptLineIds: [receiptLineId] }),
         },
       });
 
@@ -319,6 +351,14 @@ export const handlers: JsonApi.HandlersOf<typeof AssetGroup, Assets.Assets | Api
     Internal.withAssets((assets) =>
       assets.dispose(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(assetDocument),
+  "asset.split": ({ params, payload: { meta } }) =>
+    Internal.withAssets((assets) =>
+      assets.split(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(assetDocument),
+  "asset.merge": ({ params, payload: { meta } }) =>
+    Internal.withAssets((assets) =>
+      assets.merge(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(assetDocument),
   "asset.placements": ({ params, query }) =>
     Effect.map(
       Internal.withAssets((assets) => assets.placements(params.id, JsonApi.pageRequestOf(query))),
@@ -340,6 +380,15 @@ export const handlers: JsonApi.HandlersOf<typeof AssetGroup, Assets.Assets | Api
     Internal.withAssets((assets) => assets.archive(params.id, meta.version)).pipe(assetDocument),
   "asset.restore": ({ params, payload: { meta } }) =>
     Internal.withAssets((assets) => assets.restore(params.id, meta.version)).pipe(assetDocument),
+};
+
+/** The handler of {@link AcquisitionGroup}, over `Acquisitions`. */
+export const acquisitionHandlers: JsonApi.HandlersOf<
+  typeof AcquisitionGroup,
+  Acquisitions.Acquisitions | Api.CallerServices
+> = {
+  "asset.capitalise": ({ payload: { meta } }) =>
+    Internal.withAcquisitions((acquisitions) => acquisitions.capitalise(meta)).pipe(assetDocument),
 };
 
 /** The handlers of {@link AssetFileGroup}, over `AssetFiles`. */

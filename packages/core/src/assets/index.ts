@@ -4,6 +4,7 @@
  * @module
  */
 
+export * as Acquisitions from "./Acquisitions.js";
 export * as Asset from "./Asset.js";
 export * as AssetEvent from "./AssetEvent.js";
 export * as AssetFile from "./AssetFile.js";

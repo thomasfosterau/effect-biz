@@ -32,6 +32,7 @@ layer(host, { buildPerTest: true })("assets over any provider", (it) => {
       const { http, rpc } = yield* everything;
       expect(rpc).toMatchInlineSnapshot(`
         {
+          "asset-acquisitions.asset.capitalise": "Acquisitions.capitalise",
           "asset-files.file.add": "AssetFiles.add",
           "asset-files.file.download": "AssetFiles.download",
           "asset-files.file.list": "AssetFiles.list",
@@ -41,10 +42,12 @@ layer(host, { buildPerTest: true })("assets over any provider", (it) => {
           "assets.asset.dispose": "Assets.dispose",
           "assets.asset.get": "Assets.get",
           "assets.asset.list": "Assets.find",
+          "assets.asset.merge": "Assets.merge",
           "assets.asset.placement-on": "Assets.placementOn",
           "assets.asset.placements": "Assets.placements",
           "assets.asset.restore": "Assets.restore",
           "assets.asset.set-status": "Assets.setStatus",
+          "assets.asset.split": "Assets.split",
           "assets.asset.transfer": "Assets.transfer",
           "assets.asset.update": "Assets.update",
         }
@@ -108,6 +111,7 @@ describe("the contract of assets", () => {
     const byName = Record.fromEntries(operations);
     expect(byName).toMatchInlineSnapshot(`
       {
+        "asset-acquisitions.asset.capitalise": "post /assets/capitalise",
         "asset-files.file.add": "post /assets/{id}/files",
         "asset-files.file.download": "get /assets/{id}/files/{fileId}",
         "asset-files.file.list": "get /assets/{id}/files",
@@ -117,10 +121,12 @@ describe("the contract of assets", () => {
         "assets.asset.dispose": "post /assets/{id}/dispose",
         "assets.asset.get": "get /assets/{id}",
         "assets.asset.list": "get /assets",
+        "assets.asset.merge": "post /assets/{id}/merge",
         "assets.asset.placement-on": "get /assets/{id}/placement-on/{day}",
         "assets.asset.placements": "get /assets/{id}/placements",
         "assets.asset.restore": "post /assets/{id}/restore",
         "assets.asset.set-status": "post /assets/{id}/set-status",
+        "assets.asset.split": "post /assets/{id}/split",
         "assets.asset.transfer": "post /assets/{id}/transfer",
         "assets.asset.update": "patch /assets/{id}",
       }

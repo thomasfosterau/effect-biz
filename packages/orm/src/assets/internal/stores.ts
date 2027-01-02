@@ -72,6 +72,7 @@ const make = Effect.fnUntraced(function* () {
           ),
           ...when(given(query.custodianIds), (ids) => among(columns.custodianId.name, ids)),
           ...when(given(query.departmentIds), (ids) => among(columns.departmentId.name, ids)),
+          ...when(given(query.receiptLineIds), (ids) => among(columns.receiptLineId.name, ids)),
         ]),
     },
     placements: {

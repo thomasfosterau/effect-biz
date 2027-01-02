@@ -21,6 +21,7 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **What was counted or adjusted is so, even when it was set aside**: the reservations give way. No other command does, unless the settings allow negative stock.
 - **A document posts once**: its status and its `postingId` are written with its moves, and `Stock.reverse` refuses its posting.
 - **A work order has no document here**: it posts with `Stock.post`, whose lines settle its own reservations and what is expected of it (`reservationId`, `incomingId`), and nobody else's. `bringsFor` only says who is first in line for what comes in.
+- **`Withdrawals` is for other modules, as their system principals**, and neither web API serves it. What it takes for an asset (`StockMove.CAPITALISED`) is posted to `inventory.capitalised`, not to cost of goods sold, so its source must name one.
 - **A decision counts only for the request that is waited for** (`submission.requestId`).
 - **A packing slip (`PackingSlipDocument`) is for whoever opens the boxes**: no price, cost or location is on it.
 - **At most one document is numbered in a transaction.**

@@ -85,7 +85,7 @@ export const module: Migrator.Module = Internal.module;
  */
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.effect(
   AssetRegister.Assets,
-  Effect.flatMap(assets(), AssetRegister.make),
+  Effect.flatMap(assets, AssetRegister.make),
 ).pipe(Layer.provide(AssetStores.layer));
 
 /**
