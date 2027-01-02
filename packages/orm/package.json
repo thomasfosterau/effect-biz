@@ -64,6 +64,10 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./imports/Imports": {
+      "types": "./dist/imports/Imports.d.ts",
+      "default": "./dist/imports/Imports.js"
+    },
     "./dimensions/Dimensions": {
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"

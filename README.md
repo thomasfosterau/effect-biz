@@ -68,6 +68,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
 | [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; the bank accounts that it pays into; and the batches of payments that it makes |
 | [`./dimensions`](docs/dimensions/README.md) | Dimensions: what a business tells its figures apart by, such as cost centres, departments and projects, and their values |
+| [`./imports`](docs/imports/README.md) | Data imports: files of records read, checked in a dry run, and saved through each module's own service, once however often they are run |
 
 ## Docs
 

@@ -35,6 +35,9 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
+import * as ImportJobs from "@thomasfosterau/effect-biz/imports/ImportJobs";
+import * as ImportMappings from "@thomasfosterau/effect-biz/imports/ImportMappings";
+import * as ImportReferences from "@thomasfosterau/effect-biz/imports/ImportReferences";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
@@ -249,6 +252,10 @@ const model = Authorization.model({
     Positions.actions,
     Dimensions.actions,
     DimensionValues.actions,
+    // For admins: a file is saved row by row, as whoever commits it.
+    ImportJobs.actions,
+    ImportMappings.actions,
+    ImportReferences.actions,
     Authorization.company,
   ],
   entities: {

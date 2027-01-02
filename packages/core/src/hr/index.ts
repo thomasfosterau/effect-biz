@@ -6,6 +6,7 @@
 
 export * as Department from "./Department.js";
 export * as DepartmentEvent from "./DepartmentEvent.js";
+export * as DepartmentImporter from "./DepartmentImporter.js";
 export * as Departments from "./Departments.js";
 export * as Employee from "./Employee.js";
 export * as EmployeeEvent from "./EmployeeEvent.js";

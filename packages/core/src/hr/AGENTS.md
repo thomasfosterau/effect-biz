@@ -6,7 +6,7 @@ Human resources: a company's employees, its departments and positions, who repor
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/hr/` is the provider that stores it, and nothing here may need it.
 
-Imports core's foundation (`packages/core/src/*.ts`), the party module, and effect-auth, an optional peer of core that this module needs. It does not import workflow: the provider answers its `OrgChart`.
+Imports core's foundation (`packages/core/src/*.ts`), the party module, the imports module's `Importer` (for `DepartmentImporter` alone), and effect-auth, an optional peer of core that this module needs. It does not import workflow: the provider answers its `OrgChart`.
 
 ## Invariants
 

@@ -19,6 +19,9 @@ import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
+import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
+import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
+import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
@@ -115,11 +118,13 @@ const answers = Layer.mergeAll(
   ),
 );
 
+/** Where files are kept. They are lost when the host stops: give it a bucket or a folder instead. */
+const files = BlobStore.layerMemory;
+
 /** What every module's services are built on. */
 const foundation = Layer.mergeAll(
   Access.layerRequestContext,
-  // Files are lost when the host stops: give it a bucket or a folder instead.
-  Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory)),
+  Attachments.layer().pipe(Layer.provide(files)),
   // What other modules ask of stock, and what inventory asks of sales.
   CatalogueLink.layerUsage,
   CatalogueLink.layerCosts,
@@ -185,7 +190,12 @@ export const layer = Layer.mergeAll(
   Manufacturing.layer,
   // Work orders reserve what they take, and say what they bring.
   WorkOrders.layer.pipe(Layer.provide(Inventory.layer)),
-  Hr.layer,
+  // What can be brought in from files: add an importer of your own beside the modules'.
+  Imports.layer.pipe(
+    Layer.provide(files),
+    Layer.provide(Importer.layer(Effect.all([DepartmentImporter.departments], { concurrency: 1 }))),
+    Layer.provideMerge(Hr.layer),
+  ),
   Dimensions.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(

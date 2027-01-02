@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -55,6 +55,13 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A document names no merged party** once `PurchasingSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
 - **`internal/stores.ts` is not provided to the host**: `Purchasing.layer`, the subscribers and inventory's `PurchasingLink` build it for themselves, over the same database.
 - **`DropshipSubscriber` loads the sales module**, so it is a subpath of its own.
+
+### Imports (`src/imports/`)
+
+- **A row is saved in one unit of work** (`commitNext` in `internal/jobs.ts`): the record, its cross-reference, its problems and the job's place in the file. The job is read again in it, so whoever is overtaken goes on with the next row.
+- **A dry run ends each save with a failure** (`Undone`), which makes the unit of work drop what was staged.
+- **The digest of a row leaves this package nowhere.** Nothing secret goes in it: a SHA-256 of a short number is soon guessed.
+- **`internal/stores.ts` is not provided to the host.**
 
 ### Support tickets (`src/service/`)
 
