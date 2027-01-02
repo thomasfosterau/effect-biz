@@ -75,6 +75,8 @@ Each module of the foundation is its own subpath. Guides are in [`docs/core`](ht
 | `./Dispatcher` | The relay: per-subscriber, per-aggregate ordered delivery with backoff and dead letters; `runOnce`, `drain`, a scoped relay layer. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
 | `./CloudEvent` | The wire format of an event outside the process: CloudEvents 1.0 JSON, and back. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
 | `./EventConsumer` | A handler for events that arrive as CloudEvents, once each. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
+| `./EventPublisher` | The port over what carries events out of the process: a queue, a broker, a webhook sender. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
+| `./Forwarding` | Routes that forward chosen events to a publisher, through the dispatcher, without personal data. | [Domain events](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/events.md) |
 | `./Notes` | Plain-text and Markdown notes on any record: `add`, `edit`, `list`, `erase`. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./Attachments` | Files on any record, checked against their SHA-256 when read. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./BlobStore` | The port over the host's file storage. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
