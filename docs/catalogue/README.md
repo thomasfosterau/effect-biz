@@ -32,6 +32,7 @@ It says nothing of who keeps the records. The host provides that:
 | `./catalogue/Audience`, `./catalogue/Validity` | Whom a price list or a rule is for, and the days it holds. |
 | `./catalogue/Pricing` | The `Pricing` service: `quote`; its action catalogue, and `make` for a provider. |
 | `./catalogue/Quote` | What a quote is asked for with and answers, and `explain`. |
+| `./catalogue/ConfiguredPrices` | The port that answers what the options of a configured variant add to its price. |
 | `./catalogue/ProductCosts` | The port that answers what a product costs. |
 | `./catalogue/AttributeEvent`, `./catalogue/CategoryEvent`, `./catalogue/DiscountRuleEvent`, `./catalogue/PriceListEvent`, `./catalogue/PriceListItemEvent`, `./catalogue/ProductEvent`, `./catalogue/SupplierProductEvent`, `./catalogue/UnitEvent` | The domain events the commands record. |
 | `./catalogue/HttpApi` | The services over JSON:API, a group for each part. Needs `@thomasfosterau/effect-jsonapi`. |

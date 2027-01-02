@@ -205,6 +205,21 @@ export const revisions = <A extends Revised, K extends A["id"] & string, P, E, R
         Option.match(Array.head(items), { onNone: () => 1, onSome: (last) => last.revision + 1 }),
     );
 
+  /** One put into effect, for some days from today on unless it says. */
+  const inEffectFrom = Effect.fnUntraced(function* (
+    current: A,
+    company: Company.Company,
+    { from: day, until }: BillOfMaterials.ActivateInput,
+  ) {
+    const from = day ?? (yield* todayAt(company));
+    const decided = yield* Effect.fromResult(
+      decide.activated(current, from, Option.fromUndefinedOr(until)),
+    );
+    yield* verify(decided.next, Option.some(from));
+
+    return decided;
+  });
+
   const setArchived = (verb: "archive" | "restore") =>
     Effect.fnUntraced(function* (id: K, version?: number) {
       return yield* UnitOfWork.within(
@@ -224,17 +239,18 @@ export const revisions = <A extends Revised, K extends A["id"] & string, P, E, R
     });
 
   return {
-    /** Drafts the current company's next one of a variant, from what `build` makes of what every one has. */
+    /** Drafts the current company's next one of a variant, from what `build` makes of what every one has, and puts it into effect if that is asked for. */
     draft: Effect.fnUntraced(function* <E2, R2>(
       variantId: Product.VariantId,
       build: (fresh: Fresh<K>) => Effect.Effect<A, E2, R2>,
+      activate?: BillOfMaterials.ActivateInput,
     ) {
       const id = yield* nextId;
       const companyId = yield* Tenancy.currentCompany;
       return yield* UnitOfWork.within(
         unitOfWork,
         Effect.gen(function* () {
-          yield* companies.get(companyId);
+          const company = yield* companies.get(companyId);
           const found = yield* productsOf(products, [variantId]);
           const { id: productId } = yield* Effect.fromResult(Rules.productIn(found, variantId));
           const next = yield* build({
@@ -248,9 +264,17 @@ export const revisions = <A extends Revised, K extends A["id"] & string, P, E, R
             validUntil: Option.none(),
             audit: yield* Audit.created,
           });
-          yield* verify(next, Option.none());
+          const drafted = decide.drafted(next);
+          if (activate === undefined) {
+            yield* verify(next, Option.none());
+            return yield* store.insert(drafted);
+          }
+          const activated = yield* inEffectFrom(next, company, activate);
 
-          return yield* store.insert(decide.drafted(next));
+          return yield* store.insert({
+            next: activated.next,
+            events: [...drafted.events, ...activated.events],
+          });
         }),
       );
     }),
@@ -285,19 +309,13 @@ export const revisions = <A extends Revised, K extends A["id"] & string, P, E, R
     }),
     activate: Effect.fnUntraced(function* (
       id: K,
-      { from: day, until }: BillOfMaterials.ActivateInput = {},
+      days: BillOfMaterials.ActivateInput = {},
       version?: number,
     ) {
       return yield* change(store.load(id, version), (current, company) =>
         Effect.gen(function* () {
           yield* inState(current, ["draft", "active"], "activate");
-          const from = day ?? (yield* todayAt(company));
-          const decided = yield* Effect.fromResult(
-            decide.activated(current, from, Option.fromUndefinedOr(until)),
-          );
-          yield* verify(decided.next, Option.some(from));
-
-          return decided;
+          return yield* inEffectFrom(current, company, days);
         }),
       );
     }),

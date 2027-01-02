@@ -77,7 +77,11 @@ export interface Service extends Omit<
   >,
   "archive" | "restore"
 > {
-  /** Drafts the current company's next bill of a variant. */
+  /**
+   * Drafts the current company's next bill of a variant. With `activate` it is
+   * put into effect at once, as {@link Service.activate} does, which asks for
+   * `bill-of-materials:activate` too.
+   */
   readonly create: (
     input: BillOfMaterials.CreateInput,
   ) => Effect.Effect<
@@ -195,6 +199,7 @@ export const make = (
       create: Effect.fn("BillsOfMaterials.create")(function* (raw) {
         const input = yield* validated(BillOfMaterials.CreateInput, raw);
         yield* authorize("create", "*");
+        if (input.activate !== undefined) yield* authorize("activate", "*");
         return yield* provider.create(input);
       }),
       update: Effect.fn("BillsOfMaterials.update")(function* (id, raw, version) {

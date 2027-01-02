@@ -1322,6 +1322,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "enum": [
                             "list",
                             "item",
+                            "option",
                             "base",
                             "exchange-rate",
                             "component",
@@ -2351,6 +2352,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "enum": [
                             "list",
                             "item",
+                            "option",
                             "base",
                             "exchange-rate",
                             "component",
@@ -3769,6 +3771,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "enum": [
                     "list",
                     "item",
+                    "option",
                     "base",
                     "exchange-rate",
                     "component",
@@ -4410,6 +4413,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "enum": [
                     "list",
                     "item",
+                    "option",
                     "base",
                     "exchange-rate",
                     "component",
@@ -5254,6 +5258,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "enum": [
                                         "list",
                                         "item",
+                                        "option",
                                         "base",
                                         "exchange-rate",
                                         "component",
@@ -6053,6 +6058,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "enum": [
                                       "list",
                                       "item",
+                                      "option",
                                       "base",
                                       "exchange-rate",
                                       "component",
@@ -6863,6 +6869,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "enum": [
                                       "list",
                                       "item",
+                                      "option",
                                       "base",
                                       "exchange-rate",
                                       "component",
@@ -7722,6 +7729,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "enum": [
                                       "list",
                                       "item",
+                                      "option",
                                       "base",
                                       "exchange-rate",
                                       "component",
@@ -11944,6 +11952,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "enum": [
                                         "list",
                                         "item",
+                                        "option",
                                         "base",
                                         "exchange-rate",
                                         "component",
@@ -13307,6 +13316,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "enum": [
                                       "list",
                                       "item",
+                                      "option",
                                       "base",
                                       "exchange-rate",
                                       "component",
@@ -14479,6 +14489,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "enum": [
                                       "list",
                                       "item",
+                                      "option",
                                       "base",
                                       "exchange-rate",
                                       "component",
@@ -15923,6 +15934,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "enum": [
                                       "list",
                                       "item",
+                                      "option",
                                       "base",
                                       "exchange-rate",
                                       "component",

@@ -118,6 +118,7 @@ layer(hostOver(services), { buildPerTest: true })("the catalogue over any provid
           "catalogue.category.restore": "Categories.restore",
           "catalogue.category.update": "Categories.update",
           "catalogue.product.activate": "Products.activate",
+          "catalogue.product.add-configured": "Products.addConfigured",
           "catalogue.product.archive": "Products.archive",
           "catalogue.product.create": "Products.create",
           "catalogue.product.discontinue": "Products.discontinue",

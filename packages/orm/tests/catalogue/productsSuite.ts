@@ -219,6 +219,43 @@ export const productsSuite = <E>(storage: Storage<E>): void => {
         ).toEqual(["ValidationError", "catalogue.value-removed"]);
       }).pipe(as("ana")));
 
+    test("keeps a configured variant, whatever becomes of its combinations", () =>
+      Effect.gen(function* () {
+        const products = yield* Products.Products;
+        const { size } = yield* sizes();
+        const { id, variantId } = yield* newProduct("Desk", { sku: "DESK" });
+        const oak = { configuration: "Top Oak", sku: "DESK-1" };
+        const added = yield* products.addConfigured(id, oak, 2);
+        expect(
+          Option.map(Array.last(added.variants), ({ configuration }) => configuration),
+        ).toEqual(Option.some(Option.some("Top Oak")));
+        const wider = yield* products.generateVariants(id, {
+          axes: [{ attributeId: size, values: ["S"] }],
+          skuPrefix: "DESK",
+        });
+        expect(skusOf(wider)).toEqual(["DESK (retired)", "DESK-1", "DESK-S"]);
+        expect((yield* products.get(id)).variants).toEqual(wider.variants);
+        const { id: kit } = yield* newProduct("Set", {
+          kit: {
+            components: [{ choices: [{ variantId, quantity: quantity("1") }] }],
+            pricing: { _tag: "Listed" },
+          },
+        });
+        expect(
+          yield* refusalsOf([
+            products.addConfigured(id, oak),
+            products.addConfigured(id, { configuration: "Top Ash" }, 2),
+            products.addConfigured(kit, { configuration: "Top Oak" }),
+            as("lee")(products.addConfigured(id, { configuration: "Top Ash" })),
+          ]),
+        ).toEqual([
+          "ValidationError",
+          "ConcurrencyConflict",
+          "catalogue.configured-kit",
+          "Forbidden",
+        ]);
+      }).pipe(as("ana")));
+
     test("refuses a SKU or barcode that is taken", () =>
       Effect.gen(function* () {
         const products = yield* Products.Products;

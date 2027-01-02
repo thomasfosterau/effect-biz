@@ -166,6 +166,20 @@ const customerIn = Effect.fnUntraced(function* (group: string, partyId: Party.Pa
 
 export const pricingSuite = <E>(storage: Storage<E>): void => {
   suite("pricing", storage, (test) => {
+    test("asks what the options of a configured variant add, and refuses one that nobody knows", () =>
+      Effect.gen(function* () {
+        const products = yield* Products.Products;
+        const { mug } = yield* newMug();
+        const { variants } = yield* products.addConfigured(mug.id, { configuration: "Name Ana" });
+        const { id } = yield* Effect.fromOption(Array.last(variants));
+        expect(yield* unitPriceOf(line(id))).toBe("catalogue.unknown-configuration");
+        const quoted = yield* quote([
+          { ...line(mug.variantId), additions: [{ text: "Name Ana", amounts: [money("3")] }] },
+          line(mug.variantId),
+        ]);
+        expect(totalsOf(quoted)).toEqual(["13 AUD", "10 AUD"]);
+      }).pipe(as("ana")));
+
     test("prices by the most particular list that holds and has a price", () =>
       Effect.gen(function* () {
         const categories = yield* Categories.Categories;

@@ -64,7 +64,11 @@ export interface Service extends Omit<
   Crud<Routing.Routing, Routing.RoutingId, Routing.RoutingQuery>,
   "archive" | "restore"
 > {
-  /** Drafts the current company's next routing of a variant. */
+  /**
+   * Drafts the current company's next routing of a variant. With `activate` it
+   * is put into effect at once, as {@link Service.activate} does, which asks
+   * for `routing:activate` too.
+   */
   readonly create: (
     input: Routing.CreateInput,
   ) => Effect.Effect<Routing.Routing, ChangeError, CallContext | Tenancy.CompanyContext>;
@@ -172,6 +176,7 @@ export const make = (
       create: Effect.fn("Routings.create")(function* (raw) {
         const input = yield* validated(Routing.CreateInput, raw);
         yield* authorize("create", "*");
+        if (input.activate !== undefined) yield* authorize("activate", "*");
         return yield* provider.create(input);
       }),
       update: Effect.fn("Routings.update")(function* (id, raw, version) {

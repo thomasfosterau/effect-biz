@@ -12,7 +12,9 @@ import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
+import * as ConfiguredPrices from "@thomasfosterau/effect-biz/catalogue/ConfiguredPrices";
 import * as PriceList from "@thomasfosterau/effect-biz/catalogue/PriceList";
+import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
@@ -33,6 +35,7 @@ const dependencies = Effect.all(
     profiles: profilesAs(catalogueLookUp),
     costs: Effect.service(ProductCosts.ProductCosts),
     rates: Effect.service(ExchangeRate.ExchangeRates),
+    configured: ConfiguredPrices.ConfiguredPrices,
   },
   { concurrency: 1 },
 );
@@ -49,6 +52,7 @@ const serviceOf = (
     profiles,
     costs,
     rates,
+    configured,
   }: Effect.Success<typeof dependencies>,
   { rounding, unitPriceDigits = 4, otherCurrencies = "refuse" }: Pricing.Settings,
 ): Pricing.Implementation => {
@@ -110,6 +114,18 @@ const serviceOf = (
     );
   };
 
+  /** What the options of the configured ones among these add to their price. */
+  const additionsFor = (found: Engine.Book["products"]) => {
+    const variantIds = Array.filter(Array.fromIterable(HashMap.entries(found)), ([id, product]) =>
+      Option.exists(Product.variantOf(product, id), ({ configuration }) =>
+        Option.isSome(configuration),
+      ),
+    );
+    return Array.isReadonlyArrayNonEmpty(variantIds)
+      ? configured.additions(Array.map(variantIds, ([id]) => id))
+      : Effect.succeed(HashMap.empty());
+  };
+
   return {
     quote: Effect.fnUntraced(function* (request) {
       const companyId = yield* Tenancy.currentCompany;
@@ -155,6 +171,7 @@ const serviceOf = (
         items: held,
         rules: allRules,
         costs: yield* costsFor({ request, lists: allLists, items: held, products: found }),
+        additions: yield* additionsFor(found),
         rates: HashMap.empty(),
         digits: { mode: rounding, unitPrice: unitPriceDigits },
       };

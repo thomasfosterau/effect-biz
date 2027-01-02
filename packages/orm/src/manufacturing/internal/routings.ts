@@ -132,19 +132,22 @@ const serviceOf = ({
   });
 
   return {
-    create: ({ variantId, quantity, operations = [], note, extensions = {} }) =>
-      draft(variantId, (fresh) =>
-        Effect.map(
-          registry.validate(Routing.ENTITY, extensions),
-          (checked) =>
-            new Routing.Routing({
-              ...fresh,
-              quantity,
-              operations: operationsOf(operations),
-              note: Option.fromUndefinedOr(note),
-              extensions: checked,
-            }),
-        ),
+    create: ({ variantId, quantity, operations = [], note, extensions = {}, activate }) =>
+      draft(
+        variantId,
+        (fresh) =>
+          Effect.map(
+            registry.validate(Routing.ENTITY, extensions),
+            (checked) =>
+              new Routing.Routing({
+                ...fresh,
+                quantity,
+                operations: operationsOf(operations),
+                note: Option.fromUndefinedOr(note),
+                extensions: checked,
+              }),
+          ),
+        activate,
       ),
     get: (id) => repository.get(id),
     find: Effect.fnUntraced(function* (query, request) {

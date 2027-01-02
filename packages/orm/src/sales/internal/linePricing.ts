@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
-import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import type * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
@@ -30,6 +30,9 @@ const dependencies = Effect.all(
   },
   { concurrency: 1 },
 );
+
+/** What a variant with no list price is refused with: a price set by hand stands without one. */
+const unlisted = ["catalogue.no-price", "catalogue.unknown-configuration"];
 
 /** What prices a document's lines, over the layer's services. */
 export const linePricing = Effect.map(
@@ -196,18 +199,19 @@ export const linePricing = Effect.map(
               description: each.description,
               taxCategory: each.taxCategory,
             }),
-            onSome: (sold) => ({
-              kind: Drafting.kindOf(sold, each.isDropship),
-              productId: Option.some(sold.id),
-              sku: Option.flatMap(
-                Array.findFirst(sold.variants, (variant) =>
-                  Option.contains(each.variantId, variant.id),
-                ),
-                ({ sku }) => sku,
-              ),
-              description: sold.name,
-              taxCategory: sold.taxCategory,
-            }),
+            onSome: (sold) => {
+              const variant = Option.flatMap(each.variantId, (variantId) =>
+                Product.variantOf(sold, variantId),
+              );
+              const configuration = Option.flatMap(variant, (one) => one.configuration);
+              return {
+                kind: Drafting.kindOf(sold, each.isDropship),
+                productId: Option.some(sold.id),
+                sku: Option.flatMap(variant, ({ sku }) => sku),
+                description: [sold.name, ...Option.toArray(configuration)].join(": "),
+                taxCategory: sold.taxCategory,
+              };
+            },
           });
           if (Option.isSome(each.manual)) {
             const { unitPrice, price } = each.manual.value;
@@ -220,7 +224,7 @@ export const linePricing = Effect.map(
                 quote([{ variantId, quantity, selections }], Option.some(isTaxInclusive)).pipe(
                   Effect.map(({ lines }) => Option.map(Array.head(lines), ({ total }) => total)),
                   Effect.catchTag("BusinessRuleViolation", (refused) =>
-                    refused.code === "catalogue.no-price"
+                    Array.contains(unlisted, refused.code)
                       ? Effect.succeedNone
                       : Effect.fail(refused),
                   ),

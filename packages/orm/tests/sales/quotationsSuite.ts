@@ -1,5 +1,6 @@
 /** What quotations do, whatever stores their data. */
 import { expect } from "vite-plus/test";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -99,6 +100,27 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
         expect(quotation.validUntil).toBe(CalendarDate.addDays(quotation.pricedOn, 30));
         // By value: a database keeps 190.0 as 190.
         expect(Equal.equals(yield* quotations.get(quotation.id), quotation)).toBe(true);
+      }));
+
+    test("say what a configured variant was configured as", () =>
+      Effect.gen(function* () {
+        const quotations = yield* Quotations.Quotations;
+        const products = yield* Products.Products;
+        const { customerId, mug } = yield* newShop();
+        const { variants } = yield* products.addConfigured(mug.id, {
+          configuration: "Name Ana",
+          sku: "MUG-1",
+        });
+        const { id: variantId } = yield* Effect.fromOption(Array.last(variants));
+        const { lines } = yield* quotations.create({
+          customerId,
+          lines: [
+            { ...lineFor({ variantId }), unitPrice: money("12"), priceReason: "Agreed by phone" },
+          ],
+        });
+        expect(Array.map(lines, ({ description, sku }) => [description, sku])).toEqual([
+          ["Mug: Name Ana", Option.some("MUG-1")],
+        ]);
       }));
 
     test("price their lines again when one changes, and keep a price set by hand", () =>

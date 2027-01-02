@@ -27,6 +27,17 @@ On a list, an item for the variant wins over one for its product, and that over 
 
 The group is the one in the customer's profile (`./Profile` in the party module), unless the request names one.
 
+## Configured products
+
+A variant that was [configured](products.md#configured-variants) costs what its product does, and what each of its options adds to one of the product's base unit. The host's `ConfiguredPrices` says what they add.
+
+- A list's adjustment and every discount are taken off the price with its options.
+- An option needs an amount in the currency of a list for that list to price it.
+- A price for the variant itself is for all of it, and so are `CostPlus` and `OffBase`: no option is added to them.
+- A configuration that `ConfiguredPrices` does not know is refused (`catalogue.unknown-configuration`), and so is one whose options take off more than its price (`catalogue.negative-price`).
+
+Give a line its `additions` to price a configuration before there is a variant of it. Its `variantId` is then any variant of the product.
+
 ## Discount rules (`./DiscountRule`, `./DiscountRules`)
 
 A rule takes a percentage, an amount, or "buy so many, get so many" off a line, or a percentage or an amount off an order. It can be for some products or categories, for an audience, between two days, and from a quantity or an amount spent. It can have a cap.
@@ -118,5 +129,6 @@ Winter sale: 20% off, which is 21.6 AUD
 ## What the host gives
 
 - `ProductCosts`: what a product costs. effect-biz-orm's `SupplierCosts.layer` takes it from the [supplier](suppliers.md) to turn to first; `ProductCosts.layerNone` has none.
+- `ConfiguredPrices`, when products are configured: what the options of a configured variant add to its price. Without one, no configured variant has a price unless a list names it.
 - `ExchangeRates`: `ExchangeRate.layer([])` when there is one currency, or the rates kept by [exchange rates](../exchange-rates/README.md).
 - Subscribers, on its dispatcher: a provider brings one that names the survivor in the lists and rules for customers that were merged.

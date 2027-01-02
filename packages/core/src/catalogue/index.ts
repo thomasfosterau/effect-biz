@@ -13,6 +13,7 @@ export * as Barcode from "./Barcode.js";
 export * as Categories from "./Categories.js";
 export * as Category from "./Category.js";
 export * as CategoryEvent from "./CategoryEvent.js";
+export * as ConfiguredPrices from "./ConfiguredPrices.js";
 export * as DiscountRule from "./DiscountRule.js";
 export * as DiscountRuleEvent from "./DiscountRuleEvent.js";
 export * as DiscountRules from "./DiscountRules.js";

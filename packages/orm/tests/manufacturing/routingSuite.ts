@@ -181,6 +181,8 @@ export const routingSuite = <E>({ name, database, guard }: On<E>): void =>
           operations: [{ code: "CUT", workCentreId }],
         });
         const draft = yield* routings.create(cutting(saw));
+        const active = yield* routings.create({ ...cutting(saw), activate: {} });
+        expect([active.status, active.revision]).toEqual(["active", 2]);
         expect([
           yield* refusalOf(routings.create({ ...cutting(saw), variantId: bought })),
           yield* refusalOf(routings.create({ ...cutting(saw), quantity: quantity("1", "KGM") })),

@@ -117,6 +117,11 @@ export const CatalogueRpcs = RpcGroup.make(
     success: Product.Product,
     error,
   }),
+  Rpc.make("product.add-configured", {
+    payload: { id: productId, input: Product.ConfiguredInput, version },
+    success: Product.Product,
+    error,
+  }),
   Rpc.make("product.update-variant", {
     payload: { id: productId, variantId, input: Product.VariantInput, version },
     success: Product.Product,
@@ -344,6 +349,8 @@ export const layerCatalogue = CatalogueRpcs.toLayer({
     Internal.withProducts((products) => products.update(id, input, read)),
   "catalogue.product.generate-variants": ({ id, input, version: read }) =>
     Internal.withProducts((products) => products.generateVariants(id, input, read)),
+  "catalogue.product.add-configured": ({ id, input, version: read }) =>
+    Internal.withProducts((products) => products.addConfigured(id, input, read)),
   "catalogue.product.update-variant": (payload) =>
     Internal.withProducts((products) =>
       products.updateVariant(payload.id, payload.variantId, payload.input, payload.version),

@@ -4,7 +4,7 @@ The catalogue: units of measure, products and their variants, kits, suppliers' t
 
 ## Boundary
 
-Imports only core, the party module, effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/catalogue` is one), and shares the rules in `./ProviderInternal`. Never inventory, sales or purchasing: what the catalogue needs of them is a port the host fills (`InventoryUsage`, `ProductCosts`, core's `ExchangeRates`).
+Imports only core, the party module, effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/catalogue` is one), and shares the rules in `./ProviderInternal`. Never inventory, sales or purchasing: what the catalogue needs of them is a port the host fills (`InventoryUsage`, `ProductCosts`, `ConfiguredPrices`, core's `ExchangeRates`).
 
 ## Invariants
 
