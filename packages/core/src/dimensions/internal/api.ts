@@ -10,9 +10,13 @@ import * as Api from "../../Api.js";
 import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as Dimension from "../Dimension.js";
+import * as DimensionDefaults from "../DimensionDefaults.js";
 import * as Dimensions from "../Dimensions.js";
+import * as DimensionSettings from "../DimensionSettings.js";
 import * as DimensionValue from "../DimensionValue.js";
 import * as DimensionValues from "../DimensionValues.js";
+import * as LineDimensions from "../LineDimensions.js";
+import type * as Resolution from "../Resolution.js";
 
 const dimensionFields = Dimension.Dimension.fields;
 
@@ -49,3 +53,19 @@ export const withValues = <A, E extends BizError.BizError, R>(
 /** Runs a list of values. */
 export const findValues = ({ query, page }: typeof ListValues.Type) =>
   withValues((values) => values.find(query, page));
+
+/** Runs a call of `DimensionSettings` as the caller. */
+export const withSettings = <A, E extends BizError.BizError, R>(
+  call: (settings: DimensionSettings.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(DimensionSettings.DimensionSettings.use(call));
+
+/** Runs a call of `DimensionDefaults` as the caller. */
+export const withDefaults = <A, E extends BizError.BizError, R>(
+  call: (defaults: DimensionDefaults.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(DimensionDefaults.DimensionDefaults.use(call));
+
+/** Works out the dimensions of a document's lines as the caller. */
+export const resolve = (request: Resolution.Request) =>
+  Authorization.withCallerPrincipal(
+    LineDimensions.LineDimensions.use((lines) => lines.resolve(request)),
+  );

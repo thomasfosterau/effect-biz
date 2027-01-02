@@ -2,9 +2,13 @@
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Defaults from "@thomasfosterau/effect-biz/dimensions/Defaults";
 import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as DimensionValue from "@thomasfosterau/effect-biz/dimensions/DimensionValue";
+import * as Settings from "@thomasfosterau/effect-biz/dimensions/Settings";
 import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
+import * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { lower } from "@thomasfosterau/effect-orm/Functions";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -41,7 +45,35 @@ export const tables = Tables.make((declare) => {
     replacedById: declare.id(DimensionSet.ValueId).nullable(),
   });
   const trees = declare.entity("dimension_trees", Dimension.DimensionId, {});
+  const settings = declare.entity("dimension_settings", Settings.SettingsId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    precedence: declare.json(Settings.Settings.fields.precedence),
+    defaults: declare.json(DimensionSet.DimensionSet),
+    required: declare.json(Settings.Settings.fields.required),
+    combinations: declare.json(Settings.Settings.fields.combinations),
+  });
+  const defaults = declare.entity("dimension_defaults", Defaults.DefaultsId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    entityKind: declare.text(EntityRef.fields.entityKind),
+    entityId: declare.text(EntityRef.fields.entityId),
+    dimensions: declare.json(DimensionSet.DimensionSet),
+  });
   return {
+    settings,
+    defaults,
+    ruleIndexes: [
+      ...declare.findIndexes(settings, {}),
+      declare.index(settings, "company_key", [settings.tenantId, settings.companyId], {
+        unique: true,
+      }),
+      ...declare.findIndexes(defaults, {}),
+      declare.index(
+        defaults,
+        "entity_key",
+        [defaults.tenantId, defaults.companyId, defaults.entityKind, defaults.entityId],
+        { unique: true },
+      ),
+    ],
     dimensions,
     values,
     trees,
@@ -58,18 +90,27 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** What the first version declares, which never changes. */
+const first = Effect.map(tables, ({ dimensions, values, trees, indexes }) => [
+  dimensions,
+  values,
+  trees,
+  ...indexes,
+]);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "dimensions",
   dependsOn: ["core"],
   versions: [
+    { id: "0001_create_dimensions", declared: first },
     {
-      id: "0001_create_dimensions",
-      declared: Effect.map(tables, ({ dimensions, values, trees, indexes }) => [
-        dimensions,
-        values,
-        trees,
-        ...indexes,
+      id: "0002_create_dimension_rules",
+      declared: Effect.zipWith(first, tables, (before, { settings, defaults, ruleIndexes }) => [
+        ...before,
+        settings,
+        defaults,
+        ...ruleIndexes,
       ]),
     },
   ],

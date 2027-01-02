@@ -1,12 +1,12 @@
 # Dimensions, in your database
 
-`@thomasfosterau/effect-biz-orm/dimensions/Dimensions` is a provider of [dimensions](../dimensions/README.md): it keeps `Dimensions` and `DimensionValues` in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/dimensions/Dimensions` is a provider of [dimensions](../dimensions/README.md): it keeps `Dimensions`, `DimensionValues`, `DimensionSettings` and `DimensionDefaults` in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
 ## Example
 
-`StoredDimensions.layer` provides both, over the tables that `StoredDimensions.module` makes. `reorganise` is the module's own example, which knows nothing of either:
+`StoredDimensions.layer` provides all four, over the tables that `StoredDimensions.module` makes. `reorganise` is the module's own example, which knows nothing of either. Add `LineDimensions.layer` over them to work out a document's dimensions:
 
 ```ts
 import { Effect, Layer, Option } from "effect";

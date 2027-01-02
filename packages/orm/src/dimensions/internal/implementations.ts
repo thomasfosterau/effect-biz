@@ -23,7 +23,7 @@ import { DimensionStores } from "./stores.js";
 const given = Option.fromUndefinedOr;
 
 /** What an input names, when it names something. */
-const named = (id?: Option.Option<DimensionSet.ValueId>) => Option.flatten(given(id));
+const namedBy = (id?: Option.Option<DimensionSet.ValueId>) => Option.flatten(given(id));
 
 const violation = (code: string, reason: string) =>
   new BizError.BusinessRuleViolation({
@@ -163,8 +163,30 @@ export const values = Effect.fnUntraced(function* () {
         ),
     });
 
+  /** Adds what some values lead to, until there is nothing new. */
+  const following = (
+    ids: ReadonlyArray<DimensionSet.ValueId>,
+    found: ReadonlyArray<DimensionValue.DimensionValue> = [],
+  ): ReturnType<typeof repository.getMany> =>
+    Array.isReadonlyArrayEmpty(ids)
+      ? Effect.succeed(found)
+      : Effect.flatMap(repository.getMany(ids), (next) => {
+          const known = Array.appendAll(found, next);
+          const named = Array.flatMap(next, ({ parentId, replacedById }) =>
+            Array.getSomes([parentId, replacedById]),
+          );
+          return following(
+            Array.difference(
+              Array.dedupe(named),
+              Array.map(known, ({ id }) => id),
+            ),
+            known,
+          );
+        });
+
   const implementation: DimensionValues.Implementation = {
     ...common,
+    related: (ids) => following(Array.dedupe(ids)),
     create: Effect.fnUntraced(function* (input) {
       const { dimensionId, code } = input;
       const id = yield* generate(DimensionSet.ValueId);
@@ -202,10 +224,10 @@ export const values = Effect.fnUntraced(function* () {
           Effect.gen(function* () {
             const next = new DimensionValue.DimensionValue(patched(current, input));
             yield* Effect.fromResult(DimensionValue.check(next));
-            yield* checkNamed(current, "parentId", named(input.parentId), () =>
+            yield* checkNamed(current, "parentId", namedBy(input.parentId), () =>
               violation("value-cycle", "A value is not part of itself"),
             );
-            yield* checkNamed(current, "replacedById", named(input.replacedById), () =>
+            yield* checkNamed(current, "replacedById", namedBy(input.replacedById), () =>
               violation("replacement-cycle", "A value does not take its own place"),
             );
 
