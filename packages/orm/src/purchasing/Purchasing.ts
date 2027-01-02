@@ -22,12 +22,12 @@ import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import type * as SqlClient from "effect/sql/SqlClient";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import type * as Migrator from "../sql/Migrator.js";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
@@ -85,8 +85,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses purchasing.
  * export const migrate = Migrator.run([Foundation.module, Purchasing.module]);

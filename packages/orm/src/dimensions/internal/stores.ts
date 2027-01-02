@@ -5,7 +5,7 @@ import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as DimensionValue from "@thomasfosterau/effect-biz/dimensions/DimensionValue";
 import type * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { conditions } from "../../sql/internal/conditions.js";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -15,7 +15,7 @@ import { tables, TreeRow } from "./tables.js";
 
 const make = Effect.fnUntraced(function* () {
   const declared = yield* tables;
-  const { sql } = yield* StorageInternal.conditions;
+  const { sql } = yield* conditions;
   const dimensions = yield* Repository.make({
     table: declared.dimensions,
     entity: Entity.make(Dimension.ENTITY, Dimension.Dimension),

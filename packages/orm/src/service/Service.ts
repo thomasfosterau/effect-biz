@@ -28,7 +28,7 @@ import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTic
 import { entityOf } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import type * as Migrator from "../sql/Migrator.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
@@ -107,8 +107,8 @@ export const resolver: Effect.Effect<
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses tickets.
  * export const migrate = Migrator.run([Foundation.module, Service.module]);

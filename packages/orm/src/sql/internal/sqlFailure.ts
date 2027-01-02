@@ -6,7 +6,7 @@
  * @internal
  */
 
-import * as BizError from "../../BizError.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

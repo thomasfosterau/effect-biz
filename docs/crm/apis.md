@@ -30,12 +30,12 @@ import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlTesting from "@thomasfosterau/effect-biz/sql/Testing";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlTesting from "@thomasfosterau/effect-biz-orm/sql/Testing";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 

@@ -22,7 +22,7 @@ export interface Naming {
 
 /** The {@link Naming} the migrator and every repository layer read: the prefix `effect_biz_`, unless {@link layer} sets it. */
 export const Current: Context.Reference<Naming> = Context.Reference<Naming>(
-  "@effect-biz/sql/Tables/Current",
+  "@effect-biz/orm/sql/Tables/Current",
   { defaultValue: () => ({ prefix: "effect_biz_", schema: Option.none() }) },
 );
 
@@ -44,7 +44,7 @@ export const name = (table: string): Effect.Effect<string> =>
  * @example
  * ```ts
  * import { Effect } from "effect";
- * import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
+ * import * as Tables from "@thomasfosterau/effect-biz-orm/sql/Tables";
  *
  * console.log(Effect.runSync(Tables.name("outbox"))); // "effect_biz_outbox"
  *

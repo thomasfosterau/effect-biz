@@ -6,10 +6,10 @@
  * @module
  */
 
-import * as Company from "../Company.js";
-import * as Currency from "../Currency.js";
-import * as Identifier from "../Identifier.js";
-import * as Rounding from "../Rounding.js";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -94,11 +94,11 @@ export const migration: Migrator.Migration = {
  * import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
  * import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   yield* Migrator.run([Foundation.module]);

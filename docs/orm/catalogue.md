@@ -31,11 +31,11 @@ import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 

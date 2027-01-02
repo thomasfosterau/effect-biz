@@ -4,8 +4,8 @@
  * @internal
  */
 
-import type * as BizError from "../../BizError.js";
-import * as Page from "../../Page.js";
+import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

@@ -13,7 +13,7 @@
  */
 
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { raise } from "./sql/internal/sqlFailure.js";
 import type { QueryError } from "@thomasfosterau/effect-orm/Connection";
 import { type Expr, sql as expression } from "@thomasfosterau/effect-orm/Expr";
 import type { ReturningQuery } from "@thomasfosterau/effect-orm/Query";
@@ -37,8 +37,8 @@ export type Query = Pick<ReturningQuery<unknown>, "toFragment">;
  * @example
  * ```ts
  * import { Effect, Layer, Schema } from "effect";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Statements from "@thomasfosterau/effect-biz-orm/Statements";
  * import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
  * import * as Client from "@thomasfosterau/effect-orm/Client";
@@ -101,7 +101,7 @@ export const read = <A, R>(
 ): Effect.Effect<A, BizError.Unavailable, R> =>
   query.pipe(
     Effect.catch((error) =>
-      Predicate.isTagged(error, "SqlError") ? StorageInternal.raise(error) : Effect.die(error),
+      Predicate.isTagged(error, "SqlError") ? raise(error) : Effect.die(error),
     ),
   );
 

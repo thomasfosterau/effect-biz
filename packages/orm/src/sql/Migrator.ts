@@ -17,7 +17,7 @@
  * @module
  */
 
-import * as BizError from "../BizError.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -456,11 +456,11 @@ const apply = (step: Step) =>
  * ```ts
  * import { Effect, Layer } from "effect";
  * import { SqlClient } from "effect/sql";
- * import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Tables from "@thomasfosterau/effect-biz-orm/sql/Tables";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const notes: Migrator.Module = {
  *   name: "notes",

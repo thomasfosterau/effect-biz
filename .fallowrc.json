@@ -81,7 +81,6 @@
       { "name": "party", "patterns": ["packages/core/src/party/**"] },
       { "name": "sales", "patterns": ["packages/core/src/sales/**"] },
       { "name": "service", "patterns": ["packages/core/src/service/**"] },
-      { "name": "sql", "patterns": ["packages/core/src/sql/**"] },
       { "name": "stripe", "patterns": ["packages/stripe/src/**"] },
       { "name": "templates", "patterns": ["packages/core/src/templates/**"] },
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
@@ -128,7 +127,6 @@
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
       { "from": "service", "allow": ["foundation", "party"] },
       { "from": "templates", "allow": ["foundation", "inventory", "invoicing", "purchasing"] },
-      { "from": "sql", "allow": ["foundation"] },
       {
         "from": "orm",
         "allow": [
@@ -150,7 +148,6 @@
           "purchasing",
           "sales",
           "service",
-          "sql",
           "workflow"
         ]
       },

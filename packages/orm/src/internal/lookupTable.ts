@@ -1,7 +1,7 @@
 /** What an entity is found by that no column of its row holds, as rows of a table of their own. */
 
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
+import * as Dialect from "../sql/Dialect.js";
+import type * as SqlRepository from "../sql/SqlRepository.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Array from "effect/Array";

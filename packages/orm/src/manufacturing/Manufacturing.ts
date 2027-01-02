@@ -20,9 +20,9 @@ import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/Bill
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -63,8 +63,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses the services.
  * export const migrate = Migrator.run([Foundation.module, Manufacturing.module]);

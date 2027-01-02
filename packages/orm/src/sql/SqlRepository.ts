@@ -35,14 +35,14 @@
  * @module
  */
 
-import * as Audit from "../Audit.js";
-import * as BizError from "../BizError.js";
-import * as Entity from "../Entity.js";
-import type * as Page from "../Page.js";
-import * as Query from "../Query.js";
-import type * as Repository from "../Repository.js";
-import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import type * as Page from "@thomasfosterau/effect-biz/Page";
+import * as Query from "@thomasfosterau/effect-biz/Query";
+import type * as Repository from "@thomasfosterau/effect-biz/Repository";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
 import * as Transaction from "@thomasfosterau/effect-domain/Transaction";
 import type * as Type from "@thomasfosterau/effect-domain/Type";
@@ -198,8 +198,8 @@ const columnsOf = <A extends Audit.Audited, T extends Type.Any, Event extends Ag
  * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
  * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as SqlRepository from "@thomasfosterau/effect-biz-orm/sql/SqlRepository";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const Item = Schema.Struct({
  *   id: Id.make("ItemId"),
@@ -292,9 +292,9 @@ const unchanged: ReadonlyArray<"id" | "tenant_id" | "version" | "created_at" | "
  * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as SqlRepository from "@thomasfosterau/effect-biz-orm/sql/SqlRepository";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const NoteId = Id.make("NoteId");
  *

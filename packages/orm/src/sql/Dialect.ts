@@ -95,7 +95,9 @@ const infos = {
 export const info = (name: Name): Info => infos[name];
 
 /** The dialect a repository layer runs on. Provide {@link layer} (derived from the `SqlClient`) or {@link layerAs}. */
-export class Dialect extends Context.Service<Dialect, Info>()("@effect-biz/sql/Dialect/Dialect") {}
+export class Dialect extends Context.Service<Dialect, Info>()(
+  "@effect-biz/orm/sql/Dialect/Dialect",
+) {}
 
 /** Raised when the provided `SqlClient` compiles a dialect effect-biz does not support. */
 export class UnsupportedDialect extends Schema.TaggedError<
@@ -141,7 +143,7 @@ export const fromClient = (sql: SqlClient.SqlClient): Result.Result<Name, Unsupp
  * ```ts
  * import { SqliteClient } from "@effect/sql-sqlite-node";
  * import { Effect, Layer } from "effect";
- * import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+ * import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
  *
  * const program = Effect.gen(function* () {
  *   const dialect = yield* Dialect.Dialect;

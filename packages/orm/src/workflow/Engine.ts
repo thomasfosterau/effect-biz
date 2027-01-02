@@ -16,8 +16,8 @@
  * @module
  */
 
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
+import * as Dialect from "../sql/Dialect.js";
+import * as Tables from "../sql/Tables.js";
 import * as ClusterWorkflowEngine from "effect/cluster/ClusterWorkflowEngine";
 import * as RunnerHealth from "effect/cluster/RunnerHealth";
 import * as Runners from "effect/cluster/Runners";
@@ -114,7 +114,7 @@ export interface Options {
  * import { Activity } from "effect/workflow";
  * import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Engine from "@thomasfosterau/effect-biz-orm/workflow/Engine";
  * import * as TenantWorkflow from "@thomasfosterau/effect-biz/workflow/TenantWorkflow";
  * import * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";

@@ -1,4 +1,4 @@
-import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
+import * as Tables from "../../src/sql/Tables.ts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

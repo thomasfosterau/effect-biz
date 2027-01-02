@@ -1,6 +1,6 @@
 # SQL storage
 
-The SQL foundation of effect-biz: the `Dialect` service (`postgres`, `sqlite` or `d1`, derived from the `SqlClient` you provide) and the column codecs (decimals, timestamps, JSON, branded ids, nullable `Option`s) every domain module's `effect/sql` repository layer is built from, the SQL unit of work and a repository helper over them, plus in-process test databases.
+The SQL foundation of `@thomasfosterau/effect-biz-orm`: the `Dialect` service (`postgres`, `sqlite` or `d1`, derived from the `SqlClient` you provide) and the column codecs (decimals, timestamps, JSON, branded ids, nullable `Option`s) every domain module's storage is built from, the SQL unit of work and a repository helper over them, the tables of core's own records, and in-process test databases. A module declares its tables with effect-orm, on top of it: see [Storage on effect-orm](../orm/README.md).
 
 `SqlClient` comes from `effect/sql`. Bring the client for your database: `@effect/sql-pg`, `@effect/sql-d1`, `@effect/sql-libsql`, `@effect/sql-sqlite-node`, …. Two are optional peers (`^4.0.0`): `@effect/sql-sqlite-node` for `./sql/Testing` (it runs on `node:sqlite`, so Node 22.13 or later, with no native build) and `@effect/sql-pg` for `./sql/TestingPostgres`.
 
@@ -9,8 +9,8 @@ The SQL foundation of effect-biz: the `Dialect` service (`postgres`, `sqlite` or
 ```ts
 import { BigDecimal, DateTime, Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import * as Column from "@thomasfosterau/effect-biz/sql/Column";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Column from "@thomasfosterau/effect-biz-orm/sql/Column";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -48,7 +48,7 @@ The column conventions and the dialect notes are in the guide [`docs/sql/columns
 | `./sql/Column` | The column codecs: `decimal`, `timestamp`, `json`, `id`, `nullable`, gathered per dialect by `make` and `columns`. |
 | `./sql/SqlUnitOfWork` | Core's `UnitOfWork` over SQL: `layer` (one `withTransaction` per batch on Postgres and SQLite; on D1 one atomic `Batch`, each guard a statement that raises when unmet), `layerBatch`; the staged `Write` (`guarded`, `unguarded`, `stage`, `journal`), the `Committer`, the `Batch` port a D1 host provides, `BatchRequired`. |
 | `./sql/SqlRepository` | `make`: a whole `Repository.Port` over one table of a core `Entity`, tenant-scoped, decoded through `Schema`, with version-guarded writes staged into the unit of work, core's `Query` translated to `WHERE` / `ORDER BY` over an allow-list (`Kind`) and keyset paging with core's cursors. |
-| `./sql/Migrator` | `run`: applies every migration of the installed modules the database lacks, in dependency order, each in one batch; `plan`, its dry run; the `Module` and `Migration` a package exports. |
+| `./sql/Migrator` | `run`: applies every migration of the installed modules the database lacks, in dependency order, each in one batch; `plan`, its dry run; the `Module` and `Migration` a module exports. |
 | `./sql/Foundation` | `module`: the migrations of core's own tables, which every domain module's depend on. |
 | `./sql/SqlAttachments` | Core's `AttachmentRepository`; the bytes are in the host's `BlobStore`. |
 | `./sql/SqlAuditTrail` | Core's `AuditTrail`. |

@@ -24,10 +24,10 @@ import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasin
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

@@ -12,10 +12,10 @@ import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSourc
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";

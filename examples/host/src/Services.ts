@@ -50,11 +50,11 @@ import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
-import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
-import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlAttachments from "@thomasfosterau/effect-biz-orm/sql/SqlAttachments";
+import * as SqlAuditTrail from "@thomasfosterau/effect-biz-orm/sql/SqlAuditTrail";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";

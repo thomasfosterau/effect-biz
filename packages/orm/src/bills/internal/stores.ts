@@ -9,9 +9,9 @@ import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import type * as BizRepository from "@thomasfosterau/effect-biz/Repository";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -66,7 +66,7 @@ const keptByOrder = <A extends Audit.Audited & { readonly id: PurchaseOrder.Purc
 };
 
 const make = Effect.fnUntraced(function* () {
-  const { sql, insideAny } = yield* StorageInternal.conditions;
+  const { sql, insideAny } = yield* conditions;
   const { bills: table, settings, billedOrders, clearings } = yield* tables;
   const bills = yield* Repository.make({
     table,
@@ -122,7 +122,7 @@ const make = Effect.fnUntraced(function* () {
     ),
     find: (query: Bill.BillQuery, request: Page.Request = {}) =>
       bills.findWhere(query, request, [
-        ...StorageInternal.when(Option.fromUndefinedOr(query.orderIds), (ids) =>
+        ...when(Option.fromUndefinedOr(query.orderIds), (ids) =>
           insideAny("lines", [["order", "orderId"]], ids),
         ),
         ...Option.toArray(

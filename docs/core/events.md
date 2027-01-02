@@ -269,7 +269,7 @@ In an application, provide `Dispatcher.layer(Effect.all([reserve, audit], { conc
 ## Layers
 
 - **In memory**: `Outbox.layerMemory` and `Subscriber.layerInboxMemory` stage their writes into `UnitOfWork.layerMemory`'s batches, so an event, an inbox mark and the aggregates they go with commit in one `Effect.tx`.
-- **SQL** (the `-sql` package): `SqlOutbox.layer()` provides both, on Postgres, SQLite and D1. `append` and the inbox mark are statements of the command's batch, and a claim is one statement. See [events in SQL](../sql/core-tables.md#events).
+- **SQL** (`@thomasfosterau/effect-biz-orm`): `SqlOutbox.layer()` provides both, on Postgres, SQLite and D1. `append` and the inbox mark are statements of the command's batch, and a claim is one statement. See [events in SQL](../sql/core-tables.md#events).
 
 ## The contract suite
 

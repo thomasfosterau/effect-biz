@@ -23,9 +23,9 @@ import * as SqlOutbox from "./SqlOutbox.js";
  * @example
  * ```ts
  * import { Effect } from "effect";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const planned = Migrator.plan([Foundation.module]);
  *

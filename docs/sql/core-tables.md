@@ -35,7 +35,7 @@ SqlOutbox.purge({ olderThan: "30 days", subscriptions: [sendReceipt, reserveStoc
 import { PgClient } from "@effect/sql-pg";
 import { Config, Effect, Layer, Stream } from "effect";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 
 const relay = Layer.unwrap(
   Effect.gen(function* () {

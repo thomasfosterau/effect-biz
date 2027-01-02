@@ -2,7 +2,7 @@
 
 How a module's storage is written in `@thomasfosterau/effect-biz-orm`: declare its tables, and take the migrations, the repository and the queries from them.
 
-It runs beside the storage that is still in core, on the same [migrator](../sql/migrations.md), [unit of work](../sql/repositories-and-unit-of-work.md) and [table names](../sql/migrations.md#table-names), so one command may write to both in one commit.
+It is built on [the SQL foundation](../sql/README.md), which has the [migrator](../sql/migrations.md), the [unit of work](../sql/repositories-and-unit-of-work.md) and the [table names](../sql/migrations.md#table-names), and the tables of core's own records.
 
 The modules whose storage is here:
 
@@ -33,9 +33,9 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Migrations from "@thomasfosterau/effect-biz-orm/Migrations";
 import * as Repository from "@thomasfosterau/effect-biz-orm/Repository";
@@ -196,9 +196,9 @@ import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Report from "@thomasfosterau/effect-biz/Report";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Migrations from "@thomasfosterau/effect-biz-orm/Migrations";

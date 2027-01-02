@@ -9,11 +9,11 @@
  * @internal
  */
 
-import * as BizError from "../../BizError.js";
-import type * as Extension from "../../Extension.js";
-import * as Page from "../../Page.js";
-import * as Query from "../../Query.js";
-import type * as Tenancy from "../../Tenancy.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Page from "@thomasfosterau/effect-biz/Page";
+import * as Query from "@thomasfosterau/effect-biz/Query";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as ExtQuery from "@thomasfosterau/effect-ext/Query";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";

@@ -16,11 +16,11 @@
  * @module
  */
 
-import * as BizError from "../BizError.js";
-import * as DomainEvent from "../DomainEvent.js";
-import * as Outbox from "../Outbox.js";
-import * as Subscriber from "../Subscriber.js";
-import * as Tenancy from "../Tenancy.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
+import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
@@ -411,11 +411,11 @@ const makeInbox = Effect.fnUntraced(function* () {
  * import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const NoteAdded = DomainEvent.make("example.note.added", Schema.Struct({ text: Schema.String }));
  *

@@ -27,7 +27,7 @@ import type * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import type * as Migrator from "../sql/Migrator.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -67,8 +67,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses parties.
  * export const migrate = Migrator.run([Foundation.module, PartyDirectory.module]);

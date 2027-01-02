@@ -30,7 +30,7 @@ import * as SqlUnitOfWork from "./SqlUnitOfWork.js";
  * ```ts
  * import { Effect } from "effect";
  * import { SqlClient } from "effect/sql";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;
@@ -60,8 +60,8 @@ export const layerSqlite: Layer.Layer<
  * ```ts
  * import { Effect, Layer } from "effect";
  * import { SqlClient } from "effect/sql";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;

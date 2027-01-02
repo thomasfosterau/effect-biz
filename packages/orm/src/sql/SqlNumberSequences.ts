@@ -12,12 +12,12 @@
  * @module
  */
 
-import * as BizError from "../BizError.js";
-import type * as Company from "../Company.js";
-import * as Entity from "../Entity.js";
-import * as NumberSequence from "../NumberSequence.js";
-import * as Tenancy from "../Tenancy.js";
-import type * as UnitOfWork from "../UnitOfWork.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -238,12 +238,12 @@ const makeCounters = Effect.fnUntraced(function* () {
  * import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
- * import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+ * import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const invoice = NumberSequence.DocumentType.make("sales.invoice");
  *

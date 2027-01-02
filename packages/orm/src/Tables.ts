@@ -1,6 +1,6 @@
 /**
  * Declares a module's tables with effect-orm, for the current dialect and
- * under the names the host chose (core's `sql/Tables`).
+ * under the names the host chose (`./sql/Tables`).
  *
  * One declaration is what the migrations create (`./Migrations`), what a
  * repository reads and writes (`./Repository`) and what a query of the
@@ -12,9 +12,9 @@
  */
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import type * as Repository from "@thomasfosterau/effect-biz/sql/SqlRepository";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as CoreTables from "@thomasfosterau/effect-biz/sql/Tables";
+import type * as Repository from "./sql/SqlRepository.js";
+import * as Dialect from "./sql/Dialect.js";
+import * as CoreTables from "./sql/Tables.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { snakeCase } from "@thomasfosterau/effect-orm/Column";
 import type { AnyColumnBuilder } from "@thomasfosterau/effect-orm/Column";
@@ -204,7 +204,7 @@ const declareWith = (dialect: Dialect.Info, naming: CoreTables.Naming): Declare 
  * ```ts
  * import { Effect, Schema } from "effect";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Table from "@thomasfosterau/effect-orm/Table";
  * import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
  *

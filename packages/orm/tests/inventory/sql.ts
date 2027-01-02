@@ -1,11 +1,11 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../../src/sql/Dialect.ts";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
+import * as SqlNumberSequences from "../../src/sql/SqlNumberSequences.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
+import type * as SqlUnitOfWork from "../../src/sql/SqlUnitOfWork.ts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";

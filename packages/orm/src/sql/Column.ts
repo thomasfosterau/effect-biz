@@ -21,8 +21,8 @@
  * @module
  */
 
-import * as Decimal from "../Decimal.js";
-import * as Id from "../Id.js";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -123,7 +123,7 @@ export interface Columns {
  * @example
  * ```ts
  * import { BigDecimal, DateTime, Option, Schema } from "effect";
- * import * as Column from "@thomasfosterau/effect-biz/sql/Column";
+ * import * as Column from "@thomasfosterau/effect-biz-orm/sql/Column";
  *
  * const columns = Column.make("sqlite");
  * const Row = Schema.Struct({

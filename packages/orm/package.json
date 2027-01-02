@@ -263,6 +263,70 @@
     "./service/TicketTimeline": {
       "types": "./dist/service/TicketTimeline.d.ts",
       "default": "./dist/service/TicketTimeline.js"
+    },
+    "./sql": {
+      "types": "./dist/sql/index.d.ts",
+      "default": "./dist/sql/index.js"
+    },
+    "./sql/Column": {
+      "types": "./dist/sql/Column.d.ts",
+      "default": "./dist/sql/Column.js"
+    },
+    "./sql/Dialect": {
+      "types": "./dist/sql/Dialect.d.ts",
+      "default": "./dist/sql/Dialect.js"
+    },
+    "./sql/Foundation": {
+      "types": "./dist/sql/Foundation.d.ts",
+      "default": "./dist/sql/Foundation.js"
+    },
+    "./sql/Migrator": {
+      "types": "./dist/sql/Migrator.d.ts",
+      "default": "./dist/sql/Migrator.js"
+    },
+    "./sql/SqlAttachments": {
+      "types": "./dist/sql/SqlAttachments.d.ts",
+      "default": "./dist/sql/SqlAttachments.js"
+    },
+    "./sql/SqlAuditTrail": {
+      "types": "./dist/sql/SqlAuditTrail.d.ts",
+      "default": "./dist/sql/SqlAuditTrail.js"
+    },
+    "./sql/SqlCompanies": {
+      "types": "./dist/sql/SqlCompanies.d.ts",
+      "default": "./dist/sql/SqlCompanies.js"
+    },
+    "./sql/SqlNotes": {
+      "types": "./dist/sql/SqlNotes.d.ts",
+      "default": "./dist/sql/SqlNotes.js"
+    },
+    "./sql/SqlNumberSequences": {
+      "types": "./dist/sql/SqlNumberSequences.d.ts",
+      "default": "./dist/sql/SqlNumberSequences.js"
+    },
+    "./sql/SqlOutbox": {
+      "types": "./dist/sql/SqlOutbox.d.ts",
+      "default": "./dist/sql/SqlOutbox.js"
+    },
+    "./sql/SqlRepository": {
+      "types": "./dist/sql/SqlRepository.d.ts",
+      "default": "./dist/sql/SqlRepository.js"
+    },
+    "./sql/SqlUnitOfWork": {
+      "types": "./dist/sql/SqlUnitOfWork.d.ts",
+      "default": "./dist/sql/SqlUnitOfWork.js"
+    },
+    "./sql/Tables": {
+      "types": "./dist/sql/Tables.d.ts",
+      "default": "./dist/sql/Tables.js"
+    },
+    "./sql/Testing": {
+      "types": "./dist/sql/Testing.d.ts",
+      "default": "./dist/sql/Testing.js"
+    },
+    "./sql/TestingPostgres": {
+      "types": "./dist/sql/TestingPostgres.d.ts",
+      "default": "./dist/sql/TestingPostgres.js"
     }
   },
   "publishConfig": {
@@ -271,6 +335,7 @@
   "dependencies": {
     "@thomasfosterau/effect-biz": "workspace:^",
     "@thomasfosterau/effect-domain": "catalog:",
+    "@thomasfosterau/effect-ext": "catalog:",
     "@thomasfosterau/effect-orm": "catalog:",
     "@thomasfosterau/effect-orm-pg": "catalog:",
     "@thomasfosterau/effect-orm-sqlite": "catalog:"
@@ -288,10 +353,18 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@effect/sql-pg": "catalog:peers",
+    "@effect/sql-sqlite-node": "catalog:peers",
     "@thomasfosterau/effect-auth": "catalog:peers",
     "effect": "catalog:effect-orm"
   },
   "peerDependenciesMeta": {
+    "@effect/sql-pg": {
+      "optional": true
+    },
+    "@effect/sql-sqlite-node": {
+      "optional": true
+    },
     "@thomasfosterau/effect-auth": {
       "optional": true
     }

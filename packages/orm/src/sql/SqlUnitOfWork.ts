@@ -36,8 +36,8 @@
  * @module
  */
 
-import * as BizError from "../BizError.js";
-import * as UnitOfWork from "../UnitOfWork.js";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -99,7 +99,7 @@ export const unguarded = (statement: Statement.Statement<object>): Write => ({
 
 /** The journal SQL writes are staged into: the open transaction's buffer, empty outside one. */
 export const journal: UnitOfWork.Journal<Write> = UnitOfWork.makeJournal<Write>(
-  "@effect-biz/sql/SqlUnitOfWork/journal",
+  "@effect-biz/orm/sql/SqlUnitOfWork/journal",
 );
 
 /**
@@ -119,7 +119,7 @@ export class Committer extends Context.Service<
       writes: ReadonlyArray<Write>,
     ) => Effect.Effect<void, UnitOfWork.CommitFailure>;
   }
->()("@effect-biz/sql/SqlUnitOfWork/Committer") {}
+>()("@effect-biz/orm/sql/SqlUnitOfWork/Committer") {}
 
 /**
  * Stages a write into the open `UnitOfWork.transaction`, or, outside one,
@@ -145,7 +145,7 @@ export class Batch extends Context.Service<
       statements: ReadonlyArray<Statement.Statement<object>>,
     ) => Effect.Effect<ReadonlyArray<ReadonlyArray<object>>, SqlError.SqlError>;
   }
->()("@effect-biz/sql/SqlUnitOfWork/Batch") {}
+>()("@effect-biz/orm/sql/SqlUnitOfWork/Batch") {}
 
 /** Raised while {@link layer} is built on D1 without a {@link Batch} to commit with. */
 export class BatchRequired extends Schema.TaggedError<
@@ -329,8 +329,8 @@ const contextOf = (
  * import { SqlClient } from "effect/sql";
  * import * as BizError from "@thomasfosterau/effect-biz/BizError";
  * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* SqlClient.SqlClient;

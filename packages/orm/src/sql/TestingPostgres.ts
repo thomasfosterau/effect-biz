@@ -40,9 +40,9 @@ export const urlVariable = "EFFECT_BIZ_PG_URL";
  * ```ts skip-type-checking
  * import { layer } from "@effect/vitest";
  * import { Config, Effect, Layer, Option } from "effect";
- * import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
- * import * as TestingPostgres from "@thomasfosterau/effect-biz/sql/TestingPostgres";
+ * import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
+ * import * as TestingPostgres from "@thomasfosterau/effect-biz-orm/sql/TestingPostgres";
  *
  * // Postgres when EFFECT_BIZ_PG_URL is set, else in-memory SQLite.
  * const database = Layer.unwrap(
@@ -77,9 +77,9 @@ export const layerPostgres: Layer.Layer<
  * @example
  * ```ts
  * import { Effect, Layer } from "effect";
- * import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
- * import * as TestingPostgres from "@thomasfosterau/effect-biz/sql/TestingPostgres";
+ * import * as Tables from "@thomasfosterau/effect-biz-orm/sql/Tables";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
+ * import * as TestingPostgres from "@thomasfosterau/effect-biz-orm/sql/TestingPostgres";
  *
  * // `TestingPostgres.layerPostgres` in place of `layerSqlite` gives `test_….effect_biz_outbox`.
  * const database = TestingPostgres.layerSchema.pipe(Layer.provideMerge(Testing.layerSqlite));

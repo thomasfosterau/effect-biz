@@ -38,7 +38,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | Package | What it is |
 | --- | --- |
 | [`@thomasfosterau/effect-biz`](packages/core) | The foundation, the vendor-neutral payments core and every domain module, each behind its own import path |
-| [`@thomasfosterau/effect-biz-orm`](packages/orm) | Stores records in the host's own database, on effect-orm: the base that each module's storage is moving onto |
+| [`@thomasfosterau/effect-biz-orm`](packages/orm) | Stores records in the host's own database (Postgres, D1, SQLite), on effect-orm: every module's storage, and [the SQL foundation](docs/sql/README.md) beneath it |
 | [`@thomasfosterau/effect-biz-cloudflare`](packages/cloudflare) | Makes PDFs of printed documents with Cloudflare's browser service, and sends and receives events over Cloudflare Queues |
 | [`@thomasfosterau/effect-biz-stripe`](packages/stripe) | The Stripe payments provider, plus generated Stripe resource modules |
 
@@ -48,7 +48,6 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 
 | Path | What it is |
 | --- | --- |
-| [`./sql`](docs/sql/README.md) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite) |
 | [`./party`](docs/party/README.md) | Parties: the organisations and people a business deals with, and their roles, identifiers, addresses and contacts |
 | [`./crm`](docs/crm/README.md) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities with forecasts |
 | [`./service`](docs/service/README.md) | Support tickets: requests from customers and guests, the conversation about each, and who may see it |
