@@ -9,6 +9,7 @@ import * as Authorization from "../../src/Authorization.ts";
 import * as Invoicing from "../../src/sales/Invoicing.ts";
 import * as Quotations from "../../src/sales/Quotations.ts";
 import * as SalesOrders from "../../src/sales/SalesOrders.ts";
+import * as SalesReports from "../../src/sales/SalesReports.ts";
 import * as SalesReturns from "../../src/sales/SalesReturns.ts";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
@@ -19,6 +20,7 @@ const catalogues = [
   SalesOrders.actions,
   Invoicing.actions,
   SalesReturns.actions,
+  SalesReports.actions,
 ];
 
 /** Ana does everything; Kim everything but set a price; Lee does nothing. */
@@ -63,6 +65,17 @@ const services = Layer.mergeAll(
   Layer.effect(
     Invoicing.Invoicing,
     Effect.flatMap(implementationOf<Invoicing.Implementation>("Invoicing"), Invoicing.make),
+  ),
+  SalesReports.layer.pipe(
+    Layer.provide(
+      Layer.effect(
+        SalesReports.SalesReportStore,
+        Effect.map(
+          implementationOf<SalesReports.SalesReportStore["Service"]["bookings"]>("Bookings"),
+          (bookings) => ({ bookings }),
+        ),
+      ),
+    ),
   ),
   Layer.effect(
     SalesReturns.SalesReturns,
@@ -127,6 +140,7 @@ layer(hostOver(services), { buildPerTest: true })("sales over any provider", (it
           "sales-orders.sales-order.restore": "SalesOrders.restore",
           "sales-orders.sales-order.update": "SalesOrders.update",
           "sales-orders.sales-order.update-line": "SalesOrders.updateLine",
+          "sales-reports.bookings.query": "Bookings.rows",
           "sales-returns.sales-return.approve": "SalesReturns.approve",
           "sales-returns.sales-return.complete": "SalesReturns.complete",
           "sales-returns.sales-return.get": "SalesReturns.get",

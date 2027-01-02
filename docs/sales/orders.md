@@ -77,6 +77,7 @@ More than was ordered is refused (`sales.more-than-ordered`).
 | `sales.order.amended`, `.cancelled` | Whoever ships, to reserve more or less. |
 | `sales.order.progressed`, `.fulfilled` | Whoever tells the customer. |
 | `sales.order.invoice-requested` and the rest of [invoicing](invoicing.md#events) | Finance. |
+| `sales.order.repointed` | Whoever keeps an order's customer: a merge of parties moved it to another. |
 | `sales.order.created`, `.updated`, `.closed`, `.reopened`, `.payment-recorded`, `.archived`, `.restored` | Whoever wants to know. |
 
 An event has no name or address: it carries ids, and its subscriber reads the order.
@@ -88,4 +89,5 @@ Give these subscribers to the host's `Dispatcher`:
 - [`SalesSubscriber.requestInvoices`](../orm/sales.md#subscribers) asks for invoices as orders go on ([invoicing](invoicing.md)).
 - `SalesSubscriber.repointMerged` names the survivor on the documents of parties that were merged. The names and addresses on them stay.
 - `SalesSubscriber.refreshProducts` writes a product's new name and SKU on drafts. What was sent or confirmed keeps its words.
+- `SalesReports.projectBookings` keeps up the [report of what was ordered](reports.md).
 - Whatever you make with `recordFulfilment` and `recordReceipts`.

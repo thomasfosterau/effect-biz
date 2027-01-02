@@ -180,7 +180,24 @@ console.log(Effect.isEffect(subscribers)); // true
 | `sales_quotations` | One row for each quotation, with its lines and earlier revisions as JSON. |
 | `sales_orders` | One row for each order, with its lines, holds, amendments, milestones, invoice requests and credits as JSON. |
 | `sales_returns` | One row for each return, with its lines as JSON. |
+| `sales_bookings` | What each line adds to the [report of what was ordered](../sales/reports.md). Made by `SalesReports.module`. |
 
 An index makes each number one document's alone within its company. Lists by customer, status, day priced on, sales representative and opportunity each use one. A `find` that filters or sorts by any field but those that `Sales.layer`'s documentation names is a `ValidationError`.
 
 Quotations and orders keep the names and addresses they were raised with, and so personal data. Whatever erases or exports a person's data has to include both tables.
+
+## The reports
+
+`@thomasfosterau/effect-biz-orm/sales/SalesReports` keeps the [report of what was ordered](../sales/reports.md). It is apart from `Sales`, for a host that wants it: give `SalesReports.module` to `Migrator.run`, and its `layer` to core's.
+
+```ts
+import { Layer } from "effect";
+import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
+import * as SqlSalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
+
+export const reports = SalesReports.layer.pipe(Layer.provideMerge(SqlSalesReports.layer));
+
+console.log(SqlSalesReports.module.name); // sales-reports
+```
+
+It has a row for each line of a confirmed order, with ids, codes and amounts, and no name. They may all be deleted and written again with `SalesReports.rebuildBookings`.

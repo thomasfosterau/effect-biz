@@ -2291,6 +2291,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "ReportMonth": {
+        "description": "A month, as its year and number",
+        "examples": [
+          "2027-01",
+        ],
+        "title": "Month",
+        "type": "string",
+      },
       "ReservationList": {
         "additionalProperties": false,
         "properties": {
@@ -4414,14 +4422,6 @@ exports[`the contract > is this OpenAPI document 1`] = `
           "data",
         ],
         "type": "object",
-      },
-      "StockReportMonth": {
-        "description": "A month, as its year and number",
-        "examples": [
-          "2027-01",
-        ],
-        "title": "Month",
-        "type": "string",
       },
       "StockTransferDocument": {
         "additionalProperties": false,
@@ -26572,7 +26572,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           },
                           "month": {
                             "items": {
-                              "$ref": "#/components/schemas/StockReportMonth",
+                              "$ref": "#/components/schemas/ReportMonth",
                             },
                             "maxItems": 50,
                             "minItems": 1,
@@ -26713,16 +26713,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "additionalProperties": false,
                             "properties": {
                               "gt": {
-                                "$ref": "#/components/schemas/StockReportMonth",
+                                "$ref": "#/components/schemas/ReportMonth",
                               },
                               "gte": {
-                                "$ref": "#/components/schemas/StockReportMonth",
+                                "$ref": "#/components/schemas/ReportMonth",
                               },
                               "lt": {
-                                "$ref": "#/components/schemas/StockReportMonth",
+                                "$ref": "#/components/schemas/ReportMonth",
                               },
                               "lte": {
-                                "$ref": "#/components/schemas/StockReportMonth",
+                                "$ref": "#/components/schemas/ReportMonth",
                               },
                             },
                             "type": "object",
@@ -26877,7 +26877,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "type": "string",
                               },
                               "month": {
-                                "$ref": "#/components/schemas/StockReportMonth",
+                                "$ref": "#/components/schemas/ReportMonth",
                               },
                               "moves": {
                                 "maximum": 9007199254740991,

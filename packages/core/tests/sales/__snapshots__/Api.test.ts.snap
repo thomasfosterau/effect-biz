@@ -1508,6 +1508,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "ReportMonth": {
+        "description": "A month, as its year and number",
+        "examples": [
+          "2027-01",
+        ],
+        "title": "Month",
+        "type": "string",
+      },
       "ReturnReason": {
         "description": "Why something is sent back: a code in lower case, with hyphens",
         "examples": [
@@ -12745,6 +12753,929 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/sales-orders/bookings": {
+      "post": {
+        "operationId": "sales-reports.bookings.query",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "companyId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "cursor": {
+                        "type": "string",
+                      },
+                      "dimensions": {
+                        "items": {
+                          "enum": [
+                            "day",
+                            "month",
+                            "customerId",
+                            "salesRepId",
+                            "productId",
+                            "variantId",
+                            "kind",
+                            "unit",
+                            "currency",
+                            "prices",
+                          ],
+                          "type": "string",
+                        },
+                        "type": "array",
+                        "uniqueItems": true,
+                      },
+                      "in": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "currency": {
+                            "items": {
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "customerId": {
+                            "items": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "day": {
+                            "items": {
+                              "$ref": "#/components/schemas/CalendarDate",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "kind": {
+                            "items": {
+                              "enum": [
+                                "goods",
+                                "kit",
+                                "dropship",
+                                "service",
+                              ],
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "month": {
+                            "items": {
+                              "$ref": "#/components/schemas/ReportMonth",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "prices": {
+                            "items": {
+                              "enum": [
+                                "tax-exclusive",
+                                "tax-inclusive",
+                              ],
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "productId": {
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "none",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                              ],
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "salesRepId": {
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "none",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                              ],
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "unit": {
+                            "items": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "variantId": {
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "none",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                              ],
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "limit": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer",
+                      },
+                      "measures": {
+                        "items": {
+                          "enum": [
+                            "amount",
+                            "quantity",
+                            "lines",
+                          ],
+                          "type": "string",
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "uniqueItems": true,
+                      },
+                      "range": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "currency": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "type": "string",
+                              },
+                              "gte": {
+                                "type": "string",
+                              },
+                              "lt": {
+                                "type": "string",
+                              },
+                              "lte": {
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "customerId": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "gte": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "lt": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "lte": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "day": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "gte": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "lt": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "lte": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "kind": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "enum": [
+                                  "goods",
+                                  "kit",
+                                  "dropship",
+                                  "service",
+                                ],
+                                "type": "string",
+                              },
+                              "gte": {
+                                "enum": [
+                                  "goods",
+                                  "kit",
+                                  "dropship",
+                                  "service",
+                                ],
+                                "type": "string",
+                              },
+                              "lt": {
+                                "enum": [
+                                  "goods",
+                                  "kit",
+                                  "dropship",
+                                  "service",
+                                ],
+                                "type": "string",
+                              },
+                              "lte": {
+                                "enum": [
+                                  "goods",
+                                  "kit",
+                                  "dropship",
+                                  "service",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "month": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "$ref": "#/components/schemas/ReportMonth",
+                              },
+                              "gte": {
+                                "$ref": "#/components/schemas/ReportMonth",
+                              },
+                              "lt": {
+                                "$ref": "#/components/schemas/ReportMonth",
+                              },
+                              "lte": {
+                                "$ref": "#/components/schemas/ReportMonth",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "prices": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "enum": [
+                                  "tax-exclusive",
+                                  "tax-inclusive",
+                                ],
+                                "type": "string",
+                              },
+                              "gte": {
+                                "enum": [
+                                  "tax-exclusive",
+                                  "tax-inclusive",
+                                ],
+                                "type": "string",
+                              },
+                              "lt": {
+                                "enum": [
+                                  "tax-exclusive",
+                                  "tax-inclusive",
+                                ],
+                                "type": "string",
+                              },
+                              "lte": {
+                                "enum": [
+                                  "tax-exclusive",
+                                  "tax-inclusive",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "productId": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "gte": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lt": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lte": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "salesRepId": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "gte": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lt": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lte": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "unit": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "gte": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "lt": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "lte": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "variantId": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "gte": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lt": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lte": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                            },
+                            "type": "object",
+                          },
+                        },
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "companyId",
+                      "dimensions",
+                      "measures",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                              },
+                              "currency": {
+                                "type": "string",
+                              },
+                              "customerId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "day": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "goods",
+                                  "kit",
+                                  "dropship",
+                                  "service",
+                                ],
+                                "type": "string",
+                              },
+                              "lines": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "month": {
+                                "$ref": "#/components/schemas/ReportMonth",
+                              },
+                              "prices": {
+                                "enum": [
+                                  "tax-exclusive",
+                                  "tax-inclusive",
+                                ],
+                                "type": "string",
+                              },
+                              "productId": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "quantity": {
+                                "type": "string",
+                              },
+                              "salesRepId": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "unit": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "variantId": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "items",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "sales-reports",
+        ],
+      },
+    },
     "/sales-orders/{id}": {
       "get": {
         "operationId": "sales-orders.sales-order.get",
@@ -22060,6 +22991,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
     },
     {
       "name": "sales-returns",
+    },
+    {
+      "name": "sales-reports",
     },
   ],
 }

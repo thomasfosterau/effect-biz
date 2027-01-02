@@ -20,6 +20,7 @@ import * as Quotation from "../Quotation.js";
 import * as Quotations from "../Quotations.js";
 import * as SalesOrder from "../SalesOrder.js";
 import * as SalesOrders from "../SalesOrders.js";
+import * as SalesReports from "../SalesReports.js";
 import * as SalesReturn from "../SalesReturn.js";
 import * as SalesReturns from "../SalesReturns.js";
 import * as Fields from "./fields.js";
@@ -119,6 +120,11 @@ export const withInvoicing = <A, E extends BizError.BizError, R>(
 export const withReturns = <A, E extends BizError.BizError, R>(
   call: (returns: SalesReturns.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(SalesReturns.SalesReturns.use(call));
+
+/** Runs a call of the reports as the caller. */
+export const withReports = <A, E extends BizError.BizError, R>(
+  call: (reports: SalesReports.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(SalesReports.SalesReports.use(call));
 
 /** Runs a list of quotations. */
 export const findQuotations = ({ query, page, holding: conditions }: SearchQuotations) =>

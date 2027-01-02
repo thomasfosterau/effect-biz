@@ -12,12 +12,14 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Report from "../Report.js";
 import * as Internal from "./internal/api.js";
 import * as Invoicing from "./Invoicing.js";
 import * as Line from "./Line.js";
 import * as Quotation from "./Quotation.js";
 import * as SalesOrder from "./SalesOrder.js";
 import * as SalesOrders from "./SalesOrders.js";
+import * as SalesReports from "./SalesReports.js";
 import * as SalesReturn from "./SalesReturn.js";
 
 const { QuotationId: quotationId } = Quotation;
@@ -306,6 +308,18 @@ export const ReturnRpcs = RpcGroup.make(
   .prefix("sales-returns.")
   .middleware(Api.RpcContext);
 
+/** Every query of `SalesReports`. */
+export const ReportRpcs = RpcGroup.make(
+  Rpc.make("bookings.query", {
+    payload: Report.requestOf(SalesReports.Bookings),
+    success: Api.page(Report.rowOf(SalesReports.Bookings)),
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("sales-reports.")
+  .middleware(Api.RpcContext);
+
 /**
  * The handlers of {@link QuotationRpcs}, over `Quotations`.
  *
@@ -463,4 +477,10 @@ export const layerReturns = ReturnRpcs.toLayer({
     Internal.withReturns((returns) => returns.receive(payload.id, payload.input, payload.version)),
   "sales-returns.sales-return.complete": (payload) =>
     Internal.withReturns((returns) => returns.complete(payload.id, payload.input, payload.version)),
+});
+
+/** The handlers of {@link ReportRpcs}, over `SalesReports`. */
+export const layerReports = ReportRpcs.toLayer({
+  "sales-reports.bookings.query": (request) =>
+    Internal.withReports((reports) => reports.bookings(request)),
 });

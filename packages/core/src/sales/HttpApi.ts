@@ -26,6 +26,7 @@ import * as Api from "../Api.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Party from "../party/Party.js";
+import * as Report from "../Report.js";
 import * as Internal from "./internal/api.js";
 import * as Fields from "./internal/fields.js";
 import * as Invoicing from "./Invoicing.js";
@@ -34,6 +35,7 @@ import * as Quotation from "./Quotation.js";
 import type * as Quotations from "./Quotations.js";
 import * as SalesOrder from "./SalesOrder.js";
 import * as SalesOrders from "./SalesOrders.js";
+import * as SalesReports from "./SalesReports.js";
 import * as SalesReturn from "./SalesReturn.js";
 import type * as SalesReturns from "./SalesReturns.js";
 
@@ -517,6 +519,19 @@ export const ReturnGroup = Group.make("sales-returns")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** Every query of `SalesReports`. */
+export const ReportGroup = Group.make("sales-reports")
+  .add(
+    Endpoint.collectionAction(OrderResource, "bookings.query", {
+      path: "/sales-orders/bookings",
+      payload: Schema.Struct({ meta: Report.requestOf(SalesReports.Bookings) }),
+      success: Schema.Struct({ meta: Api.page(Report.rowOf(SalesReports.Bookings)) }),
+      error: JsonApi.ValidationError,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 const quotationDocument = Effect.map((quotation: Quotation.Quotation) =>
   Handlers.data(quotationOf(quotation)),
 );
@@ -815,4 +830,16 @@ export const returnHandlers: JsonApi.HandlersOf<
     Internal.withReturns((returns) =>
       returns.complete(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(returnDocument),
+};
+
+/** The handlers of {@link ReportGroup}, over `SalesReports`. */
+export const reportHandlers: JsonApi.HandlersOf<
+  typeof ReportGroup,
+  SalesReports.SalesReports | Api.CallerServices
+> = {
+  "bookings.query": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReports((reports) => reports.bookings(meta)),
+      (answer) => ({ meta: answer }),
+    ),
 };

@@ -3,6 +3,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import type * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import type * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import type * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import type * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import type * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
@@ -20,7 +21,8 @@ export const HostApi = HttpApi.make("host")
   .add(SalesHttpApi.QuotationGroup)
   .add(SalesHttpApi.OrderGroup)
   .add(SalesHttpApi.InvoicingGroup)
-  .add(SalesHttpApi.ReturnGroup);
+  .add(SalesHttpApi.ReturnGroup)
+  .add(SalesHttpApi.ReportGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -33,6 +35,7 @@ type Services =
   | Invoicing.Invoicing
   | Quotations.Quotations
   | SalesOrders.SalesOrders
+  | SalesReports.SalesReports
   | SalesReturns.SalesReturns;
 
 /** The sales services over both surfaces. */
@@ -51,11 +54,15 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       HttpApiBuilder.group(HostApi, "sales-returns", (handlers) =>
         handlers.handleAll(SalesHttpApi.returnHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "sales-reports", (handlers) =>
+        handlers.handleAll(SalesHttpApi.reportHandlers),
+      ),
     ).pipe(HttpRouter.provideRequest(services)),
     SalesRpc.layerQuotations,
     SalesRpc.layerOrders,
     SalesRpc.layerInvoicing,
     SalesRpc.layerReturns,
+    SalesRpc.layerReports,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of sales. */
@@ -63,6 +70,7 @@ export const rpcs = SalesRpc.QuotationRpcs.merge(
   SalesRpc.OrderRpcs,
   SalesRpc.InvoicingRpcs,
   SalesRpc.ReturnRpcs,
+  SalesRpc.ReportRpcs,
 );
 
 /** A typed client of each surface. */
@@ -73,6 +81,7 @@ export const clients = Effect.all(
       "sales-orders",
       "sales-invoicing",
       "sales-returns",
+      "sales-reports",
     ]),
     rpc: RpcTest.makeClient(rpcs),
   },

@@ -18,10 +18,13 @@ import type { Storage } from "./suites.ts";
 const modules = [Foundation.module, PartySql.module, Catalogue.module, Sales.module];
 
 /** Everything that sales reads and writes in tables of the database, created as a host creates them. */
-export const storesIn = <E>(database: Layer.Layer<Database, E>) =>
+export const storesIn = <E>(
+  database: Layer.Layer<Database, E>,
+  more: Parameters<typeof Migrator.run>[0] = [],
+) =>
   Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
-    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
+    Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([...modules, ...more])))),
     Layer.provideMerge(database),
   );
 

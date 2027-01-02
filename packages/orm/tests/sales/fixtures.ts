@@ -151,7 +151,7 @@ export const Campaign = Extension.make({
   schema: Schema.Struct({ code: Schema.String }),
 });
 
-const catalogues = [
+const catalogues: Authorization.ModelOptions["catalogues"] = [
   Parties.actions,
   Profiles.customerActions,
   Units.actions,
@@ -169,8 +169,8 @@ const catalogues = [
 const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; Lee sells, and may not set a price. */
-const policies = [
-  ...Array.map(catalogues, ({ entityType }) =>
+const policiesFor = (all: typeof catalogues) => [
+  ...Array.map(all, ({ entityType }) =>
     Auth.Policy.permit({
       id: `ana-manages-${entityType}`,
       principal: eq(Auth.Entity.ref("User", "ana")),
@@ -191,8 +191,6 @@ const policies = [
   ),
 ];
 
-const model = Authorization.model({ principals: ["User"], catalogues });
-
 /** Where a suite keeps its data. */
 export type Stores =
   | Catalogue.Stores
@@ -211,8 +209,15 @@ export const rates = [
   }),
 ];
 
-/** The sales services over `stores`, with everything beneath them exposed. */
-export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
+/**
+ * The sales services over `stores`, with everything beneath them exposed. Ana
+ * also does what `more` names, and Lee does not.
+ */
+export const servicesOver = <E>(
+  stores: Layer.Layer<Stores, E>,
+  more: typeof catalogues = [],
+  others: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [],
+) =>
   Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -222,7 +227,17 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
       ),
     ),
     Layer.provideMerge(ports),
-    Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
+    Layer.provideMerge(
+      Layer.orDie(
+        Auth.Authorizer.Authorizer.layer({
+          policies: [...policiesFor([...catalogues, ...more]), ...others],
+          model: Authorization.model({
+            principals: ["User", Auth.System.entityType],
+            catalogues: [...catalogues, ...more],
+          }),
+        }),
+      ),
+    ),
     Layer.provide(
       Layer.merge(
         ExchangeRate.layer(rates),

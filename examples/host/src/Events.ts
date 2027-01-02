@@ -65,6 +65,7 @@ import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing
 import * as SuggestionEvent from "@thomasfosterau/effect-biz/purchasing/SuggestionEvent";
 import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
 import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
@@ -188,6 +189,7 @@ const own = Effect.all(
     OpportunitySubscriber.winAccepted,
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
+    SalesReports.projectBookings,
     // From requisition to bill.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,

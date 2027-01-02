@@ -76,6 +76,7 @@ import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/Req
 import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
@@ -187,6 +188,7 @@ const everyday = [
   SalesOrders.actions,
   Invoicing.actions,
   SalesReturns.actions,
+  SalesReports.actions,
   PurchaseRequisitions.actions,
   RequestsForQuotation.actions,
   PurchaseOrders.actions,
@@ -254,6 +256,7 @@ const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
+const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
@@ -343,6 +346,14 @@ const policies = [
     principal: stockReporter,
     action: action(Stock.actions.action("read")),
   }),
+  // And the one that adds up what was ordered.
+  ...Array.map(["read", "list"] as const, (verb) =>
+    permit({
+      id: `sales-reports-${verb}-orders`,
+      principal: salesReporter,
+      action: action(SalesOrders.actions.action(verb)),
+    }),
+  ),
   // The one that posts bills, which reads what they are for.
   ...Array.map(
     [

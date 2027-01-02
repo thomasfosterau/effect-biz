@@ -19,7 +19,8 @@ Imports only core, the party, catalogue and payment terms modules (the last for 
 - **Setting a price or a discount needs `override-price`** too, on every command that can (`internal/documents.ts`).
 - **A kit's components are the order's `parts`**, exploded when the line is written and not again.
 - **An order says that it is confirmed only once nothing holds it** (`isReleased`).
-- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
+- **A report's facts are made from the order itself**, in `SalesReports`, never from an event's amounts, so that `rebuildBookings` writes what the subscriber did. An event that changes what an order comes to, or whose it is, joins the ones it listens to. A change to `factsOf` needs every host to rebuild: say so in its changeset.
+- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `SalesReportStore` is served by neither: it authorises nobody.
 
 ## Terms
 

@@ -283,6 +283,24 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(shipped).toMatchObject([{ warehouseId: warehouse.id, variantId: desk, moves: 1 }]);
       expect(shipped[0].out).toEqual(Decimal.make("2"));
 
+      // And what the customer ordered.
+      const { "sales-reports": sales } = lee;
+      const booked = yield* sales["bookings.query"]({
+        payload: {
+          meta: {
+            companyId: Demo.australia,
+            dimensions: ["customerId", "variantId", "unit"],
+            measures: ["quantity", "lines"],
+          },
+        },
+      }).pipe(
+        Effect.map((answer) => answer.meta.items),
+        Effect.filterOrFail(Array.isReadonlyArrayNonEmpty),
+        eventually,
+      );
+      expect(booked).toMatchObject([{ customerId, variantId: Option.some(desk), lines: 1 }]);
+      expect(booked[0].quantity).toEqual(Decimal.make("2"));
+
       // The relay kept a trail of what happened to the quotation.
       const trail = yield* AuditTrail.AuditTrail;
       const happened = yield* Tenancy.withTenant(
