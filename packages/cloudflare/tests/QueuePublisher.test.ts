@@ -194,6 +194,11 @@ describe("QueueHttpPublisher", () => {
 
   it.effect.each([
     { name: "a message's size", response: () => failure(400, 10_204), answer: "EventRejected" },
+    {
+      name: "a message's size, under status 200",
+      response: () => failure(200, 10_204),
+      answer: "EventRejected",
+    },
     { name: "the request's JSON", response: () => failure(400, 10_207), answer: "EventRejected" },
     {
       name: "the request's size",

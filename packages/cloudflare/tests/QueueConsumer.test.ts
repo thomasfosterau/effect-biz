@@ -119,6 +119,21 @@ layer(consumers, { buildPerTest: true })("QueueConsumer", (it) => {
     }),
   );
 
+  it.effect.each([
+    { name: "has a defect", receive: Effect.die(new TypeError("bug")), settled: ["m-0 retry 5"] },
+    { name: "is interrupted", receive: Effect.interrupt, settled: [] },
+  ])("never acknowledges a message whose consumer $name", ({ receive, settled: expected }) =>
+    Effect.gen(function* () {
+      const consumer = {
+        ...(yield* logging("pick")).consumer,
+        receiveFromAnyTenant: () => receive,
+      };
+      const { batch, settled } = batchOf([encode(eventOf("o-1"))]);
+      yield* Effect.exit(QueueConsumer.receiveFromAnyTenant(batch, [consumer]));
+      expect(settled).toEqual(expected);
+    }),
+  );
+
   it.effect("never asks for a longer wait than Cloudflare takes, or part of a second", () =>
     Effect.gen(function* () {
       const { consumer } = yield* logging("pick", "o-1", 2);
