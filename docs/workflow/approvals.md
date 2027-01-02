@@ -153,7 +153,7 @@ The steps of a rule follow each other. Each is given by:
 - `manager`, whoever the requester reports to;
 - `department-head`, the head of the document's department. When the head asks, it is the head's own manager.
 
-Managers and heads are looked up in the `OrgChart` when the document is submitted. Implement that port over your own directory, or use `OrgChart.layerStatic` or `OrgChart.layerEmpty`.
+Managers and heads are looked up in the `OrgChart` when the document is submitted. [HR](../orm/hr.md#approvals-by-manager) answers it from your employees. Otherwise, implement that port over your own directory, or use `OrgChart.layerStatic` or `OrgChart.layerEmpty`.
 
 One rejection ends the request, whoever else it waits for.
 

@@ -76,6 +76,18 @@
       "types": "./dist/bills/BillsSubscriber.d.ts",
       "default": "./dist/bills/BillsSubscriber.js"
     },
+    "./hr/Hr": {
+      "types": "./dist/hr/Hr.d.ts",
+      "default": "./dist/hr/Hr.js"
+    },
+    "./hr/HrSubscriber": {
+      "types": "./dist/hr/HrSubscriber.d.ts",
+      "default": "./dist/hr/HrSubscriber.js"
+    },
+    "./hr/OrgChart": {
+      "types": "./dist/hr/OrgChart.d.ts",
+      "default": "./dist/hr/OrgChart.js"
+    },
     "./tax/Tax": {
       "types": "./dist/tax/Tax.d.ts",
       "default": "./dist/tax/Tax.js"

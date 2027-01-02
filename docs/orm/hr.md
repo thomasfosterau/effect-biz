@@ -1,0 +1,140 @@
+# Human resources, in your database
+
+`@thomasfosterau/effect-biz-orm/hr/Hr` is a provider of [human resources](../hr/README.md): it keeps employees, departments and positions in Postgres, SQLite or Cloudflare D1.
+
+Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
+
+## Example
+
+`Hr.layer` provides the three services, over the tables that `Hr.module` makes. `team` is the module's own example, which knows nothing of either:
+
+```ts
+import { Effect, Layer, Option } from "effect";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Country from "@thomasfosterau/effect-biz/Country";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
+import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+
+const team = Effect.gen(function* () {
+  const parties = yield* Parties.Parties;
+  const departments = yield* Departments.Departments;
+  const employees = yield* Employees.Employees;
+
+  const hire = Effect.fnUntraced(function* (givenName: string, number: string) {
+    const { id } = yield* parties.create({
+      details: new Party.Person({
+        givenName,
+        familyName: Option.none(),
+        preferredName: Option.none(),
+      }),
+    });
+    return yield* employees.hire({
+      partyId: id,
+      startsOn: CalendarDate.CalendarDate.make("2026-02-02"),
+      number: NumberSequence.DocumentNumber.make(number),
+    });
+  });
+
+  const ana = yield* hire("Ana", "E-1");
+  const lee = yield* hire("Lee", "E-2");
+  const sales = yield* departments.create({ code: "sales", name: "Sales", headId: ana.id });
+  yield* employees.assign(lee.id, { departmentId: Option.some(sales.id) });
+
+  const managers = yield* employees.managersOf(lee.id);
+  return managers.map(({ number }) => number);
+});
+
+const layer = Hr.layer.pipe(
+  Layer.provideMerge(Parties.layer),
+  Layer.provideMerge(EventRecorder.layer),
+  Layer.provideMerge(Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer())),
+  Layer.provideMerge(SqlCompanies.layer),
+  Layer.provideMerge(SqlUnitOfWork.layer()),
+  Layer.provideMerge(Testing.layerSqlite), // your own database instead
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Id.layer,
+      Localisation.layerDefault,
+      Extension.layer([]),
+      Authorization.layerPermissive, // allows everything: give your own policies instead
+    ),
+  ),
+);
+
+const company = Company.create({
+  legalName: "Example Pty Ltd",
+  tradingName: Option.none(),
+  registrations: [],
+  baseCurrency: Currency.make("AUD"),
+  country: Country.CountryCode.make("AU"),
+  locale: "en-AU",
+  timeZone: "Australia/Sydney",
+  fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
+  rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 2 }),
+});
+
+Effect.runPromise(
+  Migrator.run([Foundation.module, PartySql.module, Hr.module]).pipe(
+    Effect.andThen(company),
+    Effect.flatMap(({ id }) => Tenancy.withCompany(team, id)),
+    Effect.provide(layer),
+    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
+    Authorization.withActor(),
+    Auth.System.provide("example"),
+  ),
+).then(console.log); // [ 'E-1' ]
+```
+
+Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
+
+To number employees as they are hired, define a `NumberSequence` for `Employee.documentType` in each company.
+
+## Approvals by manager
+
+`OrgChart.layer` is the `OrgChart` that [approvals](../workflow/approvals.md) ask who somebody's manager is, and who heads a department:
+
+```ts
+import { Layer } from "effect";
+import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
+
+export const approvals = Approvals.layer.pipe(Layer.provide(OrgChart.layer));
+
+console.log(Layer.isLayer(approvals)); // true
+```
+
+It finds people by the accounts linked to their parties (`Parties.linkAccount`), and answers for the company that approval is asked in. Where a manager has no account, or it isn't clear who is meant, it names nobody, and the approval is refused rather than sent to somebody else.
+
+## Merged parties
+
+Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's two parties are merged, it moves their employments to the one that is left. If both were employed by one company at once, end or archive the employment that isn't theirs.
+
+## How it is kept
+
+- **One row for each** employee, department and position, in `effect_biz_hr_employees`, `_departments` and `_positions`.
+- **Changes to the chart take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, or hire somebody twice. The later one runs again.
+- **Numbers and codes** are unique within a company, a code whatever its case, and archived records keep theirs.
+- **The status and who reports to whom** are worked out when they are asked for, and never stored.
+- **Ids** are UUIDs. Any other is `NotFound`.

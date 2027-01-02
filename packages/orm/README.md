@@ -61,6 +61,8 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./bills/Bills` | [Bills](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/bills.md): their service, and the migrations of their table |
 | `./bills/BillsSubscriber` | What joins bills to approvals and to merged parties |
 | `./manufacturing/Manufacturing` | [Manufacturing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/manufacturing.md): its services, and the migrations of its tables |
+| `./hr/Hr` | [Human resources](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/hr.md): its services, and the migrations of its tables |
+| `./hr/OrgChart`, `./hr/HrSubscriber` | What tells approvals who manages whom, and what joins employees to merged parties |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

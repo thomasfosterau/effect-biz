@@ -334,6 +334,50 @@
       "types": "./dist/bills/Rpc.d.ts",
       "default": "./dist/bills/Rpc.js"
     },
+    "./hr": {
+      "types": "./dist/hr/index.d.ts",
+      "default": "./dist/hr/index.js"
+    },
+    "./hr/Department": {
+      "types": "./dist/hr/Department.d.ts",
+      "default": "./dist/hr/Department.js"
+    },
+    "./hr/DepartmentEvent": {
+      "types": "./dist/hr/DepartmentEvent.d.ts",
+      "default": "./dist/hr/DepartmentEvent.js"
+    },
+    "./hr/Departments": {
+      "types": "./dist/hr/Departments.d.ts",
+      "default": "./dist/hr/Departments.js"
+    },
+    "./hr/Employee": {
+      "types": "./dist/hr/Employee.d.ts",
+      "default": "./dist/hr/Employee.js"
+    },
+    "./hr/EmployeeEvent": {
+      "types": "./dist/hr/EmployeeEvent.d.ts",
+      "default": "./dist/hr/EmployeeEvent.js"
+    },
+    "./hr/Employees": {
+      "types": "./dist/hr/Employees.d.ts",
+      "default": "./dist/hr/Employees.js"
+    },
+    "./hr/Position": {
+      "types": "./dist/hr/Position.d.ts",
+      "default": "./dist/hr/Position.js"
+    },
+    "./hr/PositionEvent": {
+      "types": "./dist/hr/PositionEvent.d.ts",
+      "default": "./dist/hr/PositionEvent.js"
+    },
+    "./hr/Positions": {
+      "types": "./dist/hr/Positions.d.ts",
+      "default": "./dist/hr/Positions.js"
+    },
+    "./hr/Reporting": {
+      "types": "./dist/hr/Reporting.d.ts",
+      "default": "./dist/hr/Reporting.js"
+    },
     "./tax": {
       "types": "./dist/tax/index.d.ts",
       "default": "./dist/tax/index.js"

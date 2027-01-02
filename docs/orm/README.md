@@ -15,6 +15,7 @@ The modules whose storage is here:
 - [support tickets](service.md)
 - [the CRM](crm.md)
 - [manufacturing](manufacturing.md)
+- [human resources](hr.md)
 
 ## A module
 

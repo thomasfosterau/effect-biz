@@ -1,0 +1,163 @@
+/** The repositories of hr: they check no policy or rule and record no event. */
+
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
+import * as Department from "@thomasfosterau/effect-biz/hr/Department";
+import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as Position from "@thomasfosterau/effect-biz/hr/Position";
+import type * as Page from "@thomasfosterau/effect-biz/Page";
+import type * as Query from "@thomasfosterau/effect-biz/Query";
+import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Repository from "../../Repository.js";
+import * as Internal from "./tables.js";
+
+const given = Option.fromUndefinedOr;
+
+/** What the module itself also asks of its employees. */
+interface EmployeesQuery extends Employee.EmployeeQuery {
+  /** They have not left by this day; they may be yet to start. */
+  readonly notEndedOn?: CalendarDate.CalendarDate;
+}
+
+/** What the module itself also asks of its departments. */
+interface DepartmentsQuery extends Query.Query<Department.Department> {
+  /** This is their code, whatever its case. */
+  readonly named?: Department.Code;
+  /** They are part of any of these. */
+  readonly parentIds?: ReadonlyArray<Department.DepartmentId>;
+}
+
+/** What the module itself also asks of its positions. */
+interface PositionsQuery extends Query.Query<Position.Position> {
+  /** They are in any of these departments. */
+  readonly departmentIds?: ReadonlyArray<Department.DepartmentId>;
+  /** They report to any of these. */
+  readonly reportsToIds?: ReadonlyArray<Position.PositionId>;
+}
+
+const make = Effect.fnUntraced(function* () {
+  const tables = yield* Internal.tables;
+  const { sql, among } = yield* StorageInternal.conditions;
+  const departments = yield* Repository.make({
+    table: tables.departments,
+    entity: Entity.make(Department.ENTITY, Department.Department),
+    filterable: { companyId: "id", code: "text", name: "text" },
+    searchable: ["code", "name"],
+  });
+  const positions = yield* Repository.make({
+    table: tables.positions,
+    entity: Entity.make(Position.ENTITY, Position.Position),
+    filterable: { companyId: "id", title: "text" },
+    searchable: ["title"],
+  });
+  const employees = yield* Repository.make({
+    table: tables.employees,
+    entity: Entity.make(Employee.ENTITY, Employee.Employee),
+    filterable: {
+      companyId: "id",
+      partyId: "id",
+      number: "text",
+      startsOn: "text",
+      isOnLeave: "boolean",
+    },
+    searchable: ["number"],
+  });
+  const charts = yield* Repository.make({
+    table: tables.charts,
+    entity: Entity.make("OrgChart", Internal.ChartRow),
+    filterable: {},
+  });
+
+  const { endsOn, startsOn } = tables.employees;
+  const notEnded = (day: CalendarDate.CalendarDate) =>
+    sql`(${sql(endsOn.name)} IS NULL OR ${sql(endsOn.name)} >= ${day})`;
+
+  return {
+    departments: {
+      ...departments,
+      find: (query: DepartmentsQuery, request: Page.Request = {}) =>
+        departments.findWhere(query, request, [
+          ...Option.toArray(
+            Option.map(
+              given(query.named),
+              (code) => sql`lower(${sql(tables.departments.code.name)}) = lower(${code})`,
+            ),
+          ),
+          ...StorageInternal.when(given(query.parentIds), (ids) =>
+            among(tables.departments.parentId.name, ids),
+          ),
+        ]),
+    },
+    positions: {
+      ...positions,
+      find: (query: PositionsQuery, request: Page.Request = {}) =>
+        positions.findWhere(query, request, [
+          ...StorageInternal.when(given(query.departmentIds), (ids) =>
+            among(tables.positions.departmentId.name, ids),
+          ),
+          ...StorageInternal.when(given(query.reportsToIds), (ids) =>
+            among(tables.positions.reportsToId.name, ids),
+          ),
+        ]),
+    },
+    employees: {
+      ...employees,
+      find: (query: EmployeesQuery, request: Page.Request = {}) =>
+        employees.findWhere(query, request, [
+          ...StorageInternal.when(given(query.departmentIds), (ids) =>
+            among(tables.employees.departmentId.name, ids),
+          ),
+          ...StorageInternal.when(given(query.positionIds), (ids) =>
+            among(tables.employees.positionId.name, ids),
+          ),
+          ...StorageInternal.when(given(query.managerIds), (ids) =>
+            among(tables.employees.managerId.name, ids),
+          ),
+          ...Option.toArray(
+            Option.map(
+              given(query.employedOn),
+              (day) => sql`(${sql(startsOn.name)} <= ${day} AND ${notEnded(day)})`,
+            ),
+          ),
+          ...Option.toArray(Option.map(given(query.notEndedOn), notEnded)),
+        ]),
+    },
+    /**
+     * Keeps every other command that changes the tenant's chart out until the
+     * open unit of work commits: of two at once, the later runs again. Call it
+     * before anything else that reads or writes, so that what is then read is
+     * still so when it commits.
+     */
+    hold: Effect.gen(function* () {
+      const id = yield* Tenancy.currentTenant;
+      yield* charts.get(id).pipe(
+        Effect.flatMap(charts.update),
+        Effect.catchTag("NotFound", () =>
+          Effect.flatMap(Audit.created, (audit) =>
+            charts.insert(new Internal.ChartRow({ id, audit })),
+          ),
+        ),
+        Effect.catchTags({ AlreadyExists: Effect.die, InvalidTransition: Effect.die }),
+      );
+    }),
+  };
+});
+
+type Repositories = Effect.Success<ReturnType<typeof make>>;
+
+/** The repositories of hr over the host's database, by what they keep. */
+export class HrStores extends Context.Service<HrStores, Repositories>()(
+  "@effect-biz/orm/hr/internal/stores/HrStores",
+) {
+  /** All of them, made once for whatever shares this layer. */
+  static readonly layer = Layer.effect(HrStores, make());
+
+  /** Gives them to an effect that is not a layer. */
+  static readonly provide = Effect.provideServiceEffect(HrStores, make());
+}
