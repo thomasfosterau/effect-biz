@@ -1,0 +1,140 @@
+# Manufacturing, in your database
+
+`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials in Postgres, SQLite or Cloudflare D1.
+
+Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
+
+## Example
+
+`Manufacturing.layer` provides `BillsOfMaterials`, over the tables that `Manufacturing.module` makes. `describeTable` is the manufacturing guide's own example, which knows nothing of either:
+
+```ts
+import { Effect, Layer, Option } from "effect";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Country from "@thomasfosterau/effect-biz/Country";
+import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
+import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+
+const each = Quantity.UnitCode.make("EA");
+const metres = Quantity.UnitCode.make("MTR");
+
+// Ten tables take 40 legs, and 28 m of edging with 5% more for what is cut off.
+const describeTable = Effect.fnUntraced(function* (
+  table: Product.VariantId,
+  leg: Product.VariantId,
+  edging: Product.VariantId,
+) {
+  const bills = yield* BillsOfMaterials.BillsOfMaterials;
+  const draft = yield* bills.create({
+    variantId: table,
+    quantity: new Quantity.Quantity({ amount: Decimal.make("10"), unit: each }),
+    components: [
+      {
+        variantId: leg,
+        quantity: new Quantity.Quantity({ amount: Decimal.make("40"), unit: each }),
+      },
+      {
+        variantId: edging,
+        quantity: new Quantity.Quantity({ amount: Decimal.make("28"), unit: metres }),
+        scrap: new Percentage.Percentage({ value: Decimal.make("5") }),
+      },
+    ],
+  });
+  const { revision, status } = yield* bills.activate(draft.id);
+
+  return `Revision ${revision} is ${status}`;
+});
+
+const addProduct = Effect.fnUntraced(function* (
+  name: string,
+  baseUnit: Quantity.UnitCode,
+  isManufacturable = false,
+) {
+  const products = yield* Products.Products;
+  const { variants } = yield* products.create({
+    name,
+    kind: "stocked",
+    baseUnit,
+    isManufacturable,
+  });
+  return variants[0].id;
+});
+
+const program = Effect.gen(function* () {
+  yield* Migrator.run([Foundation.module, CatalogueSql.module, Manufacturing.module]);
+  const { id: companyId } = yield* Company.create({
+    legalName: "Example Pty Ltd",
+    tradingName: Option.none(),
+    registrations: [],
+    baseCurrency: Currency.make("AUD"),
+    country: Country.CountryCode.make("AU"),
+    locale: "en-AU",
+    timeZone: "Australia/Sydney",
+    fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
+    rounding: new Rounding.RoundingPolicy({ mode: "half-from-zero", scale: 2 }),
+  });
+  const table = yield* addProduct("Table", each, true);
+  const leg = yield* addProduct("Leg", each);
+  const edging = yield* addProduct("Edging", metres);
+  return yield* describeTable(table, leg, edging).pipe(Tenancy.withCompany(companyId));
+});
+
+const layer = Manufacturing.layer.pipe(
+  Layer.provideMerge(Products.layer),
+  Layer.provide([
+    InventoryUsage.layerNone,
+    Extension.layerEmpty,
+    EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
+    Authorization.layerPermissive, // allows everything: give your own policies instead
+  ]),
+  Layer.provide(CatalogueSql.layer),
+  Layer.provideMerge(SqlCompanies.layer),
+  Layer.provideMerge(SqlUnitOfWork.layer()),
+  Layer.provideMerge(Testing.layerSqlite), // your own database instead
+  Layer.provideMerge(Layer.merge(Id.layer, Localisation.layerDefault)),
+);
+
+Effect.runPromise(
+  program.pipe(
+    Effect.provide(layer),
+    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
+    Authorization.withActor(),
+    Auth.System.provide("example"),
+  ),
+).then(console.log); // Revision 1 is active
+```
+
+Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
+
+## What the host allows
+
+The products and units that a bill names are read for the check alone, and are not shown, so whoever writes one needs no permission of the catalogue's.
+
+## How it is kept
+
+- **One row for each revision**, in `effect_biz_manufacturing_boms`, with its components and by-products as JSON.
+- **A revision's number** is one bill's alone within its company and variant: a unique index holds it, and of two drafted at once the later takes the next.
+- **The variants a bill uses** are in `effect_biz_manufacturing_bom_uses`, alternates included, written anew with the bill.
+- **Ids** are UUIDs. Any other is `NotFound`.

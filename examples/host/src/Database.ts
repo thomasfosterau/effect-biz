@@ -12,6 +12,7 @@ import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
+import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -86,6 +87,7 @@ const modules = [
   Tax.module,
   Invoicing.module,
   Bills.module,
+  Manufacturing.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

@@ -1,0 +1,70 @@
+import { layer } from "@effect/vitest";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
+import { expect } from "vite-plus/test";
+import * as Authorization from "../../src/Authorization.ts";
+import * as BillsOfMaterials from "../../src/manufacturing/BillsOfMaterials.ts";
+import { as } from "../catalogue/fixtures.ts";
+import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
+import { clients, HostApi, hostOver, rpcs, signIn, user } from "./Api.fixtures.ts";
+
+/** Ana does everything; Lee does nothing. */
+const authorizer = Layer.orDie(
+  Auth.Authorizer.Authorizer.layer({
+    policies: [
+      Auth.Policy.permit({
+        id: "ana-makes",
+        principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
+      }),
+    ],
+    model: Authorization.model({ principals: ["User"], catalogues: [BillsOfMaterials.actions] }),
+  }),
+);
+
+const services = Layer.effect(
+  BillsOfMaterials.BillsOfMaterials,
+  Effect.flatMap(
+    implementationOf<BillsOfMaterials.Implementation>("BillsOfMaterials"),
+    BillsOfMaterials.make,
+  ),
+).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
+
+const everything = Effect.gen(function* () {
+  return yield* callEverything({ api: HostApi, rpcs, clients: yield* clients });
+}).pipe(as("ana"));
+
+layer(hostOver(services), { buildPerTest: true })("manufacturing over any provider", (it) => {
+  it.effect("asks for the same method on each surface", () =>
+    Effect.gen(function* () {
+      yield* signIn(user("ana"));
+      const { http, rpc } = yield* everything;
+      expect(rpc).toMatchInlineSnapshot(`
+        {
+          "manufacturing.bill-of-materials.activate": "BillsOfMaterials.activate",
+          "manufacturing.bill-of-materials.archive": "BillsOfMaterials.archive",
+          "manufacturing.bill-of-materials.create": "BillsOfMaterials.create",
+          "manufacturing.bill-of-materials.get": "BillsOfMaterials.get",
+          "manufacturing.bill-of-materials.list": "BillsOfMaterials.find",
+          "manufacturing.bill-of-materials.restore": "BillsOfMaterials.restore",
+          "manufacturing.bill-of-materials.retire": "BillsOfMaterials.retire",
+          "manufacturing.bill-of-materials.revise": "BillsOfMaterials.revise",
+          "manufacturing.bill-of-materials.update": "BillsOfMaterials.update",
+        }
+      `);
+      expect(http).toEqual(rpc);
+    }).pipe(as("ana")),
+  );
+
+  it.effect("asks for nothing on behalf of those who may not", () =>
+    Effect.gen(function* () {
+      yield* signIn(user("lee"));
+      const { http, rpc } = yield* everything;
+      expect(
+        Record.filter({ ...http, ...rpc }, (outcome) => !String.startsWith(": Forbidden")(outcome)),
+      ).toEqual({});
+    }).pipe(as("ana")),
+  );
+});
