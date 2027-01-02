@@ -49,6 +49,7 @@ import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
+import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
@@ -71,6 +72,8 @@ import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/Purcha
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as InvoicingSubscriber from "@thomasfosterau/effect-biz-orm/invoicing/InvoicingSubscriber";
 import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubscriber";
+import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
+import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
@@ -126,6 +129,7 @@ const trailed = Array.flatten([
   ProfileEvent.auditTrail,
   BillEvent.auditTrail,
   BillSettingsEvent.auditTrail,
+  PayableEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -158,6 +162,7 @@ const own = Effect.all(
     PurchasingSubscriber.repointMerged,
     InvoicingSubscriber.repointMerged,
     BillsSubscriber.repointMerged,
+    PayablesSubscriber.repointMerged,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,
@@ -168,6 +173,7 @@ const own = Effect.all(
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
     BillsSubscriber.recordOrders,
+    BillsLink.followBills,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,

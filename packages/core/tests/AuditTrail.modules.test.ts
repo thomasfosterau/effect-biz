@@ -9,6 +9,7 @@ import * as Ledger from "@thomasfosterau/effect-biz/ledger";
 import * as Manufacturing from "@thomasfosterau/effect-biz/manufacturing";
 import * as PartyModule from "@thomasfosterau/effect-biz/party";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms";
+import * as Payables from "@thomasfosterau/effect-biz/payables";
 import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
 import * as Sales from "@thomasfosterau/effect-biz/sales";
 import * as Service from "@thomasfosterau/effect-biz/service";
@@ -44,6 +45,7 @@ const barrels: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, objec
   Ledger,
   Manufacturing,
   PartyModule,
+  Payables,
   PaymentTerms,
   Purchasing,
   Sales,

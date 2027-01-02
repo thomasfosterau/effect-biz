@@ -132,7 +132,7 @@ Each bill is matched to what the approved ones left, also when several are submi
 
 ## Events
 
-`bills.bill.approved` and `bills.bill.voided` say what a bill comes to, when it is due and what of it is for which lines of which orders, so that what keeps the orders and the accounts can follow. `voided` also says whether the bill had been approved, so whether there is anything to undo.
+`bills.bill.approved` and `bills.bill.voided` say what a bill comes to, when it is due and what of it is for which lines of which orders, so that what keeps the orders and the accounts can follow. [Payables](../payables/README.md) make of them what is owed, and how late it is. `voided` also says whether the bill had been approved, so whether there is anything to undo.
 
 ## Entry points
 
