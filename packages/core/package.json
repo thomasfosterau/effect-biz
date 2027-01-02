@@ -1514,6 +1514,10 @@
       "types": "./dist/catalogue/CategoryEvent.d.ts",
       "default": "./dist/catalogue/CategoryEvent.js"
     },
+    "./catalogue/Client": {
+      "types": "./dist/catalogue/Client.d.ts",
+      "default": "./dist/catalogue/Client.js"
+    },
     "./catalogue/ConfiguredPrices": {
       "types": "./dist/catalogue/ConfiguredPrices.d.ts",
       "default": "./dist/catalogue/ConfiguredPrices.js"
@@ -1733,6 +1737,10 @@
     "./party": {
       "types": "./dist/party/index.d.ts",
       "default": "./dist/party/index.js"
+    },
+    "./party/Client": {
+      "types": "./dist/party/Client.d.ts",
+      "default": "./dist/party/Client.js"
     },
     "./party/Duplicate": {
       "types": "./dist/party/Duplicate.d.ts",

@@ -37,3 +37,4 @@ It says nothing of who keeps the records. The host provides that:
 | `./catalogue/AttributeEvent`, `./catalogue/CategoryEvent`, `./catalogue/DiscountRuleEvent`, `./catalogue/PriceListEvent`, `./catalogue/PriceListItemEvent`, `./catalogue/ProductEvent`, `./catalogue/SupplierProductEvent`, `./catalogue/UnitEvent` | The domain events the commands record. |
 | `./catalogue/HttpApi` | The services over JSON:API, a group for each part. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./catalogue/Rpc` | The services over `effect/rpc`, a group for each part. |
+| `./catalogue/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |

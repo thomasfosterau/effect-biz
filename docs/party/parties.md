@@ -112,7 +112,7 @@ A contact mechanism whose own `purpose` is the document's (`"billing"`) is used 
 
 `party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.account-linked`, `party.account-unlinked`, `party.archived`, `party.restored` and `party.merged`; and, of a profile, `party.customer-profile-set`, `party.supplier-profile-set`, `party.credit-hold-placed` and `party.credit-hold-released`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.
 
-## Web APIs (`./HttpApi` and `./Rpc`)
+## Web APIs (`./HttpApi`, `./Rpc` and `./Client`)
 
 Both services are served over [JSON:API and RPC](../core/api.md), with the same commands. `HttpApi.PartyGroup` needs `@thomasfosterau/effect-jsonapi`, an optional peer. `Rpc.PartyRpcs` has the prefix `parties.`: `parties.party.merge`, `parties.customer-profile.set`.
 
@@ -149,3 +149,27 @@ console.log("/parties/{id}/merge" in OpenApi.fromApi(HostApi).paths); // true
 - **Retries.** Creating a party, adding an address or a contact mechanism, and merging take an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
 - **Unknown names** in a request's body are refused, so a misspelt condition or version is never ignored.
 - **Extension fields** can be read and written, but not filtered by: a condition is made from the extension's definition, in the host's own code.
+
+`./Client` has typed clients of both surfaces for browsers, which load none of the services. [Purchasing's guide](../purchasing/apis.md#calling-it-from-a-browser-client) says what they do, and how to call several modules with one client. It needs `@thomasfosterau/effect-jsonapi` too.
+
+```ts
+import { Effect } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as PartyClient from "@thomasfosterau/effect-biz/party/Client";
+
+const withEmail = Effect.fn("withEmail")(function* (email: string) {
+  const { parties } = yield* PartyClient.makeHttp({
+    baseUrl: "https://erp.example.com",
+    // However the host tells who is calling, and for which company.
+    transformClient: HttpClient.mapRequest(HttpClientRequest.bearerToken("…")),
+  });
+  // What reaches a person goes in the body: URLs are logged.
+  const { data } = yield* parties["party.search"]({
+    payload: { meta: { query: {}, page: {}, holding: { email } } },
+  });
+  return data.map(({ id, attributes }) => ({ id, name: attributes.displayName }));
+});
+
+export const onSearch = (email: string) =>
+  Effect.runPromise(withEmail(email).pipe(Effect.provide(FetchHttpClient.layer)));
+```

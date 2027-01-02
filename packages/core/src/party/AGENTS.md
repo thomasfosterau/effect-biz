@@ -4,7 +4,7 @@ Parties: the organisations and people a business deals with, shared by every mod
 
 ## Boundary
 
-Imports only core, the payment terms module (for the code that a profile names terms by), the imports module's `Importer` (in `./PartyImporter` alone), effect-jsonapi (an optional peer, in `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the service authorises its own commands). How parties are kept is a provider's: `@thomasfosterau/effect-biz-orm` has one. No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. A profile names payment terms by their code, unchecked. Tax codes, price lists and what a customer owes are not here until the modules that define them exist.
+Imports only core, the payment terms module (for the code that a profile names terms by), the imports module's `Importer` (in `./PartyImporter` alone), effect-jsonapi (an optional peer, in `./HttpApi` and `./Client` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the service authorises its own commands). How parties are kept is a provider's: `@thomasfosterau/effect-biz-orm` has one. No jurisdiction's rules: identifiers and addresses are checked through core's localisation ports. A `Party` holds no terms of trade: those are its profiles', one per company. A profile names payment terms by their code, unchecked. Tax codes, price lists and what a customer owes are not here until the modules that define them exist.
 
 ## Invariants
 
@@ -17,7 +17,8 @@ Imports only core, the payment terms module (for the code that a profile names t
 - **A merged party is a tombstone.** `merge` moves everything it held to the survivor in one commit. A collection added to `Party` must be moved and emptied there too (`Absorb`, `MergeInto`). `ensureNotMerged` refuses every later command.
 - **At most one customer and one supplier profile per party and company**: the profile's id is made of theirs.
 - **Personal data stays in the party.** Its fields carry `PersonalData.annotate`; an event payload carries ids, kinds and field names, plus extensions whose schema holds none; no error carries a value.
-- **Both API surfaces have every command and query.** One added to `Parties` or `Profiles` is added to `./HttpApi` and `./Rpc`, which stay out of the root. Nothing that identifies or reaches a person is a query parameter: URLs are logged. A change to the HTTP contract shows in the OpenAPI snapshot of `packages/core/tests/party/Api.test.ts`.
+- **Both API surfaces have every command and query.** One added to `Parties` or `Profiles` is added to `./HttpApi` and `./Rpc`, which stay out of the root. Nothing that identifies or reaches a person is a query parameter: URLs are logged. A change to the HTTP contract shows in the OpenAPI snapshot of `packages/core/tests/party/Api.test.ts`. The groups are in `internal/httpGroups.ts` and `internal/rpcGroups.ts`, apart from their handlers.
+- **`./Client` is for browsers**: nothing that it imports may need a service, storage or effect-auth. `vp run check` bundles it and fails on server code.
 - **A read by a merged party's id asks to read the survivor too**, which is what it gives.
 
 ## Terms
