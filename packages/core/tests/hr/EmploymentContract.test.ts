@@ -1,15 +1,19 @@
 /** Unit: which terms of a contract apply on which days. */
 import { describe, it } from "@effect/vitest";
 import * as Array from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import { expect } from "vite-plus/test";
+import * as Audit from "../../src/Audit.ts";
 import * as CalendarDate from "../../src/CalendarDate.ts";
 import * as Currency from "../../src/Currency.ts";
 import * as Decimal from "../../src/Decimal.ts";
 import * as Employee from "../../src/hr/Employee.ts";
 import * as EmploymentContract from "../../src/hr/EmploymentContract.ts";
 import * as Money from "../../src/Money.ts";
+import * as Tenancy from "../../src/Tenancy.ts";
 
 const text = Schema.encodeSync(Decimal.Decimal);
 
@@ -130,6 +134,56 @@ describe("a contract's segments", () => {
     expect(segmentsOf(contract, ["03-21", "12-31"])).toEqual([]);
     expect(segmentsOf(contract, ["01-01", "02-01"])).toEqual([]);
     expect(EmploymentContract.termsOn(contract, day("03-21"))).toEqual(Option.none());
+  });
+});
+
+describe("a variation", () => {
+  const ids = Array.map(["1", "2", "3"], (last) =>
+    EmploymentContract.VariationId.make(uuid.replace(/b$/, last)),
+  );
+  const contract = new EmploymentContract.EmploymentContract({
+    ...contractOf([]),
+    companyId: Tenancy.CompanyId.make(uuid),
+    audit: new Audit.AuditFields({
+      createdAt: DateTime.makeUnsafe("2026-02-01T00:00:00Z"),
+      createdBy: "tests",
+      updatedAt: DateTime.makeUnsafe("2026-02-01T00:00:00Z"),
+      updatedBy: "tests",
+      version: 1,
+      archivedAt: Option.none(),
+    }),
+  });
+  /** The contract after each variation in turn, and what each changed. */
+  const after = (
+    steps: ReadonlyArray<readonly [from: string, changes: EmploymentContract.Changes]>,
+  ) =>
+    Array.reduce(
+      Array.zip(steps, ids),
+      { next: contract, changed: Array.empty<ReadonlyArray<EmploymentContract.Term>>() },
+      ({ next, changed }, [[from, changes], id]) => {
+        const step = EmploymentContract.varied(next, { id, effectiveFrom: day(from), changes });
+        return { next: step.next, changed: [...changed, step.changed] };
+      },
+    );
+
+  it("keeps only the terms that it changes, and none that are so already", () => {
+    const { next, changed } = after([
+      ["03-01", { pay: pay("31"), hours: perWeek("38") }],
+      ["04-01", { pay: pay("31.00") }],
+    ]);
+    expect(changed).toEqual([["pay"], []]);
+    expect(Array.map(next.variations, ({ id, changes }) => [id, Struct.keys(changes)])).toEqual([
+      [ids[0], ["pay"]],
+    ]);
+  });
+
+  it("goes in by its day, and after those of the same day", () => {
+    const { next } = after([
+      ["04-01", { pay: pay("33") }],
+      ["03-01", { pay: pay("31") }],
+      ["03-01", { pay: pay("32") }],
+    ]);
+    expect(Array.map(next.variations, ({ id }) => id)).toEqual([ids[1], ids[2], ids[0]]);
   });
 });
 
