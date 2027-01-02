@@ -38,6 +38,7 @@ import {
   withTestClock,
   throwing,
 } from "./support.ts";
+import { countsOf } from "../../../tests/metrics.ts";
 import customer from "./fixtures/basil/customer.json" with { type: "json" };
 import basilSubscription from "./fixtures/basil/subscription.json" with { type: "json" };
 
@@ -575,6 +576,40 @@ layer(wire({ maxNetworkRetries: 0, timeout: 5_000 }))("StripePayments request po
       const error = yield* result;
       expect(error).toBeInstanceOf(PaymentNetworkError);
       expect(error.message).toContain("timed out after 5000 ms");
+    }),
+  );
+});
+
+layer(wire({ maxNetworkRetries: 0, timeout: "2 seconds" }))("StripePayments calls", (it) => {
+  it.effect("takes the timeout as a duration", () =>
+    Effect.gen(function* () {
+      const error = yield* over(
+        Effect.flip(Customer.retrieve("cus_1")),
+        () => new Promise<Response>(() => {}),
+      ).result;
+      expect(error.message).toContain("timed out after 2000 ms");
+    }),
+  );
+
+  it.effect("are counted by capability and outcome, and by nothing of the customer", () =>
+    Effect.gen(function* () {
+      const found = over(Customer.retrieve("cus_1"), () => jsonResponse(200, customer)).result;
+      const declined = over(Effect.flip(Customer.retrieve("cus_1")), () =>
+        jsonResponse(401, {
+          error: { type: "authentication_error", message: "Invalid API Key" },
+        }),
+      ).result;
+      // Refused before anything is sent: a call all the same.
+      const refused = over(Effect.flip(Product.retrieve("")), () => jsonResponse(200, {})).result;
+      const counts = yield* countsOf(
+        "effect_biz_payments_calls",
+        Effect.all([found, found, declined, refused], { concurrency: 1 }),
+      );
+      expect(counts).toEqual([
+        [{ provider: "stripe", capability: "Customers", outcome: "success" }, 2],
+        [{ provider: "stripe", capability: "Customers", outcome: "PaymentAuthenticationError" }, 1],
+        [{ provider: "stripe", capability: "Products", outcome: "PaymentInvalidRequestError" }, 1],
+      ]);
     }),
   );
 });

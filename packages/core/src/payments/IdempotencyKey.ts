@@ -18,6 +18,7 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { PaymentInvalidRequestError } from "./PaymentsError.js";
 
 /** The shape a key must have: 1 to 64 characters of `A-Z a-z 0-9 _ -`. */
@@ -101,9 +102,20 @@ export type IdempotencyKey = typeof IdempotencyKey.Type;
 /**
  * A new random key (a UUID, 36 characters). Run it once per logical write,
  * before the first attempt, and reuse the result on every retry of that write.
+ *
+ * It is drawn from the `SecureRandom` of `effect/crypto` in the context, so
+ * that a test can seed it, and from Web Crypto when there is none.
  */
-export const generate: Effect.Effect<IdempotencyKey> = Effect.sync(() =>
-  IdempotencyKey.make(globalThis.crypto.randomUUID()),
+export const generate: Effect.Effect<IdempotencyKey> = Effect.serviceOption(
+  SecureRandom.SecureRandom,
+).pipe(
+  Effect.flatMap(
+    Option.match({
+      onNone: () => Effect.sync(() => SecureRandom.uuidV4Unsafe()),
+      onSome: (random) => random.uuidV4(),
+    }),
+  ),
+  Effect.map((uuid) => IdempotencyKey.make(uuid)),
 );
 
 /**

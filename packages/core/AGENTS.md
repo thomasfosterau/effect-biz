@@ -36,5 +36,6 @@ This file's rules are the foundation's: `src/*.ts` and `src/payments/`. It impor
 - **`idempotencyKey` only where every provider can honour it**; a provider validates it first and never silently drops it.
 - **A new capability** gets a `payments/<Name>.ts` module and a namespace in `Payments.ts` (never a subpath of its own), a `Stub` constructor, and an implementation or stub layer in every provider.
 - **`./PaymentsInternal` is semver-exempt**: the helpers providers share, naming no vendor.
+- **A provider counts its calls** with `countCall`. No metric's attribute holds a tenant, an id, an amount or personal data.
 - **Every exchange is time-boxed**, and a provider's token login is shared (`shareLogin`); a 401 forgets the token.
 - **Errors**: every capability method fails only with `PaymentsError`. `PaymentsUnavailable` ("not configured ≡ down") is raised at call time, never while a layer is built.

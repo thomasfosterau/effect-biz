@@ -1,16 +1,20 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
+import * as Arbitrary from "effect/Arbitrary";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Audit from "../src/Audit.ts";
 import * as BizError from "../src/BizError.ts";
 import * as Page from "../src/Page.ts";
 import * as Query from "../src/Query.ts";
+import { counterexample } from "../../../tests/properties.ts";
 import { Widget, audit, widget, withAudit } from "./fixtures.ts";
 
 const rows: ReadonlyArray<Widget> = [
@@ -230,6 +234,41 @@ describe("Page", () => {
       expect(decoded.keys[2]).toEqual(Option.some(true));
       expect(Option.isNone(decoded.keys[5] ?? Option.some(0))).toBe(true);
       expect(Page.encodeCursor(decoded)).toBe(Page.encodeCursor(position));
+    }),
+  );
+
+  it.effect("round-trips the cursor of any position", () =>
+    Effect.gen(function* () {
+      const Key = Schema.Union([
+        Schema.String,
+        Schema.Finite,
+        Schema.Boolean,
+        Schema.DateTimeUtc,
+        Schema.BigDecimal,
+      ]);
+      const positions = Arbitrary.schema(
+        Schema.Struct({
+          sort: Schema.String,
+          keys: Schema.Array(Schema.Option(Key)),
+          id: Schema.String,
+        }),
+      );
+      const isSameKey = Option.makeEquivalence<Page.Key>((left, right) =>
+        BigDecimal.isBigDecimal(left) && BigDecimal.isBigDecimal(right)
+          ? BigDecimal.equals(left, right)
+          : Equal.equals(left, right),
+      );
+      expect(
+        yield* counterexample(positions, (position) =>
+          Result.match(Page.decodeCursor(Page.encodeCursor(position), position.sort), {
+            onFailure: () => false,
+            onSuccess: ({ id, keys, sort }) =>
+              id === position.id &&
+              sort === position.sort &&
+              Array.makeEquivalence(isSameKey)(keys, position.keys),
+          }),
+        ),
+      ).toEqual(Option.none());
     }),
   );
 

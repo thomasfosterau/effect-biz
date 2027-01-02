@@ -32,7 +32,8 @@
  * failed: its lease expires and it is claimed again.
  *
  * Every round is a span, `Dispatcher.runOnce`, and each delivery a child
- * span, `Subscriber.handle`.
+ * span, `Subscriber.handle`. The counter `effect_biz_event_deliveries` counts
+ * what was settled, by `subscriber` and `outcome`.
  *
  * See {@link make} for an example.
  *
@@ -45,6 +46,7 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import * as Pull from "effect/Pull";
 import * as Queue from "effect/Queue";
@@ -119,6 +121,16 @@ const sum = (left: Report, right: Report): Report => ({
 
 /** How one delivery ended. */
 type Outcome = "dispatched" | "retried" | "dead";
+
+/** Settled deliveries, by subscriber and outcome: never by tenant or event, which are unbounded. */
+const deliveries = /* @__PURE__ */ Metric.counter("effect_biz_event_deliveries", {
+  description: "Deliveries of domain events settled, by subscriber and outcome",
+  incremental: true,
+});
+
+/** Counts a delivery once it is settled, and answers with how it ended. */
+const counted = ({ subscriber }: Outbox.Claim, outcome: Outcome): Effect.Effect<Outcome> =>
+  Effect.as(Metric.update(Metric.withAttributes(deliveries, { subscriber, outcome }), 1), outcome);
 
 const reportOf = (outcomes: ReadonlyArray<Outcome>): Report => ({
   claimed: outcomes.length,
@@ -245,15 +257,15 @@ export const make = (
 
     const subscriptions = Array.map(subscribers, ({ name, types }) => ({ name, types }));
     const succeeded = (claim: Outbox.Claim): Effect.Effect<Outcome, BizError.Unavailable> =>
-      Effect.as(outbox.markDispatched(claim), "dispatched" as const);
+      Effect.andThen(outbox.markDispatched(claim), counted(claim, "dispatched"));
     const failed = (
       claim: Outbox.Claim,
       { error, isFinal }: Subscriber.Refusal,
     ): Effect.Effect<Outcome, BizError.Unavailable> =>
       Effect.flatMap(isFinal ? Effect.succeedNone : retryAtOf(settings, claim), (retryAt) =>
-        Effect.as(
+        Effect.andThen(
           outbox.markFailed(claim, error, retryAt),
-          Option.isSome(retryAt) ? ("retried" as const) : ("dead" as const),
+          counted(claim, Option.isSome(retryAt) ? "retried" : "dead"),
         ),
       );
     /** Delivers a round's claims to one subscriber: together when it takes them so, else each on its own. */

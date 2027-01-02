@@ -21,6 +21,7 @@ import * as Rounding from "../src/Rounding.ts";
 import * as Tenancy from "../src/Tenancy.ts";
 import * as Testing from "../src/Testing.ts";
 import * as UnitOfWork from "../src/UnitOfWork.ts";
+import { countsOf } from "../../../tests/metrics.ts";
 import {
   Outbox,
   Widget,
@@ -155,6 +156,60 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, actorLayer), { buildPerTest: tru
         );
         expect(failure).toEqual(new BizError.Unavailable({ service: "Database" }));
         expect(yield* Ref.get(runs)).toBe(3);
+      }),
+    );
+
+    it.effect("counts the attempts that lost, and the commands that ran out of them", () =>
+      Effect.gen(function* () {
+        const commits = yield* Ref.make(0);
+        const row = widget(1);
+        // The first commit is rolled back, the second conflicts, and the third applies.
+        const conflict = new BizError.ConcurrencyConflict({
+          entity: "Widget",
+          id: row.id,
+          expected: 1,
+          actual: 2,
+        });
+        const outcomes: ReadonlyArray<
+          Effect.Effect<void, UnitOfWork.CommitFailure | UnitOfWork.RolledBack>
+        > = [Effect.fail(new UnitOfWork.RolledBack()), Effect.fail(conflict)];
+        const losing = UnitOfWork.make(
+          UnitOfWork.memoryJournal,
+          () =>
+            Effect.flatMap(
+              Ref.getAndUpdate(commits, (count) => count + 1),
+              (count) => Option.getOrElse(Array.get(outcomes, count), () => Effect.void),
+            ),
+          { backoff: 0 },
+        );
+        const write = UnitOfWork.stage(
+          UnitOfWork.memoryJournal,
+          Effect.void,
+          UnitOfWork.commitMemory,
+        );
+        const won = UnitOfWork.within(losing, write);
+        expect(yield* countsOf("effect_biz_unit_of_work_conflicts", won)).toEqual([
+          [{ reason: "rolled_back" }, 1],
+          [{ reason: "conflict" }, 1],
+        ]);
+
+        const never = UnitOfWork.make(
+          UnitOfWork.memoryJournal,
+          () => Effect.fail(new UnitOfWork.RolledBack()),
+          { attempts: 2, backoff: 0 },
+        );
+        const lost = Effect.exit(UnitOfWork.within(never, write));
+        expect(yield* countsOf("effect_biz_unit_of_work_conflicts", lost)).toEqual([
+          [{ reason: "rolled_back" }, 2],
+        ]);
+        expect(yield* countsOf("effect_biz_unit_of_work_exhausted", lost)).toEqual([[{}, 1]]);
+
+        // A failure of the command's own is no contention.
+        const refused = Effect.exit(
+          UnitOfWork.within(never, Effect.fail(new BizError.Unavailable({ service: "mailer" }))),
+        );
+        expect(yield* countsOf("effect_biz_unit_of_work_conflicts", refused)).toEqual([]);
+        expect(yield* countsOf("effect_biz_unit_of_work_exhausted", refused)).toEqual([]);
       }),
     );
 

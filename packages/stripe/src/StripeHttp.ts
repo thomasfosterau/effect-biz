@@ -24,6 +24,7 @@ import { ResponseValidation } from "@distilled.cloud/core/response-validation";
 import { Credentials, type Config as StripeCredentials } from "@distilled.cloud/stripe/Credentials";
 import { Retry } from "@distilled.cloud/stripe/Retry";
 import {
+  IdempotencyKey,
   PaymentConfigError,
   type PaymentsError,
   PaymentsUnavailable,
@@ -54,7 +55,7 @@ const DEFAULT_BASE_URL = "https://api.stripe.com";
 const DEFAULT_UPLOADS_BASE_URL = "https://files.stripe.com";
 /** The SDK's defaults: two retries, an 80 s timeout per attempt. */
 const DEFAULT_MAX_NETWORK_RETRIES = 2;
-const DEFAULT_TIMEOUT_MS = 80_000;
+const DEFAULT_TIMEOUT: Duration.Input = "80 seconds";
 /** The SDK's backoff bounds, in seconds. */
 const INITIAL_RETRY_DELAY_S = 0.5;
 const MAX_RETRY_DELAY_S = 5;
@@ -68,8 +69,8 @@ export interface StripeHttpConfig {
   readonly apiVersion?: string;
   /** Retries after a retryable failure. Defaults to 2, as in the SDK. */
   readonly maxNetworkRetries?: number;
-  /** Per-attempt timeout in milliseconds. Defaults to 80 000, as in the SDK. */
-  readonly timeout?: number;
+  /** Per-attempt timeout: `"30 seconds"`, or a number of milliseconds. Defaults to 80 seconds, as in the SDK. */
+  readonly timeout?: Duration.Input;
   /** A connected account to act as on every call (`Stripe-Account`). */
   readonly stripeAccount?: string;
   /** Override the API origin (e.g. a `stripe-mock` server). */
@@ -323,7 +324,7 @@ const makeWith = (
     const apiVersion = options.apiVersion || DISTILLED_API_VERSION;
     const uploadsBaseUrl = options.uploadsBaseUrl ?? DEFAULT_UPLOADS_BASE_URL;
     const maxRetries = Math.max(0, options.maxNetworkRetries ?? DEFAULT_MAX_NETWORK_RETRIES);
-    const timeout = Duration.millis(options.timeout ?? DEFAULT_TIMEOUT_MS);
+    const timeout = Duration.fromInputUnsafe(options.timeout ?? DEFAULT_TIMEOUT);
     const timedOut = Outcome.Transport({
       message: `request timed out after ${Duration.toMillis(timeout)} ms`,
       cause: undefined,
@@ -405,7 +406,7 @@ const makeWith = (
       // request's URL tells (`v2RequestPolicy`), as in the SDK.
       const generated =
         method !== "GET" && maxRetries > 0
-          ? `effect-payments-retry-${yield* Effect.sync(() => globalThis.crypto.randomUUID())}`
+          ? `effect-payments-retry-${yield* IdempotencyKey.generate}`
           : undefined;
       const requestOptions: RequestOptions = omitUndefined({
         apiVersion: callOptions.apiVersion ?? apiVersion,

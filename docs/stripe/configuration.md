@@ -13,7 +13,7 @@ const layer = StripePayments.layer({
   apiKey: Redacted.make("sk_test_..."),
   apiVersion: StripePayments.DISTILLED_API_VERSION, // pinned in Stripe-Version; this is also the default
   maxNetworkRetries: 3,
-  timeout: 10_000,
+  timeout: "10 seconds",
 }).pipe(Layer.provide(FetchHttpClient.layer));
 
 // Or from a configuration variable (STRIPE_API_KEY by default), read as a Redacted.
@@ -28,7 +28,7 @@ const fromEnv = StripePayments.layerFromEnv().pipe(Layer.provide(FetchHttpClient
 | `apiKey` | required | The secret or restricted key (`sk_…` / `rk_…`), a `Redacted<string>`; an empty one fails the build with `PaymentConfigError`. |
 | `apiVersion` | `DISTILLED_API_VERSION` | The `Stripe-Version` every request pins. |
 | `maxNetworkRetries` | 2 | Retries after a retryable failure, as in the SDK. |
-| `timeout` | 80 000 | Per-attempt timeout in milliseconds, as in the SDK. |
+| `timeout` | 80 seconds | Per-attempt timeout, as in the SDK: a duration such as `"30 seconds"`, or a number of milliseconds. |
 | `stripeAccount` | none | A connected account to act as on every call (`Stripe-Account`). |
 | `baseUrl` | `https://api.stripe.com` | The API origin (a `stripe-mock` server, say). |
 | `uploadsBaseUrl` | `https://files.stripe.com` | The file-uploads origin (`File.create`; unused by the capabilities). |
