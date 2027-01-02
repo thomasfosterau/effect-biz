@@ -12,6 +12,10 @@ import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as BillOfMaterials from "../BillOfMaterials.js";
 import * as BillsOfMaterials from "../BillsOfMaterials.js";
+import * as Forecast from "../Forecast.js";
+import * as Forecasts from "../Forecasts.js";
+import * as LotSize from "../LotSize.js";
+import * as LotSizes from "../LotSizes.js";
 import * as Planning from "../Planning.js";
 import * as PlanningRun from "../PlanningRun.js";
 import * as Routing from "../Routing.js";
@@ -190,3 +194,48 @@ export type SearchPlanLines = typeof SearchPlanLines.Type;
 /** Runs a list of the lines of a run. */
 export const findPlanLines = ({ id, query, page }: SearchPlanLines) =>
   withPlanning((planning) => planning.lines(id, query, page));
+
+const { fields: forecastFields } = Forecast.Forecast;
+
+/** What a list of forecasts may be filtered and sorted by. */
+export const ListForecasts = Api.listRequest({
+  filter: {
+    companyId: forecastFields.companyId,
+    warehouseId: forecastFields.warehouseId,
+    variantId: forecastFields.variantId,
+    productId: forecastFields.productId,
+  },
+  range: { from: forecastFields.from, until: forecastFields.until },
+  sort: ["from", "until"],
+});
+
+/** Runs a call of `Forecasts` as the caller. */
+export const withForecasts = <A, E extends BizError.BizError, R>(
+  call: (forecasts: Forecasts.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Forecasts.Forecasts.use(call));
+
+/** Runs a list of forecasts. */
+export const findForecasts = ({ query, page }: typeof ListForecasts.Type) =>
+  withForecasts((forecasts) => forecasts.find(query, page));
+
+const { fields: lotSizeFields } = LotSize.LotSize;
+
+/** What a list of lot sizes may be filtered and sorted by. */
+export const ListLotSizes = Api.listRequest({
+  filter: {
+    companyId: lotSizeFields.companyId,
+    warehouseId: lotSizeFields.warehouseId,
+    variantId: lotSizeFields.variantId,
+  },
+  range: {},
+  sort: [],
+});
+
+/** Runs a call of `LotSizes` as the caller. */
+export const withLotSizes = <A, E extends BizError.BizError, R>(
+  call: (lotSizes: LotSizes.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(LotSizes.LotSizes.use(call));
+
+/** Runs a list of lot sizes. */
+export const findLotSizes = ({ query, page }: typeof ListLotSizes.Type) =>
+  withLotSizes((lotSizes) => lotSizes.find(query, page));

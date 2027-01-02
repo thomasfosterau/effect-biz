@@ -21,8 +21,8 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import { workedIn } from "./calendar.js";
 import { planStores } from "./planStores.js";
-import { asPlanner } from "./planLookUp.js";
 import { snapshots } from "./snapshot.js";
+import { checkWarehouse } from "./warehouse.js";
 
 const dependencies = Effect.all(
   {
@@ -55,12 +55,9 @@ const serviceOf = ({
       function* ({ warehouseId }) {
         const company = yield* companies.get(yield* Tenancy.currentCompany);
         const { id: companyId } = company;
-        const warehouse = yield* warehouses.get(warehouseId).pipe(asPlanner("Warehouses"));
-        yield* refuseIf(warehouse.companyId !== companyId || Audit.isArchived(warehouse), () =>
-          Rules.violation("warehouse", "It is no active warehouse of the company", { warehouseId }),
-        );
+        yield* checkWarehouse(warehouses, companyId, warehouseId);
         const today = yield* todayAt(company);
-        const snapshot = yield* snapshotOf({ companyId, warehouseId, today });
+        const snapshot = yield* snapshotOf({ company, warehouseId, today });
         const planned = yield* Planned.plan(snapshot, yield* workedIn(calendars, company.country));
         yield* refuseIf(planned.length > PlanningRun.maxLines, () =>
           Rules.violation("too-many-lines", "The plan has more lines than are kept of one"),

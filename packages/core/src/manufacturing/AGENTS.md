@@ -35,6 +35,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **Inventory is asked as a system principal**, `WorkOrders.NAME` or `Planning.NAME`, never as the caller.
 - **A plan is worked out here, and only here** (`internal/planning.ts`, over `internal/netting.ts`), from a snapshot that a provider read. The same snapshot always gives the same plan. It changes no document, and a run never changes.
 - **A planned work order is planned around as it is**: inventory hears of one only once it is released, so the plan adds what it takes and brings. Count neither twice.
+- **A forecast is what is sold in all, orders included** (`internal/demand.ts`): each order is taken off one forecast, also once it has left, and only the rest is needed besides the orders.
 - **What can't be planned is a line with a reason**, and stops nothing else, but for a cycle.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
@@ -42,6 +43,8 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 ## Terms
 
 - **Planning run** — one plan of a warehouse, with a **line** for each thing to do. It is **netted**: what there is and is to come is taken off what is needed.
+- **Forecast** — how much of a variant a warehouse is thought to sell in a period.
+- **Lot size** — how much of a variant is made or bought at once. Without one it is **lot for lot**: what is short.
 - **Work order** — some of a variant to make in a warehouse, by a day.
 - **Bill of materials** — what a company makes some of a variant from. Each is one **revision** of the recipe.
 - **Component** — something used in the making. An **alternate** may be used in its place.

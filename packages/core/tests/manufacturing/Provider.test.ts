@@ -7,6 +7,8 @@ import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as BillsOfMaterials from "../../src/manufacturing/BillsOfMaterials.ts";
+import * as Forecasts from "../../src/manufacturing/Forecasts.ts";
+import * as LotSizes from "../../src/manufacturing/LotSizes.ts";
 import * as Planning from "../../src/manufacturing/Planning.ts";
 import * as Routings from "../../src/manufacturing/Routings.ts";
 import * as WorkCentres from "../../src/manufacturing/WorkCentres.ts";
@@ -32,6 +34,8 @@ const authorizer = Layer.orDie(
         WorkCentres.actions,
         WorkOrders.actions,
         Planning.actions,
+        Forecasts.actions,
+        LotSizes.actions,
       ],
     }),
   }),
@@ -61,6 +65,14 @@ const services = Layer.mergeAll(
     Planning.Planning,
     Effect.flatMap(implementationOf<Planning.Implementation>("Planning"), Planning.make),
   ),
+  Layer.effect(
+    Forecasts.Forecasts,
+    Effect.flatMap(implementationOf<Forecasts.Implementation>("Forecasts"), Forecasts.make),
+  ),
+  Layer.effect(
+    LotSizes.LotSizes,
+    Effect.flatMap(implementationOf<LotSizes.Implementation>("LotSizes"), LotSizes.make),
+  ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
 const everything = Effect.gen(function* () {
@@ -74,6 +86,18 @@ layer(hostOver(services), { buildPerTest: true })("manufacturing over any provid
       const { http, rpc } = yield* everything;
       expect(rpc).toMatchInlineSnapshot(`
         {
+          "forecasts.forecast.archive": "Forecasts.archive",
+          "forecasts.forecast.create": "Forecasts.create",
+          "forecasts.forecast.get": "Forecasts.get",
+          "forecasts.forecast.list": "Forecasts.find",
+          "forecasts.forecast.restore": "Forecasts.restore",
+          "forecasts.forecast.update": "Forecasts.update",
+          "lot-sizes.lot-size.archive": "LotSizes.archive",
+          "lot-sizes.lot-size.create": "LotSizes.create",
+          "lot-sizes.lot-size.get": "LotSizes.get",
+          "lot-sizes.lot-size.list": "LotSizes.find",
+          "lot-sizes.lot-size.restore": "LotSizes.restore",
+          "lot-sizes.lot-size.update": "LotSizes.update",
           "manufacturing.bill-of-materials.activate": "BillsOfMaterials.activate",
           "manufacturing.bill-of-materials.archive": "BillsOfMaterials.archive",
           "manufacturing.bill-of-materials.create": "BillsOfMaterials.create",

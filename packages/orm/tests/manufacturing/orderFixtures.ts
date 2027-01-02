@@ -9,6 +9,10 @@ import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import type * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import type * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
+import * as Forecast from "@thomasfosterau/effect-biz/manufacturing/Forecast";
+import * as Forecasts from "@thomasfosterau/effect-biz/manufacturing/Forecasts";
+import * as LotSize from "@thomasfosterau/effect-biz/manufacturing/LotSize";
+import * as LotSizes from "@thomasfosterau/effect-biz/manufacturing/LotSizes";
 import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as PlanningRun from "@thomasfosterau/effect-biz/manufacturing/PlanningRun";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
@@ -76,16 +80,23 @@ export const lee = Auth.Policy.permit({
 });
 
 /** Lee plans too. */
-export const leePlans = Auth.Policy.permit({
-  id: "lee-plans",
-  principal: eq(Auth.Entity.ref("User", "lee")),
-  resource: isType(PlanningRun.ENTITY),
-});
+export const leePlans = Array.map([PlanningRun.ENTITY, Forecast.ENTITY, LotSize.ENTITY], (entity) =>
+  Auth.Policy.permit({
+    id: `lee-plans-${entity}`,
+    principal: eq(Auth.Entity.ref("User", "lee")),
+    resource: isType(entity),
+  }),
+);
 
 /** Work orders and planning runs with manufacturing and inventory beneath them, kept in a database. */
 export const servicesOn = <E>(
   database: Layer.Layer<Database, E>,
-  policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [...runner, ...planner, lee, leePlans],
+  policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [
+    ...runner,
+    ...planner,
+    lee,
+    ...leePlans,
+  ],
   /** Other modules on the same database: their tables, and what they authorise. */
   beside: {
     readonly modules: Parameters<typeof storesIn>[1];
@@ -101,6 +112,8 @@ export const servicesOn = <E>(
         undefined,
         [
           Planning.actions,
+          Forecasts.actions,
+          LotSizes.actions,
           WorkOrders.actions,
           BillsOfMaterials.actions,
           Routings.actions,

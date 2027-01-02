@@ -1,5 +1,7 @@
 import * as Auth from "@thomasfosterau/effect-auth";
 import type * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import type * as Forecasts from "@thomasfosterau/effect-biz/manufacturing/Forecasts";
+import type * as LotSizes from "@thomasfosterau/effect-biz/manufacturing/LotSizes";
 import type * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import type * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import type * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
@@ -22,7 +24,9 @@ export const HostApi = HttpApi.make("host")
   .add(ManufacturingHttpApi.RoutingGroup)
   .add(ManufacturingHttpApi.WorkCentreGroup)
   .add(ManufacturingHttpApi.WorkOrderGroup)
-  .add(ManufacturingHttpApi.PlanningGroup);
+  .add(ManufacturingHttpApi.PlanningGroup)
+  .add(ManufacturingHttpApi.ForecastGroup)
+  .add(ManufacturingHttpApi.LotSizeGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -33,6 +37,8 @@ export const user = (id: string) => Auth.Entity.ref("User", id);
 /** Every service of manufacturing. */
 type Services =
   | BillsOfMaterials.BillsOfMaterials
+  | Forecasts.Forecasts
+  | LotSizes.LotSizes
   | Planning.Planning
   | Routings.Routings
   | WorkCentres.WorkCentres
@@ -57,6 +63,12 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       HttpApiBuilder.group(HostApi, "planning-runs", (handlers) =>
         handlers.handleAll(ManufacturingHttpApi.planningHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "forecasts", (handlers) =>
+        handlers.handleAll(ManufacturingHttpApi.forecastHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "lot-sizes", (handlers) =>
+        handlers.handleAll(ManufacturingHttpApi.lotSizeHandlers),
+      ),
     ).pipe(HttpRouter.provideRequest(services)),
     Layer.mergeAll(
       ManufacturingRpc.layer,
@@ -64,6 +76,8 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       ManufacturingRpc.layerWorkCentres,
       ManufacturingRpc.layerWorkOrders,
       ManufacturingRpc.layerPlanning,
+      ManufacturingRpc.layerForecasts,
+      ManufacturingRpc.layerLotSizes,
     ),
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
@@ -73,6 +87,8 @@ export const rpcs = ManufacturingRpc.BillRpcs.merge(
   ManufacturingRpc.WorkCentreRpcs,
   ManufacturingRpc.WorkOrderRpcs,
   ManufacturingRpc.PlanningRpcs,
+  ManufacturingRpc.ForecastRpcs,
+  ManufacturingRpc.LotSizeRpcs,
 );
 
 /** A typed client of each surface. */
@@ -84,6 +100,8 @@ export const clients = Effect.all(
       "work-centres",
       "work-orders",
       "planning-runs",
+      "forecasts",
+      "lot-sizes",
     ]),
     rpc: RpcTest.makeClient(rpcs),
   },

@@ -24,6 +24,60 @@ console.log(Planning.NAME); // "manufacturing.plan"
 
 A run changes nothing: no order, no reservation and no stock. What it says is kept as it was worked out, and the next run is another.
 
+## Forecasts
+
+A forecast is how much of a variant a warehouse is thought to sell from one day until another, in any unit of the product's. `Forecasts` keeps them, and the next run reads them.
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
+import * as Forecasts from "@thomasfosterau/effect-biz/manufacturing/Forecasts";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+
+// Thinks that 200 are sold in July.
+export const expectJuly = Effect.fnUntraced(function* (
+  warehouseId: Location.WarehouseId,
+  variantId: Product.VariantId,
+) {
+  const forecasts = yield* Forecasts.Forecasts;
+  return yield* forecasts.create({
+    warehouseId,
+    variantId,
+    from: CalendarDate.CalendarDate.make("2026-07-01"),
+    until: CalendarDate.CalendarDate.make("2026-07-31"),
+    quantity: new Quantity.Quantity({
+      amount: Decimal.make("200"),
+      unit: Quantity.UnitCode.make("EA"),
+    }),
+  });
+});
+
+console.log(Forecasts.actions.action("create")); // "forecast:create"
+```
+
+- **What customers order is taken off it**, so that nothing is planned twice: every sales order that is wanted on a day of the period, whether or not it has left. One that names no day counts on the day that it was made. What is ordered beyond the forecast is needed as well.
+- **What is left of it** is needed on the first day of the period, or today once that has begun. Forecast by the week if a month's worth is too much to have at once.
+- **Once the period is over** it adds nothing.
+- **Forecasts that overlap add up**, and an order is taken off one of them alone: the one that ends first.
+
+A forecast is refused when it ends before it begins (`manufacturing.days`), for what is not kept in stock (`manufacturing.not-stocked`), and for a warehouse that is archived or another company's (`manufacturing.warehouse`).
+
+## Lot sizes
+
+`LotSizes` says how much of a variant a warehouse makes or buys at once, in the product's own unit. Without one it is exactly what is short: lot for lot.
+
+| `policy` | What is made or bought |
+| --- | --- |
+| `{ _tag: "Fixed", quantity }` | As many lots of `quantity` as it takes, each a line of its own, such as what fills an oven. |
+| `{ _tag: "MinMultiple", minimum, multiple }` | One lot of at least `minimum`, rounded up to a multiple of `multiple`, if one is given, such as of a carton. |
+
+What is made or bought beyond what is short is there for whatever needs it next. A warehouse has one lot size for each variant: another is refused with `AlreadyExists`, also when the first is archived. Restore that one instead.
+
+It is about what planning makes and buys. How much there has to be in stock, and how much is topped up when there is less, is for the [replenishment rule](../inventory/replenishment.md).
+
 ## What a line says
 
 | `kind`      | What to do                                                          |
@@ -42,6 +96,7 @@ A run changes nothing: no order, no reservation and no stock. What it says is ke
 ## What a plan goes by
 
 - **What is needed** is every open reservation of the warehouse, by the day it was asked for. What has no day, or one that has passed, is needed today. That covers sales orders and the components of released work orders.
+- **What is thought to be sold** is what the warehouse's [forecasts](#forecasts) say, less what customers have ordered of it.
 - **What there is** is all of the stock in the warehouse.
 - **What is to come** is what is [expected](../inventory/stock.md) there, such as purchase orders and released work orders, and the work orders that are `planned`, whose components are needed too.
 - **How much there has to be** whatever is promised is said by the [replenishment rule](../inventory/replenishment.md) of the variant and warehouse, in the season that each day is in.
@@ -52,7 +107,7 @@ Only products that are `stocked` are planned.
 
 1. It goes through the variants from what nothing else is made from, down to what is bought. So all that needs a variant is known when its turn comes, whoever needs it.
 2. For each it goes from day to day. What is there is used first, and then what is to come, the soonest first, whether or not it comes in time: that is what `expedite` and `defer` are for.
-3. What is still short is made or bought, in the quantity that is short. The rule's `route` says which. Without a rule it is made when the product is manufacturable and has an active bill, and bought otherwise.
+3. What is still short is made or bought, in the quantity that is short, or in [lots](#lot-sizes) of the size that is set. The rule's `route` says which. Without a rule it is made when the product is manufacturable and has an active bill, and bought otherwise.
 4. What is made is due on the day it is needed, and starts as late as its [routing](README.md#how-long-it-takes) allows. Each component is needed by the day that the operation which uses it starts. What can't start in time starts today, and is late.
 5. What is bought is ordered as many days before as the supplier's `leadTimeDays` says: that of the first supplier in rank that gives one. Without one it is bought on the day that it is needed.
 
@@ -68,6 +123,7 @@ One variant that can't be planned stops nothing else: it gets an `unplanned` lin
 | `manufacturing.no-bill` | It is to be made, and no bill is in effect on the day that it would start. |
 | `manufacturing.phantom` | It is to be made, and is never put into stock. |
 | `manufacturing.too-long` | Its work goes on for more than ten years, or no day is worked. |
+| `manufacturing.too-many-lots` | It would take more than 100 lots of its fixed size at once. |
 
 The whole run is refused for what these say:
 
@@ -80,7 +136,6 @@ The whole run is refused for what these say:
 ## What it does not do yet
 
 - It makes no work orders or purchases of its lines, and runs when it is asked to, not on a schedule.
-- It reads no forecasts, and makes and buys exactly what is short, not in lots.
 - It plans one warehouse, and moves nothing from another.
 - It puts each job where its own lead time does, however busy the work centres are: [`load`](README.md#what-the-work-centres-have-to-do) shows that.
 - By-products count once the order that makes them is released.

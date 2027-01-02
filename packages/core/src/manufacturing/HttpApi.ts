@@ -27,6 +27,10 @@ import * as BillOfMaterials from "./BillOfMaterials.js";
 import type * as BillsOfMaterials from "./BillsOfMaterials.js";
 import * as Explosion from "./Explosion.js";
 import * as LeadTime from "./LeadTime.js";
+import * as Forecast from "./Forecast.js";
+import type * as Forecasts from "./Forecasts.js";
+import * as LotSize from "./LotSize.js";
+import type * as LotSizes from "./LotSizes.js";
 import type * as Planning from "./Planning.js";
 import * as PlanningRun from "./PlanningRun.js";
 import * as RolledUpCost from "./RolledUpCost.js";
@@ -875,4 +879,230 @@ export const planningHandlers: JsonApi.HandlersOf<
         JsonApiQuery.canonicalPairs(planLinesQuery)(query),
       );
     }),
+};
+
+const { fields: forecastFields } = Forecast.Forecast;
+
+const ForecastResource = Resource.make("forecasts", {
+  id: Forecast.ForecastId,
+  attributes: {
+    ...Struct.omit(forecastFields, ["id", "audit"]),
+    companyId: forecastFields.companyId.pipe(equality),
+    warehouseId: forecastFields.warehouseId.pipe(equality),
+    variantId: forecastFields.variantId.pipe(equality),
+    productId: forecastFields.productId.pipe(equality),
+    from: forecastFields.from.pipe(range),
+    until: forecastFields.until.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const forecastOf = (each: Forecast.Forecast) => ({
+  type: "forecasts" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const ForecastDocument = [
+  MediaType.asJsonApi(
+    ForecastResource.document().annotate({ identifier: "ForecastDocument" }),
+    200,
+  ),
+] as const;
+
+const forecastsQuery = JsonApiQuery.schema(ForecastResource, {
+  filter: true,
+  sort: ["from", "until"],
+  page: JsonApi.page,
+  parameters: JsonApi.listParameters,
+});
+
+/** Every command and query of `Forecasts`. */
+export const ForecastGroup = Group.make("forecasts")
+  .add(
+    Endpoint.create(ForecastResource, {
+      identifier: "forecast.create",
+      payload: JsonApi.createPayload("forecasts", Forecast.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(ForecastResource, { identifier: "forecast.get", error: JsonApi.NotFound }),
+    Endpoint.list(ForecastResource, {
+      identifier: "forecast.list",
+      query: forecastsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(ForecastResource, {
+      identifier: "forecast.update",
+      payload: updatePayload("forecasts", Forecast.ForecastId, Forecast.UpdateInput),
+      error: ruleErrors,
+    }),
+    Endpoint.action(ForecastResource, "forecast.archive", {
+      path: "/forecasts/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: ForecastDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(ForecastResource, "forecast.restore", {
+      path: "/forecasts/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: ForecastDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const forecastDocument = Effect.map((each: Forecast.Forecast) => Handlers.data(forecastOf(each)));
+
+/** The handlers of {@link ForecastGroup}. */
+export const forecastHandlers: JsonApi.HandlersOf<
+  typeof ForecastGroup,
+  Forecasts.Forecasts | Api.CallerServices
+> = {
+  "forecast.create": ({ payload }) =>
+    Internal.withForecasts((forecasts) => forecasts.create(payload.data.attributes)).pipe(
+      forecastDocument,
+    ),
+  "forecast.get": ({ params }) =>
+    Internal.withForecasts((forecasts) => forecasts.get(params.id)).pipe(forecastDocument),
+  "forecast.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListForecasts, query);
+      const page = yield* Internal.findForecasts(request);
+
+      return JsonApi.collectionOf(
+        page,
+        forecastOf,
+        "/forecasts",
+        JsonApiQuery.canonicalPairs(forecastsQuery)(query),
+      );
+    }),
+  "forecast.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withForecasts((forecasts) =>
+        forecasts.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(forecastDocument),
+  "forecast.archive": ({ params, payload: { meta } }) =>
+    Internal.withForecasts((forecasts) => forecasts.archive(params.id, meta.version)).pipe(
+      forecastDocument,
+    ),
+  "forecast.restore": ({ params, payload: { meta } }) =>
+    Internal.withForecasts((forecasts) => forecasts.restore(params.id, meta.version)).pipe(
+      forecastDocument,
+    ),
+};
+
+const { fields: lotSizeFields } = LotSize.LotSize;
+
+const LotSizeResource = Resource.make("lot-sizes", {
+  id: LotSize.LotSizeId,
+  attributes: {
+    ...Struct.omit(lotSizeFields, ["id", "audit"]),
+    companyId: lotSizeFields.companyId.pipe(equality),
+    warehouseId: lotSizeFields.warehouseId.pipe(equality),
+    variantId: lotSizeFields.variantId.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const lotSizeOf = (each: LotSize.LotSize) => ({
+  type: "lot-sizes" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const LotSizeDocument = [
+  MediaType.asJsonApi(LotSizeResource.document().annotate({ identifier: "LotSizeDocument" }), 200),
+] as const;
+
+const lotSizesQuery = JsonApiQuery.schema(LotSizeResource, {
+  filter: true,
+  sort: [],
+  page: JsonApi.page,
+  parameters: JsonApi.listParameters,
+});
+
+/** Every command and query of `LotSizes`. */
+export const LotSizeGroup = Group.make("lot-sizes")
+  .add(
+    Endpoint.create(LotSizeResource, {
+      identifier: "lot-size.create",
+      payload: JsonApi.createPayload("lot-sizes", LotSize.CreateInput),
+      idempotency: true,
+      error: [...ruleErrors, JsonApi.AlreadyExists] as const,
+    }),
+    Endpoint.get(LotSizeResource, { identifier: "lot-size.get", error: JsonApi.NotFound }),
+    Endpoint.list(LotSizeResource, {
+      identifier: "lot-size.list",
+      query: lotSizesQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(LotSizeResource, {
+      identifier: "lot-size.update",
+      payload: updatePayload("lot-sizes", LotSize.LotSizeId, LotSize.UpdateInput),
+      error: ruleErrors,
+    }),
+    Endpoint.action(LotSizeResource, "lot-size.archive", {
+      path: "/lot-sizes/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: LotSizeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(LotSizeResource, "lot-size.restore", {
+      path: "/lot-sizes/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: LotSizeDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const lotSizeDocument = Effect.map((each: LotSize.LotSize) => Handlers.data(lotSizeOf(each)));
+
+/** The handlers of {@link LotSizeGroup}. */
+export const lotSizeHandlers: JsonApi.HandlersOf<
+  typeof LotSizeGroup,
+  LotSizes.LotSizes | Api.CallerServices
+> = {
+  "lot-size.create": ({ payload }) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.create(payload.data.attributes)).pipe(
+      lotSizeDocument,
+    ),
+  "lot-size.get": ({ params }) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.get(params.id)).pipe(lotSizeDocument),
+  "lot-size.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListLotSizes, query);
+      const page = yield* Internal.findLotSizes(request);
+
+      return JsonApi.collectionOf(
+        page,
+        lotSizeOf,
+        "/lot-sizes",
+        JsonApiQuery.canonicalPairs(lotSizesQuery)(query),
+      );
+    }),
+  "lot-size.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withLotSizes((lotSizes) =>
+        lotSizes.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(lotSizeDocument),
+  "lot-size.archive": ({ params, payload: { meta } }) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.archive(params.id, meta.version)).pipe(
+      lotSizeDocument,
+    ),
+  "lot-size.restore": ({ params, payload: { meta } }) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.restore(params.id, meta.version)).pipe(
+      lotSizeDocument,
+    ),
 };

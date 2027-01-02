@@ -23,12 +23,15 @@ import type * as ReplenishmentRule from "../../inventory/ReplenishmentRule.js";
 import * as Quantity from "../../Quantity.js";
 import * as Rounding from "../../Rounding.js";
 import type * as BillOfMaterials from "../BillOfMaterials.js";
+import type * as Forecast from "../Forecast.js";
+import * as LotSize from "../LotSize.js";
 import type * as PlanningRun from "../PlanningRun.js";
 import type * as Routing from "../Routing.js";
 import type * as WorkOrder from "../WorkOrder.js";
 import * as Exploding from "./explosion.js";
 import * as Netting from "./netting.js";
 import * as Ordering from "./ordering.js";
+import * as Demand from "./demand.js";
 import * as Recipes from "./recipes.js";
 import * as Revisions from "./revisions.js";
 import * as Routings from "./routing.js";
@@ -44,12 +47,18 @@ export interface Snapshot extends Pick<Recipes.Recipes, "products" | "units"> {
   readonly onHand: HashMap.HashMap<Product.VariantId, BigDecimal.BigDecimal>;
   /** What is promised and has not left. */
   readonly needs: ReadonlyArray<Netting.Need>;
+  /** What is thought to be sold in the periods that are not over. */
+  readonly forecasts: ReadonlyArray<Forecast.Forecast>;
+  /** All that customers ordered for a day of those periods, whether or not it has left. */
+  readonly sold: ReadonlyArray<Demand.Sold>;
   /** What is ordered and has not come. */
   readonly supplies: ReadonlyArray<Netting.Supply>;
   /** The planned work orders that stay as they are: inventory knows nothing of them yet. */
   readonly orders: ReadonlyArray<WorkOrder.WorkOrder>;
   /** How much there is to be of some variants whatever is promised, and how more is got. */
   readonly rules: ReadonlyArray<ReplenishmentRule.ReplenishmentRule>;
+  /** How much of some variants is got at once. */
+  readonly lotSizes: ReadonlyArray<LotSize.LotSize>;
   /** The company's active bills of all these variants, down to what is bought, and any that the orders name. */
   readonly bills: ReadonlyArray<BillOfMaterials.BillOfMaterials>;
   /** The company's active routings of them, and any that the orders name. */
@@ -254,6 +263,9 @@ export const plan = Effect.fnUntraced(function* (
   const { today, products, units, centres } = snapshot;
   const suppliesOf = byVariant(snapshot.supplies);
   const rulesOf = byVariant(snapshot.rules);
+  const forecastsOf = byVariant(snapshot.forecasts);
+  const soldOf = byVariant(snapshot.sold);
+  const lotSizesOf = byVariant(snapshot.lotSizes);
   const ordersOf = byVariant(snapshot.orders);
   const billsOf = byVariant(snapshot.bills);
   const routingsOf = byVariant(snapshot.routings);
@@ -450,15 +462,27 @@ export const plan = Effect.fnUntraced(function* (
     const { baseUnit: unit } = product;
     const { decimals: scale } = yield* Effect.fromResult(Unit.definitionOf(units, unit));
     const policy = new Rounding.RoundingPolicy({ mode: "ceil", scale });
+    /** What is got of an amount: one lot of just that, unless a lot size says otherwise. */
+    const lotsOf = (amount: BigDecimal.BigDecimal) => {
+      const own = Rounding.round(amount, policy);
+      return Option.match(Array.head(lotSizesOf(variantId)), {
+        onNone: () => Option.some(Array.of(own)),
+        onSome: (each) => LotSize.lotsOf(each.policy, own),
+      });
+    };
     const { shortages, used, unused } = Netting.net(
       {
         onHand: Option.getOrElse(HashMap.get(snapshot.onHand, variantId), () => Decimal.zero),
-        needs,
+        needs: [...needs, ...Demand.expected(forecastsOf(variantId), soldOf(variantId), today)],
         supplies: [...suppliesOf(variantId), ...Array.map(orders, ({ supply }) => supply)],
         rule: Array.head(rulesOf(variantId)),
       },
       today,
-      (amount) => Rounding.round(amount, policy),
+      (amount) =>
+        Option.match(lotsOf(amount), {
+          onNone: () => Rounding.round(amount, policy),
+          onSome: BigDecimal.sumAll,
+        }),
     );
     const messages = [
       ...Array.flatMap(used, ({ supply, neededOn }) =>
@@ -467,22 +491,32 @@ export const plan = Effect.fnUntraced(function* (
       ...Array.flatMap(unused, (supply) => message(supply, Option.none(), product, today)),
     ];
     const isMadeHere = isMade(product, variantId);
+    const get = (amount: BigDecimal.BigDecimal, neededOn: CalendarDate.CalendarDate) => {
+      const job: Job = { product, variantId, quantity: new Quantity.Quantity({ amount, unit }) };
+      return (isMadeHere ? toMake(job, neededOn) : Effect.fromResult(toBuy(job, neededOn))).pipe(
+        Effect.catchTag("BusinessRuleViolation", unplanned(job, neededOn)),
+      );
+    };
     const got = yield* Effect.forEach(
       shortages,
-      ({ quantity: amount, neededOn }) => {
-        const job: Job = {
-          product,
-          variantId,
-          quantity: new Quantity.Quantity({ amount, unit }),
-        };
-        return (isMadeHere ? toMake(job, neededOn) : Effect.fromResult(toBuy(job, neededOn))).pipe(
-          Effect.catchTag("BusinessRuleViolation", unplanned(job, neededOn)),
-        );
-      },
+      ({ quantity: amount, neededOn }) =>
+        Option.match(lotsOf(amount), {
+          onNone: () => {
+            const quantity = new Quantity.Quantity({ amount, unit });
+            return Effect.map(
+              unplanned(
+                { product, variantId, quantity },
+                neededOn,
+              )(violation("too-many-lots", "It takes too many lots of the size that is set")),
+              Array.of<Found>,
+            );
+          },
+          onSome: (lots) => Effect.forEach(lots, (each) => get(each, neededOn), { concurrency: 1 }),
+        }),
       { concurrency: 1 },
     );
 
-    return Array.reduce(got, both(taken, { lines: messages, takes: [] }), both);
+    return Array.reduce(Array.flatten(got), both(taken, { lines: messages, takes: [] }), both);
   });
 
   const variants = yield* Effect.fromResult(inOrder(snapshot));

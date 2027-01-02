@@ -55,6 +55,8 @@ import * as RateEntryEvent from "@thomasfosterau/effect-biz/exchange-rates/RateE
 import * as CreditNoteEvent from "@thomasfosterau/effect-biz/invoicing/CreditNoteEvent";
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
 import * as BillOfMaterialsEvent from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterialsEvent";
+import * as ForecastEvent from "@thomasfosterau/effect-biz/manufacturing/ForecastEvent";
+import * as LotSizeEvent from "@thomasfosterau/effect-biz/manufacturing/LotSizeEvent";
 import * as PlanningRunEvent from "@thomasfosterau/effect-biz/manufacturing/PlanningRunEvent";
 import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as RoutingEvent from "@thomasfosterau/effect-biz/manufacturing/RoutingEvent";
@@ -166,6 +168,8 @@ const trailed = Array.flatten([
   WorkCentreEvent.auditTrail,
   WorkOrderEvent.auditTrail,
   PlanningRunEvent.auditTrail,
+  ForecastEvent.auditTrail,
+  LotSizeEvent.auditTrail,
   AccountEvent.auditTrail,
   AccountMappingEvent.auditTrail,
   JournalEvent.auditTrail,

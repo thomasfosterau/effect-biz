@@ -17,7 +17,6 @@ import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
 import type * as Provider from "../Provider.js";
-import type * as Query from "../Query.js";
 import * as Reservation from "./Reservation.js";
 import type * as Stock from "./Stock.js";
 import * as Auth from "@thomasfosterau/effect-auth";
@@ -70,7 +69,7 @@ export interface Service {
   >;
   /** One page of the tenant's that match: with `isShort`, the backorders. */
   readonly find: (
-    query: Query.Query<Reservation.Reservation>,
+    query: Reservation.ReservationQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<Reservation.Reservation>, Stock.FindError, Parties.CallContext>;
 }

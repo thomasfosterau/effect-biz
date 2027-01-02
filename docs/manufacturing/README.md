@@ -425,7 +425,7 @@ To have it in the general ledger, see [Work orders in the ledger](ledger.md).
 
 ## Planning
 
-[`Planning`](planning.md) works out what a warehouse is to make and buy, and by when, for all that is promised of its stock.
+[`Planning`](planning.md) works out what a warehouse is to make and buy, and by when, for all that is promised of its stock and [thought to be sold](planning.md#forecasts), in [lots](planning.md#lot-sizes) of the size that you set.
 
 ## What it does not do yet
 
@@ -439,7 +439,9 @@ To have it in the general ledger, see [Work orders in the ledger](ledger.md).
 
 `manufacturing.planning-run.completed` says which warehouse was planned, and how many lines of each kind there are.
 
-`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent`, `WorkOrderEvent` and `PlanningRunEvent` are their lists for `AuditTrail.subscriber`.
+`manufacturing.forecast.created`, `.updated`, `.archived` and `.restored` carry what is thought to be sold, where, how much and when. The same of `manufacturing.lot-size` say which variant and warehouse it is of.
+
+`auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent`, `WorkOrderEvent`, `PlanningRunEvent`, `ForecastEvent` and `LotSizeEvent` are their lists for `AuditTrail.subscriber`.
 
 ## Entry points
 
@@ -451,8 +453,8 @@ To have it in the general ledger, see [Work orders in the ledger](ledger.md).
 | `./manufacturing/LedgerLink` | [What work orders cost, in the general ledger](ledger.md). |
 | `./manufacturing/Explosion` | What making something takes, and where something is used. |
 | `./manufacturing/RolledUpCost` | What making something costs. |
-| `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders`, `./manufacturing/Planning` | The other services, as `BillsOfMaterials`. |
-| `./manufacturing/Routing`, `./manufacturing/WorkCentre`, `./manufacturing/WorkOrder`, `./manufacturing/PlanningRun` | Their entities and the commands' inputs. |
-| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent`, `./manufacturing/WorkOrderEvent`, `./manufacturing/PlanningRunEvent` | The domain events their commands record. |
+| `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders`, `./manufacturing/Planning`, `./manufacturing/Forecasts`, `./manufacturing/LotSizes` | The other services, as `BillsOfMaterials`. |
+| `./manufacturing/Routing`, `./manufacturing/WorkCentre`, `./manufacturing/WorkOrder`, `./manufacturing/PlanningRun`, `./manufacturing/Forecast`, `./manufacturing/LotSize` | Their entities and the commands' inputs. |
+| `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent`, `./manufacturing/WorkOrderEvent`, `./manufacturing/PlanningRunEvent`, `./manufacturing/ForecastEvent`, `./manufacturing/LotSizeEvent` | The domain events their commands record. |
 | `./manufacturing/LeadTime`, `./manufacturing/WorkLoad` | What is asked, and what is answered, of lead times and of the load. |
 | `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

@@ -17,6 +17,8 @@ import { fieldsOf } from "../../src/internal/copying.ts";
 import * as ReplenishmentRule from "../../src/inventory/ReplenishmentRule.ts";
 import * as BillOfMaterials from "../../src/manufacturing/BillOfMaterials.ts";
 import type * as Netting from "../../src/manufacturing/internal/netting.ts";
+import * as Forecast from "../../src/manufacturing/Forecast.ts";
+import * as LotSize from "../../src/manufacturing/LotSize.ts";
 import * as Planned from "../../src/manufacturing/internal/planning.ts";
 import * as Routing from "../../src/manufacturing/Routing.ts";
 import * as WorkCentre from "../../src/manufacturing/WorkCentre.ts";
@@ -118,6 +120,12 @@ interface World {
     Partial<ReplenishmentRule.ReplenishmentRule> & { readonly name: Name }
   >;
   readonly bills?: ReadonlyArray<Recipe>;
+  readonly forecasts?: ReadonlyArray<
+    readonly [name: Name, amount: string, from: string, until: string]
+  >;
+  /** What customers ordered, which is among the needs while it has not left. */
+  readonly sold?: ReadonlyArray<readonly [name: Name, amount: string, on: string]>;
+  readonly lots?: Partial<Record<Name, LotSize.Policy>>;
 }
 
 const billsOf = Effect.fnUntraced(function* (recipes: ReadonlyArray<Recipe>) {
@@ -157,11 +165,16 @@ const snapshotOf = Effect.fnUntraced(function* ({
   orders = [],
   rules = [],
   bills = standard,
+  forecasts = [],
+  sold = [],
+  lots = {},
 }: World) {
   const product = fieldsOf(yield* sampleOf(Product.Product));
   const routing = fieldsOf(yield* sampleOf(Routing.Routing));
   const order = fieldsOf(yield* sampleOf(WorkOrder.WorkOrder));
   const rule = fieldsOf(yield* sampleOf(ReplenishmentRule.ReplenishmentRule));
+  const forecast = fieldsOf(yield* sampleOf(Forecast.Forecast));
+  const lotSize = fieldsOf(yield* sampleOf(LotSize.LotSize));
   const centre = new WorkCentre.WorkCentre({
     ...fieldsOf(yield* sampleOf(WorkCentre.WorkCentre)),
     hoursPerDay: decimal("1"),
@@ -195,6 +208,29 @@ const snapshotOf = Effect.fnUntraced(function* ({
       quantity: decimal(amount),
       on: Option.map(Option.fromUndefinedOr(on), day),
     })),
+    forecasts: Array.map(
+      forecasts,
+      ([name, amount, from, until], index) =>
+        new Forecast.Forecast({
+          ...forecast,
+          id: Forecast.ForecastId.make(idOf(6, index)),
+          variantId: variantOf(name),
+          quantity: quantity(amount),
+          from: day(from),
+          until: day(until),
+        }),
+    ),
+    sold: Array.map(sold, ([name, amount, on]) => ({
+      variantId: variantOf(name),
+      quantity: decimal(amount),
+      on: day(on),
+    })),
+    lotSizes: Array.flatMap(names, (name) =>
+      Array.map(
+        Option.toArray(Option.fromUndefinedOr(lots[name])),
+        (policy) => new LotSize.LotSize({ ...lotSize, variantId: variantOf(name), policy }),
+      ),
+    ),
     supplies: Array.map(
       supplies,
       ([name, amount, on, documentId, lineId = documentId]): Netting.Supply => ({
@@ -391,6 +427,120 @@ describe("the plan of a product of several levels", () => {
         "08-06 buy 3 pipe due 08-13 for 08-13",
         "08-13 make 1 frame due 08-14 for 08-14",
       ],
+    ],
+  });
+});
+
+describe("what is thought to be sold", () => {
+  cases({
+    "is needed as the period begins, or today, but for what was ordered of it": [
+      {
+        forecasts: [
+          ["rim", "10", "2026-07-01", "2026-07-31"],
+          ["rim", "8", "2026-08-01", "2026-08-31"],
+        ],
+        needs: [["rim", "3", "2026-07-20"]],
+        sold: [
+          ["rim", "3", "2026-07-20"],
+          // It has left already.
+          ["rim", "4", "2026-07-02"],
+        ],
+      },
+      [
+        "07-06 buy 3 rim due 07-16 for 07-06 LATE",
+        "07-10 buy 3 rim due 07-20 for 07-20",
+        "07-22 buy 8 rim due 08-01 for 08-01",
+      ],
+    ],
+    "is nothing once the period is over, or when more was ordered": [
+      {
+        forecasts: [
+          ["rim", "10", "2026-06-01", "2026-07-05"],
+          ["rim", "2", "2026-07-20", "2026-07-26"],
+        ],
+        sold: [["rim", "5", "2026-07-20"]],
+      },
+      [],
+    ],
+    "adds up where periods overlap, and an order counts once, where the period ends first": [
+      {
+        forecasts: [
+          ["rim", "10", "2026-07-20", "2026-08-31"],
+          ["rim", "4", "2026-07-27", "2026-08-02"],
+        ],
+        sold: [
+          ["rim", "6", "2026-07-28"],
+          ["rim", "1", "2026-09-01"],
+        ],
+      },
+      // Four of the six are off the second, and two off the first.
+      ["07-10 buy 8 rim due 07-20 for 07-20"],
+    ],
+    "takes its components with it, beside those of what is ordered": [
+      {
+        forecasts: [["trailer", "5", "2026-07-20", "2026-07-26"]],
+        needs: [
+          ["trailer", "2", "2026-07-22"],
+          ["wheel", "1", "2026-07-20"],
+        ],
+        sold: [["trailer", "2", "2026-07-22"]],
+        onHand: { wheel: "9", rim: "9", spoke: "999", tyre: "9" },
+      },
+      [
+        "07-20 make 3 trailer due 07-20 for 07-20",
+        "07-22 make 2 trailer due 07-22 for 07-22",
+        "07-22 make 2 wheel due 07-22 for 07-22",
+      ],
+    ],
+  });
+});
+
+describe("the size of a lot", () => {
+  const fixed = (amount: string) => LotSize.Fixed.make({ quantity: decimal(amount) });
+  const atLeast = (minimum: string, multiple?: string) =>
+    LotSize.MinMultiple.make({
+      minimum: decimal(minimum),
+      ...(multiple !== undefined && { multiple: decimal(multiple) }),
+    });
+  const twice: World = {
+    needs: [
+      ["rim", "25", "2026-07-20"],
+      ["rim", "10", "2026-07-27"],
+    ],
+  };
+
+  cases({
+    "makes as many lots as it takes, and leaves the rest for what comes after": [
+      { ...twice, lots: { rim: fixed("10") } },
+      [
+        "07-10 buy 10 rim due 07-20 for 07-20",
+        "07-10 buy 10 rim due 07-20 for 07-20",
+        "07-10 buy 10 rim due 07-20 for 07-20",
+        "07-17 buy 10 rim due 07-27 for 07-27",
+      ],
+    ],
+    "is at least so much, whatever is needed": [
+      { ...twice, lots: { rim: atLeast("40") } },
+      ["07-10 buy 40 rim due 07-20 for 07-20"],
+    ],
+    "is a multiple, also of more than the least": [
+      { ...twice, lots: { rim: atLeast("20", "12") } },
+      ["07-10 buy 36 rim due 07-20 for 07-20"],
+    ],
+    "counts for the components too, each of which has its own": [
+      {
+        needs: [["frame", "3", "2026-07-15"]],
+        lots: { frame: fixed("2"), pipe: atLeast("0", "6") },
+      },
+      [
+        "07-07 buy 18 pipe due 07-14 for 07-14",
+        "07-14 make 2 frame due 07-15 for 07-15",
+        "07-14 make 2 frame due 07-15 for 07-15",
+      ],
+    ],
+    "is no reason to make a great many of them": [
+      { needs: [["rim", "101", "2026-07-20"]], lots: { rim: fixed("1") } },
+      ["07-20 unplanned 101 rim for 07-20: manufacturing.too-many-lots"],
     ],
   });
 });
