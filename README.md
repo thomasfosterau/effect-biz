@@ -63,7 +63,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./invoicing`](docs/invoicing/README.md) | Invoices and credit notes: what a company bills its customers and takes off again, the tax on it, when it is due, and what it is in the company's own currency |
 | [`./bills`](docs/bills/README.md) | Supplier bills and supplier credits: what suppliers charge a company, for orders or anything else, with its tax, when it is to be paid and who approved it |
 | [`./templates`](docs/templates/README.md) | HTML templates of printed documents, such as invoices, purchase orders and packing slips, which a host or a company can replace with its own |
-| [`./au`](docs/au/README.md) | Australia's rules, for a host that does business there: ABN, ACN, ARBN and tax file number checks, and the port that looks up an ABN |
+| [`./au`](docs/au/README.md) | Australia's rules, for a host that does business there: ABN, ACN, ARBN and tax file number checks, addresses, public holidays by state, and the port that looks up an ABN |
 | [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, in revisions |
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
 | [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; and the bank accounts that it pays into |

@@ -6,6 +6,8 @@ Australia's rules for a host that does business there. Core's modules know no co
 | --- | --- |
 | `./au/Australia` | `layer`, the localisation ports for Australia alone, and `locale`, to list beside other countries' |
 | `./au/Identifiers` | ABN, ACN, ARBN and tax file number: checking and writing them |
+| `./au/Addresses` | The states and territories, their postcodes, and the address as Australia Post asks for it |
+| `./au/Holidays` | Public holidays by state and territory |
 | `./au/AbnLookup` | The port that asks the Australian Business Register who an ABN belongs to |
 
 ## Example
@@ -47,6 +49,57 @@ Spaces and hyphens are dropped, and the digits alone are stored. `Identifiers.fo
 A number that passes is well formed. It may still belong to nobody, or to somebody else: ask the register. Identifiers stored before you provided the locale are not checked again until they are next written.
 
 **Keep tax file numbers out of parties and companies.** The law limits who may ask for one and what for, and a party's identifiers are plain values in the database that anyone who may read the party sees. An eight-digit number, which some organisations hold, is refused, and so are the codes that stand for no number in a report to the tax office, such as `111 111 111`.
+
+## Addresses
+
+An Australian address needs a locality, a state or territory (`NSW`) and a postcode, and the postcode must be one of the state's. Towns whose postcode is another state's, such as Jennings (`NSW 4383`), are let through. It isn't checked that the postcode is in use, or is the locality's.
+
+Mail for the external territories is written with a state: Norfolk Island is `NSW 2899`, and Christmas Island `WA 6798`. Each also has an ISO country code of its own (`NF`, `CX`), and an address that uses one has no format here. Jervis Bay is `ACT 2540`.
+
+The last line prints in capitals: `SYDNEY NSW 2000`.
+
+## Public holidays
+
+Each state's and territory's holidays are worked out from its Act, with the days moved or added when one is on a weekend, for 2027 on. An earlier year gets the same rules, which may not be those of its day. Without a state, you get only the holidays that all of them observe.
+
+An evening, such as Christmas Eve from 7 pm in South Australia, is listed with its `hours`, and the day is still a working day.
+
+Some holidays follow no rule. Those declared for one year are in the calendar if they were known when it was written: the extra Monday for Anzac Day 2027 in New South Wales, and Western Australia's Show Day on 25 September 2028, which is listed but not yet proclaimed. Add the others yourself:
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as HolidayCalendar from "@thomasfosterau/effect-biz/HolidayCalendar";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as Australia from "@thomasfosterau/effect-biz/au/Australia";
+import * as Holidays from "@thomasfosterau/effect-biz/au/Holidays";
+
+const show = CalendarDate.CalendarDate.make("2027-08-11");
+
+// The later calendar takes the place of the locale's own.
+const layer = Localisation.layer([
+  Australia.locale,
+  {
+    holidayCalendars: [
+      Holidays.calendarWith([{ date: show, name: "Royal Queensland Show", subdivision: "QLD" }]),
+    ],
+  },
+]);
+
+const program = HolidayCalendar.HolidayCalendars.use((calendars) =>
+  calendars.isWorkingDay(show, { country: Holidays.calendar.country, subdivision: "QLD" }),
+);
+
+console.log(Effect.runSync(program.pipe(Effect.provide(layer)))); // false
+```
+
+You need to add:
+
+- Victoria's Friday before the AFL Grand Final, once the AFL has set its date.
+- A region's own day: show days in Queensland, the Northern Territory and Tasmania, Hobart's Regatta Day, and where a Victorian council has swapped Melbourne Cup Day for another.
+- Western Australia's Show Day from 2029, and any day that a government declares later.
+
+Easter Tuesday, which in Tasmania is mostly for the public service, is not in the calendar.
 
 ## Looking up an ABN
 
