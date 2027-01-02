@@ -42,6 +42,7 @@ describe("the contract", () => {
         "ledger.account.activity",
         "ledger.account.archive",
         "ledger.account.balance-sheet",
+        "ledger.account.by-dimension",
         "ledger.account.create",
         "ledger.account.get",
         "ledger.account.list",

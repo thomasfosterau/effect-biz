@@ -52,6 +52,7 @@ import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
 import * as Catalogue from "../catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
 import * as SalesStorage from "../../src/sales/Sales.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 export {
   AUD,
@@ -165,8 +166,7 @@ export const servicesWith = <Others, E>(
     Layer.provideMerge(
       Layer.mergeAll(
         CatalogueStorage.layer({ rounding: "half-from-zero" }),
-        Parties.layer,
-        Profiles.layer,
+        PartyDirectory.layer,
         Workflow.layer,
       ),
     ),

@@ -61,6 +61,7 @@ import * as CatalogueStorage from "../../src/catalogue/Catalogue.ts";
 import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
 import * as Catalogue from "../catalogue/fixtures.ts";
 import { inCompanyWith, type Numbered } from "../../../core/tests/company.fixtures.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 export {
   amountOf,
@@ -220,11 +221,7 @@ export const servicesOver = <E>(
 ) =>
   Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(
-        CatalogueStorage.layer({ rounding: "half-from-zero" }),
-        Parties.layer,
-        Profiles.layer,
-      ),
+      Layer.mergeAll(CatalogueStorage.layer({ rounding: "half-from-zero" }), PartyDirectory.layer),
     ),
     Layer.provideMerge(ports),
     Layer.provideMerge(

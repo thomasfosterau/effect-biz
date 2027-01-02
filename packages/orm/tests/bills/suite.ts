@@ -11,8 +11,8 @@ import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/Purch
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";

@@ -34,15 +34,13 @@ import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryU
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
@@ -50,6 +48,7 @@ import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalP
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as Storage from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
@@ -117,7 +116,7 @@ const setUp = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
-    PartySql.module,
+    PartyDirectory.module,
     Catalogue.module,
     Workflow.module,
     Purchasing.module,
@@ -148,8 +147,7 @@ const layer = Storage.layer.pipe(
   ),
   Layer.provideMerge(
     Layer.mergeAll(
-      Parties.layer,
-      Profiles.layer,
+      PartyDirectory.layer,
       Catalogue.layer({ rounding: "half-from-zero" }),
       Workflow.layer,
     ),
@@ -163,7 +161,6 @@ const layer = Storage.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

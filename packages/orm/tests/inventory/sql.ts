@@ -1,12 +1,11 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../../src/sql/Dialect.ts";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
+import * as SqlNumberSequences from "../../src/sql/SqlNumberSequences.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
+import type * as SqlUnitOfWork from "../../src/sql/SqlUnitOfWork.ts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -25,6 +24,7 @@ import { stockSuite } from "./stockSuite.ts";
 import { valuationsSuite } from "./valuationsSuite.ts";
 import { warehousesSuite } from "./warehousesSuite.ts";
 import type { Storage } from "./suites.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 /** A database with its unit of work. */
 type Services =
@@ -35,7 +35,7 @@ type Services =
 
 const modules = [
   Foundation.module,
-  PartySql.module,
+  PartyDirectory.module,
   Catalogue.module,
   Sales.module,
   Workflow.module,
@@ -48,7 +48,7 @@ export const storesIn = <E>(
   database: Layer.Layer<Services, E>,
   more: Parameters<typeof Migrator.run>[0] = [],
 ) =>
-  Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+  Layer.mergeAll(SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([...modules, ...more])))),
     Layer.provideMerge(database),

@@ -1,7 +1,7 @@
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as CoreTables from "@thomasfosterau/effect-biz/sql/Tables";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Dialect from "../src/sql/Dialect.ts";
+import type * as Migrator from "../src/sql/Migrator.ts";
+import * as CoreTables from "../src/sql/Tables.ts";
+import * as Testing from "../src/sql/Testing.ts";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -13,7 +13,6 @@ import { Rules } from "@thomasfosterau/effect-biz/invoicing/ProviderInternal";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTerm";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -23,6 +22,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { CatalogueStores } from "../../catalogue/internal/stores.js";
+import { PartyStores } from "../../party/internal/stores.js";
 
 /** The name of the system principal that reads what an invoice's tax and terms depend on. */
 export const NAME = "invoicing.work-out";
@@ -68,7 +68,7 @@ const variantIn = (found: ReadonlyArray<Product.Product>, id: Product.VariantId)
 const dependencies = Effect.all(
   {
     products: CatalogueStores.from("products"),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
+    profiles: PartyStores.from("profiles"),
     taxes: Effect.service(Taxes.Taxes),
     terms: Effect.service(PaymentTerms.PaymentTerms),
     ids: Effect.service(Id.IdGenerator),

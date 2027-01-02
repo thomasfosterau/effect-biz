@@ -7,6 +7,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
+import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as StockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
@@ -18,16 +19,16 @@ import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as SalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -76,7 +77,7 @@ export const layer = Dialect.layer.pipe(Layer.provideMerge(client));
 /** The tables of each module the host uses. Order is no matter: each names those it needs. */
 const modules = [
   Foundation.module,
-  PartySql.module,
+  PartyDirectory.module,
   Catalogue.module,
   Crm.module,
   Service.module,
@@ -96,6 +97,7 @@ const modules = [
   Manufacturing.module,
   Payables.module,
   Hr.module,
+  Dimensions.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

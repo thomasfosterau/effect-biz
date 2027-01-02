@@ -11,9 +11,9 @@
 import type * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Repository from "@thomasfosterau/effect-biz/Repository";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "./sql/Dialect.js";
+import * as SqlRepository from "./sql/SqlRepository.js";
+import type * as SqlUnitOfWork from "./sql/SqlUnitOfWork.js";
 import type * as Aggregate from "@thomasfosterau/effect-domain/Aggregate";
 import type * as Type from "@thomasfosterau/effect-domain/Type";
 import type { Expr } from "@thomasfosterau/effect-orm/Expr";
@@ -55,9 +55,9 @@ export interface Options<
  * import * as Audit from "@thomasfosterau/effect-biz/Audit";
  * import * as Entity from "@thomasfosterau/effect-biz/Entity";
  * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as Migrations from "@thomasfosterau/effect-biz-orm/Migrations";
  * import * as Repository from "@thomasfosterau/effect-biz-orm/Repository";

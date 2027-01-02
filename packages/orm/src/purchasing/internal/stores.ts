@@ -1,5 +1,6 @@
 /** The repositories of purchasing: they check no policy or rule and record no event. */
 
+import type { PartyStores } from "../../party/internal/stores.js";
 import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
@@ -7,7 +8,7 @@ import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOr
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -21,7 +22,7 @@ const numbered = { companyId: "id", number: "text", status: "text", currency: "t
 
 const make = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { sql, among, inside, insideAny, listed } = yield* StorageInternal.conditions;
+  const { sql, among, inside, insideAny, listed } = yield* conditions;
   const requisitions = yield* Repository.make({
     table: tables.requisitions,
     entity: Entity.make(PurchaseRequisition.ENTITY, PurchaseRequisition.PurchaseRequisition),
@@ -58,10 +59,8 @@ const make = Effect.fnUntraced(function* () {
       ...requisitions,
       find: (query: PurchaseRequisition.PurchaseRequisitionQuery, request: Page.Request = {}) =>
         requisitions.findWhere(query, request, [
-          ...StorageInternal.when(given(query.requesterIds), (ids) =>
-            inside("requester", ["id"], ids),
-          ),
-          ...StorageInternal.when(
+          ...when(given(query.requesterIds), (ids) => inside("requester", ["id"], ids)),
+          ...when(
             given(query.partyIds),
             (ids) =>
               sql`(${sql.or([
@@ -78,22 +77,20 @@ const make = Effect.fnUntraced(function* () {
         requests.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.supplierIds), (ids) => listed("supplier_ids", ids)),
+          when(given(query.supplierIds), (ids) => listed("supplier_ids", ids)),
         ),
     },
     orders: {
       ...orders,
       find: (query: PurchaseOrder.PurchaseOrderQuery, request: Page.Request = {}) =>
         orders.findWhere(query, request, [
-          ...StorageInternal.when(given(query.requisitionIds), (ids) =>
+          ...when(given(query.requisitionIds), (ids) =>
             insideAny("lines", [["requisition", "requisitionId"]], ids),
           ),
-          ...StorageInternal.when(given(query.salesOrderIds), (ids) =>
+          ...when(given(query.salesOrderIds), (ids) =>
             insideAny("lines", [["sales", "orderId"]], ids),
           ),
-          ...StorageInternal.when(given(query.customerIds), (ids) =>
-            inside("deliver_to", ["partyId"], ids),
-          ),
+          ...when(given(query.customerIds), (ids) => inside("deliver_to", ["partyId"], ids)),
         ]),
     },
     suggestions: {
@@ -102,7 +99,7 @@ const make = Effect.fnUntraced(function* () {
         suggestions.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.supplierIds), (ids) => among("supplier_id", ids)),
+          when(given(query.supplierIds), (ids) => among("supplier_id", ids)),
         ),
     },
   };
@@ -129,5 +126,5 @@ export class PurchasingStores extends Context.Service<PurchasingStores, Reposito
 
 /** What the host gives once an effect that asks for `R` has the stores. */
 export type WithoutPurchasing<R> =
-  | Exclude<R, PurchasingStores | CatalogueStores>
+  | Exclude<R, PurchasingStores | CatalogueStores | PartyStores>
   | Layer.Services<typeof PurchasingStores.layer>;

@@ -31,7 +31,6 @@ import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
@@ -39,14 +38,15 @@ import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as TaxEstimates from "@thomasfosterau/effect-biz/sales/TaxEstimates";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const AUD = Currency.make("AUD");
 
@@ -108,16 +108,18 @@ const program = Effect.gen(function* () {
 });
 
 // The tables.
-const migrate = Migrator.run([Foundation.module, PartySql.module, Catalogue.module, Sales.module]);
+const migrate = Migrator.run([
+  Foundation.module,
+  PartyDirectory.module,
+  Catalogue.module,
+  Sales.module,
+]);
 
-const stores = Layer.mergeAll(
-  SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
-  PartySql.layer,
-);
+const stores = SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer));
 
 const layer = Sales.layer.pipe(
   Layer.provide(Catalogue.layer({ rounding: "half-from-zero" })),
-  Layer.provideMerge(Parties.layer),
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide([
     ApprovalGate.layerOpen,
     CreditExposure.layerNone,
@@ -145,7 +147,7 @@ Effect.runPromise(
 ).then(console.log); // SO-1: confirmed, AUD 570
 ```
 
-Run the migrations with those of the host's other modules, before anything uses sales ([Migrations](../sql/migrations.md)). It reads parties, their profiles and products from their modules' repositories, and prices through the catalogue's services.
+Run the migrations with those of the host's other modules, before anything uses sales ([Migrations](../sql/migrations.md)). It reads parties, their profiles and products from their modules' tables, and prices through the catalogue's services.
 
 ## Subscribers
 

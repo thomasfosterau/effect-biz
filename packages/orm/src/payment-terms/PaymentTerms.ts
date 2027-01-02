@@ -14,9 +14,9 @@ import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -47,8 +47,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses the services.
  * export const migrate = Migrator.run([Foundation.module, PaymentTerms.module]);

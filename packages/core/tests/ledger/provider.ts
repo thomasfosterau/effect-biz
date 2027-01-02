@@ -9,6 +9,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Revision from "@thomasfosterau/effect-biz/Revision";
@@ -20,6 +21,7 @@ import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import type * as Result from "effect/Result";
 import * as Account from "../../src/ledger/Account.ts";
@@ -122,12 +124,20 @@ const shelf = Effect.fnUntraced(function* <A extends Kept>(entity: string) {
   };
 });
 
-const priced = ({ accountId, side, amount, base, memo }: Journal.LineInput): Journal.Line => ({
+const priced = ({
+  accountId,
+  side,
+  amount,
+  base,
+  dimensions = DimensionSet.empty,
+  memo,
+}: Journal.LineInput): Journal.Line => ({
   accountId,
   side,
   // It has no rates of its own: another currency comes with what it is in this one.
   amount: base ?? amount,
   original: Option.none(),
+  dimensions,
   memo: Option.fromUndefinedOr(memo),
 });
 
@@ -579,6 +589,69 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             })),
             debit: Money.fromMinorUnits(debit, AUD),
             credit: Money.fromMinorUnits(credit, AUD),
+          };
+        }),
+        byDimension: Effect.fnUntraced(function* ({ dimension, from, to = today }) {
+          const lines = Array.flatMap(
+            Array.filter(
+              yield* posted,
+              ({ date, source }) =>
+                (from === undefined || date >= from) &&
+                date <= to &&
+                !Option.exists(source, ({ entityKind }) => entityKind === Period.YEAR),
+            ),
+            (each: Journal.Journal) => each.lines,
+          );
+          const all = Array.map(HashMap.toEntries(Rules.sumsOf(lines)), ([accountId, sum]) => ({
+            accountId,
+            ...sum,
+          }));
+          const valueIds = Array.dedupe(
+            Array.flatMap(lines, ({ dimensions }) =>
+              Option.toArray(Record.get(dimensions, dimension)),
+            ),
+          ).toSorted();
+          const valued = Array.flatMap(valueIds, (valueId) =>
+            Array.map(
+              HashMap.toEntries(
+                Rules.sumsOf(
+                  Array.filter(lines, ({ dimensions }) => dimensions[dimension] === valueId),
+                ),
+              ),
+              ([accountId, sum]) => ({ accountId, valueId: Option.some(valueId), ...sum }),
+            ),
+          );
+          const rows = Rules.byValue(all, valued);
+
+          return {
+            companyId: yield* Tenancy.currentCompany,
+            dimension,
+            from: Option.fromUndefinedOr(from),
+            to,
+            rows: Array.flatMap(
+              Array.sortBy(O.mapInput(O.String, ({ code }: Account.Account) => code))(
+                yield* accounts.list,
+              ),
+              ({ id, code, name, kind }) =>
+                Array.map(
+                  Array.filter(
+                    rows,
+                    ({ accountId, debit, credit }) => accountId === id && debit !== credit,
+                  ),
+                  ({ valueId, ...valuedSums }) => {
+                    const { debit, credit } = Rules.net(valuedSums);
+                    return {
+                      accountId: id,
+                      code,
+                      name,
+                      kind,
+                      valueId,
+                      debit: Money.fromMinorUnits(debit, AUD),
+                      credit: Money.fromMinorUnits(credit, AUD),
+                    };
+                  },
+                ),
+            ),
           };
         }),
         activity: Effect.fnUntraced(function* (accountId, input = {}) {

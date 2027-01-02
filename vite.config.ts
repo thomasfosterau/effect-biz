@@ -20,6 +20,7 @@ const effectTsgo: typeof recommended = {
 /** Every published package, in dependency order. A new package adds itself here. */
 const packages = [
   "@thomasfosterau/effect-biz",
+  "@thomasfosterau/effect-biz-cloudflare",
   "@thomasfosterau/effect-biz-orm",
   "@thomasfosterau/effect-biz-stripe",
 ];

@@ -33,6 +33,8 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
+import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
@@ -59,6 +61,7 @@ import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
+import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
@@ -85,6 +88,7 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
@@ -221,6 +225,7 @@ const everyday = [
   CreditNotes.actions,
   Routings.actions,
   WorkCentres.actions,
+  WorkOrders.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -240,6 +245,8 @@ const model = Authorization.model({
     Employees.actions,
     Departments.actions,
     Positions.actions,
+    Dimensions.actions,
+    DimensionValues.actions,
     Authorization.company,
   ],
   entities: {
@@ -259,6 +266,7 @@ const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
+const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
 /** What working out tax reads. */
@@ -268,12 +276,16 @@ const taxReads = [
   TaxSettings.actions.action("read"),
 ];
 
-/** What staff see of how the business is arranged. */
+/** What staff see of how the business is arranged, and of what its figures are told apart by. */
 const chartReads = [
   Departments.actions.action("read"),
   Departments.actions.action("list"),
   Positions.actions.action("read"),
   Positions.actions.action("list"),
+  Dimensions.actions.action("read"),
+  Dimensions.actions.action("list"),
+  DimensionValues.actions.action("read"),
+  DimensionValues.actions.action("list"),
 ];
 
 const policies = [
@@ -306,7 +318,7 @@ const policies = [
   ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
-  // And its departments and positions. Who works here, since when and under whom is for admins:
+  // And its departments, positions and dimensions. Who works here, since when and under whom is for admins:
   // it is personal, and it decides who approves what somebody asks for.
   ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
@@ -318,6 +330,16 @@ const policies = [
   // What works out the tax on an invoice, and when it is due.
   ...Array.map([...taxReads, PaymentTerms.actions.action("read")], (id) =>
     permit({ id: `invoice-works-out-${id}`, principal: invoiceWorker, action: action(id) }),
+  ),
+  // What reserves the components of a work order, and expects what it makes.
+  ...Array.map(
+    [
+      Warehouses.actions.action("read"),
+      Reservations.actions.action("request"),
+      Reservations.actions.action("release"),
+      Arrivals.actions.action("expect"),
+    ],
+    (id) => permit({ id: `work-orders-${id}`, principal: orderRunner, action: action(id) }),
   ),
   // The subscriber that posts what stock is worth.
   ...Array.map(
@@ -391,7 +413,7 @@ const layerResolvers = Layer.unwrap(
       ),
     );
     return Authorization.layerResolvers({
-      User: yield* PartyAccess.resolver(roles),
+      User: yield* PartyDirectory.resolver(roles),
       Ticket: yield* Service.resolver,
     });
   }),

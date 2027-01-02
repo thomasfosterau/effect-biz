@@ -1,7 +1,7 @@
 /**
  * The foundation of effect-biz: the identifiers, tenancy context, error
  * channel, domain events and repository conventions every domain module builds
- * on. The domain modules (`./party`, `./crm`, …) and `./sql` are not here: each
+ * on. The domain modules (`./party`, `./crm`, …) are not here: each
  * is imported by its own path.
  *
  * Each module is also its own subpath. `./Authorization` (optional effect-auth
@@ -39,6 +39,7 @@ export * as Country from "./Country.js";
 export * as Currency from "./Currency.js";
 export * as Decimal from "./Decimal.js";
 export * as Dispatcher from "./Dispatcher.js";
+export * as DimensionSet from "./DimensionSet.js";
 export * as Document from "./Document.js";
 export * as DomainEvent from "./DomainEvent.js";
 export * as Entity from "./Entity.js";
@@ -73,3 +74,4 @@ export * as Rounding from "./Rounding.js";
 export * as Subscriber from "./Subscriber.js";
 export * as Tenancy from "./Tenancy.js";
 export * as UnitOfWork from "./UnitOfWork.js";
+export * as WebhookInbox from "./WebhookInbox.js";

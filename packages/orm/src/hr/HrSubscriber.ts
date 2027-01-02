@@ -7,11 +7,12 @@
 
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { HrStores } from "./internal/stores.js";
 
 /**
@@ -33,15 +34,15 @@ import { HrStores } from "./internal/stores.js";
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Layer.Services<typeof HrStores.layer> | PartyRepository.PartyRepository>
+  Subscriber.Requirements<Layer.Services<typeof HrStores.layer>>
 > = Subscriber.make(
   "hr.repoint-merged-parties",
   [PartyEvent.Merged],
   ({ payload: { partyId, mergedIds } }) =>
     Effect.gen(function* () {
       const { employees } = yield* HrStores;
-      const parties = yield* PartyRepository.PartyRepository;
-      const { id: survivorId } = yield* PartyRepository.survivorOf(parties, partyId);
+      const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
+      const { id: survivorId } = yield* survivorOf(parties, partyId);
       yield* Effect.forEach(
         yield* everyPage((page) => employees.find({ in: { partyId: mergedIds } }, page)),
         (each) =>

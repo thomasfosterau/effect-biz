@@ -24,7 +24,7 @@ const USAGE = 'usage: node scripts/new-module.ts <name> "<description>" [--entit
 const SCOPE = "@thomasfosterau/effect-biz";
 const ORM = "@thomasfosterau/effect-biz-orm";
 /** Directories of core, or of its guides, that are no domain module. */
-const RESERVED = /^(core|internal|orm|payments|stripe|templates)$/;
+const RESERVED = /^(cloudflare|core|internal|orm|payments|stripe|templates)$/;
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 /** What the module is made from. */
@@ -162,11 +162,11 @@ import * as EventRecorder from "${SCOPE}/EventRecorder";
 import * as Id from "${SCOPE}/Id";
 import * as Tenancy from "${SCOPE}/Tenancy";
 import * as ${plural(spec.entity)} from "${SCOPE}/${spec.name}/${plural(spec.entity)}";
-import * as Foundation from "${SCOPE}/sql/Foundation";
-import * as Migrator from "${SCOPE}/sql/Migrator";
-import * as SqlOutbox from "${SCOPE}/sql/SqlOutbox";
-import * as SqlUnitOfWork from "${SCOPE}/sql/SqlUnitOfWork";
-import * as Testing from "${SCOPE}/sql/Testing";
+import * as Foundation from "${ORM}/sql/Foundation";
+import * as Migrator from "${ORM}/sql/Migrator";
+import * as SqlOutbox from "${ORM}/sql/SqlOutbox";
+import * as SqlUnitOfWork from "${ORM}/sql/SqlUnitOfWork";
+import * as Testing from "${ORM}/sql/Testing";
 import * as ${pascal(spec.name)} from "${ORM}/${spec.name}/${pascal(spec.name)}";
 
 ${program(spec)}
@@ -586,13 +586,13 @@ import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as EventRecorder from "${SCOPE}/EventRecorder";
 import * as ${service} from "${SCOPE}/${name}/${service}";
 import type * as Id from "${SCOPE}/Id";
-import type * as Dialect from "${SCOPE}/sql/Dialect";
-import type * as Migrator from "${SCOPE}/sql/Migrator";
-import type * as SqlUnitOfWork from "${SCOPE}/sql/SqlUnitOfWork";
 import type * as UnitOfWork from "${SCOPE}/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import { ${camel(service)} } from "./internal/${camel(service)}.js";
 import * as Internal from "./internal/tables.js";
 
@@ -619,8 +619,8 @@ export const module: Migrator.Module = Internal.module;
  * \`\`\`ts
  * import { Effect, Layer } from "effect";
  * import * as ${provider} from "${ORM}/${name}/${provider}";
- * import * as Foundation from "${SCOPE}/sql/Foundation";
- * import * as Migrator from "${SCOPE}/sql/Migrator";
+ * import * as Foundation from "${ORM}/sql/Foundation";
+ * import * as Migrator from "${ORM}/sql/Migrator";
  *
  * // Run on the host's database, before anything uses the services.
  * export const migrate = Migrator.run([Foundation.module, ${provider}.module]);
@@ -646,14 +646,14 @@ import * as Authorization from "${SCOPE}/Authorization";
 import * as EventRecorder from "${SCOPE}/EventRecorder";
 import * as ${service} from "${SCOPE}/${name}/${service}";
 import * as Id from "${SCOPE}/Id";
-import * as Foundation from "${SCOPE}/sql/Foundation";
-import * as Migrator from "${SCOPE}/sql/Migrator";
-import * as SqlOutbox from "${SCOPE}/sql/SqlOutbox";
 import * as Tenancy from "${SCOPE}/Tenancy";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect } from "vite-plus/test";
 import * as ${provider} from "../../src/${name}/${provider}.ts";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import type { Database, On } from "../databases.ts";
 
 const servicesOn = <E>(database: Layer.Layer<Database, E>) =>

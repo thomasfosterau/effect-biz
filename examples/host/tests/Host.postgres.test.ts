@@ -1,7 +1,7 @@
 import { describe } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
-import * as TestingPostgres from "@thomasfosterau/effect-biz/sql/TestingPostgres";
+import * as Tables from "@thomasfosterau/effect-biz-orm/sql/Tables";
+import * as TestingPostgres from "@thomasfosterau/effect-biz-orm/sql/TestingPostgres";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

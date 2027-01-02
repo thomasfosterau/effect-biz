@@ -35,9 +35,9 @@ import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Effect from "effect/Effect";
@@ -111,8 +111,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses inventory.
  * export const migrate = Migrator.run([Foundation.module, Inventory.module]);

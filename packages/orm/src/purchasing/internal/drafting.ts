@@ -1,5 +1,7 @@
 /** Works out the lines of new documents: what a supplier sells, in which unit and for how much. */
 
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
@@ -13,9 +15,7 @@ import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
 import {
@@ -64,8 +64,8 @@ const dependencies = Effect.all(
     products: CatalogueStores.from("products"),
     units: CatalogueStores.from("units"),
     terms: CatalogueStores.from("supplierProducts"),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
+    parties: PartyStores.from("parties"),
+    profiles: PartyStores.from("profiles"),
     ids: Effect.service(Id.IdGenerator),
   },
   { concurrency: 1 },
@@ -184,7 +184,7 @@ export const makeDrafting = Effect.map(
       Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
 
     const survivor = (id: Party.PartyId) =>
-      Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id);
+      Effect.map(survivorOf(parties, id), (party) => party.id);
 
     /** A destination, with the party that a customer is now. */
     const destination = Effect.fnUntraced(function* (to: Document.Destination) {
@@ -203,7 +203,7 @@ export const makeDrafting = Effect.map(
 
     /** A supplier that may be bought from. */
     const supplierOf = Effect.fnUntraced(function* (company: Company.Company, id: Party.PartyId) {
-      const party = yield* PartyRepository.survivorOf(parties, id);
+      const party = yield* survivorOf(parties, id);
       if (Audit.isArchived(party)) {
         return yield* violation("supplier-archived", "Nothing new is bought of them", {
           supplierId: party.id,
@@ -266,7 +266,7 @@ export const makeDrafting = Effect.map(
     ) {
       const product = yield* Effect.fromResult(purchasable(catalogue, variantId));
       const offerOf = Effect.fnUntraced(function* (each: SupplierProduct.SupplierProduct) {
-        const party = yield* PartyRepository.survivorOf(parties, each.supplierId);
+        const party = yield* survivorOf(parties, each.supplierId);
         if (Audit.isArchived(party)) return Option.none();
         const profile = yield* profileOf(company, party.id);
         const found = yield* Effect.fromResult(

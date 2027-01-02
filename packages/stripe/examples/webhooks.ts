@@ -12,8 +12,8 @@
  *   its id and type. Stripe retries a failed delivery for a limited period
  *   (see https://docs.stripe.com/webhooks); a fix that ships after that needs
  *   the event resent from the Dashboard
- * - Act on each event id once: a valid delivery can arrive again, from Stripe's
- *   retries or a replay inside the tolerance window
+ * - Act on each event id once, with core's `WebhookInbox`: a valid delivery can
+ *   arrive again, from Stripe's retries or a replay inside the tolerance window
  * - Sign a test delivery with `Webhook.signatureHeader` to exercise the handler
  *
  * It needs no Stripe account, API key or network: the demo at the bottom signs
@@ -32,15 +32,15 @@ import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as SynchronizedRef from "effect/SynchronizedRef";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as WebhookInbox from "@thomasfosterau/effect-biz/WebhookInbox";
 import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
 
 /** The variable the endpoint's signing secret (`whsec_…`) is read from. */
@@ -83,41 +83,6 @@ const handleEvent = Match.type<Webhook.HandledEvent>().pipe(
   }),
 );
 
-/**
- * The events this system has already acted on. A real one keeps the ids in the
- * database the handler writes to, so that recording the id and the handler's
- * own writes commit together.
- */
-export class ProcessedEvents extends Context.Service<
-  ProcessedEvents,
-  {
-    /**
-     * Run `effect` and record `id`, both or neither; do nothing when `id` is
-     * already recorded. A failed `effect` leaves `id` unrecorded, so Stripe's
-     * retry runs it again.
-     */
-    readonly once: <E, R>(
-      id: string,
-      effect: Effect.Effect<void, E, R>,
-    ) => Effect.Effect<void, E, R>;
-  }
->()("examples/webhooks/ProcessedEvents") {}
-
-/** {@link ProcessedEvents} in memory, one event at a time: for the demo only. */
-const processedEventsInMemory = Layer.effect(
-  ProcessedEvents,
-  Effect.gen(function* () {
-    const processed = yield* SynchronizedRef.make(HashSet.empty<string>());
-
-    return ProcessedEvents.of({
-      once: (id, effect) =>
-        SynchronizedRef.updateEffect(processed, (ids) =>
-          HashSet.has(ids, id) ? Effect.succeed(ids) : Effect.as(effect, HashSet.add(ids, id)),
-        ),
-    });
-  }),
-);
-
 /** A response with no body: Stripe reads only the status. */
 const status = (code: number) => Effect.succeed(new Response(null, { status: code }));
 
@@ -144,10 +109,12 @@ class UndecodableEventError extends Schema.TaggedError<
  *
  * The secret is read once, when the handler is built: a missing
  * `STRIPE_WEBHOOK_SECRET` fails here with a `ConfigError`, never per request.
+ *
+ * Run the handler under the tenant whose Stripe account the endpoint is for:
+ * an event does not say whose it is.
  */
 export const makeWebhookHandler = Effect.fn("makeWebhookHandler")(function* () {
   const secret = yield* Config.Redacted(SECRET_VAR);
-  const processed = yield* ProcessedEvents;
 
   return Effect.fn("handleStripeWebhook")(
     function* (request: Request) {
@@ -170,8 +137,12 @@ export const makeWebhookHandler = Effect.fn("makeWebhookHandler")(function* () {
         Effect.mapError(() => new UndecodableEventError({ id: event.id, type: event.type })),
       );
       if (Option.isSome(handled)) {
-        // Every copy of a delivery verifies, so act on each event id once.
-        yield* processed.once(event.id, handleEvent(handled.value));
+        // Every copy of a delivery verifies, so act on each event id once. The
+        // mark commits with what the handler writes through the unit of work.
+        yield* WebhookInbox.once(
+          { provider: "stripe", eventId: event.id },
+          handleEvent(handled.value),
+        );
       } else {
         // Acknowledge an event type the system does not act on: refusing it
         // makes Stripe retry it.
@@ -190,6 +161,9 @@ export const makeWebhookHandler = Effect.fn("makeWebhookHandler")(function* () {
       SchemaError: () => status(400),
       // The request body is broken, not the endpoint.
       UnreadableBodyError: () => status(400),
+      // The event was not acted on, or that is not known: have it sent again.
+      ConcurrencyConflict: () => status(500),
+      Unavailable: () => status(500),
       // Our breakage: log the event's id and type as annotations, without its
       // payload, and answer 500. Stripe retries the delivery for a limited
       // period; a fix that ships after that needs the event resent from the
@@ -317,8 +291,11 @@ const testSecret = ConfigProvider.layer(
   ConfigProvider.fromUnknown({ [SECRET_VAR]: "whsec_test_secret" }),
 );
 
+// In production the inbox and the unit of work are over the database that the
+// handler writes to: `@thomasfosterau/effect-biz-orm/WebhookInbox`.
 export const program = demo().pipe(
-  Effect.provide(Layer.merge(testSecret, processedEventsInMemory)),
+  Effect.provide(Layer.mergeAll(testSecret, WebhookInbox.layerMemory, UnitOfWork.layerMemory)),
+  Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
 );
 
 // Run only when executed directly, never on import.

@@ -9,7 +9,7 @@ import * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
-import type * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
+import type * as SqlRepository from "../src/sql/SqlRepository.ts";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";

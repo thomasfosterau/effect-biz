@@ -41,8 +41,8 @@ This module imports no D1 client. A D1 host provides `SqlUnitOfWork.Batch` from 
 ```ts skip-type-checking
 import { D1Client } from "@effect/sql-d1";
 import { Effect, Layer } from "effect";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Dialect from "@thomasfosterau/effect-biz-orm/sql/Dialect";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 
 const batch = Layer.effect(
   SqlUnitOfWork.Batch,
@@ -65,8 +65,8 @@ import { Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -123,9 +123,9 @@ import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as SqlRepository from "@thomasfosterau/effect-biz/sql/SqlRepository";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as SqlRepository from "@thomasfosterau/effect-biz-orm/sql/SqlRepository";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 
 const ItemId = Id.make("ItemId");
 
@@ -275,4 +275,4 @@ Tenant scoping in the database will set the tenant inside the commit, as the bat
 
 ## Testing
 
-A domain module's SQL repository passes core's contracts the way the sample `widgets` table in `packages/core/tests/sql/` does: `Testing.repositoryContract` and `Testing.unitOfWorkContract` over `SqlRepository.make`, on `Testing.layerSqlite` built per test (`excludeTestServices`, since the retry cases sleep), on D1's batch commit (`SqlUnitOfWork.layerBatch` with `Testing.layerBatch`), and on Postgres when `EFFECT_BIZ_PG_URL` is set. `TestingPostgres.layerSchema` gives each test a Postgres schema of its own. Core's `Company` runs the repository contract the same way, its nested values (`registrations`, `fiscalYearStart`, `rounding`) as JSON columns.
+A domain module's SQL repository passes core's contracts the way the sample `widgets` table in `packages/orm/tests/sql/` does: `Testing.repositoryContract` and `Testing.unitOfWorkContract` over `SqlRepository.make`, on `Testing.layerSqlite` built per test (`excludeTestServices`, since the retry cases sleep), on D1's batch commit (`SqlUnitOfWork.layerBatch` with `Testing.layerBatch`), and on Postgres when `EFFECT_BIZ_PG_URL` is set. `TestingPostgres.layerSchema` gives each test a Postgres schema of its own. Core's `Company` runs the repository contract the same way, its nested values (`registrations`, `fiscalYearStart`, `rounding`) as JSON columns.

@@ -67,7 +67,7 @@ JSON
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Pages.ts](src/Pages.ts) | Invoices and purchase orders as web pages, which a browser prints |
 | [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
-| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates, payment terms, and who works there and under whom |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates, payment terms, dimensions, and who works there and under whom |
 | [main.ts](src/main.ts) | The process |
 
 Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).
@@ -76,7 +76,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 
 - **Sign-in.** Fill `Api.RequestContext` from your own sessions or tokens. Keep its checks that the user belongs to the tenant and the company is the tenant's.
 - **Tax.** [Seed.ts](src/Seed.ts) has a rate for each country as an example. Check yours, and its other codes, before anybody relies on them.
-- **Policies.** These let staff do almost anything but close the books, change how things are taxed, and see or change who works there, in any of the tenant's companies. A list covers all of the companies unless its query names one.
+- **Policies.** These let staff do almost anything but close the books, change how things are taxed or what figures are told apart by, and see or change who works there, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, and `Stocktakes.openDue` for each company that counts in cycles. To let a company have [one journal a day](../../docs/inventory/ledger.md#one-journal-a-day) of its stock, mount `DailyJournals` and schedule `LedgerLink.postDays` too. A company that had stock before you mounted `StockReports` needs `StockReports.rebuildMovements` [once](../../docs/inventory/reports.md#setting-it-up), and one that had orders before `SalesReports` needs [`SalesReports.rebuildBookings`](../../docs/sales/reports.md#setting-it-up).

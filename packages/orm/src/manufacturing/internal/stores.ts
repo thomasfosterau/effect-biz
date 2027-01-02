@@ -5,9 +5,10 @@ import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillO
 import { RoutingRules, Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
+import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
@@ -25,9 +26,8 @@ const tools = Effect.fnUntraced(function* () {
   const db = yield* Effect.orDie(
     Client.make(Database.make("manufacturing", { uses, routingCentres })),
   );
-  const conditions = yield* StorageInternal.conditions;
 
-  return { declared, db, ...conditions };
+  return { declared, db, ...(yield* conditions) };
 });
 
 const revisionFields = {
@@ -70,7 +70,7 @@ const makeBillStore = Effect.fnUntraced(function* () {
         bills.findWhere(
           query,
           request,
-          StorageInternal.when(
+          when(
             Option.fromUndefinedOr(query.componentVariantIds),
             (ids) =>
               sql`id IN (SELECT bom_id FROM ${usesTable} WHERE tenant_id = ${tenantId} AND ${among("variant_id", ids)})`,
@@ -119,7 +119,7 @@ const makeRoutingStore = Effect.fnUntraced(function* () {
         routings.findWhere(
           query,
           request,
-          StorageInternal.when(
+          when(
             Option.fromUndefinedOr(query.workCentreIds),
             (ids) =>
               sql`id IN (SELECT routing_id FROM ${centresTable} WHERE tenant_id = ${tenantId} AND ${among("work_centre_id", ids)})`,
@@ -168,3 +168,36 @@ const makeWorkCentreStore = Effect.fnUntraced(function* () {
 
 /** The stored work centres. */
 export const workCentreStore = makeWorkCentreStore();
+
+const makeWorkOrderStore = Effect.fnUntraced(function* () {
+  const { workOrders: table } = yield* tables;
+  const { inside } = yield* conditions;
+  const orders = yield* Repository.make({
+    table,
+    entity: Entity.make(WorkOrder.ENTITY, WorkOrder.WorkOrder),
+    filterable: {
+      companyId: "id",
+      number: "text",
+      status: "text",
+      variantId: "id",
+      productId: "id",
+      warehouseId: "id",
+      startsOn: "text",
+      dueOn: "text",
+    },
+    searchable: ["number"],
+  });
+
+  return {
+    ...orders,
+    find: (query: WorkOrder.WorkOrderQuery, request: Page.Request = {}) =>
+      orders.findWhere(
+        query,
+        request,
+        when(Option.fromUndefinedOr(query.originIds), (ids) => inside("origin", ["id"], ids)),
+      ),
+  };
+});
+
+/** The stored work orders. */
+export const workOrderStore = makeWorkOrderStore();

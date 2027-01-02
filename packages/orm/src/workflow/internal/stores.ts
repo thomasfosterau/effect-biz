@@ -2,8 +2,8 @@
 
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
-import * as Column from "@thomasfosterau/effect-biz/sql/Column";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as Column from "../../sql/Column.js";
+import * as Dialect from "../../sql/Dialect.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Account from "@thomasfosterau/effect-biz/workflow/Account";
 import * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";

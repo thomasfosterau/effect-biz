@@ -94,6 +94,10 @@
       "types": "./dist/Decimal.d.ts",
       "default": "./dist/Decimal.js"
     },
+    "./DimensionSet": {
+      "types": "./dist/DimensionSet.d.ts",
+      "default": "./dist/DimensionSet.js"
+    },
     "./Dispatcher": {
       "types": "./dist/Dispatcher.d.ts",
       "default": "./dist/Dispatcher.js"
@@ -254,6 +258,46 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./WebhookInbox": {
+      "types": "./dist/WebhookInbox.d.ts",
+      "default": "./dist/WebhookInbox.js"
+    },
+    "./dimensions": {
+      "types": "./dist/dimensions/index.d.ts",
+      "default": "./dist/dimensions/index.js"
+    },
+    "./dimensions/Dimension": {
+      "types": "./dist/dimensions/Dimension.d.ts",
+      "default": "./dist/dimensions/Dimension.js"
+    },
+    "./dimensions/DimensionEvent": {
+      "types": "./dist/dimensions/DimensionEvent.d.ts",
+      "default": "./dist/dimensions/DimensionEvent.js"
+    },
+    "./dimensions/Dimensions": {
+      "types": "./dist/dimensions/Dimensions.d.ts",
+      "default": "./dist/dimensions/Dimensions.js"
+    },
+    "./dimensions/DimensionValue": {
+      "types": "./dist/dimensions/DimensionValue.d.ts",
+      "default": "./dist/dimensions/DimensionValue.js"
+    },
+    "./dimensions/DimensionValueEvent": {
+      "types": "./dist/dimensions/DimensionValueEvent.d.ts",
+      "default": "./dist/dimensions/DimensionValueEvent.js"
+    },
+    "./dimensions/DimensionValues": {
+      "types": "./dist/dimensions/DimensionValues.d.ts",
+      "default": "./dist/dimensions/DimensionValues.js"
+    },
+    "./dimensions/HttpApi": {
+      "types": "./dist/dimensions/HttpApi.d.ts",
+      "default": "./dist/dimensions/HttpApi.js"
+    },
+    "./dimensions/Rpc": {
+      "types": "./dist/dimensions/Rpc.d.ts",
+      "default": "./dist/dimensions/Rpc.js"
+    },
     "./manufacturing": {
       "types": "./dist/manufacturing/index.d.ts",
       "default": "./dist/manufacturing/index.js"
@@ -321,6 +365,18 @@
     "./manufacturing/WorkLoad": {
       "types": "./dist/manufacturing/WorkLoad.d.ts",
       "default": "./dist/manufacturing/WorkLoad.js"
+    },
+    "./manufacturing/WorkOrder": {
+      "types": "./dist/manufacturing/WorkOrder.d.ts",
+      "default": "./dist/manufacturing/WorkOrder.js"
+    },
+    "./manufacturing/WorkOrderEvent": {
+      "types": "./dist/manufacturing/WorkOrderEvent.d.ts",
+      "default": "./dist/manufacturing/WorkOrderEvent.js"
+    },
+    "./manufacturing/WorkOrders": {
+      "types": "./dist/manufacturing/WorkOrders.d.ts",
+      "default": "./dist/manufacturing/WorkOrders.js"
     },
     "./payables": {
       "types": "./dist/payables/index.d.ts",
@@ -1366,10 +1422,6 @@
       "types": "./dist/party/PartyEvent.d.ts",
       "default": "./dist/party/PartyEvent.js"
     },
-    "./party/PartyRepository": {
-      "types": "./dist/party/PartyRepository.d.ts",
-      "default": "./dist/party/PartyRepository.js"
-    },
     "./party/PartySnapshot": {
       "types": "./dist/party/PartySnapshot.d.ts",
       "default": "./dist/party/PartySnapshot.js"
@@ -1382,21 +1434,17 @@
       "types": "./dist/party/ProfileEvent.d.ts",
       "default": "./dist/party/ProfileEvent.js"
     },
-    "./party/ProfileRepository": {
-      "types": "./dist/party/ProfileRepository.d.ts",
-      "default": "./dist/party/ProfileRepository.js"
-    },
     "./party/Profiles": {
       "types": "./dist/party/Profiles.d.ts",
       "default": "./dist/party/Profiles.js"
     },
+    "./party/ProviderInternal": {
+      "types": "./dist/party/ProviderInternal.d.ts",
+      "default": "./dist/party/ProviderInternal.js"
+    },
     "./party/Rpc": {
       "types": "./dist/party/Rpc.d.ts",
       "default": "./dist/party/Rpc.js"
-    },
-    "./party/Sql": {
-      "types": "./dist/party/Sql.d.ts",
-      "default": "./dist/party/Sql.js"
     },
     "./party/TimelineSource": {
       "types": "./dist/party/TimelineSource.d.ts",
@@ -1522,74 +1570,6 @@
       "types": "./dist/service/Tickets.d.ts",
       "default": "./dist/service/Tickets.js"
     },
-    "./sql": {
-      "types": "./dist/sql/index.d.ts",
-      "default": "./dist/sql/index.js"
-    },
-    "./sql/Column": {
-      "types": "./dist/sql/Column.d.ts",
-      "default": "./dist/sql/Column.js"
-    },
-    "./sql/Dialect": {
-      "types": "./dist/sql/Dialect.d.ts",
-      "default": "./dist/sql/Dialect.js"
-    },
-    "./sql/Foundation": {
-      "types": "./dist/sql/Foundation.d.ts",
-      "default": "./dist/sql/Foundation.js"
-    },
-    "./sql/Migrator": {
-      "types": "./dist/sql/Migrator.d.ts",
-      "default": "./dist/sql/Migrator.js"
-    },
-    "./sql/SqlAttachments": {
-      "types": "./dist/sql/SqlAttachments.d.ts",
-      "default": "./dist/sql/SqlAttachments.js"
-    },
-    "./sql/SqlAuditTrail": {
-      "types": "./dist/sql/SqlAuditTrail.d.ts",
-      "default": "./dist/sql/SqlAuditTrail.js"
-    },
-    "./sql/SqlCompanies": {
-      "types": "./dist/sql/SqlCompanies.d.ts",
-      "default": "./dist/sql/SqlCompanies.js"
-    },
-    "./sql/SqlNotes": {
-      "types": "./dist/sql/SqlNotes.d.ts",
-      "default": "./dist/sql/SqlNotes.js"
-    },
-    "./sql/SqlNumberSequences": {
-      "types": "./dist/sql/SqlNumberSequences.d.ts",
-      "default": "./dist/sql/SqlNumberSequences.js"
-    },
-    "./sql/SqlOutbox": {
-      "types": "./dist/sql/SqlOutbox.d.ts",
-      "default": "./dist/sql/SqlOutbox.js"
-    },
-    "./sql/SqlRepository": {
-      "types": "./dist/sql/SqlRepository.d.ts",
-      "default": "./dist/sql/SqlRepository.js"
-    },
-    "./sql/SqlUnitOfWork": {
-      "types": "./dist/sql/SqlUnitOfWork.d.ts",
-      "default": "./dist/sql/SqlUnitOfWork.js"
-    },
-    "./sql/StorageInternal": {
-      "types": "./dist/sql/StorageInternal.d.ts",
-      "default": "./dist/sql/StorageInternal.js"
-    },
-    "./sql/Tables": {
-      "types": "./dist/sql/Tables.d.ts",
-      "default": "./dist/sql/Tables.js"
-    },
-    "./sql/Testing": {
-      "types": "./dist/sql/Testing.d.ts",
-      "default": "./dist/sql/Testing.js"
-    },
-    "./sql/TestingPostgres": {
-      "types": "./dist/sql/TestingPostgres.d.ts",
-      "default": "./dist/sql/TestingPostgres.js"
-    },
     "./templates": {
       "types": "./dist/templates/index.d.ts",
       "default": "./dist/templates/index.js"
@@ -1597,6 +1577,14 @@
     "./templates/DefaultTemplates": {
       "types": "./dist/templates/DefaultTemplates.d.ts",
       "default": "./dist/templates/DefaultTemplates.js"
+    },
+    "./templates/DocumentEvent": {
+      "types": "./dist/templates/DocumentEvent.d.ts",
+      "default": "./dist/templates/DocumentEvent.js"
+    },
+    "./templates/DocumentFiles": {
+      "types": "./dist/templates/DocumentFiles.d.ts",
+      "default": "./dist/templates/DocumentFiles.js"
     },
     "./templates/DocumentTemplates": {
       "types": "./dist/templates/DocumentTemplates.d.ts",
@@ -1609,6 +1597,10 @@
     "./templates/Page": {
       "types": "./dist/templates/Page.d.ts",
       "default": "./dist/templates/Page.js"
+    },
+    "./templates/PdfRenderer": {
+      "types": "./dist/templates/PdfRenderer.d.ts",
+      "default": "./dist/templates/PdfRenderer.js"
     },
     "./templates/Template": {
       "types": "./dist/templates/Template.d.ts",
@@ -1693,8 +1685,6 @@
   "devDependencies": {
     "@effect/language-service": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/sql-pg": "catalog:",
-    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-auth": "catalog:",
     "@thomasfosterau/effect-jsonapi": "catalog:",
@@ -1704,19 +1694,11 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@effect/sql-pg": "catalog:peers",
-    "@effect/sql-sqlite-node": "catalog:peers",
     "@thomasfosterau/effect-auth": "catalog:peers",
     "@thomasfosterau/effect-jsonapi": "catalog:peers",
     "effect": "catalog:peers"
   },
   "peerDependenciesMeta": {
-    "@effect/sql-pg": {
-      "optional": true
-    },
-    "@effect/sql-sqlite-node": {
-      "optional": true
-    },
     "@thomasfosterau/effect-auth": {
       "optional": true
     },

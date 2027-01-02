@@ -78,6 +78,7 @@ import * as Rounding from "./Rounding.js";
 import * as Subscriber from "./Subscriber.js";
 import * as Tenancy from "./Tenancy.js";
 import * as UnitOfWork from "./UnitOfWork.js";
+import * as WebhookInbox from "./WebhookInbox.js";
 
 export { type Case, ContractFailure } from "./internal/contract.js";
 
@@ -1858,6 +1859,146 @@ const blobStoreCases: ReadonlyArray<readonly [string, BlobStoreBody]> = [
  */
 export const blobStoreContract = (): ReadonlyArray<Case<BlobStore.BlobStore>> =>
   casesOf(blobStoreCases, 5000, (store) => store, Effect.service(BlobStore.BlobStore));
+
+/** The services a webhook-inbox-contract case uses. */
+export type WebhookInboxServices = WebhookInbox.WebhookInbox | UnitOfWork.UnitOfWork;
+
+type WebhookInboxBody = (
+  other: Tenancy.TenantId,
+) => Effect.Effect<void, Failure, WebhookInboxServices | Repository.WriteContext>;
+
+/** An event of the cases' own provider. */
+const delivered = (eventId: string): WebhookInbox.ProviderEvent => ({
+  provider: "contract",
+  eventId,
+});
+
+const isMarked = (event: WebhookInbox.ProviderEvent) =>
+  WebhookInbox.WebhookInbox.use((inbox) => inbox.has(event));
+
+/** Work that stages a write: a mark under another provider's name, which `isMarked` finds. */
+const written = (eventId: string): WebhookInbox.ProviderEvent => ({
+  provider: "contract.write",
+  eventId,
+});
+const writes = (eventId: string) =>
+  WebhookInbox.WebhookInbox.use((inbox) => inbox.mark(written(eventId)));
+
+/** Whether a delivery with nothing to do was acted on. */
+const act = (event: WebhookInbox.ProviderEvent) =>
+  Effect.map(WebhookInbox.once(event, Effect.void), Option.isSome);
+
+const webhookInboxCases: ReadonlyArray<readonly [string, WebhookInboxBody]> = [
+  [
+    "an event is acted on once, and its mark commits with the work",
+    Effect.fnUntraced(function* () {
+      const event = delivered("evt_1");
+      const first = yield* WebhookInbox.once(event, writes("first"));
+      yield* ensure(Option.isSome(first), "the first delivery is acted on");
+      yield* ensure(yield* isMarked(written("first")), "and its work is committed");
+      const again = yield* WebhookInbox.once(event, writes("again"));
+      yield* ensure(Option.isNone(again), "a repeat is not acted on");
+      yield* ensure(!(yield* isMarked(written("again"))), "and commits nothing");
+    }),
+  ],
+  [
+    "of two deliveries at once, one commits",
+    Effect.fnUntraced(function* () {
+      const runs = yield* Ref.make(0);
+      const both = yield* Deferred.make<void>();
+      // Neither goes on to its commit until both have found no mark.
+      const work = Effect.gen(function* () {
+        const run = yield* Ref.updateAndGet(runs, (count) => count + 1);
+        if (run === 2) yield* Deferred.succeed(both, undefined);
+        yield* Deferred.await(both);
+        yield* writes(`run-${run}`);
+      });
+      const deliver = WebhookInbox.once(delivered("evt_1"), work);
+      const outcomes = yield* Effect.all([deliver, deliver], { concurrency: "unbounded" });
+      yield* ensure(Array.getSomes(outcomes).length === 1, "one delivery is acted on");
+      const committed = yield* Effect.forEach(["run-1", "run-2"], (run) => isMarked(written(run)), {
+        concurrency: 1,
+      });
+      yield* ensure(
+        Array.filter(committed, (isCommitted) => isCommitted).length === 1,
+        "the other's work is dropped",
+      );
+    }),
+  ],
+  [
+    "work that fails leaves no mark, so the next delivery is acted on",
+    Effect.fnUntraced(function* () {
+      const event = delivered("evt_1");
+      yield* failsWith(
+        WebhookInbox.once(event, Effect.andThen(writes("failed"), Effect.fail(new Aborted()))),
+        "Aborted",
+        "the failing work",
+      );
+      yield* ensure(!(yield* isMarked(written("failed"))), "its writes are dropped");
+      yield* ensure(
+        Option.isSome(yield* WebhookInbox.once(event, Effect.void)),
+        "the next delivery is acted on",
+      );
+    }),
+  ],
+  [
+    "a mark is one tenant's, one provider's and one event's",
+    Effect.fnUntraced(function* (other) {
+      yield* act({ provider: "a", eventId: "b/c" });
+      yield* ensure(yield* act({ provider: "a/b", eventId: "c" }), "another provider's is apart");
+      yield* ensure(yield* act({ provider: "a", eventId: "B/C" }), "another id is apart");
+      yield* ensure(
+        yield* Tenancy.withTenant(act({ provider: "a", eventId: "b/c" }), other),
+        "another tenant's is apart",
+      );
+    }),
+  ],
+  [
+    "a purge deletes the marks that are older, whichever tenant's they are",
+    (other) =>
+      onTestClock(
+        Effect.gen(function* () {
+          const inbox = yield* WebhookInbox.WebhookInbox;
+          const old = delivered("evt_old");
+          yield* inbox.mark(old);
+          yield* Tenancy.withTenant(inbox.mark(old), other);
+          yield* TestClock.adjust("2 days");
+          yield* inbox.mark(delivered("evt_new"));
+          yield* TestClock.adjust("1 day");
+          yield* inbox.purge("2 days");
+          yield* ensure(!(yield* isMarked(old)), "an older mark is deleted");
+          yield* ensure(!(yield* Tenancy.withTenant(isMarked(old), other)), "another tenant's too");
+          yield* ensure(yield* isMarked(delivered("evt_new")), "a newer one is kept");
+        }),
+      ),
+  ],
+];
+
+/**
+ * The webhook-inbox contract's cases, for the `WebhookInbox` and
+ * `UnitOfWork` in the context: an event is acted on once, even when two
+ * deliveries of it run at once; its mark commits with the work, and not when
+ * the work fails; a mark is one tenant's and one provider's; and a purge
+ * deletes only marks that are old enough. Give each case a fresh inbox, on a
+ * live clock.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Layer } from "effect";
+ * import * as Testing from "@thomasfosterau/effect-biz/Testing";
+ * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+ * import * as WebhookInbox from "@thomasfosterau/effect-biz/WebhookInbox";
+ *
+ * const cases = Testing.webhookInboxContract();
+ * const program = Effect.forEach(
+ *   cases,
+ *   ({ run }) => run.pipe(Effect.provide(Layer.merge(WebhookInbox.layerMemory, UnitOfWork.layerMemory))),
+ * );
+ * Effect.runPromise(program).then(() => console.log(cases.length)); // 5
+ * ```
+ */
+export const webhookInboxContract = (): ReadonlyArray<Case<WebhookInboxServices>> =>
+  casesOf(webhookInboxCases, 6000, (_, other) => other, Effect.void);
 
 /** What serving an HTTP API needs of its platform, with no files. */
 const httpPlatform = Layer.mergeAll(HttpPlatform.layer, Etag.layer, Path.layer).pipe(

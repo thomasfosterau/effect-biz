@@ -1,20 +1,21 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
-Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `./ProviderInternal` included, the module a directory stores, and those it reads or joins; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
+Imports core's foundation, `./ProviderInternal` included, the module a directory stores, and those it reads or joins; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
 
 ## Invariants
 
 - **One declaration.** A table is declared once, with `Tables.make`; its migrations, repository and queries all come from it. No hand-written `CREATE TABLE`.
 - **A shipped version never changes.** `Migrator` checks a checksum of the SQL, which effect-orm renders, so effect-orm is pinned exactly, and `tests/Migrations.test.ts` holds what it renders. Never update those snapshots to make an upgrade pass. A new version declares the whole schema again and is a diff from the one before.
-- **Writes go through core's unit of work only**: `Repository`, its `alongside`, or `Statements.statement` staged as a guarded write. effect-orm's `db.batch`, `db.transaction` and live migrator are not used: on D1 a stale update in `db.batch` commits the rest of the batch, and the other two need an interactive transaction.
+- **Writes go through the unit of work only**: `Repository`, its `alongside`, or `Statements.statement` staged as a guarded write. effect-orm's `db.batch`, `db.transaction` and live migrator are not used: on D1 a stale update in `db.batch` commits the rest of the batch, and the other two need an interactive transaction.
 - **Reads go through `Statements.read`**, so an outage is `Unavailable` and anything else a defect. Every query of a tenant's rows filters by `tenantId`: effect-orm does not add it, and the suites fail one that does not (see [Tests](#tests)).
 - **At most 100 parameters a statement** (D1): insert many rows with `Statements.insertAll`.
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
 - **A report's facts are one table, declared and written by `Reports` alone.** A record's facts are replaced as a whole. SQLite adds up no decimal exactly, so a sum is two whole numbers, before and after the point.
+- **`WebhookInbox` is a migrations module of its own**, which depends on no other: only a host that is sent webhooks needs its table.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
 
 ### Bills (`src/bills/`)
@@ -29,6 +30,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`checkEntry` in `internal/journals.ts` is the only way in** for a posted journal.
 - **A journal is stored with the books held** (`books.hold`), so that a period closed meanwhile is a conflict, and a year closes with `books.settle`, so that a posting made meanwhile is one. The books are held before a number is taken, for one order of locks.
 - **No balance is stored.** Each is added up from the postings, in integer minor units, and the unit of work writes a journal's postings with it.
+- **What has dimensions is in `ledger_dimension_postings` as well**, a row for each dimension of each `part` of a journal, which is the lines of one account with the same ones. What has none is not stored: it is what is left of the account.
 - **The journals that close a year are known by their keys** (`closingKeys` in `internal/rows.ts`), and nothing else's key begins as theirs do.
 - **No account that was posted to is deleted.**
 - **One journal is numbered in a unit of work.**
@@ -92,6 +94,15 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **A price list, a rule and a supplier's terms name no merged party** once the subscribers have run. A new party field joins them.
 - **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer`, the subscribers, and the other modules that read products build it for themselves, over the same database.
 
+### Parties (`src/party/`)
+
+- **`internal/lookups.ts` defines `find`**: a party's lookups are stored in the batch that writes it, and a query's are looked up. A new condition goes there, with a case in `tests/party/repositorySuite.ts`. A lookup whose value changes for the same party needs a migration that rewrites the stored ones.
+- **`party_lookups` is derived**, and never read back into a party.
+- **One party holds an identifier, and one an account.** The service checks it, and a unique index holds it, since two concurrent commands can both pass the check.
+- **A merge stages the tombstone's write first**, so that the unique index sees an identifier given up before it is taken. All of it commits as one.
+- **An archived person's account resolves to nobody.**
+- **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer`, `PartyDirectory.resolver`, and the other modules that read parties build it for themselves, over the same database.
+
 ### Approvals and the workflow engine (`src/workflow/`)
 
 - **Only `Engine` knows which engine it is.** Everything else needs the `WorkflowEngine` service, and core's `engineSuite.ts` runs on each engine.
@@ -105,6 +116,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **What bills and routings do alike is in `internal/revisions.ts`**: drafting, revising, activating, retiring and archiving.
 - **A bill's uses are written with its row** (`manufacturing_bom_uses`), and a routing's work centres with its own (`manufacturing_routing_centres`), in one transaction. The uses are every variant of its components and their alternates, and where-used and the check for cycles go by them.
 - **A revision's number is the highest there is and one more**, archived bills included; the unique index refuses one that was taken meanwhile, and the unit of work tries again.
+- **A work order is written in one unit of work with its reservations and what is expected of it**, and one is numbered in each. `WorkOrders` loads the inventory module, so it is a subpath of its own.
 - **`internal/stores.ts` is not provided to the host**.
 
 ### HR (`src/hr/`)
@@ -125,7 +137,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/`, `tests/party/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
 
 Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
 
@@ -133,4 +145,4 @@ Every suite takes its database from `tests/databases.ts`, whose guard (`tests/te
 - each row it inserts is the caller's tenant's;
 - each table it creates has a `tenant_id`. Only the tables listed there, each with its reason, have none or are read across tenants.
 
-It sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard.
+It sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard. The exception is `tests/sql/`, whose suites of the foundation's own parts write their SQL by hand; those of core's own tables (`foundationSuite.ts`) have the guard.

@@ -9,6 +9,7 @@ import * as Authorization from "../../src/Authorization.ts";
 import * as BillsOfMaterials from "../../src/manufacturing/BillsOfMaterials.ts";
 import * as Routings from "../../src/manufacturing/Routings.ts";
 import * as WorkCentres from "../../src/manufacturing/WorkCentres.ts";
+import * as WorkOrders from "../../src/manufacturing/WorkOrders.ts";
 import { as } from "../catalogue/fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
 import { clients, HostApi, hostOver, rpcs, signIn, user } from "./Api.fixtures.ts";
@@ -24,7 +25,12 @@ const authorizer = Layer.orDie(
     ],
     model: Authorization.model({
       principals: ["User"],
-      catalogues: [BillsOfMaterials.actions, Routings.actions, WorkCentres.actions],
+      catalogues: [
+        BillsOfMaterials.actions,
+        Routings.actions,
+        WorkCentres.actions,
+        WorkOrders.actions,
+      ],
     }),
   }),
 );
@@ -44,6 +50,10 @@ const services = Layer.mergeAll(
   Layer.effect(
     WorkCentres.WorkCentres,
     Effect.flatMap(implementationOf<WorkCentres.Implementation>("WorkCentres"), WorkCentres.make),
+  ),
+  Layer.effect(
+    WorkOrders.WorkOrders,
+    Effect.flatMap(implementationOf<WorkOrders.Implementation>("WorkOrders"), WorkOrders.make),
   ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
@@ -87,6 +97,12 @@ layer(hostOver(services), { buildPerTest: true })("manufacturing over any provid
           "work-centres.work-centre.list": "WorkCentres.find",
           "work-centres.work-centre.restore": "WorkCentres.restore",
           "work-centres.work-centre.update": "WorkCentres.update",
+          "work-orders.work-order.cancel": "WorkOrders.cancel",
+          "work-orders.work-order.create": "WorkOrders.create",
+          "work-orders.work-order.get": "WorkOrders.get",
+          "work-orders.work-order.list": "WorkOrders.find",
+          "work-orders.work-order.release": "WorkOrders.release",
+          "work-orders.work-order.update": "WorkOrders.update",
         }
       `);
       expect(http).toEqual(rpc);

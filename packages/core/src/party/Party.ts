@@ -18,6 +18,7 @@ import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Identifier from "../Identifier.js";
 import * as PersonalData from "../PersonalData.js";
+import type * as Query from "../Query.js";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -387,3 +388,46 @@ export const isOrganisation = (party: Party): party is Party & { readonly detail
 /** Whether a party is a person. */
 export const isPerson = (party: Party): party is Party & { readonly details: Person } =>
   Predicate.isTagged(party.details, "Person");
+
+/**
+ * A query over parties: core's `Query`, whose `search` matches any of a
+ * party's names, and conditions on what a party holds. All must hold.
+ */
+export interface PartyQuery extends Query.Query<Party> {
+  /** Organisations or people only. */
+  readonly kind?: Kind;
+  /** Parties that play this role. */
+  readonly role?: string;
+  /** Parties with this tag. */
+  readonly tag?: string;
+  /** The party with this identifier. */
+  readonly identifier?: Pick<Identifier.Identifier, "scheme" | "value">;
+  /** Parties with this email address, in any case. */
+  readonly email?: string;
+  /** Parties that hold a relationship to this one: an organisation's contacts. */
+  readonly relatedTo?: PartyId;
+  /** The party this account is linked to. */
+  readonly account?: Account;
+  /** Parties with this phone number, compared by {@link phoneKey}. */
+  readonly phone?: string;
+  /** The parties merged into this one, which no other query returns. */
+  readonly mergedInto?: PartyId;
+}
+
+/**
+ * What two phone numbers are compared by: the last eight digits before any
+ * extension, so that a number written with its country code and one without
+ * meet. Two different numbers can share it.
+ *
+ * @example
+ * ```ts
+ * import * as Party from "@thomasfosterau/effect-biz/party/Party";
+ *
+ * console.log(Party.phoneKey("+61 2 5550 1234 ext 9") === Party.phoneKey("(02) 5550 1234")); // true
+ * ```
+ */
+export const phoneKey = (phone: string): string =>
+  phone
+    .replace(/\s*(x|ext\.?)\s*\d+$/i, "")
+    .replaceAll(/\D/g, "")
+    .slice(-8);

@@ -189,9 +189,10 @@ export const verifySignature = (
  * **Act on each event id once.** A valid delivery can arrive more than once:
  * Stripe re-sends an event it got no 2xx for (and may send one twice anyway),
  * and anyone who captured a delivery can replay it until its signing time
- * leaves the tolerance window. Every copy verifies, so record `event.id` in the
- * same transaction as the handler's writes and acknowledge an id already
- * recorded without acting on it.
+ * leaves the tolerance window. Every copy verifies, so act on the event with
+ * `WebhookInbox.once` of `@thomasfosterau/effect-biz/WebhookInbox`, which
+ * records `event.id` in the same transaction as the handler's writes and does
+ * nothing for an id already recorded.
  *
  * Stripe treats every non-2xx answer as a failed delivery and retries it for
  * a limited period (see https://docs.stripe.com/webhooks), so the status
@@ -213,12 +214,16 @@ export const verifySignature = (
  * @example
  * ```typescript
  * import { Effect, Option, Redacted, Schema } from "effect";
+ * import * as WebhookInbox from "@thomasfosterau/effect-biz/WebhookInbox";
  * import * as Webhook from "@thomasfosterau/effect-biz-stripe/Webhook";
  *
  * class UnreadableBodyError extends Schema.TaggedError<UnreadableBodyError, { readonly brand: unique symbol }>()(
  *   "UnreadableBodyError",
  *   {},
  * ) {}
+ *
+ * // `event.type` narrows `event.data.object`.
+ * const act = (event: Webhook.HandledEvent) => Effect.logInfo(`Handling ${event.type}`);
  *
  * const status = (code: number) => Effect.succeed(new Response(null, { status: code }));
  *
@@ -235,19 +240,16 @@ export const verifySignature = (
  *       ? Webhook.verify({ payload, secret })
  *       : Webhook.verify({ payload, secret, header: signature });
  *     return yield* Webhook.decodeHandledEvent(event).pipe(
- *       Effect.flatMap((handled) => {
- *         if (Option.isSome(handled)) {
- *           // Skip an `event.id` already recorded: the same delivery can arrive twice.
- *           switch (handled.value.type) {
- *             case "checkout.session.completed":
- *               // handled.value.data.object is a CheckoutSessionObject
- *               break;
- *             // …
- *           }
- *         }
- *         // Acknowledge every other type: refusing it makes Stripe retry it.
- *         return status(200);
- *       }),
+ *       Effect.flatMap(
+ *         Option.match({
+ *           // Acknowledge every other type: refusing it makes Stripe retry it.
+ *           onNone: () => Effect.void,
+ *           // The same delivery can arrive twice: act on it once.
+ *           onSome: (handled) =>
+ *             WebhookInbox.once({ provider: "stripe", eventId: event.id }, act(handled)),
+ *         }),
+ *       ),
+ *       Effect.andThen(status(200)),
  *       // Breakage on this side: log the id and type, never the payload.
  *       Effect.catchTag("SchemaError", () =>
  *         Effect.logError("Handled Stripe event failed to decode").pipe(
@@ -261,6 +263,8 @@ export const verifySignature = (
  *     SignatureVerificationError: () => status(400), // bare: never say which check failed
  *     SchemaError: () => status(400), // signed, but not an event envelope
  *     UnreadableBodyError: () => status(400),
+ *     ConcurrencyConflict: () => status(500), // not acted on: have it sent again
+ *     Unavailable: () => status(500),
  *   }),
  * );
  * ```

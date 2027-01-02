@@ -10,7 +10,8 @@
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { CatalogueStores, type WithoutCatalogue } from "./internal/stores.js";
 import * as Effect from "effect/Effect";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -19,9 +20,7 @@ import * as ProductEvent from "@thomasfosterau/effect-biz/catalogue/ProductEvent
 import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
 import * as SupplierProductEvent from "@thomasfosterau/effect-biz/catalogue/SupplierProductEvent";
 
-type Requirements = Subscriber.Requirements<
-  WithoutCatalogue<never> | PartyRepository.PartyRepository | EventRecorder.EventRecorder
->;
+type Requirements = Subscriber.Requirements<WithoutCatalogue<never> | EventRecorder.EventRecorder>;
 
 const record = (
   event: typeof SupplierProductEvent.Updated | typeof SupplierProductEvent.Archived,
@@ -56,8 +55,8 @@ export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirem
   Subscriber.make("catalogue.repoint-merged-suppliers", [PartyEvent.Merged], ({ payload }) =>
     Effect.gen(function* () {
       const terms = yield* CatalogueStores.from("supplierProducts");
-      const parties = yield* PartyRepository.PartyRepository;
-      const { id: supplierId } = yield* PartyRepository.survivorOf(parties, payload.partyId);
+      const parties = yield* PartyStores.from("parties");
+      const { id: supplierId } = yield* survivorOf(parties, payload.partyId);
       yield* Effect.forEach(
         yield* everyPage((request) =>
           terms.find({ in: { supplierId: payload.mergedIds } }, request),
@@ -70,32 +69,29 @@ export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirem
         { concurrency: 1, discard: true },
       );
     }),
-  ).pipe(CatalogueStores.provide);
+  ).pipe(CatalogueStores.provide, PartyStores.provide);
 
 /**
  * Archives everybody's terms for a product that was discontinued
  * (`catalogue.product.discontinued`): nothing more of it is bought. Making
  * the product active again does not restore them.
  */
-export const archiveDiscontinued: Effect.Effect<
-  Subscriber.Subscriber,
-  never,
-  Exclude<Requirements, PartyRepository.PartyRepository>
-> = Subscriber.make(
-  "catalogue.archive-discontinued-terms",
-  [ProductEvent.Discontinued],
-  ({ payload }) =>
-    Effect.gen(function* () {
-      const terms = yield* CatalogueStores.from("supplierProducts");
-      yield* Effect.forEach(
-        yield* everyPage((request) =>
-          terms.find({ eq: { productId: payload.productId } }, request),
-        ),
-        ({ id, audit }) =>
-          Effect.flatMap(terms.archive(id, audit.version), (stored) =>
-            record(SupplierProductEvent.Archived, stored),
+export const archiveDiscontinued: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
+  Subscriber.make(
+    "catalogue.archive-discontinued-terms",
+    [ProductEvent.Discontinued],
+    ({ payload }) =>
+      Effect.gen(function* () {
+        const terms = yield* CatalogueStores.from("supplierProducts");
+        yield* Effect.forEach(
+          yield* everyPage((request) =>
+            terms.find({ eq: { productId: payload.productId } }, request),
           ),
-        { concurrency: 1, discard: true },
-      );
-    }),
-).pipe(CatalogueStores.provide);
+          ({ id, audit }) =>
+            Effect.flatMap(terms.archive(id, audit.version), (stored) =>
+              record(SupplierProductEvent.Archived, stored),
+            ),
+          { concurrency: 1, discard: true },
+        );
+      }),
+  ).pipe(CatalogueStores.provide);

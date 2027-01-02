@@ -16,6 +16,7 @@ export default defineConfig({
           "node src/subpaths.ts && tsc -p tsconfig.json && tsc -p tsconfig.nodenext.json && node src/sdkOptional.ts && node src/declarationsFreeOfSdk.ts && node src/distilledDeclarations.ts",
         dependsOn: [
           "@thomasfosterau/effect-biz#build",
+          "@thomasfosterau/effect-biz-cloudflare#build",
           "@thomasfosterau/effect-biz-orm#build",
           "@thomasfosterau/effect-biz-stripe#build",
         ],

@@ -9,6 +9,7 @@
 
 import * as Schema from "effect/Schema";
 import * as CalendarDate from "../CalendarDate.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as EntityRef from "../EntityRef.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -73,6 +74,46 @@ export const TrialBalanceInput = Schema.Struct({
 
 /** Which trial balance is wanted. */
 export type TrialBalanceInput = typeof TrialBalanceInput.Type;
+
+/** What was posted to an account with one value of a dimension, on the side that there is more on. */
+export const DimensionRow = Schema.Struct({
+  ...Row.fields,
+  /** The value: none for what was posted without any of the dimension. */
+  valueId: Schema.OptionFromNullOr(DimensionSet.ValueId),
+});
+
+/** What was posted to an account with one value of a dimension. */
+export type DimensionRow = typeof DimensionRow.Type;
+
+/** What was posted to the accounts of a company over some days, by the values of a dimension. */
+export const ByDimension = Schema.Struct({
+  /** The company. */
+  companyId: Tenancy.CompanyId,
+  /** The dimension. */
+  dimension: DimensionSet.Code,
+  /** The first day that counts: none for the beginning. */
+  from: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+  /** The last day that counts. */
+  to: CalendarDate.CalendarDate,
+  /** The accounts by code, each with a row for every value that it has anything of. */
+  rows: Schema.Array(DimensionRow),
+});
+
+/** What was posted to the accounts of a company over some days, by the values of a dimension. */
+export type ByDimension = typeof ByDimension.Type;
+
+/** Which balances by dimension are wanted. */
+export const ByDimensionInput = Schema.Struct({
+  /** The dimension. */
+  dimension: DimensionSet.Code,
+  /** The first day that counts: the beginning unless given. */
+  from: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** The last day that counts: today, where the company is, unless given. */
+  to: Schema.optionalKey(CalendarDate.CalendarDate),
+});
+
+/** Which balances by dimension are wanted. */
+export type ByDimensionInput = typeof ByDimensionInput.Type;
 
 /** What one journal posted to an account. */
 export const Entry = Schema.Struct({

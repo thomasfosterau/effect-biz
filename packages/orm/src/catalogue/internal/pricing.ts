@@ -4,9 +4,7 @@ import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -19,6 +17,8 @@ import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { Engine } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { reachable, treeIn, unitsIn } from "./reads.js";
 import { CatalogueStores } from "./stores.js";
 
@@ -30,8 +30,8 @@ const dependencies = Effect.all(
     products: CatalogueStores.from("products"),
     categories: CatalogueStores.from("categories"),
     units: CatalogueStores.from("units"),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
+    parties: PartyStores.from("parties"),
+    profiles: PartyStores.from("profiles"),
     costs: Effect.service(ProductCosts.ProductCosts),
     rates: Effect.service(ExchangeRate.ExchangeRates),
   },
@@ -55,7 +55,7 @@ const serviceOf = (
 ): Pricing.Implementation => {
   /** The customer as they are known now, and the group their profile puts them in. */
   const customerOf = Effect.fnUntraced(function* (companyId: Tenancy.CompanyId, id: Party.PartyId) {
-    const { id: customerId } = yield* PartyRepository.survivorOf(parties, id);
+    const { id: customerId } = yield* survivorOf(parties, id);
     const group = yield* profiles.customers.get(Profile.profileIdOf(companyId, customerId)).pipe(
       Effect.map(({ group: known }) => known),
       Effect.catchTag("NotFound", () => Effect.succeed(Option.none<string>())),

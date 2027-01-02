@@ -9,7 +9,7 @@ import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount"
 import { Rules } from "@thomasfosterau/effect-biz/payables/ProviderInternal";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as SqlUnitOfWork from "../../sql/SqlUnitOfWork.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";

@@ -1,6 +1,5 @@
 import { layer } from "@effect/vitest";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
@@ -13,9 +12,10 @@ import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSourc
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
@@ -29,6 +29,7 @@ import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
 import * as Fixtures from "../catalogue/fixtures.ts";
 import * as ExchangeRates from "../../src/exchange-rates/ExchangeRates.ts";
 import type { Database, On } from "../databases.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 const { as, AUD, day, decimal, money, otherTenant, takeEvents, unit } = Fixtures;
 const USD = Currency.make("USD");
@@ -69,7 +70,7 @@ const source = Layer.effect(
 const publishes = (...rates: ReadonlyArray<ExchangeRate.ExchangeRate>) =>
   Published.use((ref) => Ref.set(ref, rates));
 
-const modules = [Foundation.module, PartySql.module, Catalogue.module, ExchangeRates.module];
+const modules = [Foundation.module, PartyDirectory.module, Catalogue.module, ExchangeRates.module];
 
 const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   Catalogue.layer({ rounding: "half-from-zero", otherCurrencies: "convert" }).pipe(
@@ -82,7 +83,7 @@ const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(ExchangeRates.layer.pipe(Layer.provide(Authorization.layerPermissive))),
     Layer.provideMerge(
       Fixtures.servicesOver(
-        Layer.mergeAll(PartySql.layer, SqlOutbox.layer()).pipe(
+        Layer.merge(SqlOutbox.layer(), SqlCompanies.layer).pipe(
           Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
           Layer.provideMerge(database),
         ),

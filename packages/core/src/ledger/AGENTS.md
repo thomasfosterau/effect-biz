@@ -24,6 +24,7 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Periods close in order**, so what is closed is one day, and what is locked another. `./Closing` has the rules; nothing posts to a day without asking `checkOpen` or `openDay`.
 - **Closing asks `WaitingPostings` first**, in `Periods.make`, so no provider can leave that out. The host answers it.
 - **Keys that begin with `ledger/`** are for the ledger's own journals; `JournalRecorder` refuses them.
+- **The ledger passes dimensions on.** A line's `dimensions` are kept as they were given, taken back with it, and never checked here: `Balances.byDimension` adds them up, and its rows come to all that was posted.
 - **A financial statement is one reading of the ledger**, so that it balances whatever is posted meanwhile. The provider adds up, with the journals that close a year apart, and `internal/statements.ts` does the rest for every provider.
 - **A profit and loss leaves out the journals that close a year**; a balance sheet has them.
 - **An account's kind, and whether it is a group, are fixed.**
@@ -47,4 +48,5 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Period** — a month of a **fiscal year**. It is open, **closed** (only for those allowed) or **locked** (for nobody).
 - **Closing journal** — the one that takes a year's income and expense to **retained earnings**. Its source is a `FiscalYear`.
 - **Purpose** — what a module posts to an account for, such as `inventory.stock`. A **rule** of the **account mapping** gives its account, under conditions on the **facts** of what is posted.
+- **Dimension** — what a line is told apart by beside its account, such as a cost centre (`DimensionSet`, in the foundation).
 - **Trial balance** — what every account comes to at the end of a day.

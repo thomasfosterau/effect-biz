@@ -2,6 +2,7 @@
  * What happens after a command: the relay that hands each stored event to the
  * modules that follow it, and the durable workflows.
  */
+import * as DocumentEvent from "@thomasfosterau/effect-biz/templates/DocumentEvent";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as AttributeEvent from "@thomasfosterau/effect-biz/catalogue/AttributeEvent";
@@ -18,6 +19,8 @@ import * as LeadEvent from "@thomasfosterau/effect-biz/crm/LeadEvent";
 import * as OpportunityEvent from "@thomasfosterau/effect-biz/crm/OpportunityEvent";
 import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
 import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
+import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/DimensionEvent";
+import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/DimensionValueEvent";
 import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
 import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
@@ -44,6 +47,7 @@ import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent
 import * as BillOfMaterialsEvent from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterialsEvent";
 import * as RoutingEvent from "@thomasfosterau/effect-biz/manufacturing/RoutingEvent";
 import * as WorkCentreEvent from "@thomasfosterau/effect-biz/manufacturing/WorkCentreEvent";
+import * as WorkOrderEvent from "@thomasfosterau/effect-biz/manufacturing/WorkOrderEvent";
 import * as AccountEvent from "@thomasfosterau/effect-biz/ledger/AccountEvent";
 import * as AccountMappingEvent from "@thomasfosterau/effect-biz/ledger/AccountMappingEvent";
 import * as JournalEvent from "@thomasfosterau/effect-biz/ledger/JournalEvent";
@@ -135,10 +139,13 @@ const trailed = Array.flatten([
   CreditNoteEvent.auditTrail,
   RoutingEvent.auditTrail,
   WorkCentreEvent.auditTrail,
+  WorkOrderEvent.auditTrail,
   AccountEvent.auditTrail,
   AccountMappingEvent.auditTrail,
   JournalEvent.auditTrail,
   PeriodEvent.auditTrail,
+  DimensionEvent.auditTrail,
+  DimensionValueEvent.auditTrail,
   PartyEvent.auditTrail,
   PaymentTermEvent.auditTrail,
   TaxCodeEvent.auditTrail,
@@ -159,6 +166,7 @@ const trailed = Array.flatten([
   TicketEvent.auditTrail,
   ApprovalEvent.auditTrail,
   Attachments.auditTrail,
+  DocumentEvent.auditTrail,
 ]);
 
 /** Keeps the trail. A file on a ticket's message is in the ticket's trail too. */

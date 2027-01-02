@@ -9,12 +9,15 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Document from "@thomasfosterau/effect-biz/Document";
+import * as DocumentFiles from "@thomasfosterau/effect-biz/templates/DocumentFiles";
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
+import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
@@ -27,6 +30,7 @@ import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SqlStockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
@@ -36,11 +40,9 @@ import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
@@ -50,11 +52,11 @@ import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SqlSalesReports from "@thomasfosterau/effect-biz-orm/sales/SalesReports";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
-import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
-import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlAttachments from "@thomasfosterau/effect-biz-orm/sql/SqlAttachments";
+import * as SqlAuditTrail from "@thomasfosterau/effect-biz-orm/sql/SqlAuditTrail";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
@@ -78,7 +80,6 @@ const stores = Layer.mergeAll(
   SqlAttachments.layer,
   SqlAuditTrail.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
-  PartySql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 /** What an application decides for the modules, or answers them with. */
@@ -143,11 +144,10 @@ const foundation = Layer.mergeAll(
 /** The services other modules' services call. */
 const shared = Layer.mergeAll(
   PaymentTerms.layer,
-  Parties.layer,
   // What tax quotations and orders show: by each company's own codes, and its customers' treatment.
   SalesTax.layer.pipe(
     Layer.provideMerge(Taxes.layer.pipe(Layer.provideMerge(Tax.layer))),
-    Layer.provideMerge(Profiles.layer),
+    Layer.provideMerge(PartyDirectory.layer),
   ),
   Catalogue.layer({ rounding: "half-from-zero" }),
   // Approvals ask the chart of employees who somebody's manager is.
@@ -174,9 +174,18 @@ export const layer = Layer.mergeAll(
     Layer.provideMerge(Inventory.layer),
   ),
   // To give a company its own templates, answer `CompanyTemplates` here.
-  DocumentTemplates.layer().pipe(Layer.provide(DocumentTemplates.layerNoCompanyTemplates)),
+  // Nothing here makes a PDF: a browser prints the pages that `Pages.ts` serves.
+  DocumentFiles.layer.pipe(
+    Layer.provide(PdfRenderer.layerNone),
+    Layer.provideMerge(
+      DocumentTemplates.layer().pipe(Layer.provide(DocumentTemplates.layerNoCompanyTemplates)),
+    ),
+  ),
   Manufacturing.layer,
+  // Work orders reserve what they take, and say what they bring.
+  WorkOrders.layer.pipe(Layer.provide(Inventory.layer)),
   Hr.layer,
+  Dimensions.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(
     Layer.provideMerge(Invoicing.layer),

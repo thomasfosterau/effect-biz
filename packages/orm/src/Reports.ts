@@ -16,7 +16,7 @@
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Report from "@thomasfosterau/effect-biz/Report";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as SqlUnitOfWork from "./sql/SqlUnitOfWork.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as OrmColumn from "@thomasfosterau/effect-orm/Column";
@@ -99,7 +99,7 @@ const columnOf = (table: FactTable, field: string): Table.AnyColumn => {
  * import * as Effect from "effect/Effect";
  * import * as Schema from "effect/Schema";
  * import * as Report from "@thomasfosterau/effect-biz/Report";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Reports from "@thomasfosterau/effect-biz-orm/Reports";
  * import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
  *
@@ -268,7 +268,7 @@ const totalOf = (measure: string, row: Found) => {
  * import * as Effect from "effect/Effect";
  * import * as Schema from "effect/Schema";
  * import * as Report from "@thomasfosterau/effect-biz/Report";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Reports from "@thomasfosterau/effect-biz-orm/Reports";
  * import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
  *

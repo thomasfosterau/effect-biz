@@ -1,5 +1,5 @@
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Tables from "@thomasfosterau/effect-biz/sql/Tables";
+import * as Dialect from "../../src/sql/Dialect.ts";
+import * as Tables from "../../src/sql/Tables.ts";
 import { it, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

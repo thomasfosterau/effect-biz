@@ -2,44 +2,33 @@
  * The profile service: the terms each of a tenant's companies trades with a
  * party on.
  *
- * Its commands work as `./Parties`' do: each validates its input, authorises
- * it as the `CurrentPrincipal` ({@link customerActions},
- * {@link supplierActions}), then commits its change and its event
- * (`./ProfileEvent`) in one unit of work, and takes the version the caller
- * loaded as an optional last argument.
+ * Its commands work as `./Parties`' do: each validates its input and
+ * authorises it as the `CurrentPrincipal` ({@link customerActions},
+ * {@link supplierActions}) before the provider commits its change and its
+ * event (`./ProfileEvent`), and takes the version the caller loaded as an
+ * optional last argument.
  *
  * It holds a credit limit and a hold, but does not know what a customer owes:
  * the module that sells on credit compares the two.
  *
- * See {@link layer} for an example.
+ * See {@link Profiles} for an example.
  *
  * @module
  */
 
-import * as Audit from "../Audit.js";
-import * as Authorization from "../Authorization.js";
-import * as BizError from "../BizError.js";
-import * as Company from "../Company.js";
-import * as EventRecorder from "../EventRecorder.js";
-import type * as Page from "../Page.js";
-import type * as Query from "../Query.js";
-import type * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
-import * as PartyCommands from "./internal/commands.js";
-import * as Commands from "./internal/profileCommands.js";
+import * as Authorization from "../Authorization.js";
+import type * as BizError from "../BizError.js";
+import { authorizing, validated } from "../internal/service.js";
+import type * as Page from "../Page.js";
+import type * as Provider from "../Provider.js";
+import type * as Query from "../Query.js";
+import type * as Tenancy from "../Tenancy.js";
 import type * as Parties from "./Parties.js";
-import * as Party from "./Party.js";
-import * as PartyRepository from "./PartyRepository.js";
+import type * as Party from "./Party.js";
 import * as Profile from "./Profile.js";
-import * as ProfileEvent from "./ProfileEvent.js";
-import * as ProfileRepository from "./ProfileRepository.js";
 
 type CustomerVerb = "read" | "list" | "set" | "place-hold" | "release-hold";
 
@@ -129,265 +118,71 @@ export interface Service {
 /**
  * The profile service.
  *
+ * @example
+ * ```ts
+ * import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+ *
+ * console.log(Profiles.customerActions.action("place-hold")); // "customer-profile:place-hold"
+ * ```
+ *
  * @effect-expect-leaking CurrentPrincipal
  */
 export class Profiles extends Context.Service<Profiles, Service>()(
   "@effect-biz/party/Profiles/Profiles",
 ) {}
 
-/** The services the profile service is built from. */
-interface Dependencies {
-  readonly profiles: ProfileRepository.ProfileRepository["Service"];
-  readonly parties: PartyRepository.PartyRepository["Service"];
-  readonly companies: Company.CompanyRepository["Service"];
-  readonly unitOfWork: UnitOfWork.UnitOfWork["Service"];
-  readonly recorder: EventRecorder.EventRecorder["Service"];
-  readonly authorizer: Auth.Authorizer.Authorizer["Service"];
-}
+/** What a provider writes of {@link Profiles}. */
+export type Implementation = Provider.Methods<Service>;
 
-/** Checks a command's input against its schema, for a caller the types did not hold. */
-const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>
-  BizError.decodeUnknown(Schema.toType(schema))(input);
-
-/** Refuses an archived entity: no terms are set with it. */
-const ensureActive = (
-  entity: string,
-  row: Audit.Audited,
-): Effect.Effect<void, BizError.InvalidTransition> =>
-  Audit.isArchived(row)
-    ? Effect.fail(
-        new BizError.InvalidTransition({
-          entity,
-          id: row.id,
-          from: "archived",
-          command: "setProfile",
-        }),
-      )
-    : Effect.void;
-
-/** Refuses an address that is not the party's. */
-const checkAddress = (
-  party: Party.Party,
-  field: string,
-  addressId: Option.Option<Party.PartyAddressId>,
-) =>
-  Option.isNone(addressId) || Array.some(party.addresses, ({ id }) => id === addressId.value)
-    ? Effect.void
-    : Effect.fail(BizError.invalid([field], "Not an address of the party"));
-
-const serviceOf = ({
-  profiles: { customers, suppliers },
-  parties,
-  companies,
-  unitOfWork,
-  recorder,
-  authorizer,
-}: Dependencies): Service => {
-  const authorize = (action: Authorization.ActionId, entity: string, id: string) =>
-    Effect.provideService(
-      Authorization.authorize(action, Auth.Entity.ref(entity, id)),
-      Auth.Authorizer.Authorizer,
-      authorizer,
-    );
-  const onCustomer = (verb: CustomerVerb, id: string) =>
-    authorize(customerActions.action(verb), Profile.CUSTOMER_ENTITY, id);
-  const onSupplier = (verb: SupplierVerb, id: string) =>
-    authorize(supplierActions.action(verb), Profile.SUPPLIER_ENTITY, id);
-
-  /** The party, once it and the company are known to be the tenant's and active. */
-  const loadParty = Effect.fnUntraced(function* (
-    companyId: Tenancy.CompanyId,
-    partyId: Party.PartyId,
-  ) {
-    yield* Effect.flatMap(companies.get(companyId), (company) => ensureActive("Company", company));
-    const party = yield* parties.get(partyId);
-    yield* ensureActive(Party.ENTITY, party);
-    return yield* PartyCommands.ensureNotMerged(party, "setProfile");
-  });
-
-  const checkSalesRep = (salesRepId: Party.PartyId) =>
-    Effect.flatMap(parties.getMany([salesRepId]), (found) =>
-      Array.some(found, (rep) => Party.isPerson(rep) && rep.roles.includes("employee"))
-        ? Effect.void
-        : Effect.fail(BizError.invalid(["salesRepId"], "Not an employee")),
-    );
-
-  /** A command on a stored customer profile, for those that only change its hold. */
-  const changeHold = (
-    verb: "place-hold" | "release-hold",
-    companyId: Tenancy.CompanyId,
-    partyId: Party.PartyId,
-    version?: number,
-  ) => {
-    const id = Profile.profileIdOf(companyId, partyId);
-    const command = verb === "place-hold" ? new Commands.PlaceHold() : new Commands.ReleaseHold();
-    return onCustomer(verb, id).pipe(
-      Effect.andThen(
-        UnitOfWork.within(
-          unitOfWork,
-          customers.execute(Commands.customerAggregate, id, command, version),
-        ),
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const onCustomer = authorizing(authorizer, customerActions);
+    const onSupplier = authorizing(authorizer, supplierActions);
+    return {
+      getCustomerProfile: Effect.fn("Profiles.getCustomerProfile")(function* (companyId, partyId) {
+        yield* onCustomer("read", Profile.profileIdOf(companyId, partyId));
+        return yield* provider.getCustomerProfile(companyId, partyId);
+      }),
+      findCustomerProfiles: Effect.fn("Profiles.findCustomerProfiles")(function* (query, request) {
+        yield* onCustomer("list", "*");
+        return yield* provider.findCustomerProfiles(query, request);
+      }),
+      setCustomerProfile: Effect.fn("Profiles.setCustomerProfile")(
+        function* (companyId, partyId, raw, version) {
+          const input = yield* validated(Profile.CustomerInput, raw);
+          yield* onCustomer("set", Profile.profileIdOf(companyId, partyId));
+          return yield* provider.setCustomerProfile(companyId, partyId, input, version);
+        },
       ),
-      Effect.catchTag("AlreadyExists", Effect.die),
-      Effect.provideService(EventRecorder.EventRecorder, recorder),
-    );
-  };
-
-  return {
-    getCustomerProfile: Effect.fn("Profiles.getCustomerProfile")(function* (companyId, partyId) {
-      const id = Profile.profileIdOf(companyId, partyId);
-      yield* onCustomer("read", id);
-      return yield* customers.get(id);
-    }),
-    findCustomerProfiles: Effect.fn("Profiles.findCustomerProfiles")(function* (query, request) {
-      yield* onCustomer("list", "*");
-      return yield* customers.find(query, request);
-    }),
-    setCustomerProfile: Effect.fn("Profiles.setCustomerProfile")(
-      function* (companyId, partyId, raw, version) {
-        const input = yield* validated(Profile.CustomerInput, raw);
-        const id = Profile.profileIdOf(companyId, partyId);
-        yield* onCustomer("set", id);
-        return yield* UnitOfWork.within(
-          unitOfWork,
-          Effect.gen(function* () {
-            const party = yield* loadParty(companyId, partyId);
-            yield* checkAddress(
-              party,
-              "billingAddressId",
-              Option.fromUndefinedOr(input.billingAddressId),
-            );
-            yield* checkAddress(
-              party,
-              "shippingAddressId",
-              Option.fromUndefinedOr(input.shippingAddressId),
-            );
-            if (input.salesRepId !== undefined) yield* checkSalesRep(input.salesRepId);
-            const stored = yield* customers.getMany([id]);
-            if (version !== undefined || Array.isReadonlyArrayNonEmpty(stored)) {
-              return yield* customers.execute(
-                Commands.customerAggregate,
-                id,
-                new Commands.SetCustomer({ input }),
-                version,
-              );
-            }
-            const profile = new Profile.CustomerProfile({
-              id,
-              companyId,
-              partyId,
-              ...Commands.customerTerms(input),
-              onCreditHold: false,
-              audit: yield* Audit.created,
-            });
-            yield* customers.insert(profile);
-            yield* recorder.record(
-              ProfileEvent.CustomerProfileSet.of({
-                aggregate: { kind: Profile.CUSTOMER_ENTITY, id, version: profile.audit.version },
-                payload: Commands.payloadOf(profile),
-              }),
-            );
-
-            return profile;
-          }),
-        ).pipe(
-          Effect.catchTag("AlreadyExists", Effect.die),
-          Effect.provideService(EventRecorder.EventRecorder, recorder),
-        );
-      },
-    ),
-    placeOnCreditHold: Effect.fn("Profiles.placeOnCreditHold")(
-      function* (companyId, partyId, version) {
-        return yield* changeHold("place-hold", companyId, partyId, version);
-      },
-    ),
-    releaseCreditHold: Effect.fn("Profiles.releaseCreditHold")(
-      function* (companyId, partyId, version) {
-        return yield* changeHold("release-hold", companyId, partyId, version);
-      },
-    ),
-    getSupplierProfile: Effect.fn("Profiles.getSupplierProfile")(function* (companyId, partyId) {
-      const id = Profile.profileIdOf(companyId, partyId);
-      yield* onSupplier("read", id);
-      return yield* suppliers.get(id);
-    }),
-    findSupplierProfiles: Effect.fn("Profiles.findSupplierProfiles")(function* (query, request) {
-      yield* onSupplier("list", "*");
-      return yield* suppliers.find(query, request);
-    }),
-    setSupplierProfile: Effect.fn("Profiles.setSupplierProfile")(
-      function* (companyId, partyId, raw, version) {
-        const input = yield* validated(Profile.SupplierInput, raw);
-        const id = Profile.profileIdOf(companyId, partyId);
-        yield* onSupplier("set", id);
-        return yield* UnitOfWork.within(
-          unitOfWork,
-          Effect.gen(function* () {
-            const party = yield* loadParty(companyId, partyId);
-            yield* checkAddress(
-              party,
-              "remittanceAddressId",
-              Option.fromUndefinedOr(input.remittanceAddressId),
-            );
-            const stored = yield* suppliers.getMany([id]);
-            if (version !== undefined || Array.isReadonlyArrayNonEmpty(stored)) {
-              return yield* suppliers.execute(
-                Commands.supplierAggregate,
-                id,
-                new Commands.SetSupplier({ input }),
-                version,
-              );
-            }
-            const profile = new Profile.SupplierProfile({
-              id,
-              companyId,
-              partyId,
-              ...Commands.supplierTerms(input),
-              audit: yield* Audit.created,
-            });
-            yield* suppliers.insert(profile);
-            yield* recorder.record(
-              ProfileEvent.SupplierProfileSet.of({
-                aggregate: { kind: Profile.SUPPLIER_ENTITY, id, version: profile.audit.version },
-                payload: Commands.payloadOf(profile),
-              }),
-            );
-
-            return profile;
-          }),
-        ).pipe(
-          Effect.catchTag("AlreadyExists", Effect.die),
-          Effect.provideService(EventRecorder.EventRecorder, recorder),
-        );
-      },
-    ),
-  };
-};
-
-/** What {@link layer} requires. */
-type Requirements =
-  | ProfileRepository.ProfileRepository
-  | PartyRepository.PartyRepository
-  | Company.CompanyRepository
-  | UnitOfWork.UnitOfWork
-  | EventRecorder.EventRecorder
-  | Auth.Authorizer.Authorizer;
-
-/** The {@link Profiles} service. Give it the same repositories, unit of work and recorder as `Parties.layer`. */
-export const layer: Layer.Layer<Profiles, never, Requirements> = Layer.effect(
-  Profiles,
-  Effect.map(
-    Effect.all(
-      {
-        profiles: Effect.service(ProfileRepository.ProfileRepository),
-        parties: Effect.service(PartyRepository.PartyRepository),
-        companies: Effect.service(Company.CompanyRepository),
-        unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-        recorder: Effect.service(EventRecorder.EventRecorder),
-        authorizer: Effect.service(Auth.Authorizer.Authorizer),
-      },
-      { concurrency: 1 },
-    ),
-    serviceOf,
-  ),
-);
+      placeOnCreditHold: Effect.fn("Profiles.placeOnCreditHold")(
+        function* (companyId, partyId, version) {
+          yield* onCustomer("place-hold", Profile.profileIdOf(companyId, partyId));
+          return yield* provider.placeOnCreditHold(companyId, partyId, version);
+        },
+      ),
+      releaseCreditHold: Effect.fn("Profiles.releaseCreditHold")(
+        function* (companyId, partyId, version) {
+          yield* onCustomer("release-hold", Profile.profileIdOf(companyId, partyId));
+          return yield* provider.releaseCreditHold(companyId, partyId, version);
+        },
+      ),
+      getSupplierProfile: Effect.fn("Profiles.getSupplierProfile")(function* (companyId, partyId) {
+        yield* onSupplier("read", Profile.profileIdOf(companyId, partyId));
+        return yield* provider.getSupplierProfile(companyId, partyId);
+      }),
+      findSupplierProfiles: Effect.fn("Profiles.findSupplierProfiles")(function* (query, request) {
+        yield* onSupplier("list", "*");
+        return yield* provider.findSupplierProfiles(query, request);
+      }),
+      setSupplierProfile: Effect.fn("Profiles.setSupplierProfile")(
+        function* (companyId, partyId, raw, version) {
+          const input = yield* validated(Profile.SupplierInput, raw);
+          yield* onSupplier("set", Profile.profileIdOf(companyId, partyId));
+          return yield* provider.setSupplierProfile(companyId, partyId, input, version);
+        },
+      ),
+    };
+  });

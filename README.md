@@ -38,7 +38,8 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | Package | What it is |
 | --- | --- |
 | [`@thomasfosterau/effect-biz`](packages/core) | The foundation, the vendor-neutral payments core and every domain module, each behind its own import path |
-| [`@thomasfosterau/effect-biz-orm`](packages/orm) | Stores records in the host's own database, on effect-orm: the base that each module's storage is moving onto |
+| [`@thomasfosterau/effect-biz-orm`](packages/orm) | Stores records in the host's own database (Postgres, D1, SQLite), on effect-orm: every module's storage, and [the SQL foundation](docs/sql/README.md) beneath it |
+| [`@thomasfosterau/effect-biz-cloudflare`](packages/cloudflare) | Makes PDFs of printed documents with Cloudflare's browser service, and sends and receives events over Cloudflare Queues |
 | [`@thomasfosterau/effect-biz-stripe`](packages/stripe) | The Stripe payments provider, plus generated Stripe resource modules |
 
 ## Modules
@@ -47,7 +48,6 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 
 | Path | What it is |
 | --- | --- |
-| [`./sql`](docs/sql/README.md) | The `effect/sql` foundation for repository layers (Postgres, D1, SQLite) |
 | [`./party`](docs/party/README.md) | Parties: the organisations and people a business deals with, and their roles, identifiers, addresses and contacts |
 | [`./crm`](docs/crm/README.md) | Customer relationships: leads and turning them into customers, consent to marketing, segments of parties, activities and the timeline, and pipelines of opportunities with forecasts |
 | [`./service`](docs/service/README.md) | Support tickets: requests from customers and guests, the conversation about each, and who may see it |
@@ -63,9 +63,10 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./invoicing`](docs/invoicing/README.md) | Invoices and credit notes: what a company bills its customers and takes off again, the tax on it, when it is due, and what it is in the company's own currency |
 | [`./bills`](docs/bills/README.md) | Supplier bills and supplier credits: what suppliers charge a company, for orders or anything else, with its tax, when it is to be paid and who approved it |
 | [`./templates`](docs/templates/README.md) | HTML templates of printed documents, such as invoices, purchase orders and packing slips, which a host or a company can replace with its own |
-| [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, in revisions |
+| [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, in revisions; and work orders, which have some of it made |
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
 | [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; and the bank accounts that it pays into |
+| [`./dimensions`](docs/dimensions/README.md) | Dimensions: what a business tells its figures apart by, such as cost centres, departments and projects, and their values |
 
 ## Docs
 

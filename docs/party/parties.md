@@ -18,23 +18,13 @@ A party is an organisation or a person a business deals with. Each is stored onc
 Every command authorises, validates, then commits its change and its event in one unit of work. A command takes the version the caller loaded as an optional last argument: if the party has changed since, it fails with `ConcurrencyConflict`. A command that would change nothing succeeds without a write or an event.
 
 ```ts
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 
 // The sales team may do anything with a party but archive it.
-const policies = [
+export const policies = [
   Auth.Policy.permit({
     id: "sales-manage-parties",
     principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
@@ -45,22 +35,9 @@ const policies = [
     action: Auth.Policy.eq(Auth.Entity.ref("Action", Parties.actions.action("archive"))),
   }),
 ];
-const model = Authorization.model({ principals: ["User"], catalogues: [Parties.actions] });
 
-const layer = Parties.layer.pipe(
-  Layer.provide([
-    PartyRepository.layerMemory,
-    ProfileRepository.layerMemory,
-    UnitOfWork.layerMemory,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    Localisation.layerDefault,
-    Extension.layerEmpty,
-    Auth.Authorizer.Authorizer.layer({ policies, model }),
-  ]),
-  Layer.provide(Id.layer),
-);
-
-const program = Effect.gen(function* () {
+// What Ana gets: [["customer"], "ConcurrencyConflict", "Forbidden"]
+export const program = Effect.gen(function* () {
   const parties = yield* Parties.Parties;
   const acme = yield* parties.create({
     details: new Party.Organisation({ legalName: "Acme Pty Ltd", tradingNames: [] }),
@@ -72,27 +49,22 @@ const program = Effect.gen(function* () {
   return [customer.roles, stale._tag, denied._tag];
 });
 
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "ana")),
-  ),
-).then(console.log); // [["customer"], "ConcurrencyConflict", "Forbidden"]
+console.log(Effect.isEffect(program)); // true
 ```
 
 | Action | Resource | Asked by |
 | --- | --- | --- |
-| `party:create` | `Party::"<new id>"` | `create` |
-| `party:read` | `Party::"<id>"` | `get`, `snapshot` |
+| `party:create` | `Party::"*"` | `create`, and `addContact`, of a side that is not stored yet |
+| `party:read` | `Party::"<id>"` | `get`, `snapshot`, and `addContact`, of a stored organisation |
 | `party:list` | `Party::"*"` | `find`, `findDuplicates` |
-| `party:update` | `Party::"<id>"` | `update`, and every command on roles, addresses, contact mechanisms and relationships |
+| `party:update` | `Party::"<id>"` | `update`, `addContact`, of a stored person, and every command on roles, addresses, contact mechanisms and relationships |
 | `party:link-account` | `Party::"<id>"` | `linkAccount`, `unlinkAccount`, and `merge`, of the survivor, when a merged party has an account |
 | `party:archive`, `party:restore` | `Party::"<id>"` | `archive`, `restore` |
 | `party:merge` | `Party::"<id>"` | `merge`, of each party in it |
 
 `party:list` grants every party of the tenant: `find` does not filter its results by `party:read`. Give it only to principals who may see them all.
+
+A read by the id of a [merged party](#duplicates-and-merging) asks for `party:read` of the survivor too, as that is what it returns.
 
 `get` returns an archived party; `find` hides it unless asked (`archived: "include"`). An archived party refuses every change until it is restored.
 
@@ -100,7 +72,7 @@ Effect.runPromise(
 
 `linkAccount(partyId, { type: "User", id })` records that a sign-in account is a person, and `unlinkAccount` ends it. An account is linked to one party of a tenant at most: `AlreadyExists` if another has it. A link gives access to whatever policies grant that person, so it has its own action, and a host links an account only once it knows whose it is. A matching email address is not enough.
 
-`PartyAccess.resolver` gives effect-auth's policies what they need to use it: for a linked account, its `party`, the organisations it is a `contactOf`, and those it is `managerOf` (a `contact-of` relationship whose role is `manager`). Compose it into the host's `EntityResolver` under the account's type, and declare `PartyAccess.declaration` in the model. It is read for every decision, so unlinking an account, ending the relationship or archiving the person ends the access at once. [Support tickets](../service/tickets.md) use it to decide which tickets a customer sees.
+A provider's resolver, such as [`PartyDirectory.resolver`](../orm/party.md#what-a-policy-reads), gives effect-auth's policies what they need to use it: for a linked account, its `party`, the organisations it is a `contactOf`, and those it is `managerOf` (a `contact-of` relationship whose role is `manager`). Compose it into the host's `EntityResolver` under the account's type, and declare `PartyAccess.declaration` in the model. It is read for every decision, so unlinking an account, ending the relationship or archiving the person ends the access at once. A provider makes one with `PartyAccess.resolver`, from how it finds the party of an account. [Support tickets](../service/tickets.md) use it to decide which tickets a customer sees.
 
 ## Finding parties
 
@@ -124,8 +96,6 @@ A `CustomerProfile` holds the terms one of your companies sells to a party on: c
 
 `setCustomerProfile` and `setSupplierProfile` create a profile or replace all of its terms: a term left out is unset. `placeOnCreditHold` and `releaseCreditHold` change only the hold, so a policy can give them to other people (`customer-profile:place-hold`, `customer-profile:release-hold`). The service doesn't know what a customer owes; the module that sells on credit compares that with the limit.
 
-`Profiles.layer` takes the same repositories, unit of work and recorder as `Parties.layer`, and core's `CompanyRepository`.
-
 ## Snapshots for documents (`./PartySnapshot`)
 
 `snapshot(id, { purpose, companyId })` returns who a document is for, as they are now: names, identifiers, an address (also as printed lines), an email address and a phone number. The document stores it, so a later change to the party doesn't redirect a shipment.
@@ -142,130 +112,25 @@ A contact mechanism whose own `purpose` is the document's (`"billing"`) is used 
 
 `party.created`, `party.updated`, `party.role-added` / `-removed`, `party.address-added` / `-updated` / `-removed`, `party.contact-mechanism-added` / `-updated` / `-removed`, `party.related`, `party.unrelated`, `party.account-linked`, `party.account-unlinked`, `party.archived`, `party.restored` and `party.merged`; and, of a profile, `party.customer-profile-set`, `party.supplier-profile-set`, `party.credit-hold-placed` and `party.credit-hold-released`. `party.updated` names the fields that changed. A payload carries ids, never a name, an address or a contact detail: a subscriber that needs one loads the party.
 
-## Storing parties in SQL (`./Sql`)
-
-`Sql.layer` provides the `PartyRepository` and the `ProfileRepository` over Postgres, SQLite or Cloudflare D1, in place of the two `layerMemory`s; the rest of the program stays as it is. It needs a `SqlClient`, its `Dialect` and [`SqlUnitOfWork.layer()`](../sql/repositories-and-unit-of-work.md). Give `Sql.module` to [`Migrator.run`](../sql/migrations.md) with `Foundation.module`, whose outbox takes the events.
-
-```ts skip-type-checking
-yield * Migrator.run([Foundation.module, Sql.module]);
-
-const layer = Parties.layer.pipe(
-  Layer.provide([Sql.layer, EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())), …rest]),
-  Layer.provideMerge(SqlUnitOfWork.layer()),
-  Layer.provideMerge(database),
-);
-```
-
-| Table (with the `effect_biz_` prefix) | Holds |
-| --- | --- |
-| `parties` | a row for each party; its details, addresses and other lists are JSON |
-| `party_lookups` | a row for each thing a party is found by: its names, roles, tags, identifiers, accounts, email addresses, phone numbers and relationships |
-| `customer_profiles`, `supplier_profiles` | a row for each profile |
-
-- **`party_lookups` is derived.** Each write of a party replaces its rows in the same batch, in the form `find` compares: names and email addresses in lower case, phone numbers as `phoneKey`. Read it, but write a party only through `Parties`.
-- **One party for each identifier and account.** A unique index on `party_lookups` holds this when two commands commit at once: the second runs again, and fails with `AlreadyExists`.
-- **Name search reads every name of the tenant**, on every dialect. The other conditions use an index. For a tenant with very many parties on Postgres, add a trigram index of your own, which `search` then uses:
-
-  ```sql
-  CREATE EXTENSION IF NOT EXISTS pg_trgm;
-  CREATE INDEX ON effect_biz_party_lookups USING gin (value gin_trgm_ops) WHERE kind = 'name';
-  ```
-
-- **[Extension filters](../core/extensions.md)** use a GIN index on Postgres; SQLite and D1 read the tenant's parties.
-- **Personal data** is in both `parties` and `party_lookups`.
-
 ## Web APIs (`./HttpApi` and `./Rpc`)
 
 Both services are served over [JSON:API and RPC](../core/api.md), with the same commands. `HttpApi.PartyGroup` needs `@thomasfosterau/effect-jsonapi`, an optional peer. `Rpc.PartyRpcs` has the prefix `parties.`: `parties.party.merge`, `parties.customer-profile.set`.
 
 ```ts
-import { Effect, Layer, Option } from "effect";
-import { HttpRouter } from "effect/http";
-import { HttpApi, HttpApiBuilder } from "effect/http-api";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
-import * as Api from "@thomasfosterau/effect-biz/Api";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as Company from "@thomasfosterau/effect-biz/Company";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as JsonApi from "@thomasfosterau/effect-biz/JsonApi";
-import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as Testing from "@thomasfosterau/effect-biz/Testing";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
 import * as PartiesHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 
 // The host's API, with the parties among its groups.
 const HostApi = HttpApi.make("host").add(PartiesHttpApi.PartyGroup);
 
-const services = Layer.merge(Parties.layer, Profiles.layer).pipe(
-  Layer.provide([
-    PartyRepository.layerMemory,
-    ProfileRepository.layerMemory,
-    Company.layerMemory,
-    UnitOfWork.layerMemory,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    Localisation.layerDefault,
-    Extension.layerEmpty,
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provide(Id.layer),
-);
-
-// One caller for every request. A real host works it out from each request's headers.
-const ana = Auth.Entity.ref("User", "ana");
-const caller = {
-  tenantId: Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab"),
-  companyId: Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac"),
-  actor: Authorization.toActor(ana),
-  principal: ana,
-};
-
-const PartiesLive = HttpApiBuilder.group(HostApi, "parties", (handlers) =>
+export const PartiesLive = HttpApiBuilder.group(HostApi, "parties", (handlers) =>
   handlers.handleAll(PartiesHttpApi.partyHandlers),
-).pipe(
-  HttpRouter.provideRequest(services),
-  Layer.provideMerge(
-    Layer.merge(JsonApi.layer, JsonApi.layerIdempotency(Idempotency.memoryStore())),
-  ),
-  Layer.provide(Api.layerCaller(caller)),
-  Layer.provideMerge(services), // for the in-process client below; a served API doesn't need it
 );
 
-const program = Effect.gen(function* () {
-  const { parties } = yield* Testing.httpClient(HostApi, ["parties"]);
-  const details = new Party.Person({
-    givenName: "Sam",
-    familyName: Option.some("Lee"),
-    preferredName: Option.none(),
-  });
-  const { data: sam } = yield* parties["party.create"]({
-    headers: {},
-    payload: { data: { type: "parties", attributes: { details } } },
-  });
-
-  // An action's input is in the document's `meta`, with the version it was decided on.
-  yield* parties["party.add-contact-mechanism"]({
-    headers: {},
-    params: { id: sam.id },
-    payload: { meta: { kind: "email", value: "sam@example.com", version: sam.meta?.version ?? 1 } },
-  });
-  const found = yield* parties["party.search"]({
-    payload: { meta: { query: {}, page: {}, holding: { email: "sam@example.com" } } },
-  });
-  return found.data.map(({ attributes }) => attributes.displayName);
-});
-
-Effect.runPromise(program.pipe(Effect.provide(PartiesLive), Effect.scoped)).then(console.log); // ["Sam Lee"]
+console.log("/parties/{id}/merge" in OpenApi.fromApi(HostApi).paths); // true
 ```
+
+[The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services. An action's input is in the document's `meta`, with the version it was decided on.
 
 | HTTP | Does |
 | --- | --- |

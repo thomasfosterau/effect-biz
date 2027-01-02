@@ -1,6 +1,6 @@
 # Manufacturing, in your database
 
-`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1. `manufacturing/WorkOrders` keeps its work orders.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
@@ -30,13 +30,13 @@ import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/Bill
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 
@@ -86,7 +86,12 @@ const addProduct = Effect.fnUntraced(function* (
 });
 
 const program = Effect.gen(function* () {
-  yield* Migrator.run([Foundation.module, PartySql.module, Catalogue.module, Manufacturing.module]);
+  yield* Migrator.run([
+    Foundation.module,
+    PartyDirectory.module,
+    Catalogue.module,
+    Manufacturing.module,
+  ]);
   const { id: companyId } = yield* Company.create({
     legalName: "Example Pty Ltd",
     tradingName: Option.none(),
@@ -114,7 +119,6 @@ const layer = Manufacturing.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlCompanies.layer),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
@@ -133,6 +137,14 @@ Effect.runPromise(
 
 Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
 
+## Work orders
+
+`WorkOrders.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders` provides core's `WorkOrders` over the same tables. It is a layer of its own because it needs inventory: its `Warehouses`, `Reservations` and `Arrivals`, which [`Inventory.layer`](inventory.md) provides. Each company needs a `NumberSequence` for `WorkOrder.documentType`.
+
+It asks inventory as the system principal `manufacturing.run-orders` (`NAME` of core's `manufacturing/WorkOrders`), so whoever runs orders needs no permission for the stock. Permit that principal `warehouse:read`, `stock-reservation:request`, `stock-reservation:release` and `incoming-stock:expect`. Without them, orders fail with `Unavailable`.
+
+An order is released in one transaction with its reservations and what is expected of it.
+
 ## What the host allows
 
 The products and units that a bill or a routing names, and a routing's work centres, are read without a permission of their own. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's or of the work centres'.
@@ -146,4 +158,5 @@ Which days are worked comes from the host's `HolidayCalendars`: give `Localisati
 - **The variants a bill uses** are in `effect_biz_manufacturing_bom_uses`, alternates included, written anew with the bill.
 - **Work centres** are in `effect_biz_manufacturing_work_centres`, where a unique index holds a code within its company, whatever its case.
 - **Routings** are in `effect_biz_manufacturing_routings`, one row for each revision, numbered as bills are. The work centres they use are in `effect_biz_manufacturing_routing_centres`.
+- **Work orders** are in `effect_biz_manufacturing_work_orders`, with what they were released with as JSON. A unique index holds a number within its company.
 - **Ids** are UUIDs. Any other is `NotFound`.

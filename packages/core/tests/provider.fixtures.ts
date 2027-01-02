@@ -17,7 +17,7 @@ import * as Schema from "effect/Schema";
 
 /** A module's services over a stand-in provider: what core promises whatever is beneath it. */
 
-/** What the stand-in was asked, and what it answers. */
+/** What the stand-in was asked, what its last call was given, and what it answers. */
 export class StandIn extends Context.Service<
   StandIn,
   {

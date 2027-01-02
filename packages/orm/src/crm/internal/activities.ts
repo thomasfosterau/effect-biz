@@ -6,7 +6,8 @@ import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { CrmStores } from "./stores.js";
 import type * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
 import * as Array from "effect/Array";
@@ -21,7 +22,7 @@ import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 const dependencies = Effect.all(
   {
     activities: CrmStores.from("activities"),
-    parties: Effect.service(PartyRepository.PartyRepository),
+    parties: PartyStores.from("parties"),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
     registry: Effect.service(Extension.ExtensionRegistry),
@@ -49,7 +50,7 @@ const providerOf = ({
     Effect.map(
       Effect.forEach(
         Array.dedupe(partyIds),
-        (id) => Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id),
+        (id) => Effect.map(survivorOf(parties, id), (party) => party.id),
         { concurrency: 1 },
       ),
       Array.dedupe,

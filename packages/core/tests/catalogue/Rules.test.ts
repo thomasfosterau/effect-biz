@@ -1,5 +1,6 @@
 /** What pricing, kits and the combinations of a product's axes decide, whoever stores them. */
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
@@ -13,6 +14,7 @@ import * as Audience from "../../src/catalogue/Audience.ts";
 import * as Attribute from "../../src/catalogue/Attribute.ts";
 import * as Category from "../../src/catalogue/Category.ts";
 import * as DiscountRule from "../../src/catalogue/DiscountRule.ts";
+import * as Kit from "../../src/catalogue/Kit.ts";
 import * as PriceList from "../../src/catalogue/PriceList.ts";
 import * as PriceListItem from "../../src/catalogue/PriceListItem.ts";
 import * as Product from "../../src/catalogue/Product.ts";
@@ -692,5 +694,21 @@ describe("a supplier's offer", () => {
       SupplierProduct.Rank,
     );
     expect(Array.map(ranked, ({ id }) => id)).toEqual([idOf(95), idOf(92), idOf(93), idOf(94)]);
+  });
+});
+
+describe("what the lines of a kit need", () => {
+  const component = (count: number, amount: string) => ({
+    variantId: variantOf(count),
+    quantity: quantity(amount),
+  });
+
+  it("is added up by variant, exactly", () => {
+    const needs = Kit.needsOf([component(1, "0.1"), component(2, "3"), component(1, "0.2")]);
+    expect(
+      Array.map([1, 2, 3], (count) =>
+        Option.map(HashMap.get(needs, variantOf(count)), BigDecimal.format),
+      ),
+    ).toEqual([Option.some("0.3"), Option.some("3"), Option.none()]);
   });
 });

@@ -82,6 +82,11 @@ export const LedgerRpcs = RpcGroup.make(
     success: Balance.TrialBalance,
     error,
   }),
+  Rpc.make("account.by-dimension", {
+    payload: Balance.ByDimensionInput,
+    success: Balance.ByDimension,
+    error,
+  }),
   Rpc.make("account.profit-and-loss", {
     payload: FinancialStatement.ProfitAndLossInput,
     success: FinancialStatement.ProfitAndLoss,
@@ -193,6 +198,8 @@ export const layer = LedgerRpcs.toLayer({
     Internal.withBalances((balances) => balances.activity(id, input)),
   "ledger.account.trial-balance": (input) =>
     Internal.withBalances((balances) => balances.trialBalance(input)),
+  "ledger.account.by-dimension": (input) =>
+    Internal.withBalances((balances) => balances.byDimension(input)),
   "ledger.account.profit-and-loss": (input) =>
     Internal.withStatements((statements) => statements.profitAndLoss(input)),
   "ledger.account.balance-sheet": (input) =>

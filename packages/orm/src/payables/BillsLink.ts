@@ -15,7 +15,6 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import { Rules } from "@thomasfosterau/effect-biz/payables/ProviderInternal";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import { dateAt } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Array from "effect/Array";
@@ -23,6 +22,8 @@ import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Tuple from "effect/Tuple";
 import { BillStore, type WithoutBills } from "../bills/internal/stores.js";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { changing } from "./internal/payables.js";
 import { PayableStore, type WithoutPayables } from "./internal/stores.js";
 
@@ -50,8 +51,8 @@ const record = Effect.fnUntraced(function* (billId: Bill.BillId) {
       Money.halfEven(gross.currency),
     ),
   );
-  const parties = yield* PartyRepository.PartyRepository;
-  const { id: payeeId } = yield* PartyRepository.survivorOf(parties, bill.supplierId);
+  const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
+  const { id: payeeId } = yield* survivorOf(parties, bill.supplierId);
   const audit = yield* Audit.created;
   yield* Effect.forEach(
     Array.zipWith(due, shares, Tuple.make),
@@ -114,11 +115,7 @@ export const followBills: Effect.Effect<
   Subscriber.Subscriber,
   never,
   Subscriber.Requirements<
-    WithoutBills<
-      WithoutPayables<
-        Effect.Services<typeof changing> | Id.IdGenerator | PartyRepository.PartyRepository
-      >
-    >
+    WithoutBills<WithoutPayables<Effect.Services<typeof changing> | Id.IdGenerator>>
   >
 > = Subscriber.make(
   "payables.follow-bills",

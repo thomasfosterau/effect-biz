@@ -20,9 +20,9 @@ import type * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as PayableService from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PayeeAccountService from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -58,8 +58,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses the service.
  * export const migrate = Migrator.run([Foundation.module, Payables.module]);

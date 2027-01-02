@@ -17,9 +17,9 @@ import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import type * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -53,8 +53,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses the services.
  * export const migrate = Migrator.run([Foundation.module, ExchangeRates.module]);

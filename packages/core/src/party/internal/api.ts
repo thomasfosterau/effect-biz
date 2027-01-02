@@ -24,7 +24,7 @@ export const ListParties = Api.listRequest({
 
 const Kind = Schema.Literals(["Organisation", "Person"]);
 
-/** What the parties of a list hold: the conditions of `PartyRepository.PartyQuery`, but those on extensions. */
+/** What the parties of a list hold: the conditions of `Party.PartyQuery`, but those on extensions. */
 export const holding = {
   kind: Schema.optionalKey(Kind),
   role: Schema.optionalKey(Party.Role),

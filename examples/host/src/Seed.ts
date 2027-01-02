@@ -26,6 +26,8 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
+import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
+import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
@@ -34,6 +36,7 @@ import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
+import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
 import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
 import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
@@ -145,6 +148,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [StockAdjustment.documentType, "SA-{#}"],
   [Stocktake.documentType, "SC-{#}"],
   [Shipment.documentType, "SH-{#}"],
+  [WorkOrder.documentType, "WO-{#}"],
   [Invoice.documentType, "INV-{#}"],
   [CreditNote.documentType, "CN-{#}"],
   [Journal.documentType, "J-{#}"],
@@ -545,6 +549,9 @@ const add = Effect.fn("Seed.add")(function* () {
   const staff = yield* addStaff();
   yield* addTerms(parties.supplierId, products);
   yield* addFinance();
+  yield* Dimensions.Dimensions.use((dimensions) =>
+    Effect.forEach(Dimension.standard, dimensions.create, { concurrency: 1, discard: true }),
+  );
   yield* Effect.forEach(
     businesses,
     (business) =>

@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Testing from "../src/sql/Testing.ts";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

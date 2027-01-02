@@ -127,6 +127,8 @@ A posted journal is never changed or cancelled. `reverse` posts its opposite, on
 
 **Other currencies.** The ledger is in the company's base currency. A line in another is converted at the `rate` it names, or that of the host's `ExchangeRates` for the journal's day, and keeps the amount and the rate as its `original`. Give `base` to say what a line comes to instead, for the cent that rounding leaves over.
 
+**Dimensions.** A line may say what else it is told apart by, such as its cost centre: `dimensions: { "cost-centre": valueId }`, a [`DimensionSet`](../../packages/core/src/DimensionSet.ts). The ledger keeps what it is given and does not check that there is such a dimension or value. Taking a journal back takes its dimensions back too, and [`byDimension`](#balances-ledgerbalances) adds them up. A provider that has no dimensions refuses them as `Unsupported`.
+
 ## Recording from a module (`./ledger/JournalRecorder`)
 
 A module posts what happened with `record`, from a subscriber to its own event:
@@ -286,10 +288,11 @@ A host whose modules post nothing provides `WaitingPostings.layerNone`. An event
 
 ## Balances (`./ledger/Balances`)
 
-Both are of the current company, and are added up from what was posted.
+All are of the current company, and are added up from what was posted.
 
 - **`trialBalance`** gives what each account came to at the end of a day, on the side it has more on, and the two totals, which are equal. Accounts that come to nothing are left out.
 - **`activity`** gives what was posted to one account over some days, a page at a time, with its balance before and after. A balance is less than zero when there is more on the credit side.
+- **`byDimension`** gives what was posted to each account over some days, by the values of one dimension: `byDimension({ dimension: "cost-centre", from, to })`. A row whose `valueId` is none has what was posted without the dimension, so the rows of an account add up to all of it. Journals that close a year are left out.
 
 ## Financial statements (`./ledger/FinancialStatements`)
 

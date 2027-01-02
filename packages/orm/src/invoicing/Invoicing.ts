@@ -21,18 +21,17 @@ import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import type * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import type * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import { CatalogueStores } from "../catalogue/internal/stores.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { creditNotes } from "./internal/creditNotes.js";
 import { invoices } from "./internal/invoices.js";
 import * as Internal from "./internal/tables.js";
@@ -56,9 +55,7 @@ export type Dependencies =
   | InvoicePostings.InvoicePostings
   | NumberSequence.NumberSequences
   | Parties.Parties
-  | PartyRepository.PartyRepository
   | PaymentTerms.PaymentTerms
-  | ProfileRepository.ProfileRepository
   | Taxes.Taxes;
 
 /**
@@ -85,8 +82,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything uses the services.
  * export const migrate = Migrator.run([Foundation.module, Invoicing.module]);
@@ -98,4 +95,4 @@ export const module: Migrator.Module = Internal.module;
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.merge(
   Layer.effect(Invoices.Invoices, Effect.flatMap(invoices, Invoices.make)),
   Layer.effect(CreditNotes.CreditNotes, Effect.flatMap(creditNotes, CreditNotes.make)),
-).pipe(Layer.provide(CatalogueStores.layer));
+).pipe(Layer.provide([CatalogueStores.layer, PartyStores.layer]));

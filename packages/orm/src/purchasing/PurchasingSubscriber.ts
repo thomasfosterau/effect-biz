@@ -10,6 +10,8 @@
  * @module
  */
 
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { CatalogueStores, type WithoutCatalogue } from "../catalogue/internal/stores.js";
 import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
 import * as Suggesting from "./internal/suggesting.js";
@@ -21,7 +23,6 @@ import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
 import { everyPage, expecting, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import type * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
@@ -249,7 +250,7 @@ export const recordNeeds = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  ).pipe(PurchasingStores.provide, CatalogueStores.provide);
+  ).pipe(PurchasingStores.provide, CatalogueStores.provide, PartyStores.provide);
 
 const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.OrderLine) =>
   Equal.equals(left.supplierProductId, right.supplierProductId);
@@ -323,7 +324,7 @@ const naming = <A extends { readonly id: string }, E, R>(
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<StoresServices | PartyRepository.PartyRepository>
+  Subscriber.Requirements<StoresServices>
 > = Subscriber.make(
   "purchasing.repoint-merged-parties",
   [PartyEvent.Merged],
@@ -333,8 +334,8 @@ export const repointMerged: Effect.Effect<
       const requisitions = yield* PurchasingStores.from("requisitions");
       const requests = yield* PurchasingStores.from("requests");
       const suggestions = yield* PurchasingStores.from("suggestions");
-      const parties = yield* PartyRepository.PartyRepository;
-      const { id: survivorId } = yield* PartyRepository.survivorOf(parties, partyId);
+      const parties = yield* PartyStores.from("parties");
+      const { id: survivorId } = yield* survivorOf(parties, partyId);
       const moved = (id: Party.PartyId) => (Array.contains(mergedIds, id) ? survivorId : id);
       const movedIn = Option.map(moved);
       const snapshotOf = (snapshot: PartySnapshot.PartySnapshot) =>
@@ -412,4 +413,4 @@ export const repointMerged: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(PurchasingStores.provide);
+).pipe(PurchasingStores.provide, PartyStores.provide);
