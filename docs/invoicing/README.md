@@ -115,9 +115,13 @@ Over the web it is `POST /invoices/{id}/document` and `POST /credit-notes/{id}/d
 
 `LedgerLink` posts what the customer owes, what was sold and the tax on it, once an invoice is issued, and takes it back when it is voided. `posting` says whether that has happened. See [Invoices in the ledger](ledger.md).
 
+## For sales orders
+
+`SalesLink` raises the invoices that sales orders ask for, once each, and tells the orders their numbers. See [Invoices for sales orders](sales.md).
+
 ## What it does not do yet
 
-It doesn't know what was paid. It raises no invoice by itself when [sales asks for one](../sales/invoicing.md).
+It doesn't know what was paid.
 
 ## Events
 
@@ -134,5 +138,6 @@ It doesn't know what was paid. It raises no invoice by itself when [sales asks f
 | `./invoicing/Document` | Its lines, and who issued it. |
 | `./invoicing/InvoiceEvent` | The domain events its commands record. |
 | `./invoicing/LedgerLink` | Invoices, posted to the [ledger](ledger.md). |
+| `./invoicing/SalesLink` | Invoices for what [sales orders](sales.md) ask for. |
 | `./invoicing/InvoicePostings` | The port to a ledger, whose `layerNone` is for a host that posts nothing. |
 | `./invoicing/HttpApi`, `./invoicing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

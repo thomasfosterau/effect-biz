@@ -29,7 +29,7 @@ import * as Option from "effect/Option";
 import { survivorOf } from "../../party/internal/reads.js";
 import { PartyStores } from "../../party/internal/stores.js";
 import { archiving } from "./archiving.js";
-import { invoiceStore } from "./stores.js";
+import { invoiceStore, unraised } from "./stores.js";
 import { makeWorkings } from "./workings.js";
 
 const dependencies = Effect.all(
@@ -87,6 +87,7 @@ const serviceOf = ({
         verb === "archive" ? InvoiceEvent.Archived : InvoiceEvent.Restored,
         InvoiceEvent.payloadOf(stored),
       ),
+    restorable: Rules.restorable,
   });
 
   return {
@@ -96,6 +97,7 @@ const serviceOf = ({
       return yield* UnitOfWork.within(
         unitOfWork,
         Effect.gen(function* () {
+          yield* unraised(repository, input);
           const company = yield* companies.get(companyId);
           const customer = yield* survivorOf(partyRows, input.customerId);
           if (Audit.isArchived(customer)) {
@@ -130,6 +132,7 @@ const serviceOf = ({
                 number: Option.none(),
                 billTo: yield* snapshotOf(company, customer.id),
                 issuer: Option.none(),
+                requestKey: given(input.requestKey),
                 customerReference: given(input.customerReference),
                 note: given(input.note),
                 base: Option.none(),

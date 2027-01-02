@@ -70,6 +70,16 @@ export const LineSource = Schema.Struct({
 /** The line of another document that a line bills. */
 export type LineSource = typeof LineSource.Type;
 
+/** What asked for a document, as the module that raises it names it: one document answers each. */
+export const RequestKey = Text.check(Schema.isMaxLength(200)).annotate({
+  identifier: "BillingRequestKey",
+  title: "Request key",
+  description: "What asked for the document, as the module that raises it names it",
+});
+
+/** What asked for a document. */
+export type RequestKey = typeof RequestKey.Type;
+
 /** The id of a line. */
 export const LineId = Id.make("InvoiceLineId");
 

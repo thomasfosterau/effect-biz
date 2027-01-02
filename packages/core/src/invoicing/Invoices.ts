@@ -18,9 +18,10 @@ import type * as Tenancy from "../Tenancy.js";
 import * as Invoice from "./Invoice.js";
 import type * as InvoicePostings from "./InvoicePostings.js";
 
-/** What a caller may do with invoices, and with credit notes. */
+/** What a caller may do with invoices, and with credit notes. `raise` is to answer a request with one. */
 export const verbs = [
   "create",
+  "raise",
   "read",
   "list",
   "update",
@@ -52,7 +53,8 @@ export interface Service extends Omit<
 > {
   /**
    * Drafts an invoice of the current company's. Its tax and its due days are
-   * worked out as if it were issued today.
+   * worked out as if it were issued today. A request that has one already is
+   * refused (`invoicing.already-raised`).
    */
   readonly create: (
     input: Invoice.CreateInput,
@@ -79,7 +81,10 @@ export interface Service extends Omit<
   readonly void: (id: Invoice.InvoiceId, input?: Invoice.VoidInput, version?: number) => Changed;
   /** Archives a draft that is not wanted, or an invoice that was voided. */
   readonly archive: (id: Invoice.InvoiceId, version?: number) => Changed;
-  /** Restores an archived one. */
+  /**
+   * Restores an archived one, but for a draft that was raised for a request
+   * (`invoicing.request-closed`): whoever asked was told that there is none.
+   */
   readonly restore: (id: Invoice.InvoiceId, version?: number) => Changed;
   /** Whether an invoice is in the general ledger yet, as `InvoicePostings` says. */
   readonly posting: (
@@ -139,6 +144,7 @@ export const make = (
       create: Effect.fn("Invoices.create")(function* (raw) {
         const input = yield* validated(Invoice.CreateInput, raw);
         yield* authorize("create", "*");
+        if (input.requestKey !== undefined) yield* authorize("raise", "*");
         return yield* provider.create(input);
       }),
       update: Effect.fn("Invoices.update")(function* (id, raw, version) {

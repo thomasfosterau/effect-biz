@@ -78,6 +78,8 @@ export class Invoice extends Schema.Class<Invoice, { readonly brand: unique symb
   number: Schema.OptionFromNullOr(NumberSequence.DocumentNumber),
   /** Where it is in its life. */
   status: Status,
+  /** What asked for it, where a module raised it for another. */
+  requestKey: Schema.OptionFromNullOr(Document.RequestKey),
   /** The customer. */
   customerId: Party.PartyId,
   /** The customer, as they were when it was issued, or when a draft was last changed. */
@@ -154,6 +156,8 @@ export const CreateInput = Schema.Struct({
   customerReference: Schema.optionalKey(Document.Text),
   /** A remark on the whole of it for the customer. */
   note: Schema.optionalKey(Document.Text),
+  /** What asks for it, which no other invoice answers. Giving it takes the `raise` action too. */
+  requestKey: Schema.optionalKey(Document.RequestKey),
   /** Extension fields, by namespace. */
   extensions: Schema.optionalKey(Extension.Extensions),
 });
@@ -206,4 +210,6 @@ export interface InvoiceQuery extends Query.Query<Invoice> {
   readonly numbers?: ReadonlyArray<string>;
   /** A line bills a document with one of these ids. */
   readonly sourceIds?: ReadonlyArray<string>;
+  /** They were raised for one of these requests. */
+  readonly requestKeys?: ReadonlyArray<Document.RequestKey>;
 }

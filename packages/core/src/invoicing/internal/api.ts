@@ -13,6 +13,7 @@ import type * as BizError from "../../BizError.js";
 import * as NumberSequence from "../../NumberSequence.js";
 import * as CreditNote from "../CreditNote.js";
 import * as CreditNotes from "../CreditNotes.js";
+import * as Document from "../Document.js";
 import * as Invoice from "../Invoice.js";
 import * as InvoiceDocuments from "../InvoiceDocuments.js";
 import * as Invoices from "../Invoices.js";
@@ -35,6 +36,7 @@ const holding = Schema.optionalKey(
   Schema.Struct({
     numbers: Schema.optionalKey(Schema.Array(NumberSequence.DocumentNumber)),
     sourceIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+    requestKeys: Schema.optionalKey(Schema.Array(Document.RequestKey)),
   }),
 );
 

@@ -213,26 +213,14 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       );
       expect(invoiced).toEqual({ status: "fulfilled", requests: 1, charges: ["1380"] });
 
-      // Lee raises it, for what was asked. It is taxed, and due as the customer's terms say.
-      const { customerId, currency, lines: ordered } = confirmed.attributes;
-      const { data: asked } = yield* orders["sales-order.get"]({ ...order, query: {} });
-      const charges = Array.flatMap(asked.attributes.invoiceRequests, (request) => request.charges);
-      const lines = Array.map(charges, ({ lineId, amount }) => ({
-        ...Option.match(
-          Array.findFirst(ordered, ({ id }) => id === lineId),
-          {
-            onNone: () => ({}),
-            onSome: ({ description }) => ({ description }),
-          },
-        ),
-        amount,
-        source: { document: { entityKind: "SalesOrder", entityId: draft.id }, lineId },
-      }));
+      // So does what drafts it. Lee issues it: it is taxed, and due as the customer's terms say.
+      const { currency, lines: ordered } = confirmed.attributes;
       const { invoicing } = lee;
-      const { data: bill } = yield* invoicing["invoice.create"]({
-        headers,
-        payload: { data: { type: "invoices", attributes: { customerId, currency, lines } } },
-      });
+      const bill = yield* eventually(
+        Effect.flatMap(invoicing["invoice.list"]({ query: { sourceId: draft.id } }), ({ data }) =>
+          Effect.fromOption(Array.head(data)),
+        ),
+      );
       const { data: issued } = yield* invoicing["invoice.issue"]({
         params: { id: bill.id },
         payload: { meta: { date: CalendarDate.CalendarDate.make("2028-01-31"), version: 1 } },
@@ -243,6 +231,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(Array.map(ofOrder, ({ attributes }) => attributes.number)).toEqual([
         Option.some("INV-0001"),
       ]);
+
+      // The order hears its number.
+      const requests = yield* orders["sales-order.get"]({ ...order, query: {} }).pipe(
+        Effect.map(({ data }) =>
+          Array.map(data.attributes.invoiceRequests, ({ status, reference }) => [
+            status,
+            Option.getOrNull(reference),
+          ]),
+        ),
+        Effect.filterOrFail((found) => found[0]?.[0] === "invoiced"),
+        eventually,
+      );
+      expect(requests).toEqual([["invoiced", "INV-0001"]]);
 
       const page = yield* lee.pages["invoice.page"]({ params: { id: bill.id } });
       expect(page).toContain("<title>Invoice INV-0001</title>");

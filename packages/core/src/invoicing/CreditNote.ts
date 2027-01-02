@@ -54,6 +54,8 @@ export class CreditNote extends Schema.Class<CreditNote, { readonly brand: uniqu
   number: Schema.OptionFromNullOr(NumberSequence.DocumentNumber),
   /** Where it is in its life. */
   status: Invoice.Status,
+  /** What asked for it, where a module raised it for another. */
+  requestKey: Schema.OptionFromNullOr(Document.RequestKey),
   /** The invoice it is for. */
   invoiceId: Invoice.InvoiceId,
   /** That invoice's number. */
@@ -149,6 +151,8 @@ export const CreateInput = Schema.Struct({
   reason: Schema.optionalKey(Document.Text),
   /** A remark on the whole of it for the customer. */
   note: Schema.optionalKey(Document.Text),
+  /** What asks for it, which no other credit note answers. Giving it takes the `raise` action too. */
+  requestKey: Schema.optionalKey(Document.RequestKey),
   /** Extension fields, by namespace. */
   extensions: Schema.optionalKey(Extension.Extensions),
 });
@@ -177,4 +181,6 @@ export interface CreditNoteQuery extends Query.Query<CreditNote> {
   readonly numbers?: ReadonlyArray<string>;
   /** A line credits what a document with one of these ids was billed for. */
   readonly sourceIds?: ReadonlyArray<string>;
+  /** They were raised for one of these requests. */
+  readonly requestKeys?: ReadonlyArray<Document.RequestKey>;
 }

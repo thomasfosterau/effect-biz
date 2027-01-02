@@ -111,7 +111,7 @@
       { "from": "payables", "allow": ["foundation", "party", "workflow"] },
       {
         "from": "invoicing",
-        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "tax"]
+        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]
       },
       { "from": "hr", "allow": ["foundation", "party"] },
       { "from": "ledger", "allow": ["foundation"] },

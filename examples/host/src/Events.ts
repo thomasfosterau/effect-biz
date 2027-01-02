@@ -28,6 +28,7 @@ import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
+import * as InvoiceSalesLink from "@thomasfosterau/effect-biz/invoicing/SalesLink";
 import * as LocationEvent from "@thomasfosterau/effect-biz/inventory/LocationEvent";
 import * as LotEvent from "@thomasfosterau/effect-biz/inventory/LotEvent";
 import * as ReplenishmentEvent from "@thomasfosterau/effect-biz/inventory/ReplenishmentEvent";
@@ -200,6 +201,9 @@ const own = Effect.all(
     OpportunitySubscriber.winAccepted,
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
+    // Each request becomes a draft, which staff issue: `issueInvoices` would do that for them.
+    InvoiceSalesLink.raiseInvoices,
+    InvoiceSalesLink.reportInvoices,
     // From requisition to payment.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,

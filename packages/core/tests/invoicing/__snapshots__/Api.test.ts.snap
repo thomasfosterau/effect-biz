@@ -115,6 +115,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "BillingRequestKey": {
+        "description": "What asked for the document, as the module that raises it names it",
+        "maxLength": 200,
+        "minLength": 1,
+        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+        "title": "Request key",
+        "type": "string",
+      },
       "BusinessRuleViolationDocument": {
         "additionalProperties": false,
         "properties": {
@@ -460,6 +468,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "requestKey": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/BillingRequestKey",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "status": {
                     "enum": [
                       "draft",
@@ -519,6 +537,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "companyId",
                   "number",
                   "status",
+                  "requestKey",
                   "invoiceId",
                   "invoiceNumber",
                   "customerId",
@@ -1119,6 +1138,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     ],
                   },
+                  "requestKey": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/BillingRequestKey",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "schedule": {
                     "$ref": "#/components/schemas/_effect-biz_payment-terms_PaymentTerm_ScheduleEncoded",
                   },
@@ -1188,6 +1217,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "companyId",
                   "number",
                   "status",
+                  "requestKey",
                   "customerId",
                   "billTo",
                   "issuer",
@@ -2850,6 +2880,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "type": "string",
             },
           },
+          {
+            "in": "query",
+            "name": "requestKey",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
         ],
         "responses": {
           "200": {
@@ -3033,6 +3071,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "requestKey": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/BillingRequestKey",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "status": {
                                 "enum": [
                                   "draft",
@@ -3092,6 +3140,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "companyId",
                               "number",
                               "status",
+                              "requestKey",
                               "invoiceId",
                               "invoiceNumber",
                               "customerId",
@@ -3357,6 +3406,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                             "type": "string",
                           },
+                          "requestKey": {
+                            "$ref": "#/components/schemas/BillingRequestKey",
+                          },
                         },
                         "required": [
                           "invoiceId",
@@ -3567,6 +3619,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "requestKey": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/BillingRequestKey",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "status": {
                               "enum": [
                                 "draft",
@@ -3626,6 +3688,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "companyId",
                             "number",
                             "status",
+                            "requestKey",
                             "invoiceId",
                             "invoiceNumber",
                             "customerId",
@@ -4084,6 +4147,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "requestKey": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/BillingRequestKey",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "status": {
                               "enum": [
                                 "draft",
@@ -4143,6 +4216,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "companyId",
                             "number",
                             "status",
+                            "requestKey",
                             "invoiceId",
                             "invoiceNumber",
                             "customerId",
@@ -4653,6 +4727,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "requestKey": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/BillingRequestKey",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "status": {
                               "enum": [
                                 "draft",
@@ -4712,6 +4796,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "companyId",
                             "number",
                             "status",
+                            "requestKey",
                             "invoiceId",
                             "invoiceNumber",
                             "customerId",
@@ -6892,6 +6977,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "type": "string",
             },
           },
+          {
+            "in": "query",
+            "name": "requestKey",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
         ],
         "responses": {
           "200": {
@@ -7094,6 +7187,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "requestKey": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/BillingRequestKey",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "schedule": {
                                 "$ref": "#/components/schemas/_effect-biz_payment-terms_PaymentTerm_ScheduleEncoded",
                               },
@@ -7163,6 +7266,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "companyId",
                               "number",
                               "status",
+                              "requestKey",
                               "customerId",
                               "billTo",
                               "issuer",
@@ -7446,6 +7550,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                             "type": "string",
                           },
+                          "requestKey": {
+                            "$ref": "#/components/schemas/BillingRequestKey",
+                          },
                         },
                         "required": [
                           "customerId",
@@ -7675,6 +7782,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "requestKey": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/BillingRequestKey",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "schedule": {
                               "$ref": "#/components/schemas/_effect-biz_payment-terms_PaymentTerm_ScheduleEncoded",
                             },
@@ -7744,6 +7861,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "companyId",
                             "number",
                             "status",
+                            "requestKey",
                             "customerId",
                             "billTo",
                             "issuer",
@@ -8223,6 +8341,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "requestKey": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/BillingRequestKey",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "schedule": {
                               "$ref": "#/components/schemas/_effect-biz_payment-terms_PaymentTerm_ScheduleEncoded",
                             },
@@ -8292,6 +8420,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "companyId",
                             "number",
                             "status",
+                            "requestKey",
                             "customerId",
                             "billTo",
                             "issuer",
@@ -8843,6 +8972,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "requestKey": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/BillingRequestKey",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "schedule": {
                               "$ref": "#/components/schemas/_effect-biz_payment-terms_PaymentTerm_ScheduleEncoded",
                             },
@@ -8912,6 +9051,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "companyId",
                             "number",
                             "status",
+                            "requestKey",
                             "customerId",
                             "billTo",
                             "issuer",
