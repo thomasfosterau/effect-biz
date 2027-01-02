@@ -46,6 +46,7 @@ import * as TaxCodeEvent from "@thomasfosterau/effect-biz/tax/TaxCodeEvent";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
+import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisitionEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitionEvent";
 import * as RequestForQuotationEvent from "@thomasfosterau/effect-biz/purchasing/RequestForQuotationEvent";
@@ -121,6 +122,7 @@ const trailed = Array.flatten([
   TaxSettingsEvent.auditTrail,
   ProfileEvent.auditTrail,
   BillEvent.auditTrail,
+  BillSettingsEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
   PurchaseRequisitionEvent.auditTrail,
   RequestForQuotationEvent.auditTrail,
@@ -162,6 +164,7 @@ const own = Effect.all(
     // From requisition to bill.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
+    BillsSubscriber.recordOrders,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,
     DropshipSubscriber.requestDropships,

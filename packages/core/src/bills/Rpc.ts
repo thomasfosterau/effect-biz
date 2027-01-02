@@ -15,6 +15,7 @@ import * as Audit from "../Audit.js";
 import * as Document from "../purchasing/Document.js";
 import * as Bill from "./Bill.js";
 import * as Internal from "./internal/api.js";
+import * as Settings from "./Settings.js";
 
 const error = Api.Errors;
 
@@ -25,7 +26,7 @@ const id = Bill.BillId;
 /** The version the caller read, or none to change whatever is stored. */
 const version = Schema.optionalKey(Audit.Version);
 
-/** The commands and queries of `Bills`. */
+/** The commands and queries of `Bills` and `BillSettings`. */
 export const BillRpcs = RpcGroup.make(
   Rpc.make("bill.create", { payload: Bill.CreateInput, success, error }),
   Rpc.make("bill.get", { payload: { id }, success, error }),
@@ -40,6 +41,12 @@ export const BillRpcs = RpcGroup.make(
   Rpc.make("bill.void", {
     payload: { id, reason: Schema.optionalKey(Document.Text), version },
     success,
+    error,
+  }),
+  Rpc.make("settings.get", { success: Schema.OptionFromNullOr(Settings.Settings), error }),
+  Rpc.make("settings.configure", {
+    payload: Settings.ConfigureInput,
+    success: Settings.Settings,
     error,
   }),
 )
@@ -79,4 +86,7 @@ export const layer = BillRpcs.toLayer({
     Internal.withBills((bills) => bills.revise(at, read)),
   "bills.bill.void": ({ id: at, reason, version: read }) =>
     Internal.withBills((bills) => bills.void(at, reason, read)),
+  "bills.settings.get": () => Internal.withBillSettings((settings) => settings.get),
+  "bills.settings.configure": (input) =>
+    Internal.withBillSettings((settings) => settings.configure(input)),
 });

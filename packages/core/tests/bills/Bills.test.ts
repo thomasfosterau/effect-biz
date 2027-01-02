@@ -12,6 +12,7 @@ import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import type * as Bill from "../../src/bills/Bill.ts";
 import * as Bills from "../../src/bills/Bills.ts";
+import * as BillSettings from "../../src/bills/BillSettings.ts";
 import * as BillsHttpApi from "../../src/bills/HttpApi.ts";
 import * as BillsRpc from "../../src/bills/Rpc.ts";
 import * as Party from "../../src/party/Party.ts";
@@ -30,13 +31,25 @@ const authorizer = Layer.orDie(
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
     ],
-    model: Authorization.model({ principals: ["User"], catalogues: [Bills.actions] }),
+    model: Authorization.model({
+      principals: ["User"],
+      catalogues: [Bills.actions, BillSettings.actions],
+    }),
   }),
 );
 
-const services = Layer.effect(
-  Bills.Bills,
-  Effect.flatMap(implementationOf<Bills.Implementation>("Bills"), Bills.make),
+const services = Layer.merge(
+  Layer.effect(
+    Bills.Bills,
+    Effect.flatMap(implementationOf<Bills.Implementation>("Bills"), Bills.make),
+  ),
+  Layer.effect(
+    BillSettings.BillSettings,
+    Effect.flatMap(
+      implementationOf<BillSettings.Implementation>("BillSettings"),
+      BillSettings.make,
+    ),
+  ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
 const HostApi = HttpApi.make("host").add(BillsHttpApi.BillGroup);
@@ -85,6 +98,8 @@ layer(host, { buildPerTest: true })("bills over any provider", (it) => {
         "bills.bill.submit": "Bills.submit",
         "bills.bill.revise": "Bills.revise",
         "bills.bill.void": "Bills.void",
+        "bills.settings.get": "BillSettings.get",
+        "bills.settings.configure": "BillSettings.configure",
       });
       expect(http).toEqual(rpc);
     }).pipe(as("ana")),

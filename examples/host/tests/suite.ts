@@ -323,6 +323,13 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         Effect.filterOrFail(({ data }) => data.attributes.status === "approved"),
         eventually,
       );
+      // Nothing had arrived, which is why Kim was asked. The order hears of the bill.
+      yield* orders["purchase-order.get"]({ ...bought, query: {} }).pipe(
+        Effect.filterOrFail(({ data }) =>
+          Array.some(data.attributes.lines, ({ billed }) => BigDecimal.isPositive(billed)),
+        ),
+        eventually,
+      );
     }),
   );
 

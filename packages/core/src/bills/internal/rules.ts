@@ -1,12 +1,14 @@
 /** What the commands on a bill decide. Nothing here reads or writes. */
 
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
 import * as Currency from "../../Currency.js";
+import * as Decimal from "../../Decimal.js";
 import * as Money from "../../Money.js";
 import * as Rounding from "../../Rounding.js";
 import { fieldsOf } from "../../internal/copying.js";
@@ -16,6 +18,7 @@ import { netPriceOf } from "../../purchasing/ProviderInternal.js";
 import type * as ApprovalRequest from "../../workflow/ApprovalRequest.js";
 import * as Bill from "../Bill.js";
 import * as BillEvent from "../BillEvent.js";
+import * as Matching from "../Matching.js";
 
 const violation = (code: string, reason: string, details: Readonly<Record<string, string>>) =>
   new BizError.BusinessRuleViolation({
@@ -156,6 +159,109 @@ export const lineOf = (
     });
   });
 
+/** The orders that lines are for, each once. */
+export const orderIdsOf = (lines: Bill.Bill["lines"]): ReadonlyArray<Bill.OrderLink["orderId"]> =>
+  Array.dedupe(
+    Array.flatMap(lines, ({ order }) =>
+      Option.toArray(Option.map(order, ({ orderId }) => orderId)),
+    ),
+  );
+
+/** What approved bills have of a line of an order, less what credit notes take off. */
+export interface Tallied {
+  /** The order's line. */
+  readonly lineId: MatchData.MatchLine["lineId"];
+  /** How much of its goods. */
+  readonly quantity: BigDecimal.BigDecimal;
+  /** What they have for bringing it, before tax. */
+  readonly freight: BigDecimal.BigDecimal;
+}
+
+/** What approved bills have of an order, once a bill of it counts, or no longer does. */
+export const tallied = (
+  before: ReadonlyArray<Tallied>,
+  bill: Bill.Bill,
+  orderId: Bill.OrderLink["orderId"],
+  change: "counts" | "no-longer-counts",
+): ReadonlyArray<Tallied> => {
+  const sign = BigDecimal.make((bill.kind === "bill") === (change === "counts") ? 1n : -1n, 0);
+  const added = Array.filterMap(
+    BillEvent.chargedOf(bill).ordered,
+    ({ orderId: of, lineId, part, quantity, net }) =>
+      of === orderId
+        ? Result.succeed({
+            lineId,
+            quantity: part === "goods" ? BigDecimal.multiply(quantity.amount, sign) : Decimal.zero,
+            freight: part === "freight" ? BigDecimal.multiply(net.amount, sign) : Decimal.zero,
+          })
+        : Result.failVoid,
+  );
+  return Array.reduce(added, before, (lines, line) =>
+    Array.some(lines, ({ lineId }) => lineId === line.lineId)
+      ? Array.map(lines, (each) =>
+          each.lineId === line.lineId
+            ? {
+                lineId: each.lineId,
+                quantity: BigDecimal.sum(each.quantity, line.quantity),
+                freight: BigDecimal.sum(each.freight, line.freight),
+              }
+            : each,
+        )
+      : [...lines, line],
+  );
+};
+
+/** Whether a bill counts: it was approved, and not voided since. */
+export const isCounted = ({ status }: Bill.Bill): boolean => status === "approved";
+
+/** What of a bill is further off from its orders than the company lets through. */
+export const mismatchesOf = (
+  bill: Pick<Bill.Bill, "lines" | "tax" | "base">,
+  orders: ReadonlyArray<MatchData.MatchData>,
+  before: ReadonlyArray<Tallied>,
+  tolerances: Matching.Tolerances,
+): ReadonlyArray<Matching.Mismatch> =>
+  Matching.match(
+    Array.map(bill.lines, ({ id, order, quantity, amount }) => ({
+      order,
+      quantity: quantity.amount,
+      net: Option.match(
+        Array.findFirst(bill.tax.lines, (taxed) => taxed.id === id),
+        { onNone: () => amount.amount, onSome: ({ net }) => net.amount },
+      ),
+    })),
+    Array.flatMap(orders, ({ lines }) =>
+      Array.map(lines, ({ lineId, received, netPrice, freight, billed }) => {
+        const ours = Array.findFirst(before, (each) => each.lineId === lineId);
+        const of = (amount: (line: Tallied) => BigDecimal.BigDecimal) =>
+          Option.match(ours, { onNone: () => Decimal.zero, onSome: amount });
+        return {
+          lineId,
+          received,
+          netPrice,
+          freight,
+          // The order hears of a bill a little after it is approved.
+          billed: BigDecimal.max(
+            billed,
+            of((line) => line.quantity),
+          ),
+          freightBilled: of((line) => line.freight),
+        };
+      }),
+    ),
+    {
+      ...tolerances,
+      amount: Option.getOrElse(
+        Decimal.divide(
+          tolerances.amount,
+          bill.base.rate.rate.value,
+          new Rounding.RoundingPolicy({ mode: "to-zero", scale: 6 }),
+        ),
+        () => Decimal.zero,
+      ),
+    },
+  );
+
 /** Fields of a bill with its status worked out of the others. */
 export const derived = (
   fields: Omit<ConstructorParameters<typeof Bill.Bill>[0], "status">,
@@ -173,7 +279,9 @@ export const decided = (
 
 /** A draft after a change to it, or a bill that is one again. */
 export const updated = (bill: Bill.Bill, changes: Partial<Bill.Bill>): Decided<Bill.Bill> =>
-  decided(bill, changes, (next) => happened(BillEvent.Updated, BillEvent.payloadOf(next)));
+  decided(bill, { mismatches: Option.none(), ...changes }, (next) =>
+    happened(BillEvent.Updated, BillEvent.payloadOf(next)),
+  );
 
 /** A bill that was approved. */
 export const approved = (

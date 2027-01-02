@@ -7,3 +7,7 @@
 export * as Bill from "./Bill.js";
 export * as BillEvent from "./BillEvent.js";
 export * as Bills from "./Bills.js";
+export * as BillSettings from "./BillSettings.js";
+export * as Matching from "./Matching.js";
+export * as Settings from "./Settings.js";
+export * as SettingsEvent from "./SettingsEvent.js";

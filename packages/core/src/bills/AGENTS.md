@@ -4,7 +4,7 @@ Supplier bills and supplier credits: what suppliers charge a company and take of
 
 ## Boundary
 
-The module is an abstract service, and holds no state: the entity, the service that a provider implements, the rules and the web APIs. `packages/orm/src/bills/` is the provider that stores it, with the subscribers that join it to approvals and parties. Nothing here may need it.
+The module is two abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/bills/` is the provider that stores it, with the subscribers that join it to approvals and parties. Nothing here may need it.
 
 Imports only core's foundation, the party, catalogue, purchasing, payment terms, tax and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Purchasing never imports it: what an order learns of its bills comes through events. It pays nothing.
 
@@ -16,6 +16,8 @@ Imports only core's foundation, the party, catalogue, purchasing, payment terms,
 - **A status is always `statusOf`** the rest of the bill, through `derived` in `internal/rules.ts`. Never set it.
 - **Tax, total, schedule and base amounts are always worked out**, of a draft too, and again when it is submitted. Never take them from a caller.
 - **An approved bill never changes**: it is voided, and entered again.
+- **A bill is matched when it is submitted**, to what the approved ones left of its orders, by `Matching.match`. What is off is kept as its `mismatches`, and is `None` again once the draft changes. Never approve one without matching it.
+- **Whatever approves a bill, or voids an approved one, counts it** on its orders in the same unit of work (`tallied`), which is what stops two from passing at once.
 - **A decision counts only for the request that is waited for** (`submission.requestId`).
 - **Nothing is ever `archived`**: a bill is voided, and stays.
 - **A command added to the service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
@@ -26,4 +28,5 @@ Imports only core's foundation, the party, catalogue, purchasing, payment terms,
 - **Credit** — a supplier's credit note, whose amounts are positive and take off what is owed.
 - **Supplier's number** — theirs, as they wrote it. The bill's **number** is the company's own.
 - **Order link** — the line of a purchase order that a bill's line charges for, and which **part** of it: the goods or the freight.
+- **Mismatch** — something of a bill that is further off from its orders than the company's **tolerances** let through.
 - **Base** — what it comes to in the company's base currency, at the rate of its date.

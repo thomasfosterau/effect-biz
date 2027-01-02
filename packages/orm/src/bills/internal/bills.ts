@@ -4,7 +4,10 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import type * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
+import type * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import { Rules } from "@thomasfosterau/effect-biz/bills/ProviderInternal";
+import * as Settings from "@thomasfosterau/effect-biz/bills/Settings";
+import * as SettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -18,6 +21,7 @@ import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTe
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import {
   changer,
+  type Decided,
   documents,
   expecting,
   fieldsOf,
@@ -33,6 +37,7 @@ import { approving } from "@thomasfosterau/effect-biz/workflow/ProviderInternal"
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as BilledOrder from "./billedOrder.js";
 import { BillStore } from "./stores.js";
 
 /** What changes stored bills, for the service and the subscribers alike. */
@@ -48,7 +53,53 @@ export const changing = Effect.map(
   ),
   ({ bills, recorder, companies, unitOfWork }) => {
     const store = documents(Bill.ENTITY, bills, recorder);
-    return { bills, companies, unitOfWork, store, change: changer(store, companies, unitOfWork) };
+    const change = changer(store, companies, unitOfWork);
+
+    /** Keeps what approved bills have of each order that a bill names. */
+    const count = (bill: Bill.Bill, now: "counts" | "no-longer-counts") =>
+      Effect.forEach(
+        Rules.orderIdsOf(bill.lines),
+        Effect.fnUntraced(function* (id) {
+          const current = yield* bills.billedOrders.of(id);
+          const lines = Rules.tallied(
+            Option.match(current, { onNone: () => [], onSome: (each) => each.lines }),
+            bill,
+            id,
+            now,
+          );
+          yield* Option.match(current, {
+            onNone: () =>
+              Effect.flatMap(Audit.created, (audit) =>
+                bills.billedOrders.insert(new BilledOrder.BilledOrder({ id, lines, audit })),
+              ),
+            onSome: (each) =>
+              bills.billedOrders.update(new BilledOrder.BilledOrder({ ...fieldsOf(each), lines })),
+          });
+        }),
+        { concurrency: 1, discard: true },
+      );
+
+    return {
+      bills,
+      companies,
+      unitOfWork,
+      store,
+      /** Changes a bill, and what its orders are billed once it counts or no longer does. */
+      change: <E, R>(
+        load: Parameters<typeof change>[0],
+        decide: (
+          current: Bill.Bill,
+          company: Company.Company,
+        ) => Effect.Effect<Decided<Bill.Bill>, E, R>,
+      ) =>
+        change(load, (current, company) =>
+          Effect.tap(decide(current, company), ({ next }) =>
+            Rules.isCounted(next) === Rules.isCounted(current)
+              ? Effect.void
+              : count(next, Rules.isCounted(next) ? "counts" : "no-longer-counts"),
+          ),
+        ),
+    };
   },
 );
 
@@ -100,18 +151,21 @@ const serviceOf = ({
       Effect.catchTag("NotFound", () => Effect.succeedNone),
     );
 
+  /** What was ordered, received and billed of some orders. */
+  const ordersOf = (orderIds: ReadonlyArray<Bill.OrderLink["orderId"]>) =>
+    Effect.forEach(orderIds, (id) => receiving.matchData(id), { concurrency: 1 });
+
   /** The lines that the supplier wrote, with what the orders they name say of them. */
   const linesOf = Effect.fnUntraced(function* (
     header: Rules.Header,
     inputs: Bill.CreateInput["lines"],
     { rounding }: Company.Company,
   ) {
-    const orderIds = Array.flatMap(inputs, ({ order }) =>
-      order === undefined ? [] : [order.orderId],
+    const orders = yield* ordersOf(
+      Array.dedupe(
+        Array.flatMap(inputs, ({ order }) => (order === undefined ? [] : [order.orderId])),
+      ),
     );
-    const orders = yield* Effect.forEach(Array.dedupe(orderIds), (id) => receiving.matchData(id), {
-      concurrency: 1,
-    });
     return yield* Effect.forEach(
       inputs,
       Effect.fnUntraced(function* (input) {
@@ -160,6 +214,23 @@ const serviceOf = ({
     const base = yield* Effect.fromResult(Conversion.convert(tax, rate, rounding.mode));
 
     return { tax, total, schedule, dueOn: schedule.dueOn, base };
+  });
+
+  /** What of a bill is further off than the company lets through: it is matched to nothing when it is a credit note. */
+  const mismatchesOf = Effect.fnUntraced(function* (
+    bill: Parameters<typeof Rules.mismatchesOf>[0],
+  ) {
+    const orderIds = Rules.orderIdsOf(bill.lines);
+    const orders = yield* ordersOf(orderIds);
+    const before = yield* bills.billedOrders.getMany(orderIds);
+    const settings = yield* bills.settings.of(yield* Tenancy.currentCompany);
+
+    return Rules.mismatchesOf(
+      bill,
+      orders,
+      Array.flatMap(before, ({ lines }) => lines),
+      Option.getOrElse(settings, () => Settings.unset).tolerances,
+    );
   });
 
   /** Refuses a bill that the company has already. */
@@ -221,6 +292,7 @@ const serviceOf = ({
             supplier,
             lines,
             note: Option.fromUndefinedOr(input.note),
+            mismatches: Option.none(),
             submission: Option.none(),
             approved: Option.none(),
             rejected: Option.none(),
@@ -268,6 +340,15 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
           const amounts = yield* amountsOf(current, company);
+          const mismatches =
+            current.kind === "bill"
+              ? Option.some(yield* mismatchesOf({ lines: current.lines, ...amounts }))
+              : Option.none();
+          const changes = { ...amounts, mismatches };
+          // What was ordered and received needs nobody's yes.
+          if (Option.exists(mismatches, Array.isReadonlyArrayEmpty)) {
+            return Rules.approved(current, changes, yield* Audit.stamp);
+          }
           const submission = yield* approvals.ask(
             Bill.ENTITY,
             id,
@@ -277,9 +358,9 @@ const serviceOf = ({
           const stamp = yield* Audit.stamp;
 
           return Option.match(submission, {
-            onNone: () => Rules.approved(current, amounts, stamp),
+            onNone: () => Rules.approved(current, changes, stamp),
             onSome: ({ requestId }) =>
-              Rules.decided(current, { ...amounts, rejected: Option.none(), submission }, (next) =>
+              Rules.decided(current, { ...changes, rejected: Option.none(), submission }, (next) =>
                 happened(BillEvent.Submitted, { ...BillEvent.payloadOf(next), requestId }),
               ),
           });
@@ -311,3 +392,54 @@ const serviceOf = ({
 
 /** What `Bills` calls. */
 export const bills = Effect.map(dependencies, serviceOf);
+
+/** What `BillSettings` calls. */
+export const settings = Effect.map(
+  Effect.all(
+    {
+      bills: BillStore,
+      recorder: EventRecorder.EventRecorder,
+      ids: Id.IdGenerator,
+      unitOfWork: UnitOfWork.UnitOfWork,
+    },
+    { concurrency: 1 },
+  ),
+  ({ bills: stored, recorder, ids, unitOfWork }): BillSettings.Implementation => {
+    const store = documents(Settings.ENTITY, stored.settings, recorder);
+    return {
+      get: Effect.gen(function* () {
+        return yield* stored.settings.of(yield* Tenancy.currentCompany);
+      }),
+      configure: Effect.fnUntraced(function* (input) {
+        const companyId = yield* Tenancy.currentCompany;
+        const id = yield* Effect.provideService(
+          Id.generate(Settings.SettingsId),
+          Id.IdGenerator,
+          ids,
+        );
+        const decided = (next: Settings.Settings) => ({
+          next,
+          events: [happened(SettingsEvent.Configured, { settingsId: next.id, companyId })],
+        });
+        return yield* UnitOfWork.within(
+          unitOfWork,
+          Effect.gen(function* () {
+            const current = yield* stored.settings.of(companyId);
+            const tolerances = {
+              ...Option.getOrElse(current, () => Settings.unset).tolerances,
+              ...input,
+            };
+            if (Option.isSome(current)) {
+              const next = new Settings.Settings({ ...fieldsOf(current.value), tolerances });
+              return yield* store.save(current.value, decided(next));
+            }
+            const audit = yield* Audit.created;
+            return yield* store.insert(
+              decided(new Settings.Settings({ id, companyId, tolerances, audit })),
+            );
+          }),
+        );
+      }),
+    };
+  },
+);

@@ -74,7 +74,41 @@ A line that names a line of a [purchase order](../purchasing/orders.md) takes it
 
 The order has to be the same supplier's (`bills.other-supplier`), in the bill's currency (`bills.other-currency`) and sent (`bills.order-not-sent`). The caller needs `purchase-receiving:match`. A bill may cover several orders, and an order several bills.
 
-Nothing compares a bill with what was received yet, or tells the order that it was billed: [purchasing's `recordBill`](../purchasing/receiving.md) does that.
+## Matching
+
+`submit` compares a bill with the orders it is for: a three-way match of what was ordered, accepted and billed. A bill that passes is approved at once, and nobody is asked. Otherwise `mismatches` says what is off, for the approver to see:
+
+| Reason     | What is off                                                          |
+| ---------- | -------------------------------------------------------------------- |
+| `no-order` | A line is for nothing that was ordered                               |
+| `quantity` | With what was billed before, more is billed than was accepted        |
+| `price`    | One costs more than the order says, with its discount off            |
+| `freight`  | With what was billed before, the freight is more than the order says |
+
+Less than was agreed is never off, and neither is a difference of less than a cent a line, which is rounding.
+
+A company that has chosen nothing lets through nothing else. `BillSettings.configure` sets how far off a bill may be: a percentage for the `quantity`, one for the `price` and the freight, and an `amount` in the base currency that a line may always cost more.
+
+```ts
+import { Effect } from "effect";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
+import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
+
+// Two per cent dearer is fine, and so is anything up to five dollars.
+export const configured = BillSettings.BillSettings.use((settings) =>
+  settings.configure({
+    price: new Percentage.Percentage({ value: Decimal.make("2") }),
+    amount: Decimal.make("5"),
+  }),
+);
+
+console.log(Effect.isEffect(configured)); // true
+```
+
+Each bill is matched to what the approved ones left, also when several are submitted at once. A credit note is never matched: it goes to the approval policy, and once approved gives back what may be billed, as voiding a bill does.
+
+`BillsSubscriber.recordOrders` tells each order what its approved bills have of its goods, so that [what was received and not billed](../purchasing/receiving.md) goes down. Don't record those bills with `Receiving.recordBill` as well: they would count twice.
 
 ## Approval
 
@@ -85,16 +119,16 @@ Nothing compares a bill with what was received yet, or tells the order that it w
 | `approved`  | it is voided                            | `void`                     |
 | `voided`    | for good                                | nothing                    |
 
-`submit` works out the tax and the exchange rate again, and asks the company's [approval policy](../workflow/approvals.md) for `Bill.ENTITY`, by what the bill comes to with its tax. When a rule asks nobody, the bill is approved at once. An approver who rejects it makes it a draft again, and so does `revise`.
+`submit` works out the tax and the exchange rate again, and [matches](#matching) the bill. What is off goes to the company's [approval policy](../workflow/approvals.md) for `Bill.ENTITY`, by what the bill comes to with its tax, and so does every credit note. When a rule asks nobody, the bill is approved at once. An approver who rejects it makes it a draft again, and so does `revise`.
 
 `void` takes a bill back at any point. It stays in the list and counts for nothing, and its number may be entered again. An approved bill never changes: void it and enter it again.
 
 ## What the host gives
 
-- An approval policy for `Bill.ENTITY` in each company. Without one nothing can be submitted (`approval.no-policy`).
+- An approval policy for `Bill.ENTITY` in each company. Without one only a bill that matches its orders can be submitted (`approval.no-policy`).
 - A number sequence for `Bill.documentType` in each company.
 - The services it reads as the caller: `Parties`, `Profiles`, `Receiving`, `Taxes`, `PaymentTerms`, `Approvals` and `ExchangeRates`.
-- The provider's subscribers, in its `Dispatcher`: `BillsSubscriber.applyDecisions` takes each approval decision to its bill, and **without it, whatever waits for a person waits for ever**. `BillsSubscriber.repointMerged` names the survivor on the bills of suppliers that were merged.
+- The provider's subscribers, in its `Dispatcher`: `BillsSubscriber.applyDecisions` takes each approval decision to its bill, and **without it, whatever waits for a person waits for ever**. `BillsSubscriber.recordOrders` tells the orders what was billed of them. `BillsSubscriber.repointMerged` names the survivor on the bills of suppliers that were merged.
 
 ## Events
 
@@ -106,5 +140,8 @@ Nothing compares a bill with what was received yet, or tells the order that it w
 | --- | --- |
 | `./bills/Bills` | The service, its `actions`, and the `make` and `Implementation` of a provider. |
 | `./bills/Bill` | The `Bill` entity, how its status follows from it, and the commands' inputs. |
+| `./bills/BillSettings` | The service of a company's settings, as `./bills/Bills` is of its bills. |
+| `./bills/Settings`, `./bills/SettingsEvent` | What a company has chosen, and the event that says it changed. |
+| `./bills/Matching` | What is off of a bill, and how far off it may be, as pure rules. |
 | `./bills/BillEvent` | The events, and their `auditTrail` list for `AuditTrail.subscriber`. |
-| `./bills/HttpApi`, `./bills/Rpc` | The service over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
+| `./bills/HttpApi`, `./bills/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
