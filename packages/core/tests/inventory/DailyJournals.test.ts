@@ -3,6 +3,7 @@ import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Result from "effect/Result";
 import { describe, expect, it } from "vite-plus/test";
+import * as DimensionSet from "../../src/DimensionSet.ts";
 import * as DailyJournals from "../../src/inventory/DailyJournals.ts";
 import * as LedgerLink from "../../src/inventory/LedgerLink.ts";
 import { day, money } from "../catalogue/fixtures.ts";
@@ -63,6 +64,26 @@ describe("What a day's journal comes to", () => {
       ["wine", "7"],
       ["wine", "-6"],
       ["mugs", "2"],
+    ]);
+  });
+
+  it("keeps apart what has other dimensions, and adds up what has the same", () => {
+    const perth = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000001");
+    const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000002");
+    const part = (amount: string, dimensions?: DimensionSet.DimensionSet) => ({
+      purpose: LedgerLink.purposes.costOfGoodsSold,
+      facts: {},
+      amount: money(amount),
+      ...(dimensions !== undefined && { dimensions }),
+    });
+    const parts = DailyJournals.addParts(
+      [part("1"), part("2", { place: perth, project: tower })],
+      [part("4", { project: tower, place: perth }), part("8", { project: tower }), part("16", {})],
+    );
+    expect(Array.map(parts, ({ amount }) => BigDecimal.format(amount.amount))).toEqual([
+      "17",
+      "6",
+      "8",
     ]);
   });
 });

@@ -1,6 +1,7 @@
 /** What sales orders do, whatever stores their data. */
 import { expect } from "vite-plus/test";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -18,12 +19,14 @@ import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import * as SalesSubscriber from "../../src/sales/SalesSubscriber.ts";
 import {
   amountOf,
   asLee,
   at,
   decimal,
   Host,
+  handleAll,
   hoursOf,
   lineFor,
   money,
@@ -39,6 +42,9 @@ import {
   takeEvents,
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
+
+const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
+const shop = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a2");
 
 /** The types of the events of orders since the last call. */
 const typesOf = Effect.map(
@@ -297,6 +303,43 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* orders.releaseHold(id, (yield* Effect.fromOption(Array.head(held.holds))).id);
         expect(yield* refusalOf(orders.recordFulfilment(id, reserve))).toBe("Accepted");
         expect(yield* typesOf).toEqual(["held", "released", "progressed"]);
+      }));
+
+    test("keep each line's dimensions, from the quotation to what finance is asked to invoice", () =>
+      Effect.gen(function* () {
+        const quotations = yield* Quotations.Quotations;
+        const orders = yield* SalesOrders.SalesOrders;
+        const plan = { project: tower };
+        const { customerId, mug } = yield* newShop();
+        const quotation = yield* quotations.create({
+          customerId,
+          lines: [lineFor(mug, "3", { dimensions: plan }), hoursOf("2")],
+        });
+        const { id: lineId } = at(quotation, 1);
+        yield* quotations.updateLine(quotation.id, lineId, { dimensions: { project: shop } });
+        yield* quotations.send(quotation.id);
+        yield* quotations.accept(quotation.id);
+        const { id } = yield* orders.createFromQuotation(quotation.id, { invoicing: "on-order" });
+        const order = yield* orders.confirm(id);
+        // The price was agreed on, and stays so.
+        const amended = yield* orders.amend(id, { lines: [{ lineId, dimensions: plan }] });
+        expect(show(amended.totals.payable)).toBe(show(order.totals.payable));
+        expect(Array.map(amended.amendments, ({ changes }) => changes)).toEqual([
+          [
+            {
+              lineId: Option.some(lineId),
+              field: "dimensions",
+              from: Option.some(`project=${shop}`),
+              to: Option.some(`project=${tower}`),
+            },
+          ],
+        ]);
+
+        yield* handleAll(yield* SalesSubscriber.requestInvoices);
+        const requested = yield* takeEvents({ Requested: SalesOrderEvent.InvoiceRequested });
+        expect(Array.map(requested, ({ payload }) => payload)).toMatchObject([
+          { orderId: id, lines: [{ dimensions: plan }, { lineId, dimensions: plan }] },
+        ]);
       }));
 
     test("are changed once confirmed, no lower than was shipped", () =>

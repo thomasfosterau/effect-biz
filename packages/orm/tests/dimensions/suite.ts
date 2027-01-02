@@ -3,9 +3,13 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as DimensionDefaults from "@thomasfosterau/effect-biz/dimensions/DimensionDefaults";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
+import * as DimensionSettings from "@thomasfosterau/effect-biz/dimensions/DimensionSettings";
 import type * as DimensionValue from "@thomasfosterau/effect-biz/dimensions/DimensionValue";
 import * as DimensionValues from "@thomasfosterau/effect-biz/dimensions/DimensionValues";
+import * as LineDimensions from "@thomasfosterau/effect-biz/dimensions/LineDimensions";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Foundation from "../../src/sql/Foundation.ts";
@@ -24,7 +28,8 @@ import * as Stored from "../../src/dimensions/Dimensions.ts";
 import type { Database, On } from "../databases.ts";
 
 const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  Stored.layer.pipe(
+  LineDimensions.layer.pipe(
+    Layer.provideMerge(Stored.layer),
     Layer.provide([
       EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
       Authorization.layerPermissive,
@@ -41,10 +46,13 @@ const asTest = <A, E, R>(self: Effect.Effect<A, E, R>) =>
   self.pipe(
     Authorization.withActor(),
     Auth.System.provide("test"),
+    Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1")),
     inTenant("0190a6e4-1c2d-7abc-8def-0123456789ab"),
   );
 
 const elsewhere = inTenant("0190a6e4-1c2d-7abc-8def-0123456789ff");
+
+const other = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c2");
 
 const last = Option.some(CalendarDate.CalendarDate.make("2026-06-30"));
 
@@ -151,6 +159,69 @@ export const dimensionsSuite = <E>({ name, database, guard }: On<E>): void =>
           "dimensions.replacement-cycle",
         );
         expect(yield* refusalOf(values.archive(retail))).toBe("dimensions.value-in-use");
+      }).pipe(asTest),
+    );
+
+    it.effect("gives a company's lines what its records and rules say", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const values = yield* DimensionValues.DimensionValues;
+        const settings = yield* DimensionSettings.DimensionSettings;
+        const defaults = yield* DimensionDefaults.DimensionDefaults;
+        const centre = yield* newDimension("cost-centre");
+        const project = yield* newDimension("project");
+        const { id: top } = yield* centre.add("Top");
+        const { id: shop } = yield* centre.add("Shop", { parentId: top });
+        const { id: old } = yield* centre.add("Old");
+        const { id: tower } = yield* project.add("Tower");
+        yield* values.update(old, { validTo: last, replacedById: Option.some(shop) });
+        const product = (entityId: string) => ({ entityKind: "Product", entityId });
+        yield* defaults.set({ ...product("desk"), dimensions: { "cost-centre": tower } }).pipe(
+          refusalOf,
+          Effect.map((code) => {
+            expect(code).toBe("dimensions.unknown-value");
+          }),
+        );
+        yield* defaults.set({ ...product("desk"), dimensions: { "cost-centre": shop } });
+        yield* defaults.set({ ...product("desk"), dimensions: { "cost-centre": old } });
+        yield* settings.configure({ required: [{ dimension: "project" }] });
+        yield* settings.configure({
+          defaults: { project: tower },
+          combinations: [
+            {
+              when: { dimension: "project", valueIds: [tower] },
+              needs: { dimension: "cost-centre", valueIds: [top] },
+            },
+          ],
+        });
+        expect(yield* refusalOf(settings.configure({ defaults: { region: top } }))).toBe(
+          "dimensions.unknown-dimension",
+        );
+
+        const resolve = LineDimensions.LineDimensions.use((lines) =>
+          lines.resolve({
+            documentType: NumberSequence.DocumentType.make("sales.order"),
+            on: CalendarDate.CalendarDate.make("2026-07-01"),
+            lines: [
+              { id: "1", sources: { product: [product("lamp"), product("desk")] } },
+              { id: "2" },
+            ],
+          }),
+        );
+        const { lines, problems } = yield* resolve;
+        expect(Array.map(lines, ({ dimensions }) => dimensions)).toEqual([
+          { "cost-centre": shop, project: tower },
+          { project: tower },
+        ]);
+        expect(Array.map(problems, ({ lineId, code }) => [lineId, code])).toEqual([
+          ["2", "dimensions.combination"],
+        ]);
+        const inOther = yield* resolve.pipe(Tenancy.withCompany(other));
+        expect(inOther.problems).toEqual([]);
+        expect(Array.map(inOther.lines, ({ dimensions }) => dimensions)).toEqual([{}, {}]);
+
+        yield* defaults.set({ ...product("desk"), dimensions: {} });
+        expect(yield* defaults.of([product("desk")])).toEqual([]);
       }).pipe(asTest),
     );
 

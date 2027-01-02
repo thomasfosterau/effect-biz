@@ -6,9 +6,11 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
+import * as String from "effect/String";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
 import * as Decimal from "../../Decimal.js";
+import * as DimensionSet from "../../DimensionSet.js";
 import type * as DomainEvent from "../../DomainEvent.js";
 import * as Money from "../../Money.js";
 import * as Quantity from "../../Quantity.js";
@@ -228,6 +230,7 @@ const lineFacts = (line: Line) => ({
   discount: Option.map(line.discount, ({ value }) => BigDecimal.format(value)),
   freight: Option.map(line.freight, priceOf),
   taxCategory: line.taxCategory,
+  dimensions: Option.liftPredicate(DimensionSet.keyOf(line.dimensions), String.isNonEmpty),
   note: line.note,
   expectedOn: line.expectedOn,
 });

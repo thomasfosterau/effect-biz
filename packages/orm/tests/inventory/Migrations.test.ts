@@ -392,6 +392,10 @@ layer(writing("sqlite"))("inventory's first version on SQLite and D1", (it) => {
             "CREATE INDEX "effect_biz_inventory_replenishment_rules_tenant_idx" ON "effect_biz_inventory_replenishment_rules" ("tenant_id", "id")",
             "CREATE UNIQUE INDEX "effect_biz_inventory_replenishment_rules_key" ON "effect_biz_inventory_replenishment_rules" ("tenant_id", "company_id", "warehouse_id", "variant_id")",
           ],
+          [
+            "ALTER TABLE "effect_biz_inventory_moves" ADD COLUMN "dimensions" text",
+            "ALTER TABLE "effect_biz_inventory_reservations" ADD COLUMN "dimensions" text",
+          ],
         ]
       `);
     }),
@@ -783,6 +787,10 @@ layer(writing("postgres"))("inventory's first version on Postgres", (it) => {
             "CREATE INDEX "effect_biz_inventory_shipments_open_idx" ON "effect_biz_inventory_shipments" ("tenant_id", "id") WHERE "status" IN ('draft', 'picking', 'packed')",
             "CREATE INDEX "effect_biz_inventory_replenishment_rules_tenant_idx" ON "effect_biz_inventory_replenishment_rules" ("tenant_id", "id")",
             "CREATE UNIQUE INDEX "effect_biz_inventory_replenishment_rules_key" ON "effect_biz_inventory_replenishment_rules" ("tenant_id", "company_id", "warehouse_id", "variant_id")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_inventory_moves" ADD COLUMN "dimensions" jsonb",
+            "ALTER TABLE "effect_biz_inventory_reservations" ADD COLUMN "dimensions" jsonb",
           ],
         ]
       `);

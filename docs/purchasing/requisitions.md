@@ -6,6 +6,8 @@ A requisition is what somebody asks the company to buy. It is not yet an order: 
 
 A line asks for a variant from the catalogue, or something staff describe. It may name a supplier, and a destination other than the rest's: a warehouse, a project, or a customer who receives it straight from the supplier.
 
+A line can have `dimensions`, such as its cost centre or its project. They go with it to a request for quotation and to the [order](orders.md), and one for a sales order that a supplier ships has those of that order's line. Nothing here checks them.
+
 `estimatedPrice` is what one is expected to cost. A variant without one gets the price of the supplier who is turned to first. Every line needs an estimate before the requisition is submitted (`purchasing.no-estimate`), because the approval goes by what they come to.
 
 ## Approval

@@ -250,6 +250,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "DimensionSet": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "pattern": "^[^A-Z]*$",
+            },
+          ],
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+          "type": "string",
+        },
+        "maxProperties": 20,
+        "type": "object",
+      },
+      "DimensionSet_1": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "pattern": "^[^A-Z]*$",
+            },
+          ],
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+          "type": "string",
+        },
+        "maxProperties": 20,
+        "type": "object",
+      },
       "ForbiddenDocument": {
         "additionalProperties": false,
         "properties": {
@@ -661,6 +689,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
               "type": "string",
             },
+            "dimensions": {
+              "$ref": "#/components/schemas/DimensionSet",
+            },
             "lineId": {
               "allOf": [
                 {
@@ -726,6 +757,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "minLength": 1,
             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
             "type": "string",
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/DimensionSet",
           },
           "isDropship": {
             "type": "boolean",
@@ -3565,6 +3599,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
             "type": "string",
           },
+          "dimensions": {
+            "$ref": "#/components/schemas/DimensionSet_1",
+          },
           "discounts": {
             "items": {
               "additionalProperties": false,
@@ -4130,6 +4167,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "minLength": 1,
             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
             "type": "string",
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/DimensionSet_1",
           },
           "discounts": {
             "items": {
@@ -8237,6 +8277,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
+                      },
                       "isDropship": {
                         "type": "boolean",
                       },
@@ -10822,6 +10865,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
+                      },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "lineId": {
                         "allOf": [
@@ -16278,6 +16324,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
                       },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
+                      },
                       "isDropship": {
                         "type": "boolean",
                       },
@@ -20972,6 +21021,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
+                      },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "lineId": {
                         "allOf": [

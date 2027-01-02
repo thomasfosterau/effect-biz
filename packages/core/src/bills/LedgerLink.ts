@@ -31,6 +31,7 @@ import * as Option from "effect/Option";
 import type * as Product from "../catalogue/Product.js";
 import * as Products from "../catalogue/Products.js";
 import * as Company from "../Company.js";
+import * as DimensionSet from "../DimensionSet.js";
 import { dateAt, everyPage } from "../internal/service.js";
 import * as InventoryLedgerLink from "../inventory/LedgerLink.js";
 import { postedThatDay } from "../ledger/internal/happening.js";
@@ -117,7 +118,7 @@ const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bi
     Array.flatMap(lines, ({ variantId }) => Option.toArray(variantId)),
   );
   /** The purpose of a line, and what its account may depend on. */
-  const useOf = ({ order, variantId, accountCategory }: Bill.BillLine) => {
+  const useOf = ({ order, variantId, accountCategory, dimensions }: Bill.BillLine) => {
     const category = Option.flatMap(productOf(variantId), (product) => product.accountCategory);
     const stocked = Option.filter(order, ({ orderId, lineId }) =>
       Array.some(
@@ -131,14 +132,16 @@ const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bi
       onNone: () => ({
         purpose: purposes.expense,
         facts: categoryOf(Option.orElse(accountCategory, () => category)),
+        dimensions,
       }),
-      // Goods leave the account that they came to, whatever the line says.
+      // Goods leave the account that they came to, whatever the line says, and came without dimensions.
       onSome: ({ part }) => ({
         purpose:
           part === "goods"
             ? InventoryLedgerLink.purposes.goodsReceived
             : InventoryLedgerLink.purposes.landedCost,
         facts: categoryOf(category),
+        dimensions: DimensionSet.empty,
       }),
     });
   };
@@ -147,7 +150,11 @@ const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bi
   const signed = (each: Money.Money) => (kind === "bill" ? each : negated(each));
   /** A debit of a bill, which a credit note credits. */
   const part = (
-    { purpose, facts }: AccountMapping.ResolveInput,
+    {
+      purpose,
+      facts,
+      dimensions = DimensionSet.empty,
+    }: AccountMapping.ResolveInput & { readonly dimensions?: DimensionSet.DimensionSet },
     amount: Money.Money,
     original: Money.Money,
   ): JournalLines.Part => {
@@ -155,6 +162,7 @@ const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bi
       purpose,
       facts: { ...facts, documentType: Bill.ENTITY },
       amount: signed(amount),
+      dimensions,
       ...(rate.from !== rate.to && { original: { amount: signed(original), rate } }),
     };
   };
@@ -205,16 +213,19 @@ const varianceOf = Effect.fnUntraced(function* (
     Array.flatMap(lines, ({ variantId }) => Option.toArray(variantId)),
   );
 
-  return Array.flatMap(lines, ({ variantId, amount }): ReadonlyArray<JournalLines.Part> => {
-    const facts = {
-      ...categoryOf(Option.flatMap(productOf(variantId), (product) => product.accountCategory)),
-      documentType: Bill.ENTITY,
-    };
-    return [
-      { purpose: InventoryLedgerLink.purposes.goodsReceived, facts, amount },
-      { purpose: purposes.priceVariance, facts, amount: negated(amount) },
-    ];
-  });
+  return Array.flatMap(
+    lines,
+    ({ variantId, amount, dimensions }): ReadonlyArray<JournalLines.Part> => {
+      const facts = {
+        ...categoryOf(Option.flatMap(productOf(variantId), (product) => product.accountCategory)),
+        documentType: Bill.ENTITY,
+      };
+      return [
+        { purpose: InventoryLedgerLink.purposes.goodsReceived, facts, amount },
+        { purpose: purposes.priceVariance, facts, amount: negated(amount), dimensions },
+      ];
+    },
+  );
 });
 
 /**

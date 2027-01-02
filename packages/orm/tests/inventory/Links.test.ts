@@ -4,6 +4,7 @@ import { layer } from "@effect/vitest";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Array from "effect/Array";
@@ -23,6 +24,7 @@ import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/Pack
 import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
 import * as SalesLink from "../../src/inventory/SalesLink.ts";
 import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
+import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
@@ -159,6 +161,54 @@ layer(host, { buildPerTest: true })("inventory and sales", (it) => {
       expect(yield* progressOf(id)).toEqual(["0/6/6/6"]);
       expect((yield* orders.get(id)).status).toBe("fulfilled");
       expect(yield* levelsOf(mug)).toEqual(["3 (0)"]);
+    }).pipe(inCompany),
+  );
+
+  it.effect("what leaves, and what comes back, has the dimensions of the order's line", () =>
+    Effect.gen(function* () {
+      const { sydney, customerId, mug } = yield* opened();
+      const returns = yield* SalesReturns.SalesReturns;
+      const stock = yield* Stock.Stock;
+      const { approval } = yield* Sales.Host;
+      yield* Ref.set(approval, "approved");
+      const project = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000001");
+      yield* receive(sydney, mug, "9");
+      const { id, lines } = yield* Sales.newOrder(
+        [{ ...Sales.lineFor(mug, "2"), dimensions: { project } }, Sales.lineFor(mug, "3")],
+        customerId,
+      );
+      yield* settle;
+      yield* shipAll(sydney, id);
+      yield* settle;
+      const asked = yield* returns.request({
+        orderId: id,
+        lines: [
+          {
+            lineId: first(lines).id,
+            quantity: decimal("1"),
+            reason: "damaged",
+            disposition: "restock",
+          },
+        ],
+      });
+      yield* returns.approve(asked.id);
+      yield* returns.receive(asked.id, {
+        lines: [{ id: first(asked.lines).id, quantity: decimal("1") }],
+      });
+      yield* settle;
+      const { items } = yield* stock.moves({ sort: [{ field: "id" }] });
+      expect(
+        Array.map(items, ({ kind, quantity: moved, dimensions }) => [
+          kind,
+          amountOf(moved),
+          Option.getOrNull(dimensions),
+        ]),
+      ).toEqual([
+        ["receipt", "9", null],
+        ["issue", "2", { project }],
+        ["issue", "3", null],
+        ["return", "1", { project }],
+      ]);
     }).pipe(inCompany),
   );
 

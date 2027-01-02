@@ -23,6 +23,7 @@ import { bookkeeping } from "./internal/books.js";
 import { warehouseFinder } from "./internal/linking.js";
 import { receiving } from "./internal/receiving.js";
 import { productsOf } from "../catalogue/internal/reads.js";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as ReservationEvent from "@thomasfosterau/effect-biz/inventory/ReservationEvent";
 import * as ShipmentEvent from "@thomasfosterau/effect-biz/inventory/ShipmentEvent";
@@ -142,13 +143,14 @@ export const reserveOrders: Effect.Effect<
         );
         return;
       }
-      const needed = Array.flatMap(order.lines, ({ id, kind, parts, requestedOn }) =>
+      const needed = Array.flatMap(order.lines, ({ id, kind, parts, requestedOn, dimensions }) =>
         kind === "goods" || kind === "kit"
           ? Array.flatMap(parts, ({ variantId, quantity }) =>
               Array.map(Option.toArray(variantId), (variant) => ({
                 lineId: id,
                 variantId: variant,
                 quantity,
+                dimensions,
                 requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
               })),
             )
@@ -287,7 +289,12 @@ export const receiveReturns: Effect.Effect<
           Array.flatMap(parts, ({ variantId }) => Option.toArray(variantId)),
         ),
       );
-      const came = Array.flatMap(lines, ({ id, reason, disposition, parts }) =>
+      const dimensionsOf = (lineId: SalesLine.LineId) =>
+        Option.match(
+          Array.findFirst(order.lines, ({ id }) => id === lineId),
+          { onNone: () => DimensionSet.empty, onSome: ({ dimensions }) => dimensions },
+        );
+      const came = Array.flatMap(lines, ({ id, lineId, reason, disposition, parts }) =>
         Array.flatMap(parts, ({ variantId, quantity }) =>
           Option.toArray(
             Option.map(
@@ -297,7 +304,15 @@ export const receiveReturns: Effect.Effect<
                 ),
                 ({ product }) => product.kind === "stocked",
               ),
-              ({ variant, product }) => ({ id, reason, disposition, quantity, variant, product }),
+              ({ variant, product }) => ({
+                id,
+                reason,
+                disposition,
+                quantity,
+                variant,
+                product,
+                dimensions: dimensionsOf(lineId),
+              }),
             ),
           ),
         ),
@@ -317,12 +332,13 @@ export const receiveReturns: Effect.Effect<
               reference: Option.none(),
               lines: yield* linesFor(
                 book,
-                Array.map(came, ({ id, reason, disposition, quantity, variant }) => ({
+                Array.map(came, ({ id, reason, disposition, quantity, variant, dimensions }) => ({
                   sourceLineId: id,
                   variantId: variant,
                   quantity,
                   outcome: outcomeOf(disposition),
                   reason,
+                  dimensions,
                   ...(disposition === "scrap" && { locationId: defaults.scrap }),
                 })),
               ),

@@ -49,12 +49,13 @@ export const requestDropships: Effect.Effect<
           source: "dropship",
           deliverTo: { _tag: "Customer", partyId: shipToId },
           ...(Option.isSome(requestedOn) && { neededBy: requestedOn.value }),
-          lines: Array.flatMap(lines, ({ lineId, parts }) =>
+          lines: Array.flatMap(lines, ({ lineId, parts, dimensions }) =>
             Array.flatMap(parts, ({ variantId, quantity }) =>
               Array.map(Option.toArray(variantId), (variant) => ({
                 variantId: variant,
                 quantity,
                 sales: { orderId, lineId },
+                dimensions,
               })),
             ),
           ),

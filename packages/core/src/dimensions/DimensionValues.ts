@@ -62,6 +62,17 @@ export interface Service extends Omit<
     version?: number,
   ) => Effect.Effect<DimensionValue.DimensionValue, ChangeError, CallContext>;
   /**
+   * These values, all that each is part of and all that takes the place of
+   * each, in no order, archived or not. An id that is no value is left out.
+   */
+  readonly related: (
+    ids: ReadonlyArray<DimensionSet.ValueId>,
+  ) => Effect.Effect<
+    ReadonlyArray<DimensionValue.DimensionValue>,
+    BizError.Forbidden | BizError.Unavailable,
+    CallContext
+  >;
+  /**
    * Archives a value, unless one that is not archived is part of it or is
    * replaced by it (`dimensions.value-in-use`).
    */
@@ -118,6 +129,10 @@ export const make = (
       get: Effect.fn("DimensionValues.get")(function* (id) {
         yield* authorize("read", id);
         return yield* provider.get(id);
+      }),
+      related: Effect.fn("DimensionValues.related")(function* (ids) {
+        yield* authorize("list", "*");
+        return yield* provider.related(ids);
       }),
       find: Effect.fn("DimensionValues.find")(function* (query, request) {
         yield* authorize("list", "*");

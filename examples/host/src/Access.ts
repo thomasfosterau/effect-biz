@@ -60,7 +60,9 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
 import * as Assets from "@thomasfosterau/effect-biz/assets/Assets";
+import * as DimensionDefaults from "@thomasfosterau/effect-biz/dimensions/DimensionDefaults";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
+import * as DimensionSettings from "@thomasfosterau/effect-biz/dimensions/DimensionSettings";
 import * as ImportJobs from "@thomasfosterau/effect-biz/imports/ImportJobs";
 import * as ImportMappings from "@thomasfosterau/effect-biz/imports/ImportMappings";
 import * as ImportReferences from "@thomasfosterau/effect-biz/imports/ImportReferences";
@@ -293,6 +295,8 @@ const model = Authorization.model({
     Positions.actions,
     Dimensions.actions,
     DimensionValues.actions,
+    DimensionSettings.actions,
+    DimensionDefaults.actions,
     // For admins: a file is saved row by row, as whoever commits it.
     ImportJobs.actions,
     ImportMappings.actions,
@@ -345,6 +349,8 @@ const chartReads = [
   Dimensions.actions.action("list"),
   DimensionValues.actions.action("read"),
   DimensionValues.actions.action("list"),
+  DimensionSettings.actions.action("read"),
+  DimensionDefaults.actions.action("read"),
 ];
 
 const policies = [

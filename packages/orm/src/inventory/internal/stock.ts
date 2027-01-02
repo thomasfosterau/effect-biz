@@ -166,6 +166,7 @@ const serviceOf = ({
                   to: move.from,
                   reversesId: move.id,
                   ...(Option.isSome(move.lotId) && { lotId: move.lotId.value }),
+                  ...(Option.isSome(move.dimensions) && { dimensions: move.dimensions.value }),
                   ...(Option.isSome(cost) && { baseCost: cost.value }),
                 };
               }),

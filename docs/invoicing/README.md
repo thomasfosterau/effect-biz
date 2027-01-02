@@ -55,6 +55,8 @@ A line is for a variant from the catalogue, or has a `description` of something 
 
 Invoicing sets no prices: [the catalogue](../catalogue/README.md) and [sales](../sales/README.md) do. What a line takes from its product unless it is given is the description, the `taxCategory` and the `accountCategory`. Products that are discontinued or archived can still be billed.
 
+A line can have `dimensions`, such as its cost centre or its project, which [the ledger](ledger.md) tells what was sold apart by. A credit note's lines have those of the lines they take off. Nothing here checks them.
+
 `source` names the line of another document that a line bills, such as a sales order's. Find an order's invoices with `sourceIds`. Nothing checks it against that document.
 
 `update` replaces all of the lines when it is given any. The customer and the currency of a draft don't change: write another one.

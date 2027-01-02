@@ -13,6 +13,7 @@
 
 import * as Audit from "../Audit.js";
 import * as Product from "../catalogue/Product.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import * as NumberSequence from "../NumberSequence.js";
 import type * as Query from "../Query.js";
@@ -90,6 +91,8 @@ export const ReceiptLine = Schema.Struct({
   locationId: Schema.OptionFromNullOr(Location.LocationId),
   /** What one of the unit cost; what the document says unless given. */
   unitCost: Schema.OptionFromNullOr(StockRecord.Cost),
+  /** The dimensions of what a customer sent back. */
+  dimensions: DimensionSet.Field,
   /** What came of the inspection of what was held. */
   inspected: Inspected,
 });
@@ -154,6 +157,8 @@ export const LineInput = Schema.Struct({
   locationId: Schema.optionalKey(Location.LocationId),
   /** What one of the unit cost. */
   unitCost: Schema.optionalKey(StockRecord.Cost),
+  /** What is told apart of what it cost, such as a cost centre or a project. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 });
 
 /** Some goods of one lot, as a command gives them. */

@@ -29,7 +29,7 @@ import * as Option from "effect/Option";
 /** How there is more or less of something somewhere. */
 interface Correction extends Pick<
   Line,
-  "variantId" | "lotId" | "lot" | "sourceLineId" | "unitCost"
+  "variantId" | "lotId" | "lot" | "sourceLineId" | "unitCost" | "dimensions"
 > {
   readonly locationId: StockRecord.Inside["locationId"];
   readonly change: Quantity.Quantity;
@@ -58,10 +58,11 @@ const differencesOf = ({ lines }: Stocktake.Stocktake) =>
 const correctionsOfAdjustment = ({
   lines,
 }: StockAdjustment.StockAdjustment): ReadonlyArray<Correction> =>
-  Array.map(lines, ({ id, locationId, variantId, lot, change, unitCost }) => ({
+  Array.map(lines, ({ id, locationId, variantId, lot, change, unitCost, dimensions }) => ({
     locationId,
     variantId,
     change,
+    dimensions,
     sourceLineId: id,
     ...(Option.isSome(lot) && { lot: lot.value }),
     ...(Option.isSome(unitCost) && { unitCost: unitCost.value }),

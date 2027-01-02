@@ -134,5 +134,6 @@ export const wantedOf = (
   ...(Option.isSome(line.estimatedPrice) && { fallbackPrice: line.estimatedPrice.value }),
   ...(Option.isSome(line.note) && { note: line.note.value }),
   ...(Option.isSome(line.sales) && { sales: line.sales.value }),
+  dimensions: line.dimensions,
   requisition: { requisitionId: id, lineId: line.id },
 });

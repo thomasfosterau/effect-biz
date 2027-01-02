@@ -10,6 +10,7 @@ import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
 import { inventoryLookUp } from "./lookUp.js";
 import { shelfFor } from "./shelf.js";
 import { InventoryStores } from "./stores.js";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -727,6 +728,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
             line.sourceLineId === undefined ? each : { ...each, lineId: line.sourceLineId },
           ),
           reason: Option.fromUndefinedOr(reason),
+          dimensions: DimensionSet.optional(line.dimensions),
           reversesId: Option.fromUndefinedOr(line.reversesId),
           postedAt,
           audit: yield* Audit.created,
@@ -809,6 +811,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         | "priority"
         | "recipient"
         | "shipsComplete"
+        | "dimensions"
         | "quantity"
         | "fulfilled"
         | "allocations"

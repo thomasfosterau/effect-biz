@@ -1,11 +1,14 @@
 /** The repositories of dimensions: they check no policy or rule and record no event. */
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Defaults from "@thomasfosterau/effect-biz/dimensions/Defaults";
 import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as DimensionValue from "@thomasfosterau/effect-biz/dimensions/DimensionValue";
+import * as Settings from "@thomasfosterau/effect-biz/dimensions/Settings";
 import type * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import { conditions } from "../../sql/internal/conditions.js";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -34,11 +37,45 @@ const make = Effect.fnUntraced(function* () {
     filterable: {},
   });
 
+  const settings = yield* Repository.make({
+    table: declared.settings,
+    entity: Entity.make(Settings.ENTITY, Settings.Settings),
+    filterable: { companyId: "id" },
+  });
+  const defaults = yield* Repository.make({
+    table: declared.defaults,
+    entity: Entity.make(Defaults.ENTITY, Defaults.Defaults),
+    filterable: { companyId: "id", entityKind: "text", entityId: "text" },
+  });
+
   const { code, parentId, replacedById } = declared.values;
 
   return {
     dimensions,
     values,
+    settings,
+    defaults,
+    /** What a company asks of dimensions, when it has said. */
+    settingsOf: (companyId: Tenancy.CompanyId) =>
+      settings.find({ eq: { companyId } }, { limit: 1 }).pipe(
+        Effect.catchTag("ValidationError", Effect.die),
+        Effect.map(({ items }) => Array.head(items)),
+      ),
+    /** What some records of one kind give a company's lines: a page of them at most. */
+    defaultsOf: (
+      companyId: Tenancy.CompanyId,
+      entityKind: string,
+      entityIds: ReadonlyArray<string>,
+    ) =>
+      defaults
+        .find(
+          { eq: { companyId, entityKind }, in: { entityId: entityIds } },
+          { limit: entityIds.length },
+        )
+        .pipe(
+          Effect.catchTag("ValidationError", Effect.die),
+          Effect.map(({ items }) => items),
+        ),
     /** Whether a dimension has a value of this code, whatever its case, archived or not. */
     hasCode: (dimensionId: Dimension.DimensionId, given: DimensionValue.Code) =>
       Effect.map(

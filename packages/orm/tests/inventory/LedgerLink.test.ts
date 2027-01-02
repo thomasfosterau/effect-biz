@@ -2,6 +2,8 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
@@ -18,6 +20,7 @@ import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
 import * as TestClock from "effect/testing/TestClock";
 import {
   amountOf,
@@ -41,7 +44,10 @@ import {
 import { sqlite } from "../databases.ts";
 import { booksOver, compared, mapAccounts, newAccount, newBooks } from "./books.fixtures.ts";
 
-/** Posts what waits, and gives each journal: `"Stock: receipt | stock 40 | goods-received -40"`. */
+/**
+ * Posts what waits, and gives each journal: `"Stock: receipt | stock 40 | goods-received -40"`.
+ * A line with dimensions names them: `"scrap (project) 4"`.
+ */
 const booked = Effect.fnUntraced(function* () {
   const journals = yield* Journals.Journals;
   const { items: accounts } = yield* Accounts.Accounts.use(({ find }) => find({}));
@@ -65,8 +71,11 @@ const booked = Effect.fnUntraced(function* () {
           description,
           ...Array.map(
             lines,
-            ({ accountId, side, amount }) =>
-              `${nameOf(accountId)} ${side === "debit" ? "" : "-"}${amountOf(amount)}`,
+            ({ accountId, side, amount, dimensions }) =>
+              `${nameOf(accountId)}${Array.join(
+                Array.map(Record.keys(dimensions), (code) => ` (${code})`),
+                "",
+              )} ${side === "debit" ? "" : "-"}${amountOf(amount)}`,
           ),
         ],
         " | ",
@@ -149,6 +158,65 @@ layer(booksOver(sqlite.database), { buildPerTest: true })("inventory and the led
         "Stock: receipt | goods-received 40 | stock -40",
       ]);
       expect(yield* compared()).toEqual(["0", "0", 0]);
+    }).pipe(inCompany),
+  );
+
+  it.effect("only what was spent has the dimensions of what moved", () =>
+    Effect.gen(function* () {
+      const stock = yield* Stock.Stock;
+      const adjustments = yield* Adjustments.Adjustments;
+      const valuations = yield* Valuations.Valuations;
+      const { sydney, mug } = yield* newBooks({ negativeStock: "allow" });
+      const { variantId } = mug;
+      const companyId = yield* Tenancy.currentCompany;
+      const dimensions = {
+        project: DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000001"),
+      };
+      const came = yield* receive(sydney, mug, "10", "4", { dimensions });
+      const { id: postingId } = yield* issue(sydney, mug, "1", { dimensions });
+      yield* stock.reverse({ postingId });
+      const { id } = yield* adjustments.create({
+        warehouseId: sydney.id,
+        reason: "damaged",
+        lines: [
+          {
+            locationId: sydney.defaults.stock,
+            variantId,
+            change: quantity("-1"),
+            dimensions,
+          },
+        ],
+      });
+      yield* adjustments.submit(id);
+      yield* post("scrap", [
+        {
+          variantId,
+          quantity: quantity("1"),
+          from: inside(sydney),
+          to: outside("adjustment"),
+          dimensions,
+        },
+      ]);
+      yield* valuations.land({
+        companyId,
+        postingIds: [came.id],
+        cost: money("10"),
+        basis: "quantity",
+      });
+      // What is found to have cost more left with another move than the one that says so.
+      yield* issue(sydney, mug, "9");
+      yield* receive(sydney, mug, "5", "6", { dimensions });
+      expect(yield* booked()).toEqual([
+        "Stock: receipt | stock 40 | goods-received -40",
+        "Stock: issue | cost-of-goods-sold (project) 4 | stock -4",
+        "Stock: issue | stock 4 | cost-of-goods-sold (project) -4",
+        "Stock: adjustment | adjustment (project) 4 | stock -4",
+        "Stock: scrap | scrap (project) 4 | stock -4",
+        "Stock: landed | stock 7 | variance 3 | landed-cost -10",
+        "Stock: issue | cost-of-goods-sold 43 | stock -43",
+        "Stock: receipt, true-up | stock 30 | cost-of-goods-sold 2 | stock -2 | goods-received -30",
+      ]);
+      expect((yield* compared())[2]).toBe(0);
     }).pipe(inCompany),
   );
 

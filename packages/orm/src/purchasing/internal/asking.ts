@@ -7,6 +7,7 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
@@ -97,6 +98,7 @@ export const makeAsking = Effect.map(
         deliverTo: yield* destinationIn(Option.fromUndefinedOr(input.deliverTo)),
         note: Option.fromUndefinedOr(input.note),
         sales: Option.fromUndefinedOr(input.sales),
+        dimensions: input.dimensions ?? DimensionSet.empty,
         rfqId: Option.none(),
         orderId: Option.none(),
       } satisfies PurchaseRequisition.RequisitionLine;

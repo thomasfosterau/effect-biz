@@ -206,12 +206,13 @@ const serviceOf = ({
       Effect.fnUntraced(function* ({ id, reservationId, variantId, unit, picks }) {
         return Array.map(
           yield* allocating.fulfil(book, reservationId, picks),
-          ({ locationId, lotId, quantity, reserved }): Line => ({
+          ({ locationId, lotId, quantity, reserved, dimensions }): Line => ({
             variantId,
             quantity: new Quantity.Quantity({ amount: quantity, unit }),
             from: placeIn(warehouseId, locationId),
             to: placeOutside("customer"),
             reserved,
+            ...(Option.isSome(dimensions) && { dimensions: dimensions.value }),
             sourceLineId: id,
             ...(Option.isSome(lotId) && { lotId: lotId.value }),
           }),

@@ -16,6 +16,7 @@ import * as Australia from "@thomasfosterau/effect-biz/au/Australia";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
+import * as LineDimensions from "@thomasfosterau/effect-biz/dimensions/LineDimensions";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
@@ -243,7 +244,7 @@ export const layer = Layer.mergeAll(
   Assets.layerFiles,
   // Assets are somewhere, and somebody has them.
   Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
-  Dimensions.layer,
+  LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(
     Layer.provideMerge(Invoicing.layer),

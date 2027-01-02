@@ -2,7 +2,7 @@
 
 A reservation sets stock aside for a line of a document, so that it is not promised twice. This module makes those of transfers itself, and [`SalesLink`](links.md) those of sales orders.
 
-`Reservations.request` says all that a document needs, each time. Asking again for the same changes nothing. A line that asks for less, or is not named any more, gives up what it had, and whoever waits gets it.
+`Reservations.request` says all that a document needs, each time. Asking again for the same changes nothing. A line that asks for less, or is not named any more, gives up what it had, and whoever waits gets it. A line's `dimensions` go with what is promised to the move that takes it.
 
 ## Who gets what
 

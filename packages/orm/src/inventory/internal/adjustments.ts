@@ -3,6 +3,7 @@
 import type { Book } from "./books.js";
 import { correcting } from "./correcting.js";
 import { placeIn } from "./filing.js";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
 import * as StockAdjustmentEvent from "@thomasfosterau/effect-biz/inventory/StockAdjustmentEvent";
@@ -33,7 +34,7 @@ const serviceOf = ({
     yield* book.productsFor(Array.map(inputs, ({ variantId }) => variantId));
     return yield* Effect.forEach(
       inputs,
-      Effect.fnUntraced(function* ({ lot, unitCost, ...line }) {
+      Effect.fnUntraced(function* ({ lot, unitCost, dimensions = DimensionSet.empty, ...line }) {
         yield* book.checkPlace(placeIn(warehouseId, line.locationId), false);
 
         return {
@@ -41,6 +42,7 @@ const serviceOf = ({
           id: yield* book.generate(StockRecord.LineId),
           lot: Option.fromUndefinedOr(lot),
           unitCost: Option.fromUndefinedOr(unitCost),
+          dimensions,
         } satisfies StockAdjustment.AdjustmentLine;
       }),
       { concurrency: 1 },

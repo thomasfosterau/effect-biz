@@ -2,6 +2,7 @@
 
 import type { Book, Books } from "./books.js";
 import { rowsOf } from "./books.js";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
@@ -349,6 +350,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
             priority,
             recipient: Option.fromUndefinedOr(recipient),
             shipsComplete,
+            dimensions: DimensionSet.optional(line.dimensions),
             quantity,
           });
         }),
@@ -360,7 +362,8 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
     }),
     /**
      * Lets some of what is promised leave, from where it is picked. It gives
-     * how much of each pick was set aside there, for the move that takes it.
+     * how much of each pick was set aside there, and the dimensions of what it
+     * was promised to, for the move that takes it.
      */
     fulfil: Effect.fnUntraced(function* (
       book: Book,
@@ -423,7 +426,7 @@ export const allocator = ({ strategy, lots, reservations }: Books) => {
         fulfilled: BigDecimal.sum(current.fulfilled, total),
       });
 
-      return matched.picks;
+      return Array.map(matched.picks, (pick) => ({ ...pick, dimensions: current.dimensions }));
     }),
   };
 };

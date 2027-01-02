@@ -24,6 +24,7 @@ import * as AuditTrail from "../AuditTrail.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as DomainEvent from "../DomainEvent.js";
 import { authorizing, validated } from "../internal/service.js";
 import * as AccountMapping from "../ledger/AccountMapping.js";
@@ -117,6 +118,8 @@ export const Part = Schema.Struct({
   purpose: AccountMapping.Purpose,
   /** What is known of what is posted. */
   facts: AccountMapping.Facts,
+  /** What is told apart of it beside its account. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
   /** How much, in the company's base currency. */
   amount: Money.Money,
 });
@@ -124,14 +127,17 @@ export const Part = Schema.Struct({
 /** An amount for an account that is looked up when it is posted. */
 export type Part = typeof Part.Type;
 
+const dimensionsOf = ({ dimensions = DimensionSet.empty }: Part) => DimensionSet.keyOf(dimensions);
+
 const isSameSide = (left: Part, right: Part) =>
   left.purpose === right.purpose &&
   left.amount.currency === right.amount.currency &&
   BigDecimal.isNegative(left.amount.amount) === BigDecimal.isNegative(right.amount.amount) &&
-  Equal.equals(left.facts, right.facts);
+  Equal.equals(left.facts, right.facts) &&
+  dimensionsOf(left) === dimensionsOf(right);
 
 /**
- * Parts with more added: one for each purpose, facts and side, so that there
+ * Parts with more added: one for each purpose, facts, dimensions and side, so that there
  * are no more of them however much is posted in a day.
  */
 export const addParts = (

@@ -378,17 +378,29 @@
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"
     },
+    "./dimensions/Defaults": {
+      "types": "./dist/dimensions/Defaults.d.ts",
+      "default": "./dist/dimensions/Defaults.js"
+    },
+    "./dimensions/DefaultsEvent": {
+      "types": "./dist/dimensions/DefaultsEvent.d.ts",
+      "default": "./dist/dimensions/DefaultsEvent.js"
+    },
     "./dimensions/Dimension": {
       "types": "./dist/dimensions/Dimension.d.ts",
       "default": "./dist/dimensions/Dimension.js"
+    },
+    "./dimensions/DimensionDefaults": {
+      "types": "./dist/dimensions/DimensionDefaults.d.ts",
+      "default": "./dist/dimensions/DimensionDefaults.js"
     },
     "./dimensions/DimensionEvent": {
       "types": "./dist/dimensions/DimensionEvent.d.ts",
       "default": "./dist/dimensions/DimensionEvent.js"
     },
-    "./dimensions/Dimensions": {
-      "types": "./dist/dimensions/Dimensions.d.ts",
-      "default": "./dist/dimensions/Dimensions.js"
+    "./dimensions/DimensionSettings": {
+      "types": "./dist/dimensions/DimensionSettings.d.ts",
+      "default": "./dist/dimensions/DimensionSettings.js"
     },
     "./dimensions/DimensionValue": {
       "types": "./dist/dimensions/DimensionValue.d.ts",
@@ -402,13 +414,33 @@
       "types": "./dist/dimensions/DimensionValues.d.ts",
       "default": "./dist/dimensions/DimensionValues.js"
     },
+    "./dimensions/Dimensions": {
+      "types": "./dist/dimensions/Dimensions.d.ts",
+      "default": "./dist/dimensions/Dimensions.js"
+    },
     "./dimensions/HttpApi": {
       "types": "./dist/dimensions/HttpApi.d.ts",
       "default": "./dist/dimensions/HttpApi.js"
     },
+    "./dimensions/LineDimensions": {
+      "types": "./dist/dimensions/LineDimensions.d.ts",
+      "default": "./dist/dimensions/LineDimensions.js"
+    },
+    "./dimensions/Resolution": {
+      "types": "./dist/dimensions/Resolution.d.ts",
+      "default": "./dist/dimensions/Resolution.js"
+    },
     "./dimensions/Rpc": {
       "types": "./dist/dimensions/Rpc.d.ts",
       "default": "./dist/dimensions/Rpc.js"
+    },
+    "./dimensions/Settings": {
+      "types": "./dist/dimensions/Settings.d.ts",
+      "default": "./dist/dimensions/Settings.js"
+    },
+    "./dimensions/SettingsEvent": {
+      "types": "./dist/dimensions/SettingsEvent.d.ts",
+      "default": "./dist/dimensions/SettingsEvent.js"
     },
     "./receivables": {
       "types": "./dist/receivables/index.d.ts",

@@ -4,6 +4,7 @@ import * as Address from "@thomasfosterau/effect-biz/Address";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as IncomingStock from "@thomasfosterau/effect-biz/inventory/IncomingStock";
 import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import * as Lot from "@thomasfosterau/effect-biz/inventory/Lot";
@@ -117,6 +118,23 @@ const declarePlaces = (declare: Tables.Declare) => {
   };
 };
 
+/** The columns of moves in the first version, which never change. */
+const moveColumns = (declare: Tables.Declare) => ({
+  ...ofCompany(declare),
+  postingId: declare.id(StockMove.PostingId),
+  kind: declare.text(StockMove.Kind),
+  variantId: declare.id(Product.VariantId),
+  lotId: declare.id(Lot.LotId).nullable(),
+  quantity: declare.json(StockRecord.PositiveQuantity),
+  entered: declare.json(StockRecord.PositiveQuantity),
+  from: declare.json(StockRecord.Place).named("from_place"),
+  to: declare.json(StockRecord.Place).named("to_place"),
+  source: declare.json(StockRecord.Source).nullable(),
+  reason: declare.text(StockRecord.ReasonCode).nullable(),
+  reversesId: declare.id(StockMove.MoveId).nullable(),
+  postedAt: declare.timestamp(),
+});
+
 const declareStock = (declare: Tables.Declare) => {
   const lots = declare.entity("inventory_lots", Lot.LotId, {
     ...ofCompany(declare),
@@ -128,21 +146,7 @@ const declareStock = (declare: Tables.Declare) => {
     supplierReference: declare.text(StockRecord.Text).nullable(),
     whereabouts: declare.json(Lot.Whereabouts).nullable(),
   });
-  const moves = declare.entity("inventory_moves", StockMove.MoveId, {
-    ...ofCompany(declare),
-    postingId: declare.id(StockMove.PostingId),
-    kind: declare.text(StockMove.Kind),
-    variantId: declare.id(Product.VariantId),
-    lotId: declare.id(Lot.LotId).nullable(),
-    quantity: declare.json(StockRecord.PositiveQuantity),
-    entered: declare.json(StockRecord.PositiveQuantity),
-    from: declare.json(StockRecord.Place).named("from_place"),
-    to: declare.json(StockRecord.Place).named("to_place"),
-    source: declare.json(StockRecord.Source).nullable(),
-    reason: declare.text(StockRecord.ReasonCode).nullable(),
-    reversesId: declare.id(StockMove.MoveId).nullable(),
-    postedAt: declare.timestamp(),
-  });
+  const moves = declare.entity("inventory_moves", StockMove.MoveId, moveColumns(declare));
   const levels = declare.entity("inventory_levels", StockLevel.LevelId, {
     ...ofCompany(declare),
     warehouseId: declare.id(Location.WarehouseId),
@@ -194,27 +198,34 @@ const declareStock = (declare: Tables.Declare) => {
   };
 };
 
+/** The columns of reservations in the first version, which never change. */
+const reservationColumns = (declare: Tables.Declare) => ({
+  ...ofCompany(declare),
+  warehouseId: declare.id(Location.WarehouseId),
+  variantId: declare.id(Product.VariantId),
+  demand: declare.text(Reservation.Demand),
+  documentId: declare.text(StockRecord.Text),
+  lineId: declare.text(StockRecord.Text),
+  lotId: declare.id(Lot.LotId).nullable(),
+  locationId: declare.id(Location.LocationId).nullable(),
+  requestedOn: day(declare),
+  priority: declare.integer(Schema.Int),
+  recipient: declare.json(Reservation.Recipient).nullable(),
+  shipsComplete: declare.boolean(),
+  unit: declare.text(Quantity.UnitCode),
+  quantity: declare.decimal(),
+  fulfilled: declare.decimal(),
+  allocations: declare.json(Reservation.Reservation.fields.allocations),
+  isShort: declare.boolean(),
+  status: declare.text(Reservation.Status),
+});
+
 const declarePromises = (declare: Tables.Declare) => {
-  const reservations = declare.entity("inventory_reservations", Reservation.ReservationId, {
-    ...ofCompany(declare),
-    warehouseId: declare.id(Location.WarehouseId),
-    variantId: declare.id(Product.VariantId),
-    demand: declare.text(Reservation.Demand),
-    documentId: declare.text(StockRecord.Text),
-    lineId: declare.text(StockRecord.Text),
-    lotId: declare.id(Lot.LotId).nullable(),
-    locationId: declare.id(Location.LocationId).nullable(),
-    requestedOn: day(declare),
-    priority: declare.integer(Schema.Int),
-    recipient: declare.json(Reservation.Recipient).nullable(),
-    shipsComplete: declare.boolean(),
-    unit: declare.text(Quantity.UnitCode),
-    quantity: declare.decimal(),
-    fulfilled: declare.decimal(),
-    allocations: declare.json(Reservation.Reservation.fields.allocations),
-    isShort: declare.boolean(),
-    status: declare.text(Reservation.Status),
-  });
+  const reservations = declare.entity(
+    "inventory_reservations",
+    Reservation.ReservationId,
+    reservationColumns(declare),
+  );
   const incoming = declare.entity("inventory_incoming", IncomingStock.IncomingId, {
     ...ofCompany(declare),
     warehouseId: declare.id(Location.WarehouseId),
@@ -449,8 +460,8 @@ const declareRules = (declare: Tables.Declare) => {
   };
 };
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** What the first version declares, which never changes. */
+const first = Tables.make((declare) => {
   const parts = {
     places: declarePlaces(declare),
     stock: declareStock(declare),
@@ -480,32 +491,51 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+const second = Tables.make((declare) => ({
+  moves: declare.entity("inventory_moves", StockMove.MoveId, {
+    ...moveColumns(declare),
+    dimensions: declare.json(DimensionSet.DimensionSet).nullable(),
+  }),
+  reservations: declare.entity("inventory_reservations", Reservation.ReservationId, {
+    ...reservationColumns(declare),
+    dimensions: declare.json(DimensionSet.DimensionSet).nullable(),
+  }),
+}));
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+
+/** All that a version declares. */
+const everything = ({
+  indexes,
+  ...all
+}: Omit<Effect.Success<typeof first>, "moves" | "reservations"> &
+  Record<"moves" | "reservations", Tables.Declared>): ReadonlyArray<Tables.Declared> => [
+  all.warehouses,
+  all.locations,
+  all.settings,
+  all.lots,
+  all.moves,
+  all.levels,
+  all.reservations,
+  all.incoming,
+  all.costs,
+  all.entries,
+  all.receipts,
+  all.transfers,
+  all.adjustments,
+  all.stocktakes,
+  all.shipments,
+  all.rules,
+  ...indexes,
+];
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "inventory",
   dependsOn: ["core"],
   versions: [
-    {
-      id: "0001_create_inventory",
-      declared: Effect.map(tables, ({ indexes, ...all }) => [
-        all.warehouses,
-        all.locations,
-        all.settings,
-        all.lots,
-        all.moves,
-        all.levels,
-        all.reservations,
-        all.incoming,
-        all.costs,
-        all.entries,
-        all.receipts,
-        all.transfers,
-        all.adjustments,
-        all.stocktakes,
-        all.shipments,
-        all.rules,
-        ...indexes,
-      ]),
-    },
+    { id: "0001_create_inventory", declared: Effect.map(first, everything) },
+    { id: "0002_add_dimensions", declared: Effect.map(tables, everything) },
   ],
 });

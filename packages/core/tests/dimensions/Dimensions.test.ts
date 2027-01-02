@@ -11,9 +11,12 @@ import * as RpcTest from "effect/rpc/RpcTest";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as Dimension from "../../src/dimensions/Dimension.ts";
+import * as DimensionDefaults from "../../src/dimensions/DimensionDefaults.ts";
 import * as Dimensions from "../../src/dimensions/Dimensions.ts";
+import * as DimensionSettings from "../../src/dimensions/DimensionSettings.ts";
 import * as DimensionValues from "../../src/dimensions/DimensionValues.ts";
 import * as DimensionsHttpApi from "../../src/dimensions/HttpApi.ts";
+import * as LineDimensions from "../../src/dimensions/LineDimensions.ts";
 import * as DimensionsRpc from "../../src/dimensions/Rpc.ts";
 import * as Testing from "../../src/Testing.ts";
 import { as, tenant } from "../catalogue/fixtures.ts";
@@ -31,12 +34,17 @@ const authorizer = Layer.orDie(
     ],
     model: Authorization.model({
       principals: ["User"],
-      catalogues: [Dimensions.actions, DimensionValues.actions],
+      catalogues: [
+        Dimensions.actions,
+        DimensionValues.actions,
+        DimensionSettings.actions,
+        DimensionDefaults.actions,
+      ],
     }),
   }),
 );
 
-const services = Layer.merge(
+const services = Layer.mergeAll(
   Layer.effect(
     Dimensions.Dimensions,
     Effect.flatMap(implementationOf<Dimensions.Implementation>("Dimensions"), Dimensions.make),
@@ -47,6 +55,24 @@ const services = Layer.merge(
       implementationOf<DimensionValues.Implementation>("DimensionValues"),
       DimensionValues.make,
     ),
+  ),
+  Layer.effect(
+    DimensionSettings.DimensionSettings,
+    Effect.flatMap(
+      implementationOf<DimensionSettings.Implementation>("DimensionSettings", ["get"]),
+      DimensionSettings.make,
+    ),
+  ),
+  Layer.effect(
+    DimensionDefaults.DimensionDefaults,
+    Effect.flatMap(
+      implementationOf<DimensionDefaults.Implementation>("DimensionDefaults"),
+      DimensionDefaults.make,
+    ),
+  ),
+  Layer.effect(
+    LineDimensions.LineDimensions,
+    implementationOf<LineDimensions.Service>("LineDimensions"),
   ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
@@ -96,6 +122,11 @@ layer(host, { buildPerTest: true })("dimensions over any provider", (it) => {
         "dimensions.value.update": "DimensionValues.update",
         "dimensions.value.archive": "DimensionValues.archive",
         "dimensions.value.restore": "DimensionValues.restore",
+        "dimensions.settings.get": "DimensionSettings.get",
+        "dimensions.settings.configure": "DimensionSettings.configure",
+        "dimensions.defaults.of": "DimensionDefaults.of",
+        "dimensions.defaults.set": "DimensionDefaults.set",
+        "dimensions.resolve": "LineDimensions.resolve",
       });
       expect(http).toEqual(rpc);
     }).pipe(as("ana")),

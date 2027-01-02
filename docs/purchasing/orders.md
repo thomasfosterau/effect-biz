@@ -8,6 +8,8 @@ A variant without a price is bought on the [supplier's terms](../catalogue/suppl
 
 Amounts are before tax. Whoever records the bill works out the tax.
 
+A line can have `dimensions`, such as its cost centre or its project, which the lines of [its bills](../bills/README.md#for-an-order) have too. An amendment can change them, for the bills that are entered after it. Nothing here checks them.
+
 A line's `kind` says how it arrives:
 
 | Kind       | How it arrives                                                         |

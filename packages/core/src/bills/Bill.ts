@@ -20,6 +20,7 @@ import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
@@ -120,6 +121,8 @@ export class BillLine extends Schema.Class<BillLine, { readonly brand: unique sy
   taxCodeId: Schema.OptionFromNullOr(TaxCode.TaxCodeId),
   /** What kind of cost it is, for the company's account mapping: `"rent"`. */
   accountCategory: Schema.OptionFromNullOr(Document.Text),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: DimensionSet.Field,
 }) {}
 
 /** A supplier's bill, or a credit note of theirs, whose amounts take off instead. */
@@ -236,6 +239,8 @@ export const LineInput = Schema.Struct({
   taxCodeId: Schema.optionalKey(TaxCode.TaxCodeId),
   /** What kind of cost it is, for the company's account mapping. */
   accountCategory: Schema.optionalKey(Document.Text),
+  /** What else its figures are told apart by: as the order's line is, unless given. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 }).check(
   Schema.makeFilter(
     ({ order, description, unitPrice }) =>

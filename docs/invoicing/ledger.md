@@ -42,7 +42,7 @@ One journal for each invoice, on the invoice's own day, in the company's own cur
 | `invoicing.revenue`    | Credit | Each line, before tax                |
 | `tax.collected`        | Credit | The tax of each code                 |
 
-What goes to one account is one line. The amounts are the invoice's `base`, and so agree with it to the cent. One in another currency has what each line was in that currency too, and the rate.
+What goes to one account is one line, or one for each set of `dimensions` that the invoice's lines have. Only `invoicing.revenue` has them: what is owed, and the tax, are of the invoice as a whole. The amounts are the invoice's `base`, and so agree with it to the cent. One in another currency has what each line was in that currency too, and the rate.
 
 A rule for `invoicing.revenue` may depend on the line's `accountCategory` (`productCategory`), and one for `tax.collected` on the tax code. A rule for any of them may depend on the kind of document, `Invoice` or `CreditNote`: returns may have an account of their own.
 

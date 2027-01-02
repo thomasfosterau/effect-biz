@@ -17,18 +17,27 @@ import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
 import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
 import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as DimensionSet from "../DimensionSet.js";
+import * as EntityRef from "../EntityRef.js";
 import * as JsonApi from "../JsonApi.js";
+import * as Defaults from "./Defaults.js";
 import * as Dimension from "./Dimension.js";
+import type * as DimensionDefaults from "./DimensionDefaults.js";
 import type * as Dimensions from "./Dimensions.js";
+import type * as DimensionSettings from "./DimensionSettings.js";
 import * as DimensionValue from "./DimensionValue.js";
 import type * as DimensionValues from "./DimensionValues.js";
 import * as Internal from "./internal/api.js";
+import type * as LineDimensions from "./LineDimensions.js";
+import * as Resolution from "./Resolution.js";
+import * as Settings from "./Settings.js";
 
 const equality = Filter.able(["eq", "in"]);
 
@@ -95,6 +104,47 @@ const valueQuery = JsonApiQuery.schema(ValueResource, {
   parameters: { archivedState: JsonApi.listParameters.archivedState },
 });
 
+/** The company's settings, as a list of one, or of none before it has any. */
+const SettingsResource = Resource.make("dimension-settings", {
+  id: Settings.SettingsId,
+  attributes: Struct.omit(Settings.Settings.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const settingsResourceOf = (each: Settings.Settings) => ({
+  type: "dimension-settings" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const SettingsDocument = [
+  MediaType.asJsonApi(
+    SettingsResource.document().annotate({ identifier: "DimensionSettingsDocument" }),
+    200,
+  ),
+] as const;
+
+const DefaultsResource = Resource.make("dimension-defaults", {
+  id: Defaults.DefaultsId,
+  attributes: Struct.omit(Defaults.Defaults.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const defaultsResourceOf = (each: Defaults.Defaults) => ({
+  type: "dimension-defaults" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const DefaultsDocument = [
+  MediaType.asJsonApi(
+    DefaultsResource.document().annotate({ identifier: "DimensionDefaultsDocument" }),
+    200,
+  ),
+] as const;
+
 const changeErrors = [
   JsonApi.NotFound,
   JsonApi.ValidationError,
@@ -103,7 +153,7 @@ const changeErrors = [
   JsonApi.BusinessRuleViolation,
 ] as const;
 
-/** Every command and query of `Dimensions` and `DimensionValues`. */
+/** Every command and query of the module. */
 export const DimensionsGroup = Group.make("dimensions")
   .add(
     Endpoint.create(DimensionResource, {
@@ -178,6 +228,32 @@ export const DimensionsGroup = Group.make("dimensions")
       success: ValueDocument,
       error: changeErrors,
     }),
+    Endpoint.list(SettingsResource, { identifier: "settings.get" }),
+    Endpoint.collectionAction(SettingsResource, "settings.configure", {
+      method: "PATCH",
+      path: "/dimension-settings",
+      payload: JsonApi.actionPayload(Settings.ConfigureInput.fields),
+      success: SettingsDocument,
+      error: changeErrors,
+    }),
+    Endpoint.list(DefaultsResource, {
+      identifier: "defaults.of",
+      path: "/dimension-defaults/:entityKind/:entityId",
+      params: EntityRef.fields,
+    }),
+    Endpoint.collectionAction(DefaultsResource, "defaults.set", {
+      method: "PATCH",
+      path: "/dimension-defaults",
+      payload: JsonApi.actionPayload(Defaults.SetInput.fields),
+      success: DefaultsDocument,
+      error: changeErrors,
+    }),
+    Endpoint.collectionAction(DimensionResource, "resolve", {
+      path: "/dimensions/resolve",
+      payload: JsonApi.actionPayload(Resolution.Request.fields),
+      success: JsonApi.actionPayload(Resolution.Resolution.fields),
+      error: JsonApi.ValidationError,
+    }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -213,7 +289,12 @@ const valueDocument = Effect.map((each: DimensionValue.DimensionValue) =>
  */
 export const dimensionsHandlers: JsonApi.HandlersOf<
   typeof DimensionsGroup,
-  Dimensions.Dimensions | DimensionValues.DimensionValues | Api.CallerServices
+  | Dimensions.Dimensions
+  | DimensionValues.DimensionValues
+  | DimensionSettings.DimensionSettings
+  | DimensionDefaults.DimensionDefaults
+  | LineDimensions.LineDimensions
+  | Api.CallerServices
 > = {
   create: ({ payload }) =>
     Internal.withDimensions((dimensions) => dimensions.create(payload.data.attributes)).pipe(
@@ -275,4 +356,27 @@ export const dimensionsHandlers: JsonApi.HandlersOf<
     Internal.withValues((values) => values.archive(params.id, meta.version)).pipe(valueDocument),
   "value.restore": ({ params, payload: { meta } }) =>
     Internal.withValues((values) => values.restore(params.id, meta.version)).pipe(valueDocument),
+  "settings.get": () =>
+    Internal.withSettings((settings) => settings.get).pipe(
+      Effect.map((settings) =>
+        Handlers.collection(Array.map(Option.toArray(settings), settingsResourceOf)),
+      ),
+    ),
+  "settings.configure": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withSettings((settings) => settings.configure(meta)),
+      (settings) => Handlers.data(settingsResourceOf(settings)),
+    ),
+  "defaults.of": ({ params }) =>
+    Effect.map(
+      Internal.withDefaults((defaults) => defaults.of([params])),
+      (defaults) => Handlers.collection(Array.map(defaults, defaultsResourceOf)),
+    ),
+  "defaults.set": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withDefaults((defaults) => defaults.set(meta)),
+      (defaults) => Handlers.data(defaultsResourceOf(defaults)),
+    ),
+  resolve: ({ payload: { meta } }) =>
+    Effect.map(Internal.resolve(meta), (answer) => ({ meta: answer })),
 };

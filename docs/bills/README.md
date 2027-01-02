@@ -66,11 +66,11 @@ It says nothing of who keeps them. The host provides that:
 - **When it is to be paid** follows from the [payment terms](../payment-terms/README.md) given, or the supplier's. Without any, it is due on its own date.
 - **`base`** is what it comes to in the company's base currency, at the exchange rate of its date. The total and the tax of each code are converted, and the amount before tax is the rest, so that it always adds up.
 
-A line says what was charged for: a description, a quantity and a price, and what it comes to where the supplier rounded another way. `accountCategory` says what kind of cost it is.
+A line says what was charged for: a description, a quantity and a price, and what it comes to where the supplier rounded another way. `accountCategory` says what kind of cost it is. `dimensions` say what else its figures are told apart by, such as its cost centre or its project, which [the ledger](ledger.md) posts it with. Nothing here checks them.
 
 ### For an order
 
-A line that names a line of a [purchase order](../purchasing/orders.md) takes its description, price, discount and tax category from there unless the supplier wrote something else. `part` says what it charges for: the `goods`, counted in the order's unit, or the `freight`.
+A line that names a line of a [purchase order](../purchasing/orders.md) takes its description, price, discount, tax category and dimensions from there unless the supplier wrote something else. `part` says what it charges for: the `goods`, counted in the order's unit, or the `freight`.
 
 The order has to be the same supplier's (`bills.other-supplier`), in the bill's currency (`bills.other-currency`) and sent (`bills.order-not-sent`). The caller needs `purchase-receiving:match`. A bill may cover several orders, and an order several bills.
 

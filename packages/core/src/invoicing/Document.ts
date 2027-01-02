@@ -10,6 +10,7 @@
 import * as BigDecimal from "effect/BigDecimal";
 import * as Schema from "effect/Schema";
 import * as Product from "../catalogue/Product.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as EntityRef from "../EntityRef.js";
 import * as Id from "../Id.js";
 import * as Identifier from "../Identifier.js";
@@ -112,6 +113,8 @@ export class Line extends Schema.Class<Line, { readonly brand: unique symbol }>(
   taxCodeId: Schema.OptionFromNullOr(TaxCode.TaxCodeId),
   /** The code that decides which ledger accounts it is posted to. */
   accountCategory: Schema.OptionFromNullOr(Text),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: DimensionSet.Field,
   /** What it bills. */
   source: Schema.OptionFromNullOr(LineSource),
 }) {}
@@ -150,6 +153,8 @@ export const LineInput = Schema.Struct({
   taxCodeId: Schema.optionalKey(TaxCode.TaxCodeId),
   /** The code that decides which ledger accounts it is posted to: the product's unless given. */
   accountCategory: Schema.optionalKey(Text),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
   /** What it bills. */
   source: Schema.optionalKey(LineSource),
 }).check(

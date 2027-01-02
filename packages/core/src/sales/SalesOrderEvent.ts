@@ -17,6 +17,7 @@ import * as Schema from "effect/Schema";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
@@ -39,6 +40,7 @@ const Work = Schema.Struct({
   lineId: Line.LineId,
   kind: Line.Kind,
   requestedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+  dimensions: DimensionSet.Field,
   /** What to ship or do, in base units, what has shipped included. */
   parts: Schema.Array(
     Schema.Struct({
@@ -72,6 +74,7 @@ const Charged = Schema.Struct({
       unit: Quantity.UnitCode,
       variantId: Schema.OptionFromNullOr(Product.VariantId),
       taxCategory: Schema.OptionFromNullOr(Schema.String),
+      dimensions: DimensionSet.Field,
     }),
   ),
 });
@@ -96,9 +99,10 @@ export const fulfilmentOf = (
   shippingMethod: order.shippingMethod,
   requestedOn: order.requestedOn,
   shouldShipComplete: order.shouldShipComplete,
-  lines: Array.map(lines, ({ id, kind, requestedOn, parts }) => ({
+  lines: Array.map(lines, ({ id, kind, requestedOn, dimensions, parts }) => ({
     lineId: id,
     kind,
+    dimensions,
     requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
     parts: Array.map(parts, ({ variantId, productId, quantity }) => ({
       variantId,
@@ -119,11 +123,12 @@ export const chargedOf = (
   lines: Array.flatMap(charges, (charge) =>
     Array.map(
       Array.filter(order.lines, ({ id }) => id === charge.lineId),
-      ({ quantity, variantId, taxCategory }) => ({
+      ({ quantity, variantId, taxCategory, dimensions }) => ({
         ...charge,
         unit: quantity.unit,
         variantId,
         taxCategory,
+        dimensions,
       }),
     ),
   ),

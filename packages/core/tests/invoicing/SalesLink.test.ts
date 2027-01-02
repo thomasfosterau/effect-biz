@@ -9,6 +9,7 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
 import * as Audit from "../../src/Audit.ts";
+import * as DimensionSet from "../../src/DimensionSet.ts";
 import type * as DomainEvent from "../../src/DomainEvent.ts";
 import * as EventRecorder from "../../src/EventRecorder.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
@@ -122,6 +123,10 @@ const services = standIns.pipe(
 
 const requestId = SalesOrder.InvoiceRequestId.make("0190a6e4-1c2d-7abc-8def-000000000031");
 
+const dimensions = {
+  project: DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1"),
+};
+
 /** An order that asked for two of its three chairs, and what it says came of that. */
 const orderWith = Effect.fnUntraced(function* (
   status: SalesOrder.InvoiceRequest["status"],
@@ -137,6 +142,7 @@ const orderWith = Effect.fnUntraced(function* (
     description: "Chair",
     quantity: quantity("3"),
     unitPrice: money("50"),
+    dimensions,
   });
   const stamp: Audit.Stamp = { at: sample.audit.createdAt, by: "ana" };
   const order = new SalesOrder.SalesOrder({
@@ -242,7 +248,7 @@ layer(services, { buildPerTest: true })("invoices for what sales asks for", (it)
             {
               customerId: order.billTo.partyId,
               requestKey: `sales.order/${order.id}/${requestId}`,
-              lines: [{ description: "Chair", amount: money("100") }],
+              lines: [{ description: "Chair", amount: money("100"), dimensions }],
             },
           ],
         ]);

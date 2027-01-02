@@ -5,6 +5,7 @@ import { type Book, type Line, rowsOf } from "./books.js";
 import { filing, placeIn, placeOutside } from "./filing.js";
 import { arrivalKeeping } from "./incoming.js";
 import { InventoryStores } from "./stores.js";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as IncomingStock from "@thomasfosterau/effect-biz/inventory/IncomingStock";
@@ -123,6 +124,7 @@ export const receiving = Effect.map(
             reason: Option.fromUndefinedOr(line.reason),
             locationId: Option.fromUndefinedOr(line.locationId),
             unitCost: Option.fromUndefinedOr(line.unitCost),
+            dimensions: line.dimensions ?? DimensionSet.empty,
             inspected: nothingInspected,
           } satisfies StockReceipt.ReceiptLine;
         }),
@@ -170,6 +172,7 @@ export const receiving = Effect.map(
             from,
             to: yield* placeOf(book, receipt.warehouseId, line),
             sourceLineId: line.id,
+            dimensions: line.dimensions,
             ...(Option.isSome(line.lot) && { lot: line.lot.value }),
             ...(Option.isSome(unitCost) && { unitCost: unitCost.value }),
           } satisfies Line;
