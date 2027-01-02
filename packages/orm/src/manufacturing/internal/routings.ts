@@ -4,8 +4,6 @@ import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
 import { manufacturingLookUp } from "./lookUp.js";
 import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
 import * as Company from "@thomasfosterau/effect-biz/Company";
-import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import type * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
@@ -24,10 +22,10 @@ import { todayAt } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
-import * as Cache from "effect/Cache";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import { workedIn } from "./calendar.js";
 import { reading, revisions } from "./revisions.js";
 import { routingStore, workCentreStore } from "./stores.js";
 
@@ -46,12 +44,6 @@ const dependencies = Effect.all(
   },
   { concurrency: 1 },
 );
-
-/** A day that a calendar is asked about. */
-interface AskedDay {
-  readonly day: CalendarDate.CalendarDate;
-  readonly subdivision: Option.Option<string>;
-}
 
 const operationsOf = (operations: Routing.Operations): ReadonlyArray<Routing.Operation> =>
   Array.map(operations, ({ instructions, ...operation }) => ({
@@ -93,20 +85,6 @@ const serviceOf = ({
 
   const { sought } = reading(Routing.ENTITY, repository);
 
-  /** Which days a country works, each asked of the host once. */
-  const workedIn = (country: Country.CountryCode): Effect.Effect<Scheduling.IsWorked> =>
-    Effect.map(
-      Cache.make({
-        capacity: 10_000,
-        lookup: ({ day, subdivision }: AskedDay) =>
-          calendars.isWorkingDay(day, {
-            country,
-            ...(Option.isSome(subdivision) && { subdivision: subdivision.value }),
-          }),
-      }),
-      (days) => (day, subdivision) => Cache.get(days, { day, subdivision }),
-    );
-
   /** Reads all that says when the work of these jobs is done, in the current company. */
   const planning = Effect.fnUntraced(function* (
     jobs: ReadonlyArray<LeadTime.Job>,
@@ -135,7 +113,7 @@ const serviceOf = ({
     const known = RoutingRules.centresById(
       Array.filter(used, ({ companyId }) => companyId === company.id),
     );
-    const isWorked = yield* workedIn(company.country);
+    const isWorked = yield* workedIn(calendars, company.country);
     /** When the work of one of them is done. */
     const schedule = Effect.fnUntraced(function* (job: LeadTime.Job) {
       const question = questionOf(job);

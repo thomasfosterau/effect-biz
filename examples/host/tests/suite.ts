@@ -664,6 +664,28 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ...about(1),
       });
       expect(released.attributes).toMatchObject({ number: "WO-0001", status: "released" });
+
+      // Nothing is promised of the two, so the plan is to cancel them.
+      const plans = lee["planning-runs"];
+      const { data: run } = yield* plans["planning-run.run"]({
+        headers,
+        payload: {
+          data: { type: "planning-runs", attributes: { warehouseId: warehouse.id } },
+        },
+      });
+      const { data: lines } = yield* plans["plan-line.list"]({
+        params: { id: run.id },
+        query: {},
+      });
+      expect(
+        Array.map(
+          Array.filter(lines, ({ attributes }) => attributes.variantId === variantId),
+          ({ attributes }) => [attributes.kind, attributes.supply],
+        ),
+      ).toEqual([
+        ["cancel", Option.some({ kind: "work-order", documentId: planned.id, lineId: planned.id })],
+      ]);
+
       const { data: produced } = yield* orders["work-order.produce"]({
         params: { id: planned.id },
         payload: {

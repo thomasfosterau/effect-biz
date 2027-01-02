@@ -18,6 +18,7 @@ import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
@@ -94,6 +95,7 @@ const modules = [
   Invoicing.module,
   Bills.module,
   Manufacturing.module,
+  Planning.module,
   Payables.module,
   Hr.module,
   Dimensions.module,

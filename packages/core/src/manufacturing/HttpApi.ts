@@ -1,5 +1,6 @@
 /**
- * Bills of materials, routings, work centres and work orders over JSON:API.
+ * Bills of materials, routings, work centres, work orders and planning runs over
+ * JSON:API.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -26,6 +27,8 @@ import * as BillOfMaterials from "./BillOfMaterials.js";
 import type * as BillsOfMaterials from "./BillsOfMaterials.js";
 import * as Explosion from "./Explosion.js";
 import * as LeadTime from "./LeadTime.js";
+import type * as Planning from "./Planning.js";
+import * as PlanningRun from "./PlanningRun.js";
 import * as RolledUpCost from "./RolledUpCost.js";
 import * as Routing from "./Routing.js";
 import type * as Routings from "./Routings.js";
@@ -728,4 +731,127 @@ export const workOrderHandlers: JsonApi.HandlersOf<
     Internal.withWorkOrders((orders) => orders.cancel(params.id, meta.reason, meta.version)).pipe(
       workOrderDocument,
     ),
+};
+
+const { fields: runFields } = PlanningRun.PlanningRun;
+
+const PlanningRunResource = Resource.make("planning-runs", {
+  id: PlanningRun.PlanningRunId,
+  attributes: {
+    ...Struct.omit(runFields, ["id", "audit"]),
+    companyId: runFields.companyId.pipe(equality),
+    warehouseId: runFields.warehouseId.pipe(equality),
+    on: runFields.on.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const planningRunOf = (each: PlanningRun.PlanningRun) => ({
+  type: "planning-runs" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const planningRunsQuery = JsonApiQuery.schema(PlanningRunResource, {
+  filter: true,
+  sort: ["on"],
+  page: JsonApi.page,
+  parameters: JsonApi.listParameters,
+});
+
+const { fields: lineFields } = PlanningRun.PlanLine;
+
+const PlanLineResource = Resource.make("plan-lines", {
+  id: PlanningRun.PlanLineId,
+  attributes: {
+    ...Struct.omit(lineFields, ["id", "audit"]),
+    kind: lineFields.kind.pipe(equality),
+    variantId: lineFields.variantId.pipe(equality),
+    productId: lineFields.productId.pipe(equality),
+    isLate: lineFields.isLate.pipe(equality),
+    actBy: lineFields.actBy.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const planLineOf = (each: PlanningRun.PlanLine) => ({
+  type: "plan-lines" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const planLinesQuery = JsonApiQuery.schema(PlanLineResource, {
+  filter: true,
+  sort: ["actBy"],
+  page: JsonApi.page,
+  parameters: JsonApi.listParameters,
+});
+
+/** Every command and query of `Planning`. */
+export const PlanningGroup = Group.make("planning-runs")
+  .add(
+    Endpoint.create(PlanningRunResource, {
+      identifier: "planning-run.run",
+      payload: JsonApi.createPayload("planning-runs", PlanningRun.RunInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(PlanningRunResource, { identifier: "planning-run.get", error: JsonApi.NotFound }),
+    Endpoint.list(PlanningRunResource, {
+      identifier: "planning-run.list",
+      query: planningRunsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.list(PlanLineResource, {
+      identifier: "plan-line.list",
+      path: "/planning-runs/:id/lines",
+      params: { id: PlanningRun.PlanningRunId },
+      query: planLinesQuery,
+      error: [JsonApi.NotFound, JsonApi.InvalidQuery] as const,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const planningRunDocument = Effect.map((each: PlanningRun.PlanningRun) =>
+  Handlers.data(planningRunOf(each)),
+);
+
+/** The handlers of {@link PlanningGroup}. */
+export const planningHandlers: JsonApi.HandlersOf<
+  typeof PlanningGroup,
+  Planning.Planning | Api.CallerServices
+> = {
+  "planning-run.run": ({ payload }) =>
+    Internal.withPlanning((planning) => planning.run(payload.data.attributes)).pipe(
+      planningRunDocument,
+    ),
+  "planning-run.get": ({ params }) =>
+    Internal.withPlanning((planning) => planning.get(params.id)).pipe(planningRunDocument),
+  "planning-run.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListPlanningRuns, query);
+      const page = yield* Internal.findPlanningRuns(request);
+
+      return JsonApi.collectionOf(
+        page,
+        planningRunOf,
+        "/planning-runs",
+        JsonApiQuery.canonicalPairs(planningRunsQuery)(query),
+      );
+    }),
+  "plan-line.list": ({ params, query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListPlanLines, query);
+      const page = yield* Internal.findPlanLines({ ...request, id: params.id });
+
+      return JsonApi.collectionOf(
+        page,
+        planLineOf,
+        `/planning-runs/${params.id}/lines`,
+        JsonApiQuery.canonicalPairs(planLinesQuery)(query),
+      );
+    }),
 };

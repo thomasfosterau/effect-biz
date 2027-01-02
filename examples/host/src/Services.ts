@@ -34,6 +34,7 @@ import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SqlStockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
@@ -189,6 +190,8 @@ export const layer = Layer.mergeAll(
   Manufacturing.layer,
   // Work orders reserve what they take, and say what they bring.
   WorkOrders.layer.pipe(Layer.provide(inventory)),
+  // And planning reads what there is, what is promised and what is to come.
+  Planning.layer.pipe(Layer.provide(inventory)),
   // What can be brought in from files: add an importer of your own beside the modules'.
   Imports.layer.pipe(
     Layer.provide(files),

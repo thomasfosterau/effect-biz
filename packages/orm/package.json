@@ -84,6 +84,10 @@
       "types": "./dist/manufacturing/Manufacturing.d.ts",
       "default": "./dist/manufacturing/Manufacturing.js"
     },
+    "./manufacturing/Planning": {
+      "types": "./dist/manufacturing/Planning.d.ts",
+      "default": "./dist/manufacturing/Planning.js"
+    },
     "./manufacturing/WorkOrders": {
       "types": "./dist/manufacturing/WorkOrders.d.ts",
       "default": "./dist/manufacturing/WorkOrders.js"

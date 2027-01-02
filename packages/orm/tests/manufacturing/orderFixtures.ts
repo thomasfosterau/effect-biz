@@ -8,6 +8,8 @@ import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import type * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import type * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
+import * as PlanningRun from "@thomasfosterau/effect-biz/manufacturing/PlanningRun";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
@@ -19,6 +21,7 @@ import * as Option from "effect/Option";
 import { percent } from "../../../core/tests/catalogue/fixtures.ts";
 import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
+import * as PlanProvider from "../../src/manufacturing/Planning.ts";
 import * as OrderProvider from "../../src/manufacturing/WorkOrders.ts";
 import type { Database } from "../databases.ts";
 import * as LookUp from "../../src/LookUp.ts";
@@ -38,24 +41,29 @@ import { calendars, newCentre, newMade, tenEach } from "./fixtures.ts";
 
 const { eq, isType } = Auth.Policy;
 
-/** What runs orders may ask inventory for these things and nothing else. */
-const runner = Array.map(
-  [
-    Warehouses.actions.action("read"),
-    Reservations.actions.action("request"),
-    Reservations.actions.action("release"),
-    Arrivals.actions.action("expect"),
-    Arrivals.actions.action("read"),
-    Reservations.actions.action("read"),
-    Stock.actions.action("post"),
-  ],
-  (id) =>
+/** Lets a part of manufacturing ask inventory for these things and nothing else. */
+const asking = (name: string, actions: ReadonlyArray<string>) =>
+  Array.map(actions, (id) =>
     Auth.Policy.permit({
-      id: `orders-${id}`,
-      principal: eq(Auth.System.ref(WorkOrders.NAME)),
+      id: `${name}-${id}`,
+      principal: eq(Auth.System.ref(name)),
       action: eq(Auth.Entity.ref("Action", id)),
     }),
-);
+  );
+
+/** What runs orders. */
+const runner = asking(WorkOrders.NAME, [
+  Warehouses.actions.action("read"),
+  Reservations.actions.action("request"),
+  Reservations.actions.action("release"),
+  Arrivals.actions.action("expect"),
+  Arrivals.actions.action("read"),
+  Reservations.actions.action("read"),
+  Stock.actions.action("post"),
+]);
+
+/** What plans. */
+export const planner = LookUp.policies([PlanProvider.lookUp]);
 
 /** Lee runs orders, and may do nothing with the stock. */
 export const lee = Auth.Policy.permit({
@@ -64,19 +72,32 @@ export const lee = Auth.Policy.permit({
   resource: isType(WorkOrder.ENTITY),
 });
 
-/** Work orders with manufacturing and inventory beneath them, kept in a database. */
+/** Lee plans too. */
+export const leePlans = Auth.Policy.permit({
+  id: "lee-plans",
+  principal: eq(Auth.Entity.ref("User", "lee")),
+  resource: isType(PlanningRun.ENTITY),
+});
+
+/** Work orders and planning runs with manufacturing and inventory beneath them, kept in a database. */
 export const servicesOn = <E>(
   database: Layer.Layer<Database, E>,
-  policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [...runner, lee],
+  policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [...runner, ...planner, lee, leePlans],
 ) =>
-  OrderProvider.layer.pipe(
+  Layer.merge(OrderProvider.layer, PlanProvider.layer).pipe(
     Layer.provideMerge(Manufacturing.layer),
     Layer.provide([tenEach, calendars]),
     Layer.provideMerge(
       servicesOver(
-        storesIn(database, [Manufacturing.module]),
+        storesIn(database, [Manufacturing.module, PlanProvider.module]),
         undefined,
-        [WorkOrders.actions, BillsOfMaterials.actions, Routings.actions, WorkCentres.actions],
+        [
+          Planning.actions,
+          WorkOrders.actions,
+          BillsOfMaterials.actions,
+          Routings.actions,
+          WorkCentres.actions,
+        ],
         [...LookUp.policies([Manufacturing.lookUp]), ...policies],
       ),
     ),

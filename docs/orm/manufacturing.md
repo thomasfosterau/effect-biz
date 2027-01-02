@@ -1,6 +1,6 @@
 # Manufacturing, in your database
 
-`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1. `manufacturing/WorkOrders` keeps its work orders.
+`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1. `manufacturing/WorkOrders` keeps its work orders, and `manufacturing/Planning` its planning runs.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
@@ -146,6 +146,14 @@ It asks inventory as the system principal `manufacturing.run-orders` (`NAME` of 
 
 An order is released in one transaction with its reservations and what is expected of it, and what it takes and makes is recorded in one with the moves.
 
+## Planning
+
+`Planning.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/Planning` provides core's [`Planning`](../manufacturing/planning.md). It needs inventory too, and keeps its runs in tables of their own: list `Planning.module` with `Manufacturing.module` in the migrations.
+
+It reads inventory and the catalogue through their services, [as the system principal](reading-others.md) `manufacturing.plan`: allow it what `Planning.lookUp` lists. Without that, a run fails with `Unavailable`.
+
+A run reads all it needs before it writes, and holds nothing meanwhile. What moves while it reads is put right by the next run. Its lines are written with it, in one transaction.
+
 ## What the host allows
 
 The products and units that a bill or a routing names, and a routing's work centres, are read without a permission of their own. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's or of the work centres'.
@@ -160,4 +168,5 @@ Which days are worked comes from the host's `HolidayCalendars`: give `Localisati
 - **Work centres** are in `effect_biz_manufacturing_work_centres`, where a unique index holds a code within its company, whatever its case.
 - **Routings** are in `effect_biz_manufacturing_routings`, one row for each revision, numbered as bills are. The work centres they use are in `effect_biz_manufacturing_routing_centres`.
 - **Work orders** are in `effect_biz_manufacturing_work_orders`, with what they were released with and what was done for them as JSON. A unique index holds a number within its company.
+- **Planning runs** are in `effect_biz_manufacturing_planning_runs`, and their lines in `effect_biz_manufacturing_plan_lines`. Nothing takes old ones away.
 - **Ids** are UUIDs. Any other is `NotFound`.
