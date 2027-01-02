@@ -31,6 +31,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
+import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatches";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
@@ -292,6 +293,7 @@ const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
+const paymentPoster = eq(Auth.System.ref(PaymentLedgerLink.NAME));
 const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -453,6 +455,16 @@ const policies = [
       Journals.actions.action("record"),
     ],
     (id) => permit({ id: `bill-posts-${id}`, principal: billPoster, action: action(id) }),
+  ),
+  // The one that posts payments, which reads what they pay.
+  ...Array.map(
+    [
+      PaymentBatches.actions.action("read"),
+      Payables.actions.action("read"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `payment-posts-${id}`, principal: paymentPoster, action: action(id) }),
   ),
   // The website's forms, which anybody fills in.
   permit({

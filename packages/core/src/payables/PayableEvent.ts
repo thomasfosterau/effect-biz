@@ -56,10 +56,10 @@ export const Recorded = DomainEvent.make("payables.payable.recorded", Amounts);
 /** A payable is owed no more, as its document was taken back. */
 export const Cancelled = DomainEvent.make("payables.payable.cancelled", Amounts);
 
-/** A payable is not to be paid for now. */
+/** A payable is not to be paid for now: somebody held it, or its document is disputed. */
 export const Held = DomainEvent.make("payables.payable.held", Payload);
 
-/** A payable that was held may be paid again. */
+/** A payable that was held may be paid again: nobody holds it, and its document is not disputed. */
 export const Released = DomainEvent.make("payables.payable.released", Payload);
 
 const Settling = Schema.Struct({

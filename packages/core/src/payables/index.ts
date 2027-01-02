@@ -8,8 +8,10 @@
 
 export * as Ageing from "./Ageing.js";
 export * as BankFiles from "./BankFiles.js";
+export * as LedgerLink from "./LedgerLink.js";
 export * as Payable from "./Payable.js";
 export * as PayableEvent from "./PayableEvent.js";
+export * as PayableRecorder from "./PayableRecorder.js";
 export * as Payables from "./Payables.js";
 export * as PayablesSettings from "./PayablesSettings.js";
 export * as PayeeAccount from "./PayeeAccount.js";

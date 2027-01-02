@@ -92,7 +92,7 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 The host's `Dispatcher` needs these. Nothing is owed without `followBills`, and no payment batch is approved without `applyDecisions`:
 
-- `BillsLink.followBills` makes payables of approved [bills](bills.md), and cancels them when a bill is voided. It reads the bills as the system principal `payables.follow-bills`, which needs `bill:read` (`BillsLink.lookUp`). A bill that was approved before the host had this subscriber has no payable.
+- `BillsLink.followBills` makes payables of approved [bills](bills.md), holds them while a bill is disputed, and cancels them when it is voided. It reads the bills as the system principal `payables.follow-bills`, which needs `bill:read` (`BillsLink.lookUp`). A bill that was approved before the host had this subscriber has no payable.
 - `PurchasingLink.recordPayments` tells [purchase orders](../purchasing/receiving.md#what-was-paid) how much of their bills was paid. It reads the bills as the system principal `payables.record-order-payments`, which needs `bill:read` (`PurchasingLink.lookUp`), and changes the orders that this package keeps in the same database.
 - `PayablesSubscriber.applyDecisions` takes the decision on a payment batch to it, where a policy asks somebody.
 - `PayablesSubscriber.repointMerged` names the survivor on the payables and the accounts of payees that were merged.

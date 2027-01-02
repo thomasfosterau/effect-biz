@@ -2,8 +2,9 @@
  * The payables service, which a provider implements: what the company owes,
  * how late it is, and what is not to be paid for now.
  *
- * A payable is made by whatever follows the document that it is for, such as
- * the provider's subscriber to supplier bills, and never by a caller.
+ * A payable is made by whatever follows the document that it is for: the
+ * provider's subscriber to supplier bills, or another module, through
+ * `./PayableRecorder`.
  *
  * See {@link Payables} for an example.
  *
@@ -24,12 +25,16 @@ import type * as Tenancy from "../Tenancy.js";
 import * as Ageing from "./Ageing.js";
 import * as Payable from "./Payable.js";
 
-const verbs = ["read", "list", "hold", "release"] as const;
+const verbs = ["read", "list", "hold", "release", "record"] as const;
 
 /** What a caller may do with payables. */
 export type Verb = (typeof verbs)[number];
 
-/** The actions this service authorises, on `Payable::"<id>"`, for the host's `AuthorizationModel`. */
+/**
+ * The actions this service authorises, on `Payable::"<id>"`, for the host's
+ * `AuthorizationModel`. Whoever records what another module owes needs
+ * `payable:record`, on `Payable::"*"`.
+ */
 export const actions: Authorization.Catalogue<"payable", Verb> = Authorization.catalogue({
   resource: "payable",
   entityType: Payable.ENTITY,

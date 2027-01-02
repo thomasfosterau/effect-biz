@@ -462,6 +462,10 @@
       "types": "./dist/payables/HttpApi.d.ts",
       "default": "./dist/payables/HttpApi.js"
     },
+    "./payables/LedgerLink": {
+      "types": "./dist/payables/LedgerLink.d.ts",
+      "default": "./dist/payables/LedgerLink.js"
+    },
     "./payables/Payable": {
       "types": "./dist/payables/Payable.d.ts",
       "default": "./dist/payables/Payable.js"
@@ -469,6 +473,10 @@
     "./payables/PayableEvent": {
       "types": "./dist/payables/PayableEvent.d.ts",
       "default": "./dist/payables/PayableEvent.js"
+    },
+    "./payables/PayableRecorder": {
+      "types": "./dist/payables/PayableRecorder.d.ts",
+      "default": "./dist/payables/PayableRecorder.js"
     },
     "./payables/Payables": {
       "types": "./dist/payables/Payables.d.ts",

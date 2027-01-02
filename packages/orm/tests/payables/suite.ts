@@ -11,6 +11,7 @@ import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
 import type * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
+import * as PayableRecorder from "@thomasfosterau/effect-biz/payables/PayableRecorder";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as BankFiles from "@thomasfosterau/effect-biz/payables/BankFiles";
 import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
@@ -418,6 +419,88 @@ export const payablesSuite = <E>({ name, database, guard }: On<E>): void =>
         yield* Bills.Bills.use((bills) => bills.void(bill.id));
         yield* follow;
         expect(yield* refusalOf(payables.hold(id))).toBe("InvalidTransition");
+      }).pipe(inCompany),
+    );
+
+    it.effect("holds what a disputed bill owes until that ends, whoever else holds it", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const payables = yield* Payables.Payables;
+        const bills = yield* Bills.Bills;
+        const bill = yield* approve(supplierId, "INV-1", "100");
+        yield* bills.dispute(bill.id, "The goods came broken");
+        yield* follow;
+        const { id, status } = first(yield* owedTo(supplierId));
+        expect(status).toBe("held");
+        expect(yield* refusalOf(payables.release(id))).toBe("InvalidTransition");
+        yield* payables.hold(id);
+        expect((yield* payables.release(id)).status).toBe("held");
+
+        yield* payables.hold(id);
+        yield* bills.endDispute(bill.id);
+        yield* follow;
+        expect((yield* payables.get(id)).status).toBe("held");
+        expect((yield* payables.release(id)).status).toBe("open");
+        // It says so once, when the first holds it and when the last lets it go.
+        const events = yield* takeEvents({
+          held: PayableEvent.Held,
+          released: PayableEvent.Released,
+        });
+        expect(Array.map(events, ({ type }) => type)).toEqual([
+          "payables.payable.held",
+          "payables.payable.released",
+        ]);
+
+        yield* bills.void(bill.id);
+        yield* follow;
+        expect((yield* payables.get(id)).status).toBe("cancelled");
+      }).pipe(inCompany),
+    );
+
+    it.effect("owes what another module says it does, once, and pays it with the rest", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const { payeeId } = yield* newPayee({ "INV-1": "100" });
+        const recorder = yield* PayableRecorder.PayableRecorder;
+        const claim: PayableRecorder.RecordInput = {
+          entityKind: "ExpenseClaim",
+          entityId: "EXP-12",
+          payeeId,
+          number: "EXP-12",
+          date: day("2026-07-01"),
+          instalments: [
+            { amount: money("30"), dueOn: day("2026-07-08") },
+            { amount: money("20"), dueOn: day("2026-07-15") },
+          ],
+          base: money("50"),
+        };
+        expect(yield* refusalOf(recorder.record(claim).pipe(as("bo")))).toBe("Forbidden");
+        const wrong = { ...claim, base: money("49") };
+        expect(yield* refusalOf(recorder.record(wrong))).toBe("payables.wrong-base");
+        expect(yield* refusalOf(recorder.cancel(claim))).toBe("NotFound");
+
+        const twice = yield* Effect.all([recorder.record(claim), recorder.record(claim)], {
+          concurrency: "unbounded",
+        }).pipe(TestClock.withLive);
+        expect(Array.map(twice, Array.map(said))).toEqual(
+          Array.makeBy(2, () => [
+            "owed 30 AUD (30 AUD) by 2026-07-08, open",
+            "owed 20 AUD (20 AUD) by 2026-07-15, open",
+          ]),
+        );
+        expect(yield* owedTo(payeeId)).toHaveLength(3);
+        const batches = yield* PaymentBatches.PaymentBatches;
+        const batch = yield* payAll(payeeId);
+        expect(show(batch.total)).toBe("150 AUD");
+        yield* batches.cancel(batch.id);
+
+        const gone = yield* recorder.cancel({ ...claim, on: day("2026-07-02") });
+        expect(Array.map(gone, ({ status }) => status)).toEqual(["cancelled", "cancelled"]);
+        expect(Array.map(yield* recorder.record(wrong), ({ status }) => status)).toEqual([
+          "cancelled",
+          "cancelled",
+        ]);
       }).pipe(inCompany),
     );
 
