@@ -99,7 +99,7 @@ console.log(typeof charged); // "function"
 
 Once all of an invoice is settled, and not by its own credit notes alone, [invoicing](../invoicing/README.md) says that it is paid.
 
-What is posted to the general ledger is in [its own guide](ledger.md).
+What is posted to the general ledger is in [its own guide](ledger.md), and so is [how much of a sales order was paid](sales.md).
 
 ### Payments taken online
 
@@ -170,4 +170,5 @@ An invoice is one line, whatever its instalments. One that was voided has a seco
 | `./receivables/Statement` | What a statement is asked for and answers. |
 | `./receivables/OnlinePayments` | Recording what was paid through `Payments`. |
 | `./receivables/LedgerLink` | [Payments in the general ledger](ledger.md). |
+| `./receivables/SalesLink` | [How much of a sales order was paid](sales.md). |
 | `./receivables/HttpApi`, `./receivables/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

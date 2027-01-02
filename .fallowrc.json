@@ -163,7 +163,7 @@
         "from": "purchasing",
         "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
       },
-      { "from": "receivables", "allow": ["foundation", "invoicing", "ledger", "party"] },
+      { "from": "receivables", "allow": ["foundation", "invoicing", "ledger", "party", "sales"] },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
       { "from": "service", "allow": ["foundation", "party"] },
       { "from": "stripe", "allow": ["foundation"] },

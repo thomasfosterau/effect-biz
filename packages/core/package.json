@@ -538,6 +538,10 @@
       "types": "./dist/receivables/OnlinePayments.d.ts",
       "default": "./dist/receivables/OnlinePayments.js"
     },
+    "./receivables/SalesLink": {
+      "types": "./dist/receivables/SalesLink.d.ts",
+      "default": "./dist/receivables/SalesLink.js"
+    },
     "./receivables/Statement": {
       "types": "./dist/receivables/Statement.d.ts",
       "default": "./dist/receivables/Statement.js"
