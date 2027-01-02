@@ -62,18 +62,6 @@
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
       { "name": "dimensions", "patterns": ["packages/core/src/dimensions/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
-      { "name": "hr", "patterns": ["packages/core/src/hr/**"] },
-      { "name": "imports", "patterns": ["packages/core/src/imports/**"] },
-      { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
-      { "name": "invoicing", "patterns": ["packages/core/src/invoicing/**"] },
-      { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
-      { "name": "manufacturing", "patterns": ["packages/core/src/manufacturing/**"] },
-      { "name": "payables", "patterns": ["packages/core/src/payables/**"] },
-      { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
-      { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
-      { "name": "receivables", "patterns": ["packages/core/src/receivables/**"] },
-      { "name": "tax", "patterns": ["packages/core/src/tax/**"] },
-      { "name": "webhooks", "patterns": ["packages/core/src/webhooks/**"] },
       {
         "name": "foundation",
         "patterns": [
@@ -82,12 +70,24 @@
           "packages/core/src/payments/**"
         ]
       },
+      { "name": "hr", "patterns": ["packages/core/src/hr/**"] },
+      { "name": "imports", "patterns": ["packages/core/src/imports/**"] },
+      { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
+      { "name": "invoicing", "patterns": ["packages/core/src/invoicing/**"] },
+      { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
+      { "name": "manufacturing", "patterns": ["packages/core/src/manufacturing/**"] },
       { "name": "orm", "patterns": ["packages/orm/src/**"] },
       { "name": "party", "patterns": ["packages/core/src/party/**"] },
+      { "name": "payables", "patterns": ["packages/core/src/payables/**"] },
+      { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
+      { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
+      { "name": "receivables", "patterns": ["packages/core/src/receivables/**"] },
       { "name": "sales", "patterns": ["packages/core/src/sales/**"] },
       { "name": "service", "patterns": ["packages/core/src/service/**"] },
       { "name": "stripe", "patterns": ["packages/stripe/src/**"] },
+      { "name": "tax", "patterns": ["packages/core/src/tax/**"] },
       { "name": "templates", "patterns": ["packages/core/src/templates/**"] },
+      { "name": "webhooks", "patterns": ["packages/core/src/webhooks/**"] },
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
     ],
     "rules": [
@@ -108,71 +108,71 @@
         ]
       },
       { "from": "catalogue", "allow": ["foundation", "imports", "party"] },
+      { "from": "cloudflare", "allow": ["foundation", "templates"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "dimensions", "allow": ["foundation"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
-      { "from": "imports", "allow": ["foundation"] },
-      {
-        "from": "manufacturing",
-        "allow": ["catalogue", "foundation", "inventory", "ledger", "workflow"]
-      },
-      { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
-      { "from": "receivables", "allow": ["foundation", "invoicing", "ledger", "party"] },
-      { "from": "webhooks", "allow": ["foundation"] },
-      {
-        "from": "invoicing",
-        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]
-      },
       { "from": "hr", "allow": ["foundation", "imports", "party"] },
-      { "from": "ledger", "allow": ["foundation"] },
-      { "from": "payment-terms", "allow": ["foundation"] },
-      { "from": "tax", "allow": ["foundation", "ledger", "party", "sales"] },
+      { "from": "imports", "allow": ["foundation"] },
       {
         "from": "inventory",
         "allow": ["catalogue", "foundation", "ledger", "party", "workflow"]
       },
-      { "from": "party", "allow": ["foundation", "imports", "payment-terms"] },
       {
-        "from": "purchasing",
-        "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
+        "from": "invoicing",
+        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]
       },
-      { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
-      { "from": "service", "allow": ["foundation", "party"] },
+      { "from": "ledger", "allow": ["foundation"] },
       {
-        "from": "templates",
-        "allow": ["foundation", "inventory", "invoicing", "purchasing", "sales"]
+        "from": "manufacturing",
+        "allow": ["catalogue", "foundation", "inventory", "ledger", "workflow"]
       },
       {
         "from": "orm",
         "allow": [
-          "imports",
           "assets",
-          "webhooks",
-          "dimensions",
-          "receivables",
-          "manufacturing",
-          "payables",
-          "invoicing",
           "bills",
-          "hr",
-          "tax",
-          "payment-terms",
-          "exchange-rates",
           "catalogue",
           "crm",
+          "dimensions",
+          "exchange-rates",
           "foundation",
+          "hr",
+          "imports",
           "inventory",
+          "invoicing",
           "ledger",
+          "manufacturing",
           "party",
+          "payables",
+          "payment-terms",
           "purchasing",
+          "receivables",
           "sales",
           "service",
+          "tax",
+          "webhooks",
           "workflow"
         ]
       },
-      { "from": "cloudflare", "allow": ["foundation", "templates"] },
+      { "from": "party", "allow": ["foundation", "imports", "payment-terms"] },
+      { "from": "payables", "allow": ["foundation", "ledger", "party", "workflow"] },
+      { "from": "payment-terms", "allow": ["foundation"] },
+      {
+        "from": "purchasing",
+        "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
+      },
+      { "from": "receivables", "allow": ["foundation", "invoicing", "ledger", "party"] },
+      { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
+      { "from": "service", "allow": ["foundation", "party"] },
       { "from": "stripe", "allow": ["foundation"] },
+      { "from": "tax", "allow": ["foundation", "ledger", "party", "sales"] },
+      {
+        "from": "templates",
+        "allow": ["foundation", "inventory", "invoicing", "purchasing", "sales"]
+      },
+      { "from": "webhooks", "allow": ["foundation"] },
       { "from": "workflow", "allow": ["foundation"] }
     ]
   },

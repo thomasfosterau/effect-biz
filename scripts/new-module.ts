@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Predicate from "effect/Predicate";
 import * as String from "effect/String";
 
@@ -751,26 +752,29 @@ interface Edit {
   readonly apply: (text: string) => Option.Option<string>;
 }
 
-/**
- * Adds `line` to the run of lines `sibling` matches, before the first that
- * sorts after it, and puts a comma after the line it follows where the run
- * is comma-separated.
- */
-const intoLines =
-  (sibling: RegExp, line: string) =>
+/** Adds an entry to one of `.fallowrc.json`'s lists, which are sorted by `key` so that two new modules seldom meet. */
+const intoSorted =
+  (key: "name" | "from", name: string, entry: string) =>
   (text: string): Option.Option<string> => {
-    const lines = text.split("\n");
-    const start = lines.findIndex((candidate) => sibling.test(candidate));
-    if (start === -1) return Option.none();
-    const run = Array.takeWhile(Array.drop(lines, start), (candidate) => sibling.test(candidate));
-    const later = run.findIndex((candidate) => candidate.trim() > line);
-    const at = start + (later === -1 ? run.length : later);
-    const indent = /^\s*/.exec(lines[start] ?? "")?.[0] ?? "";
-    const isLast = later === -1 && !(run.at(-1) ?? "").endsWith(",");
-    const before = isLast ? [...lines.slice(0, at - 1), `${lines[at - 1]},`] : lines.slice(0, at);
-    const added = isLast ? line : `${line},`;
-    return Option.some([...before, `${indent}${added}`, ...lines.slice(at)].join("\n"));
+    const siblings = Array.fromIterable(
+      text.matchAll(new RegExp(`^ {6}\\{\\s*"${key}": "([a-z-]+)"`, "gm")),
+    );
+    return Option.map(
+      Array.findFirst(siblings, ([, sibling]) => sibling !== undefined && sibling > name),
+      ({ index: at }) => `${text.slice(0, at)}      ${entry},\n${text.slice(at)}`,
+    );
   };
+
+/** Adds a module to the sorted list of those that `packages/orm` stores. */
+const intoStored =
+  (name: string) =>
+  (text: string): Option.Option<string> =>
+    replacing(/"from": "orm",\s*"allow": \[[^\]]*\]/, (rule) => {
+      // After the words `from`, `orm` and `allow`.
+      const names = Array.drop(Array.fromIterable(rule.match(/"[a-z-]+"/g) ?? []), 3);
+      const sorted = Array.sort([...names, `"${name}"`], Order.String);
+      return `"from": "orm", "allow": [${sorted.join(", ")}]`;
+    })(text);
 
 /** Replaces the first match of `pattern`. */
 const replacing =
@@ -831,20 +835,21 @@ const editsOf = (spec: Spec): ReadonlyArray<Edit> => {
     {
       file: ".fallowrc.json",
       has: new RegExp(`"from": "orm",[^}]*"${name}"`),
-      apply: replacing(/"from": "orm",\s*"allow": \[/, (rule) => `${rule}"${name}", `),
+      apply: intoStored(name),
     },
     {
       file: ".fallowrc.json",
       has: `"packages/core/src/${name}/**"`,
-      apply: intoLines(
-        /^\s*\{ "name": "/,
+      apply: intoSorted(
+        "name",
+        name,
         `{ "name": "${name}", "patterns": ["packages/core/src/${name}/**"] }`,
       ),
     },
     {
       file: ".fallowrc.json",
       has: `{ "from": "${name}",`,
-      apply: intoLines(/^\s*\{ "from": "/, `{ "from": "${name}", "allow": ["foundation"] }`),
+      apply: intoSorted("from", name, `{ "from": "${name}", "allow": ["foundation"] }`),
     },
   ];
 };
