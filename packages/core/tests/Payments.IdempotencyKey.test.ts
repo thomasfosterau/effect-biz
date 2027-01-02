@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as HashSet from "effect/HashSet";
 import * as Schema from "effect/Schema";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import {
   IdempotencyKey,
   Customer,
@@ -31,6 +32,18 @@ describe("IdempotencyKey", () => {
         expect(decodes(key)).toBe(true);
       });
       expect(HashSet.size(HashSet.fromIterable(keys))).toBe(50);
+    }),
+  );
+
+  it.effect("draws the key from the SecureRandom in the context", () =>
+    Effect.gen(function* () {
+      const fixed = SecureRandom.make((size) => new Uint8Array(size).fill(0xab));
+      const key = yield* Effect.provideService(
+        IdempotencyKey.generate,
+        SecureRandom.SecureRandom,
+        fixed,
+      );
+      expect(key).toBe("abababab-abab-4bab-abab-abababababab");
     }),
   );
 

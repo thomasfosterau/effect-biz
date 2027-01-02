@@ -23,7 +23,7 @@ A service wraps each of its commands in `UnitOfWork.transaction(...)`; the calle
 | `transaction` is called inside another | It joins the outer one, which alone commits and retries. If the nested one fails and the outer command recovers, only the nested one's staged writes are dropped. |
 | A write runs outside any transaction | It commits at once, as its own batch of one. |
 
-The commit is uninterruptible, so it applies all of the batch or none of it.
+The commit is uninterruptible, so it applies all of the batch or none of it. [Metrics](metrics.md) count the attempts that lost and the commands that gave up.
 
 **No read-your-writes.** A read inside a transaction never sees the writes staged so far: an insert staged in this command is still `NotFound` to a `get`. Decide from what you loaded, and keep the values the writes return (`update` returns the entity at its next version).
 

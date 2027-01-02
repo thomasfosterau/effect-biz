@@ -6,7 +6,7 @@ Every module is a namespace (`Payments.Customer`, `Payments.Money`), except `Pag
 
 | Module | Purpose |
 | --- | --- |
-| `Customer`, `Product`, `Price`, `PaymentIntent`, `Subscription`, `Refund` | The capability, its entity, its params (`CreateParams`, `UpdateParams`, `ListParams`, …), its enums and the accessor functions. |
+| `Customer`, `Product`, `Price`, `PaymentIntent`, `Subscription`, `Refund` | The capability, its entity, its params (`CreateParams`, `UpdateParams`, `ListParams`, …), its enums, the accessor functions, and `stream`, which lists every page. |
 | `CheckoutSession`, `BillingPortal` | Hosted checkout and billing portal sessions: an entity whose `url` you redirect to. |
 | `Money` | `Money` (minor-unit amount + currency), `make`, the branded `Currency`, `fromMoney` / `toMoney` (to and from the exact `./Money`) with `MinorUnits`, and `Metadata`. |
 | `Page` | `Page<A>` and `Deleted`. |

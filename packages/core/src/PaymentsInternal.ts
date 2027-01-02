@@ -10,6 +10,7 @@
  */
 
 import * as Array from "effect/Array";
+import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -18,6 +19,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as HashSet from "effect/HashSet";
+import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
@@ -269,6 +271,39 @@ export const checkMinorUnits = (
           param: Option.some(param),
         }),
       );
+
+const paymentsCalls = /* @__PURE__ */ Metric.counter("effect_biz_payments_calls", {
+  description: "Calls of a payments capability, by provider, capability and outcome",
+  incremental: true,
+});
+
+/** How a call ended, as a metric attribute: never its message, which may name a customer. */
+const callOutcome = (exit: Exit.Exit<unknown, PaymentsError>): string =>
+  Exit.match(exit, {
+    onSuccess: () => "success",
+    onFailure: (cause) =>
+      Option.match(Cause.findErrorOption(cause), {
+        onNone: () => (Cause.hasInterruptsOnly(cause) ? "interrupted" : "defect"),
+        onSome: ({ _tag }) => _tag,
+      }),
+  });
+
+/**
+ * Counts a provider's call of a capability in `effect_biz_payments_calls`
+ * when it ends, by `provider`, `capability` and `outcome` (`success`, the tag
+ * of the error, `interrupted` or `defect`).
+ *
+ * Internal, and exempt from semver: see the module documentation.
+ */
+export const countCall =
+  (provider: string, capability: string) =>
+  <A, R>(call: Effect.Effect<A, PaymentsError, R>): Effect.Effect<A, PaymentsError, R> =>
+    Effect.onExit(call, (exit) =>
+      Metric.update(
+        Metric.withAttributes(paymentsCalls, { provider, capability, outcome: callOutcome(exit) }),
+        1,
+      ),
+    );
 
 // ---------------------------------------------------------------------------
 // Token-login plumbing

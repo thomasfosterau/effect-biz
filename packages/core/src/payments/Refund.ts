@@ -7,9 +7,11 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import type * as Stream from "effect/Stream";
 import * as Enumeration from "./Enumeration.js";
 import { Metadata } from "./Money.js";
 import type { Page } from "./Page.js";
+import { streamPages } from "./Page.internal.js";
 import type { IdempotencyKey } from "./IdempotencyKey.js";
 import type { PaymentsError } from "./PaymentsError.js";
 
@@ -124,3 +126,10 @@ export const update = (
  */
 export const list = (params?: ListParams): Effect.Effect<Page<Refund>, PaymentsError, Refunds> =>
   Effect.flatMap(Refunds, (service) => service.list(params));
+/**
+ * Every one of the refunds that match, page after page: `limit` is the size
+ * of each page, which is asked for only when its items are wanted. A page that
+ * fails ends the stream with its error, after the items of the pages before it.
+ */
+export const stream = (params: ListParams = {}): Stream.Stream<Refund, PaymentsError, Refunds> =>
+  streamPages(list, params);

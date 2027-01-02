@@ -25,6 +25,7 @@ import * as Subscriber from "../src/Subscriber.ts";
 import * as Tenancy from "../src/Tenancy.ts";
 import * as Testing from "../src/Testing.ts";
 import * as UnitOfWork from "../src/UnitOfWork.ts";
+import { countsOf } from "../../../tests/metrics.ts";
 import { Widgets, widgetSubject, widgetsLayer } from "./fixtures.ts";
 import {
   OrderConfirmed,
@@ -109,6 +110,37 @@ layer(eventsLayer, { buildPerTest: true })("Dispatcher under TestClock", (it) =>
       expect(yield* dispatcher.drain).toEqual({ claimed: 1, dispatched: 1, retried: 0, dead: 0 });
       expect(yield* Ref.get(handled)).toBe(1);
       expect(yield* Effect.flatMap(outbox, (box) => box.deadLetters)).toEqual([]);
+    }),
+  );
+
+  it.effect("counts what it settled, by subscriber and outcome", () =>
+    Effect.gen(function* () {
+      const failures = yield* Ref.make(1);
+      const handled = yield* Ref.make(0);
+      const always = yield* Subscriber.make("test.always", [OrderConfirmed], () => Effect.void);
+      const broken = yield* Subscriber.make("test.broken", [OrderConfirmed], () =>
+        Effect.fail(new BizError.Unavailable({ service: "warehouse" })),
+      );
+      const dispatcher = yield* Dispatcher.make([always, broken, yield* flaky(failures, handled)], {
+        maxAttempts: 2,
+        concurrency: 1,
+      });
+      yield* asTenant(confirm("o-1"));
+      const both = dispatcher.drain.pipe(
+        Effect.andThen(TestClock.adjust("1 second")),
+        Effect.andThen(dispatcher.drain),
+      );
+      const counts = yield* countsOf("effect_biz_event_deliveries", both);
+      expect(counts).toHaveLength(5);
+      expect(counts).toEqual(
+        expect.arrayContaining([
+          [{ subscriber: "test.always", outcome: "dispatched" }, 1],
+          [{ subscriber: "test.broken", outcome: "retried" }, 1],
+          [{ subscriber: "test.broken", outcome: "dead" }, 1],
+          [{ subscriber: "test.flaky", outcome: "retried" }, 1],
+          [{ subscriber: "test.flaky", outcome: "dispatched" }, 1],
+        ]),
+      );
     }),
   );
 

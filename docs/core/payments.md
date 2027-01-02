@@ -49,6 +49,19 @@ Each resource is an abstract Effect service (a `Context.Service`). A program tha
 
 Every operation returns `Effect<Entity, PaymentsError, Capability>`. List operations return a neutral `Page<Entity>` (`{ data, hasMore, nextCursor }`, where `nextCursor` is an `Option<string>`; request the next page by passing its value as `startingAfter`, with the same `limit` and filters); deletions return `Deleted` (`{ id, deleted: true }`).
 
+Every module with a `list` also has a `stream`, which takes the same params and follows `nextCursor` itself. It asks for a page (of `limit` items) only when its items are wanted:
+
+```typescript
+import { Option, Stream } from "effect";
+import { Customer } from "@thomasfosterau/effect-biz/Payments";
+
+// Stream<string, PaymentsError, Customers>
+const emails = Customer.stream({ limit: 100 }).pipe(
+  Stream.filter((customer) => Option.isSome(customer.email)),
+  Stream.map((customer) => Option.getOrElse(customer.email, () => "")),
+);
+```
+
 ### Hosted checkout and billing portal
 
 `CheckoutSession.create` and `BillingPortal.create` return an entity whose `url` you redirect the buyer to. A checkout never takes an amount: it names the provider's price ids (`lineItems`, at least one), so the buyer pays the price's amount. `mode` is `"payment"` or `"subscription"` (which also takes `subscriptionMetadata`, stored on the subscription the checkout creates).

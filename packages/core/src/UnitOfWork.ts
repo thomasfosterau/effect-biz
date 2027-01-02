@@ -30,6 +30,9 @@
  *   not the writes staged so far: decide from what you loaded.
  * - **Outside a transaction**, a staged write commits at once as its own
  *   one-write batch.
+ * - **Contention is counted**: `effect_biz_unit_of_work_conflicts` counts the
+ *   attempts that lost to another command, by `reason`, and
+ *   `effect_biz_unit_of_work_exhausted` the commands that ran out of attempts.
  *
  * {@link layerMemory} is the in-memory implementation: its writes are
  * transactional effects over `TxRef`s ({@link MemoryWrite}, staged by
@@ -49,6 +52,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
@@ -306,6 +310,33 @@ const isOvertaken = <E>(
     : Effect.succeed(false);
 };
 
+/** Why an attempt may run again. */
+type Contention = "conflict" | "rolled_back" | "overtaken";
+
+/** Why the attempt that failed may run again, or `None` when running it again would not help. */
+const contentionOf = <E>(
+  reads: Ref.Ref<HashSet.HashSet<Version>>,
+  failure: CommandFailed<E> | TransientFailure,
+): Effect.Effect<Option.Option<Contention>> => {
+  if (isCommandFailed(failure)) {
+    return Effect.map(isOvertaken(reads, failure), (overtaken) =>
+      overtaken ? Option.some("overtaken") : Option.none(),
+    );
+  }
+  if (isConflict(failure.cause)) return Effect.succeedSome("conflict");
+  return isRolledBack(failure.cause) ? Effect.succeedSome("rolled_back") : Effect.succeedNone;
+};
+
+const conflicts = /* @__PURE__ */ Metric.counter("effect_biz_unit_of_work_conflicts", {
+  description: "Attempts of a command that lost to another command, by reason",
+  incremental: true,
+});
+
+const exhausted = /* @__PURE__ */ Metric.counter("effect_biz_unit_of_work_exhausted", {
+  description: "Commands that still conflicted on their last attempt",
+  incremental: true,
+});
+
 /**
  * A unit of work over `journal`: its `atomically` opens a fresh
  * buffer, runs the command with it, and hands the staged writes to `commit`,
@@ -338,13 +369,25 @@ export const make = <W>(
           single.atomically(Effect.mapError(effect, (error) => new CommandFailed(error))),
         ),
         Effect.provideService(Reads, Option.some(reads)),
+        // Counted here, since the last attempt's failure is not put to `while`.
+        Effect.tapError((failure) =>
+          Effect.flatMap(
+            contentionOf(reads, failure),
+            Option.match({
+              onNone: () => Effect.void,
+              onSome: (reason) => Metric.update(Metric.withAttributes(conflicts, { reason }), 1),
+            }),
+          ),
+        ),
         Effect.retry({
           schedule,
-          while: (failure) =>
-            isCommandFailed(failure)
-              ? isOvertaken(reads, failure)
-              : Effect.succeed(isConflict(failure.cause) || isRolledBack(failure.cause)),
+          while: (failure) => Effect.map(contentionOf(reads, failure), Option.isSome),
         }),
+        Effect.tapError((failure) =>
+          Effect.flatMap(contentionOf(reads, failure), (reason) =>
+            Option.isSome(reason) ? Metric.update(exhausted, 1) : Effect.void,
+          ),
+        ),
         Effect.mapError((failure) => (isCommandFailed(failure) ? failure.error : failure)),
       ),
     );

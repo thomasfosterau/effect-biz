@@ -19,10 +19,12 @@
  * @module
  */
 
+import * as Array from "effect/Array";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as String from "effect/String";
 import type { HttpClient } from "effect/http";
 import type { Credentials } from "@distilled.cloud/stripe/Credentials";
 import {
@@ -78,6 +80,7 @@ import {
   Refunds,
   Subscriptions,
   checkId,
+  countCall,
   omitUndefined,
 } from "@thomasfosterau/effect-biz/PaymentsInternal";
 import {
@@ -97,6 +100,7 @@ import {
   decodeSubscription,
   decodeSubscriptionPage,
 } from "./internal/mapping.js";
+import { PROVIDER } from "./internal/error.js";
 import {
   layer as clientLayer,
   layerConfig as clientLayerConfig,
@@ -129,14 +133,15 @@ export { minorUnits } from "./internal/currency.js";
 type Requirements = Credentials | HttpClient.HttpClient;
 
 /**
- * One call through the client, its response decoded by `decode`. `id`, when
+ * One call of `capability` through the client, counted, its response decoded
+ * by `decode`. `id`, when
  * given, names the resource and the path id the input carries, checked
  * first; `idempotencyKey` is the neutral key of a create or confirm
  * operation, sent as the `Idempotency-Key` header after
  * `IdempotencyKey.validate`.
  */
 const call =
-  (client: StripeHttp["Service"]) =>
+  (client: StripeHttp["Service"], capability: string) =>
   <I, O, E, A>(
     method: Method,
     operation: Operation<I, O, E>,
@@ -161,7 +166,7 @@ const call =
         ),
         decode,
       ),
-    );
+    ).pipe(countCall(PROVIDER, capability));
 
 /** The request function a capability's implementation is written against. */
 type Request = ReturnType<typeof call>;
@@ -173,7 +178,10 @@ const over = <I, S>(
 ): Layer.Layer<I, never, StripeHttp> =>
   Layer.effect(
     tag,
-    Effect.map(StripeHttp, (client) => build(call(client))),
+    // The last part of a tag's key, such as `Customers`.
+    Effect.map(StripeHttp, (client) =>
+      build(call(client, Array.lastNonEmpty(String.split(tag.key, "/")))),
+    ),
   );
 
 // ---------------------------------------------------------------------------

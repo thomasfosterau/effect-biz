@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect } from "vite-plus/test";
+import { it } from "@effect/vitest";
+import * as Arbitrary from "effect/Arbitrary";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Currency from "../src/Currency.ts";
 import * as Decimal from "../src/Decimal.ts";
 import * as Exact from "../src/Money.ts";
 import * as Money from "../src/payments/Money.ts";
-import { failed, succeeded } from "./arbitraries.ts";
+import { between, counterexample } from "../../../tests/properties.ts";
+import { decimals, failed, succeeded } from "./arbitraries.ts";
 
 describe("Money schema", () => {
   const decode = Schema.decodeUnknownSync(Money.Money);
@@ -56,6 +61,44 @@ describe("fromMoney and toMoney", () => {
     expect(violation.code).toBe("core.money-scale");
     expect(violation.details).toEqual(Option.some({ amount, currency }));
   });
+
+  const currencies = Arbitrary.schema(Schema.Literals(["AUD", "JPY", "KWD", "ISK", "MGA"]));
+
+  it.effect("gives back every amount a provider reports in units the currency has", () =>
+    Effect.gen(function* () {
+      const payments = Arbitrary.all({
+        amount: between(-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
+        currency: currencies,
+      });
+      expect(
+        yield* counterexample(payments, ({ amount, currency }) => {
+          // Stripe's ISK has two digits that the króna lacks, always zero.
+          const whole = currency === "ISK" ? amount - (amount % 100) : amount;
+          const back = Money.fromMoney(
+            succeeded(Money.toMoney({ amount: whole, currency }, provider)),
+            provider,
+          );
+          return succeeded(back).amount === whole;
+        }),
+      ).toEqual(Option.none());
+    }),
+  );
+
+  it.effect("converts an exact amount without loss, or refuses it", () =>
+    Effect.gen(function* () {
+      const amounts = Arbitrary.all({ amount: decimals, currency: currencies });
+      expect(
+        yield* counterexample(amounts, ({ amount, currency }) => {
+          const money = Exact.make(amount, Currency.make(currency));
+          return Result.match(Money.fromMoney(money, provider), {
+            onFailure: () => true,
+            onSuccess: (payment) =>
+              Exact.Equivalence(succeeded(Money.toMoney(payment, provider)), money),
+          });
+        }),
+      ).toEqual(Option.none());
+    }),
+  );
 
   it("refuses an amount beyond the safe-integer range, either way", () => {
     const largest = exact("90071992547409.91", "AUD");

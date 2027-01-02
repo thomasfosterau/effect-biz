@@ -69,6 +69,8 @@ The dispatcher claims outbox deliveries and runs them through their subscribers.
 
 A subscriber registered later is delivered every entry the outbox still holds.
 
+A [metric](metrics.md) counts the deliveries settled, by subscriber and outcome.
+
 ### What was not handled
 
 - **`Outbox.undelivered(subscriptions)`** lists the current tenant's events that these subscribers have still to handle, each with its status, attempts and last error: those that wait, and those that are dead. A `Subscriber` is a subscription, so pass those that you run.

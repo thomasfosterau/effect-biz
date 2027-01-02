@@ -27,6 +27,7 @@ import {
 import {
   checkId,
   checkMinorUnits,
+  countCall,
   decimalText,
   epochSecondsOf,
   errorFromStatus,
@@ -56,6 +57,7 @@ import {
   throwing,
   withTestClock,
 } from "../../../tests/stubs.ts";
+import { countsOf } from "../../../tests/metrics.ts";
 import { between, counterexample } from "../../../tests/properties.ts";
 
 class LoginFailed extends Schema.TaggedError<LoginFailed, { readonly brand: unique symbol }>()(
@@ -365,6 +367,27 @@ describe("isOk and isAbsoluteHttpUrl", () => {
       expect(isAbsoluteHttpUrl(value)).toBe(false);
     });
   });
+});
+
+describe("countCall", () => {
+  it.effect("tells an interrupted call and a defect from a failure", () =>
+    Effect.gen(function* () {
+      const counted = countCall("Acme", "Refunds");
+      const counts = yield* countsOf(
+        "effect_biz_payments_calls",
+        Effect.forEach(
+          [Effect.interrupt, Effect.die("a bug"), new PaymentNetworkError({ message: "down" })],
+          (call) => Effect.exit(counted(call)),
+          { concurrency: 1 },
+        ),
+      );
+      expect(counts.map(([{ outcome }, count]) => [outcome, count])).toEqual([
+        ["interrupted", 1],
+        ["defect", 1],
+        ["PaymentNetworkError", 1],
+      ]);
+    }),
+  );
 });
 
 describe("timeoutOf", () => {
