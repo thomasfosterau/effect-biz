@@ -29,6 +29,11 @@ export interface Holiday {
   readonly date: CalendarDate.CalendarDate;
   /** Its name: `"Christmas Day"`. */
   readonly name: string;
+  /**
+   * The part of the day it is, in the region's own time: from `"19:00"` to
+   * `"24:00"`. All day by default. A day with only a part-day holiday is worked.
+   */
+  readonly hours?: { readonly from: string; readonly to: string };
 }
 
 /** Where a holiday is observed: a country, and a state or province of it. */
@@ -76,12 +81,12 @@ export interface HolidayCalendar {
 export class HolidayCalendars extends Context.Service<
   HolidayCalendars,
   {
-    /** Whether a day is neither a weekend nor a holiday in the region. */
+    /** Whether a day is neither a weekend nor, all day, a holiday in the region. */
     readonly isWorkingDay: (
       date: CalendarDate.CalendarDate,
       region: Region,
     ) => Effect.Effect<boolean, BizError.Unavailable>;
-    /** The region's holidays from `start` to `end`, both included, in date order. */
+    /** The region's holidays from `start` to `end`, both included and part-days too, in date order. */
     readonly holidaysBetween: (
       start: CalendarDate.CalendarDate,
       end: CalendarDate.CalendarDate,
@@ -135,7 +140,7 @@ export const makeCalendars = (
         );
         return (
           !Option.getOrElse(weekend, () => WEEKEND).includes(CalendarDate.weekday(date)) &&
-          Array.isReadonlyArrayEmpty(between(date, date, region))
+          !Array.some(between(date, date, region), ({ hours }) => hours === undefined)
         );
       }),
     holidaysBetween: (start, end, region) => Effect.sync(() => between(start, end, region)),

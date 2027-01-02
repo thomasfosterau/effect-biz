@@ -9,10 +9,16 @@
 
 import type * as Layer from "effect/Layer";
 import * as Localisation from "../Localisation.js";
+import * as Addresses from "./Addresses.js";
+import * as Holidays from "./Holidays.js";
 import * as Identifiers from "./Identifiers.js";
 
 /** Australia's rules, to list beside other countries' in `Localisation.layer`. */
-export const locale: Localisation.Locale = { identifierSchemes: Identifiers.schemes };
+export const locale: Localisation.Locale = {
+  identifierSchemes: Identifiers.schemes,
+  addressFormats: [Addresses.format],
+  holidayCalendars: [Holidays.calendar],
+};
 
 /**
  * The localisation ports for a host that knows only Australia. Other countries

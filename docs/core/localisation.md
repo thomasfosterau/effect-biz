@@ -80,4 +80,6 @@ console.log(Effect.runSync(program.pipe(Effect.provide(Localisation.layer([newZe
 
 Name a scheme for its country and register, in upper case (`AU.ABN`, `GB.VAT`). A failure names the scheme or the part of the address, never the value, which may be personal.
 
+A postcode check is also given the address's subdivision, to refuse one of another state. A holiday that is only part of a day has `hours`, and its day is still worked.
+
 A calendar kept in a service rather than in data is a layer of `HolidayCalendars` itself; its methods may fail with `Unavailable`.
