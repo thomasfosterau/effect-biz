@@ -72,4 +72,23 @@ describe("a payable that is taken back", () => {
       expect(yield* changesOf(again.next)).toEqual(yield* changesOf(next));
     }),
   );
+
+  it.effect("is owed while it is held, and owed no more once its document is taken back", () =>
+    Effect.gen(function* () {
+      const owed = Rules.recorded({
+        ...fieldsOf(yield* sampleOf(Payable.Payable)),
+        kind: "owed",
+        currency: AUD,
+        amount: money("12.34"),
+        date: day("2026-07-10"),
+      }).next;
+      const held = Rules.held(owed, Option.none(), stamp).next;
+      expect([held.status, show(held.outstanding)]).toEqual(["held", "12.34 AUD"]);
+      expect(yield* changesOf(held)).toEqual(["2026-07-10 1234"]);
+
+      const { next } = Rules.cancelled(held, day("2026-07-15"), stamp);
+      expect([next.status, show(next.outstanding)]).toEqual(["cancelled", "0 AUD"]);
+      expect(yield* changesOf(next)).toEqual(["2026-07-10 1234", "2026-07-15 -1234"]);
+    }),
+  );
 });
