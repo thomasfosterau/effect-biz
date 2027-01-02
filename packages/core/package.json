@@ -478,6 +478,66 @@
       "types": "./dist/webhooks/WebhookSender.d.ts",
       "default": "./dist/webhooks/WebhookSender.js"
     },
+    "./payroll": {
+      "types": "./dist/payroll/index.d.ts",
+      "default": "./dist/payroll/index.js"
+    },
+    "./payroll/HttpApi": {
+      "types": "./dist/payroll/HttpApi.d.ts",
+      "default": "./dist/payroll/HttpApi.js"
+    },
+    "./payroll/PayCalculation": {
+      "types": "./dist/payroll/PayCalculation.d.ts",
+      "default": "./dist/payroll/PayCalculation.js"
+    },
+    "./payroll/PayCalendar": {
+      "types": "./dist/payroll/PayCalendar.d.ts",
+      "default": "./dist/payroll/PayCalendar.js"
+    },
+    "./payroll/PayCalendarEvent": {
+      "types": "./dist/payroll/PayCalendarEvent.d.ts",
+      "default": "./dist/payroll/PayCalendarEvent.js"
+    },
+    "./payroll/PayCalendars": {
+      "types": "./dist/payroll/PayCalendars.d.ts",
+      "default": "./dist/payroll/PayCalendars.js"
+    },
+    "./payroll/PayItem": {
+      "types": "./dist/payroll/PayItem.d.ts",
+      "default": "./dist/payroll/PayItem.js"
+    },
+    "./payroll/PayItemEvent": {
+      "types": "./dist/payroll/PayItemEvent.d.ts",
+      "default": "./dist/payroll/PayItemEvent.js"
+    },
+    "./payroll/PayItems": {
+      "types": "./dist/payroll/PayItems.d.ts",
+      "default": "./dist/payroll/PayItems.js"
+    },
+    "./payroll/PayrollRules": {
+      "types": "./dist/payroll/PayrollRules.d.ts",
+      "default": "./dist/payroll/PayrollRules.js"
+    },
+    "./payroll/PaySetup": {
+      "types": "./dist/payroll/PaySetup.d.ts",
+      "default": "./dist/payroll/PaySetup.js"
+    },
+    "./payroll/PaySetupEvent": {
+      "types": "./dist/payroll/PaySetupEvent.d.ts",
+      "default": "./dist/payroll/PaySetupEvent.js"
+    },
+    "./payroll/PaySetups": {
+      "types": "./dist/payroll/PaySetups.d.ts",
+      "default": "./dist/payroll/PaySetups.js"
+    },
+    "./payroll/Rpc": {
+      "types": "./dist/payroll/Rpc.d.ts",
+      "default": "./dist/payroll/Rpc.js"
+    },
+    "./payroll/StandardPay": {
+      "types": "./dist/payroll/StandardPay.d.ts",
+      "default": "./dist/payroll/StandardPay.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"

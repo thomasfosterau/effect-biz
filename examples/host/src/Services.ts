@@ -57,6 +57,8 @@ import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
+import * as PayrollRules from "@thomasfosterau/effect-biz/payroll/PayrollRules";
+import * as Payroll from "@thomasfosterau/effect-biz-orm/payroll/Payroll";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
@@ -132,6 +134,8 @@ const answers = Layer.mergeAll(
       rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 4 }),
     }),
   }),
+  // Nothing says how pay is taxed yet: give it the rules of each country that you pay people in.
+  PayrollRules.layer([]),
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
   Carriers.layerNone,
   // What the modules that post to the ledger need accounts for.
@@ -244,7 +248,6 @@ export const layer = Layer.mergeAll(
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   TicketReports.layer.pipe(Layer.provideMerge(SqlTicketReports.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
-  Payables.layer.pipe(Layer.provide(BankFiles.layer)),
   Receivables.layer,
   // Slips do not say which order they are for: look up its number here.
   PackingSlipDocuments.layer.pipe(
@@ -264,6 +267,11 @@ export const layer = Layer.mergeAll(
   // Work orders reserve what they take, and say what they bring. Planning reads what there is,
   // what is promised and what is to come, and plans more of them.
   Planning.layer.pipe(Layer.provideMerge(WorkOrders.layer), Layer.provide(inventory)),
+  // Pay goes by employees' contracts, into accounts that payables keep.
+  Payroll.layer.pipe(
+    Layer.provide(Hr.layer),
+    Layer.provideMerge(Payables.layer.pipe(Layer.provide(BankFiles.layer))),
+  ),
   // What can be brought in from files: add an importer of your own beside the modules'.
   Imports.layer.pipe(
     Layer.provide(files),

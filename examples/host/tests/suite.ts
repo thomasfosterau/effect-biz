@@ -6,7 +6,6 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -735,6 +734,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         "E-0001",
       ]);
 
+      // What Lee is paid is not for staff to see, and comes to a part of the year's salary.
+      const paid = {
+        params,
+        payload: { meta: { on: CalendarDate.CalendarDate.make("2024-07-01") } },
+      };
+      const hidden = yield* Effect.flip(lee.payroll["pay-setup.period-pay"](paid));
+      expect(hidden).toMatchObject({ _tag: "Forbidden" });
+      const { meta: pay } = yield* ana.payroll["pay-setup.period-pay"](paid);
+      expect([pay.period.to, pay.standard]).toMatchObject([
+        "2024-07-14",
+        [{ _tag: "Salary", amount: Money.make(Decimal.make("3000"), Currency.make("AUD")) }],
+      ]);
+
       yield* ana.hr["employee.assign"]({
         params,
         payload: { meta: { managerId: Option.some(boss.id), version: member.meta?.version ?? 0 } },
@@ -869,31 +881,6 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       );
       const day = (on: string) => CalendarDate.CalendarDate.make(on);
       const hours = Decimal.make("7.6");
-      yield* ana.hr["contract.start"]({
-        headers,
-        payload: {
-          data: {
-            type: "employment-contracts",
-            attributes: {
-              employeeId: employee.id,
-              startsOn: day("2026-07-01"),
-              terms: {
-                employmentType: "full-time",
-                hours: { perWeek: Decimal.make("38"), pattern: Option.none() },
-                pay: {
-                  per: "hour",
-                  rate: Money.make(Decimal.make("32.5"), Currency.make("AUD")),
-                  award: Option.none(),
-                },
-                region: Option.some({
-                  country: Country.CountryCode.make("AU"),
-                  subdivision: "NSW",
-                }),
-              },
-            },
-          },
-        },
-      });
       const { data: unpaid } = yield* ana.leave["leave-type.create"]({
         headers,
         payload: {

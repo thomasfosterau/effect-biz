@@ -61,6 +61,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `Hr` | `hr.look-up` | `party:read`, `party:list` |
 | `Assets` | `assets.look-up` | `employee:read`, `department:read`, `warehouse:read`, `stock-location:read` |
 | `Acquisitions` | `assets.capitalise` | `stock:withdraw` |
+| `Payroll` | `payroll.look-up` | `employee:read`, `employment-contract:list`, `payee-account:read` |
 
 A module's layer needs the services that it asks, so give it the modules beneath it, whichever provider they have.
 

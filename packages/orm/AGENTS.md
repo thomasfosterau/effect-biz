@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, payables, receivables, the catalogue, parties, imports, approvals and processes, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, payroll, sales, payables, receivables, the catalogue, parties, imports, approvals and processes, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -168,6 +168,11 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **Goods become an asset in one unit of work** with the move that takes them out of stock, which asks inventory's `Withdrawals` as `assets.capitalise`. Two that want one receipt's line take turns by `asset_registers`, and a unique index holds them to one asset.
 - **The first version of the table of assets is declared apart** from what the second adds: never change it.
 
+### Payroll (`src/payroll/`)
+
+- **A code is one calendar's, and one item's, in a company.** The service checks for a precise error; the unique index holds it for commands that run at once.
+- **A pay setup's row is kept under the employee's id**, through `keptById`, so that two first saves at once don't fail.
+
 ### Payables (`src/payables/`)
 
 - **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.
@@ -198,7 +203,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/`, `tests/party/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/payroll/`, `tests/sales/`, `tests/catalogue/`, `tests/party/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
 
 Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
 
