@@ -36,6 +36,7 @@ import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SqlStockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
@@ -204,6 +205,8 @@ export const layer = Layer.mergeAll(
     Layer.provideMerge(Inventory.layer),
   ),
   Manufacturing.layer,
+  // Work orders reserve what they take, and say what they bring.
+  WorkOrders.layer.pipe(Layer.provide(Inventory.layer)),
   Hr.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(

@@ -10,6 +10,8 @@
 export * as Costing from "./internal/costing.js";
 /** What making something takes, and where something is used. */
 export * as Exploding from "./internal/explosion.js";
+/** What the commands on a work order decide, and what it asks of inventory. */
+export * as Ordering from "./internal/ordering.js";
 /** What bills of materials and routings have in common: each is a revision, in effect from a day. */
 export * as Revisions from "./internal/revisions.js";
 /** What the commands on a routing and on a work centre decide. */

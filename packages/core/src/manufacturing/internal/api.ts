@@ -16,6 +16,8 @@ import * as Routing from "../Routing.js";
 import * as Routings from "../Routings.js";
 import * as WorkCentre from "../WorkCentre.js";
 import * as WorkCentres from "../WorkCentres.js";
+import * as WorkOrder from "../WorkOrder.js";
+import * as WorkOrders from "../WorkOrders.js";
 
 const { fields } = BillOfMaterials.BillOfMaterials;
 
@@ -105,3 +107,39 @@ export const withWorkCentres = <A, E extends BizError.BizError, R>(
 /** Runs a list of work centres. */
 export const findWorkCentres = ({ query, page }: typeof ListWorkCentres.Type) =>
   withWorkCentres((centres) => centres.find(query, page));
+
+const { fields: orderFields } = WorkOrder.WorkOrder;
+
+/** What a list of work orders may be filtered and sorted by. */
+export const ListWorkOrders = Api.listRequest({
+  filter: {
+    companyId: orderFields.companyId,
+    number: orderFields.number,
+    status: orderFields.status,
+    variantId: orderFields.variantId,
+    productId: orderFields.productId,
+    warehouseId: orderFields.warehouseId,
+  },
+  range: { startsOn: orderFields.startsOn, dueOn: orderFields.dueOn },
+  sort: ["number", "startsOn", "dueOn"],
+});
+
+/** A list of work orders, with every condition a caller can write down. */
+export const SearchWorkOrders = Schema.Struct({
+  ...ListWorkOrders.fields,
+  originIds: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+
+/** A list of work orders, as asked for. */
+export type SearchWorkOrders = typeof SearchWorkOrders.Type;
+
+/** Runs a call of `WorkOrders` as the caller. */
+export const withWorkOrders = <A, E extends BizError.BizError, R>(
+  call: (orders: WorkOrders.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(WorkOrders.WorkOrders.use(call));
+
+/** Runs a list of work orders. */
+export const findWorkOrders = ({ query, page, originIds }: SearchWorkOrders) =>
+  withWorkOrders((orders) =>
+    orders.find({ ...query, ...(originIds !== undefined && { originIds }) }, page),
+  );

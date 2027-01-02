@@ -540,6 +540,65 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
   );
 
   // Each company has books of its own, although one tenant has both.
+  it.effect("has something made, which staff may order without a say over the stock", () =>
+    Effect.gen(function* () {
+      const lee = yield* as(Demo.lee);
+      const { data: products } = yield* lee.catalogue["product.list"]({ query: {} });
+      const desk = yield* Effect.fromOption(
+        Array.findFirst(products, ({ attributes }) => attributes.name === "Oak desk"),
+      );
+      const { data: made } = yield* lee.catalogue["product.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "products",
+            attributes: {
+              name: "Painted desk",
+              kind: "stocked",
+              baseUnit: Quantity.UnitCode.make("EA"),
+              isManufacturable: true,
+            },
+          },
+        },
+      });
+      const variantId = made.attributes.variants[0].id;
+      const { data: bill } = yield* lee.manufacturing["bill-of-materials.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "bills-of-materials",
+            attributes: {
+              variantId,
+              quantity: quantity("1"),
+              components: [{ variantId: desk.attributes.variants[0].id, quantity: quantity("1") }],
+            },
+          },
+        },
+      });
+      yield* lee.manufacturing["bill-of-materials.activate"]({
+        params: { id: bill.id },
+        ...about(1),
+      });
+      const { data: warehouses } = yield* lee.warehouses["warehouse.list"]({ query: {} });
+      const warehouse = yield* Effect.fromOption(Array.head(warehouses));
+      const orders = lee["work-orders"];
+      const { data: planned } = yield* orders["work-order.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "work-orders",
+            attributes: { variantId, warehouseId: warehouse.id, quantity: quantity("2") },
+          },
+        },
+      });
+      const { data: released } = yield* orders["work-order.release"]({
+        params: { id: planned.id },
+        ...about(1),
+      });
+      expect(released.attributes).toMatchObject({ number: "WO-0001", status: "released" });
+    }),
+  );
+
   it.effect("keeps a journal in one company's ledger", () =>
     Effect.gen(function* () {
       const { ledger } = yield* as(Demo.lee);

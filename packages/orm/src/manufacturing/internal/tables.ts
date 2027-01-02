@@ -3,7 +3,9 @@
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
+import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { lower } from "@thomasfosterau/effect-orm/Functions";
 import * as Effect from "effect/Effect";
@@ -15,6 +17,7 @@ const { fields } = BillOfMaterials.BillOfMaterials;
 
 const { fields: routingFields } = Routing.Routing;
 const { fields: centreFields } = WorkCentre.WorkCentre;
+const { fields: orderFields } = WorkOrder.WorkOrder;
 
 const declareBills = (declare: Tables.Declare) => {
   const day = () => declare.text(CalendarDate.CalendarDate).nullable();
@@ -122,6 +125,48 @@ const declareRoutings = (declare: Tables.Declare) => {
   };
 };
 
+const declareWorkOrders = (declare: Tables.Declare) => {
+  const mark = () => declare.json(StockRecord.Mark).nullable();
+  const workOrders = declare.entity("manufacturing_work_orders", WorkOrder.WorkOrderId, {
+    companyId: declare.id(orderFields.companyId),
+    number: declare.text(orderFields.number),
+    variantId: declare.id(orderFields.variantId),
+    productId: declare.id(orderFields.productId),
+    quantity: declare.json(orderFields.quantity),
+    warehouseId: declare.id(orderFields.warehouseId),
+    status: declare.text(orderFields.status),
+    origin: declare.json(WorkOrder.Origin).nullable(),
+    startsOn: declare.text(CalendarDate.CalendarDate),
+    dueOn: declare.text(CalendarDate.CalendarDate),
+    billOfMaterialsId: declare.id(BillOfMaterials.BillOfMaterialsId).nullable(),
+    routingId: declare.id(Routing.RoutingId).nullable(),
+    choices: declare.json(orderFields.choices),
+    plan: declare.json(WorkOrder.Plan).nullable(),
+    note: declare.text(BillOfMaterials.Text).nullable(),
+    released: mark(),
+    cancelled: mark(),
+    extensions: declare.json(orderFields.extensions),
+  });
+  return {
+    workOrders,
+    indexes: [
+      ...declare.findIndexes(workOrders, {
+        status: "text",
+        variantId: "id",
+        startsOn: "text",
+        dueOn: "text",
+      }),
+      declare.index(
+        workOrders,
+        "number_key",
+        [workOrders.tenantId, workOrders.companyId, workOrders.number],
+        { unique: true },
+      ),
+      ...declare.extensionIndexes(workOrders, workOrders.extensions),
+    ],
+  };
+};
+
 /** What the first version declares, which never changes. */
 const first = Tables.make((declare) => {
   const { boms, uses, indexes } = declareBills(declare);
@@ -133,11 +178,19 @@ const second = Tables.make((declare) => {
   return [workCentres, routings, routingCentres, ...indexes];
 });
 
+const third = Tables.make((declare) => {
+  const { workOrders, indexes } = declareWorkOrders(declare);
+  return [workOrders, ...indexes];
+});
+
+const upToSecond = Effect.zipWith(first, second, (before, added) => [...before, ...added]);
+
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const { boms, uses } = declareBills(declare);
   const { workCentres, routings, routingCentres } = declareRoutings(declare);
-  return { boms, uses, workCentres, routings, routingCentres };
+  const { workOrders } = declareWorkOrders(declare);
+  return { boms, uses, workCentres, routings, routingCentres, workOrders };
 });
 
 /** The migrations that make them. */
@@ -146,9 +199,10 @@ export const module = Migrations.make({
   dependsOn: ["core"],
   versions: [
     { id: "0001_create_manufacturing", declared: first },
+    { id: "0002_create_routings", declared: upToSecond },
     {
-      id: "0002_create_routings",
-      declared: Effect.zipWith(first, second, (before, added) => [...before, ...added]),
+      id: "0003_create_work_orders",
+      declared: Effect.zipWith(upToSecond, third, (before, added) => [...before, ...added]),
     },
   ],
 });

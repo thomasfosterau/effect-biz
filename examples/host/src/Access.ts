@@ -59,6 +59,7 @@ import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
+import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
@@ -219,6 +220,7 @@ const everyday = [
   CreditNotes.actions,
   Routings.actions,
   WorkCentres.actions,
+  WorkOrders.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -256,6 +258,7 @@ const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
+const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
 /** What working out tax reads. */
@@ -315,6 +318,16 @@ const policies = [
   // What works out the tax on an invoice, and when it is due.
   ...Array.map([...taxReads, PaymentTerms.actions.action("read")], (id) =>
     permit({ id: `invoice-works-out-${id}`, principal: invoiceWorker, action: action(id) }),
+  ),
+  // What reserves the components of a work order, and expects what it makes.
+  ...Array.map(
+    [
+      Warehouses.actions.action("read"),
+      Reservations.actions.action("request"),
+      Reservations.actions.action("release"),
+      Arrivals.actions.action("expect"),
+    ],
+    (id) => permit({ id: `work-orders-${id}`, principal: orderRunner, action: action(id) }),
   ),
   // The subscriber that posts what stock is worth.
   ...Array.map(

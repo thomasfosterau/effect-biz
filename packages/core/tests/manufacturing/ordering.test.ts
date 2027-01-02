@@ -1,0 +1,164 @@
+/** Unit: what a work order is released with, and what it asks of inventory. */
+import { it } from "@effect/vitest";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
+import * as Option from "effect/Option";
+import * as Result from "effect/Result";
+import { describe, expect } from "vite-plus/test";
+import * as Product from "../../src/catalogue/Product.ts";
+import { fieldsOf } from "../../src/internal/copying.ts";
+import * as BillOfMaterials from "../../src/manufacturing/BillOfMaterials.ts";
+import type * as Explosion from "../../src/manufacturing/Explosion.ts";
+import type * as LeadTime from "../../src/manufacturing/LeadTime.ts";
+import * as Ordering from "../../src/manufacturing/internal/ordering.ts";
+import * as Routing from "../../src/manufacturing/Routing.ts";
+import * as WorkCentre from "../../src/manufacturing/WorkCentre.ts";
+import * as WorkOrder from "../../src/manufacturing/WorkOrder.ts";
+import { day, decimal, percent, quantity, show } from "../catalogue/fixtures.ts";
+import { sampleOf } from "../provider.fixtures.ts";
+
+const idOf = (kind: number, last: number) =>
+  `0190a6e4-1c2d-7abc-8def-${String(kind).padStart(2, "0")}${String(last).padStart(10, "0")}`;
+
+const variant = (last: number) => Product.VariantId.make(idOf(1, last));
+const component = (last: number) => BillOfMaterials.ComponentId.make(idOf(2, last));
+const line = (last: number) => WorkOrder.LineId.make(idOf(3, last));
+
+const table = variant(0);
+const on = day("2026-07-01");
+
+/** A table of a cover (1) that is never kept, made of cloth (2), with varnish (3) that nobody counts. */
+const worked = Effect.fnUntraced(function* (change: Partial<Explosion.Explosion> = {}) {
+  const product = yield* sampleOf(Product.Product);
+  const { id: productId } = product;
+  const bill = new BillOfMaterials.BillOfMaterials({
+    ...fieldsOf(yield* sampleOf(BillOfMaterials.BillOfMaterials)),
+    status: "active",
+    variantId: table,
+    components: Array.map([1, 3], (each) => ({
+      id: component(each),
+      variantId: variant(each),
+      quantity: quantity("1"),
+      scrap: percent("0"),
+      isOptional: false,
+      alternates: [],
+      operation: each === 1 ? Option.some("SEW") : Option.none(),
+    })),
+  });
+  const routing = new Routing.Routing({
+    ...fieldsOf(yield* sampleOf(Routing.Routing)),
+    operations: [],
+  });
+  const leadTime: LeadTime.LeadTime = {
+    variantId: table,
+    routingId: routing.id,
+    startsOn: on,
+    endsOn: day("2026-07-08"),
+    minutes: decimal("60"),
+    operations: [
+      {
+        operation: "SEW",
+        workCentreId: WorkCentre.WorkCentreId.make(idOf(4, 1)),
+        startsOn: day("2026-07-03"),
+        endsOn: day("2026-07-06"),
+        minutes: decimal("60"),
+      },
+    ],
+  };
+  const taken = (path: readonly [number, ...Array<number>], isPhantom = false): Explosion.Line => ({
+    path: Array.map(path, component),
+    variantId: variant(Array.lastNonEmpty(path)),
+    productId,
+    quantity: quantity("5"),
+    billOfMaterialsId: Option.none(),
+    isPhantom,
+  });
+  const leftOver = (last: number, amount: string): Explosion.LeftOver => ({
+    path: [],
+    variantId: variant(last),
+    productId,
+    quantity: quantity(amount),
+  });
+  const input: Ordering.Worked = {
+    bill,
+    explosion: {
+      variantId: table,
+      billOfMaterialsId: bill.id,
+      on,
+      quantity: quantity("5"),
+      lines: [taken([1], true), taken([1, 2]), taken([3])],
+      byProducts: [leftOver(4, "0"), leftOver(5, "2")],
+      ...change,
+    },
+    routing: Option.some(routing),
+    leadTime: Option.some(leadTime),
+    products: HashMap.fromIterable(
+      Array.map(Array.range(0, 5), (each) => [
+        variant(each),
+        new Product.Product({
+          ...fieldsOf(product),
+          kind: each === 3 ? "consumable" : "stocked",
+        }),
+      ]),
+    ),
+  };
+
+  return { input, taken };
+});
+
+describe("the plan of an order", () => {
+  it.effect("goes through what is never kept, and asks inventory for what it keeps", () =>
+    Effect.gen(function* () {
+      const { input } = yield* worked();
+      const { components, byProducts, ...rest } = yield* Effect.fromResult(Ordering.planned(input));
+      const plan: WorkOrder.Plan = {
+        ...rest,
+        components: Array.map(components, (each, index) => ({ ...each, id: line(index) })),
+        byProducts: Array.map(byProducts, (each, index) => ({ ...each, id: line(10 + index) })),
+      };
+      // The cloth is for the operation of the cover that it goes into.
+      expect(
+        Array.map(components, ({ componentId, operation }) => [componentId, operation]),
+      ).toEqual([
+        [component(2), Option.some("SEW")],
+        [component(3), Option.none()],
+      ]);
+
+      const order = new WorkOrder.WorkOrder({
+        ...fieldsOf(yield* sampleOf(WorkOrder.WorkOrder)),
+        variantId: table,
+        quantity: quantity("5"),
+        startsOn: on,
+        dueOn: day("2026-07-02"),
+      });
+      // Cloth is wanted by the day that it is sewn.
+      expect(
+        Array.map(Ordering.demandOf(order, plan).lines, ({ lineId, requestedOn }) => [
+          lineId,
+          requestedOn,
+        ]),
+      ).toEqual([[line(0), "2026-07-03"]]);
+      // All of it comes when the work can be done, which is later than it is due.
+      expect(
+        Array.map(
+          Ordering.supplyOf(order, plan).lines,
+          ({ lineId, quantity: made, expectedOn }) => [lineId, show(made), expectedOn],
+        ),
+      ).toEqual([
+        [order.id, "5 EA", "2026-07-08"],
+        [line(10), "2 EA", "2026-07-08"],
+      ]);
+    }),
+  );
+
+  it.effect("is refused when it takes more than inventory reserves at once", () =>
+    Effect.gen(function* () {
+      const { taken } = yield* worked();
+      const { input } = yield* worked({ lines: Array.makeBy(501, () => taken([2])) });
+      expect(Result.mapError(Ordering.planned(input), ({ _tag }) => _tag)).toEqual(
+        Result.fail("BusinessRuleViolation"),
+      );
+    }),
+  );
+});

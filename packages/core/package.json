@@ -322,6 +322,18 @@
       "types": "./dist/manufacturing/WorkLoad.d.ts",
       "default": "./dist/manufacturing/WorkLoad.js"
     },
+    "./manufacturing/WorkOrder": {
+      "types": "./dist/manufacturing/WorkOrder.d.ts",
+      "default": "./dist/manufacturing/WorkOrder.js"
+    },
+    "./manufacturing/WorkOrderEvent": {
+      "types": "./dist/manufacturing/WorkOrderEvent.d.ts",
+      "default": "./dist/manufacturing/WorkOrderEvent.js"
+    },
+    "./manufacturing/WorkOrders": {
+      "types": "./dist/manufacturing/WorkOrders.d.ts",
+      "default": "./dist/manufacturing/WorkOrders.js"
+    },
     "./payables": {
       "types": "./dist/payables/index.d.ts",
       "default": "./dist/payables/index.js"
