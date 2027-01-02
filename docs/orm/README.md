@@ -20,6 +20,7 @@ The modules whose storage is here:
 - [approvals, and the engine of durable workflows](workflow.md)
 - [manufacturing](manufacturing.md)
 - [human resources](hr.md)
+- [assets](assets.md)
 
 Beside them, `WebhookInbox` keeps which [incoming webhooks](../core/webhooks.md#in-your-database) were acted on, and `SecretStore` keeps [secrets](../core/secrets.md#in-your-database), encrypted.
 

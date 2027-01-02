@@ -26,6 +26,8 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
+import * as Asset from "@thomasfosterau/effect-biz/assets/Asset";
+import * as Assets from "@thomasfosterau/effect-biz/assets/Assets";
 import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
@@ -157,6 +159,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [CreditNote.documentType, "CN-{#}"],
   [Journal.documentType, "J-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
+  [Asset.documentType, "A-{#}"],
   [Employee.documentType, "E-{#}"],
 ];
 
@@ -533,7 +536,7 @@ const addStaff = Effect.fnUntraced(function* () {
   );
 });
 
-/** Ana runs the company, and Kim heads the department that Lee is in. */
+/** Ana runs the company, and Kim heads the department that Lee is in, and has a laptop for. */
 const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typeof addStaff>>) {
   const employees = yield* Employees.Employees;
   const startsOn = CalendarDate.CalendarDate.make("2024-07-01");
@@ -546,7 +549,20 @@ const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typ
   const sales = yield* Departments.Departments.use((departments) =>
     departments.create({ code: "sales", name: "Sales", headId: kim.id }),
   );
-  yield* employees.hire({ partyId: staff.lee, startsOn, departmentId: Option.some(sales.id) });
+  const lee = yield* employees.hire({
+    partyId: staff.lee,
+    startsOn,
+    departmentId: Option.some(sales.id),
+  });
+  yield* Assets.Assets.use((assets) =>
+    assets.create({
+      category: "computers",
+      description: "Laptop",
+      custodianId: lee.id,
+      departmentId: sales.id,
+      placedOn: startsOn,
+    }),
+  );
 });
 
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });

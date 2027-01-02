@@ -24,6 +24,7 @@ import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/Invoi
 import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as PlanningStorage from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
+import * as AssetStorage from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Api from "@thomasfosterau/effect-biz/Api";
@@ -56,6 +57,7 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Assets from "@thomasfosterau/effect-biz/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as ImportJobs from "@thomasfosterau/effect-biz/imports/ImportJobs";
 import * as ImportMappings from "@thomasfosterau/effect-biz/imports/ImportMappings";
@@ -277,6 +279,7 @@ const model = Authorization.model({
     TaxSettings.actions,
     BillSettings.actions,
     ApprovalPolicies.actions,
+    Assets.actions,
     Employees.actions,
     EmploymentContracts.actions,
     Checklists.actions,
@@ -374,6 +377,14 @@ const policies = [
       action: action(PaymentBatches.actions.action(verb)),
     }),
   ),
+  // They keep the register of assets. Taking one off it is for admins.
+  ...Array.map(["create", "read", "list", "update", "set-status", "transfer"] as const, (verb) =>
+    permit({
+      id: `staff-${verb}-assets`,
+      principal: inScope(role("staff")),
+      action: action(Assets.actions.action(verb)),
+    }),
+  ),
   // And how the company taxes what it sells and buys.
   ...Array.map(taxReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
@@ -409,6 +420,7 @@ const policies = [
     Manufacturing.lookUp,
     PlanningStorage.lookUp,
     Hr.lookUp,
+    AssetStorage.lookUp,
   ]),
   // What reserves the components of a work order, and expects what it makes.
   ...Array.map(
