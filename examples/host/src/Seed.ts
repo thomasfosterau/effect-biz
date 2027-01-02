@@ -445,7 +445,7 @@ const stock = Effect.fnUntraced(function* (
 
 /** A chart of accounts to begin with. Modules post to the control accounts, and people to the rest. */
 const chart = [
-  { code: "1000", name: "Bank", kind: "asset" },
+  { code: "1000", name: "Bank", kind: "asset", cashFlow: "cash" },
   { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
   { code: "1200", name: "Stock", kind: "asset", isControl: true },
   { code: "1300", name: "GST paid", kind: "asset", isControl: true },

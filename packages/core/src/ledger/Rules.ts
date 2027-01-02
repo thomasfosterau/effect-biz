@@ -212,7 +212,7 @@ export const opposite = (lines: ReadonlyArray<Journal.Line>): ReadonlyArray<Jour
 /** What the rules of an account look at. */
 export type Placed = Pick<
   Account.Account,
-  "id" | "code" | "kind" | "parentId" | "isGroup" | "isControl"
+  "id" | "code" | "kind" | "parentId" | "isGroup" | "isControl" | "cashFlow"
 >;
 
 /** What a rule comes to: nothing, or why a command is refused. */
@@ -265,11 +265,21 @@ export const checkAccount = (
   all: ReadonlyArray<Account.Account>,
 ): Checked<BizError.AlreadyExists> =>
   Result.gen(function* () {
-    const { id, code, parentId, isGroup, isControl } = account;
+    const { id, code, kind, parentId, isGroup, isControl, cashFlow } = account;
     yield* refuseIf(
       isGroup && isControl,
       "group-is-not-control",
       "Nothing posts to a group, so no module keeps it",
+    );
+    yield* refuseIf(
+      isGroup && Option.isSome(cashFlow),
+      "group-has-no-cash-flow",
+      "Nothing posts to a group: the accounts in it say where a cash flow statement has them",
+    );
+    yield* refuseIf(
+      Option.contains(cashFlow, "cash") && kind !== "asset" && kind !== "liability",
+      "not-cash",
+      "Only an asset or a liability, such as an overdraft, is cash",
     );
     const isTaken = Array.some(
       all,

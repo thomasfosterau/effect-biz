@@ -281,6 +281,12 @@ export const LedgerGroup = Group.make("ledger")
       success: JsonApi.actionPayload(FinancialStatement.BalanceSheet.fields),
       error: reportErrors,
     }),
+    Endpoint.collectionAction(AccountResource, "account.cash-flow", {
+      path: "/ledger-accounts/cash-flow",
+      payload: JsonApi.actionPayload(FinancialStatement.CashFlowInput.fields),
+      success: JsonApi.actionPayload(FinancialStatement.CashFlowStatement.fields),
+      error: reportErrors,
+    }),
     Endpoint.create(JournalResource, {
       identifier: "journal.create",
       payload: JsonApi.createPayload("journals", Journal.CreateInput),
@@ -454,6 +460,11 @@ export const ledgerHandlers: JsonApi.HandlersOf<
   "account.balance-sheet": ({ payload: { meta } }) =>
     Effect.map(
       Internal.withStatements((statements) => statements.balanceSheet(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "account.cash-flow": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withStatements((statements) => statements.cashFlow(meta)),
       (answer) => ({ meta: answer }),
     ),
   "journal.create": ({ payload }) =>

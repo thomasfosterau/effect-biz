@@ -50,7 +50,7 @@ export interface Service {
   /**
    * Creates an account of the current company. A code that another of the
    * company's has is `AlreadyExists`, and a group is `Unsupported` where the
-   * provider has none.
+   * provider has none, as is `cashFlow` where it does not keep it.
    */
   readonly create: (input: Account.CreateInput) => Changed;
   /** Changes an account, but neither its kind nor whether it is a group. */

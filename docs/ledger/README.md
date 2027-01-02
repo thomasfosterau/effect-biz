@@ -104,6 +104,7 @@ An account has a code that is its own within the company, whatever its case, and
 
 - **A group** (`isGroup`) holds other accounts of its kind, to any depth, and takes no postings.
 - **A control account** (`isControl`) is one that a module keeps, such as what customers owe. Only `JournalRecorder` posts to it, so that it always agrees with that module.
+- **Cash flow** (`cashFlow`) is where a [cash flow statement](#the-cash-flow-statement) counts it: `cash`, `operating`, `investing` or `financing`. Mark at least your bank accounts as `cash`. Only an asset or a liability can be, and a group has no mark of its own. A provider that keeps none refuses it as `Unsupported`.
 - **For good.** Its kind, and whether it is a group, are fixed when it is made. Everything else can change.
 - **Groups** are `Unsupported` where the provider has none.
 - **Archiving** needs an account that comes to nothing, or a group with nothing active in it. What was posted stays in the reports.
@@ -296,7 +297,7 @@ All are of the current company, and are added up from what was posted.
 
 ## Financial statements (`./ledger/FinancialStatements`)
 
-What the company earned and spent over some days, and what it has and owes at the end of one, in the order of its chart of accounts:
+What the company earned and spent over some days, what it has and owes at the end of one, and where its cash came from and went, in the order of its chart of accounts:
 
 ```ts
 import { Effect } from "effect";
@@ -330,6 +331,38 @@ console.log(Effect.isEffect(yearEnd)); // true
 - **They balance.** `netAssets` is equal to `totalEquity` in every column, and a statement is one reading of the ledger, whatever is posted meanwhile.
 - **To see what is behind a figure,** ask `Balances.activity` for the row's account and the column's days. In a profit and loss, leave out the entries whose `source` is a `FiscalYear`: they close a year, or take that back.
 - **Who may.** Whoever has `ledger:read`, as for the balances.
+
+### The cash flow statement
+
+`cashFlow` takes the same days as `profitAndLoss`. It starts from the profit, and takes what every other account changed by to come to the change in cash:
+
+```ts
+import { Effect, Option } from "effect";
+import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
+import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as FinancialStatements from "@thomasfosterau/effect-biz/ledger/FinancialStatements";
+
+export const cashThisYear = Effect.fn(function* (bank: Account.AccountId, van: Account.AccountId) {
+  const accounts = yield* Accounts.Accounts;
+  const statements = yield* FinancialStatements.FinancialStatements;
+  // Once, when the company sets up its chart.
+  yield* accounts.update(bank, { cashFlow: Option.some("cash") });
+  yield* accounts.update(van, { cashFlow: Option.some("investing") });
+
+  const { operating, investing, financing, change } = yield* statements.cashFlow();
+  return { operating, investing: investing.totals, financing: financing.totals, change };
+});
+
+console.log(typeof cashThisYear); // "function"
+```
+
+- **Where an account is.** Where its `cashFlow` says; without one, equity is in `financing` and everything else in `operating`. Nothing is cash until you mark it, and until then every change in cash is zero.
+- **Operating** is the `profit` with the `adjustments`: what was sold and not yet paid for, what was bought and not yet sold, and so on. Accumulated depreciation belongs here, which adds depreciation back.
+- **Income or an expense of another part**, such as the gain on a van that was sold, is marked too. It is taken off in the `adjustments` and is in its own part instead.
+- **Signs.** An amount is more than zero for cash that came in, whatever the kind of account.
+- **It adds up.** `operating`, `investing` and `financing` come to `change`, which is what the accounts in `cash` changed by, and takes `opening` to `closing`. Moving money between two cash accounts changes nothing.
+- **A mark counts for every year.** Changing one changes the statements of past years too.
+- **Not told apart.** What exchange rates did to cash in another currency is in the part of the account it was posted to. What changed hands without cash, such as a van bought with a loan, is in both parts as if it had been paid.
 
 ## Writing a provider
 
@@ -374,7 +407,7 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 
 - **For one company.** Every request is for the caller's company.
 - **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something need the `meta.revision` that it was read at, or `null` where there is none ([Revisions](../core/providers.md#revisions-revision)).
-- **Reports** are `POST /ledger-accounts/trial-balance`, `/profit-and-loss` and `/balance-sheet`, and `POST /ledger-accounts/{id}/activity`.
+- **Reports** are `POST /ledger-accounts/trial-balance`, `/profit-and-loss`, `/balance-sheet` and `/cash-flow`, and `POST /ledger-accounts/{id}/activity`.
 - **Periods** are under `/ledger-books`: a list of one, with `POST /ledger-books/close`, `/close-year`, `/waiting` and so on.
 - **The account mapping** is under `/account-mappings`: a list of one, with `POST /account-mappings/set`, `/remove`, `/resolve` and `/readiness`.
 - **Finding journals** takes `accountId`, `sourceId` and `reversesId` beside `filter`. RPC's `holding` takes several of each.

@@ -44,7 +44,7 @@ type Kept = Account.Account | Journal.Journal;
 
 /** What a provider may leave out. */
 interface Options {
-  /** It has no groups, does not compare revisions, and closes nothing. */
+  /** It has no groups, keeps nothing of cash flow, does not compare revisions, and closes nothing. */
   readonly isLesser: boolean;
 }
 
@@ -201,6 +201,12 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
 
   const check = (account: Rules.Placed) =>
     Effect.flatMap(accounts.list, (all) => Effect.fromResult(Rules.checkAccount(account, all)));
+
+  const keepsCashFlow = (isGiven: boolean) =>
+    refuseIf(
+      isLesser && isGiven,
+      () => new BizError.Unsupported({ service: "Lesser", feature: "cash flow" }),
+    );
 
   const posted = Effect.map(
     journals.list,
@@ -398,6 +404,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             isLesser && input.isGroup === true,
             () => new BizError.Unsupported({ service: "Lesser", feature: "groups" }),
           );
+          yield* keepsCashFlow(input.cashFlow !== undefined);
           const next = new Account.Account({
             id: Account.AccountId.make(yield* accounts.nextId),
             companyId: yield* Tenancy.currentCompany,
@@ -407,6 +414,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
             parentId: Option.fromUndefinedOr(input.parentId),
             isGroup: input.isGroup ?? false,
             isControl: input.isControl ?? false,
+            cashFlow: Option.fromUndefinedOr(input.cashFlow),
             description: Option.fromUndefinedOr(input.description),
             isArchived: false,
             revision: firstRevision,
@@ -416,6 +424,7 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
           return accountOf(yield* accounts.add(next));
         }),
         update: Effect.fnUntraced(function* (id, input, revision) {
+          yield* keepsCashFlow(input.cashFlow !== undefined);
           const account = yield* accounts.load(id, revision);
           const next = patched(account, input);
           yield* check(next);
