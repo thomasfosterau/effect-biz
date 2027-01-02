@@ -47,6 +47,8 @@ import * as TaxSettingsEvent from "@thomasfosterau/effect-biz/tax/SettingsEvent"
 import * as TaxCodeEvent from "@thomasfosterau/effect-biz/tax/TaxCodeEvent";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
+import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as BillSettingsEvent from "@thomasfosterau/effect-biz/bills/SettingsEvent";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
@@ -71,6 +73,7 @@ import * as InventorySubscriber from "@thomasfosterau/effect-biz-orm/inventory/I
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as InvoicingSubscriber from "@thomasfosterau/effect-biz-orm/invoicing/InvoicingSubscriber";
+import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubscriber";
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
@@ -128,6 +131,7 @@ const trailed = Array.flatten([
   TaxSettingsEvent.auditTrail,
   ProfileEvent.auditTrail,
   BillEvent.auditTrail,
+  ClearingEvent.auditTrail,
   BillSettingsEvent.auditTrail,
   PayableEvent.auditTrail,
   PurchaseOrderEvent.auditTrail,
@@ -188,9 +192,11 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
-    // What stock is worth, to the ledger.
+    // What stock is worth, invoices and bills, to the ledger.
     LedgerLink.postValuations,
     InvoiceLedgerLink.postInvoices,
+    BillsInventoryLink.clearReceipts,
+    BillLedgerLink.postBills,
     auditTrail,
   ],
   { concurrency: 1 },

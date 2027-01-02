@@ -123,6 +123,10 @@ Each bill is matched to what the approved ones left, also when several are submi
 
 `void` takes a bill back at any point. It stays in the list and counts for nothing, and its number may be entered again. An approved bill never changes: void it and enter it again.
 
+## In the ledger
+
+`LedgerLink` posts what the supplier is owed, what was charged and the tax on it, once a bill is approved, and takes it back when it is voided. Goods that were received and billed leave nothing received and not billed. See [Bills in the ledger](ledger.md).
+
 ## What the host gives
 
 - An approval policy for `Bill.ENTITY` in each company. Without one only a bill that matches its orders can be submitted (`approval.no-policy`).
@@ -132,7 +136,7 @@ Each bill is matched to what the approved ones left, also when several are submi
 
 ## Events
 
-`bills.bill.approved` and `bills.bill.voided` say what a bill comes to, when it is due and what of it is for which lines of which orders, so that what keeps the orders and the accounts can follow. [Payables](../payables/README.md) make of them what is owed, and how late it is. `voided` also says whether the bill had been approved, so whether there is anything to undo.
+`bills.bill.approved` and `bills.bill.voided` say what a bill comes to, when it is due and what of it is for which lines of which orders, so that what keeps the orders and the accounts can follow. [Payables](../payables/README.md) make of them what is owed, and how late it is. `voided` also says whether the bill had been approved, so whether there is anything to undo. `bills.goods.varied` says that goods turned out to be billed for more or less than they came at.
 
 ## Entry points
 
@@ -144,4 +148,6 @@ Each bill is matched to what the approved ones left, also when several are submi
 | `./bills/Settings`, `./bills/SettingsEvent` | What a company has chosen, and the event that says it changed. |
 | `./bills/Matching` | What is off of a bill, and how far off it may be, as pure rules. |
 | `./bills/BillEvent` | The events, and their `auditTrail` list for `AuditTrail.subscriber`. |
+| `./bills/LedgerLink` | Bills, posted to the [ledger](ledger.md). |
+| `./bills/ClearingEvent` | The event that says what goods were billed for beside what they came at. |
 | `./bills/HttpApi`, `./bills/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

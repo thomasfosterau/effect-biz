@@ -63,6 +63,8 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
+import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
@@ -106,7 +108,14 @@ const answers = Layer.mergeAll(
   // No module keeps what customers owe yet.
   CreditExposure.layerNone,
   // What the modules that post to the ledger need accounts for.
-  PostingNeeds.layer(Array.flatten([LedgerLink.needs, InvoiceLedgerLink.needs, TaxAccounts.needs])),
+  PostingNeeds.layer(
+    Array.flatten([
+      LedgerLink.needs,
+      InvoiceLedgerLink.needs,
+      BillLedgerLink.needs,
+      TaxAccounts.needs,
+    ]),
+  ),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({
@@ -129,8 +138,11 @@ const foundation = Layer.mergeAll(
   CustomerOrders.layerLastOrders,
   // No period closes on what the subscribers that post to the ledger have not posted yet.
   Layer.unwrap(
-    Effect.map(LedgerLink.poster, (poster) =>
-      WaitingPostings.layer([poster, InvoiceLedgerLink.poster]),
+    Effect.map(
+      Effect.all([LedgerLink.poster, BillsInventoryLink.poster, BillLedgerLink.poster], {
+        concurrency: 1,
+      }),
+      (posters) => WaitingPostings.layer([...posters, InvoiceLedgerLink.poster]),
     ),
   ),
 ).pipe(

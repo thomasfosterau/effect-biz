@@ -383,6 +383,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(Array.map(meta.rows, ({ total: all }) => BigDecimal.format(all.amount))).toEqual([
         "329.97",
       ]);
+
+      // The relay posts what is owed to the supplier.
+      yield* lee.ledger["account.trial-balance"]({
+        payload: { meta: { asAt: CalendarDate.CalendarDate.make("2026-06-30") } },
+      }).pipe(
+        Effect.filterOrFail(({ meta: posted }) =>
+          Array.some(
+            posted.rows,
+            ({ code, credit }) => code === "2000" && BigDecimal.format(credit.amount) === "329.97",
+          ),
+        ),
+        eventually,
+      );
     }),
   );
 

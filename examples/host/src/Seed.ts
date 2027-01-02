@@ -46,6 +46,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
@@ -462,6 +463,9 @@ const mapped = [
   [LedgerLink.purposes.variance, "5200"],
   [InvoiceLedgerLink.purposes.receivable, "1100"],
   [InvoiceLedgerLink.purposes.revenue, "4000"],
+  [BillLedgerLink.purposes.payable, "2000"],
+  [BillLedgerLink.purposes.priceVariance, "5200"],
+  [BillLedgerLink.purposes.expense, "6000"],
   [TaxAccounts.purposes.collected, "2300"],
   [TaxAccounts.purposes.paid, "1300"],
 ] as const;

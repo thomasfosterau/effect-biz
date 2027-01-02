@@ -29,6 +29,8 @@ const line = PurchaseOrder.OrderLine.fields;
 export const MatchLine = Schema.Struct({
   /** The line. */
   lineId: PurchaseOrder.LineId,
+  /** How it arrives: `goods` are kept in stock. */
+  kind: line.kind,
   /** The variant. */
   variantId: line.variantId,
   /** What it is. */
@@ -165,6 +167,7 @@ export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
   status: each.status,
   lines: Array.map(each.lines, (one) => ({
     lineId: one.id,
+    kind: one.kind,
     variantId: one.variantId,
     description: one.description,
     ordered: one.quantity,

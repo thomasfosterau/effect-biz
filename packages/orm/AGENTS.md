@@ -16,6 +16,13 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
 
+### Bills (`src/bills/`)
+
+- **What is kept of an order** (`billed_orders`, `order_clearings`) **is read with `of` before it is first inserted**, so that whoever is overtaken starts again.
+- **`InventoryLink` adds up what came from the events alone**, and what was billed from the bills as they are now. It reads its own row first, then the bills: the other way around could miss a bill that was approved meanwhile.
+- **`internal/stores.ts` is not provided to the host**: `Bills.layer` and the subscribers build it for themselves, over the same database.
+- **`InventoryLink` loads the inventory module**, so it is a subpath of its own.
+
 ### The ledger (`src/ledger/`)
 
 - **`checkEntry` in `internal/journals.ts` is the only way in** for a posted journal.

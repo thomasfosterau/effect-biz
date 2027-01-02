@@ -18,6 +18,7 @@ import * as Schema from "effect/Schema";
 import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
 import { BilledOrder } from "./billedOrder.js";
+import { OrderClearing } from "./clearing.js";
 
 const { fields } = Bill.Bill;
 
@@ -106,11 +107,20 @@ const second = Tables.make((declare) => {
   };
 });
 
-/** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(first, second, ({ indexes }, { added, ...now }) => ({
+/** What the second version has. */
+const matching = Effect.zipWith(first, second, ({ indexes }, { added, ...now }) => ({
   ...now,
   indexes: [...indexes, ...added],
 }));
+
+const third = Tables.make((declare) => ({
+  clearings: declare.entity("order_clearings", PurchaseOrder.PurchaseOrderId, {
+    lines: declare.json(OrderClearing.fields.lines),
+  }),
+}));
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(matching, third, (before, added) => ({ ...before, ...added }));
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -123,10 +133,20 @@ export const module = Migrations.make({
     },
     {
       id: "0002_add_matching",
-      declared: Effect.map(tables, ({ bills, settings, billedOrders, indexes }) => [
+      declared: Effect.map(matching, ({ bills, settings, billedOrders, indexes }) => [
         bills,
         settings,
         billedOrders,
+        ...indexes,
+      ]),
+    },
+    {
+      id: "0003_add_clearings",
+      declared: Effect.map(tables, ({ bills, settings, billedOrders, clearings, indexes }) => [
+        bills,
+        settings,
+        billedOrders,
+        clearings,
         ...indexes,
       ]),
     },
