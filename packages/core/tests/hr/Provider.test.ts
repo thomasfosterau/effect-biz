@@ -32,6 +32,28 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
           "employee-tax-numbers.tax-number.remove": "TaxNumbers.remove",
           "employee-tax-numbers.tax-number.reveal": "TaxNumbers.reveal",
           "employee-tax-numbers.tax-number.set": "TaxNumbers.set",
+          "hr.checklist-template.archive": "ChecklistTemplates.archive",
+          "hr.checklist-template.create": "ChecklistTemplates.create",
+          "hr.checklist-template.get": "ChecklistTemplates.get",
+          "hr.checklist-template.list": "ChecklistTemplates.find",
+          "hr.checklist-template.restore": "ChecklistTemplates.restore",
+          "hr.checklist-template.update": "ChecklistTemplates.update",
+          "hr.checklist.cancel": "Checklists.cancel",
+          "hr.checklist.complete-task": "Checklists.complete",
+          "hr.checklist.get": "Checklists.get",
+          "hr.checklist.list": "Checklists.find",
+          "hr.checklist.reopen-task": "Checklists.reopen",
+          "hr.checklist.start": "Checklists.start",
+          "hr.checklist.waive-task": "Checklists.waive",
+          "hr.contract.archive": "EmploymentContracts.archive",
+          "hr.contract.end": "EmploymentContracts.end",
+          "hr.contract.get": "EmploymentContracts.get",
+          "hr.contract.list": "EmploymentContracts.find",
+          "hr.contract.reopen": "EmploymentContracts.reopen",
+          "hr.contract.restore": "EmploymentContracts.restore",
+          "hr.contract.segments": "EmploymentContracts.between",
+          "hr.contract.start": "EmploymentContracts.start",
+          "hr.contract.vary": "EmploymentContracts.vary",
           "hr.department.archive": "Departments.archive",
           "hr.department.create": "Departments.create",
           "hr.department.get": "Departments.get",
@@ -40,6 +62,7 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
           "hr.department.update": "Departments.update",
           "hr.employee.archive": "Employees.archive",
           "hr.employee.assign": "Employees.assign",
+          "hr.employee.final-pay": "Employees.finalPay",
           "hr.employee.get": "Employees.get",
           "hr.employee.hire": "Employees.hire",
           "hr.employee.list": "Employees.find",
@@ -96,6 +119,27 @@ layer(hostOver(services), { buildPerTest: true })("hr over any provider", (it) =
       expect(yield* Ref.get(given)).toMatchObject([holding, { limit: 5 }]);
       yield* rpc["hr.employee.list"]({ query: {}, page: { limit: 5 }, holding });
       expect(yield* Ref.get(given)).toMatchObject([holding, { limit: 5 }]);
+    }).pipe(as("ana")),
+  );
+
+  it.effect("finds contracts and checklists by the day, as either surface asks", () =>
+    Effect.gen(function* () {
+      yield* signIn(user("ana"));
+      const { http, rpc } = yield* clients;
+      const { answer, given } = yield* StandIn;
+      yield* Ref.set(answer, { items: [], nextCursor: Option.none() });
+      const day = CalendarDate.CalendarDate.make("2026-02-02");
+
+      yield* http.hr["contract.list"]({ query: { inForceOn: day } });
+      expect(yield* Ref.get(given)).toMatchObject([{ inForceOn: day }, {}]);
+      yield* rpc["hr.contract.list"]({ query: {}, page: {}, holding: { inForceOn: day } });
+      expect(yield* Ref.get(given)).toMatchObject([{ inForceOn: day }, {}]);
+
+      const holding = { isOpen: false, overdueOn: day };
+      yield* http.hr["checklist.list"]({ query: { isOpen: "false", overdueOn: day } });
+      expect(yield* Ref.get(given)).toMatchObject([holding, {}]);
+      yield* rpc["hr.checklist.list"]({ query: {}, page: {}, holding });
+      expect(yield* Ref.get(given)).toMatchObject([holding, {}]);
     }).pipe(as("ana")),
   );
 

@@ -31,7 +31,7 @@ export const payloadOf = ({ id, partyId }: Pick<Employee.Employee, "id" | "party
   partyId,
 });
 
-/** The fields that `hr.employee.updated` may name. */
+/** What `hr.employee.updated` may name: the fields of an employee, and why the employment ended. */
 export const ChangedField = Schema.Literals([
   "startsOn",
   "endsOn",
@@ -40,6 +40,7 @@ export const ChangedField = Schema.Literals([
   "departmentId",
   "positionId",
   "managerId",
+  "departure",
 ]);
 
 /** A field that `hr.employee.updated` may name. */
@@ -63,7 +64,7 @@ export const Updated = DomainEvent.make(
   Schema.Struct({ ...Payload.fields, changed: Schema.Array(ChangedField) }),
 );
 
-/** An employment was given a last day, which may be to come. Another day for it is `Updated`. */
+/** An employment was given a last day, which may be to come. Another day or reason for it is `Updated`. */
 export const Terminated = DomainEvent.make("hr.employee.terminated", Payload);
 
 /** An employment that was to end, or had ended, goes on after all. */

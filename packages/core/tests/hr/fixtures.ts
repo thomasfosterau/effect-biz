@@ -2,6 +2,8 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
+import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
@@ -22,6 +24,8 @@ const authorizer = Layer.orDie(
     model: Authorization.model({
       principals: ["User"],
       catalogues: [
+        Checklists.actions,
+        ChecklistTemplates.actions,
         Departments.actions,
         Employees.actions,
         EmploymentContracts.actions,
@@ -35,6 +39,17 @@ const authorizer = Layer.orDie(
 
 /** The services over a stand-in provider. */
 export const services = Layer.mergeAll(
+  Layer.effect(
+    Checklists.Checklists,
+    Effect.flatMap(implementationOf<Checklists.Implementation>("Checklists"), Checklists.make),
+  ),
+  Layer.effect(
+    ChecklistTemplates.ChecklistTemplates,
+    Effect.flatMap(
+      implementationOf<ChecklistTemplates.Implementation>("ChecklistTemplates"),
+      ChecklistTemplates.make,
+    ),
+  ),
   Layer.effect(
     Departments.Departments,
     Effect.flatMap(implementationOf<Departments.Implementation>("Departments"), Departments.make),
