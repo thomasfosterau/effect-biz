@@ -1,6 +1,6 @@
 # Templates
 
-`@thomasfosterau/effect-biz/templates` lays out a [printed document](../core/documents.md) as an HTML page: purchase orders, packing slips, invoices and credit notes. A browser prints the page or saves it as a PDF, on any size of paper.
+`@thomasfosterau/effect-biz/templates` lays out a [printed document](../core/documents.md) as an HTML page: quotations, order confirmations, purchase orders, packing slips, invoices and credit notes. A browser prints the page or saves it as a PDF, on any size of paper.
 
 ## Rendering
 

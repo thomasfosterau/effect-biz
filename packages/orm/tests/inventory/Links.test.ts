@@ -19,6 +19,7 @@ import * as Inventory from "../../src/inventory/Inventory.ts";
 import * as InventorySubscriber from "../../src/inventory/InventorySubscriber.ts";
 import * as PurchasingLink from "../../src/inventory/PurchasingLink.ts";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
+import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
 import * as SalesLink from "../../src/inventory/SalesLink.ts";
 import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
@@ -54,6 +55,7 @@ import { storesIn } from "./sql.ts";
 const host = Layer.mergeAll(
   // Another one, which reads addresses off sales orders.
   Layer.fresh(Inventory.layer).pipe(Layer.provide(SalesLink.layerShippingAddresses)),
+  SalesLink.layerShippedOrders,
   PurchasingLink.layerNeeds,
   PurchasingLink.layerDeliveryPlaces,
   CatalogueLink.layerUsage,
@@ -157,6 +159,23 @@ layer(host, { buildPerTest: true })("inventory and sales", (it) => {
       expect(yield* progressOf(id)).toEqual(["0/6/6/6"]);
       expect((yield* orders.get(id)).status).toBe("fulfilled");
       expect(yield* levelsOf(mug)).toEqual(["3 (0)"]);
+    }).pipe(inCompany),
+  );
+
+  it.effect("a packing slip has the order's number, and the customer's own", () =>
+    Effect.gen(function* () {
+      const { customerId, mug } = yield* opened();
+      const { find } = yield* PackingSlipDocuments.ShippedOrders;
+      const order = yield* Sales.newOrder([Sales.lineFor(mug)], customerId, {
+        customerReference: "PO 77",
+      });
+      expect(yield* find(order.id)).toEqual(
+        Option.some({ number: order.number, customerReference: Option.some("PO 77") }),
+      );
+      expect([yield* find("an order of no one's"), yield* find(customerId)]).toEqual([
+        Option.none(),
+        Option.none(),
+      ]);
     }).pipe(inCompany),
   );
 

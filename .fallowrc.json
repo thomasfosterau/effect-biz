@@ -126,7 +126,10 @@
       },
       { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
       { "from": "service", "allow": ["foundation", "party"] },
-      { "from": "templates", "allow": ["foundation", "inventory", "invoicing", "purchasing"] },
+      {
+        "from": "templates",
+        "allow": ["foundation", "inventory", "invoicing", "purchasing", "sales"]
+      },
       {
         "from": "orm",
         "allow": [

@@ -30,6 +30,31 @@ Anything else is an `InvalidTransition`.
 
 `revise` makes a draft of the same number with the next `revision`. What the customer was sent before stays in `revisions`.
 
+## Printing
+
+`SalesDocuments` gives what a quotation (`quotation`) or a [sales order](orders.md#printing) (`order`) prints for its customer, as a [printed document](../core/documents.md): its lines and totals, who pays and who receives it, and until when it holds, each amount and day written in the company's locale or the one you ask for. Whoever may read it may print it. What is the company's own business, such as how a price came about and who approved it, is not on it.
+
+- **`notice`** says that it is a draft, or that it was declined or has expired.
+- **A line's amount** has its own discount off. What comes off the whole quotation is in `totals.discount`.
+- **The tax** is the host's estimate, and is labelled so: the invoice has the tax itself. Where prices include it, it is beside the total and not added to it.
+- **Earlier revisions** are not printed. [Keep a file](../templates/README.md#files) of what you send.
+
+`SalesDocuments.layer` serves any provider of `Quotations` and `SalesOrders`:
+
+```ts
+import { Layer } from "effect";
+import * as Document from "@thomasfosterau/effect-biz/Document";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
+import * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
+
+// It still needs the provider and the host's `CompanyRepository`.
+export const layer = SalesDocuments.layer.pipe(
+  Layer.provide([Document.layerUnbranded, Localisation.layerDefault]),
+);
+
+console.log(Layer.isLayer(layer)); // true
+```
+
 ## Events
 
 `sales.quotation.created`, `.updated`, `.sent`, `.accepted`, `.declined`, `.expired`, `.revised`, `.converted`, `.archived` and `.restored`. Each carries ids: the quotation, its number and revision, the company, the customer and the CRM's `opportunityId`, if it has one.

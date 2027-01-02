@@ -24,6 +24,7 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as Printed from "../Document.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Party from "../party/Party.js";
 import * as Internal from "./internal/api.js";
@@ -31,8 +32,11 @@ import * as Fields from "./internal/fields.js";
 import * as Invoicing from "./Invoicing.js";
 import * as Line from "./Line.js";
 import * as Quotation from "./Quotation.js";
+import { QuotationDocument as PrintedQuotation } from "./QuotationDocument.js";
 import type * as Quotations from "./Quotations.js";
+import type * as SalesDocuments from "./SalesDocuments.js";
 import * as SalesOrder from "./SalesOrder.js";
+import { SalesOrderDocument as PrintedOrder } from "./SalesOrderDocument.js";
 import * as SalesOrders from "./SalesOrders.js";
 import * as SalesReturn from "./SalesReturn.js";
 import type * as SalesReturns from "./SalesReturns.js";
@@ -517,6 +521,25 @@ export const ReturnGroup = Group.make("sales-returns")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** Every query of `SalesDocuments`. */
+export const SalesDocumentGroup = Group.make("sales-documents")
+  .add(
+    Endpoint.action(QuotationResource, "quotation.document", {
+      path: "/quotations/:id/document",
+      payload: JsonApi.actionPayload(Printed.WriteOptions.fields),
+      success: JsonApi.actionPayload(PrintedQuotation.schema.fields),
+      error: [JsonApi.NotFound, JsonApi.ValidationError],
+    }),
+    Endpoint.action(OrderResource, "sales-order.document", {
+      path: "/sales-orders/:id/document",
+      payload: JsonApi.actionPayload(Printed.WriteOptions.fields),
+      success: JsonApi.actionPayload(PrintedOrder.schema.fields),
+      error: [JsonApi.NotFound, JsonApi.ValidationError],
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 const quotationDocument = Effect.map((quotation: Quotation.Quotation) =>
   Handlers.data(quotationOf(quotation)),
 );
@@ -815,4 +838,21 @@ export const returnHandlers: JsonApi.HandlersOf<
     Internal.withReturns((returns) =>
       returns.complete(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(returnDocument),
+};
+
+/** The handlers of {@link SalesDocumentGroup}, over `SalesDocuments`. */
+export const documentHandlers: JsonApi.HandlersOf<
+  typeof SalesDocumentGroup,
+  SalesDocuments.SalesDocuments | Api.CallerServices
+> = {
+  "quotation.document": ({ params, payload }) =>
+    Effect.map(
+      Internal.withSalesDocuments((documents) => documents.quotation(params.id, payload.meta)),
+      (meta) => ({ meta }),
+    ),
+  "sales-order.document": ({ params, payload }) =>
+    Effect.map(
+      Internal.withSalesDocuments((documents) => documents.order(params.id, payload.meta)),
+      (meta) => ({ meta }),
+    ),
 };
