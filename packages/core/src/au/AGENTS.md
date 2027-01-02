@@ -6,7 +6,7 @@ Australia's rules, for core's localisation ports and a host to use. Guide: [`doc
 
 Rules and ports: no entity and no state. Not a domain module, so `scripts/new-module.ts` did not make it.
 
-Imports core's foundation, and the domain modules that it has rules for: `tax`, `ledger`, `invoicing` and `bills`. `./ActivityStatement`, `./ActivityStatements` and `./Starter` load those, and what they need, so they stay out of the barrel. **No module imports it**: a neutral module asks a port, and the host provides Australia's answer.
+Imports core's foundation, and the domain modules that it has rules for: `tax`, `ledger`, `invoicing`, `bills` and `payables`. `./ActivityStatement`, `./ActivityStatements` and `./Starter` load those, and what they need, so they stay out of the barrel. `./DirectEntry` loads only the payables port that it fills. **No module imports it**: a neutral module asks a port, and the host provides Australia's answer.
 
 Only rules that a law or a register sets go here: identifiers, addresses, holidays, leave, tax, payroll. A feed from outside, such as a bank's exchange rates, does not: that is a port, which the host fills.
 
@@ -21,6 +21,7 @@ Only rules that a law or a register sets go here: identifiers, addresses, holida
 - **What a period's 1A less 1B comes to, before the cents go, is what its documents move the GST accounts by**, on the accruals basis with nothing late. `tests/au/ActivityStatement.test.ts` holds that for generated quarters: a new rule has to keep it.
 - **Every figure is the sum of its entries**, each of which names its document.
 - **Every purpose that a module posts has an account in `ChartOfAccounts.rules`**, which `tests/au/Starter.test.ts` checks: add a new module's `needs` there, and its accounts to the chart.
+- **No account number or holder in an error.** `./DirectEntry` names the payment alone.
 
 ## Terms
 
@@ -30,3 +31,5 @@ Only rules that a law or a register sets go here: identifiers, addresses, holida
 - **Activity statement** (BAS) — what a business reports to the tax office for a month or a quarter. Its boxes are **labels** (`G1`, `1A`).
 - **Adjustment** — a change to the GST of something that an earlier statement had.
 - **Input-taxed** — sold without GST, and nothing bought for it can be claimed.
+- **BSB** — "Bank State Branch", the six digits that say which bank and branch an account is at.
+- **Direct entry** — how banks take many payments in one file, whose layout is called ABA or Cemtext.
