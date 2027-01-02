@@ -175,6 +175,16 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
         desk.execute(id, new Commands.LinkArticle({ link: added }), version),
       );
     }),
+    linkRecord: (id, { record, startedFrom }, version) =>
+      change(
+        id,
+        new Commands.LinkRecord({
+          link: new Ticket.RecordLink({ record, startedFrom: Option.fromUndefinedOr(startedFrom) }),
+        }),
+        version,
+      ),
+    unlinkRecord: (id, { record }, version) =>
+      desk.transact(desk.execute(id, new Commands.UnlinkRecord({ record }), version)),
     suggestRequesters: Effect.fnUntraced(function* (id) {
       const { requester } = yield* repository.get(id);
       return yield* Match.valueTags(requester, {

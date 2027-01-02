@@ -7,7 +7,8 @@ import * as CannedResponse from "@thomasfosterau/effect-biz/service/CannedRespon
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import * as ResponseTargets from "@thomasfosterau/effect-biz/service/ResponseTargets";
-import type * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import type * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
+import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as AuthSql from "@thomasfosterau/effect-auth/sql";
 import * as Client from "@thomasfosterau/effect-orm/Client";
@@ -20,6 +21,7 @@ import {
   isNull,
   sql as expression,
 } from "@thomasfosterau/effect-orm/Expr";
+import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -84,6 +86,12 @@ const conditionsOf = Effect.fnUntraced(function* (query: Ticket.TicketQuery) {
 const make = Effect.fnUntraced(function* () {
   const sql = yield* SqlClient.SqlClient;
   const tables = yield* Internal.tables;
+  const { records } = tables;
+  // The dialect is known by now, so it is one that effect-orm has.
+  const db = yield* Effect.orDie(
+    Client.make(Database.make("service", { tickets: tables.tickets, records })),
+  );
+  const recordsTable = sql(Table.qualifiedName(records));
   const tickets = yield* Repository.make({
     table: tables.tickets,
     entity: Commands.entity,
@@ -101,7 +109,27 @@ const make = Effect.fnUntraced(function* () {
       alertAt: "timestamp",
     },
     searchable: ["subject"],
+    alongside: (ticket, tenantId) =>
+      Effect.gen(function* () {
+        const cleared = sql`DELETE FROM ${recordsTable} WHERE tenant_id = ${tenantId} AND ticket_id = ${ticket.id}`;
+        const written = yield* Statements.insertAll(
+          records,
+          Array.map(Ticket.recordsOf(ticket), ({ record }) => ({
+            tenantId,
+            ticketId: ticket.id,
+            type: record.type,
+            recordId: record.id,
+            system: Option.fromUndefinedOr(record.system),
+          })),
+          (some) => db.insert(records).values(some),
+        );
+
+        return Array.map([cleared, ...written], (statement) => ({ statement }));
+      }),
   });
+  /** That a ticket has this record on it. */
+  const naming = ({ type, id, system }: TimelineSource.RecordRef, tenantId: Tenancy.TenantId) =>
+    sql`id IN (SELECT ticket_id FROM ${recordsTable} WHERE tenant_id = ${tenantId} AND type = ${type} AND record_id = ${id} AND ${system === undefined ? sql`system IS NULL` : sql`system = ${system}`})`;
   const messages = yield* Repository.make({
     table: tables.messages,
     entity: Commands.messageEntity,
@@ -135,10 +163,6 @@ const make = Effect.fnUntraced(function* () {
     searchable: ["name"],
   });
   const { listed } = yield* conditionsIn;
-  // The dialect is known by now, so it is one that effect-orm has.
-  const db = yield* Effect.orDie(
-    Client.make(Database.make("service", { tickets: tables.tickets })),
-  );
 
   return {
     queues,
@@ -195,10 +219,20 @@ const make = Effect.fnUntraced(function* () {
     tickets: {
       ...tickets,
       find: (query: Ticket.TicketQuery, request: Page.Request = {}) =>
-        Effect.flatMap(
-          Effect.provideService(conditionsOf(query), SqlClient.SqlClient, sql),
-          (conditions) => tickets.findWhere(query, request, conditions),
-        ),
+        Effect.gen(function* () {
+          const tenantId = yield* Tenancy.currentTenant;
+          const conditions = yield* Effect.provideService(
+            conditionsOf(query),
+            SqlClient.SqlClient,
+            sql,
+          );
+          const named = Option.map(given(query.record), (record) => naming(record, tenantId));
+          return yield* tickets.findWhere(
+            query,
+            request,
+            Array.appendAll(conditions, Option.toArray(named)),
+          );
+        }),
     },
     // A message never changes.
     messages: Struct.pick(messages, ["get", "find", "insert"]),

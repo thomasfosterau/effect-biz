@@ -151,6 +151,18 @@ layer(writing("sqlite"))("the ticket module's versions on SQLite and D1", (it) =
             "CREATE INDEX "effect_biz_ticket_canned_responses_tenant_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_ticket_canned_responses_name_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "name", "id")",
           ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "records" text",
+            "CREATE TABLE "effect_biz_ticket_records" (
+          "tenant_id" text NOT NULL,
+          "ticket_id" text NOT NULL,
+          "type" text NOT NULL,
+          "record_id" text NOT NULL,
+          "system" text
+        )",
+            "CREATE INDEX "effect_biz_ticket_records_ticket_idx" ON "effect_biz_ticket_records" ("tenant_id", "ticket_id")",
+            "CREATE INDEX "effect_biz_ticket_records_record_idx" ON "effect_biz_ticket_records" ("tenant_id", "type", "record_id")",
+          ],
         ]
       `);
     }),
@@ -302,6 +314,18 @@ layer(writing("postgres"))("the ticket module's versions on Postgres", (it) => {
         )",
             "CREATE INDEX "effect_biz_ticket_canned_responses_tenant_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_ticket_canned_responses_name_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "name" COLLATE "C", "id")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "records" jsonb",
+            "CREATE TABLE "effect_biz_ticket_records" (
+          "tenant_id" uuid NOT NULL,
+          "ticket_id" uuid NOT NULL,
+          "type" text NOT NULL,
+          "record_id" text NOT NULL,
+          "system" text
+        )",
+            "CREATE INDEX "effect_biz_ticket_records_ticket_idx" ON "effect_biz_ticket_records" ("tenant_id", "ticket_id")",
+            "CREATE INDEX "effect_biz_ticket_records_record_idx" ON "effect_biz_ticket_records" ("tenant_id", "type", "record_id")",
           ],
         ]
       `);

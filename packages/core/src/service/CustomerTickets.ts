@@ -16,17 +16,22 @@ import type * as Attachments from "../Attachments.js";
 import * as BizError from "../BizError.js";
 import * as NumberSequence from "../NumberSequence.js";
 import type * as Page from "../Page.js";
+import { fieldsOf } from "../internal/copying.js";
 import { authorizing, validated } from "../internal/service.js";
 import * as Party from "../party/Party.js";
+import * as TimelineSource from "../party/TimelineSource.js";
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Scope from "./internal/scope.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAccess from "./TicketAccess.js";
 import * as TicketAttachment from "./TicketAttachment.js";
+import * as TicketRecords from "./TicketRecords.js";
 import type * as Tickets from "./Tickets.js";
 
 /** A ticket as its customer sees it. */
@@ -49,6 +54,8 @@ export class CustomerTicket extends Schema.Class<CustomerTicket, { readonly bran
   organisationId: Schema.OptionFromNullOr(Party.PartyId),
   /** The articles on it. */
   articles: Schema.Array(Ticket.ArticleLink),
+  /** The records it is about that they may see (`./TicketRecords`). */
+  records: Schema.Array(TimelineSource.RecordRef),
   /** What the requester thought of the help, if they have said. */
   rating: Schema.OptionFromNullOr(Ticket.Rating),
   /** When it was opened. */
@@ -192,7 +199,8 @@ export interface VisibleQuery extends CustomerQuery {
 /**
  * What a provider writes of {@link CustomerTickets}: called with a ticket's
  * id only once the customer may see the ticket. It never returns an internal
- * note, or a file on one.
+ * note, or a file on one. It returns every record of a ticket: {@link make}
+ * leaves out those that the customer may not see.
  */
 export interface Implementation extends Omit<Service, "find"> {
   /** One page of the tickets that `visibleTo` admits. */
@@ -260,19 +268,45 @@ export const make = (
       });
     });
 
+    const visibleRecords = yield* Effect.service(TicketRecords.Visible);
+
+    /** The tickets without the records that the customer may not see. */
+    const showing = Effect.fnUntraced(function* (tickets: ReadonlyArray<CustomerTicket>) {
+      const named = Array.dedupe(Array.flatMap(tickets, ({ records }) => records));
+      const shown = Array.isReadonlyArrayNonEmpty(named) ? yield* visibleRecords(named) : [];
+
+      return Array.map(
+        tickets,
+        (ticket) =>
+          new CustomerTicket({
+            ...fieldsOf(ticket),
+            records: Array.filter(ticket.records, (record) =>
+              Array.some(shown, Equal.equals(record)),
+            ),
+          }),
+      );
+    });
+    const showingOne = (ticket: CustomerTicket) =>
+      Effect.map(showing([ticket]), ([shown = ticket]) => shown);
+
     return {
       open: Effect.fn("CustomerTickets.open")(function* (raw) {
         const input = yield* validated(Ticket.CustomerInput, raw);
         yield* TicketAttachment.check(rules.customer, input.attachments);
         yield* authorize("customer-open", "*");
-        return yield* provider.open(input);
+        return yield* Effect.flatMap(provider.open(input), showingOne);
       }),
       get: Effect.fn("CustomerTickets.get")(function* (id) {
         yield* see(id);
-        return yield* provider.get(id);
+        return yield* Effect.flatMap(provider.get(id), showingOne);
       }),
       find: Effect.fn("CustomerTickets.find")(function* (query, request) {
-        return yield* provider.find({ ...query, visibleTo: yield* visible() }, request);
+        const { items, nextCursor } = yield* provider.find(
+          { ...query, visibleTo: yield* visible() },
+          request,
+        );
+
+        return { items: yield* showing(items), nextCursor };
       }),
       messages: Effect.fn("CustomerTickets.messages")(function* (id, request) {
         yield* see(id);
@@ -293,7 +327,7 @@ export const make = (
         const input = yield* validated(Ticket.RatingInput, raw);
         yield* see(id);
         yield* authorize("customer-rate", id);
-        return yield* provider.rate(id, input);
+        return yield* Effect.flatMap(provider.rate(id, input), showingOne);
       }),
     };
   });

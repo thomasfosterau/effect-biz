@@ -174,6 +174,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "tickets.ticket.assign": "Tickets.assign",
           "tickets.ticket.get": "Tickets.get",
           "tickets.ticket.link-article": "Tickets.linkArticle",
+          "tickets.ticket.link-record": "Tickets.linkRecord",
           "tickets.ticket.link-requester": "Tickets.linkRequester",
           "tickets.ticket.link-verified-guest": "Tickets.linkVerifiedGuest",
           "tickets.ticket.list": "Tickets.find",
@@ -185,6 +186,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "tickets.ticket.set-status": "Tickets.setStatus",
           "tickets.ticket.suggest-requesters": "Tickets.suggestRequesters",
           "tickets.ticket.unassign": "Tickets.unassign",
+          "tickets.ticket.unlink-record": "Tickets.unlinkRecord",
           "tickets.ticket.update": "Tickets.update",
         }
       `);

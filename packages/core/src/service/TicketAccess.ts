@@ -34,6 +34,7 @@ export type Verb =
   | "move-to-queue"
   | "set-status"
   | "link-article"
+  | "link-record"
   | "link-requester"
   | "link-verified-guest"
   | "customer-open"
@@ -65,6 +66,7 @@ export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.ca
     "move-to-queue",
     "set-status",
     "link-article",
+    "link-record",
     "link-requester",
     "link-verified-guest",
     "customer-open",

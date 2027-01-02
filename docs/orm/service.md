@@ -300,6 +300,40 @@ export const reports = TicketReports.layer.pipe(Layer.provideMerge(SqlTicketRepo
 console.log(SqlTicketReports.module.name); // service-reports
 ```
 
+## Orders and returns
+
+`SalesLink` is for a host with the [sales module](sales.md) in the same database. `TicketOrders` starts a return, or a replacement at no price, from an order that is [on the ticket](../service/records.md) (`service.order-not-linked`):
+
+```ts
+import { Effect, Layer } from "effect";
+import type * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
+import type * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketRecords from "@thomasfosterau/effect-biz/service/TicketRecords";
+import * as SalesLink from "@thomasfosterau/effect-biz-orm/service/SalesLink";
+import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
+
+// Customers see the orders and returns on their tickets that are their own.
+const records = TicketRecords.layer(Effect.all([SalesLink.customerRecords]));
+
+export const tickets = SalesLink.layer.pipe(
+  Layer.provideMerge(Service.layer().pipe(Layer.provide(records))),
+);
+
+// Serve it from a route of your own.
+export const sendBack = (id: Ticket.TicketId, input: SalesReturn.RequestInput) =>
+  SalesLink.TicketOrders.use((orders) => orders.requestReturn(id, input));
+
+console.log(Layer.isLayer(tickets)); // true
+```
+
+**Linked both ways.** The ticket names the return, and `Tickets.find({ record })` finds the ticket from the return, whose audit trail says so too. The return and its link commit together, or neither does.
+
+**Started twice, there is one.** While a return that was started from a ticket for an order is under way, asking for another answers with that one, whatever it asks for; so does a second click, or two people at once. Once it is completed or rejected another may start. A replacement is the same, until it is fulfilled, closed, cancelled or archived.
+
+**As the caller.** Whoever starts one needs `ticket:read`, `ticket:link-record` and `sales-order:read`; `sales-return:create` and `sales-return:read` for a return; and `sales-order:create` and `sales-order:override-price` for a replacement, as it sets the prices to nothing. The replacement is a draft, for the same customer and addresses, to confirm as any other. It sends goods again with nothing coming back; for what is sent back to be replaced, ask for a return whose disposition is `replace`.
+
+**What a customer sees.** `customerRecords` shows the signed-in customer the orders and returns whose customer they are, or an organisation that they manage. Draft orders are left out. It reads them as the system principal of `SalesLink.lookUp`: [allow it](reading-others.md) its actions.
+
 ## On a party's timeline
 
 `TicketTimeline.source` puts tickets on the CRM's [timeline](../crm/activities.md) of their requester and their organisation. [What it shows](../service/tickets.md#on-a-partys-timeline) is in the tickets guide.
@@ -318,8 +352,9 @@ console.log(Layer.isLayer(timeline)); // true
 
 | Table (with the prefix `effect_biz_`) | Holds |
 | --- | --- |
-| `tickets` | One row for each ticket, with its articles, its milestones, its assignee, its clocks, its rating and who asked as JSON. |
+| `tickets` | One row for each ticket, with its articles, its milestones, its assignee, its clocks, its rating, its records and who asked as JSON. |
 | `ticket_messages` | One row for each message and internal note. |
+| `ticket_records` | One row for each record on each ticket, by which a record's tickets are found. |
 | `ticket_queues` | One row for each queue, with its members as JSON. |
 | `ticket_routing` | One row for each company that has set rules, with the rules as JSON. |
 | `ticket_targets` | One row for each company that has set targets, with its hours and the targets as JSON. |
@@ -327,6 +362,6 @@ console.log(Layer.isLayer(timeline)); // true
 | `ticket_target_facts`, `ticket_rating_facts` | The reports: a row for each target that was met or missed, and one for each rated ticket. |
 | `ticket_queue_turns` | One row for each queue that has given a ticket out: who had the last. Tickets that come to a queue at once take turns by its version. |
 
-Lists by requester, organisation, queue, assignee, status, a guest's address and when they are due each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt`, `lastMessageAt` and `dueAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
+Lists by requester, organisation, queue, record, assignee, status, a guest's address and when they are due each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt`, `lastMessageAt` and `dueAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
 
 Tickets and messages hold personal data: what people wrote, in a rating too, and a guest's name and address. Privacy tooling must include both tables. The files are core's [attachments](../core/records.md#attachments), in tables and a store of their own.

@@ -18,6 +18,7 @@ import * as Attachments from "../Attachments.js";
 import * as Audit from "../Audit.js";
 import * as JsonApi from "../JsonApi.js";
 import * as Party from "../party/Party.js";
+import * as TimelineSource from "../party/TimelineSource.js";
 import * as Endpoint from "@thomasfosterau/effect-jsonapi/Endpoint";
 import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as Group from "@thomasfosterau/effect-jsonapi/Group";
@@ -75,6 +76,8 @@ const TicketResource = Resource.make("tickets", {
     queueId: ticketFields.queueId,
     assignee: ticketFields.assignee,
     articles: ticketFields.articles,
+    /** The records it is about, and those started from it. */
+    records: Schema.Array(Ticket.RecordLink),
     openedAt: Schema.DateTimeUtcFromString.pipe(range),
     lastMessageAt: Schema.DateTimeUtcFromString.pipe(range),
     clocks: ticketFields.clocks,
@@ -119,6 +122,7 @@ const ticketOf = (ticket: Ticket.Ticket) => ({
     ]),
     requesterId: Ticket.requesterPartyId(ticket.requester),
     guest: guestOf(ticket.requester),
+    records: Ticket.recordsOf(ticket),
   },
   meta: JsonApi.metaOf(ticket),
 });
@@ -206,6 +210,8 @@ const ticketsQuery = JsonApiQuery.schema(TicketResource, {
     dueBefore: Schema.optionalKey(Schema.DateTimeUtcFromString),
     assigneeType: Schema.optionalKey(Schema.String),
     assigneeId: Schema.optionalKey(Schema.String),
+    recordType: Schema.optionalKey(TimelineSource.RecordRef.fields.type),
+    recordId: Schema.optionalKey(TimelineSource.RecordRef.fields.id),
   },
 });
 
@@ -340,6 +346,16 @@ export const StaffGroup = Group.make("tickets")
     Endpoint.action(TicketResource, "ticket.link-article", {
       path: "/tickets/:id/link-article",
       payload: JsonApi.actionPayload({ ...Ticket.ArticleInput.fields, version }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(TicketResource, "ticket.link-record", {
+      path: "/tickets/:id/link-record",
+      payload: JsonApi.actionPayload({ ...Ticket.RecordInput.fields, version }),
+      error: commandErrors,
+    }),
+    Endpoint.action(TicketResource, "ticket.unlink-record", {
+      path: "/tickets/:id/unlink-record",
+      payload: JsonApi.actionPayload({ record: Ticket.RecordInput.fields.record, version }),
       error: ruleErrors,
     }),
     Endpoint.get(TicketResource, {
@@ -702,6 +718,7 @@ export const staffHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTickets, query);
       const assignee = yield* JsonApi.pairOf(query, ["assigneeType", "assigneeId"]);
+      const record = yield* JsonApi.pairOf(query, ["recordType", "recordId"]);
       const { requesterId, organisationId, queueId, dueBefore } = query;
       const page = yield* Internal.listTickets({
         ...request,
@@ -716,6 +733,7 @@ export const staffHandlers: JsonApi.HandlersOf<
           ...(organisationId !== undefined && { organisation: organisationId }),
           ...(queueId !== undefined && { queue: queueId }),
           ...(Option.isSome(assignee) && { assignee: assignee.value }),
+          ...(Option.isSome(record) && { record: record.value }),
         },
       });
 
@@ -763,6 +781,14 @@ export const staffHandlers: JsonApi.HandlersOf<
   "ticket.link-article": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) =>
       tickets.linkArticle(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(ticketDocument),
+  "ticket.link-record": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) =>
+      tickets.linkRecord(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(ticketDocument),
+  "ticket.unlink-record": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) =>
+      tickets.unlinkRecord(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(ticketDocument),
   "ticket.suggest-requesters": ({ params }) =>
     Effect.map(

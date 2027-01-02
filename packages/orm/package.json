@@ -292,6 +292,10 @@
       "types": "./dist/sales/SalesSubscriber.d.ts",
       "default": "./dist/sales/SalesSubscriber.js"
     },
+    "./service/SalesLink": {
+      "types": "./dist/service/SalesLink.d.ts",
+      "default": "./dist/service/SalesLink.js"
+    },
     "./service/Service": {
       "types": "./dist/service/Service.d.ts",
       "default": "./dist/service/Service.js"

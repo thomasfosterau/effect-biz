@@ -1,5 +1,6 @@
 import * as CustomerTickets from "../CustomerTickets.js";
 import * as Ticket from "../Ticket.js";
+import * as Array from "effect/Array";
 
 /** A ticket as its customer sees it. */
 export const ticketView = (ticket: Ticket.Ticket): CustomerTickets.CustomerTicket =>
@@ -12,6 +13,7 @@ export const ticketView = (ticket: Ticket.Ticket): CustomerTickets.CustomerTicke
     requesterId: Ticket.requesterPartyId(ticket.requester),
     organisationId: ticket.organisationId,
     articles: ticket.articles,
+    records: Array.map(Ticket.recordsOf(ticket), ({ record }) => record),
     rating: ticket.rating,
     openedAt: ticket.openedAt,
     lastMessageAt: ticket.lastMessageAt,

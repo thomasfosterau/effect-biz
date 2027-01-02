@@ -259,6 +259,7 @@ export const deskOf = ({
           dueAt: ResponseClock.dueAt(clocks),
           alertAt: ResponseClock.alertAt(clocks),
           rating: Option.none(),
+          records: Option.none(),
           milestones: [],
           lastMilestoneAt: audit.createdAt,
           extensions,

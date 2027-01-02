@@ -7,6 +7,7 @@ import * as Authorization from "../../Authorization.js";
 import type * as BizError from "../../BizError.js";
 import * as Tenancy from "../../Tenancy.js";
 import * as Party from "../../party/Party.js";
+import * as TimelineSource from "../../party/TimelineSource.js";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as CannedResponse from "../CannedResponse.js";
@@ -43,6 +44,7 @@ const Concerning = Schema.Struct({
   organisation: Schema.optionalKey(Party.PartyId),
   assignee: Schema.optionalKey(Party.Account),
   queue: Schema.optionalKey(Queue.QueueId),
+  record: Schema.optionalKey(TimelineSource.RecordRef),
   guestEmail: Schema.optionalKey(Schema.String),
 });
 

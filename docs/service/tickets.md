@@ -13,6 +13,7 @@ A ticket is a request for help and the conversation about it. A signed-in custom
 - **A rating**: what its requester [thought of the help](ratings.md).
 - **An assignee**: a staff account.
 - **Articles**: references to help pages in the host's CMS, each `viewed-before` the ticket was opened or `sent-by-agent`.
+- **Records**: the orders, returns and other [records](records.md) that it is about, and those started from it.
 - **Extensions**, the host's own.
 
 Its messages are stored beside it. Each is written by a customer or by staff, is for the customer too or is an internal note, may come with [files](#files), and never changes.
@@ -100,6 +101,7 @@ To change the rules, write effect-auth policies over the `customer-` actions. Th
 | `ticket:rate-as-requester` | `rateAsRequester` ([ratings](ratings.md)) |
 | `ticket:assign`, `ticket:move-to-queue` | `assign` and `unassign`, `moveToQueue` |
 | `ticket:set-status`, `ticket:link-article` | `setStatus`, `linkArticle` |
+| `ticket:link-record` | `linkRecord`, `unlinkRecord` ([records](records.md)) |
 | `ticket:link-requester`, `ticket:link-verified-guest` | `linkRequester`, `linkVerifiedGuest` |
 | `ticket:customer-open`, `ticket:customer-read`, `ticket:customer-reply`, `ticket:customer-rate` | `CustomerTickets` |
 
@@ -162,11 +164,11 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 ## Finding tickets
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `queue`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). It sorts by `dueAt`, when a ticket is [next due](targets.md), and filters by a range of it. Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `queue`, `record`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). It sorts by `dueAt`, when a ticket is [next due](targets.md), and filters by a range of it. Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
 
 ## Events (`./TicketEvent`)
 
-`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.rated`, `.closed`, `.reopened`, `.target-near`, `.target-missed`, `.retargeted`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a comment, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
+`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.rated`, `.closed`, `.reopened`, `.target-near`, `.target-missed`, `.retargeted`, `.article-linked`, `.record-linked`, `.record-unlinked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a comment, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
 
 ## Web APIs (`./HttpApi` and `./Rpc`)
 

@@ -12,6 +12,7 @@ import * as Audit from "../../src/Audit.ts";
 import * as Actor from "../../src/Actor.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
 import * as Party from "../../src/party/Party.ts";
+import type * as TimelineSource from "../../src/party/TimelineSource.ts";
 import * as PersonalData from "../../src/PersonalData.ts";
 import * as BusinessHours from "../../src/service/BusinessHours.ts";
 import * as Clocks from "../../src/service/internal/clocks.ts";
@@ -62,6 +63,7 @@ const ticketWith = Effect.fnUntraced(function* (wanted: Partial<Ticket.Ticket>) 
     queueId: Option.none(),
     assignee: Option.none(),
     articles: [],
+    records: Option.none(),
     clocks: Option.none(),
     dueAt: Option.none(),
     alertAt: Option.none(),
@@ -329,6 +331,43 @@ describe("a ticket", () => {
       // A guest's ticket is no party's.
       expect(yield* refused({ status: "resolved" }, own)).toEqual(["service.not-the-requester"]);
       expect(yield* refused({ status: "closed", requester }, own)).toEqual(["closed", "rate"]);
+    }).pipe(Actor.withActor(Actor.system("test"))),
+  );
+
+  it.effect("names each record once, and keeps those that were started from it", () =>
+    Effect.gen(function* () {
+      const order = { type: "SalesOrder", id: "1" };
+      const back = { type: "SalesReturn", id: "2" };
+      const link = (record: TimelineSource.RecordRef, startedFrom?: TimelineSource.RecordRef) =>
+        new Commands.LinkRecord({
+          link: new Ticket.RecordLink({ record, startedFrom: Option.fromUndefinedOr(startedFrom) }),
+        });
+      const unlink = (record: TimelineSource.RecordRef) => new Commands.UnlinkRecord({ record });
+      const { ticket, events } = yield* after(
+        {},
+        link(order),
+        link(order),
+        // Another system's has the same id, and is another record.
+        link({ ...order, system: "shopify" }),
+        link(back, order),
+        unlink(order),
+        unlink(order),
+      );
+      expect(events).toEqual([
+        "record-linked",
+        "record-linked",
+        "record-linked",
+        "record-unlinked",
+      ]);
+      expect(Array.map(Ticket.recordsOf(ticket), ({ record }) => record)).toEqual([
+        { ...order, system: "shopify" },
+        back,
+      ]);
+      const { records } = (yield* after({}, link(order), unlink(order))).ticket;
+      expect(records).toEqual(Option.none());
+      expect(yield* refused({ records: ticket.records }, unlink(back))).toEqual([
+        "service.record-started",
+      ]);
     }).pipe(Actor.withActor(Actor.system("test"))),
   );
 

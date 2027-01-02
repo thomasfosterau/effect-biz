@@ -38,6 +38,8 @@ import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/Ex
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as TicketSalesLink from "@thomasfosterau/effect-biz-orm/service/SalesLink";
+import * as TicketRecords from "@thomasfosterau/effect-biz/service/TicketRecords";
 import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
 import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
@@ -203,11 +205,22 @@ const shared = Layer.mergeAll(
 /** Stock, whose shipments go where the sales order says. */
 const inventory = Inventory.layer.pipe(Layer.provide(SalesLink.layerShippingAddresses));
 
+/** Tickets, from which staff start returns, and on which customers see their own orders. */
+const tickets = TicketSalesLink.layer.pipe(
+  Layer.provideMerge(
+    Service.layer().pipe(
+      Layer.provide(
+        TicketRecords.layer(Effect.all([TicketSalesLink.customerRecords], { concurrency: 1 })),
+      ),
+    ),
+  ),
+);
+
 /** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
 export const layer = Layer.mergeAll(
   Crm.layer,
   Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
-  Service.layer(),
+  tickets,
   SalesDocuments.layer,
   SalesReports.layer.pipe(Layer.provideMerge(SqlSalesReports.layer)),
   // Bills read the orders that they are for.

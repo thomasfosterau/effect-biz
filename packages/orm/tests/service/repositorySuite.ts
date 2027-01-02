@@ -7,6 +7,7 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import type * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -47,6 +48,9 @@ const rated = Option.some(
   }),
 );
 
+const linked = (record: TimelineSource.RecordRef) =>
+  new Ticket.RecordLink({ record, startedFrom: Option.none() });
+
 /** Tickets that differ in what a query asks of them. */
 const variants: ReadonlyArray<Partial<Ticket.Ticket>> = [
   { requester: partyOf(sam), organisationId: Option.some(acme) },
@@ -59,8 +63,22 @@ const variants: ReadonlyArray<Partial<Ticket.Ticket>> = [
     queueId: Option.some(billing),
   },
   { requester: partyOf(kim), assignee: Option.some({ type: "Bot", id: "bo" }), channel: "phone" },
-  { requester: partyOf(kim), dueAt: dueOn(3), alertAt: dueOn(2) },
-  { requester: partyOf(kim), dueAt: dueOn(1), alertAt: dueOn(1), channel: "phone" },
+  {
+    requester: partyOf(kim),
+    dueAt: dueOn(3),
+    alertAt: dueOn(2),
+    records: Option.some([
+      linked({ type: "SalesReturn", id: "1" }),
+      linked({ type: "SalesOrder", id: "1", system: "shopify" }),
+    ]),
+  },
+  {
+    requester: partyOf(kim),
+    dueAt: dueOn(1),
+    alertAt: dueOn(1),
+    channel: "phone",
+    records: Option.some([linked({ type: "SalesOrder", id: "1" })]),
+  },
 ];
 
 const { text } = Auth.ReadScope;
@@ -85,6 +103,12 @@ const queries: ReadonlyArray<readonly [string, Ticket.TicketQuery, ReadonlyArray
   ["assignee, by type and id", { assignee: { type: "User", id: "bo" } }, [4]],
   ["queue", { queue: billing }, [4]],
   ["guest email, in any case, once unlinked", { guestEmail: " PAT@example.com " }, [3]],
+  ["a record", { record: { type: "SalesOrder", id: "1" } }, [7]],
+  [
+    "a record of another system",
+    { record: { type: "SalesOrder", id: "1", system: "shopify" } },
+    [6],
+  ],
   ["a due time, without those that have none", { sort: [{ field: "dueAt" }] }, [6, 7]],
   ["due by a time", { range: { dueAt: { lt: DateTime.makeUnsafe("2026-07-02T00:00:00Z") } } }, [7]],
   ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, [0, 1, 2, 3, 4, 5, 6, 7]],

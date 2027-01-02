@@ -19,8 +19,10 @@ import * as PersonalData from "../PersonalData.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Party from "../party/Party.js";
+import * as TimelineSource from "../party/TimelineSource.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import * as Match from "effect/Match";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Queue from "./Queue.js";
@@ -123,6 +125,10 @@ export const Requester = Schema.Union([PartyRequester, GuestRequester]);
 /** Who asked. */
 export type Requester = typeof Requester.Type;
 
+/** The records on a ticket, in the order they were put there. */
+export const recordsOf = ({ records }: Pick<Ticket, "records">): ReadonlyArray<RecordLink> =>
+  Option.getOrElse(records, Array.empty<RecordLink>);
+
 /** The party that asked; `None` for a guest nobody has linked. */
 export const requesterPartyId = (requester: Requester): Option.Option<Party.PartyId> =>
   Match.valueTags(requester, {
@@ -164,6 +170,22 @@ export class ArticleLink extends Schema.Class<ArticleLink, { readonly brand: uni
   /** The message it came with, when it came with one. */
   messageId: Schema.OptionFromNullOr(TicketMessageId),
 }) {}
+
+/** A record that a ticket is about, or that was started from it: an order, a return, a serial number. */
+export class RecordLink extends Schema.Class<RecordLink, { readonly brand: unique symbol }>(
+  "@effect-biz/service/Ticket/RecordLink",
+)({
+  /** The record. */
+  record: TimelineSource.RecordRef,
+  /** For one that was started from the ticket, the record on it that it was made of: a return's order. */
+  startedFrom: Schema.OptionFromNullOr(TimelineSource.RecordRef),
+}) {}
+
+/** The records on a ticket that has any. */
+export const Records = Schema.NonEmptyArray(RecordLink);
+
+/** The records on a ticket that has any. */
+export type Records = typeof Records.Type;
 
 /** What a ticket's timeline shows of its status, besides that it was opened. */
 export const Milestone = Schema.Literals(["resolved", "closed", "reopened"]);
@@ -234,6 +256,8 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   assignee: Schema.OptionFromNullOr(Party.Account),
   /** The articles on it. */
   articles: Schema.Array(ArticleLink),
+  /** The records it is about, and those started from it; `None` when there are none. */
+  records: Schema.OptionFromNullOr(Records),
   /** When it was opened. */
   openedAt: Schema.DateTimeUtcFromString,
   /** When the customer or staff last wrote to the other. An internal note does not count. */
@@ -440,6 +464,17 @@ export const RatingInput = Schema.Struct({
 /** What a requester says of a ticket that was resolved. */
 export type RatingInput = typeof RatingInput.Type;
 
+/** A record to put on a ticket. */
+export const RecordInput = Schema.Struct({
+  /** The record, as the module that holds it names it: `{ type: "SalesOrder", id }`. */
+  record: TimelineSource.RecordRef,
+  /** The record on the ticket that it was made of, when it was started from the ticket. */
+  startedFrom: Schema.optionalKey(TimelineSource.RecordRef),
+});
+
+/** A record to put on a ticket. */
+export type RecordInput = typeof RecordInput.Type;
+
 /** An article to put on a ticket. */
 export const ArticleInput = Schema.Struct({
   /** The article. */
@@ -491,6 +526,8 @@ export interface TicketQuery extends Query.Query<Ticket> {
   readonly parties?: ReadonlyArray<Party.PartyId>;
   /** Tickets this staff account answers. */
   readonly assignee?: Party.Account;
+  /** Tickets with this record on them. */
+  readonly record?: TimelineSource.RecordRef;
   /** Tickets in this queue. */
   readonly queue?: Queue.QueueId;
   /** Tickets a guest with this email address opened, in any case, that nobody has linked. */

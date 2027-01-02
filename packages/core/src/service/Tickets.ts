@@ -30,6 +30,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import type * as Queue from "./Queue.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAccess from "./TicketAccess.js";
@@ -190,6 +191,22 @@ export interface Service {
     version?: number,
   ) => Effect.Effect<Ticket.Ticket, CommandError | BizError.BusinessRuleViolation, CallContext>;
   /**
+   * Puts a record on a ticket, such as the order it is about. It is a
+   * reference: nothing looks the record up. The customer sees it only where
+   * the host says that they may (`./TicketRecords`).
+   */
+  readonly linkRecord: (
+    id: Ticket.TicketId,
+    input: Ticket.RecordInput,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
+  /** Takes a record off a ticket. One that was started from it stays (`service.record-started`). */
+  readonly unlinkRecord: (
+    id: Ticket.TicketId,
+    input: Pick<Ticket.RecordInput, "record">,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError | BizError.BusinessRuleViolation, CallContext>;
+  /**
    * The parties with a guest's email address, for staff to choose from. An
    * address proves nothing, so nothing links them by itself. Empty once the
    * ticket has a party.
@@ -255,6 +272,8 @@ export class Tickets extends Context.Service<Tickets, Service>()(
  * who is the author of what staff write.
  */
 export type Implementation = Service;
+
+const RecordToUnlink = Schema.Struct(Struct.pick(Ticket.RecordInput.fields, ["record"]));
 
 /**
  * The service over a provider's implementation: it checks the input, the
@@ -349,6 +368,16 @@ export const make = (
         const input = yield* validated(Ticket.ArticleInput, raw);
         yield* authorize("link-article", id);
         return yield* provider.linkArticle(id, input, version);
+      }),
+      linkRecord: Effect.fn("Tickets.linkRecord")(function* (id, raw, version) {
+        const input = yield* validated(Ticket.RecordInput, raw);
+        yield* authorize("link-record", id);
+        return yield* provider.linkRecord(id, input, version);
+      }),
+      unlinkRecord: Effect.fn("Tickets.unlinkRecord")(function* (id, raw, version) {
+        const input = yield* validated(RecordToUnlink, raw);
+        yield* authorize("link-record", id);
+        return yield* provider.unlinkRecord(id, input, version);
       }),
       suggestRequesters: Effect.fn("Tickets.suggestRequesters")(function* (id) {
         yield* authorize("link-requester", id);

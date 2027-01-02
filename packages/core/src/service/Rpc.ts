@@ -99,6 +99,16 @@ export const StaffRpcs = RpcGroup.make(
     success: Ticket.Ticket,
     error,
   }),
+  Rpc.make("ticket.link-record", {
+    payload: { id, input: Ticket.RecordInput, version },
+    success: Ticket.Ticket,
+    error,
+  }),
+  Rpc.make("ticket.unlink-record", {
+    payload: { id, record: Ticket.RecordInput.fields.record, version },
+    success: Ticket.Ticket,
+    error,
+  }),
   Rpc.make("ticket.suggest-requesters", {
     payload: { id },
     success: Schema.Array(Party.PartyId),
@@ -314,6 +324,10 @@ export const layerStaff = StaffRpcs.toLayer({
     Internal.asStaff((tickets) => tickets.setStatus(payload.id, payload.status, payload.version)),
   "tickets.ticket.link-article": (payload) =>
     Internal.asStaff((tickets) => tickets.linkArticle(payload.id, payload.input, payload.version)),
+  "tickets.ticket.link-record": (payload) =>
+    Internal.asStaff((tickets) => tickets.linkRecord(payload.id, payload.input, payload.version)),
+  "tickets.ticket.unlink-record": ({ id: ticketId, record, version: expected }) =>
+    Internal.asStaff((tickets) => tickets.unlinkRecord(ticketId, { record }, expected)),
   "tickets.ticket.suggest-requesters": (payload) =>
     Internal.asStaff((tickets) => tickets.suggestRequesters(payload.id)),
   "tickets.ticket.link-requester": (payload) =>

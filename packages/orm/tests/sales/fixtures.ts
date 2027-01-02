@@ -153,7 +153,8 @@ export const Campaign = Extension.make({
   schema: Schema.Struct({ code: Schema.String }),
 });
 
-const catalogues: Authorization.ModelOptions["catalogues"] = [
+/** Every catalogue of actions that these cases use. */
+export const catalogues: Authorization.ModelOptions["catalogues"] = [
   Parties.actions,
   Profiles.customerActions,
   Units.actions,
@@ -171,7 +172,7 @@ const catalogues: Authorization.ModelOptions["catalogues"] = [
 const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; Lee sells, and may not set a price. */
-const policiesFor = (all: typeof catalogues) => [
+export const policiesFor = (all: typeof catalogues) => [
   ...Array.map(all, ({ entityType }) =>
     Auth.Policy.permit({
       id: `ana-manages-${entityType}`,
@@ -212,14 +213,10 @@ export const rates = [
   }),
 ];
 
-/**
- * The sales services over `stores`, with everything beneath them exposed. Ana
- * also does what `more` names, and Lee does not.
- */
-export const servicesOver = <E>(
+/** The sales services under these policies and over `stores`, with everything beneath them exposed. */
+export const servicesUnder = <Given, E>(
+  authorizer: Layer.Layer<Auth.Authorizer.Authorizer | Given, never, Stores>,
   stores: Layer.Layer<Stores, E>,
-  more: typeof catalogues = [],
-  others: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [],
 ) =>
   Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
@@ -228,17 +225,7 @@ export const servicesOver = <E>(
       ),
     ),
     Layer.provideMerge(ports),
-    Layer.provideMerge(
-      Layer.orDie(
-        Auth.Authorizer.Authorizer.layer({
-          policies: [...policiesFor([...catalogues, ...more]), ...others],
-          model: Authorization.model({
-            principals: ["User", Auth.System.entityType],
-            catalogues: [...catalogues, ...more],
-          }),
-        }),
-      ),
-    ),
+    Layer.provideMerge(authorizer),
     Layer.provide(
       Layer.merge(
         ExchangeRate.layer(rates),
@@ -250,6 +237,28 @@ export const servicesOver = <E>(
     Layer.provideMerge(stores),
     Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
     Layer.provide(Extension.layer([Campaign])),
+  );
+
+/**
+ * The sales services over `stores`, with everything beneath them exposed. Ana
+ * also does what `more` names, and Lee does not.
+ */
+export const servicesOver = <E>(
+  stores: Layer.Layer<Stores, E>,
+  more: typeof catalogues = [],
+  others: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [],
+) =>
+  servicesUnder(
+    Layer.orDie(
+      Auth.Authorizer.Authorizer.layer({
+        policies: [...policiesFor([...catalogues, ...more]), ...others],
+        model: Authorization.model({
+          principals: ["User", Auth.System.entityType],
+          catalogues: [...catalogues, ...more],
+        }),
+      }),
+    ),
+    stores,
   );
 
 /** What {@link servicesOver} gives. */

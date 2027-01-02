@@ -17,6 +17,7 @@ export * as TicketRouting from "./TicketRouting.js";
 export * as TicketRoutingEvent from "./TicketRoutingEvent.js";
 export * as ResponseClock from "./ResponseClock.js";
 export * as ResponseTargets from "./ResponseTargets.js";
+export * as TicketRecords from "./TicketRecords.js";
 export * as TicketReports from "./TicketReports.js";
 export * as TicketTargets from "./TicketTargets.js";
 export * as TicketTargetsEvent from "./TicketTargetsEvent.js";

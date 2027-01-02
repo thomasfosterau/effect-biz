@@ -14,6 +14,7 @@ import * as DomainEvent from "../DomainEvent.js";
 import * as Extension from "../Extension.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
+import type * as TimelineSource from "../party/TimelineSource.js";
 import * as Schema from "effect/Schema";
 import * as Queue from "./Queue.js";
 import * as ResponseClock from "./ResponseClock.js";
@@ -152,6 +153,18 @@ export const ArticleLinked = DomainEvent.make(
   Schema.Struct({ ticketId, link: Ticket.ArticleLink }),
 );
 
+/** A record was put on a ticket: one that it is about, or that was started from it. */
+export const RecordLinked = DomainEvent.make(
+  "service.ticket.record-linked",
+  Schema.Struct({ ticketId, link: Ticket.RecordLink }),
+);
+
+/** A record was taken off a ticket. */
+export const RecordUnlinked = DomainEvent.make(
+  "service.ticket.record-unlinked",
+  Schema.Struct({ ticketId, record: Ticket.RecordLink.fields.record }),
+);
+
 /** A guest's ticket was linked to a party. */
 export const RequesterLinked = DomainEvent.make(
   "service.ticket.requester-linked",
@@ -170,6 +183,10 @@ export const Repointed = DomainEvent.make(
     organisationId: Schema.OptionFromNullOr(Party.PartyId),
   }),
 );
+
+/** The record of the host's own whose trail says it was put on a ticket; another system's has no trail here. */
+const touched = ({ type, id, system }: TimelineSource.RecordRef) =>
+  system === undefined ? [{ entityKind: type, entityId: id }] : [];
 
 /**
  * Every event of this module, for `AuditTrail.subscriber`: an internal note
@@ -198,6 +215,8 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Closed,
   Reopened,
   ArticleLinked,
+  AuditTrail.tracked(RecordLinked, { touches: ({ link }) => touched(link.record) }),
+  AuditTrail.tracked(RecordUnlinked, { touches: ({ record }) => touched(record) }),
   AuditTrail.tracked(RequesterLinked, {
     touches: ({ partyId }) => [{ entityKind: Party.ENTITY, entityId: partyId }],
   }),

@@ -2026,6 +2026,10 @@
       "types": "./dist/service/ResponseTargets.d.ts",
       "default": "./dist/service/ResponseTargets.js"
     },
+    "./service/TicketRecords": {
+      "types": "./dist/service/TicketRecords.d.ts",
+      "default": "./dist/service/TicketRecords.js"
+    },
     "./service/TicketReports": {
       "types": "./dist/service/TicketReports.d.ts",
       "default": "./dist/service/TicketReports.js"

@@ -3,6 +3,7 @@ import * as BizError from "../../BizError.js";
 import * as Entity from "../../Entity.js";
 import * as Extension from "../../Extension.js";
 import * as Party from "../../party/Party.js";
+import * as TimelineSource from "../../party/TimelineSource.js";
 import * as Decision from "@thomasfosterau/effect-domain/Decision";
 import * as Type from "@thomasfosterau/effect-domain/Type";
 import * as Array from "effect/Array";
@@ -11,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as BusinessHours from "../BusinessHours.js";
@@ -38,6 +40,8 @@ export const entity = Entity.make(Ticket.ENTITY, Ticket.Ticket, {
     TicketEvent.Closed,
     TicketEvent.Reopened,
     TicketEvent.ArticleLinked,
+    TicketEvent.RecordLinked,
+    TicketEvent.RecordUnlinked,
     TicketEvent.RequesterLinked,
     TicketEvent.Repointed,
   ],
@@ -123,6 +127,16 @@ export class LinkArticle extends Schema.TaggedClass<
   { readonly brand: unique symbol }
 >()("LinkArticle", { link: Schema.toType(Ticket.ArticleLink) }) {}
 
+export class LinkRecord extends Schema.TaggedClass<LinkRecord, { readonly brand: unique symbol }>()(
+  "LinkRecord",
+  { link: Schema.toType(Ticket.RecordLink) },
+) {}
+
+export class UnlinkRecord extends Schema.TaggedClass<
+  UnlinkRecord,
+  { readonly brand: unique symbol }
+>()("UnlinkRecord", { record: TimelineSource.RecordRef }) {}
+
 export class LinkRequester extends Schema.TaggedClass<
   LinkRequester,
   { readonly brand: unique symbol }
@@ -146,6 +160,8 @@ export type Command =
   | Retarget
   | Announce
   | LinkArticle
+  | LinkRecord
+  | UnlinkRecord
   | LinkRequester;
 
 /** The articles with these added, each link once. */
@@ -520,6 +536,42 @@ export const aggregate = entity.aggregate
           ]),
     ),
   )
+  .handles(LinkRecord, (ticket, { link }, { id }) => {
+    const records = Ticket.recordsOf(ticket.fields);
+    return Effect.succeed(
+      Array.some(records, ({ record }) => Equal.equals(record, link.record))
+        ? Decision.unchanged
+        : Decision.accept(
+            Type.patch(ticket, { records: Option.some(Array.append(records, link)) }),
+            [TicketEvent.RecordLinked.happened({ ticketId: id, link })],
+          ),
+    );
+  })
+  .handles(UnlinkRecord, (ticket, { record }, { id }) => {
+    const records = Ticket.recordsOf(ticket.fields);
+    const [found, others] = Array.partition(records, (each) =>
+      Equal.equals(each.record, record) ? Result.succeed(each) : Result.fail(each),
+    );
+    if (Array.some(found, ({ startedFrom }) => Option.isSome(startedFrom))) {
+      return Effect.fail(
+        new BizError.BusinessRuleViolation({
+          code: "service.record-started",
+          reason: "What was started from a ticket stays on it",
+        }),
+      );
+    }
+
+    return Effect.succeed(
+      Array.isReadonlyArrayEmpty(found)
+        ? Decision.unchanged
+        : Decision.accept(
+            Type.patch(ticket, {
+              records: Option.liftPredicate(others, Array.isArrayNonEmpty),
+            }),
+            [TicketEvent.RecordUnlinked.happened({ ticketId: id, record })],
+          ),
+    );
+  })
   .handles(LinkRequester, (ticket, { partyId }, { id }) => {
     const { requester } = ticket.fields;
     if (Option.contains(Ticket.requesterPartyId(requester), partyId)) {

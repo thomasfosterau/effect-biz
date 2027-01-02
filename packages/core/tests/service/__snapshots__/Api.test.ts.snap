@@ -2397,6 +2397,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "records": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "system": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
                               "requesterId": {
                                 "anyOf": [
                                   {
@@ -2436,6 +2464,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "requesterId",
                               "organisationId",
                               "articles",
+                              "records",
                               "rating",
                               "openedAt",
                               "lastMessageAt",
@@ -2751,6 +2780,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "system": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -2790,6 +2847,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "requesterId",
                             "organisationId",
                             "articles",
+                            "records",
                             "rating",
                             "openedAt",
                             "lastMessageAt",
@@ -3308,6 +3366,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "system": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -3347,6 +3433,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "requesterId",
                             "organisationId",
                             "articles",
+                            "records",
                             "rating",
                             "openedAt",
                             "lastMessageAt",
@@ -3917,6 +4004,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "system": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -3956,6 +4071,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "requesterId",
                             "organisationId",
                             "articles",
+                            "records",
                             "rating",
                             "openedAt",
                             "lastMessageAt",
@@ -7893,6 +8009,22 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "type": "string",
             },
           },
+          {
+            "in": "query",
+            "name": "recordType",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "recordId",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
         ],
         "responses": {
           "200": {
@@ -8070,6 +8202,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "records": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                                },
+                                "type": "array",
+                              },
                               "requesterId": {
                                 "anyOf": [
                                   {
@@ -8117,6 +8255,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "queueId",
                               "assignee",
                               "articles",
+                              "records",
                               "openedAt",
                               "lastMessageAt",
                               "clocks",
@@ -8655,6 +8794,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -8702,6 +8847,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -9166,6 +9312,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "records": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                                },
+                                "type": "array",
+                              },
                               "requesterId": {
                                 "anyOf": [
                                   {
@@ -9213,6 +9365,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "queueId",
                               "assignee",
                               "articles",
+                              "records",
                               "openedAt",
                               "lastMessageAt",
                               "clocks",
@@ -10690,6 +10843,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -10737,6 +10896,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -11255,6 +11415,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -11302,6 +11468,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -12207,6 +12374,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -12254,6 +12427,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -12845,6 +13019,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -12892,6 +13072,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -13114,6 +13295,569 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "tickets",
+        ],
+      },
+    },
+    "/tickets/{id}/link-record": {
+      "post": {
+        "operationId": "tickets.ticket.link-record",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "record": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "system": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                        ],
+                        "type": "object",
+                      },
+                      "startedFrom": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "system": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                        ],
+                        "type": "object",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "record",
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "articles": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_ArticleLinkEncoded",
+                              },
+                              "type": "array",
+                            },
+                            "assignee": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "category": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "channel": {
+                              "type": "string",
+                            },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "guest": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_GuestContactEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "lastMessageAt": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "openedAt": {
+                              "type": "string",
+                            },
+                            "organisationId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "priority": {
+                              "enum": [
+                                "low",
+                                "normal",
+                                "high",
+                                "urgent",
+                              ],
+                              "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "rating": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_RatingEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
+                            "requesterId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "status": {
+                              "enum": [
+                                "open",
+                                "waiting-on-customer",
+                                "resolved",
+                                "closed",
+                              ],
+                              "type": "string",
+                            },
+                            "subject": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "number",
+                            "subject",
+                            "category",
+                            "channel",
+                            "priority",
+                            "language",
+                            "status",
+                            "requesterId",
+                            "guest",
+                            "organisationId",
+                            "queueId",
+                            "assignee",
+                            "articles",
+                            "records",
+                            "openedAt",
+                            "lastMessageAt",
+                            "clocks",
+                            "dueAt",
+                            "rating",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "tickets",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
           },
           "503": {
             "content": {
@@ -13368,6 +14112,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -13415,6 +14165,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -14236,6 +14987,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -14283,6 +15040,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -14757,6 +15515,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -14804,6 +15568,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -16144,6 +16909,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -16191,6 +16962,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -16795,6 +17567,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
                             "requesterId": {
                               "anyOf": [
                                 {
@@ -16842,6 +17620,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "queueId",
                             "assignee",
                             "articles",
+                            "records",
                             "openedAt",
                             "lastMessageAt",
                             "clocks",
@@ -17057,6 +17836,551 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "tickets",
+        ],
+      },
+    },
+    "/tickets/{id}/unlink-record": {
+      "post": {
+        "operationId": "tickets.ticket.unlink-record",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "record": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "system": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                        ],
+                        "type": "object",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "record",
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "articles": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_ArticleLinkEncoded",
+                              },
+                              "type": "array",
+                            },
+                            "assignee": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "category": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "channel": {
+                              "type": "string",
+                            },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "guest": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_GuestContactEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "lastMessageAt": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "openedAt": {
+                              "type": "string",
+                            },
+                            "organisationId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "priority": {
+                              "enum": [
+                                "low",
+                                "normal",
+                                "high",
+                                "urgent",
+                              ],
+                              "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "rating": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_RatingEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "records": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_RecordLinkEncoded",
+                              },
+                              "type": "array",
+                            },
+                            "requesterId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "status": {
+                              "enum": [
+                                "open",
+                                "waiting-on-customer",
+                                "resolved",
+                                "closed",
+                              ],
+                              "type": "string",
+                            },
+                            "subject": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "number",
+                            "subject",
+                            "category",
+                            "channel",
+                            "priority",
+                            "language",
+                            "status",
+                            "requesterId",
+                            "guest",
+                            "organisationId",
+                            "queueId",
+                            "assignee",
+                            "articles",
+                            "records",
+                            "openedAt",
+                            "lastMessageAt",
+                            "clocks",
+                            "dueAt",
+                            "rating",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "tickets",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
           },
           "503": {
             "content": {

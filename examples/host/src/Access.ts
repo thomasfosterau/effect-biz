@@ -13,6 +13,7 @@ import * as PurchasingStorage from "@thomasfosterau/effect-biz-orm/purchasing/Pu
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as InventoryStorage from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as TicketSalesLink from "@thomasfosterau/effect-biz-orm/service/SalesLink";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as BillStorage from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
@@ -466,6 +467,7 @@ const policies = [
     PurchasingSubscriber.lastPrices,
     InventoryStorage.lookUp,
     SalesLink.lookUp,
+    TicketSalesLink.lookUp,
     PurchasingLink.lookUp,
     BillStorage.lookUp,
     BillsInventoryLink.lookUp,

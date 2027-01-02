@@ -382,6 +382,7 @@ export const newTicket = Effect.fn("newTicket")(function* () {
     dueAt: Option.none(),
     alertAt: Option.none(),
     rating: Option.none(),
+    records: Option.none(),
     milestones: [],
     lastMilestoneAt: audit.createdAt,
     extensions: {},

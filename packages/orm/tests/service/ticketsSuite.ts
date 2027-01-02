@@ -41,6 +41,9 @@ import {
   withCompany,
 } from "./fixtures.ts";
 
+/** An order, in whatever module holds it. */
+const record = { type: "SalesOrder", id: "so-1" };
+
 const article = new Ticket.ArticleRef({
   source: "pulpit",
   type: "help-article",
@@ -198,6 +201,26 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         expect(yield* Effect.flip(tickets.linkArticle(id, { ...link, messageId }))).toEqual(
           new BizError.NotFound({ entity: "TicketMessage", id: messageId }),
         );
+      }).pipe(withCompany, as("ana")));
+
+    test("names the records it is about, of which a customer sees none until the host says so", () =>
+      Effect.gen(function* () {
+        const tickets = yield* Tickets.Tickets;
+        const customers = yield* CustomerTickets.CustomerTickets;
+        const requesterId = yield* newPerson("Sam", "sam");
+        const { id } = yield* tickets.open({ ...request, requesterId, channel: "web" });
+        const started = { record: { ...record, id: "so-2" }, startedFrom: record };
+        yield* tickets.linkRecord(id, { record });
+        const { records } = yield* tickets.linkRecord(id, started);
+        expect(Option.getOrElse(records, Array.empty)).toMatchObject([
+          { record, startedFrom: Option.none() },
+          { record: started.record, startedFrom: Option.some(record) },
+        ]);
+        expect(yield* Effect.flip(tickets.unlinkRecord(id, started))).toMatchObject({
+          code: "service.record-started",
+        });
+        expect((yield* customers.get(id).pipe(as("sam"))).records).toEqual([]);
+        expect((yield* customers.find({}).pipe(as("sam"))).items).toMatchObject([{ records: [] }]);
       }).pipe(withCompany, as("ana")));
 
     test("updates its own fields, naming what changed and never what it says", () =>
@@ -428,6 +451,8 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         const { id: queueId } = yield* (yield* Queues.Queues).create({ name: "Secret queue" });
         yield* tickets.moveToQueue(id, queueId);
         yield* tickets.linkArticle(id, { article, relation: "viewed-before" });
+        yield* tickets.linkRecord(id, { record });
+        yield* tickets.unlinkRecord(id, { record });
         yield* tickets.linkRequester(id, sam);
         yield* tickets.update(id, { subject: "Secret subject" });
         yield* parties.merge(yield* newPerson("Samantha"), [sam]);
@@ -477,6 +502,8 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           linkArticle: Effect.asVoid(
             tickets.linkArticle(id, { article, relation: "viewed-before" }),
           ),
+          linkRecord: Effect.asVoid(tickets.linkRecord(id, { record })),
+          unlinkRecord: Effect.asVoid(tickets.unlinkRecord(id, { record })),
           suggestRequesters: Effect.asVoid(tickets.suggestRequesters(id)),
           linkRequester: Effect.asVoid(tickets.linkRequester(id, sam)),
           linkVerifiedGuest: Effect.asVoid(tickets.linkVerifiedGuest(guest.email, sam)),

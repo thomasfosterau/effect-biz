@@ -4,7 +4,7 @@ Support tickets: a request for help, the conversation about it, who may see it, 
 
 ## Boundary
 
-Imports only core, the party module, effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). An article is a reference (`ArticleRef`) to a page some CMS holds: no CMS is imported. It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/service` is one), and shares the rules in `./ProviderInternal`. Sending email, proving that a guest has an address, and showing an article are the host's.
+Imports only core, the party module, effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). An article is a reference (`ArticleRef`) to a page some CMS holds: no CMS is imported. So is a record (`RecordRef`), to an order or whatever else a ticket is about: no module that holds one is imported. It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/service` is one), and shares the rules in `./ProviderInternal`. Sending email, proving that a guest has an address, and showing an article are the host's.
 
 ## Invariants
 
@@ -19,6 +19,7 @@ Imports only core, the party module, effect-jsonapi (an optional peer, from `./H
 - **A time that is near, or was missed, is recorded once**: what was announced is on the clock, and the next transition notes a miss that the job has not seen.
 - **Nothing of targets reaches a customer**, as for queues.
 - **Only the requester rates a ticket**, and only while it is `resolved`: the `Rate` command checks both, whatever the policies allow. `rateAsRequester` takes the host's word for who it was. The comment is personal data, in no event or report.
+- **A record reaches a customer only through `TicketRecords.Visible`**, which shows none unless the host gives it checks. A provider returns every record of a ticket, and `CustomerTickets.make` leaves out the rest, in whatever returns a ticket.
 - **A canned response is never sent with a placeholder in it**: `CannedResponse.fillIn` fails for what has no value, and a body with an unknown one cannot be written.
 - **What routes a ticket is pure** (`RoutingRules.queueFor`, `Turns.next` in `./ProviderInternal`); a provider reads the facts, and keeps whose turn it is. A rule never moves a ticket that is in a queue.
 - **An event carries ids**, never a subject, a message, a name or an address.

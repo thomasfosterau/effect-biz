@@ -167,6 +167,12 @@ const targetedColumns = (declare: Tables.Declare) => ({
   alertAt: declare.timestamp().nullable(),
 });
 
+/** The columns of tickets in the fourth version, which never change. */
+const ratedColumns = (declare: Tables.Declare) => ({
+  ...targetedColumns(declare),
+  rating: declare.json(Ticket.Rating).nullable(),
+});
+
 /** What the third version adds, which never changes. */
 const third = Tables.make((declare) => {
   const tickets = declare.entity("tickets", Ticket.TicketId, targetedColumns(declare));
@@ -203,6 +209,7 @@ const targeted = Effect.zipWith(queued, third, ({ indexes, ...before }, { added,
   indexes: [...indexes, ...added],
 }));
 
+/** What the fourth version adds, which never changes. */
 const fourth = Tables.make((declare) => {
   const responses = declare.entity("ticket_canned_responses", CannedResponse.CannedResponseId, {
     companyId: declare.id(Tenancy.CompanyId),
@@ -212,25 +219,47 @@ const fourth = Tables.make((declare) => {
     queueIds: declare.json(CannedResponse.CannedResponse.fields.queueIds),
   });
   return {
-    tickets: declare.entity("tickets", Ticket.TicketId, {
-      ...targetedColumns(declare),
-      rating: declare.json(Ticket.Rating).nullable(),
-    }),
+    tickets: declare.entity("tickets", Ticket.TicketId, ratedColumns(declare)),
     responses,
     added: declare.findIndexes(responses, { name: "text" }),
   };
 });
 
+/** The tables of the fourth version, which never change. */
+const rated = Effect.zipWith(targeted, fourth, ({ indexes, ...before }, { added, ...now }) => ({
+  ...before,
+  ...now,
+  indexes: [...indexes, ...added],
+}));
+
+const fifth = Tables.make((declare) => {
+  // Every record on a ticket, for the tickets that one is on.
+  const records = declare.table("ticket_records", {
+    tenantId: declare.id(Tenancy.TenantId),
+    ticketId: declare.id(Ticket.TicketId),
+    type: declare.text(Schema.String),
+    recordId: declare.text(Schema.String),
+    system: declare.text(Schema.String).nullable(),
+  });
+  return {
+    tickets: declare.entity("tickets", Ticket.TicketId, {
+      ...ratedColumns(declare),
+      records: declare.json(Ticket.Records).nullable(),
+    }),
+    records,
+    added: [
+      declare.index(records, "ticket_idx", [records.tenantId, records.ticketId]),
+      declare.index(records, "record_idx", [records.tenantId, records.type, records.recordId]),
+    ],
+  };
+});
+
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(
-  targeted,
-  fourth,
-  ({ indexes, ...before }, { added, ...now }) => ({
-    ...before,
-    ...now,
-    indexes: [...indexes, ...added],
-  }),
-);
+export const tables = Effect.zipWith(rated, fifth, ({ indexes, ...before }, { added, ...now }) => ({
+  ...before,
+  ...now,
+  indexes: [...indexes, ...added],
+}));
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -270,6 +299,19 @@ export const module = Migrations.make({
     },
     {
       id: "0004_add_canned_responses_and_ratings",
+      declared: Effect.map(rated, ({ indexes, ...declared }) => [
+        declared.tickets,
+        declared.messages,
+        declared.queues,
+        declared.routing,
+        declared.turns,
+        declared.targets,
+        declared.responses,
+        ...indexes,
+      ]),
+    },
+    {
+      id: "0005_add_records",
       declared: Effect.map(tables, ({ indexes, ...declared }) => [
         declared.tickets,
         declared.messages,
@@ -278,6 +320,7 @@ export const module = Migrations.make({
         declared.turns,
         declared.targets,
         declared.responses,
+        declared.records,
         ...indexes,
       ]),
     },

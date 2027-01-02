@@ -76,6 +76,8 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`announceDue` asks for the tickets whose `alert_at` has passed**, one unit of work each, so that running twice or late records each once. A queue that a target escalates to cannot be archived.
 - **A list ordered by `dueAt` leaves out the tickets that have none.**
 - **`TicketReports` is a migrations module and a layer of its own**, whose rows can all be written again.
+- **A ticket's records are written to `ticket_records` with its row**, in one transaction, for `find({ record })`.
+- **`SalesLink` loads the sales module**, so it is a subpath of its own. It starts a record and links it in one unit of work, as the caller: the ticket's version is what makes one of two starts. Its `customerRecords` shows no order or return but the caller's own and those of an organisation they manage.
 - **A condition of `TicketQuery` is a case of `tests/service/repositorySuite.ts`**, and a list that a screen shows has an index.
 - **`internal/stores.ts` is not provided to the host**: `Service.layer`, `Service.resolver`, the subscribers and the timeline build it for themselves, over the same database.
 - **`TicketTimeline` loads the CRM module's port**, so it is a subpath of its own.
