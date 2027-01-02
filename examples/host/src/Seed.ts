@@ -42,6 +42,10 @@ import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import type * as PriceList from "@thomasfosterau/effect-biz/catalogue/PriceList";
+import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
+import * as Registers from "@thomasfosterau/effect-biz/pos/Registers";
+import * as Stores from "@thomasfosterau/effect-biz/pos/Stores";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
@@ -331,6 +335,8 @@ const setUp = Effect.fnUntraced(function* (
     leadTimeDays: 7,
     paymentTerms: "20TH",
   });
+
+  return list.id;
 });
 
 /** The tax on what the company sells and buys. Check your own country's rules: this is an example. */
@@ -398,6 +404,24 @@ const stock = Effect.fnUntraced(function* (
     })),
   });
   yield* receipts.post(id);
+
+  return warehouseId;
+});
+
+/** A shop that sells from the warehouse, with one till. */
+const addShop = Effect.fnUntraced(function* (
+  warehouseId: Location.WarehouseId,
+  priceListId: PriceList.PriceListId,
+) {
+  const stores = yield* Stores.Stores;
+  const registers = yield* Registers.Registers;
+  const { id: storeId } = yield* stores.create({
+    code: "SHOP",
+    name: "Showroom",
+    warehouseId,
+    priceListId,
+  });
+  yield* registers.create({ storeId, code: "FRONT", name: "Front counter" });
 });
 
 /** A chart of accounts to begin with. Modules post to the control accounts, and people to the rest. */
@@ -550,13 +574,13 @@ const add = Effect.fn("Seed.add")(function* () {
   yield* Effect.forEach(
     businesses,
     (business) =>
-      setUp(business, products, parties).pipe(
-        Effect.andThen(addBooks(business)),
-        Effect.andThen(stock(business, products)),
-        Effect.andThen(employ(staff)),
-        Effect.andThen(addSupport(business)),
-        Tenancy.withCompany(business.id),
-      ),
+      Effect.gen(function* () {
+        const priceListId = yield* setUp(business, products, parties);
+        yield* addBooks(business);
+        yield* addShop(yield* stock(business, products), priceListId);
+        yield* employ(staff);
+        yield* addSupport(business);
+      }).pipe(Tenancy.withCompany(business.id)),
     { concurrency: 1, discard: true },
   );
   yield* Effect.log("Added the demo tenant");

@@ -11,6 +11,7 @@ import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+import * as Pos from "@thomasfosterau/effect-biz-orm/pos/Pos";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as StockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
@@ -112,6 +113,7 @@ const modules = [
   Imports.module,
   Receivables.module,
   Webhooks.module,
+  Pos.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

@@ -59,6 +59,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `manufacturing/PurchasingLink` | `manufacturing.request-purchases` | `planning-run:read`, `product:list`, `unit:list`, `purchase-order:list`, `purchase-requisition:list`, `purchase-suggestion:list`, `purchase-suggestion:suggest`, `purchase-suggestion:dismiss` |
 | `Hr` | `hr.look-up` | `party:read`, `party:list` |
 | `Assets` | `assets.look-up` | `employee:read`, `department:read`, `warehouse:read`, `stock-location:read` |
+| `Pos` | `pos.look-up` | `warehouse:read`, `stock-location:read`, `price-list:read`, `party:read` |
 
 A module's layer needs the services that it asks, so give it the modules beneath it, whichever provider they have.
 

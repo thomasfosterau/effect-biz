@@ -17,6 +17,7 @@ import * as TaxRpc from "@thomasfosterau/effect-biz/tax/Rpc";
 import * as BillsRpc from "@thomasfosterau/effect-biz/bills/Rpc";
 import * as PayablesRpc from "@thomasfosterau/effect-biz/payables/Rpc";
 import * as ReceivablesRpc from "@thomasfosterau/effect-biz/receivables/Rpc";
+import * as PosRpc from "@thomasfosterau/effect-biz/pos/Rpc";
 import * as PurchasingRpc from "@thomasfosterau/effect-biz/purchasing/Rpc";
 import * as SalesRpc from "@thomasfosterau/effect-biz/sales/Rpc";
 import * as ServiceRpc from "@thomasfosterau/effect-biz/service/Rpc";
@@ -83,6 +84,7 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   DimensionsRpc.DimensionsRpcs,
   ImportsRpc.ImportsRpcs,
   WebhooksRpc.WebhooksRpcs,
+  PosRpc.PosRpcs,
   WorkflowRpc.ApprovalRpcs,
 );
 
@@ -146,5 +148,6 @@ export const layerHandlers = Layer.mergeAll(
   DimensionsRpc.layer,
   ImportsRpc.layer,
   WebhooksRpc.layer,
+  PosRpc.layer,
   WorkflowRpc.layer,
 );

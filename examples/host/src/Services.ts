@@ -32,6 +32,7 @@ import * as PartyImporter from "@thomasfosterau/effect-biz/party/PartyImporter";
 import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+import * as Pos from "@thomasfosterau/effect-biz-orm/pos/Pos";
 import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
@@ -279,6 +280,7 @@ export const layer = Layer.mergeAll(
   LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
   // Where the tenant wants to be told of its events, and what was sent there.
   Webhooks.layer,
+  Pos.layer.pipe(Layer.provide(inventory)),
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(
     Layer.provideMerge(Invoicing.layer),

@@ -282,6 +282,94 @@
       "types": "./dist/WebhookSignature.d.ts",
       "default": "./dist/WebhookSignature.js"
     },
+    "./pos": {
+      "types": "./dist/pos/index.d.ts",
+      "default": "./dist/pos/index.js"
+    },
+    "./pos/CashMovement": {
+      "types": "./dist/pos/CashMovement.d.ts",
+      "default": "./dist/pos/CashMovement.js"
+    },
+    "./pos/HttpApi": {
+      "types": "./dist/pos/HttpApi.d.ts",
+      "default": "./dist/pos/HttpApi.js"
+    },
+    "./pos/ProviderInternal": {
+      "types": "./dist/pos/ProviderInternal.d.ts",
+      "default": "./dist/pos/ProviderInternal.js"
+    },
+    "./pos/Register": {
+      "types": "./dist/pos/Register.d.ts",
+      "default": "./dist/pos/Register.js"
+    },
+    "./pos/RegisterEvent": {
+      "types": "./dist/pos/RegisterEvent.d.ts",
+      "default": "./dist/pos/RegisterEvent.js"
+    },
+    "./pos/Registers": {
+      "types": "./dist/pos/Registers.d.ts",
+      "default": "./dist/pos/Registers.js"
+    },
+    "./pos/Rpc": {
+      "types": "./dist/pos/Rpc.d.ts",
+      "default": "./dist/pos/Rpc.js"
+    },
+    "./pos/Shift": {
+      "types": "./dist/pos/Shift.d.ts",
+      "default": "./dist/pos/Shift.js"
+    },
+    "./pos/ShiftEvent": {
+      "types": "./dist/pos/ShiftEvent.d.ts",
+      "default": "./dist/pos/ShiftEvent.js"
+    },
+    "./pos/Shifts": {
+      "types": "./dist/pos/Shifts.d.ts",
+      "default": "./dist/pos/Shifts.js"
+    },
+    "./pos/Store": {
+      "types": "./dist/pos/Store.d.ts",
+      "default": "./dist/pos/Store.js"
+    },
+    "./pos/StoreEvent": {
+      "types": "./dist/pos/StoreEvent.d.ts",
+      "default": "./dist/pos/StoreEvent.js"
+    },
+    "./pos/Stores": {
+      "types": "./dist/pos/Stores.d.ts",
+      "default": "./dist/pos/Stores.js"
+    },
+    "./pos/CardCode": {
+      "types": "./dist/pos/CardCode.d.ts",
+      "default": "./dist/pos/CardCode.js"
+    },
+    "./pos/ExpirySettings": {
+      "types": "./dist/pos/ExpirySettings.d.ts",
+      "default": "./dist/pos/ExpirySettings.js"
+    },
+    "./pos/ExpirySettingsEvent": {
+      "types": "./dist/pos/ExpirySettingsEvent.d.ts",
+      "default": "./dist/pos/ExpirySettingsEvent.js"
+    },
+    "./pos/StoredValue": {
+      "types": "./dist/pos/StoredValue.d.ts",
+      "default": "./dist/pos/StoredValue.js"
+    },
+    "./pos/StoredValueEntry": {
+      "types": "./dist/pos/StoredValueEntry.d.ts",
+      "default": "./dist/pos/StoredValueEntry.js"
+    },
+    "./pos/StoredValueEvent": {
+      "types": "./dist/pos/StoredValueEvent.d.ts",
+      "default": "./dist/pos/StoredValueEvent.js"
+    },
+    "./pos/StoredValueExpiry": {
+      "types": "./dist/pos/StoredValueExpiry.d.ts",
+      "default": "./dist/pos/StoredValueExpiry.js"
+    },
+    "./pos/StoredValues": {
+      "types": "./dist/pos/StoredValues.d.ts",
+      "default": "./dist/pos/StoredValues.js"
+    },
     "./imports": {
       "types": "./dist/imports/index.d.ts",
       "default": "./dist/imports/index.js"

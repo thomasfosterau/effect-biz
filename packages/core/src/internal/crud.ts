@@ -156,7 +156,7 @@ export const lifecycle = <
 };
 
 /** The common methods of a provider's implementation. */
-interface Unguarded<A extends Audit.Audited, K extends string, Q> {
+interface Unguarded<A extends Audit.Audited, K extends string, Q, E> {
   readonly get: (
     id: K,
   ) => Effect.Effect<A, Exclude<ReadError, BizError.ValidationError>, UnguardedContext>;
@@ -164,7 +164,10 @@ interface Unguarded<A extends Audit.Audited, K extends string, Q> {
     query: Q,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<A>, Exclude<ReadError, BizError.NotFound>, UnguardedContext>;
-  readonly archive: (id: K, version?: number) => Effect.Effect<A, ChangeError, UnguardedContext>;
+  readonly archive: (
+    id: K,
+    version?: number,
+  ) => Effect.Effect<A, ChangeError | E, UnguardedContext>;
   readonly restore: (id: K, version?: number) => Effect.Effect<A, ChangeError, UnguardedContext>;
 }
 
@@ -174,15 +177,20 @@ type ReadError = BizError.Unavailable | BizError.NotFound | BizError.ValidationE
 
 type ChangeError = Exclude<CommandError, BizError.Forbidden>;
 
-/** The common methods of `service`, over a provider's own: each asks for permission first. */
-export const guarded = <A extends Audit.Audited, K extends string, Q>(
+/**
+ * The common methods of `service`, over a provider's own: each asks for
+ * permission first. `E` is what else archiving is refused with.
+ */
+export const guarded = <A extends Audit.Audited, K extends string, Q, E = never>(
   service: string,
   authorize: (
     verb: Verb,
     id: string,
   ) => Effect.Effect<unknown, BizError.Forbidden | BizError.Unavailable, CallContext>,
-  provider: Unguarded<A, K, Q>,
-): Crud<A, K, Q> => ({
+  provider: Unguarded<A, K, Q, E>,
+): Omit<Crud<A, K, Q>, "archive"> & {
+  readonly archive: (id: K, version?: number) => Effect.Effect<A, CommandError | E, CallContext>;
+} => ({
   get: Effect.fn(`${service}.get`)(function* (id) {
     yield* authorize("read", id);
     return yield* provider.get(id);

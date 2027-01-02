@@ -17,6 +17,7 @@ import { manufacturing } from "./modules/manufacturing.ts";
 import { party } from "./modules/party.ts";
 import { payables } from "./modules/payables.ts";
 import { paymentTerms } from "./modules/paymentTerms.ts";
+import { pos } from "./modules/pos.ts";
 import { purchasing } from "./modules/purchasing.ts";
 import { receivables } from "./modules/receivables.ts";
 import { sales } from "./modules/sales.ts";
@@ -41,6 +42,7 @@ export const modules = [
   party,
   payables,
   paymentTerms,
+  pos,
   purchasing,
   receivables,
   sales,
