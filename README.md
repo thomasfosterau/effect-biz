@@ -60,10 +60,11 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./exchange-rates`](docs/exchange-rates/README.md) | Exchange rates: what a tenant converted at and who said so, entered by hand or imported from a published source, for pricing and finance |
 | [`./payment-terms`](docs/payment-terms/README.md) | Payment terms: when a document is due, in how many instalments, and what paying early takes off |
 | [`./tax`](docs/tax/README.md) | Tax: a company's tax codes and their rates by date, which code a line gets, and the calculation of tax on a document |
-| [`./invoicing`](docs/invoicing/README.md) | Invoices: what a company bills its customers, the tax on it, when it is due, and what it is in the company's own currency |
+| [`./invoicing`](docs/invoicing/README.md) | Invoices and credit notes: what a company bills its customers and takes off again, the tax on it, when it is due, and what it is in the company's own currency |
 | [`./bills`](docs/bills/README.md) | Supplier bills and supplier credits: what suppliers charge a company, for orders or anything else, with its tax, when it is to be paid and who approved it |
 | [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, in revisions |
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
+| [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is |
 
 ## Docs
 

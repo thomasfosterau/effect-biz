@@ -4,6 +4,9 @@
  * @module
  */
 
+export * as CreditNote from "./CreditNote.js";
+export * as CreditNoteEvent from "./CreditNoteEvent.js";
+export * as CreditNotes from "./CreditNotes.js";
 export * as Document from "./Document.js";
 export * as Invoice from "./Invoice.js";
 export * as InvoiceEvent from "./InvoiceEvent.js";

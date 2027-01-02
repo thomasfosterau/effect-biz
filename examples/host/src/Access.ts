@@ -14,6 +14,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as InvoiceWorkings from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
+import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -48,6 +49,7 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
@@ -184,6 +186,7 @@ const everyday = [
   Receiving.actions,
   Replenishment.actions,
   Bills.actions,
+  Payables.actions,
   Warehouses.actions,
   Locations.actions,
   InventorySettings.actions,
@@ -206,6 +209,7 @@ const everyday = [
   PaymentTerms.actions,
   Invoices.actions,
   BillsOfMaterials.actions,
+  CreditNotes.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -290,6 +294,7 @@ const policies = [
   ...Array.map(
     [
       Invoices.actions.action("read"),
+      CreditNotes.actions.action("read"),
       AccountMappings.actions.action("read"),
       Accounts.actions.action("read"),
       Journals.actions.action("list"),

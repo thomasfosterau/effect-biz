@@ -122,10 +122,11 @@ const shelf = Effect.fnUntraced(function* <A extends Kept>(entity: string) {
   };
 });
 
-const priced = ({ accountId, side, amount, memo }: Journal.LineInput): Journal.Line => ({
+const priced = ({ accountId, side, amount, base, memo }: Journal.LineInput): Journal.Line => ({
   accountId,
   side,
-  amount,
+  // It has no rates of its own: another currency comes with what it is in this one.
+  amount: base ?? amount,
   original: Option.none(),
   memo: Option.fromUndefinedOr(memo),
 });

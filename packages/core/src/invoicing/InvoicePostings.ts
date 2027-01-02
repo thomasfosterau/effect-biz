@@ -1,6 +1,6 @@
 /**
- * What invoicing asks of the general ledger: whether an invoice could be
- * posted, before it is issued, and whether it was. `./LedgerLink` implements
+ * What invoicing asks of the general ledger: whether an invoice or a credit
+ * note could be posted, before it is issued, and whether it was. `./LedgerLink` implements
  * it over effect-biz's ledger; a company that keeps its books elsewhere uses
  * {@link layerNone}.
  *
@@ -20,9 +20,10 @@ import * as Outbox from "../Outbox.js";
 import type * as Calculation from "../tax/Calculation.js";
 import type * as Conversion from "../tax/Conversion.js";
 import type * as Tenancy from "../Tenancy.js";
-import type * as Invoice from "./Invoice.js";
+import * as CreditNote from "./CreditNote.js";
+import * as Invoice from "./Invoice.js";
 
-/** How far an invoice is in the ledger. */
+/** How far an invoice, or a credit note, is in the ledger. */
 export const PostingStatus = Schema.Literals([
   /** There is nothing to post, or nobody posts it. */
   "none",
@@ -34,10 +35,10 @@ export const PostingStatus = Schema.Literals([
   "refused",
 ]);
 
-/** How far an invoice is in the ledger. */
+/** How far an invoice, or a credit note, is in the ledger. */
 export type PostingStatus = typeof PostingStatus.Type;
 
-/** An invoice in the ledger. */
+/** An invoice, or a credit note, in the ledger. */
 export const Posting = Schema.Struct({
   /** How far it is. */
   status: PostingStatus,
@@ -47,22 +48,46 @@ export const Posting = Schema.Struct({
   error: Schema.OptionFromNullOr(Outbox.DeliveryError),
 });
 
-/** An invoice in the ledger. */
+/** An invoice, or a credit note, in the ledger. */
 export type Posting = typeof Posting.Type;
 
-/** What of an invoice is posted. */
-export interface Billed extends Pick<Invoice.Invoice, "id" | "companyId" | "lines"> {
+/** What is posted: an invoice, or a credit note, which is posted the other way round. */
+export type Posted = Invoice.Invoice | CreditNote.CreditNote;
+
+/** What of an invoice or a credit note is posted. */
+export interface Billed extends Pick<Posted, "id" | "companyId" | "lines"> {
+  /** Which of them it is. */
+  readonly documentType: typeof Invoice.ENTITY | typeof CreditNote.ENTITY;
   /** The tax on it. */
   readonly tax: Calculation.Calculation;
   /** What it comes to in the company's own currency. */
   readonly base: Conversion.Conversion;
 }
 
+/** What of a document is posted: nothing of a draft. */
+export const billedOf = (document: Posted): Option.Option<Billed> => {
+  const { id, companyId, lines, status } = document;
+  const own = { id, companyId, lines };
+  if (status === "draft") return Option.none();
+  return "invoiceId" in document
+    ? Option.some({
+        ...own,
+        documentType: CreditNote.ENTITY,
+        tax: document.tax,
+        base: document.base,
+      })
+    : Option.map(Option.all({ tax: document.tax, base: document.base }), (amounts) => ({
+        ...own,
+        documentType: Invoice.ENTITY,
+        ...amounts,
+      }));
+};
+
 /** The port's shape. */
 export interface Service {
   /**
-   * Refuses an invoice that could not be posted as the company's accounts are
-   * now, such as one without an account for what it sells
+   * Refuses a document that could not be posted as the company's accounts are
+   * now, such as an invoice without an account for what it sells
    * (`ledger.account-mapping-missing`).
    */
   readonly check: (
@@ -72,9 +97,9 @@ export interface Service {
     BizError.BusinessRuleViolation | BizError.Unavailable,
     Tenancy.TenantContext
   >;
-  /** How far an invoice is in the ledger. */
+  /** How far an invoice or a credit note is in the ledger. */
   readonly postingOf: (
-    invoice: Invoice.Invoice,
+    document: Posted,
   ) => Effect.Effect<Posting, BizError.Unavailable, Tenancy.TenantContext>;
 }
 

@@ -66,6 +66,7 @@ import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
+import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
@@ -181,6 +182,7 @@ export const layer = Layer.mergeAll(
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
+  Payables.layer,
   Inventory.layer,
   Manufacturing.layer,
   // No invoice is issued that the ledger would not take.

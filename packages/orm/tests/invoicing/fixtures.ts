@@ -8,12 +8,15 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
+import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as LedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
+import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
@@ -62,9 +65,11 @@ const catalogues: Authorization.ModelOptions["catalogues"] = [
   TaxCodes.actions,
   TaxSettings.actions,
   Invoices.actions,
+  CreditNotes.actions,
   Accounts.actions,
   AccountMappings.actions,
   Journals.actions,
+  Balances.actions,
   Periods.actions,
 ];
 
@@ -90,6 +95,7 @@ const policies = [
   ...Array.map(
     [
       Invoices.actions.action("read"),
+      CreditNotes.actions.action("read"),
       AccountMappings.actions.action("read"),
       Accounts.actions.action("read"),
       Journals.actions.action("list"),
@@ -103,7 +109,13 @@ const policies = [
       }),
   ),
   ...permit("ana", Auth.Entity.ref("User", "ana"), typesOf(catalogues)),
-  ...permit("lee", Auth.Entity.ref("User", "lee"), typesOf([Parties.actions, Invoices.actions])),
+  ...permit(
+    "lee",
+    Auth.Entity.ref("User", "lee"),
+    typesOf([Parties.actions, Invoices.actions, CreditNotes.actions]),
+  ),
+  // Kim writes credit notes, and sees no invoice.
+  ...permit("kim", Auth.Entity.ref("User", "kim"), typesOf([CreditNotes.actions])),
   ...permit(
     "working-out",
     Auth.System.ref(Invoicing.NAME),
@@ -180,6 +192,7 @@ export const servicesWithLedger = <E>(database: Layer.Layer<Database, E>) =>
 /** Runs a case as Ana, for a new company that numbers its invoices and journals. */
 export const inCompany = Sales.inCompanyWith([
   ["INV", Invoice.documentType],
+  ["CN", CreditNote.documentType],
   ["J", Journal.documentType],
 ]);
 
@@ -214,6 +227,17 @@ export const issuedTo = Effect.fnUntraced(function* (
   const invoices = yield* Invoices.Invoices;
   const { id } = yield* invoices.create({ customerId, lines });
   return yield* invoices.issue(id, date);
+});
+
+/** A credit note that was issued: for all that is left of the invoice, unless it is given lines. */
+export const creditedFor = Effect.fnUntraced(function* (
+  invoiceId: Invoice.InvoiceId,
+  lines?: CreditNote.Lines,
+  date?: Invoice.IssueInput,
+) {
+  const creditNotes = yield* CreditNotes.CreditNotes;
+  const { id } = yield* creditNotes.create({ invoiceId, ...(lines !== undefined && { lines }) });
+  return yield* creditNotes.issue(id, date);
 });
 
 /** What something is refused with. */

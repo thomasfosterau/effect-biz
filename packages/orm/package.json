@@ -64,6 +64,18 @@
       "types": "./dist/manufacturing/Manufacturing.d.ts",
       "default": "./dist/manufacturing/Manufacturing.js"
     },
+    "./payables/BillsLink": {
+      "types": "./dist/payables/BillsLink.d.ts",
+      "default": "./dist/payables/BillsLink.js"
+    },
+    "./payables/Payables": {
+      "types": "./dist/payables/Payables.d.ts",
+      "default": "./dist/payables/Payables.js"
+    },
+    "./payables/PayablesSubscriber": {
+      "types": "./dist/payables/PayablesSubscriber.d.ts",
+      "default": "./dist/payables/PayablesSubscriber.js"
+    },
     "./invoicing/Invoicing": {
       "types": "./dist/invoicing/Invoicing.d.ts",
       "default": "./dist/invoicing/Invoicing.js"

@@ -8,3 +8,6 @@
 
 /** What the commands on an invoice decide. */
 export * as Rules from "./internal/rules.js";
+
+/** What the commands on a credit note decide. */
+export * as CreditRules from "./internal/creditRules.js";

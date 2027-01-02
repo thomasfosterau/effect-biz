@@ -81,6 +81,13 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.
 - **`internal/stores.ts` is not provided to the host**: `Hr.layer`, `OrgChart.layer` and the subscriber build it for themselves, over the same database.
 
+### Payables (`src/payables/`)
+
+- **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.
+- **`BillsLink` loads the bills module**, so it is a subpath of its own. What makes payables of another module's documents is another.
+- **Payables are made from the document as it is now**, not from its event alone: one that was voided before its approval was heard of owes nothing.
+- **`internal/stores.ts` is not provided to the host**: `Payables.layer` and each subscriber build it for themselves, over the same database.
+
 ## Tests
 
 `tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/` and `tests/hr/` for those modules, over the fixtures of core's tests for the modules beneath it.

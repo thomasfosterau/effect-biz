@@ -59,12 +59,15 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./crm/Crm` | [Customer relationships](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/crm.md): their services, the timeline, and the migrations of their tables |
 | `./crm/LeadSubscriber`, `./crm/ConsentSubscriber`, `./crm/SegmentSubscriber`, `./crm/ActivitySubscriber`, `./crm/OpportunitySubscriber` | What joins the CRM to merged parties, to its own events and to sales |
 | `./invoicing/Invoicing` | [Invoicing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/invoicing.md): its services, and the migrations of its tables |
-| `./invoicing/InvoicingSubscriber` | What joins invoices to merged parties |
+| `./invoicing/InvoicingSubscriber` | What joins invoices and credit notes to merged parties |
 | `./bills/Bills` | [Bills](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/bills.md): their services, and the migrations of their tables |
 | `./bills/BillsSubscriber` | What joins bills to approvals, to purchase orders and to merged parties |
 | `./manufacturing/Manufacturing` | [Manufacturing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/manufacturing.md): its services, and the migrations of its tables |
 | `./hr/Hr` | [Human resources](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/hr.md): its services, and the migrations of its tables |
 | `./hr/OrgChart`, `./hr/HrSubscriber` | What tells approvals who manages whom, and what joins employees to merged parties |
+| `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their service, and the migrations of their tables |
+| `./payables/BillsLink` | What makes payables of supplier bills |
+| `./payables/PayablesSubscriber` | What joins payables to merged parties |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

@@ -36,6 +36,8 @@ export {
   type Happened,
   /** Fails when a condition holds. */
   refuseIf,
+  /** The date that a moment falls on in the company's time zone. */
+  dateAt,
   /** The date it is in the company's time zone. */
   todayAt,
 } from "./internal/service.js";

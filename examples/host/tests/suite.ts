@@ -12,6 +12,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -212,6 +213,33 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       );
       expect(posting.meta.journalIds).toHaveLength(1);
 
+      // One of the desks is credited again, in part.
+      const [billed] = issued.attributes.lines;
+      const credited = yield* Effect.fromOption(Option.fromUndefinedOr(billed));
+      const { data: note } = yield* invoicing["credit-note.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "credit-notes",
+            attributes: {
+              invoiceId: bill.id,
+              lines: [{ lineId: credited.id, amount: Money.make(Decimal.make("100"), currency) }],
+            },
+          },
+        },
+      });
+      yield* invoicing["credit-note.issue"]({
+        params: { id: note.id },
+        payload: { meta: { date: CalendarDate.CalendarDate.make("2028-02-01"), version: 1 } },
+      });
+      const { data: left } = yield* invoicing["invoice.get"]({
+        params: { id: bill.id },
+        query: {},
+      });
+      expect(
+        Option.map(left.attributes.credited, ({ amount }) => BigDecimal.format(amount)),
+      ).toEqual(Option.some("110"));
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",
@@ -362,6 +390,21 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ),
         eventually,
       );
+
+      // It is owed from then on, and is in the ageing.
+      const owed = yield* lee.payables["payable.list"]({
+        query: { filter: Filter.eq("entityId", draft.id) },
+      }).pipe(
+        Effect.flatMap(({ data }) => Effect.fromOption(Array.head(data))),
+        eventually,
+      );
+      expect([owed.attributes.reference, owed.attributes.dueOn]).toEqual(["INV-7", "2026-07-20"]);
+      const { meta } = yield* lee.payables["payable.ageing"]({
+        payload: { meta: { asAt: owed.attributes.date, payeeId: supplier.id } },
+      });
+      expect(Array.map(meta.rows, ({ total: all }) => BigDecimal.format(all.amount))).toEqual([
+        "329.97",
+      ]);
     }),
   );
 
