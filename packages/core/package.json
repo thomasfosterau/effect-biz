@@ -338,6 +338,42 @@
       "types": "./dist/imports/Rpc.d.ts",
       "default": "./dist/imports/Rpc.js"
     },
+    "./assets": {
+      "types": "./dist/assets/index.d.ts",
+      "default": "./dist/assets/index.js"
+    },
+    "./assets/Asset": {
+      "types": "./dist/assets/Asset.d.ts",
+      "default": "./dist/assets/Asset.js"
+    },
+    "./assets/AssetEvent": {
+      "types": "./dist/assets/AssetEvent.d.ts",
+      "default": "./dist/assets/AssetEvent.js"
+    },
+    "./assets/AssetFile": {
+      "types": "./dist/assets/AssetFile.d.ts",
+      "default": "./dist/assets/AssetFile.js"
+    },
+    "./assets/AssetFiles": {
+      "types": "./dist/assets/AssetFiles.d.ts",
+      "default": "./dist/assets/AssetFiles.js"
+    },
+    "./assets/Assets": {
+      "types": "./dist/assets/Assets.d.ts",
+      "default": "./dist/assets/Assets.js"
+    },
+    "./assets/HttpApi": {
+      "types": "./dist/assets/HttpApi.d.ts",
+      "default": "./dist/assets/HttpApi.js"
+    },
+    "./assets/Placement": {
+      "types": "./dist/assets/Placement.d.ts",
+      "default": "./dist/assets/Placement.js"
+    },
+    "./assets/Rpc": {
+      "types": "./dist/assets/Rpc.d.ts",
+      "default": "./dist/assets/Rpc.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"

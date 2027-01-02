@@ -1,6 +1,7 @@
 /** Every module's JSON:API groups in one API. */
 import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
 import * as CrmHttpApi from "@thomasfosterau/effect-biz/crm/HttpApi";
+import * as AssetsHttpApi from "@thomasfosterau/effect-biz/assets/HttpApi";
 import * as ExchangeRatesHttpApi from "@thomasfosterau/effect-biz/exchange-rates/HttpApi";
 import * as DimensionsHttpApi from "@thomasfosterau/effect-biz/dimensions/HttpApi";
 import * as ImportsHttpApi from "@thomasfosterau/effect-biz/imports/HttpApi";
@@ -60,6 +61,8 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.PackingSlipGroup)
   .add(InventoryHttpApi.RuleGroup)
   .add(InventoryHttpApi.ReportGroup)
+  .add(AssetsHttpApi.AssetGroup)
+  .add(AssetsHttpApi.AssetFileGroup)
   .add(LedgerHttpApi.LedgerGroup)
   .add(ExchangeRatesHttpApi.RateGroup)
   .add(ManufacturingHttpApi.RoutingGroup)
@@ -176,6 +179,10 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "receivables", (handlers) =>
     handlers.handleAll(ReceivablesHttpApi.receivableHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "assets", (handlers) => handlers.handleAll(AssetsHttpApi.handlers)),
+  HttpApiBuilder.group(HostApi, "asset-files", (handlers) =>
+    handlers.handleAll(AssetsHttpApi.fileHandlers),
   ),
   HttpApiBuilder.group(HostApi, "ledger", (handlers) =>
     handlers.handleAll(LedgerHttpApi.ledgerHandlers),

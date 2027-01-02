@@ -19,6 +19,7 @@ import * as LeadEvent from "@thomasfosterau/effect-biz/crm/LeadEvent";
 import * as OpportunityEvent from "@thomasfosterau/effect-biz/crm/OpportunityEvent";
 import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
 import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
+import * as AssetEvent from "@thomasfosterau/effect-biz/assets/AssetEvent";
 import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/DimensionEvent";
 import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/DimensionValueEvent";
 import * as ImportJobEvent from "@thomasfosterau/effect-biz/imports/ImportJobEvent";
@@ -130,6 +131,7 @@ const trailed = Array.flatten([
   OpportunityEvent.auditTrail,
   PipelineEvent.auditTrail,
   SegmentEvent.auditTrail,
+  AssetEvent.auditTrail,
   DepartmentEvent.auditTrail,
   EmployeeEvent.auditTrail,
   EmploymentContractEvent.auditTrail,

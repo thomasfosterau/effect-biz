@@ -138,6 +138,14 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.
 - **`internal/stores.ts` is not provided to the host**: `Hr.layer`, `OrgChart.layer` and the subscriber build it for themselves, over the same database.
 
+### Assets (`src/assets/`)
+
+- **What changes what is part of what holds the company's row in `asset_registers` first** (`holding` in `internal/assets.ts`), as a check for cycles, or for parts, must be so still at the commit. What changes one asset alone does not.
+- **A placement is written with each version of an asset that is somewhere else**, in one unit of work, under that version, and no row of `asset_placements` is ever changed.
+- **What is part of an asset moves and goes with it**, each part with a placement and an event of its own.
+- **Employees, departments, warehouses and locations are read through their services** (`internal/placing.ts`), as `assets.look-up`.
+- **`AssetFiles` has a layer of its own**, as it needs the host's `Attachments`.
+
 ### Payables (`src/payables/`)
 
 - **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.

@@ -88,6 +88,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./receivables/Receivables` | [Receivables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/receivables.md): their services, and the migrations of their tables |
 | `./receivables/InvoicingLink` | What makes receivables of invoices and credit notes |
 | `./receivables/ReceivablesSubscriber` | What joins receivables to merged parties |
+| `./assets/Assets` | [Assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/assets.md): its services, and the migrations of its tables |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

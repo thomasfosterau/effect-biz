@@ -18,6 +18,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
 import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
@@ -224,6 +225,9 @@ export const layer = Layer.mergeAll(
     ),
     Layer.provideMerge(Hr.layer),
   ),
+  Assets.layerFiles,
+  // Assets are somewhere, and somebody has them.
+  Assets.layer.pipe(Layer.provide(inventory), Layer.provideMerge(Hr.layer)),
   Dimensions.layer,
   // No invoice is issued that the ledger would not take.
   InvoiceDocuments.layer.pipe(
