@@ -1,0 +1,189 @@
+/**
+ * Employees, departments and positions over `effect/rpc`: the same commands
+ * and queries as over HTTP.
+ *
+ * See {@link layer} for an example.
+ *
+ * @module
+ */
+
+import * as Rpc from "effect/rpc/Rpc";
+import * as RpcGroup from "effect/rpc/RpcGroup";
+import * as Schema from "effect/Schema";
+import * as Api from "../Api.js";
+import * as Audit from "../Audit.js";
+import * as Department from "./Department.js";
+import * as Employee from "./Employee.js";
+import * as Internal from "./internal/api.js";
+import * as Position from "./Position.js";
+
+const error = Api.Errors;
+
+const success = Employee.Employee;
+
+const id = Employee.EmployeeId;
+
+/** The version the caller read, or none to change whatever is stored. */
+const version = Schema.optionalKey(Audit.Version);
+
+/** Every command and query of `Employees`, `Departments` and `Positions`. */
+export const HrRpcs = RpcGroup.make(
+  Rpc.make("employee.hire", { payload: Employee.HireInput, success, error }),
+  Rpc.make("employee.get", { payload: { id }, success, error }),
+  Rpc.make("employee.list", {
+    payload: Internal.SearchEmployees,
+    success: Api.page(success),
+    error,
+  }),
+  Rpc.make("employee.update", {
+    payload: { id, input: Employee.UpdateInput, version },
+    success,
+    error,
+  }),
+  Rpc.make("employee.assign", {
+    payload: { id, input: Employee.AssignInput, version },
+    success,
+    error,
+  }),
+  Rpc.make("employee.terminate", {
+    payload: { id, input: Employee.TerminateInput, version },
+    success,
+    error,
+  }),
+  Rpc.make("employee.reinstate", { payload: { id, version }, success, error }),
+  Rpc.make("employee.managers", { payload: { id }, success: Schema.Array(success), error }),
+  Rpc.make("employee.reports", { payload: { id }, success: Schema.Array(success), error }),
+  Rpc.make("employee.archive", { payload: { id, version }, success, error }),
+  Rpc.make("employee.restore", { payload: { id, version }, success, error }),
+  Rpc.make("department.create", {
+    payload: Department.CreateInput,
+    success: Department.Department,
+    error,
+  }),
+  Rpc.make("department.get", {
+    payload: { id: Department.DepartmentId },
+    success: Department.Department,
+    error,
+  }),
+  Rpc.make("department.list", {
+    payload: Internal.ListDepartments,
+    success: Api.page(Department.Department),
+    error,
+  }),
+  Rpc.make("department.update", {
+    payload: { id: Department.DepartmentId, input: Department.UpdateInput, version },
+    success: Department.Department,
+    error,
+  }),
+  Rpc.make("department.archive", {
+    payload: { id: Department.DepartmentId, version },
+    success: Department.Department,
+    error,
+  }),
+  Rpc.make("department.restore", {
+    payload: { id: Department.DepartmentId, version },
+    success: Department.Department,
+    error,
+  }),
+  Rpc.make("position.create", { payload: Position.CreateInput, success: Position.Position, error }),
+  Rpc.make("position.get", {
+    payload: { id: Position.PositionId },
+    success: Position.Position,
+    error,
+  }),
+  Rpc.make("position.list", {
+    payload: Internal.ListPositions,
+    success: Api.page(Position.Position),
+    error,
+  }),
+  Rpc.make("position.update", {
+    payload: { id: Position.PositionId, input: Position.UpdateInput, version },
+    success: Position.Position,
+    error,
+  }),
+  Rpc.make("position.archive", {
+    payload: { id: Position.PositionId, version },
+    success: Position.Position,
+    error,
+  }),
+  Rpc.make("position.restore", {
+    payload: { id: Position.PositionId, version },
+    success: Position.Position,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("hr.")
+  .middleware(Api.RpcContext);
+
+/**
+ * The handlers of {@link HrRpcs}, over the module's services.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import { RpcServer } from "effect/rpc";
+ * import * as Api from "@thomasfosterau/effect-biz/Api";
+ * import * as HrRpc from "@thomasfosterau/effect-biz/hr/Rpc";
+ *
+ * // Give it the services, a protocol, and an `Api.RequestContext` of your own
+ * // that names the caller's principal.
+ * export const Server = RpcServer.layer(HrRpc.HrRpcs).pipe(
+ *   Layer.provide(HrRpc.layer),
+ *   Layer.provide(Api.layerRpc),
+ * );
+ *
+ * console.log(HrRpc.HrRpcs.requests.has("hr.employee.hire")); // true
+ * ```
+ */
+export const layer = HrRpcs.toLayer({
+  "hr.employee.hire": (input) => Internal.withEmployees((employees) => employees.hire(input)),
+  "hr.employee.get": (payload) => Internal.withEmployees((employees) => employees.get(payload.id)),
+  "hr.employee.list": Internal.findEmployees,
+  "hr.employee.update": (payload) =>
+    Internal.withEmployees((employees) =>
+      employees.update(payload.id, payload.input, payload.version),
+    ),
+  "hr.employee.assign": (payload) =>
+    Internal.withEmployees((employees) =>
+      employees.assign(payload.id, payload.input, payload.version),
+    ),
+  "hr.employee.terminate": (payload) =>
+    Internal.withEmployees((employees) =>
+      employees.terminate(payload.id, payload.input, payload.version),
+    ),
+  "hr.employee.reinstate": (payload) =>
+    Internal.withEmployees((employees) => employees.reinstate(payload.id, payload.version)),
+  "hr.employee.archive": (payload) =>
+    Internal.withEmployees((employees) => employees.archive(payload.id, payload.version)),
+  "hr.employee.restore": (payload) =>
+    Internal.withEmployees((employees) => employees.restore(payload.id, payload.version)),
+  "hr.employee.managers": (payload) =>
+    Internal.withEmployees((employees) => employees.managersOf(payload.id)),
+  "hr.employee.reports": (payload) =>
+    Internal.withEmployees((employees) => employees.reportsOf(payload.id)),
+  "hr.department.create": (input) =>
+    Internal.withDepartments((departments) => departments.create(input)),
+  "hr.department.get": (payload) =>
+    Internal.withDepartments((departments) => departments.get(payload.id)),
+  "hr.department.list": Internal.findDepartments,
+  "hr.department.update": (payload) =>
+    Internal.withDepartments((departments) =>
+      departments.update(payload.id, payload.input, payload.version),
+    ),
+  "hr.department.archive": (payload) =>
+    Internal.withDepartments((departments) => departments.archive(payload.id, payload.version)),
+  "hr.department.restore": (payload) =>
+    Internal.withDepartments((departments) => departments.restore(payload.id, payload.version)),
+  "hr.position.create": (input) => Internal.withPositions((positions) => positions.create(input)),
+  "hr.position.get": (payload) => Internal.withPositions((positions) => positions.get(payload.id)),
+  "hr.position.list": Internal.findPositions,
+  "hr.position.update": (payload) =>
+    Internal.withPositions((positions) =>
+      positions.update(payload.id, payload.input, payload.version),
+    ),
+  "hr.position.archive": (payload) =>
+    Internal.withPositions((positions) => positions.archive(payload.id, payload.version)),
+  "hr.position.restore": (payload) =>
+    Internal.withPositions((positions) => positions.restore(payload.id, payload.version)),
+});

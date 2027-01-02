@@ -442,6 +442,10 @@
       "types": "./dist/hr/Employees.d.ts",
       "default": "./dist/hr/Employees.js"
     },
+    "./hr/HttpApi": {
+      "types": "./dist/hr/HttpApi.d.ts",
+      "default": "./dist/hr/HttpApi.js"
+    },
     "./hr/Position": {
       "types": "./dist/hr/Position.d.ts",
       "default": "./dist/hr/Position.js"
@@ -457,6 +461,10 @@
     "./hr/Reporting": {
       "types": "./dist/hr/Reporting.d.ts",
       "default": "./dist/hr/Reporting.js"
+    },
+    "./hr/Rpc": {
+      "types": "./dist/hr/Rpc.d.ts",
+      "default": "./dist/hr/Rpc.js"
     },
     "./tax": {
       "types": "./dist/tax/index.d.ts",

@@ -2,6 +2,7 @@
 import * as CatalogueRpc from "@thomasfosterau/effect-biz/catalogue/Rpc";
 import * as CrmRpc from "@thomasfosterau/effect-biz/crm/Rpc";
 import * as ExchangeRatesRpc from "@thomasfosterau/effect-biz/exchange-rates/Rpc";
+import * as HrRpc from "@thomasfosterau/effect-biz/hr/Rpc";
 import * as InventoryRpc from "@thomasfosterau/effect-biz/inventory/Rpc";
 import * as InvoicingRpc from "@thomasfosterau/effect-biz/invoicing/Rpc";
 import * as ManufacturingRpc from "@thomasfosterau/effect-biz/manufacturing/Rpc";
@@ -54,6 +55,7 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   TaxRpc.TaxRpcs,
   InvoicingRpc.InvoiceRpcs,
   ManufacturingRpc.BillRpcs,
+  HrRpc.HrRpcs,
   WorkflowRpc.ApprovalRpcs,
 );
 
@@ -95,5 +97,6 @@ export const layerHandlers = Layer.mergeAll(
   TaxRpc.layer,
   InvoicingRpc.layer,
   ManufacturingRpc.layer,
+  HrRpc.layer,
   WorkflowRpc.layer,
 );

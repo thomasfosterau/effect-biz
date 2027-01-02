@@ -18,6 +18,9 @@ import * as LeadEvent from "@thomasfosterau/effect-biz/crm/LeadEvent";
 import * as OpportunityEvent from "@thomasfosterau/effect-biz/crm/OpportunityEvent";
 import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
 import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
+import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
+import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
+import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
@@ -67,6 +70,7 @@ import * as ConsentSubscriber from "@thomasfosterau/effect-biz-orm/crm/ConsentSu
 import * as LeadSubscriber from "@thomasfosterau/effect-biz-orm/crm/LeadSubscriber";
 import * as OpportunitySubscriber from "@thomasfosterau/effect-biz-orm/crm/OpportunitySubscriber";
 import * as SegmentSubscriber from "@thomasfosterau/effect-biz-orm/crm/SegmentSubscriber";
+import * as HrSubscriber from "@thomasfosterau/effect-biz-orm/hr/HrSubscriber";
 import * as InventorySubscriber from "@thomasfosterau/effect-biz-orm/inventory/InventorySubscriber";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
@@ -100,6 +104,9 @@ const trailed = Array.flatten([
   OpportunityEvent.auditTrail,
   PipelineEvent.auditTrail,
   SegmentEvent.auditTrail,
+  DepartmentEvent.auditTrail,
+  EmployeeEvent.auditTrail,
+  PositionEvent.auditTrail,
   IncomingStockEvent.auditTrail,
   LocationEvent.auditTrail,
   LotEvent.auditTrail,
@@ -163,6 +170,7 @@ const own = Effect.all(
     InvoicingSubscriber.repointMerged,
     BillsSubscriber.repointMerged,
     PayablesSubscriber.repointMerged,
+    HrSubscriber.repointMerged,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,

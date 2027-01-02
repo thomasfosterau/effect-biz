@@ -3,7 +3,6 @@ import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
@@ -22,40 +21,10 @@ import * as Positions from "../../src/hr/Positions.ts";
 import * as HrEvents from "../../src/hr/index.ts";
 import * as Party from "../../src/party/Party.ts";
 import * as PersonalData from "../../src/PersonalData.ts";
-import { implementationOf, StandIn } from "../provider.fixtures.ts";
+import { StandIn } from "../provider.fixtures.ts";
+import { services } from "./fixtures.ts";
 
 const uuid = "0190a6e4-1c2d-7abc-8def-0123456789ab";
-
-/** Ana does everything; Lee does nothing. */
-const authorizer = Layer.orDie(
-  Auth.Authorizer.Authorizer.layer({
-    policies: [
-      Auth.Policy.permit({
-        id: "ana-manages",
-        principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
-      }),
-    ],
-    model: Authorization.model({
-      principals: ["User"],
-      catalogues: [Departments.actions, Employees.actions, Positions.actions],
-    }),
-  }),
-);
-
-const services = Layer.mergeAll(
-  Layer.effect(
-    Departments.Departments,
-    Effect.flatMap(implementationOf<Departments.Implementation>("Departments"), Departments.make),
-  ),
-  Layer.effect(
-    Employees.Employees,
-    Effect.flatMap(implementationOf<Employees.Implementation>("Employees"), Employees.make),
-  ),
-  Layer.effect(
-    Positions.Positions,
-    Effect.flatMap(implementationOf<Positions.Implementation>("Positions"), Positions.make),
-  ),
-).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
 const as =
   (user: string) =>
