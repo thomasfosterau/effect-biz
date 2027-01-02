@@ -25,6 +25,7 @@ import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoic
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as PlanningStorage from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as AssetStorage from "@thomasfosterau/effect-biz-orm/assets/Assets";
+import * as PlanningPurchasingLink from "@thomasfosterau/effect-biz-orm/manufacturing/PurchasingLink";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Api from "@thomasfosterau/effect-biz/Api";
@@ -96,6 +97,8 @@ import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import * as Forecasts from "@thomasfosterau/effect-biz/manufacturing/Forecasts";
+import * as LotSizes from "@thomasfosterau/effect-biz/manufacturing/LotSizes";
 import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
@@ -269,6 +272,8 @@ const everyday = [
   WorkCentres.actions,
   WorkOrders.actions,
   Planning.actions,
+  Forecasts.actions,
+  LotSizes.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -443,6 +448,7 @@ const policies = [
     InvoicingLink.lookUp,
     Manufacturing.lookUp,
     PlanningStorage.lookUp,
+    PlanningPurchasingLink.lookUp,
     Hr.lookUp,
     AssetStorage.lookUp,
   ]),

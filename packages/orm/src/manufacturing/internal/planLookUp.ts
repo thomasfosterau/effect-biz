@@ -9,10 +9,13 @@ import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
+import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import { asSystem } from "../../internal/asSystem.js";
 import type { LookUp } from "../../LookUp.js";
 
-/** Reads the stock, what is made and bought, and how long buying takes. */
+/**
+ * Reads the stock, what is made and bought, and how long buying takes, plans work orders, and plans and
+ * applies a plan for the workflow. */
 export const planningLookUp: LookUp = {
   name: Planning.NAME,
   actions: [
@@ -24,6 +27,12 @@ export const planningLookUp: LookUp = {
     Reservations.actions.action("read"),
     Arrivals.actions.action("read"),
     ReplenishmentRules.actions.action("list"),
+    Planning.actions.action("run"),
+    Planning.actions.action("apply"),
+    WorkOrders.actions.action("list"),
+    WorkOrders.actions.action("create"),
+    WorkOrders.actions.action("update"),
+    WorkOrders.actions.action("cancel"),
   ],
 };
 

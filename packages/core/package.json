@@ -546,6 +546,30 @@
       "types": "./dist/manufacturing/Planning.d.ts",
       "default": "./dist/manufacturing/Planning.js"
     },
+    "./manufacturing/Forecast": {
+      "types": "./dist/manufacturing/Forecast.d.ts",
+      "default": "./dist/manufacturing/Forecast.js"
+    },
+    "./manufacturing/ForecastEvent": {
+      "types": "./dist/manufacturing/ForecastEvent.d.ts",
+      "default": "./dist/manufacturing/ForecastEvent.js"
+    },
+    "./manufacturing/Forecasts": {
+      "types": "./dist/manufacturing/Forecasts.d.ts",
+      "default": "./dist/manufacturing/Forecasts.js"
+    },
+    "./manufacturing/LotSize": {
+      "types": "./dist/manufacturing/LotSize.d.ts",
+      "default": "./dist/manufacturing/LotSize.js"
+    },
+    "./manufacturing/LotSizeEvent": {
+      "types": "./dist/manufacturing/LotSizeEvent.d.ts",
+      "default": "./dist/manufacturing/LotSizeEvent.js"
+    },
+    "./manufacturing/LotSizes": {
+      "types": "./dist/manufacturing/LotSizes.d.ts",
+      "default": "./dist/manufacturing/LotSizes.js"
+    },
     "./manufacturing/PlanningRun": {
       "types": "./dist/manufacturing/PlanningRun.d.ts",
       "default": "./dist/manufacturing/PlanningRun.js"
@@ -553,6 +577,10 @@
     "./manufacturing/PlanningRunEvent": {
       "types": "./dist/manufacturing/PlanningRunEvent.d.ts",
       "default": "./dist/manufacturing/PlanningRunEvent.js"
+    },
+    "./manufacturing/PlanningWorkflow": {
+      "types": "./dist/manufacturing/PlanningWorkflow.d.ts",
+      "default": "./dist/manufacturing/PlanningWorkflow.js"
     },
     "./manufacturing/ProviderInternal": {
       "types": "./dist/manufacturing/ProviderInternal.d.ts",

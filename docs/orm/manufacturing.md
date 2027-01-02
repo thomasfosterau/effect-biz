@@ -1,6 +1,6 @@
 # Manufacturing, in your database
 
-`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1. `manufacturing/WorkOrders` keeps its work orders, and `manufacturing/Planning` its planning runs.
+`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1. `manufacturing/WorkOrders` keeps its work orders, and `manufacturing/Planning` its planning runs, forecasts and lot sizes.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
@@ -148,11 +148,28 @@ An order is released in one transaction with its reservations and what is expect
 
 ## Planning
 
-`Planning.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/Planning` provides core's [`Planning`](../manufacturing/planning.md). It needs inventory too, and keeps its runs in tables of their own: list `Planning.module` with `Manufacturing.module` in the migrations.
+`Planning.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/Planning` provides core's [`Planning`, `Forecasts` and `LotSizes`](../manufacturing/planning.md). It needs inventory and `WorkOrders` too, and keeps them in tables of their own: list `Planning.module` with `Manufacturing.module` in the migrations.
 
-It reads inventory and the catalogue through their services, [as the system principal](reading-others.md) `manufacturing.plan`: allow it what `Planning.lookUp` lists. Without that, a run fails with `Unavailable`.
+It reads inventory and the catalogue through their services, [as the system principal](reading-others.md) `manufacturing.plan`: allow it what `Planning.lookUp` lists. Without that, a run fails with `Unavailable`, and so does a new forecast or lot size.
 
-A run reads all it needs before it writes, and holds nothing meanwhile. What moves while it reads is put right by the next run. Its lines are written with it, in one transaction.
+A run reads all it needs before it writes, and holds nothing meanwhile. What moves while it reads is put right by the next run. Its lines are written with it, in one transaction. Applying it makes each work order in a transaction of its own, as one numbers no more than one.
+
+Two more are for a host that has what they need:
+
+- `manufacturing/PurchasingLink` loads purchasing. Its subscriber `requestPurchases` [suggests what an applied plan is to buy](../manufacturing/planning.md#what-is-to-be-bought). Allow `PurchasingLink.lookUp` with the others.
+- `manufacturing/PlanningRunner` runs the [workflow](../manufacturing/planning.md#running-it-on-a-schedule) that plans and applies, on the host's [engine](../workflow/README.md).
+
+```ts
+import { Effect, Layer } from "effect";
+import * as PlanningRunner from "@thomasfosterau/effect-biz-orm/manufacturing/PlanningRunner";
+import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/manufacturing/PurchasingLink";
+
+// Beside your other subscribers and workflows.
+export const subscribers = Effect.all([PurchasingLink.requestPurchases]);
+export const workflows = Layer.mergeAll(PlanningRunner.layer);
+
+console.log(PurchasingLink.lookUp.name); // "manufacturing.request-purchases"
+```
 
 ## What the host allows
 
@@ -170,4 +187,5 @@ Which days are worked comes from the host's `HolidayCalendars`: give `Localisati
 - **Work orders** are in `effect_biz_manufacturing_work_orders`, with what they were released with and what was done for them as JSON. A unique index holds a number within its company.
 - **What orders cost** is in `effect_biz_manufacturing_work_order_costs`: a row for each time something was added to it, which never changes. What their stock cost is inventory's alone.
 - **Planning runs** are in `effect_biz_manufacturing_planning_runs`, and their lines in `effect_biz_manufacturing_plan_lines`. Nothing takes old ones away.
+- **Forecasts** are in `effect_biz_manufacturing_forecasts`, and **lot sizes** in `effect_biz_manufacturing_lot_sizes`, where a unique index holds one for each warehouse and variant, archived or not.
 - **Ids** are UUIDs. Any other is `NotFound`.

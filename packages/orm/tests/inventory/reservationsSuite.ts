@@ -77,6 +77,27 @@ export const reservationsSuite = <E>(storage: Storage<E>): void =>
         expect(yield* promisesOf(mug)).toEqual(["A 1+1", "B 2+0"]);
       }));
 
+    test("they are found by the day that they are wanted, or else were made", () =>
+      Effect.gen(function* () {
+        const reservations = yield* Reservations.Reservations;
+        const { sydney, mug } = yield* newShelf();
+        yield* need(sydney, mug, "A", "1", { requestedOn: day("1970-02-10") });
+        yield* need(sydney, mug, "B", "1", { requestedOn: day("1969-12-31") });
+        // It is the first of January.
+        yield* need(sydney, mug, "C", "1");
+        const since = (on: string) =>
+          Effect.map(
+            reservations.find({ eq: { variantId: mug.variantId }, wantedSince: day(on) }),
+            ({ items }) => Array.map(items, ({ documentId }) => documentId).toSorted(),
+          );
+        expect([
+          yield* since("1969-12-31"),
+          yield* since("1970-01-01"),
+          yield* since("1970-01-02"),
+          yield* since("1970-02-11"),
+        ]).toEqual([["A", "B", "C"], ["A", "C"], ["A"], []]);
+      }));
+
     test("priority comes first when the host's strategy says so", () =>
       Effect.gen(function* () {
         const { sydney, mug } = yield* newShelf();

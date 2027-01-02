@@ -31,6 +31,8 @@ The provider runs it: `ReplenishmentRunner.layer` of `@thomasfosterau/effect-biz
 
 Start it from an event of your scheduler with `WorkflowSubscriber.start`, naming the run after the day. To suggest as soon as something runs low, make a subscriber with `PurchasingSubscriber.recordNeeds` instead.
 
+[Planning](../manufacturing/planning.md#what-is-to-be-bought) of manufacturing suggests what its plans are to buy, with the source `planning`.
+
 ## Events
 
 `purchasing.suggestion.created`, `.updated`, `.accepted` and `.dismissed`.

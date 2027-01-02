@@ -6,8 +6,12 @@
  * @module
  */
 
+/** What is made and bought of what a plan says. */
+export * as Applying from "./internal/applying.js";
 /** What it costs to make something. */
 export * as Costing from "./internal/costing.js";
+/** What the commands on forecasts and lot sizes decide. */
+export * as Demand from "./internal/demand.js";
 /** What the commands that do the work of an order decide, and what they move. */
 export * as Doing from "./internal/doing.js";
 /** What making something takes, and where something is used. */

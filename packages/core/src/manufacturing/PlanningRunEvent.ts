@@ -58,5 +58,11 @@ export const payloadOf = ({
  */
 export const Completed = DomainEvent.make("manufacturing.planning-run.completed", Payload);
 
+/** The work orders of a run were planned. It may be said again of one that is applied again. */
+export const Applied = DomainEvent.make("manufacturing.planning-run.applied", Payload);
+
 /** Every event of planning runs, for `AuditTrail.subscriber`. */
-export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([Completed]);
+export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedAll([
+  Completed,
+  Applied,
+]);

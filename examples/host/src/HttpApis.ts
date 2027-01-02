@@ -70,6 +70,8 @@ export const HostApi = HttpApi.make("host")
   .add(ManufacturingHttpApi.WorkCentreGroup)
   .add(ManufacturingHttpApi.WorkOrderGroup)
   .add(ManufacturingHttpApi.PlanningGroup)
+  .add(ManufacturingHttpApi.ForecastGroup)
+  .add(ManufacturingHttpApi.LotSizeGroup)
   .add(PaymentTermsHttpApi.TermsGroup)
   .add(TaxHttpApi.TaxGroup)
   .add(InvoicingHttpApi.InvoiceGroup)
@@ -205,6 +207,12 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "planning-runs", (handlers) =>
     handlers.handleAll(ManufacturingHttpApi.planningHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "forecasts", (handlers) =>
+    handlers.handleAll(ManufacturingHttpApi.forecastHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "lot-sizes", (handlers) =>
+    handlers.handleAll(ManufacturingHttpApi.lotSizeHandlers),
   ),
   HttpApiBuilder.group(HostApi, "invoicing", (handlers) =>
     handlers.handleAll(InvoicingHttpApi.handlers),

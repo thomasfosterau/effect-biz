@@ -6,7 +6,7 @@ Manufacturing: bills of materials, which say what a product is made from, and ro
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/manufacturing/` is the provider that stores it, and nothing here may need it.
 
-Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders, where they are made, and what they reserve, bring and cost, and for planning, what there is, is promised and is to come. `LedgerLink.ts` alone also imports `ledger`, and stays out of the barrel. None of them imports it.
+Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders, where they are made, and what they reserve, bring and cost, and for planning, what there is, is promised and is to come. `LedgerLink.ts` alone also imports `ledger`, and stays out of the barrel. `PlanningWorkflow.ts` alone also imports `workflow`, for the workflow that plans on a schedule. None of them imports it.
 
 ## Invariants
 
@@ -33,8 +33,11 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **What was made keeps its worth.** Closing an order expenses what it cost beyond that, so that nothing of it is left in work in progress.
 - **A cost that nobody knows is named** (`uncosted`), never taken for nothing.
 - **Inventory is asked as a system principal**, `WorkOrders.NAME` or `Planning.NAME`, never as the caller.
-- **A plan is worked out here, and only here** (`internal/planning.ts`, over `internal/netting.ts`), from a snapshot that a provider read. The same snapshot always gives the same plan. It changes no document, and a run never changes.
+- **A plan is worked out here, and only here** (`internal/planning.ts`, over `internal/netting.ts`), from a snapshot that a provider read. The same snapshot always gives the same plan. It changes no document, and a run never changes: what applies one is apart.
 - **A planned work order is planned around as it is**: inventory hears of one only once it is released, so the plan adds what it takes and brings. Count neither twice.
+- **A work order that planning made and nobody has changed or released is planning's own** (`isFirm` in `internal/applying.ts`, by who changed it last): a run leaves it out of what there is, and applying the next plan changes or cancels it. Nothing else may change one as `Planning.NAME`. Every other order stays as it is.
+- **Applying a plan only makes the orders what the plan says** (`reconcile`), so that it can be cut short and begun again. Only the latest run is applied.
+- **A forecast is what is sold in all, orders included** (`internal/demand.ts`): each order is taken off one forecast, also once it has left, and only the rest is needed besides the orders.
 - **What can't be planned is a line with a reason**, and stops nothing else, but for a cycle.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
@@ -42,6 +45,8 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 ## Terms
 
 - **Planning run** — one plan of a warehouse, with a **line** for each thing to do. It is **netted**: what there is and is to come is taken off what is needed.
+- **Forecast** — how much of a variant a warehouse is thought to sell in a period.
+- **Lot size** — how much of a variant is made or bought at once. Without one it is **lot for lot**: what is short.
 - **Work order** — some of a variant to make in a warehouse, by a day.
 - **Bill of materials** — what a company makes some of a variant from. Each is one **revision** of the recipe.
 - **Component** — something used in the making. An **alternate** may be used in its place.

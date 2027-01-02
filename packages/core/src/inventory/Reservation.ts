@@ -23,6 +23,7 @@ import * as Product from "../catalogue/Product.js";
 import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Location from "./Location.js";
 import * as Lot from "./Lot.js";
@@ -130,6 +131,15 @@ export class Reservation extends Schema.Class<Reservation, { readonly brand: uni
   /** Who changed it, when, and its version. */
   audit: Audit.AuditFields,
 }) {}
+
+/** Which reservations to find: those that meet every condition given. */
+export interface ReservationQuery extends Query.Query<Reservation> {
+  /**
+   * They are wanted on this day or later. One that has no day counts by when
+   * it was made, in UTC.
+   */
+  readonly wantedSince?: CalendarDate.CalendarDate;
+}
 
 /** How much is set aside. */
 export const reservedOf = ({

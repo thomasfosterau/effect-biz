@@ -106,6 +106,20 @@ const makeStock = Effect.fnUntraced(function* () {
     },
   });
 
+  const reservations = yield* Repository.make({
+    table: tables.reservations,
+    entity: Entity.make(Reservation.ENTITY, Reservation.Reservation),
+    filterable: {
+      companyId: "id",
+      warehouseId: "id",
+      variantId: "id",
+      demand: "text",
+      documentId: "text",
+      isShort: "boolean",
+      status: "text",
+    },
+  });
+
   return {
     lots: {
       ...lots,
@@ -145,19 +159,21 @@ const makeStock = Effect.fnUntraced(function* () {
           when(given(query.lotIds), (ids) => among("lot_id", ids)),
         ),
     },
-    reservations: yield* Repository.make({
-      table: tables.reservations,
-      entity: Entity.make(Reservation.ENTITY, Reservation.Reservation),
-      filterable: {
-        companyId: "id",
-        warehouseId: "id",
-        variantId: "id",
-        demand: "text",
-        documentId: "text",
-        isShort: "boolean",
-        status: "text",
-      },
-    }),
+    reservations: {
+      ...reservations,
+      find: (query: Reservation.ReservationQuery, request: Page.Request = {}) =>
+        reservations.findWhere(
+          query,
+          request,
+          Option.toArray(
+            Option.map(
+              given(query.wantedSince),
+              (day) =>
+                sql`(requested_on >= ${day} OR (requested_on IS NULL AND created_at >= ${`${day}T00:00:00.000Z`}))`,
+            ),
+          ),
+        ),
+    },
     incoming: yield* Repository.make({
       table: tables.incoming,
       entity: Entity.make(IncomingStock.ENTITY, IncomingStock.IncomingStock),

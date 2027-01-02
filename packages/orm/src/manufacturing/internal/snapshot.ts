@@ -1,7 +1,7 @@
 /** Reads all that bears on the plan of a warehouse. */
 
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
-import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
@@ -13,25 +13,33 @@ import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
+import type * as Forecast from "@thomasfosterau/effect-biz/manufacturing/Forecast";
 import {
+  Applying,
   type Planned,
   RoutingRules,
   Rules,
 } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
-import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
+import { dateAt, everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
 import { productsAs, termsAs, unitsAs } from "../../catalogue/internal/reading.js";
 import { asPlanner, planningLookUp } from "./planLookUp.js";
+import { planStores } from "./planStores.js";
 import { reading } from "./revisions.js";
 import { billStore, routingStore, workCentreStore, workOrderStore } from "./stores.js";
+
+const isFirm = Applying.isFirm(Planning.NAME);
 
 const dependencies = Effect.all(
   {
@@ -39,6 +47,7 @@ const dependencies = Effect.all(
     routings: routingStore,
     centres: workCentreStore,
     orders: workOrderStore,
+    planned: planStores,
     products: productsAs(planningLookUp),
     units: unitsAs(planningLookUp),
     terms: termsAs(planningLookUp),
@@ -57,7 +66,7 @@ const every = <A, E extends { readonly _tag: string }, R>(
 
 /** What is planned: a warehouse, on a day. */
 interface Asked {
-  readonly companyId: Tenancy.CompanyId;
+  readonly company: Company.Company;
   readonly warehouseId: Location.WarehouseId;
   readonly today: CalendarDate.CalendarDate;
 }
@@ -70,6 +79,7 @@ const readerOf = ({
   routings,
   centres,
   orders,
+  planned: { forecasts, lotSizes },
   products,
   units,
   terms,
@@ -103,7 +113,7 @@ const readerOf = ({
 
   /** How much of each variant is in the warehouse, wherever in it. */
   const onHandOf = (
-    { companyId, warehouseId }: Asked,
+    { company: { id: companyId }, warehouseId }: Asked,
     variantIds: ReadonlyArray<Product.VariantId>,
   ) =>
     Effect.map(
@@ -133,8 +143,46 @@ const readerOf = ({
         ),
     );
 
+  /** What customers ordered of what is forecast, for a day of one of the periods. */
+  const soldOf = Effect.fnUntraced(function* (
+    { company, warehouseId }: Asked,
+    foreseen: ReadonlyArray<Forecast.Forecast>,
+  ) {
+    if (!Array.isReadonlyArrayNonEmpty(foreseen)) return [];
+    const first = Array.min(
+      Array.map(foreseen, ({ from }): string => from),
+      Order.String,
+    );
+    // The day of one that has none is the company's, which may begin before that of UTC.
+    const wantedSince = CalendarDate.addDays(CalendarDate.CalendarDate.make(first), -1);
+    const found = yield* every((page) =>
+      reservations.find(
+        {
+          eq: { companyId: company.id, warehouseId, demand: "sales-order" },
+          in: { variantId: Array.dedupe(variantsOf(foreseen)) },
+          wantedSince,
+        },
+        page,
+      ),
+    ).pipe(asPlanner("Reservations"));
+
+    return yield* Effect.forEach(
+      found,
+      ({ variantId, quantity, fulfilled, status, requestedOn, audit }) =>
+        Effect.map(
+          Option.match(requestedOn, {
+            onNone: () => dateAt(company, audit.createdAt),
+            onSome: Effect.succeed,
+          }),
+          (on) => ({ variantId, on, quantity: status === "released" ? fulfilled : quantity }),
+        ),
+      { concurrency: 1 },
+    );
+  });
+
   return Effect.fnUntraced(function* (asked: Asked) {
-    const { companyId, warehouseId, today } = asked;
+    const { company, warehouseId, today } = asked;
+    const { id: companyId } = company;
     const eq = { companyId, warehouseId };
     const promised = yield* every((page) =>
       reservations.find({ eq, in: { status: ["active", "partially-fulfilled"] } }, page),
@@ -145,13 +193,20 @@ const readerOf = ({
     const kept = yield* every((page) => rules.find({ eq }, page)).pipe(
       asPlanner("ReplenishmentRules"),
     );
-    const planned = yield* every((page) => orders.find({ eq: { ...eq, status: "planned" } }, page));
+    // Planning's own are planned anew.
+    const planned = Array.filter(
+      yield* every((page) => orders.find({ eq: { ...eq, status: "planned" } }, page)),
+      isFirm,
+    );
     const named = yield* bills.getMany(
       Array.dedupe(
         Array.getSomes(Array.map(planned, ({ billOfMaterialsId }) => billOfMaterialsId)),
       ),
     );
-    const wanted = Array.flatMap([promised, expected, kept, planned], variantsOf);
+    const foreseen = yield* every((page) =>
+      forecasts.find({ eq, range: { until: { gte: today } } }, page),
+    );
+    const wanted = Array.flatMap([promised, expected, kept, planned, foreseen], variantsOf);
     const current = Array.dedupeWith(
       yield* billsBeneath(companyId, [...wanted, ...Array.flatMap(named, Rules.usedBy)], named),
       (left, right) => left.id === right.id,
@@ -180,6 +235,9 @@ const readerOf = ({
         quantity: Reservation.openOf(each),
         on: each.requestedOn,
       })),
+      forecasts: foreseen,
+      sold: yield* soldOf(asked, foreseen),
+      lotSizes: yield* every((page) => lotSizes.find({ eq }, page)),
       supplies: Array.map(expected, (each) => ({
         variantId: each.variantId,
         quantity: IncomingStock.openOf(each),

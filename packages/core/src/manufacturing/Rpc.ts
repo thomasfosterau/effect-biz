@@ -15,6 +15,8 @@ import * as Audit from "../Audit.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
 import * as Explosion from "./Explosion.js";
 import * as LeadTime from "./LeadTime.js";
+import * as Forecast from "./Forecast.js";
+import * as LotSize from "./LotSize.js";
 import * as PlanningRun from "./PlanningRun.js";
 import * as RolledUpCost from "./RolledUpCost.js";
 import * as Routing from "./Routing.js";
@@ -358,6 +360,11 @@ export const PlanningRpcs = RpcGroup.make(
     success: PlanningRun.PlanningRun,
     error,
   }),
+  Rpc.make("planning-run.apply", {
+    payload: { id: PlanningRun.PlanningRunId },
+    success: PlanningRun.PlanningRun,
+    error,
+  }),
   Rpc.make("planning-run.get", {
     payload: { id: PlanningRun.PlanningRunId },
     success: PlanningRun.PlanningRun,
@@ -382,8 +389,118 @@ export const PlanningRpcs = RpcGroup.make(
 export const layerPlanning = PlanningRpcs.toLayer({
   "planning-runs.planning-run.run": (input) =>
     Internal.withPlanning((planning) => planning.run(input)),
+  "planning-runs.planning-run.apply": (payload) =>
+    Internal.withPlanning((planning) => planning.apply(payload.id)),
   "planning-runs.planning-run.get": (payload) =>
     Internal.withPlanning((planning) => planning.get(payload.id)),
   "planning-runs.planning-run.list": Internal.findPlanningRuns,
   "planning-runs.plan-line.list": Internal.findPlanLines,
+});
+
+/** Every command and query of `Forecasts`. */
+export const ForecastRpcs = RpcGroup.make(
+  Rpc.make("forecast.create", {
+    payload: Forecast.CreateInput,
+    success: Forecast.Forecast,
+    error,
+  }),
+  Rpc.make("forecast.get", {
+    payload: { id: Forecast.ForecastId },
+    success: Forecast.Forecast,
+    error,
+  }),
+  Rpc.make("forecast.list", {
+    payload: Internal.ListForecasts,
+    success: Api.page(Forecast.Forecast),
+    error,
+  }),
+  Rpc.make("forecast.update", {
+    payload: { id: Forecast.ForecastId, input: Forecast.UpdateInput, version },
+    success: Forecast.Forecast,
+    error,
+  }),
+  Rpc.make("forecast.archive", {
+    payload: { id: Forecast.ForecastId, version },
+    success: Forecast.Forecast,
+    error,
+  }),
+  Rpc.make("forecast.restore", {
+    payload: { id: Forecast.ForecastId, version },
+    success: Forecast.Forecast,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("forecasts.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link ForecastRpcs}, over `Forecasts`. */
+export const layerForecasts = ForecastRpcs.toLayer({
+  "forecasts.forecast.create": (input) =>
+    Internal.withForecasts((forecasts) => forecasts.create(input)),
+  "forecasts.forecast.get": (payload) =>
+    Internal.withForecasts((forecasts) => forecasts.get(payload.id)),
+  "forecasts.forecast.list": Internal.findForecasts,
+  "forecasts.forecast.update": (payload) =>
+    Internal.withForecasts((forecasts) =>
+      forecasts.update(payload.id, payload.input, payload.version),
+    ),
+  "forecasts.forecast.archive": (payload) =>
+    Internal.withForecasts((forecasts) => forecasts.archive(payload.id, payload.version)),
+  "forecasts.forecast.restore": (payload) =>
+    Internal.withForecasts((forecasts) => forecasts.restore(payload.id, payload.version)),
+});
+
+/** Every command and query of `LotSizes`. */
+export const LotSizeRpcs = RpcGroup.make(
+  Rpc.make("lot-size.create", {
+    payload: LotSize.CreateInput,
+    success: LotSize.LotSize,
+    error,
+  }),
+  Rpc.make("lot-size.get", {
+    payload: { id: LotSize.LotSizeId },
+    success: LotSize.LotSize,
+    error,
+  }),
+  Rpc.make("lot-size.list", {
+    payload: Internal.ListLotSizes,
+    success: Api.page(LotSize.LotSize),
+    error,
+  }),
+  Rpc.make("lot-size.update", {
+    payload: { id: LotSize.LotSizeId, input: LotSize.UpdateInput, version },
+    success: LotSize.LotSize,
+    error,
+  }),
+  Rpc.make("lot-size.archive", {
+    payload: { id: LotSize.LotSizeId, version },
+    success: LotSize.LotSize,
+    error,
+  }),
+  Rpc.make("lot-size.restore", {
+    payload: { id: LotSize.LotSizeId, version },
+    success: LotSize.LotSize,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("lot-sizes.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link LotSizeRpcs}, over `LotSizes`. */
+export const layerLotSizes = LotSizeRpcs.toLayer({
+  "lot-sizes.lot-size.create": (input) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.create(input)),
+  "lot-sizes.lot-size.get": (payload) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.get(payload.id)),
+  "lot-sizes.lot-size.list": Internal.findLotSizes,
+  "lot-sizes.lot-size.update": (payload) =>
+    Internal.withLotSizes((lotSizes) =>
+      lotSizes.update(payload.id, payload.input, payload.version),
+    ),
+  "lot-sizes.lot-size.archive": (payload) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.archive(payload.id, payload.version)),
+  "lot-sizes.lot-size.restore": (payload) =>
+    Internal.withLotSizes((lotSizes) => lotSizes.restore(payload.id, payload.version)),
 });
