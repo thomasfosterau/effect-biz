@@ -208,7 +208,24 @@ console.log(DailyJournals.module.name); // inventory-daily-journals
 | `receipts`, `transfers`, `adjustments`, `stocktakes`, `shipments` | One row for each document, with its lines as JSON. |
 | `replenishment_rules` | One row for each rule. |
 | `daily_journals`, `stock_days` | What each company chose, and one row for each day that has one journal: what it comes to by purpose, not by posting. Made by `DailyJournals.module`. |
+| `stock_movements` | What each move adds to the [report of what moved](../inventory/reports.md). Made by `StockReports.module`. |
 
 Two moves of one variant change the same rows, so the later one is run again on what the first left. Nothing is sold twice, and nothing is lost.
 
 Shipments keep the name and address they went to, and so personal data: privacy tooling must include that table.
+
+## The reports
+
+`@thomasfosterau/effect-biz-orm/inventory/StockReports` keeps the [report of what moved](../inventory/reports.md). It is apart from `Inventory`, for a host that wants it: give `StockReports.module` to `Migrator.run`, and its `layer` to core's.
+
+```ts
+import { Layer } from "effect";
+import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
+import * as SqlStockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
+
+export const reports = StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer));
+
+console.log(SqlStockReports.module.name); // inventory-reports
+```
+
+It has up to two rows for each move, one for each warehouse. They may all be deleted and written again with `StockReports.rebuildMovements`.

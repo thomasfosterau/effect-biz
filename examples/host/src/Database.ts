@@ -8,6 +8,7 @@ import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as StockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
@@ -79,6 +80,7 @@ const modules = [
   SalesSql.module,
   Purchasing.module,
   Inventory.module,
+  StockReports.module,
   Ledger.module,
   AccountMappings.module,
   ExchangeRates.module,

@@ -24,7 +24,8 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **At most one document is numbered in a transaction.**
 - **`./LedgerLink` posts one journal for each `inventory.valuation.posted`**, keyed by its aggregate, and only to accounts that the mapping gives. Stock's own account is asked for by the product's category alone, so that what leaves is credited where it was debited. A new kind of move or entry needs its other side there.
 - **What is posted is in one journal**, its own or that of its day. The subscriber decides which, by the day, and a day that has begun never changes how. What is collected commits with the event's inbox mark, and what was taken for a journal stays as it is until the journal is recorded (`CollectedPostings`).
-- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `DailyJournals` is served by neither, as a host need not offer that choice, and `CollectedPostings` never is: it authorises nobody. An entity has no field called `type`, which JSON:API reserves.
+- **A report's facts are made from the moves themselves**, in `StockReports`, never from an event's amounts, so that `rebuildMovements` writes what the subscriber did. A change to `factsOf` needs every host to rebuild: say so in its changeset.
+- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `DailyJournals` is served by neither, as a host need not offer that choice, and `CollectedPostings` and `StockReportStore` never are: they authorise nobody. An entity has no field called `type`, which JSON:API reserves.
 
 ## Tests
 

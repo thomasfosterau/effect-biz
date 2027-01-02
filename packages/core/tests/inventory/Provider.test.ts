@@ -16,6 +16,7 @@ import * as ReplenishmentRules from "../../src/inventory/ReplenishmentRules.ts";
 import * as Reservations from "../../src/inventory/Reservations.ts";
 import * as Shipments from "../../src/inventory/Shipments.ts";
 import * as Stock from "../../src/inventory/Stock.ts";
+import * as StockReports from "../../src/inventory/StockReports.ts";
 import * as Stocktakes from "../../src/inventory/Stocktakes.ts";
 import * as Transfers from "../../src/inventory/Transfers.ts";
 import * as Valuations from "../../src/inventory/Valuations.ts";
@@ -35,6 +36,7 @@ const catalogues = [
   Reservations.actions,
   Shipments.actions,
   Stock.actions,
+  StockReports.actions,
   Stocktakes.actions,
   Transfers.actions,
   Valuations.actions,
@@ -100,6 +102,17 @@ const services = Layer.mergeAll(
   Layer.effect(
     Stock.Stock,
     Effect.flatMap(implementationOf<Stock.Implementation>("Stock"), Stock.make),
+  ),
+  StockReports.layer.pipe(
+    Layer.provide(
+      Layer.effect(
+        StockReports.StockReportStore,
+        Effect.map(
+          implementationOf<StockReports.StockReportStore["Service"]["movements"]>("Movements"),
+          (movements) => ({ movements }),
+        ),
+      ),
+    ),
   ),
   Layer.effect(
     Stocktakes.Stocktakes,
@@ -200,6 +213,7 @@ layer(hostOver(services), { buildPerTest: true })("inventory over any provider",
           "stock-documents.transfer.receive": "Transfers.receive",
           "stock-documents.transfer.ship": "Transfers.ship",
           "stock-documents.transfer.update": "Transfers.update",
+          "stock-reports.movements.query": "Movements.rows",
           "stock-valuation.valuation.costs": "Valuations.costs",
           "stock-valuation.valuation.entries": "Valuations.entries",
           "stock-valuation.valuation.land": "Valuations.land",

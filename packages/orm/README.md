@@ -42,10 +42,12 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./Columns` | The column types, each stored as effect-biz's SQL layers store it |
 | `./Migrations` | The migrations between declared versions, for core's `Migrator` |
 | `./Repository` | An entity's repository, from its table |
+| `./Reports` | The table of a [report](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/reports.md)'s facts, and the store that adds them up |
 | `./Statements` | effect-orm queries as statements to commit, inserts of many rows, reads and exact sums |
 | `./ledger/Ledger` | The [ledger](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md): its services, and the migrations of its tables |
 | `./inventory/Inventory` | [Inventory](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/inventory.md): its services, and the migrations of its tables |
 | `./inventory/InventorySubscriber`, `./inventory/SalesLink`, `./inventory/PurchasingLink`, `./inventory/CatalogueLink` | What joins inventory to approvals and to the other modules |
+| `./inventory/StockReports` | [The report of what stock moved](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/inventory.md#the-reports): its store, and the migration of its table |
 | `./ledger/AccountMappings` | [Which accounts modules post to](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/ledger.md#the-account-mapping): the service, and the migration of its table |
 | `./purchasing/Purchasing` | [Purchasing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/purchasing.md): its services, and the migrations of its tables |
 | `./purchasing/PurchasingSubscriber`, `./purchasing/DropshipSubscriber`, `./purchasing/ReplenishmentRunner` | What joins purchasing to approvals, parties and sales, and the workflow of a planning run |

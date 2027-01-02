@@ -64,6 +64,7 @@ export * as PersonalData from "./PersonalData.js";
 export * as Quantity from "./Quantity.js";
 export * as Query from "./Query.js";
 export * as Rate from "./Rate.js";
+export * as Report from "./Report.js";
 export * as Repository from "./Repository.js";
 export * as Retention from "./Retention.js";
 export * as Revision from "./Revision.js";

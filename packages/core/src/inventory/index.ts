@@ -40,6 +40,7 @@ export * as StockMove from "./StockMove.js";
 export * as StockReceipt from "./StockReceipt.js";
 export * as StockReceiptEvent from "./StockReceiptEvent.js";
 export * as StockRecord from "./StockRecord.js";
+export * as StockReports from "./StockReports.js";
 export * as StockTransfer from "./StockTransfer.js";
 export * as StockTransferEvent from "./StockTransferEvent.js";
 export * as Stocktake from "./Stocktake.js";

@@ -177,3 +177,76 @@ Build a query with effect-orm's `Client`, then:
 - `Statements.sum` adds up a whole-number column exactly.
 
 Filter every query by the tenant. A repository does; a query of your own must, and the package's test databases fail a case that runs one without it.
+
+## A report
+
+`Reports` keeps the facts of one of core's [reports](../core/reports.md) in a table, and adds them up there. Declare the table, give it to the module's migrations, and make the store over it:
+
+```ts
+import { BigDecimal, Effect, Layer, Schema } from "effect";
+import * as Actor from "@thomasfosterau/effect-biz/Actor";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Id from "@thomasfosterau/effect-biz/Id";
+import * as Report from "@thomasfosterau/effect-biz/Report";
+import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Migrations from "@thomasfosterau/effect-biz-orm/Migrations";
+import * as Reports from "@thomasfosterau/effect-biz-orm/Reports";
+import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
+
+const Takings = Report.make("example.takings", {
+  dimensions: { shop: Schema.String },
+  measures: { taken: Report.sum(), sales: Report.count },
+});
+
+// Its facts, with an index for each list of dimensions that requests are held to.
+const declared = Tables.make((tables) => Reports.declare(tables, "takings", Takings, [["shop"]]));
+
+const module = Migrations.make({
+  name: "takings",
+  dependsOn: [],
+  versions: [
+    {
+      id: "0001_create_takings",
+      declared: Effect.map(declared, ({ table, indexes }) => [table, ...indexes]),
+    },
+  ],
+});
+
+const program = Effect.gen(function* () {
+  yield* Migrator.run([module]);
+  const store = yield* Effect.flatMap(declared, Reports.make);
+  const companyId = Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac");
+  const sale = (id: string, taken: string) => ({
+    id,
+    facts: [{ shop: "Sydney", taken: Decimal.make(taken) }],
+  });
+  const write = (...sales: ReadonlyArray<ReturnType<typeof sale>>) =>
+    UnitOfWork.transaction(store.write(companyId, sales));
+
+  yield* write(sale("1", "0.1"), sale("2", "0.3"));
+  yield* write(sale("2", "0.2")); // in place of what it was
+  const { items } = yield* store.rows({
+    companyId,
+    dimensions: ["shop"],
+    measures: ["taken", "sales"],
+  });
+  return items.map(({ shop, taken, sales }) => `${shop}: ${BigDecimal.format(taken)} in ${sales}`);
+});
+
+const layer = SqlUnitOfWork.layer().pipe(
+  Layer.provideMerge(Layer.merge(Testing.layerSqlite, Id.layer)),
+);
+Effect.runPromise(
+  program.pipe(
+    Effect.provide(layer),
+    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
+    Actor.withActor(Actor.system("example")),
+  ),
+).then(console.log); // [ "Sydney: 0.3 in 2" ]
+```
+
+An amount has up to 12 digits after the point and 18 before it. Another is refused (`orm.report-amount`), never rounded.

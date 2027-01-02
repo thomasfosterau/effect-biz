@@ -218,6 +218,28 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       );
       expect(BigDecimal.format(ledger.amount)).toBe("8740");
 
+      // And it added up what left the warehouse.
+      const { "stock-reports": reports } = lee;
+      const left = yield* reports["movements.query"]({
+        payload: {
+          meta: {
+            companyId: Demo.australia,
+            dimensions: ["warehouseId", "variantId"],
+            measures: ["out", "moves"],
+            in: { kind: ["issue"] },
+          },
+        },
+      }).pipe(
+        Effect.map((answer) => answer.meta.items),
+        Effect.filterOrFail(Array.isReadonlyArrayNonEmpty),
+        eventually,
+      );
+      const desk = yield* Effect.flatMap(Effect.fromOption(Array.head(ordered)), ({ variantId }) =>
+        Effect.fromOption(variantId),
+      );
+      expect(left).toMatchObject([{ warehouseId: warehouse.id, variantId: desk, moves: 1 }]);
+      expect(left[0].out).toEqual(Decimal.make("2"));
+
       // The relay kept a trail of what happened to the quotation.
       const trail = yield* AuditTrail.AuditTrail;
       const happened = yield* Tenancy.withTenant(
