@@ -1,5 +1,4 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
@@ -8,13 +7,14 @@ import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import * as Inventory from "../../src/inventory/Inventory.ts";
 import * as Purchasing from "../../src/purchasing/Purchasing.ts";
 import * as Sales from "../../src/sales/Sales.ts";
+import * as Workflow from "../../src/workflow/Workflow.ts";
 import { documentsSuite } from "./documentsSuite.ts";
 import { ledgerSuite } from "./ledgerSuite.ts";
 import { lotsSuite } from "./lotsSuite.ts";
@@ -36,9 +36,9 @@ type Services =
 const modules = [
   Foundation.module,
   PartySql.module,
-  CatalogueSql.module,
+  Catalogue.module,
   Sales.module,
-  WorkflowSql.module,
+  Workflow.module,
   Purchasing.module,
   Inventory.module,
 ];
@@ -48,13 +48,7 @@ export const storesIn = <E>(
   database: Layer.Layer<Services, E>,
   more: Parameters<typeof Migrator.run>[0] = [],
 ) =>
-  Layer.mergeAll(
-    WorkflowSql.layer,
-    CatalogueSql.layer,
-    PartySql.layer,
-    SqlNumberSequences.layer,
-    SqlOutbox.layer(),
-  ).pipe(
+  Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([...modules, ...more])))),
     Layer.provideMerge(database),

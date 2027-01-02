@@ -1,11 +1,11 @@
 /** What `ReplenishmentRules` does, over the stores. */
 
+import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import { replenishing } from "./replenishing.js";
 import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import { productsOf } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { productsOf } from "../../catalogue/internal/reads.js";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import { violation } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
 import * as ReplenishmentEvent from "@thomasfosterau/effect-biz/inventory/ReplenishmentEvent";
@@ -23,7 +23,7 @@ const dependencies = Effect.all(
   {
     repository: InventoryStores.from("rules"),
     warehouses: InventoryStores.from("warehouses"),
-    products: Effect.service(ProductRepository.ProductRepository),
+    products: CatalogueStores.from("products"),
     looking: replenishing,
     tools: lifecycleTools,
   },

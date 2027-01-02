@@ -1,5 +1,6 @@
 /** The repositories of inventory: they check no policy or rule and record no event. */
 
+import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as IncomingStock from "@thomasfosterau/effect-biz/inventory/IncomingStock";
 import * as Location from "@thomasfosterau/effect-biz/inventory/Location";
@@ -309,5 +310,5 @@ export class InventoryStores extends Context.Service<InventoryStores, Repositori
 
 /** What an effect over the stores asks the host for once it has them. */
 export type InventoryNeeds<E extends Effect.Effect<unknown, unknown, unknown>> =
-  | Exclude<Effect.Services<E>, InventoryStores>
+  | Exclude<Effect.Services<E>, InventoryStores | CatalogueStores>
   | Layer.Services<typeof InventoryStores.layer>;

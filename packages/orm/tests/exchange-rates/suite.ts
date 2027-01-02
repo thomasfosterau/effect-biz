@@ -2,16 +2,15 @@ import { layer } from "@effect/vitest";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
-import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as RateEntryEvent from "@thomasfosterau/effect-biz/exchange-rates/RateEntryEvent";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
@@ -25,11 +24,13 @@ import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
-import * as Catalogue from "../../../core/tests/catalogue/fixtures.ts";
+import * as Catalogue from "../../src/catalogue/Catalogue.ts";
+import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
+import * as Fixtures from "../catalogue/fixtures.ts";
 import * as ExchangeRates from "../../src/exchange-rates/ExchangeRates.ts";
 import type { Database, On } from "../databases.ts";
 
-const { as, AUD, day, decimal, money, otherTenant, takeEvents, unit } = Catalogue;
+const { as, AUD, day, decimal, money, otherTenant, takeEvents, unit } = Fixtures;
 const USD = Currency.make("USD");
 const NZD = Currency.make("NZD");
 
@@ -68,17 +69,20 @@ const source = Layer.effect(
 const publishes = (...rates: ReadonlyArray<ExchangeRate.ExchangeRate>) =>
   Published.use((ref) => Ref.set(ref, rates));
 
-const modules = [Foundation.module, PartySql.module, CatalogueSql.module, ExchangeRates.module];
+const modules = [Foundation.module, PartySql.module, Catalogue.module, ExchangeRates.module];
 
 const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  Pricing.layer({ rounding: "half-from-zero", otherCurrencies: "convert" }).pipe(
+  Catalogue.layer({ rounding: "half-from-zero", otherCurrencies: "convert" }).pipe(
     Layer.provide(
-      ProductCosts.layerSuppliers(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
+      Layer.merge(
+        SupplierCosts.layer(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
+        Extension.layer([]),
+      ),
     ),
     Layer.provideMerge(ExchangeRates.layer.pipe(Layer.provide(Authorization.layerPermissive))),
     Layer.provideMerge(
-      Catalogue.servicesOver(
-        Layer.mergeAll(CatalogueSql.layer, PartySql.layer, SqlOutbox.layer()).pipe(
+      Fixtures.servicesOver(
+        Layer.mergeAll(PartySql.layer, SqlOutbox.layer()).pipe(
           Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
           Layer.provideMerge(database),
         ),
@@ -183,7 +187,7 @@ export const exchangeRatesSuite = <E>({ name, database, guard }: On<E>): void =>
     it.effect("prices what a list has in another currency", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);
-        const { variantId } = yield* Catalogue.newProduct("Mug");
+        const { variantId } = yield* Fixtures.newProduct("Mug");
         const list = yield* PriceLists.PriceLists.use((lists) =>
           lists.create({ name: "Standard", currency: AUD, isTaxInclusive: false }),
         );
@@ -201,10 +205,10 @@ export const exchangeRatesSuite = <E>({ name, database, guard }: On<E>): void =>
           pricing.quote({
             currency: USD,
             on: day("2026-07-02"),
-            lines: [{ variantId, quantity: Catalogue.quantity("3"), selections: [] }],
+            lines: [{ variantId, quantity: Fixtures.quantity("3"), selections: [] }],
           }),
         );
-        expect(Catalogue.show(quote.total)).toBe("19.5 USD");
+        expect(Fixtures.show(quote.total)).toBe("19.5 USD");
       }).pipe(as("ana")),
     );
   });

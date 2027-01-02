@@ -66,7 +66,7 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## For the other modules
 
-`ExchangeRates.layer` also provides core's `ExchangeRates` port, so provide it to whatever converts: `Pricing.layer`, `Inventory.layer` and `Ledger.layer`. It takes the place of `ExchangeRate.layer([...])`. The port authorises nothing itself, as what asks it has been authorised.
+`ExchangeRates.layer` also provides core's `ExchangeRates` port, so provide it to whatever converts: `Catalogue.layer`, `Inventory.layer` and `Ledger.layer`. It takes the place of `ExchangeRate.layer([...])`. The port authorises nothing itself, as what asks it has been authorised.
 
 ## How it is kept
 

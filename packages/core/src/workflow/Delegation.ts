@@ -11,6 +11,7 @@
 
 import * as Audit from "../Audit.js";
 import * as Id from "../Id.js";
+import type * as Query from "../Query.js";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -77,3 +78,13 @@ export const isActive = (
 ): boolean =>
   DateTime.isLessThanOrEqualTo(startsAt, at) &&
   Option.match(endsAt, { onNone: () => true, onSome: DateTime.isGreaterThan(at) });
+
+/** A query over delegations: core's `Query` (`sort` by `startsAt`), and conditions of its own. All must hold. */
+export interface DelegationQuery extends Query.Query<Delegation> {
+  /** Delegations of this approver's. */
+  readonly from?: Account.Account;
+  /** Delegations to this account. */
+  readonly to?: Account.Account;
+  /** Delegations that hold at this time ({@link isActive}). */
+  readonly activeAt?: DateTime.Utc;
+}

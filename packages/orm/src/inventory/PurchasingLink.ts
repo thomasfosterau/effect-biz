@@ -27,6 +27,7 @@ import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOr
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { PurchasingStores, type WithoutPurchasing } from "../purchasing/internal/stores.js";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
@@ -131,7 +132,7 @@ export const expectOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(InventoryStores.provide, PurchasingStores.provide);
+).pipe(InventoryStores.provide, PurchasingStores.provide, CatalogueStores.provide);
 
 const orderNamed = Schema.decodeUnknownOption(PurchaseOrder.PurchaseOrderId);
 const lineNamed = Schema.decodeUnknownOption(PurchaseOrder.LineId);

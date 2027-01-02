@@ -13,25 +13,12 @@ It starts as a draft. `activate` puts it on sale, and `discontinue` ends it: not
 Say what the variants differ in with `axes`, each an attribute (`./Attributes`) with some of its values. There is a variant for every combination, with a SKU made from `skuPrefix` and the values' codes.
 
 ```ts
-import { Effect, Layer, Option } from "effect";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
+import { Effect, Option } from "effect";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as AttributeRepository from "@thomasfosterau/effect-biz/catalogue/AttributeRepository";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
-import * as CategoryRepository from "@thomasfosterau/effect-biz/catalogue/CategoryRepository";
-import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
-import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 
-const program = Effect.gen(function* () {
+export const program = Effect.gen(function* () {
   const attributes = yield* Attributes.Attributes;
   const products = yield* Products.Products;
   const size = yield* attributes.create({
@@ -60,31 +47,10 @@ const program = Effect.gen(function* () {
   );
 });
 
-const layer = Layer.merge(Products.layer, Attributes.layer).pipe(
-  Layer.provide([
-    ProductRepository.layerMemory,
-    CategoryRepository.layerMemory,
-    AttributeRepository.layerMemory,
-    UnitRepository.layerMemory,
-    InventoryUsage.layerNone,
-    Extension.layerEmpty,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    UnitOfWork.layerMemory,
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provide(Id.layer),
-);
-
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.System.provide("example"),
-  ),
-).then(console.log); // ["TEE-S", "TEE-L"]
+console.log(Effect.isEffect(program)); // true
 ```
+
+Run, it gives `["TEE-S", "TEE-L"]`.
 
 - **A variant is never removed**, because orders and stock name it. One that is no longer a combination is retired.
 - **A SKU and a barcode belong to one product alone**, in any case (`AlreadyExists`). A barcode of the kind `gtin` has its check digit checked, and it can be on a pack rather than on one item.

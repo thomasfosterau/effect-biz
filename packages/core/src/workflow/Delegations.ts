@@ -2,35 +2,31 @@
  * The delegation service: letting somebody answer for an approver who is
  * away.
  *
- * Each command validates its input, asks effect-auth's `Authorizer` (one of
- * {@link actions}), and commits its change and its event (`./ApprovalEvent`)
- * in one unit of work.
+ * A provider keeps the delegations. Each command validates its input, asks
+ * effect-auth's `Authorizer` (one of {@link actions}), and commits its change
+ * with its event (`./ApprovalEvent`).
  *
- * See {@link layer} for an example.
+ * See {@link Delegations} for an example.
  *
  * @module
  */
 
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import * as EventRecorder from "../EventRecorder.js";
-import * as Id from "../Id.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
-import * as UnitOfWork from "../UnitOfWork.js";
+import type * as Provider from "../Provider.js";
+import type * as Tenancy from "../Tenancy.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import type * as Account from "./Account.js";
 import type * as ApprovalPolicies from "./ApprovalPolicies.js";
-import * as ApprovalEvent from "./ApprovalEvent.js";
 import * as Delegation from "./Delegation.js";
-import * as DelegationRepository from "./DelegationRepository.js";
-import * as Commands from "./internal/delegations.js";
-import { authorizing, caller, validated } from "./internal/service.js";
+import { caller } from "./internal/service.js";
 
 /** The verbs of {@link actions}: `delegate` is for one's own approvals, `manage` for anybody's. */
 export type Verb = "delegate" | "manage" | "list";
@@ -72,7 +68,7 @@ export interface Service {
   >;
   /** One page of the tenant's delegations that match. */
   readonly find: (
-    query: DelegationRepository.DelegationQuery,
+    query: Delegation.DelegationQuery,
     request?: Page.Request,
   ) => Effect.Effect<
     Page.Page<Delegation.Delegation>,
@@ -84,30 +80,43 @@ export interface Service {
 /**
  * The delegation service.
  *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
+ *
+ * // Lee answers for whoever calls, until the delegation is ended.
+ * const goOnLeave = Delegations.Delegations.use((delegations) =>
+ *   delegations.create({ to: { type: "User", id: "lee" } }),
+ * );
+ * console.log(Effect.isEffect(goOnLeave)); // true
+ * ```
+ *
  * @effect-expect-leaking CurrentPrincipal
  */
 export class Delegations extends Context.Service<Delegations, Service>()(
   "@effect-biz/workflow/Delegations",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    delegations: Effect.service(DelegationRepository.DelegationRepository),
-    unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    recorder: Effect.service(EventRecorder.EventRecorder),
-    ids: Effect.service(Id.IdGenerator),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/** A delegation as it is made: whoever it is of, and when it holds, filled in. */
+export type Fields = Pick<Delegation.Delegation, "from" | "to" | "startsAt" | "endsAt">;
+
+/** What a provider writes of {@link Delegations}. */
+export interface Implementation extends Omit<Provider.Methods<Service>, "create"> {
+  /** Stores a delegation that was checked. */
+  readonly create: (fields: Fields) => ReturnType<Provider.Methods<Service>["create"]>;
+  /** Whose approvals a delegation is for, which says what ending it takes. */
+  readonly approverOf: (
+    id: Delegation.DelegationId,
+  ) => Effect.Effect<
+    Account.Account,
+    BizError.Unavailable | BizError.NotFound,
+    Tenancy.TenantContext
+  >;
+}
 
 /** Refuses a delegation to oneself, and one that is over before it begins. */
-const check = ({
-  from,
-  to,
-  startsAt,
-  endsAt,
-}: Pick<Delegation.Delegation, "from" | "to" | "startsAt" | "endsAt">) => {
+const check = ({ from, to, startsAt, endsAt }: Fields) => {
   if (Equal.equals(from, to)) {
     return Effect.fail(BizError.invalid(["to"], "Nobody answers for themselves"));
   }
@@ -116,118 +125,38 @@ const check = ({
     : Effect.void;
 };
 
-const serviceOf = ({
-  delegations,
-  unitOfWork,
-  recorder,
-  ids,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
 
-  const authorizeFor = Effect.fnUntraced(function* (
-    from: Delegation.Delegation["from"],
-    id: string,
-  ) {
-    yield* authorize(Equal.equals(from, yield* caller) ? "delegate" : "manage", id);
+    const authorizeFor = Effect.fnUntraced(function* (from: Account.Account, id: string) {
+      yield* authorize(Equal.equals(from, yield* caller) ? "delegate" : "manage", id);
+    });
+
+    return {
+      create: Effect.fn("Delegations.create")(function* (raw) {
+        const input = yield* validated(Delegation.CreateInput, raw);
+        const from = input.from ?? (yield* caller);
+        yield* authorizeFor(from, "*");
+        const fields = {
+          from,
+          to: input.to,
+          startsAt: input.startsAt ?? (yield* DateTime.now),
+          endsAt: Option.fromUndefinedOr(input.endsAt),
+        };
+        yield* check(fields);
+        return yield* provider.create(fields);
+      }),
+      end: Effect.fn("Delegations.end")(function* (id, version) {
+        yield* authorizeFor(yield* provider.approverOf(id), id);
+        return yield* provider.end(id, version);
+      }),
+      find: Effect.fn("Delegations.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+    };
   });
-
-  return {
-    create: Effect.fn("Delegations.create")(function* (raw) {
-      const input = yield* validated(Delegation.CreateInput, raw);
-      const from = input.from ?? (yield* caller);
-      yield* authorizeFor(from, "*");
-      const fields = {
-        from,
-        to: input.to,
-        startsAt: input.startsAt ?? (yield* DateTime.now),
-        endsAt: Option.fromUndefinedOr(input.endsAt),
-      };
-      yield* check(fields);
-      const delegation = new Delegation.Delegation({
-        ...fields,
-        id: yield* Effect.provideService(Id.generate(Delegation.DelegationId), Id.IdGenerator, ids),
-        audit: yield* Audit.created,
-      });
-      const { id, audit } = delegation;
-      yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.andThen(
-          delegations.insert(delegation),
-          recorder.record(
-            ApprovalEvent.Delegated.of({
-              aggregate: { kind: Delegation.ENTITY, id, version: audit.version },
-              payload: { delegationId: id, from, to: input.to },
-            }),
-          ),
-        ),
-      ).pipe(Effect.catchTag("AlreadyExists", Effect.die));
-
-      return delegation;
-    }),
-    end: Effect.fn("Delegations.end")(function* (id, version) {
-      const { from } = yield* delegations.get(id);
-      yield* authorizeFor(from, id);
-      const command = new Commands.End({ now: yield* DateTime.now });
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        delegations.execute(Commands.aggregate, id, command, version),
-      ).pipe(
-        Effect.provideService(EventRecorder.EventRecorder, recorder),
-        Effect.catchTag("AlreadyExists", Effect.die),
-      );
-    }),
-    find: Effect.fn("Delegations.find")(function* (query, request) {
-      yield* authorize("list", "*");
-      return yield* delegations.find(query, request);
-    }),
-  };
-};
-
-/**
- * The {@link Delegations} service.
- *
- * @example
- * ```ts
- * import { Effect, Layer } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
- * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
- * import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
- *
- * const program = Effect.gen(function* () {
- *   const delegations = yield* Delegations.Delegations;
- *   const { from, to } = yield* delegations.create({ to: { type: "User", id: "lee" } });
- *   return `${to.id} answers for ${from.id}`;
- * });
- *
- * const layer = Delegations.layer.pipe(
- *   Layer.provide([
- *     DelegationRepository.layerMemory,
- *     UnitOfWork.layerMemory,
- *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- *   Layer.provide(Id.layer),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *     Authorization.withActor(),
- *     Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", "kim")),
- *   ),
- * ).then(console.log); // "lee answers for kim"
- * ```
- */
-export const layer: Layer.Layer<
-  Delegations,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Delegations, Effect.map(dependencies, serviceOf));

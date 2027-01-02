@@ -16,6 +16,7 @@ import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Percentage from "../Percentage.js";
 import * as Quantity from "../Quantity.js";
+import type * as Query from "../Query.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
@@ -281,6 +282,26 @@ export class Product extends Schema.Class<Product, { readonly brand: unique symb
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
+
+/**
+ * A query over products: core's `Query`, whose `search` matches a name in any
+ * language and the SKUs, and conditions of its own. All must hold; a list
+ * holds of a product with any one of its values.
+ */
+export interface ProductQuery extends Query.Query<Product> {
+  /** Products with a variant of one of these SKUs, in any case. */
+  readonly skus?: ReadonlyArray<string>;
+  /** Products with one of these numbers on a variant or a pack of it. */
+  readonly barcodes?: ReadonlyArray<string>;
+  /** The products these variants are of. */
+  readonly variantIds?: ReadonlyArray<VariantId>;
+  /** Products in one of these categories themselves, not in one within it. */
+  readonly categoryIds?: ReadonlyArray<Category.CategoryId>;
+  /** Kits that one of these variants may be a component of. */
+  readonly componentIds?: ReadonlyArray<VariantId>;
+  /** Products with a variant that has this option. */
+  readonly option?: VariantOption;
+}
 
 /** One of a kit's components as a command gives it. */
 export const ComponentInput = Schema.Struct({

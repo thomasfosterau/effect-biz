@@ -11,7 +11,7 @@ import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishm
 import * as ReplenishmentRunner from "../../src/purchasing/ReplenishmentRunner.ts";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import { tenant } from "../../../core/tests/catalogue/fixtures.ts";
-import { engine } from "../../../core/tests/workflow/sql.ts";
+import { engine } from "../workflow/sql.ts";
 import { inCompany, newRange, quantity, servicesOver, show } from "./fixtures.ts";
 import { sqlite } from "../databases.ts";
 import { storesIn } from "./sql.ts";

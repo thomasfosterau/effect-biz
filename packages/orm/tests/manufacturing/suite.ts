@@ -12,14 +12,8 @@ import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
-import {
-  day,
-  newProduct,
-  percent,
-  quantity,
-  show,
-  unit,
-} from "../../../core/tests/catalogue/fixtures.ts";
+import { day, percent, quantity, show, unit } from "../../../core/tests/catalogue/fixtures.ts";
+import { newProduct } from "../catalogue/fixtures.ts";
 import { refusalOf, takeEvents } from "../sales/fixtures.ts";
 import type { On } from "../databases.ts";
 import { Drawing, inCompany, newMade, servicesOn } from "./fixtures.ts";

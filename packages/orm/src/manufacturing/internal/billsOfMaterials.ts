@@ -4,9 +4,6 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import { productsOf, unitsIn } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
-import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -32,6 +29,8 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
+import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
+import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import { reading, revisions } from "./revisions.js";
 import { billStore, routingStore, workCentreStore } from "./stores.js";
 
@@ -40,8 +39,8 @@ const dependencies = Effect.all(
     repository: billStore,
     routings: routingStore,
     centres: workCentreStore,
-    products: ProductRepository.ProductRepository,
-    units: UnitRepository.UnitRepository,
+    products: CatalogueStores.from("products"),
+    units: CatalogueStores.from("units"),
     costs: ProductCosts.ProductCosts,
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,

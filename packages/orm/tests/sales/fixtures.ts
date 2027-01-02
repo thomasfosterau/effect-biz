@@ -22,21 +22,17 @@ import type * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
-import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import type * as PriceList from "@thomasfosterau/effect-biz/catalogue/PriceList";
 import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -47,7 +43,6 @@ import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import type * as SqlClient from "effect/sql/SqlClient";
 import * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
@@ -62,7 +57,9 @@ import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as TaxEstimates from "@thomasfosterau/effect-biz/sales/TaxEstimates";
 import * as Sales from "../../src/sales/Sales.ts";
 import * as CustomerOrders from "../../src/sales/CustomerOrders.ts";
-import * as Catalogue from "../../../core/tests/catalogue/fixtures.ts";
+import * as CatalogueStorage from "../../src/catalogue/Catalogue.ts";
+import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
+import * as Catalogue from "../catalogue/fixtures.ts";
 import { inCompanyWith, type Numbered } from "../../../core/tests/company.fixtures.ts";
 
 export {
@@ -201,10 +198,7 @@ export type Stores =
   | Catalogue.Stores
   | Company.CompanyRepository
   | NumberSequence.NumberSequences
-  | NumberSequence.SequenceDefinitions
-  | SqlClient.SqlClient
-  | Dialect.Dialect
-  | SqlUnitOfWork.Committer;
+  | NumberSequence.SequenceDefinitions;
 
 /** One and a half Australian dollars to the US dollar, always. */
 export const rates = [
@@ -222,13 +216,7 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
   Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        Units.layer,
-        Products.layer,
-        Kits.layer,
-        PriceLists.layer,
-        PriceListItems.layer,
-        DiscountRules.layer,
-        Pricing.layer({ rounding: "half-from-zero" }),
+        CatalogueStorage.layer({ rounding: "half-from-zero" }),
         Parties.layer,
         Profiles.layer,
       ),
@@ -238,7 +226,7 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
     Layer.provide(
       Layer.merge(
         ExchangeRate.layer(rates),
-        ProductCosts.layerSuppliers(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
+        SupplierCosts.layer(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
       ),
     ),
     Layer.provide(InventoryUsage.layerNone),

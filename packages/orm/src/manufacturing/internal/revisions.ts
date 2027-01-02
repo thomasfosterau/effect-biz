@@ -4,8 +4,8 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import { productsOf } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { productsOf } from "../../catalogue/internal/reads.js";
+import type { CatalogueStores } from "../../catalogue/internal/stores.js";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -154,7 +154,7 @@ interface Options<A extends Revised, K extends A["id"] & string, P, E, R> {
   readonly repository: Store<A, K>;
   readonly recorder: EventRecorder.EventRecorder["Service"];
   readonly companies: Company.CompanyRepository["Service"];
-  readonly products: ProductRepository.ProductRepository["Service"];
+  readonly products: CatalogueStores["Service"]["products"];
   readonly unitOfWork: UnitOfWork.UnitOfWork["Service"];
   /** A new id. */
   readonly nextId: Effect.Effect<K>;

@@ -1098,10 +1098,6 @@
       "types": "./dist/catalogue/AttributeEvent.d.ts",
       "default": "./dist/catalogue/AttributeEvent.js"
     },
-    "./catalogue/AttributeRepository": {
-      "types": "./dist/catalogue/AttributeRepository.d.ts",
-      "default": "./dist/catalogue/AttributeRepository.js"
-    },
     "./catalogue/Attributes": {
       "types": "./dist/catalogue/Attributes.d.ts",
       "default": "./dist/catalogue/Attributes.js"
@@ -1109,10 +1105,6 @@
     "./catalogue/Audience": {
       "types": "./dist/catalogue/Audience.d.ts",
       "default": "./dist/catalogue/Audience.js"
-    },
-    "./catalogue/AudienceSubscriber": {
-      "types": "./dist/catalogue/AudienceSubscriber.d.ts",
-      "default": "./dist/catalogue/AudienceSubscriber.js"
     },
     "./catalogue/Barcode": {
       "types": "./dist/catalogue/Barcode.d.ts",
@@ -1130,10 +1122,6 @@
       "types": "./dist/catalogue/CategoryEvent.d.ts",
       "default": "./dist/catalogue/CategoryEvent.js"
     },
-    "./catalogue/CategoryRepository": {
-      "types": "./dist/catalogue/CategoryRepository.d.ts",
-      "default": "./dist/catalogue/CategoryRepository.js"
-    },
     "./catalogue/DiscountRule": {
       "types": "./dist/catalogue/DiscountRule.d.ts",
       "default": "./dist/catalogue/DiscountRule.js"
@@ -1141,10 +1129,6 @@
     "./catalogue/DiscountRuleEvent": {
       "types": "./dist/catalogue/DiscountRuleEvent.d.ts",
       "default": "./dist/catalogue/DiscountRuleEvent.js"
-    },
-    "./catalogue/DiscountRuleRepository": {
-      "types": "./dist/catalogue/DiscountRuleRepository.d.ts",
-      "default": "./dist/catalogue/DiscountRuleRepository.js"
     },
     "./catalogue/DiscountRules": {
       "types": "./dist/catalogue/DiscountRules.d.ts",
@@ -1182,17 +1166,9 @@
       "types": "./dist/catalogue/PriceListItemEvent.d.ts",
       "default": "./dist/catalogue/PriceListItemEvent.js"
     },
-    "./catalogue/PriceListItemRepository": {
-      "types": "./dist/catalogue/PriceListItemRepository.d.ts",
-      "default": "./dist/catalogue/PriceListItemRepository.js"
-    },
     "./catalogue/PriceListItems": {
       "types": "./dist/catalogue/PriceListItems.d.ts",
       "default": "./dist/catalogue/PriceListItems.js"
-    },
-    "./catalogue/PriceListRepository": {
-      "types": "./dist/catalogue/PriceListRepository.d.ts",
-      "default": "./dist/catalogue/PriceListRepository.js"
     },
     "./catalogue/PriceLists": {
       "types": "./dist/catalogue/PriceLists.d.ts",
@@ -1214,10 +1190,6 @@
       "types": "./dist/catalogue/ProductEvent.d.ts",
       "default": "./dist/catalogue/ProductEvent.js"
     },
-    "./catalogue/ProductRepository": {
-      "types": "./dist/catalogue/ProductRepository.d.ts",
-      "default": "./dist/catalogue/ProductRepository.js"
-    },
     "./catalogue/Products": {
       "types": "./dist/catalogue/Products.d.ts",
       "default": "./dist/catalogue/Products.js"
@@ -1234,10 +1206,6 @@
       "types": "./dist/catalogue/Rpc.d.ts",
       "default": "./dist/catalogue/Rpc.js"
     },
-    "./catalogue/Sql": {
-      "types": "./dist/catalogue/Sql.d.ts",
-      "default": "./dist/catalogue/Sql.js"
-    },
     "./catalogue/SupplierProduct": {
       "types": "./dist/catalogue/SupplierProduct.d.ts",
       "default": "./dist/catalogue/SupplierProduct.js"
@@ -1245,14 +1213,6 @@
     "./catalogue/SupplierProductEvent": {
       "types": "./dist/catalogue/SupplierProductEvent.d.ts",
       "default": "./dist/catalogue/SupplierProductEvent.js"
-    },
-    "./catalogue/SupplierProductRepository": {
-      "types": "./dist/catalogue/SupplierProductRepository.d.ts",
-      "default": "./dist/catalogue/SupplierProductRepository.js"
-    },
-    "./catalogue/SupplierProductSubscriber": {
-      "types": "./dist/catalogue/SupplierProductSubscriber.d.ts",
-      "default": "./dist/catalogue/SupplierProductSubscriber.js"
     },
     "./catalogue/SupplierProducts": {
       "types": "./dist/catalogue/SupplierProducts.d.ts",
@@ -1265,10 +1225,6 @@
     "./catalogue/UnitEvent": {
       "types": "./dist/catalogue/UnitEvent.d.ts",
       "default": "./dist/catalogue/UnitEvent.js"
-    },
-    "./catalogue/UnitRepository": {
-      "types": "./dist/catalogue/UnitRepository.d.ts",
-      "default": "./dist/catalogue/UnitRepository.js"
     },
     "./catalogue/Units": {
       "types": "./dist/catalogue/Units.d.ts",
@@ -1674,21 +1630,9 @@
       "types": "./dist/workflow/ApprovalPolicy.d.ts",
       "default": "./dist/workflow/ApprovalPolicy.js"
     },
-    "./workflow/ApprovalPolicyRepository": {
-      "types": "./dist/workflow/ApprovalPolicyRepository.d.ts",
-      "default": "./dist/workflow/ApprovalPolicyRepository.js"
-    },
     "./workflow/ApprovalRequest": {
       "types": "./dist/workflow/ApprovalRequest.d.ts",
       "default": "./dist/workflow/ApprovalRequest.js"
-    },
-    "./workflow/ApprovalRequestRepository": {
-      "types": "./dist/workflow/ApprovalRequestRepository.d.ts",
-      "default": "./dist/workflow/ApprovalRequestRepository.js"
-    },
-    "./workflow/ApprovalWorkflow": {
-      "types": "./dist/workflow/ApprovalWorkflow.d.ts",
-      "default": "./dist/workflow/ApprovalWorkflow.js"
     },
     "./workflow/Approvals": {
       "types": "./dist/workflow/Approvals.d.ts",
@@ -1698,17 +1642,9 @@
       "types": "./dist/workflow/Delegation.d.ts",
       "default": "./dist/workflow/Delegation.js"
     },
-    "./workflow/DelegationRepository": {
-      "types": "./dist/workflow/DelegationRepository.d.ts",
-      "default": "./dist/workflow/DelegationRepository.js"
-    },
     "./workflow/Delegations": {
       "types": "./dist/workflow/Delegations.d.ts",
       "default": "./dist/workflow/Delegations.js"
-    },
-    "./workflow/Engine": {
-      "types": "./dist/workflow/Engine.d.ts",
-      "default": "./dist/workflow/Engine.js"
     },
     "./workflow/HttpApi": {
       "types": "./dist/workflow/HttpApi.d.ts",
@@ -1725,10 +1661,6 @@
     "./workflow/Rpc": {
       "types": "./dist/workflow/Rpc.d.ts",
       "default": "./dist/workflow/Rpc.js"
-    },
-    "./workflow/Sql": {
-      "types": "./dist/workflow/Sql.d.ts",
-      "default": "./dist/workflow/Sql.js"
     },
     "./workflow/Step": {
       "types": "./dist/workflow/Step.d.ts",

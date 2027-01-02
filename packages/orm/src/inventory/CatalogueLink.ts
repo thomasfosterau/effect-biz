@@ -41,11 +41,13 @@ const using = Effect.all(
  * @example
  * ```ts
  * import { Layer } from "effect";
- * import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
+ * import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
  * import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
  *
  * // It needs only the repositories of inventory, so it goes beneath the catalogue.
- * export const layer = Kits.layer.pipe(Layer.provide(CatalogueLink.layerUsage));
+ * export const layer = Catalogue.layer({ rounding: "half-from-zero" }).pipe(
+ *   Layer.provide([CatalogueLink.layerUsage, CatalogueLink.layerCosts]),
+ * );
  * ```
  */
 export const layerUsage: Layer.Layer<
@@ -93,7 +95,7 @@ const costing = Effect.all(
 
 /**
  * Says what the stock of each variant cost, as the company values it, in place
- * of the catalogue's `ProductCosts.layerSuppliers`. The company is the one the
+ * of the suppliers' prices of `SupplierCosts.layer`. The company is the one the
  * call is for. A variant that never came in, or that there is no exchange rate
  * for, is left out, and so is one that several companies value when the call
  * names none.

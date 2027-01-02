@@ -117,10 +117,10 @@ To number employees as they are hired, define a `NumberSequence` for `Employee.d
 
 ```ts
 import { Layer } from "effect";
-import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 
-export const approvals = Approvals.layer.pipe(Layer.provide(OrgChart.layer));
+export const approvals = Workflow.layer.pipe(Layer.provide(OrgChart.layer));
 
 console.log(Layer.isLayer(approvals)); // true
 ```

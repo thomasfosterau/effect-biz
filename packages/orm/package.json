@@ -112,6 +112,22 @@
       "types": "./dist/tax/Tax.d.ts",
       "default": "./dist/tax/Tax.js"
     },
+    "./catalogue/AudienceSubscriber": {
+      "types": "./dist/catalogue/AudienceSubscriber.d.ts",
+      "default": "./dist/catalogue/AudienceSubscriber.js"
+    },
+    "./catalogue/Catalogue": {
+      "types": "./dist/catalogue/Catalogue.d.ts",
+      "default": "./dist/catalogue/Catalogue.js"
+    },
+    "./catalogue/SupplierCosts": {
+      "types": "./dist/catalogue/SupplierCosts.d.ts",
+      "default": "./dist/catalogue/SupplierCosts.js"
+    },
+    "./catalogue/SupplierProductSubscriber": {
+      "types": "./dist/catalogue/SupplierProductSubscriber.d.ts",
+      "default": "./dist/catalogue/SupplierProductSubscriber.js"
+    },
     "./crm/ActivitySubscriber": {
       "types": "./dist/crm/ActivitySubscriber.d.ts",
       "default": "./dist/crm/ActivitySubscriber.js"
@@ -215,6 +231,18 @@
     "./service/TicketSubscriber": {
       "types": "./dist/service/TicketSubscriber.d.ts",
       "default": "./dist/service/TicketSubscriber.js"
+    },
+    "./workflow/ApprovalWorkflow": {
+      "types": "./dist/workflow/ApprovalWorkflow.d.ts",
+      "default": "./dist/workflow/ApprovalWorkflow.js"
+    },
+    "./workflow/Engine": {
+      "types": "./dist/workflow/Engine.d.ts",
+      "default": "./dist/workflow/Engine.js"
+    },
+    "./workflow/Workflow": {
+      "types": "./dist/workflow/Workflow.d.ts",
+      "default": "./dist/workflow/Workflow.js"
     },
     "./service/TicketTimeline": {
       "types": "./dist/service/TicketTimeline.d.ts",

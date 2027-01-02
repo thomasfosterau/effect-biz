@@ -34,7 +34,7 @@ export const ListRequests = Api.listRequest({
 /** A list of requests, with every condition a caller can write down. */
 export const SearchRequests = Schema.Struct({
   ...ListRequests.fields,
-  /** The conditions of `ApprovalRequestRepository.RequestQuery`. */
+  /** The conditions of `ApprovalRequest.RequestQuery`. */
   holding: Schema.optionalKey(
     Schema.Struct({
       document: Schema.optionalKey(EntityRef.EntityRef),
@@ -56,7 +56,7 @@ export const ListDelegations = Api.listRequest({
 /** A list of delegations, with every condition a caller can write down. */
 export const SearchDelegations = Schema.Struct({
   ...ListDelegations.fields,
-  /** The conditions of `DelegationRepository.DelegationQuery`. */
+  /** The conditions of `Delegation.DelegationQuery`. */
   holding: Schema.optionalKey(
     Schema.Struct({
       from: Schema.optionalKey(Account.Account),

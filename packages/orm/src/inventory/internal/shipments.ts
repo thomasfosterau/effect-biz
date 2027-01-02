@@ -5,7 +5,7 @@ import { type Book, type Line, rowsOf } from "./books.js";
 import { filing, placeIn, placeOutside } from "./filing.js";
 import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import { productsOf } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { productsOf } from "../../catalogue/internal/reads.js";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import { Picking, violation } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";

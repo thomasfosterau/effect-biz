@@ -1,37 +1,22 @@
 /**
  * What a product costs the business, for prices that are so much more than
- * that. Inventory's valuation can answer it; until there is one,
- * {@link layerSuppliers} takes what the supplier to turn to first charges.
+ * that. Inventory's valuation can answer it, or suppliers' terms.
  *
  * See {@link layerNone} for an example.
  *
  * @module
  */
 
-import type * as BizError from "../BizError.js";
-import type * as CalendarDate from "../CalendarDate.js";
-import type * as Currency from "../Currency.js";
-import * as Decimal from "../Decimal.js";
+import * as BizError from "../BizError.js";
+import * as CalendarDate from "../CalendarDate.js";
+import * as Currency from "../Currency.js";
 import * as Money from "../Money.js";
-import * as Quantity from "../Quantity.js";
-import type * as Rounding from "../Rounding.js";
-import type * as Tenancy from "../Tenancy.js";
-import * as Array from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
+import * as Tenancy from "../Tenancy.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Result from "effect/Result";
-import { productsOf, unitsIn } from "./internal/reads.js";
-import { everyPage } from "../internal/service.js";
-import type * as Product from "./Product.js";
-import * as ProductRepository from "./ProductRepository.js";
-import * as SupplierProduct from "./SupplierProduct.js";
-import * as SupplierProductRepository from "./SupplierProductRepository.js";
-import * as Unit from "./Unit.js";
-import * as UnitRepository from "./UnitRepository.js";
+import * as Product from "./Product.js";
 
 /** Which costs are wanted. */
 export interface Request {
@@ -86,85 +71,3 @@ export const layerNone: Layer.Layer<ProductCosts> = Layer.succeed(
   ProductCosts,
   ProductCosts.of({ costs: () => Effect.succeed(HashMap.empty()) }),
 );
-
-const dependencies = Effect.all(
-  {
-    terms: Effect.service(SupplierProductRepository.SupplierProductRepository),
-    products: Effect.service(ProductRepository.ProductRepository),
-    units: Effect.service(UnitRepository.UnitRepository),
-  },
-  { concurrency: 1 },
-);
-
-/** What one of the base unit costs in an offer for one of it. */
-const costIn = (
-  terms: SupplierProduct.SupplierProduct,
-  product: Product.Product,
-  units: Unit.Units,
-  { currency, on }: Request,
-  rounding: Rounding.RoundingPolicy,
-): Option.Option<Money.Money> =>
-  Option.gen(function* () {
-    const offer = yield* Option.flatten(
-      Result.getSuccess(
-        SupplierProduct.offerOf(terms, product, units, {
-          variantId: terms.variantId,
-          quantity: new Quantity.Quantity({ amount: Decimal.one, unit: product.baseUnit }),
-          currency,
-          on,
-        }),
-      ),
-    );
-    const { numerator, denominator } = yield* Unit.ratio(
-      units,
-      terms.unit,
-      product.baseUnit,
-      SupplierProduct.packagingOf(terms, product),
-    );
-    const cost = yield* Decimal.divide(
-      BigDecimal.multiply(offer.unitPrice.amount, denominator),
-      numerator,
-      rounding,
-    );
-
-    return Money.make(cost, currency);
-  });
-
-/**
- * The costs from suppliers' terms: what the first of them with a price would
- * charge for the least they sell, shared out over the base unit and rounded
- * with a policy.
- */
-export const layerSuppliers = (
-  rounding: Rounding.RoundingPolicy,
-): Layer.Layer<ProductCosts, never, Effect.Services<typeof dependencies>> =>
-  Layer.effect(
-    ProductCosts,
-    Effect.map(dependencies, ({ terms, products, units }) =>
-      ProductCosts.of({
-        costs: Effect.fn("ProductCosts.costs")(function* (request) {
-          const known = yield* unitsIn(units);
-          const found = yield* productsOf(products, request.variantIds);
-          const offered = yield* everyPage((page) =>
-            terms.find({ in: { variantId: request.variantIds } }, page),
-          ).pipe(Effect.catchTag("ValidationError", Effect.die));
-
-          const ranked = Array.sort(offered, SupplierProduct.Rank);
-          return HashMap.fromIterable(
-            Array.getSomes(
-              Array.map(Array.fromIterable(HashMap.entries(found)), ([variantId, product]) =>
-                Option.map(
-                  Array.findFirst(ranked, (each) =>
-                    each.variantId === variantId
-                      ? costIn(each, product, known, request, rounding)
-                      : Option.none(),
-                  ),
-                  (cost) => [variantId, cost] as const,
-                ),
-              ),
-            ),
-          );
-        }),
-      }),
-    ),
-  );

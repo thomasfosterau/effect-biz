@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR and sales. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -82,6 +82,23 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **A condition of `QuotationQuery` or `SalesOrderQuery` is a case of its suite in `tests/sales/`**, and a list that a screen shows has an index.
 - **`internal/stores.ts` is not provided to the host**: `Sales.layer`, the subscribers, and inventory's and purchasing's links build it for themselves, over the same database.
 
+### The catalogue (`src/catalogue/`)
+
+- **`conditionsOf` and `lookupsOf` in `internal/lookups.ts` define `Products.find`.** A condition added to `Product.ProductQuery` joins them, and the cases of `tests/catalogue/productsSuite.ts`.
+- **A product's lookups are written with its row**, in one transaction (`product_lookups`).
+- **A SKU and a barcode are one product's alone.** The service checks for a precise error; the unique index holds it for commands that run at once. A field that is to be unique joins `lookupsOf` and that index.
+- **`Pricing.quote` reads everything first**, in a number of statements that does not grow with the lines (`tests/catalogue/Catalogue.test.ts` counts them), and core's engine decides.
+- **A price list, a rule and a supplier's terms name no merged party** once the subscribers have run. A new party field joins them.
+- **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer`, the subscribers, and the other modules that read products build it for themselves, over the same database.
+
+### Approvals and the workflow engine (`src/workflow/`)
+
+- **Only `Engine` knows which engine it is.** Everything else needs the `WorkflowEngine` service, and core's `engineSuite.ts` runs on each engine.
+- **The engine's tables are Effect's**, with Effect's migrations: don't copy their DDL into `Workflow.module`.
+- **A request's `waitingOn` is written to `approval_waiting` with the request**, in one transaction.
+- **A condition of `RequestQuery` or `DelegationQuery` is a case of `tests/workflow/approvalsSuite.ts`**, and a list that a screen shows has an index.
+- **`internal/stores.ts` is not provided to the host**: `Workflow.layer` builds it for itself.
+
 ### Manufacturing (`src/manufacturing/`)
 
 - **What bills and routings do alike is in `internal/revisions.ts`**: drafting, revising, activating, retiring and archiving.
@@ -107,7 +124,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/` and `tests/sales/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
 
 Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
 

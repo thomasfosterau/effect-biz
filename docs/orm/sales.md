@@ -27,9 +27,7 @@ import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
-import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
-import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -110,21 +108,15 @@ const program = Effect.gen(function* () {
 });
 
 // The tables.
-const migrate = Migrator.run([
-  Foundation.module,
-  PartySql.module,
-  CatalogueSql.module,
-  Sales.module,
-]);
+const migrate = Migrator.run([Foundation.module, PartySql.module, Catalogue.module, Sales.module]);
 
 const stores = Layer.mergeAll(
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
   PartySql.layer,
-  CatalogueSql.layer,
 );
 
 const layer = Sales.layer.pipe(
-  Layer.provide([Kits.layer, Pricing.layer({ rounding: "half-from-zero" })]),
+  Layer.provide(Catalogue.layer({ rounding: "half-from-zero" })),
   Layer.provideMerge(Parties.layer),
   Layer.provide([
     ApprovalGate.layerOpen,

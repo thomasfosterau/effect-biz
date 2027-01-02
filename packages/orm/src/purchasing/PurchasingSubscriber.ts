@@ -10,13 +10,13 @@
  * @module
  */
 
+import { CatalogueStores, type WithoutCatalogue } from "../catalogue/internal/stores.js";
 import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
 import * as Suggesting from "./internal/suggesting.js";
 import * as Writing from "./internal/writing.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
 import * as SupplierProductEvent from "@thomasfosterau/effect-biz/catalogue/SupplierProductEvent";
-import * as SupplierProductRepository from "@thomasfosterau/effect-biz/catalogue/SupplierProductRepository";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -249,7 +249,7 @@ export const recordNeeds = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  ).pipe(PurchasingStores.provide);
+  ).pipe(PurchasingStores.provide, CatalogueStores.provide);
 
 const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.OrderLine) =>
   Equal.equals(left.supplierProductId, right.supplierProductId);
@@ -262,18 +262,14 @@ const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.Order
 export const recordLastPrices: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    | StoresServices
-    | SupplierProductRepository.SupplierProductRepository
-    | EventRecorder.EventRecorder
-  >
+  Subscriber.Requirements<StoresServices | WithoutCatalogue<never> | EventRecorder.EventRecorder>
 > = Subscriber.make(
   "purchasing.record-last-prices",
   [PurchaseOrderEvent.Sent],
   ({ payload: { orderId } }) =>
     Effect.gen(function* () {
       const orders = yield* PurchasingStores.from("orders");
-      const terms = yield* SupplierProductRepository.SupplierProductRepository;
+      const terms = yield* CatalogueStores.from("supplierProducts");
       const recorder = yield* EventRecorder.EventRecorder;
       const { lines, orderedOn: on } = yield* orders.get(orderId);
       const priced = Array.dedupeWith(
@@ -307,7 +303,7 @@ export const recordLastPrices: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(PurchasingStores.provide);
+).pipe(PurchasingStores.provide, CatalogueStores.provide);
 
 /** The documents that a list of reads finds, each once. */
 const naming = <A extends { readonly id: string }, E, R>(

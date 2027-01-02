@@ -8,6 +8,7 @@
  * @module
  */
 
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { correcting } from "./internal/correcting.js";
 import { replenishing } from "./internal/replenishing.js";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -70,7 +71,7 @@ export const applyDecisions: Effect.Effect<
         Match.orElse(() => Effect.void),
       );
     }),
-).pipe(InventoryStores.provide);
+).pipe(InventoryStores.provide, CatalogueStores.provide);
 
 interface Where {
   readonly warehouseId: Location.WarehouseId;
@@ -134,4 +135,4 @@ export const evaluateRules: Effect.Effect<
       ),
       Match.orElse(({ payload }) => look(payload.companyId, [payload])),
     ),
-).pipe(InventoryStores.provide);
+).pipe(InventoryStores.provide, CatalogueStores.provide);

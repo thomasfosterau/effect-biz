@@ -11,12 +11,12 @@
  * @module
  */
 
+import { CatalogueStores, type WithoutCatalogue } from "../catalogue/internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as ProductEvent from "@thomasfosterau/effect-biz/catalogue/ProductEvent";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -275,7 +275,7 @@ export const repointMerged: Effect.Effect<
 export const refreshProducts: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutSales<never> | ProductRepository.ProductRepository>
+  Subscriber.Requirements<WithoutSales<never> | WithoutCatalogue<never>>
 > = Subscriber.make(
   "sales.refresh-products",
   [ProductEvent.Updated],
@@ -283,7 +283,7 @@ export const refreshProducts: Effect.Effect<
     Effect.gen(function* () {
       const quotations = yield* SalesStores.from("quotations");
       const orders = yield* SalesStores.from("orders");
-      const products = yield* ProductRepository.ProductRepository;
+      const products = yield* CatalogueStores.from("products");
       const { name, variants } = yield* products.get(productId);
       const isOf = ({
         lines,
@@ -329,4 +329,4 @@ export const refreshProducts: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(SalesStores.provide);
+).pipe(SalesStores.provide, CatalogueStores.provide);

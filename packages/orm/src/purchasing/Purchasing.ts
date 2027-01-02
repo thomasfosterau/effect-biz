@@ -11,6 +11,7 @@
  * @module
  */
 
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -21,10 +22,7 @@ import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence"
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
-import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import type * as SupplierProductRepository from "@thomasfosterau/effect-biz/catalogue/SupplierProductRepository";
 import type * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
-import type * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
@@ -70,11 +68,8 @@ export type Dependencies =
   | NumberSequence.NumberSequences
   | Parties.Parties
   | PartyRepository.PartyRepository
-  | ProductRepository.ProductRepository
   | ProfileRepository.ProfileRepository
-  | SupplierProductRepository.SupplierProductRepository
-  | SupplierProducts.SupplierProducts
-  | UnitRepository.UnitRepository;
+  | SupplierProducts.SupplierProducts;
 
 /**
  * The tables of purchasing, for `Migrator.run`: list it with
@@ -115,4 +110,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
     RequestsForQuotation.RequestsForQuotation,
     Effect.flatMap(requestsForQuotation, RequestsForQuotation.make),
   ),
-).pipe(Layer.provide(PurchasingStores.layer));
+).pipe(Layer.provide([PurchasingStores.layer, CatalogueStores.layer]));

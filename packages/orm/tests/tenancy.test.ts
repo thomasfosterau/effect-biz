@@ -63,6 +63,12 @@ describe("the tenant guard", () => {
     ["a delete", "DELETE FROM biz.b", [], fromB],
     ["a table it has not seen", "SELECT * FROM c", [], "c is no table that was created here"],
     ["a table of no tenant's", "CREATE TABLE c (id text)", [], "c has no tenant_id"],
+    [
+      "a table that is only named like the workflow engine's",
+      "CREATE TABLE effect_biz_workflow_steps (id text)",
+      [],
+      "effect_biz_workflow_steps has no tenant_id",
+    ],
     ["what it can't read", "MERGE INTO a USING b", [], "This check can't read it"],
     [
       "one row of several",

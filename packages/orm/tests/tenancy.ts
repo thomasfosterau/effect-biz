@@ -38,8 +38,15 @@ const shared = HashSet.make(
   "migrations",
 );
 
-/** Effect's own tables for the workflow engine: a run's tenant is in its payload. */
-const engine = "workflow_";
+/**
+ * Effect's own tables for the workflow engine: a run's tenant is in its payload.
+ * The engine writes the host's schema into their names.
+ */
+const engine =
+  /^(\w+_)?biz_workflow_(migrations|runner_migrations|runners|locks|messages|replies)$/;
+
+/** Where a database lists its own tables. */
+const catalogues = HashSet.make("sqlite_master", "pg_tables");
 
 // ---------------------------------------------------------------------------
 // SQL as a tree of its parentheses
@@ -350,7 +357,7 @@ export const makeCheck = () => {
   const tables = MutableHashMap.empty<string, boolean>();
   const isShared = (table: string) => {
     const own = table.replace(/^effect_biz_/, "");
-    return table === "sqlite_master" || HashSet.has(shared, own) || own.startsWith(engine);
+    return HashSet.has(catalogues, table) || HashSet.has(shared, own) || engine.test(table);
   };
   const scoped = (table: string) =>
     isShared(table) ? Option.some(false) : MutableHashMap.get(tables, table);

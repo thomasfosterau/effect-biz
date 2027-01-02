@@ -13,16 +13,11 @@ import * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
 import type * as Company from "../Company.js";
 import type * as DomainEvent from "../DomainEvent.js";
-import type * as Entity from "../Entity.js";
 import type * as EventRecorder from "../EventRecorder.js";
 import * as Page from "../Page.js";
 import type * as Repository from "../Repository.js";
 import * as Tenancy from "../Tenancy.js";
 import * as UnitOfWork from "../UnitOfWork.js";
-
-/** The repository port of an entity, without the commands `execute` runs. */
-export type PortOf<E> =
-  E extends Entity.Entity<infer A, infer K, infer _T, infer _Event> ? Repository.Port<A, K> : never;
 
 /** A command's input, checked at run time too. */
 export const validated = <A>(schema: Schema.Codec<A, unknown>, input: A) =>

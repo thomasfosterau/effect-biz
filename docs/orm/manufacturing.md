@@ -16,12 +16,13 @@ import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryU
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
@@ -29,6 +30,7 @@ import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/Bill
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -84,7 +86,7 @@ const addProduct = Effect.fnUntraced(function* (
 });
 
 const program = Effect.gen(function* () {
-  yield* Migrator.run([Foundation.module, CatalogueSql.module, Manufacturing.module]);
+  yield* Migrator.run([Foundation.module, PartySql.module, Catalogue.module, Manufacturing.module]);
   const { id: companyId } = yield* Company.create({
     legalName: "Example Pty Ltd",
     tradingName: Option.none(),
@@ -103,15 +105,16 @@ const program = Effect.gen(function* () {
 });
 
 const layer = Manufacturing.layer.pipe(
-  Layer.provideMerge(Products.layer),
+  Layer.provideMerge(Catalogue.layer({ rounding: "half-from-zero" })),
   Layer.provide([
     InventoryUsage.layerNone,
+    ExchangeRate.layer([]),
     ProductCosts.layerNone, // or what stock cost: `CatalogueLink.layerCosts` of inventory
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(CatalogueSql.layer),
+  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlCompanies.layer),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

@@ -11,7 +11,6 @@
  */
 
 import type * as Auth from "@thomasfosterau/effect-auth";
-import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
@@ -33,6 +32,7 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { creditNotes } from "./internal/creditNotes.js";
 import { invoices } from "./internal/invoices.js";
 import * as Internal from "./internal/tables.js";
@@ -58,7 +58,6 @@ export type Dependencies =
   | Parties.Parties
   | PartyRepository.PartyRepository
   | PaymentTerms.PaymentTerms
-  | ProductRepository.ProductRepository
   | ProfileRepository.ProfileRepository
   | Taxes.Taxes;
 
@@ -99,4 +98,4 @@ export const module: Migrator.Module = Internal.module;
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.merge(
   Layer.effect(Invoices.Invoices, Effect.flatMap(invoices, Invoices.make)),
   Layer.effect(CreditNotes.CreditNotes, Effect.flatMap(creditNotes, CreditNotes.make)),
-);
+).pipe(Layer.provide(CatalogueStores.layer));

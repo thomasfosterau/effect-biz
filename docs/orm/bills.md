@@ -30,8 +30,8 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
-import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
@@ -47,13 +47,13 @@ import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
-import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
-import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Storage from "@thomasfosterau/effect-biz-orm/bills/Bills";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
+import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 
 const enter = Effect.gen(function* () {
   const parties = yield* Parties.Parties;
@@ -118,8 +118,8 @@ const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
     PartySql.module,
-    CatalogueSql.module,
-    WorkflowSql.module,
+    Catalogue.module,
+    Workflow.module,
     Purchasing.module,
     PaymentTerms.module,
     Tax.module,
@@ -150,19 +150,20 @@ const layer = Storage.layer.pipe(
     Layer.mergeAll(
       Parties.layer,
       Profiles.layer,
-      SupplierProducts.layer,
-      ApprovalPolicies.layer,
-      Approvals.layer,
+      Catalogue.layer({ rounding: "half-from-zero" }),
+      Workflow.layer,
     ),
   ),
   Layer.provide([
+    InventoryUsage.layerNone, // `CatalogueLink.layerUsage`, of inventory
+    ProductCosts.layerNone, // `CatalogueLink.layerCosts`
     OrgChart.layerEmpty, // who approves for whom
     ExchangeRate.layer([]), // the rates of bills in other currencies
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide([PartySql.layer, CatalogueSql.layer, WorkflowSql.layer]),
+  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

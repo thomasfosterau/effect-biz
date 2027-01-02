@@ -6,44 +6,28 @@
  * because whoever could name the amount could name one that needs nobody. The
  * module then waits for `./ApprovalEvent`'s `Approved` or `Rejected`.
  *
- * Each command validates its input, asks effect-auth's `Authorizer` (one of
- * {@link actions}), and commits its change and its events in one unit of
- * work. Being allowed to `decide` is not enough to approve something: the
+ * A provider keeps the requests. Each command validates its input, asks
+ * effect-auth's `Authorizer` (one of {@link actions}), and commits its change
+ * with its events. Being allowed to `decide` is not enough to approve something: the
  * request has to wait for the caller, or for somebody who delegated to them.
  *
- * See {@link layer} for an example.
+ * See {@link Approvals} for an example.
  *
  * @module
  */
 
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
-import * as BizError from "../BizError.js";
-import * as EventRecorder from "../EventRecorder.js";
-import * as Id from "../Id.js";
+import type * as BizError from "../BizError.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
-import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
+import type * as Tenancy from "../Tenancy.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Array from "effect/Array";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as Option from "effect/Option";
-import type * as Account from "./Account.js";
-import * as ApprovalEvent from "./ApprovalEvent.js";
 import type * as ApprovalPolicies from "./ApprovalPolicies.js";
-import * as ApprovalPolicy from "./ApprovalPolicy.js";
-import * as ApprovalPolicyRepository from "./ApprovalPolicyRepository.js";
 import * as ApprovalRequest from "./ApprovalRequest.js";
-import * as ApprovalRequestRepository from "./ApprovalRequestRepository.js";
-import * as DelegationRepository from "./DelegationRepository.js";
-import * as Commands from "./internal/approvalRequests.js";
-import { authorizing, caller, everyPage, refuse, validated } from "./internal/service.js";
-import * as OrgChart from "./OrgChart.js";
+import { caller } from "./internal/service.js";
 
 /**
  * The verbs of {@link actions}. `request` and `decide` are for one's own part
@@ -98,7 +82,7 @@ export interface Service {
   >;
   /** One page of the requests that match. `document` gives a document's, each with its `history`. */
   readonly find: (
-    query: ApprovalRequestRepository.RequestQuery,
+    query: ApprovalRequest.RequestQuery,
     request?: Page.Request,
   ) => Effect.Effect<Page.Page<ApprovalRequest.Request>, FindError, ApprovalPolicies.CallContext>;
   /**
@@ -142,351 +126,81 @@ export interface Service {
 /**
  * The approvals service.
  *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+ *
+ * // Approves the oldest request that waits for whoever calls.
+ * const approveNext = Effect.gen(function* () {
+ *   const approvals = yield* Approvals.Approvals;
+ *   const { items } = yield* approvals.pending({ limit: 1 });
+ *   return yield* Effect.forEach(
+ *     items,
+ *     ({ id }) => approvals.approve(id, { comment: "Go ahead." }),
+ *     { concurrency: 1 },
+ *   );
+ * });
+ * console.log(Effect.isEffect(approveNext)); // true
+ * ```
+ *
  * @effect-expect-leaking CurrentPrincipal
  */
 export class Approvals extends Context.Service<Approvals, Service>()(
   "@effect-biz/workflow/Approvals",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    requests: Effect.service(ApprovalRequestRepository.ApprovalRequestRepository),
-    policies: Effect.service(ApprovalPolicyRepository.ApprovalPolicyRepository),
-    delegations: Effect.service(DelegationRepository.DelegationRepository),
-    chart: Effect.service(OrgChart.OrgChart),
-    unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    recorder: Effect.service(EventRecorder.EventRecorder),
-    ids: Effect.service(Id.IdGenerator),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/**
+ * What a provider writes of {@link Approvals}. It reads the
+ * `CurrentPrincipal`, who asks for an approval or answers for it: whether a
+ * request waits for them is the provider's to refuse.
+ */
+export type Implementation = Service;
 
-/** What says who approves a step: the document, who asks, and whether they may answer themselves. */
-interface Asked {
-  readonly requester: Account.Account;
-  readonly attributes: ApprovalPolicy.Attributes;
-  readonly allowsSelfApproval: boolean;
-}
-
-/** Whether an account may not answer, as it is the one that asks. */
-const isBarred = ({ requester, allowsSelfApproval }: Asked, account: Account.Account): boolean =>
-  !allowsSelfApproval && Equal.equals(account, requester);
-
-const serviceOf = ({
-  requests,
-  policies,
-  delegations,
-  chart,
-  unitOfWork,
-  recorder,
-  ids,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  /** The head of the document's department, or who that is when the head asks. */
-  const headFor = (asked: Asked) =>
-    Option.match(Option.fromUndefinedOr(asked.attributes.department), {
-      onNone: () => Effect.succeedNone,
-      onSome: (department) =>
-        Effect.filterOrElse(
-          chart.headOf(department),
-          (head) => !Option.exists(head, (each) => isBarred(asked, each)),
-          () => chart.managerOf(asked.requester),
-        ),
-    });
-
-  /** The accounts that a policy's approvers are now, whoever asks left out unless they may answer. */
-  const approversOf = (approvers: ApprovalPolicy.Approvers, asked: Asked) =>
-    Match.value(approvers).pipe(
-      Match.discriminatorsExhaustive("kind")({
-        accounts: ({ accounts }) => Effect.succeed<ReadonlyArray<Account.Account>>(accounts),
-        manager: () => Effect.map(chart.managerOf(asked.requester), Option.toArray),
-        "department-head": () => Effect.map(headFor(asked), Option.toArray),
-      }),
-      Effect.map(Array.filter((account) => !isBarred(asked, account))),
-    );
-
-  /** A policy's step as a request keeps it, with everybody named. */
-  const settle = Effect.fnUntraced(function* (step: ApprovalPolicy.Step, asked: Asked) {
-    const approvers = yield* approversOf(step.approvers, asked);
-    if (!Array.isReadonlyArrayNonEmpty(approvers)) {
-      return yield* refuse("approval.no-approver", `Nobody may approve the step ${step.name}`);
-    }
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
 
     return {
-      name: step.name,
-      mode: step.approvers.kind === "accounts" ? step.approvers.mode : "any",
-      assignments: Array.map(approvers, (approver) => Commands.assign(approver)),
-      escalation: Option.flatMap(Option.fromUndefinedOr(step.escalation), ({ after, to }) =>
-        Option.map(
-          Option.liftPredicate(
-            Array.filter(to, (each) => !isBarred(asked, each)),
-            Array.isArrayNonEmpty,
-          ),
-          (others) => ({ after, to: others }),
-        ),
-      ),
-      isEscalated: false,
-    } satisfies ApprovalRequest.Step;
+      request: Effect.fn("Approvals.request")(function* (raw) {
+        const input = yield* validated(ApprovalRequest.RequestInput, raw);
+        yield* authorize("request", "*");
+        return yield* provider.request(input);
+      }),
+      get: Effect.fn("Approvals.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Approvals.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+      pending: Effect.fn("Approvals.pending")(function* (request) {
+        yield* authorize("decide", "*");
+        return yield* provider.pending(request);
+      }),
+      approve: Effect.fn("Approvals.approve")(function* (id, raw = {}, version) {
+        const input = yield* validated(ApprovalRequest.ApproveInput, raw);
+        yield* authorize("decide", id);
+        return yield* provider.approve(id, input, version);
+      }),
+      reject: Effect.fn("Approvals.reject")(function* (id, raw, version) {
+        const input = yield* validated(ApprovalRequest.RejectInput, raw);
+        yield* authorize("decide", id);
+        return yield* provider.reject(id, input, version);
+      }),
+      withdraw: Effect.fn("Approvals.withdraw")(function* (id, version) {
+        const { requestedBy } = yield* provider.get(id);
+        yield* authorize(Equal.equals(requestedBy, yield* caller) ? "request" : "withdraw", id);
+        return yield* provider.withdraw(id, version);
+      }),
+      reassign: Effect.fn("Approvals.reassign")(function* (id, raw, version) {
+        const input = yield* validated(ApprovalRequest.ReassignInput, raw);
+        yield* authorize(Equal.equals(input.from, yield* caller) ? "decide" : "reassign", id);
+        return yield* provider.reassign(id, input, version);
+      }),
+    };
   });
-
-  /** The policy for a document, and the rule of it that fits. */
-  const ruleOf = Effect.fnUntraced(function* (
-    companyId: Tenancy.CompanyId,
-    { document, attributes }: ApprovalRequest.RequestInput,
-  ) {
-    const documentType = document.entityKind;
-    const { items } = yield* policies.find({ eq: { companyId, documentType } }, { limit: 1 });
-    const policy = yield* Option.match(Array.head(items), {
-      onNone: () => refuse("approval.no-policy", `The company has no policy for ${documentType}`),
-      onSome: Effect.succeed,
-    });
-    const rule = yield* Option.match(ApprovalPolicy.ruleFor(policy.rules, attributes), {
-      onNone: () => refuse("approval.no-rule", "No rule of the policy is for this document"),
-      onSome: Effect.succeed,
-    });
-
-    return { policy, rule };
-  });
-
-  /** Records that a request was made, and that it is approved when it needs nobody. */
-  const recordRequested = Effect.fnUntraced(function* ({
-    id,
-    companyId,
-    document,
-    steps,
-    status,
-    audit,
-  }: ApprovalRequest.Request) {
-    const aggregate = { kind: ApprovalRequest.ENTITY, id, version: audit.version };
-    const named = { requestId: id, companyId, document };
-    const to = Array.flatMap(Option.toArray(Array.head(steps)), ({ assignments }) =>
-      Array.map(assignments, ({ approver }) => approver),
-    );
-    yield* recorder.record(
-      ApprovalEvent.Requested.of({ aggregate, payload: { ...named, step: 0, to } }),
-    );
-    if (status === "approved") {
-      yield* recorder.record(
-        ApprovalEvent.Approved.of({ aggregate, payload: { ...named, step: Option.none() } }),
-      );
-    }
-  });
-
-  /** Those who have delegated to an account, now. */
-  const delegatorsTo = (account: Account.Account, now: DateTime.Utc) =>
-    Effect.map(
-      everyPage((request) => delegations.find({ to: account, activeAt: now }, request)),
-      Array.map(({ from }) => from),
-    );
-
-  /** Runs a request's own command, which the caller has authorised. */
-  const execute = (id: ApprovalRequest.RequestId, command: Commands.Command, version?: number) =>
-    UnitOfWork.within(unitOfWork, requests.execute(Commands.aggregate, id, command, version)).pipe(
-      Effect.provideService(EventRecorder.EventRecorder, recorder),
-      Effect.catchTag("AlreadyExists", Effect.die),
-    );
-
-  const answer = Effect.fnUntraced(function* (
-    id: ApprovalRequest.RequestId,
-    given: Pick<Commands.Answer, "outcome" | "comment">,
-    version?: number,
-  ) {
-    yield* authorize("decide", id);
-    const by = yield* caller;
-    const at = yield* DateTime.now;
-    const delegators = yield* delegatorsTo(by, at);
-    return yield* execute(id, new Commands.Answer({ ...given, by, at, delegators }), version);
-  });
-
-  return {
-    request: Effect.fn("Approvals.request")(function* (raw) {
-      const input = yield* validated(ApprovalRequest.RequestInput, raw);
-      yield* authorize("request", "*");
-      const { document, attributes } = input;
-      const companyId = yield* Tenancy.currentCompany;
-      const by = yield* caller;
-      const at = yield* DateTime.now;
-      const id = yield* Effect.provideService(
-        Id.generate(ApprovalRequest.RequestId),
-        Id.IdGenerator,
-        ids,
-      );
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const waiting = yield* requests.find(
-            { document, eq: { status: "pending" } },
-            { limit: 1 },
-          );
-          if (Array.isReadonlyArrayNonEmpty(waiting.items)) {
-            return yield* refuse(
-              "approval.already-pending",
-              "The document waits for approval already",
-            );
-          }
-          const { policy, rule } = yield* ruleOf(companyId, input);
-          const { allowsSelfApproval } = policy;
-          const steps = yield* Effect.forEach(
-            rule.steps,
-            (step) => settle(step, { requester: by, attributes, allowsSelfApproval }),
-            { concurrency: 1 },
-          );
-          const isApproved = !Array.isReadonlyArrayNonEmpty(steps);
-          const requested = Commands.entry(
-            { action: "requested", at, by },
-            { comment: Option.fromUndefinedOr(input.comment) },
-          );
-          const request = new ApprovalRequest.Request({
-            id,
-            companyId,
-            document,
-            attributes,
-            requestedBy: by,
-            requestedAt: at,
-            policyId: policy.id,
-            rule: rule.name,
-            allowsSelfApproval,
-            steps,
-            currentStep: 0,
-            status: isApproved ? "approved" : "pending",
-            history: isApproved
-              ? [
-                  requested,
-                  Commands.entry({ action: "approved-automatically", at, by: Commands.system }),
-                ]
-              : [requested],
-            audit: yield* Audit.created,
-          });
-          yield* requests.insert(request).pipe(Effect.catchTag("AlreadyExists", Effect.die));
-          yield* recordRequested(request);
-
-          return request;
-        }),
-      );
-    }),
-    get: Effect.fn("Approvals.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* requests.get(id);
-    }),
-    find: Effect.fn("Approvals.find")(function* (query, request) {
-      yield* authorize("list", "*");
-      return yield* requests.find(query, request);
-    }),
-    pending: Effect.fn("Approvals.pending")(function* (request) {
-      yield* authorize("decide", "*");
-      const account = yield* caller;
-      const delegators = yield* delegatorsTo(account, yield* DateTime.now);
-      return yield* requests.find(
-        { waitingOn: [account, ...delegators], sort: [{ field: "requestedAt" }] },
-        request,
-      );
-    }),
-    approve: Effect.fn("Approvals.approve")(function* (id, raw = {}, version) {
-      const input = yield* validated(ApprovalRequest.ApproveInput, raw);
-      const comment = Option.fromUndefinedOr(input.comment);
-      return yield* answer(id, { outcome: "approved", comment }, version);
-    }),
-    reject: Effect.fn("Approvals.reject")(function* (id, raw, version) {
-      const { reason } = yield* validated(ApprovalRequest.RejectInput, raw);
-      return yield* answer(id, { outcome: "rejected", comment: Option.some(reason) }, version);
-    }),
-    withdraw: Effect.fn("Approvals.withdraw")(function* (id, version) {
-      const by = yield* caller;
-      const { requestedBy } = yield* requests.get(id);
-      yield* authorize(Equal.equals(requestedBy, by) ? "request" : "withdraw", id);
-      return yield* execute(id, new Commands.Withdraw({ by, at: yield* DateTime.now }), version);
-    }),
-    reassign: Effect.fn("Approvals.reassign")(function* (id, raw, version) {
-      const { from, to, comment } = yield* validated(ApprovalRequest.ReassignInput, raw);
-      const by = yield* caller;
-      yield* authorize(Equal.equals(from, by) ? "decide" : "reassign", id);
-      const command = new Commands.Reassign({
-        by,
-        at: yield* DateTime.now,
-        from,
-        to,
-        comment: Option.fromUndefinedOr(comment),
-      });
-      return yield* execute(id, command, version);
-    }),
-  };
-};
-
-/**
- * The {@link Approvals} service.
- *
- * @example
- * ```ts
- * import { Effect, Layer } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
- * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
- * import * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz/workflow/ApprovalPolicyRepository";
- * import * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/workflow/ApprovalRequestRepository";
- * import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
- * import * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
- * import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
- *
- * const as = (user: string) => <A, E, R>(self: Effect.Effect<A, E, R>) =>
- *   self.pipe(
- *     Authorization.withActor(),
- *     Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", user)),
- *   );
- *
- * const program = Effect.gen(function* () {
- *   const policies = yield* ApprovalPolicies.ApprovalPolicies;
- *   const approvals = yield* Approvals.Approvals;
- *   yield* policies
- *     .create({
- *       documentType: "PurchaseOrder",
- *       rules: [{ name: "all", steps: [{ name: "Manager", approvers: { kind: "manager" } }] }],
- *     })
- *     .pipe(as("admin"));
- *   const { id } = yield* approvals
- *     .request({
- *       document: { entityKind: "PurchaseOrder", entityId: "PO-7" },
- *       attributes: { department: "sales" },
- *     })
- *     .pipe(as("sam"));
- *   const { items } = yield* approvals.pending().pipe(as("kim"));
- *   const { status } = yield* approvals.approve(id, { comment: "Go ahead." }).pipe(as("kim"));
- *   return [items.length, status];
- * });
- *
- * const [sam, kim] = [{ type: "User", id: "sam" }, { type: "User", id: "kim" }];
- *
- * const layer = Layer.merge(ApprovalPolicies.layer, Approvals.layer).pipe(
- *   Layer.provide([
- *     ApprovalPolicyRepository.layerMemory,
- *     ApprovalRequestRepository.layerMemory,
- *     DelegationRepository.layerMemory,
- *     OrgChart.layerStatic({ managers: [{ account: sam, manager: kim }], heads: {} }),
- *     UnitOfWork.layerMemory,
- *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- *   Layer.provide(Id.layer),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *   ),
- * ).then(console.log); // [ 1, "approved" ]
- * ```
- */
-export const layer: Layer.Layer<
-  Approvals,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Approvals, Effect.map(dependencies, serviceOf));

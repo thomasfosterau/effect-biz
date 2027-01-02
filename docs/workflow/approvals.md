@@ -8,32 +8,20 @@ A purchase order over a limit, a week of leave, a payment: somebody has to say y
 - An **`ApprovalRequest.Request`** is one document that waits, with its steps and its history. `Approvals` submits it and answers it.
 - A **`Delegation.Delegation`** lets somebody answer for an approver who is away. `Delegations` writes it.
 - The **`OrgChart`** port says who manages whom.
-- **`ApprovalWorkflow`** escalates a step that takes too long.
+- A [provider](../orm/workflow.md) keeps them, and escalates a step that takes too long.
 
 ## An order that needs approval
 
 ```ts
-import { Duration, Effect, Layer } from "effect";
-import { WorkflowEngine } from "effect/workflow";
+import { Duration, Effect, Schedule } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
-import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
-import * as ApprovalPolicyRepository from "@thomasfosterau/effect-biz/workflow/ApprovalPolicyRepository";
-import * as ApprovalRequestRepository from "@thomasfosterau/effect-biz/workflow/ApprovalRequestRepository";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
-import * as ApprovalWorkflow from "@thomasfosterau/effect-biz/workflow/ApprovalWorkflow";
-import * as DelegationRepository from "@thomasfosterau/effect-biz/workflow/DelegationRepository";
-import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 
 const user = (id: string) => ({ type: "User", id });
 const AUD = Currency.make("AUD");
@@ -46,7 +34,7 @@ const as =
       Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", id)),
     );
 
-const program = Effect.gen(function* () {
+export const program = Effect.gen(function* () {
   const policies = yield* ApprovalPolicies.ApprovalPolicies;
   const approvals = yield* Approvals.Approvals;
 
@@ -86,51 +74,32 @@ const program = Effect.gen(function* () {
     .pipe(as("sam"));
 
   yield* Dispatcher.drain; // the relay of `Dispatcher.layer` does this in a host
-  yield* Effect.sleep("200 millis"); // Sam's manager does not answer
+  // Sam's manager does not answer, so the request reaches the CFO.
+  yield* approvals.pending().pipe(
+    as("cfo"),
+    Effect.repeat({
+      until: ({ items }) => items.length > 0,
+      schedule: Schedule.spaced("20 millis"),
+    }),
+  );
   yield* approvals.approve(id).pipe(as("cfo"));
   yield* approvals.approve(id).pipe(as("ana"));
   const { status, history } = yield* approvals.approve(id).pipe(as("lee"));
   return [status, ...history.map(({ action, by }) => `${action} by ${by.id}`)];
 });
 
-const services = Layer.mergeAll(ApprovalPolicies.layer, Approvals.layer).pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      ApprovalPolicyRepository.layerMemory, // `Sql.layer` for all three in production
-      ApprovalRequestRepository.layerMemory,
-      DelegationRepository.layerMemory,
-      OrgChart.layerStatic({
-        managers: [{ account: user("sam"), manager: user("kim") }],
-        heads: {},
-      }),
-      Authorization.layerPermissive, // allows everything: give your own policies instead
-      EventRecorder.layer,
-    ),
-  ),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      WorkflowEngine.layerMemory, // `Engine.layer()` in production
-      Subscriber.layerInboxMemory,
-      UnitOfWork.layerMemory,
-      Outbox.layerMemory,
-      Id.layer,
-    ),
-  ),
-);
-
-const layer = Layer.merge(
-  ApprovalWorkflow.layer,
-  Dispatcher.layerOnDemand(ApprovalWorkflow.subscribers),
-).pipe(Layer.provideMerge(services));
-
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-  ),
-).then(console.log); // [ "approved", "requested by sam", "escalated by approvals", "approved by cfo", "approved by ana", "approved by lee" ]
+console.log(Effect.isEffect(program)); // true
 ```
+
+A provider runs it: [the one in your own database](../orm/workflow.md) gives `approved`, and the history below.
+
+| What happened | By                                 |
+| ------------- | ---------------------------------- |
+| `requested`   | `sam`                              |
+| `escalated`   | `approvals`, as Kim did not answer |
+| `approved`    | `cfo`                              |
+| `approved`    | `ana`                              |
+| `approved`    | `lee`                              |
 
 ## Policies
 
@@ -170,7 +139,7 @@ The `Authorizer` says who may `decide` at all. Beyond that, the request has to w
 
 A step's `escalation` adds approvers when it has waited `after` long. Any one of them is then enough, even for a step that needs all of its own approvers, who may still answer.
 
-It needs the workflow: `ApprovalWorkflow.layer` on an [engine](workflows.md#engines), and `ApprovalWorkflow.subscribers` in the host's `Dispatcher.layer`. Everything else works without them. On Cloudflare D1, where the engine can't run, a step waits for its own approvers only.
+The provider runs it, on a durable [engine](workflows.md#engines): see [Escalation in your own database](../orm/workflow.md#escalation). Everything else works without it, and a step then waits for its own approvers only.
 
 ## In the module that owns the document
 
@@ -193,8 +162,6 @@ An approval is of what the document was when it was submitted. When it changes, 
 
 A request's `history` has every answer, in order: who, when, at which step, for whom, and what they wrote. `Approvals.find({ document })` gives all of a document's requests. A comment is personal data, and stays out of the events.
 
-## Storage and APIs
-
-`./Sql` has the tables, as the module `approvals`, and the repositories over them for Postgres, SQLite and D1. Add `Sql.module` to `Migrator.run`, after `Foundation.module`.
+## APIs
 
 `./HttpApi` (JSON:API, with the optional peer `@thomasfosterau/effect-jsonapi`) and `./Rpc` serve the policies, the caller's inbox (`pending`), the answers and the delegations.
