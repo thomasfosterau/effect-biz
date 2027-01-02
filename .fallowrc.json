@@ -104,7 +104,7 @@
       { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
-      { "from": "manufacturing", "allow": ["catalogue", "foundation"] },
+      { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
       { "from": "payables", "allow": ["foundation", "party"] },
       {
         "from": "invoicing",

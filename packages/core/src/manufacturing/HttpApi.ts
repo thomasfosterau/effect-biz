@@ -1,5 +1,5 @@
 /**
- * Bills of materials, routings and work centres over JSON:API.
+ * Bills of materials, routings, work centres and work orders over JSON:API.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -32,9 +32,12 @@ import type * as Routings from "./Routings.js";
 import * as WorkCentre from "./WorkCentre.js";
 import type * as WorkCentres from "./WorkCentres.js";
 import * as WorkLoad from "./WorkLoad.js";
+import * as WorkOrder from "./WorkOrder.js";
+import type * as WorkOrders from "./WorkOrders.js";
 import * as Internal from "./internal/api.js";
 
 const equality = Filter.able(["eq", "in"]);
+const range = Filter.able(["gt", "gte", "lt", "lte"]);
 
 const { fields } = BillOfMaterials.BillOfMaterials;
 
@@ -552,5 +555,134 @@ export const workCentreHandlers: JsonApi.HandlersOf<
   "work-centre.restore": ({ params, payload: { meta } }) =>
     Internal.withWorkCentres((centres) => centres.restore(params.id, meta.version)).pipe(
       workCentreDocument,
+    ),
+};
+
+const { fields: orderFields } = WorkOrder.WorkOrder;
+
+const WorkOrderResource = Resource.make("work-orders", {
+  id: WorkOrder.WorkOrderId,
+  attributes: {
+    ...Struct.omit(orderFields, ["id", "audit"]),
+    companyId: orderFields.companyId.pipe(equality),
+    number: orderFields.number.pipe(equality),
+    status: orderFields.status.pipe(equality),
+    variantId: orderFields.variantId.pipe(equality),
+    productId: orderFields.productId.pipe(equality),
+    warehouseId: orderFields.warehouseId.pipe(equality),
+    startsOn: orderFields.startsOn.pipe(range),
+    dueOn: orderFields.dueOn.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const workOrderOf = (each: WorkOrder.WorkOrder) => ({
+  type: "work-orders" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const WorkOrderDocument = [
+  MediaType.asJsonApi(
+    WorkOrderResource.document().annotate({ identifier: "WorkOrderDocument" }),
+    200,
+  ),
+] as const;
+
+const workOrdersQuery = JsonApiQuery.schema(WorkOrderResource, {
+  filter: true,
+  sort: ["number", "startsOn", "dueOn"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+    originId: Schema.optionalKey(Schema.NonEmptyString),
+  },
+});
+
+/** Every command and query of `WorkOrders`. */
+export const WorkOrderGroup = Group.make("work-orders")
+  .add(
+    Endpoint.create(WorkOrderResource, {
+      identifier: "work-order.create",
+      payload: JsonApi.createPayload("work-orders", WorkOrder.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(WorkOrderResource, { identifier: "work-order.get", error: JsonApi.NotFound }),
+    Endpoint.list(WorkOrderResource, {
+      identifier: "work-order.list",
+      query: workOrdersQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(WorkOrderResource, {
+      identifier: "work-order.update",
+      payload: updatePayload("work-orders", WorkOrder.WorkOrderId, WorkOrder.UpdateInput),
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkOrderResource, "work-order.release", {
+      path: "/work-orders/:id/release",
+      payload: JsonApi.VersionPayload,
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkOrderResource, "work-order.cancel", {
+      path: "/work-orders/:id/cancel",
+      payload: JsonApi.actionPayload({
+        reason: Schema.optionalKey(BillOfMaterials.Text),
+        version,
+      }),
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const workOrderDocument = Effect.map((each: WorkOrder.WorkOrder) =>
+  Handlers.data(workOrderOf(each)),
+);
+
+/** The handlers of {@link WorkOrderGroup}. */
+export const workOrderHandlers: JsonApi.HandlersOf<
+  typeof WorkOrderGroup,
+  WorkOrders.WorkOrders | Api.CallerServices
+> = {
+  "work-order.create": ({ payload }) =>
+    Internal.withWorkOrders((orders) => orders.create(payload.data.attributes)).pipe(
+      workOrderDocument,
+    ),
+  "work-order.get": ({ params }) =>
+    Internal.withWorkOrders((orders) => orders.get(params.id)).pipe(workOrderDocument),
+  "work-order.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListWorkOrders, query);
+      const page = yield* Internal.findWorkOrders({
+        ...request,
+        ...(query.originId !== undefined && { originIds: [query.originId] }),
+      });
+
+      return JsonApi.collectionOf(
+        page,
+        workOrderOf,
+        "/work-orders",
+        JsonApiQuery.canonicalPairs(workOrdersQuery)(query),
+      );
+    }),
+  "work-order.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withWorkOrders((orders) =>
+        orders.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(workOrderDocument),
+  "work-order.release": ({ params, payload: { meta } }) =>
+    Internal.withWorkOrders((orders) => orders.release(params.id, meta.version)).pipe(
+      workOrderDocument,
+    ),
+  "work-order.cancel": ({ params, payload: { meta } }) =>
+    Internal.withWorkOrders((orders) => orders.cancel(params.id, meta.reason, meta.version)).pipe(
+      workOrderDocument,
     ),
 };

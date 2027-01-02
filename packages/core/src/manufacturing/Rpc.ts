@@ -1,6 +1,6 @@
 /**
- * Bills of materials, routings and work centres over `effect/rpc`: the same
- * commands and queries as over HTTP.
+ * Bills of materials, routings, work centres and work orders over `effect/rpc`:
+ * the same commands and queries as over HTTP.
  *
  * See {@link layer} for an example.
  *
@@ -19,6 +19,7 @@ import * as RolledUpCost from "./RolledUpCost.js";
 import * as Routing from "./Routing.js";
 import * as WorkCentre from "./WorkCentre.js";
 import * as WorkLoad from "./WorkLoad.js";
+import * as WorkOrder from "./WorkOrder.js";
 import * as Internal from "./internal/api.js";
 
 const error = Api.Errors;
@@ -248,4 +249,60 @@ export const layerWorkCentres = WorkCentreRpcs.toLayer({
     Internal.withWorkCentres((centres) => centres.archive(payload.id, payload.version)),
   "work-centres.work-centre.restore": (payload) =>
     Internal.withWorkCentres((centres) => centres.restore(payload.id, payload.version)),
+});
+
+/** Every command and query of `WorkOrders`. */
+export const WorkOrderRpcs = RpcGroup.make(
+  Rpc.make("work-order.create", {
+    payload: WorkOrder.CreateInput,
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.get", {
+    payload: { id: WorkOrder.WorkOrderId },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.list", {
+    payload: Internal.SearchWorkOrders,
+    success: Api.page(WorkOrder.WorkOrder),
+    error,
+  }),
+  Rpc.make("work-order.update", {
+    payload: { id: WorkOrder.WorkOrderId, input: WorkOrder.UpdateInput, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.release", {
+    payload: { id: WorkOrder.WorkOrderId, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.cancel", {
+    payload: {
+      id: WorkOrder.WorkOrderId,
+      reason: Schema.optionalKey(BillOfMaterials.Text),
+      version,
+    },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("work-orders.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link WorkOrderRpcs}, over `WorkOrders`. */
+export const layerWorkOrders = WorkOrderRpcs.toLayer({
+  "work-orders.work-order.create": (input) =>
+    Internal.withWorkOrders((orders) => orders.create(input)),
+  "work-orders.work-order.get": (payload) =>
+    Internal.withWorkOrders((orders) => orders.get(payload.id)),
+  "work-orders.work-order.list": Internal.findWorkOrders,
+  "work-orders.work-order.update": (payload) =>
+    Internal.withWorkOrders((orders) => orders.update(payload.id, payload.input, payload.version)),
+  "work-orders.work-order.release": (payload) =>
+    Internal.withWorkOrders((orders) => orders.release(payload.id, payload.version)),
+  "work-orders.work-order.cancel": (payload) =>
+    Internal.withWorkOrders((orders) => orders.cancel(payload.id, payload.reason, payload.version)),
 });
