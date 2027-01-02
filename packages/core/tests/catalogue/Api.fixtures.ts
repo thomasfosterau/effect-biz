@@ -11,21 +11,18 @@ import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import type * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import type * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
 import * as Effect from "effect/Effect";
-import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as RpcTest from "effect/rpc/RpcTest";
+import * as CatalogueClient from "@thomasfosterau/effect-biz/catalogue/Client";
 import * as CatalogueHttpApi from "@thomasfosterau/effect-biz/catalogue/HttpApi";
 import * as CatalogueRpc from "@thomasfosterau/effect-biz/catalogue/Rpc";
 import { sendRpcTo, signInTo, surfaces } from "../host.fixtures.ts";
 import { tenant } from "./fixtures.ts";
 
 /** A host that serves every part of the catalogue. */
-export const HostApi = HttpApi.make("host")
-  .add(CatalogueHttpApi.CatalogueGroup)
-  .add(CatalogueHttpApi.SupplierProductGroup)
-  .add(CatalogueHttpApi.PricingGroup);
+export const HostApi = CatalogueClient.CatalogueApi;
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -66,10 +63,7 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of the catalogue. */
-export const rpcs = CatalogueRpc.CatalogueRpcs.merge(
-  CatalogueRpc.SupplierProductRpcs,
-  CatalogueRpc.PricingRpcs,
-);
+export const rpcs = CatalogueClient.AllCatalogueRpcs;
 
 /** A typed client of each surface. */
 export const clients = Effect.all(

@@ -2,7 +2,11 @@ import { describe, expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as CatalogueClient from "@thomasfosterau/effect-biz/catalogue/Client";
+import * as PartyClient from "@thomasfosterau/effect-biz/party/Client";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PurchasingClient from "@thomasfosterau/effect-biz/purchasing/Client";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -164,6 +168,71 @@ describe("the host on SQLite", () => {
           Option.some("For the workshop"),
           2,
         ]);
+      }),
+    );
+
+    it.effect("answers the parties' own clients, over JSON:API and RPC", () =>
+      Effect.gen(function* () {
+        const { parties } = yield* PartyClient.makeHttp({ transformClient: requestsOf(Demo.lee) });
+        const { data } = yield* parties["party.create"]({
+          headers: {},
+          payload: {
+            data: {
+              type: "parties",
+              attributes: {
+                details: new Party.Organisation({ legalName: "Borealis Ltd", tradingNames: [] }),
+                roles: ["customer"],
+              },
+            },
+          },
+        });
+        const addRole = (version: number) =>
+          parties["party.add-role"]({
+            params: { id: data.id },
+            payload: { meta: { role: "supplier", version } },
+          });
+        yield* addRole(1);
+        expect(yield* Effect.flip(addRole(1))).toBeInstanceOf(BizError.ConcurrencyConflict);
+
+        const stored = yield* PartyClient.makeRpc.pipe(
+          Effect.flatMap((rpcs) => rpcs["parties.party.get"]({ id: data.id })),
+          Effect.provide(rpc),
+        );
+        expect([stored.displayName, stored.details._tag, stored.roles]).toEqual([
+          "Borealis Ltd",
+          "Organisation",
+          ["customer", "supplier"],
+        ]);
+      }),
+    );
+
+    it.effect("answers the catalogue's own clients, over JSON:API and RPC", () =>
+      Effect.gen(function* () {
+        const request = {
+          quantity: new Quantity.Quantity({
+            amount: BigDecimal.fromStringUnsafe("1.255"),
+            unit: Quantity.UnitCode.make("KGM"),
+          }),
+          to: Quantity.UnitCode.make("GRM"),
+        };
+        const { catalogue } = yield* CatalogueClient.makeHttp({
+          transformClient: requestsOf(Demo.lee),
+        });
+        const { meta } = yield* catalogue["unit.convert"]({ payload: { meta: request } });
+        expect([BigDecimal.format(meta.quantity.amount), meta.quantity.unit]).toEqual([
+          "1255",
+          "GRM",
+        ]);
+
+        // Kilograms are no number of hours: the client gets the service's own error back.
+        const refused = yield* CatalogueClient.makeRpc.pipe(
+          Effect.flatMap((rpcs) =>
+            rpcs["catalogue.unit.convert"]({ ...request, to: Quantity.UnitCode.make("HUR") }),
+          ),
+          Effect.flip,
+          Effect.provide(rpc),
+        );
+        expect(refused).toBeInstanceOf(BizError.BusinessRuleViolation);
       }),
     );
   });

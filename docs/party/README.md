@@ -55,3 +55,4 @@ The guide is [`docs/party/parties.md`](parties.md).
 | `./party/PartyImporter` | Brings organisations and people in from a file, for [imports](../imports/README.md). |
 | `./party/HttpApi` | Both services over JSON:API (`PartyGroup`, `partyHandlers`). Needs `@thomasfosterau/effect-jsonapi`, an optional peer. |
 | `./party/Rpc` | Both services over `effect/rpc` (`PartyRpcs`, `layer`). |
+| `./party/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |
