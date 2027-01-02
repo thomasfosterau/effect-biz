@@ -94,7 +94,10 @@
     ],
     "rules": [
       { "from": "assets", "allow": ["foundation", "hr", "inventory"] },
-      { "from": "au", "allow": ["bills", "foundation", "invoicing", "ledger", "payables", "tax"] },
+      {
+        "from": "au",
+        "allow": ["bills", "foundation", "invoicing", "ledger", "payables", "receivables", "tax"]
+      },
       {
         "from": "bills",
         "allow": [
