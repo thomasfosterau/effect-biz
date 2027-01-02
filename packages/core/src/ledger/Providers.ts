@@ -146,6 +146,7 @@ export function layer({
         Context.add(FinancialStatements.FinancialStatements, {
           profitAndLoss: (input) => statements((to) => to.profitAndLoss(input)),
           balanceSheet: (input) => statements((to) => to.balanceSheet(input)),
+          cashFlow: (input) => statements((to) => to.cashFlow(input)),
         }),
         Context.add(Periods.Periods, {
           books: periods((to) => to.books),

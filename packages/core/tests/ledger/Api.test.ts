@@ -43,6 +43,7 @@ describe("the contract", () => {
         "ledger.account.archive",
         "ledger.account.balance-sheet",
         "ledger.account.by-dimension",
+        "ledger.account.cash-flow",
         "ledger.account.create",
         "ledger.account.get",
         "ledger.account.list",
@@ -341,6 +342,22 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       expect(Array.map(position.netAssets, amountOf)).toEqual(["10", "0"]);
       const { assets, netAssets } = yield* rpc["ledger.account.balance-sheet"](asAt);
       expect([assets.rows.length, Array.map(netAssets, amountOf)]).toEqual([1, ["10", "0"]]);
+      const { data: marked } = yield* ledger["account.update"]({
+        params: { id: bank.id },
+        payload: {
+          data: {
+            type: "ledger-accounts",
+            id: bank.id,
+            attributes: { cashFlow: Option.some("cash") },
+            meta: { revision: bank.revision },
+          },
+        },
+      });
+      expect(marked.attributes.cashFlow).toEqual(Option.some("cash"));
+      const { meta: flow } = yield* ledger["account.cash-flow"]({ payload: { meta: days } });
+      expect(Array.map(flow.change, amountOf)).toEqual(["10", "0"]);
+      const { closing } = yield* rpc["ledger.account.cash-flow"](days);
+      expect(Array.map(closing, amountOf)).toEqual(["10", "0"]);
       yield* signIn("lee");
       expect((yield* Effect.flip(rpc["ledger.account.balance-sheet"]({})))._tag).toBe("Forbidden");
     }).pipe(inCompany),

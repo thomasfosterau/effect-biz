@@ -718,6 +718,14 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(Array.map(sheet.totalEquity, ({ amount }) => BigDecimal.format(amount))).toEqual(
         Array.map(sheet.netAssets, ({ amount }) => BigDecimal.format(amount)),
       );
+      const { meta: flow } = yield* ledger["account.cash-flow"]({
+        payload: { meta: { from: date, to: date } },
+      });
+      expect(
+        Array.map([...flow.financing.totals, ...flow.change], ({ amount }) =>
+          BigDecimal.format(amount),
+        ),
+      ).toEqual(["5000", "5000"]);
     }),
   );
 

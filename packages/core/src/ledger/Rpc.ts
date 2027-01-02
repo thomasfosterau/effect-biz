@@ -97,6 +97,11 @@ export const LedgerRpcs = RpcGroup.make(
     success: FinancialStatement.BalanceSheet,
     error,
   }),
+  Rpc.make("account.cash-flow", {
+    payload: FinancialStatement.CashFlowInput,
+    success: FinancialStatement.CashFlowStatement,
+    error,
+  }),
   Rpc.make("journal.create", { payload: Journal.CreateInput, success: Journal.Journal, error }),
   Rpc.make("journal.get", {
     payload: { id: Journal.JournalId },
@@ -204,6 +209,8 @@ export const layer = LedgerRpcs.toLayer({
     Internal.withStatements((statements) => statements.profitAndLoss(input)),
   "ledger.account.balance-sheet": (input) =>
     Internal.withStatements((statements) => statements.balanceSheet(input)),
+  "ledger.account.cash-flow": (input) =>
+    Internal.withStatements((statements) => statements.cashFlow(input)),
   "ledger.journal.create": (input) => Internal.withJournals((journals) => journals.create(input)),
   "ledger.journal.get": ({ id }) => Internal.withJournals((journals) => journals.get(id)),
   "ledger.journal.list": Internal.findJournals,

@@ -244,6 +244,29 @@ const positionOf = Effect.fnUntraced(function* (input: FinancialStatement.Balanc
   ];
 });
 
+/** What a cash flow statement says, having checked that its cash is what its accounts say. */
+const cashFlowOf = Effect.fnUntraced(function* (input: FinancialStatement.CashFlowInput) {
+  const { profit, adjustments, operating, investing, financing, change, opening, closing, cash } =
+    yield* FinancialStatements.FinancialStatements.use((statements) => statements.cashFlow(input));
+  yield* same(showAll(change), showAll(cash.totals), "the change is what the cash accounts show");
+  yield* same(
+    showAll(closing),
+    Array.zipWith(opening, change, (one, other) =>
+      BigDecimal.format(BigDecimal.sum(one.amount, other.amount)),
+    ),
+    "the cash at the end is the cash at the start with the change",
+  );
+
+  return [
+    ...showAll(profit),
+    ...sectionOf(adjustments),
+    ...showAll(operating),
+    ...sectionOf(investing),
+    ...sectionOf(financing),
+    ...showAll(closing),
+  ];
+});
+
 const cases: ReadonlyArray<readonly [string, Body]> = [
   [
     "an account is read back as it was made, and its code is its own",
@@ -694,6 +717,74 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
     }),
   ],
   [
+    "a cash flow statement goes from the profit to the change in cash, where accounts say which are",
+    Effect.fnUntraced(function* (setting) {
+      const { between, money } = setting;
+      const accounts = yield* Accounts.Accounts;
+      const till = yield* add("101", "asset", { cashFlow: "cash" }).pipe(
+        Effect.asSome,
+        Effect.catchTag("Unsupported", () => Effect.succeedNone),
+      );
+      if (Option.isNone(till)) return;
+      yield* ensure(
+        Option.contains((yield* accounts.get(till.value.id)).cashFlow, "cash"),
+        "an account says that it is cash",
+      );
+      yield* breaks(add("900", "income", { cashFlow: "cash" }), "not-cash", "income that is cash");
+
+      const { bank, sales } = yield* chart;
+      const before = yield* accounts.update(bank.id, { cashFlow: Option.some("cash") });
+      yield* ensure(
+        Option.contains(before.cashFlow, "cash"),
+        "an account that is there becomes cash",
+      );
+      const owing = yield* add("120", "asset");
+      const van = yield* add("150", "asset", { cashFlow: "investing" });
+      const gain = yield* add("210", "income", { cashFlow: "investing" });
+      const capital = yield* add("400", "equity");
+      yield* post(first, between(bank, capital, 500n));
+      yield* post(second, between(owing, sales, 100n));
+      yield* post(second, between(bank, owing, 60n));
+      yield* post(second, between(van, bank, 300n));
+      // Sold for more than it was bought for, and the takings moved to the till.
+      yield* post(second, between(bank, van, 50n));
+      yield* post(second, between(bank, gain, 20n));
+      yield* post(second, between(till.value, bank, 10n));
+
+      const shown = (...all: ReadonlyArray<bigint>) => showAll(Array.map(all, money));
+      const row = (code: string, ...all: ReadonlyArray<bigint>) =>
+        Array.join([code, ...shown(...all)], " ");
+      yield* same(
+        yield* cashFlowOf({
+          from: second,
+          to: second,
+          comparedWith: [{ from: first, to: first }],
+        }),
+        [
+          ...shown(120n, 0n),
+          row("120", -40n, 0n),
+          row("210", -20n, 0n),
+          ...shown(-60n, 0n),
+          ...shown(60n, 0n),
+          row("150", -250n, 0n),
+          row("210", 20n, 0n),
+          ...shown(-230n, 0n),
+          row("400", 0n, 500n),
+          ...shown(0n, 500n),
+          ...shown(330n, 500n),
+        ],
+        "each account is where it says, and by its kind if it does not say",
+      );
+      yield* breaks(
+        FinancialStatements.FinancialStatements.use((statements) =>
+          statements.cashFlow({ from: second, to: first }),
+        ),
+        "period-backwards",
+        "no days at all",
+      );
+    }),
+  ],
+  [
     "a closed period takes postings only from those who may post to it, where periods close",
     Effect.fnUntraced(function* (setting) {
       const period = yield* thePeriod;
@@ -868,6 +959,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         ["Balances.byDimension", balances.byDimension({ dimension: "project" })],
         ["FinancialStatements.profitAndLoss", statements.profitAndLoss()],
         ["FinancialStatements.balanceSheet", statements.balanceSheet()],
+        ["FinancialStatements.cashFlow", statements.cashFlow()],
         ["Periods.books", periods.books],
         ["Periods.year", periods.year()],
         ["Periods.waiting", periods.waiting({ to: first })],
@@ -905,7 +997,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
  * // Your policies let the clerk do everything but `ledger-period:post-closed`.
  * const cases = Testing.contract({ denied: as("nobody"), clerk: as("clerk") });
  * // In your test suite: it.effect(name, () => run.pipe(Effect.provide(yourLayer)))
- * console.log(cases.length); // 18
+ * console.log(cases.length); // 19
  * ```
  */
 export const contract = ({

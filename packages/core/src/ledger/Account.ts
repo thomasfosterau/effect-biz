@@ -51,6 +51,15 @@ export const Kind = Schema.Literals(["asset", "liability", "equity", "income", "
 /** What an account keeps track of. */
 export type Kind = typeof Kind.Type;
 
+/**
+ * Where a cash flow statement counts what is posted to an account: as cash
+ * itself, or as the kind of activity that the cash came from or went to.
+ */
+export const CashFlow = Schema.Literals(["cash", "operating", "investing", "financing"]);
+
+/** Where a cash flow statement counts what is posted to an account. */
+export type CashFlow = typeof CashFlow.Type;
+
 const Text = Schema.Trimmed.check(Schema.isNonEmpty());
 
 /**
@@ -86,6 +95,8 @@ export class Account extends Schema.Class<Account, { readonly brand: unique symb
    * `Journals.record` alone, never by hand.
    */
   isControl: Schema.Boolean,
+  /** Where a cash flow statement counts it, if the company said; {@link cashFlowOf} if it did not. */
+  cashFlow: Schema.OptionFromNullOr(CashFlow),
   /** What it is for. */
   description: Schema.OptionFromNullOr(Text),
   /** Whether it is archived: nothing posts to it, and it changes no more until it is restored. */
@@ -111,6 +122,8 @@ export const CreateInput = Schema.Struct({
   isGroup: Schema.optionalKey(Schema.Boolean),
   /** Whether only modules post to it: no unless given. */
   isControl: Schema.optionalKey(Schema.Boolean),
+  /** Where a cash flow statement counts it: by its kind unless given. */
+  cashFlow: Schema.optionalKey(CashFlow),
   /** What it is for. */
   description: Schema.optionalKey(Text),
 });
@@ -128,12 +141,22 @@ export const UpdateInput = Schema.Struct({
   parentId: Schema.optionalKey(Schema.OptionFromNullOr(AccountId)),
   /** Whether only modules post to it. */
   isControl: Schema.optionalKey(Schema.Boolean),
+  /** Where a cash flow statement counts it, of any year; `None` for by its kind. */
+  cashFlow: Schema.optionalKey(Schema.OptionFromNullOr(CashFlow)),
   /** What it is for; `None` for nothing. */
   description: Schema.optionalKey(Schema.OptionFromNullOr(Text)),
 });
 
 /** What to change of an account. */
 export type UpdateInput = typeof UpdateInput.Type;
+
+/**
+ * Where a cash flow statement counts an account: where the company said, or
+ * else financing for equity and operating for the rest. Never cash unless the
+ * company said so.
+ */
+export const cashFlowOf = ({ cashFlow, kind }: Pick<Account, "cashFlow" | "kind">): CashFlow =>
+  Option.getOrElse(cashFlow, () => (kind === "equity" ? "financing" : "operating"));
 
 /**
  * Whether an account is one of the groups that another is in, or is itself

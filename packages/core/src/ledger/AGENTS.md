@@ -26,7 +26,8 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Keys that begin with `ledger/`** are for the ledger's own journals; `JournalRecorder` refuses them.
 - **The ledger passes dimensions on.** A line's `dimensions` are kept as they were given, taken back with it, and never checked here: `Balances.byDimension` adds them up, and its rows come to all that was posted.
 - **A financial statement is one reading of the ledger**, so that it balances whatever is posted meanwhile. The provider adds up, with the journals that close a year apart, and `internal/statements.ts` does the rest for every provider.
-- **A profit and loss leaves out the journals that close a year**; a balance sheet has them.
+- **A profit and loss and a cash flow statement leave out the journals that close a year**; a balance sheet has them.
+- **Every account is in one part of a cash flow statement**, by `Account.cashFlowOf`, so that the parts come to the change in cash. Nothing is cash by default, and no income, expense or equity ever is.
 - **An account's kind, and whether it is a group, are fixed.**
 - **The account mapping is effect-biz's, not the ledger's**: `AccountMappings` is not among `Providers.Services`, and is one document of a company. A module names its purposes and lists them as `PostingNeeds`; it never falls back to an account of its own choice.
 - **`AccountMapping.precedence` never changes order**: which account a rule gives would change with it. A new fact may go anywhere in it.

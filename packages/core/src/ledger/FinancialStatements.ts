@@ -1,6 +1,7 @@
 /**
- * The financial statements service: the profit and loss and the balance sheet
- * of the current company, made up from its ledger's own totals.
+ * The financial statements service: the profit and loss, the balance sheet and
+ * the cash flow statement of the current company, made up from its ledger's
+ * own totals.
  *
  * A provider adds up what was posted, and makes the service with {@link make},
  * which puts it in the order of the chart of accounts.
@@ -45,6 +46,14 @@ export interface Service {
   readonly balanceSheet: (
     input?: FinancialStatement.BalanceSheetInput,
   ) => Called<FinancialStatement.BalanceSheet>;
+  /**
+   * Where the company's cash came from and went to over some days, beside what
+   * it did over others. None of them ends before it begins
+   * (`ledger.period-backwards`).
+   */
+  readonly cashFlow: (
+    input?: FinancialStatement.CashFlowInput,
+  ) => Called<FinancialStatement.CashFlowStatement>;
 }
 
 /**
@@ -79,7 +88,7 @@ export class FinancialStatements extends Context.Service<FinancialStatements, Se
 /** What the statements show of an account. */
 export type ChartAccount = Pick<
   Account.Account,
-  "id" | "code" | "name" | "kind" | "parentId" | "isGroup"
+  "id" | "code" | "name" | "kind" | "parentId" | "isGroup" | "cashFlow"
 >;
 
 /** What was posted to an account up to the end of a day. */
@@ -127,25 +136,37 @@ export const make = (
     const authorize = Effect.tap(Tenancy.currentCompany, (companyId) =>
       authorizing(authorizer, Balances.actions)("read", companyId),
     );
+
+    /** The periods asked for, with a reading at the end of each and of the day before it. */
+    const over = Effect.fnUntraced(function* (raw: FinancialStatement.ProfitAndLossInput) {
+      const input = yield* validated(FinancialStatement.ProfitAndLossInput, raw);
+      const companyId = yield* authorize;
+
+      const to = input.to ?? (yield* provider.today);
+      const from = input.from ?? (yield* provider.yearStart(to));
+      const periods = Array.prepend(input.comparedWith ?? [], { from, to });
+      yield* refuseIf(
+        Array.some(periods, (each) => each.to < each.from),
+        () => Rules.violation("period-backwards", "A period does not end before it begins"),
+      );
+      const reading = yield* provider.read(
+        Internal.daysOf(
+          Array.flatMap(periods, (each) => [Internal.before(each.from), each.to] as const),
+        ),
+      );
+
+      return { companyId, periods, reading };
+    });
     return {
       profitAndLoss: Effect.fn("FinancialStatements.profitAndLoss")(function* (raw = {}) {
-        const input = yield* validated(FinancialStatement.ProfitAndLossInput, raw);
-        const companyId = yield* authorize;
-
-        const to = input.to ?? (yield* provider.today);
-        const from = input.from ?? (yield* provider.yearStart(to));
-        const periods = Array.prepend(input.comparedWith ?? [], { from, to });
-        yield* refuseIf(
-          Array.some(periods, (each) => each.to < each.from),
-          () => Rules.violation("period-backwards", "A period does not end before it begins"),
-        );
-        const reading = yield* provider.read(
-          Internal.daysOf(
-            Array.flatMap(periods, (each) => [Internal.before(each.from), each.to] as const),
-          ),
-        );
+        const { companyId, periods, reading } = yield* over(raw);
 
         return { companyId, ...Internal.profitAndLoss(reading, periods) };
+      }),
+      cashFlow: Effect.fn("FinancialStatements.cashFlow")(function* (raw = {}) {
+        const { companyId, periods, reading } = yield* over(raw);
+
+        return { companyId, ...Internal.cashFlow(reading, periods) };
       }),
       balanceSheet: Effect.fn("FinancialStatements.balanceSheet")(function* (raw = {}) {
         const input = yield* validated(FinancialStatement.BalanceSheetInput, raw);
