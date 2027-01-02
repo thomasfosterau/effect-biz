@@ -1,5 +1,7 @@
 # Cloudflare
 
+To send and receive domain events over Cloudflare Queues, see [Queues](queues.md).
+
 `@thomasfosterau/effect-biz-cloudflare` makes PDFs of [printed documents](../templates/README.md#files) with [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/): a browser of Cloudflare's prints the page that the template made.
 
 ```ts

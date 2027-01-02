@@ -110,7 +110,7 @@ They act on any tenant's deliveries, and authorise nothing: do that before you o
 
 ### Forwarding
 
-`Forwarding.make(name, options)` is a route: a subscriber that hands events to an `EventPublisher`, which an adapter implements over a queue, a broker or a webhook sender. Give it to the dispatcher with the host's other subscribers:
+`Forwarding.make(name, options)` is a route: a subscriber that hands events to an `EventPublisher`, which an adapter implements over a queue, a broker or a webhook sender ([Cloudflare Queues](../cloudflare/queues.md) is one). Give it to the dispatcher with the host's other subscribers:
 
 ```text
 Forwarding.make("forward.warehouse", {

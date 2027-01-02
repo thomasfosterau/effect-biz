@@ -3,12 +3,14 @@
   "name": "@thomasfosterau/effect-biz-cloudflare",
   "version": "0.0.0",
   "private": true,
-  "description": "Cloudflare's services for effect-biz: PDFs of printed documents with Browser Run",
+  "description": "Cloudflare's services for effect-biz: PDFs of printed documents with Browser Run, and events over Queues",
   "keywords": [
     "browser-rendering",
     "cloudflare",
     "effect",
+    "events",
     "pdf",
+    "queues",
     "typescript"
   ],
   "homepage": "https://github.com/thomasfosterau/effect-biz#readme",
@@ -38,12 +40,25 @@
     "./CloudflarePdf": {
       "types": "./dist/CloudflarePdf.d.ts",
       "default": "./dist/CloudflarePdf.js"
+    },
+    "./QueueConsumer": {
+      "types": "./dist/QueueConsumer.d.ts",
+      "default": "./dist/QueueConsumer.js"
+    },
+    "./QueueHttpPublisher": {
+      "types": "./dist/QueueHttpPublisher.d.ts",
+      "default": "./dist/QueueHttpPublisher.js"
+    },
+    "./QueuePublisher": {
+      "types": "./dist/QueuePublisher.d.ts",
+      "default": "./dist/QueuePublisher.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
+    "@distilled.cloud/cloudflare": "catalog:",
     "@thomasfosterau/effect-biz": "workspace:^"
   },
   "devDependencies": {

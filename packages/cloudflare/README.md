@@ -4,6 +4,8 @@
 
 Makes PDFs of the printed documents of [`@thomasfosterau/effect-biz`](https://www.npmjs.com/package/@thomasfosterau/effect-biz), such as invoices, with [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/). It fills core's `PdfRenderer` port over `effect/http`, with no SDK, on Workers, Node and wherever `fetch` is.
 
+Sends effect-biz's domain events to a [Cloudflare queue](https://developers.cloudflare.com/queues/), from a Worker or from anywhere else, and handles them in a Worker, once each: see [the guide to queues](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/cloudflare/queues.md).
+
 ## Install
 
 ```bash
