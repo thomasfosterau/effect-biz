@@ -9,6 +9,7 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
@@ -356,8 +357,23 @@ const eventsOf = ({ stored, next, on }: ReceivableChange): ReadonlyArray<Happene
   return [...recorded, happened(event, dated)];
 };
 
-const allocationEventsOf = (next: Allocation.Allocation): ReadonlyArray<Happened> => {
-  const payload = AllocationEvent.payloadOf(next);
+const categoryIn = (
+  receivables: Books["receivables"],
+  id: Receivable.ReceivableId,
+): Option.Option<Receivable.Text> =>
+  Option.flatMap(HashMap.get(receivables, id), ({ next }) => next.accountCategory);
+
+const allocationEventsOf = (
+  next: Allocation.Allocation,
+  receivables: Books["receivables"],
+): ReadonlyArray<Happened> => {
+  const payload: AllocationEvent.Payload = {
+    ...AllocationEvent.payloadOf(next),
+    ...Record.getSomes({
+      owedCategory: categoryIn(receivables, next.owedId),
+      creditCategory: categoryIn(receivables, next.creditId),
+    }),
+  };
   return [
     Option.match(next.undone, {
       onNone: () => happened(AllocationEvent.Created, payload),
@@ -387,6 +403,6 @@ export const writesOf = ({ receivables, allocations }: Books): Writes => ({
   ),
   allocations: Array.map(allocations, ({ stored, next }) => ({
     stored,
-    decided: { next, events: allocationEventsOf(next) },
+    decided: { next, events: allocationEventsOf(next, receivables) },
   })),
 });

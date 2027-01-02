@@ -88,6 +88,8 @@ export class Receivable extends Schema.Class<Receivable, { readonly brand: uniqu
   instalment: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   /** The company's own number for the document. */
   number: Text,
+  /** What the customer is in the company's accounts, as the document had it, for the account it is owed on. */
+  accountCategory: Schema.OptionFromNullOr(Text),
   /** The currency it is to be paid in. */
   currency: Currency.CurrencyCode,
   /** What it came to when it was recorded: above zero, of a credit too. */

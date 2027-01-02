@@ -11,6 +11,8 @@ import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAcc
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Allocations from "@thomasfosterau/effect-biz/receivables/Allocations";
 import * as CustomerPayments from "@thomasfosterau/effect-biz/receivables/CustomerPayments";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as LedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
 import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
@@ -34,6 +36,15 @@ const accounts: Readonly<
   Record<string, { readonly kind: Account.Kind; readonly rules: ReadonlyArray<Rule> }>
 > = {
   receivable: { kind: "asset", rules: [{ purpose: InvoiceLedgerLink.purposes.receivable }] },
+  related: {
+    kind: "asset",
+    rules: [
+      {
+        purpose: InvoiceLedgerLink.purposes.receivable,
+        when: { partyCategory: "related-party" },
+      },
+    ],
+  },
   sales: { kind: "income", rules: [{ purpose: InvoiceLedgerLink.purposes.revenue }] },
   tax: { kind: "liability", rules: [{ purpose: TaxAccounts.purposes.collected }] },
   bank: { kind: "asset", rules: [{ purpose: LedgerLink.purposes.bank }] },
@@ -166,6 +177,53 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
           expect(yield* agreed()).toEqual({ ...sold, receivable: "40", open: "40", bank: "70" });
           yield* Invoices.Invoices.use((invoices) => invoices.void(invoice.id));
           expect(yield* agreed()).toEqual({ receivable: "-70", open: "-70", bank: "70" });
+        }).pipe(inCompany),
+      );
+
+      it.effect("a payment is taken off the account that its invoice is on", (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          yield* newBooks();
+          const payments = yield* CustomerPayments.CustomerPayments;
+          const profiles = yield* Profiles.Profiles;
+          const companyId = yield* Tenancy.currentCompany;
+          const customerId = yield* newCustomer("Sister Pty Ltd", {
+            accountCategory: "related-party",
+          });
+          yield* issuedTo(customerId);
+          yield* agreed();
+          const own = yield* received(customerId, money("40"), { allocatedTo: "earliest-due" });
+          const sold = { sales: "-100", tax: "-10" };
+          expect(yield* agreed()).toEqual({
+            ...sold,
+            receivable: "0",
+            related: "70",
+            bank: "40",
+            open: "70",
+          });
+
+          // They are sold to someone else, and pay the rest as anybody would.
+          yield* profiles.setCustomerProfile(companyId, customerId, {});
+          yield* payments.void(own.id);
+          const rest = yield* received(customerId, money("110"));
+          expect(yield* agreed()).toEqual({
+            ...sold,
+            receivable: "-110",
+            related: "110",
+            bank: "110",
+            open: "0",
+          });
+          const allocations = yield* Allocations.Allocations;
+          const owed = yield* Receivables.Receivables.use(({ find }) =>
+            find({ eq: { customerId, kind: "owed" } }),
+          );
+          const { id: owedId } = yield* Effect.fromOption(Array.head(owed.items));
+          const { id: creditId } = yield* receivableOf(rest.id);
+          const { id } = yield* allocations.create({ owedId, creditId });
+          const settled = { ...sold, receivable: "0", bank: "110", open: "0" };
+          expect(yield* agreed()).toEqual(settled);
+          yield* allocations.undo(id);
+          expect(yield* agreed()).toEqual({ ...settled, receivable: "-110", related: "110" });
         }).pipe(inCompany),
       );
 

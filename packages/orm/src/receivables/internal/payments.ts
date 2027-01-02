@@ -16,7 +16,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
-import { partiesAs } from "../../party/internal/reading.js";
+import { partiesAs, profilesAs } from "../../party/internal/reading.js";
 import { receivablesLookUp } from "./lookUp.js";
 import { allocateInTurn, allocateParts } from "./inTurn.js";
 import { writing } from "./writing.js";
@@ -31,6 +31,7 @@ const dependencies = Effect.all(
     numbers: NumberSequence.NumberSequences,
     rates: ExchangeRate.ExchangeRates,
     parties: partiesAs(receivablesLookUp),
+    profiles: profilesAs(receivablesLookUp),
   },
   { concurrency: 1 },
 );
@@ -42,6 +43,7 @@ const serviceOf = ({
   numbers,
   rates,
   parties,
+  profiles,
 }: Effect.Success<typeof dependencies>): CustomerPayments.Implementation => {
   const generate = <K extends string>(schema: Id.IdSchema<Id.BrandKey<K>>) =>
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
@@ -108,6 +110,7 @@ const serviceOf = ({
                     (rate) => Effect.fromResult(PaymentRules.convertedAt(amount, rate)),
                   )
                 : yield* Effect.fromResult(PaymentRules.converted(amount, base, to, date));
+            const profile = yield* profiles.customerOf(companyId, customerId);
             const decided = PaymentRules.recorded({
               ...worth,
               id,
@@ -118,6 +121,7 @@ const serviceOf = ({
               date,
               amount,
               method,
+              accountCategory: Option.flatMap(profile, ({ accountCategory }) => accountCategory),
               reference: given(reference),
               externalKey: given(externalKey),
               audit: yield* Audit.created,

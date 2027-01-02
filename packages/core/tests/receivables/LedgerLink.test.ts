@@ -79,13 +79,25 @@ const tellAllocations = (books: Books.Books) =>
   );
 
 const mapAccounts = Effect.fnUntraced(function* () {
+  const { id: related } = yield* newAccount("related", "asset");
   const rules = yield* Effect.forEach(
     [...InvoiceLedgerLink.needs.slice(0, 1), ...LedgerLink.needs, ...ExchangeAccounts.needs],
     ({ purpose, kinds }) =>
       Effect.map(newAccount(purpose, kinds[0]), ({ id: accountId }) => ({ purpose, accountId })),
     { concurrency: 1 },
   );
-  yield* AccountMappings.AccountMappings.use((mappings) => mappings.set({ rules }));
+  yield* AccountMappings.AccountMappings.use((mappings) =>
+    mappings.set({
+      rules: [
+        ...rules,
+        {
+          purpose: InvoiceLedgerLink.purposes.receivable,
+          when: { partyCategory: "related-party" },
+          accountId: related,
+        },
+      ],
+    }),
+  );
 });
 
 /** What is left on each account, debits less credits, once everything told is posted. */
@@ -158,6 +170,44 @@ layer(ledger, { buildPerTest: true })("a payment in the ledger", (it) => {
         yield* tellAllocations(undone);
         yield* tell(CustomerPayment.ENTITY, payment.id, voided);
         expect(yield* posted()).toEqual([]);
+      }),
+    ),
+  );
+
+  it.effect("moves between the accounts of two categories, each side at its own rate", () =>
+    inCompany(
+      Effect.gen(function* () {
+        yield* mapAccounts();
+        const companyId = yield* Tenancy.currentCompany;
+        const { next } = yield* paying("payment", money("10", USD), money("14"));
+        const recorded = PaymentRules.recorded({
+          ...fieldsOf(next),
+          companyId,
+          accountCategory: Option.none(),
+        });
+        const own = PaymentRules.receivableFrom(recorded.next, receivableId(1));
+        const owed = {
+          ...own,
+          id: receivableId(2),
+          kind: "owed" as const,
+          base: money("15"),
+          accountCategory: Option.some("related-party"),
+        };
+        const books = yield* Effect.fromResult(
+          Books.allocate(Books.record(Books.record(Books.open([]), own), owed), {
+            id: Allocation.AllocationId.make("0190a6e4-1c2d-7abc-8def-0000000000c1"),
+            owedId: owed.id,
+            creditId: own.id,
+            amount: Option.none(),
+            on: Option.none(),
+            today,
+            audit,
+          }),
+        );
+        yield* tell(CustomerPayment.ENTITY, next.id, recorded);
+        yield* tellAllocations(books);
+        // The invoice was posted to the related account by invoicing, and is taken off it.
+        expect(yield* posted()).toEqual(["exchange.loss 1", "receivables.bank 14", "related -15"]);
       }),
     ),
   );

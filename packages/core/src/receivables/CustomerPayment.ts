@@ -94,6 +94,8 @@ export class CustomerPayment extends Schema.Class<
   rate: ExchangeRate.ExchangeRate,
   /** How it moved. */
   method: Method,
+  /** What the customer was in the company's accounts when it was recorded, which says what account it is taken off. */
+  accountCategory: Schema.OptionFromNullOr(Receivable.Text),
   /** What whoever paid wrote with it, or the bank. */
   reference: Schema.OptionFromNullOr(Receivable.Text),
   /** What it is known by in the system that it came from. */

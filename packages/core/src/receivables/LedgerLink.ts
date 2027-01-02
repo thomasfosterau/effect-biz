@@ -44,6 +44,7 @@ import * as Allocation from "./Allocation.js";
 import * as AllocationEvent from "./AllocationEvent.js";
 import * as CustomerPayment from "./CustomerPayment.js";
 import * as CustomerPaymentEvent from "./CustomerPaymentEvent.js";
+import type * as Receivable from "./Receivable.js";
 
 /** The module that the purposes are of, for `AccountMappings.readiness`. */
 export const MODULE = "receivables";
@@ -75,11 +76,11 @@ const events = [
 const negated = ({ amount, currency }: Money.Money) =>
   Money.make(BigDecimal.negate(amount), currency);
 
-/** What customers owe is posted to the account that invoices are. */
-const receivable = {
+/** What a customer of a category owes is posted to the account that their invoices are. */
+const receivableOf = (category: Option.Option<Receivable.Text>): AccountMapping.ResolveInput => ({
   purpose: InvoiceLedgerLink.purposes.receivable,
-  facts: { documentType: Invoice.ENTITY },
-};
+  facts: { documentType: Invoice.ENTITY, ...AccountMapping.factOf("partyCategory", category) },
+});
 
 /** Something that is posted: its journal's key, what it is of, and its parts, which add up to zero. */
 interface Posting {
@@ -97,6 +98,7 @@ const ofPayment = ({
   amount,
   base,
   rate,
+  accountCategory,
 }: CustomerPaymentEvent.Payload): Posting => {
   const signed = (each: Money.Money) => (kind === "payment" ? each : negated(each));
   const part = (
@@ -119,19 +121,39 @@ const ofPayment = ({
         },
         (each) => each,
       ),
-      part(receivable, negated),
+      part(receivableOf(Option.fromUndefinedOr(accountCategory)), negated),
     ],
   };
 };
 
-/** What the receivable account has over what is open, once an allocation took each side off at its own rate. */
-const ofAllocation = ({ allocationId, base, creditBase }: AllocationEvent.Payload): Posting => {
+/**
+ * What the receivable account has over what is open, once an allocation took
+ * each side off at its own rate. Where the two are of different categories,
+ * each side is taken off its own account.
+ */
+const ofAllocation = ({
+  allocationId,
+  base,
+  creditBase,
+  owedCategory,
+  creditCategory,
+}: AllocationEvent.Payload): Posting => {
+  const owed = receivableOf(Option.fromUndefinedOr(owedCategory));
+  const credit = receivableOf(Option.fromUndefinedOr(creditCategory));
   const gained = Money.make(BigDecimal.subtract(creditBase.amount, base.amount), base.currency);
   return {
     key: `receivables.allocation/${allocationId}`,
     source: { entityKind: Allocation.ENTITY, entityId: allocationId },
-    description: "Exchange difference",
-    parts: [{ ...receivable, amount: gained }, ExchangeAccounts.partOf(gained)],
+    description: owedCategory === creditCategory ? "Exchange difference" : "Allocation",
+    parts: [
+      ...(owedCategory === creditCategory
+        ? [{ ...owed, amount: gained }]
+        : [
+            { ...credit, amount: creditBase },
+            { ...owed, amount: negated(base) },
+          ]),
+      ExchangeAccounts.partOf(gained),
+    ],
   };
 };
 
@@ -158,7 +180,9 @@ const retract = Effect.fnUntraced(function* (posting: Posting, date: CalendarDat
 /**
  * Records a journal of each payment and refund on its own day, and of the
  * exchange difference of each allocation that has one, and takes each back
- * on the day that it was voided or undone.
+ * on the day that it was voided or undone. An allocation between a credit and
+ * something owed of different `accountCategory` moves the amount between
+ * their accounts too.
  *
  * It posts as the system principal {@link NAME}, which the host's policies
  * let do `account-mapping:read` and `journal:record`. A purpose with no

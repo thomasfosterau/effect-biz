@@ -18,26 +18,33 @@ const { fields } = Receivable.Receivable;
 const { fields: allocationFields } = Allocation.Allocation;
 const { fields: paymentFields } = CustomerPayment.CustomerPayment;
 
+/** The columns of a receivable in the first version, which never change. */
+const receivableColumns = (declare: Tables.Declare) => ({
+  companyId: declare.id(Tenancy.CompanyId),
+  customerId: declare.id(Party.PartyId),
+  kind: declare.text(Receivable.Kind),
+  entityKind: declare.text(fields.entityKind),
+  entityId: declare.text(fields.entityId),
+  instalment: declare.integer(fields.instalment),
+  number: declare.text(Receivable.Text).named("document_number"),
+  currency: declare.text(Currency.CurrencyCode),
+  amount: declare.json(fields.amount),
+  base: declare.json(fields.base).named("base_amount"),
+  outstanding: declare.json(fields.outstanding),
+  outstandingBase: declare.json(fields.outstandingBase).named("outstanding_base_amount"),
+  date: declare.text(CalendarDate.CalendarDate).named("owed_from"),
+  dueOn: declare.text(CalendarDate.CalendarDate),
+  status: declare.text(Receivable.Status),
+  cancelled: declare.json(Receivable.TakenBack).nullable(),
+});
+
 /** The first version, which never changes. */
 const first = Tables.make((declare) => {
-  const receivables = declare.entity("receivables", Receivable.ReceivableId, {
-    companyId: declare.id(Tenancy.CompanyId),
-    customerId: declare.id(Party.PartyId),
-    kind: declare.text(Receivable.Kind),
-    entityKind: declare.text(fields.entityKind),
-    entityId: declare.text(fields.entityId),
-    instalment: declare.integer(fields.instalment),
-    number: declare.text(Receivable.Text).named("document_number"),
-    currency: declare.text(Currency.CurrencyCode),
-    amount: declare.json(fields.amount),
-    base: declare.json(fields.base).named("base_amount"),
-    outstanding: declare.json(fields.outstanding),
-    outstandingBase: declare.json(fields.outstandingBase).named("outstanding_base_amount"),
-    date: declare.text(CalendarDate.CalendarDate).named("owed_from"),
-    dueOn: declare.text(CalendarDate.CalendarDate),
-    status: declare.text(Receivable.Status),
-    cancelled: declare.json(Receivable.TakenBack).nullable(),
-  });
+  const receivables = declare.entity(
+    "receivables",
+    Receivable.ReceivableId,
+    receivableColumns(declare),
+  );
   const allocations = declare.entity("receivable_allocations", Allocation.AllocationId, {
     companyId: declare.id(Tenancy.CompanyId),
     owedId: declare.id(Receivable.ReceivableId),
@@ -89,26 +96,33 @@ const first = Tables.make((declare) => {
   };
 });
 
-/** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(
+/** The columns of a payment in the second version, which never change. */
+const paymentColumns = (declare: Tables.Declare) => ({
+  companyId: declare.id(Tenancy.CompanyId),
+  customerId: declare.id(Party.PartyId),
+  kind: declare.text(CustomerPayment.Kind),
+  number: declare.text(NumberSequence.DocumentNumber).named("document_number"),
+  date: declare.text(CalendarDate.CalendarDate).named("moved_on"),
+  currency: declare.text(Currency.CurrencyCode),
+  amount: declare.json(paymentFields.amount),
+  base: declare.json(paymentFields.base).named("base_amount"),
+  rate: declare.json(paymentFields.rate),
+  method: declare.text(CustomerPayment.Method),
+  reference: declare.text(Receivable.Text).nullable(),
+  externalKey: declare.text(CustomerPayment.ExternalKey).nullable(),
+  status: declare.text(CustomerPayment.Status),
+  voided: declare.json(Receivable.TakenBack).nullable(),
+});
+
+/** The second version, which never changes. */
+const second = Effect.zipWith(
   first,
   Tables.make((declare) => {
-    const payments = declare.entity("customer_payments", CustomerPayment.CustomerPaymentId, {
-      companyId: declare.id(Tenancy.CompanyId),
-      customerId: declare.id(Party.PartyId),
-      kind: declare.text(CustomerPayment.Kind),
-      number: declare.text(NumberSequence.DocumentNumber).named("document_number"),
-      date: declare.text(CalendarDate.CalendarDate).named("moved_on"),
-      currency: declare.text(Currency.CurrencyCode),
-      amount: declare.json(paymentFields.amount),
-      base: declare.json(paymentFields.base).named("base_amount"),
-      rate: declare.json(paymentFields.rate),
-      method: declare.text(CustomerPayment.Method),
-      reference: declare.text(Receivable.Text).nullable(),
-      externalKey: declare.text(CustomerPayment.ExternalKey).nullable(),
-      status: declare.text(CustomerPayment.Status),
-      voided: declare.json(Receivable.TakenBack).nullable(),
-    });
+    const payments = declare.entity(
+      "customer_payments",
+      CustomerPayment.CustomerPaymentId,
+      paymentColumns(declare),
+    );
     return {
       payments,
       paymentIndexes: [
@@ -132,6 +146,44 @@ export const tables = Effect.zipWith(
   (before, added) => ({ ...before, ...added }),
 );
 
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(
+  second,
+  Tables.make((declare) => {
+    const accountCategory = () => declare.text(Receivable.Text).nullable();
+    return {
+      receivables: declare.entity("receivables", Receivable.ReceivableId, {
+        ...receivableColumns(declare),
+        accountCategory: accountCategory(),
+      }),
+      payments: declare.entity("customer_payments", CustomerPayment.CustomerPaymentId, {
+        ...paymentColumns(declare),
+        accountCategory: accountCategory(),
+      }),
+    };
+  }),
+  (before, now) => ({ ...before, ...now }),
+);
+
+/** What a version since the second declares. */
+const declared = ({
+  receivables,
+  allocations,
+  entries,
+  payments,
+  indexes,
+  paymentIndexes,
+}:
+  | Effect.Success<typeof second>
+  | Effect.Success<typeof tables>): ReadonlyArray<Tables.Declared> => [
+  receivables,
+  allocations,
+  entries,
+  payments,
+  ...indexes,
+  ...paymentIndexes,
+];
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "receivables",
@@ -148,17 +200,11 @@ export const module = Migrations.make({
     },
     {
       id: "0002_create_customer_payments",
-      declared: Effect.map(
-        tables,
-        ({ receivables, allocations, entries, indexes, payments, paymentIndexes }) => [
-          receivables,
-          allocations,
-          entries,
-          payments,
-          ...indexes,
-          ...paymentIndexes,
-        ],
-      ),
+      declared: Effect.map(second, declared),
+    },
+    {
+      id: "0003_add_account_category",
+      declared: Effect.map(tables, declared),
     },
   ],
 });

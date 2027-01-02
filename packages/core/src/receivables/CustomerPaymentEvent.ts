@@ -8,12 +8,14 @@
  * @module
  */
 
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as AuditTrail from "../AuditTrail.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as CustomerPayment from "./CustomerPayment.js";
+import * as Receivable from "./Receivable.js";
 
 const facts = [
   "companyId",
@@ -31,6 +33,8 @@ const facts = [
 export const Payload = Schema.Struct({
   customerPaymentId: CustomerPayment.CustomerPaymentId,
   ...Struct.pick(CustomerPayment.CustomerPayment.fields, facts),
+  /** What the customer was in the company's accounts, if anything. */
+  accountCategory: Schema.optionalKey(Receivable.Text),
 });
 
 /** The payload of both events. */
@@ -40,6 +44,10 @@ export type Payload = typeof Payload.Type;
 export const payloadOf = (payment: CustomerPayment.CustomerPayment): Payload => ({
   customerPaymentId: payment.id,
   ...Struct.pick(payment, facts),
+  ...Option.match(payment.accountCategory, {
+    onNone: () => ({}),
+    onSome: (accountCategory) => ({ accountCategory }),
+  }),
 });
 
 /**

@@ -108,6 +108,10 @@ layer(writing("sqlite"))("the migrations of receivables on SQLite and D1", (it) 
             "CREATE UNIQUE INDEX "effect_biz_customer_payments_number_key" ON "effect_biz_customer_payments" ("tenant_id", "company_id", "document_number")",
             "CREATE UNIQUE INDEX "effect_biz_customer_payments_external_key" ON "effect_biz_customer_payments" ("tenant_id", "company_id", "external_key") WHERE "external_key" IS NOT NULL",
           ],
+          [
+            "ALTER TABLE "effect_biz_receivables" ADD COLUMN "account_category" text",
+            "ALTER TABLE "effect_biz_customer_payments" ADD COLUMN "account_category" text",
+          ],
         ]
       `);
     }),
@@ -215,6 +219,10 @@ layer(writing("postgres"))("the migrations of receivables on Postgres", (it) => 
             "CREATE INDEX "effect_biz_customer_payments_moved_on_idx" ON "effect_biz_customer_payments" ("tenant_id", "moved_on" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_customer_payments_number_key" ON "effect_biz_customer_payments" ("tenant_id", "company_id", "document_number")",
             "CREATE UNIQUE INDEX "effect_biz_customer_payments_external_key" ON "effect_biz_customer_payments" ("tenant_id", "company_id", "external_key") WHERE "external_key" IS NOT NULL",
+          ],
+          [
+            "ALTER TABLE "effect_biz_receivables" ADD COLUMN "account_category" text",
+            "ALTER TABLE "effect_biz_customer_payments" ADD COLUMN "account_category" text",
           ],
         ]
       `);

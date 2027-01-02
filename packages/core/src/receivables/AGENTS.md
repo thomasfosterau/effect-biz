@@ -16,7 +16,7 @@ Imports only core's foundation, the party module, effect-jsonapi (an optional pe
 - **No caller makes a receivable or changes one.** Only what follows its document does, a payment and an allocation.
 - **A payment and its receivable are written in one unit of work**, with what it is set against, and voided in one.
 - **An external key is recorded once** for a company. The same key gives back what is there, and never changes it.
-- **The receivable account comes to what is open**, in the base currency: a payment is posted at its own rate, and an allocation posts the difference. Whatever changes `outstandingBase` is posted here or by what issued its document.
+- **The receivable account comes to what is open**, in the base currency: a payment is posted at its own rate, and an allocation posts the difference. A receivable and a payment keep the `accountCategory` they were made with, which says which account; an allocation between two categories posts the amount from one to the other. Whatever changes `outstandingBase` is posted here or by what issued its document.
 - **It moves no money**, and holds no card or bank details: `externalKey` and `reference` are all it has of the system a payment came from.
 - **Every change goes through `internal/books.ts`**, which works out `status`, `outstanding` and `outstandingBase`. Never set them elsewhere.
 - **The last of a receivable takes all that is left of its base amount**, so that no cent stays behind.

@@ -52,7 +52,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `payables/BillsLink` | `payables.follow-bills` | `bill:read` |
 | `payables/PurchasingLink` | `payables.record-order-payments` | `bill:read` |
 | `Invoicing` | `invoicing.work-out` | `party:read`, `customer-profile:read`, `product:list`, `payment-term:read`, `tax-code:read`, `tax-code:list`, `tax-settings:read` |
-| `Receivables` | `receivables.look-up` | `party:read` |
+| `Receivables` | `receivables.look-up` | `party:read`, `customer-profile:read` |
 | `receivables/InvoicingLink` | `receivables.follow-invoices` | `invoice:read`, `invoice:record-paid`, `credit-note:read` |
 | `Manufacturing` | `manufacturing.look-up` | `product:list`, `unit:list` |
 | `manufacturing/Planning` | `manufacturing.plan` | `product:list`, `unit:list`, `supplier-product:list`, `warehouse:read`, `stock:read`, `stock-reservation:read`, `incoming-stock:read`, `replenishment-rule:list`; to apply a plan, `work-order:list`, `work-order:create`, `work-order:update`, `work-order:cancel`; and for the workflow, `planning-run:run`, `planning-run:apply` |
