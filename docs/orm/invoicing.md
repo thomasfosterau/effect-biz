@@ -44,6 +44,8 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
@@ -119,8 +121,12 @@ const program = Effect.gen(function* () {
 
 const layer = Invoicing.layer.pipe(
   Layer.provideMerge(Taxes.layer),
-  Layer.provideMerge(Layer.mergeAll(Tax.layer, PaymentTerms.layer, PartyDirectory.layer)),
+  Layer.provideMerge(Layer.mergeAll(Tax.layer, PaymentTerms.layer)),
+  Layer.provide(Catalogue.layer({ rounding: "half-from-zero" })),
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide([
+    InventoryUsage.layerNone, // `CatalogueLink.layerUsage`, of inventory
+    ProductCosts.layerNone, // `CatalogueLink.layerCosts`
     InvoicePostings.layerNone, // posts nothing: give `LedgerLink.layerPostings`, over a ledger
     ExchangeRate.layer([]), // the rates that other currencies are converted at
     Extension.layerEmpty,
@@ -147,11 +153,11 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## What the host allows
 
-An invoice's customer is read as the caller, who needs `party:read`. Its tax and due days are worked out as the system principal `invoicing.work-out` (`Invoicing.NAME`), because whoever writes an invoice may not see the tax settings. Permit it `tax-code:read`, `tax-code:list`, `tax-settings:read` and `payment-term:read`. Without them no invoice can be written (`Unavailable`). A credit note needs neither: it has its invoice's customer and tax.
+An invoice's customer is read as the caller, who needs `party:read`. What it is for, its customer's terms, its tax and its due days are worked out [as the system principal](reading-others.md) `invoicing.work-out`, because whoever writes an invoice may not see the tax settings. `Invoicing.lookUp` lists what to allow it: `party:read`, `customer-profile:read`, `product:list`, `payment-term:read`, `tax-code:read`, `tax-code:list`, `tax-settings:read`. Without them no invoice can be written (`Unavailable`). A credit note needs neither: it has its invoice's customer and tax.
 
 ## Subscribers
 
-`LedgerLink.postInvoices` [posts invoices and credit notes to the ledger](../invoicing/ledger.md).
+`LedgerLink.postInvoices` [posts invoices and credit notes to the ledger](../invoicing/ledger.md), and `SalesLink`'s [raise the invoices that sales orders ask for](../invoicing/sales.md).
 
 When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoices and credit notes to the one that is left. Give it to the host's `Dispatcher`. The names and addresses on them stay as they were sent.
 
@@ -160,5 +166,6 @@ When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoi
 - **One row for each invoice**, in `effect_biz_invoicing_invoices`, with its lines, its tax, its schedule and its base-currency amounts as JSON.
 - **One row for each credit note**, in `effect_biz_invoicing_credit_notes`. Issuing or voiding one writes its invoice's row too, so that two at once can't both take the last of an invoice.
 - **A number** is one invoice's, or one credit note's, alone within its company: a unique index holds it.
+- **A `requestKey`** is one invoice's, or one credit note's, alone within its tenant, in the same way.
 - **The names and addresses** a document was issued with are in its row, and so personal data: privacy tooling must include both tables.
 - **Ids** are UUIDs. Any other is `NotFound`.

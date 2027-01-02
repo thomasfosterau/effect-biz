@@ -56,7 +56,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation |
 | [`./purchasing`](docs/purchasing/README.md) | Purchasing: requisitions, requests for quotation, purchase orders, receipts and what they are matched against, and replenishment |
 | [`./inventory`](docs/inventory/README.md) | Inventory: warehouses and their locations, the stock ledger, reservations, lots and serial numbers, and what stock is worth |
-| [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, the closing of its books, and its profit and loss and balance sheet |
+| [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, the closing of its books, and its profit and loss, balance sheet and cash flow |
 | [`./exchange-rates`](docs/exchange-rates/README.md) | Exchange rates: what a tenant converted at and who said so, entered by hand or imported from a published source, for pricing and finance |
 | [`./payment-terms`](docs/payment-terms/README.md) | Payment terms: when a document is due, in how many instalments, and what paying early takes off |
 | [`./tax`](docs/tax/README.md) | Tax: a company's tax codes and their rates by date, which code a line gets, and the calculation of tax on a document |
@@ -68,6 +68,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
 | [`./payables`](docs/payables/README.md) | What a company owes: a payable for each thing due, what is outstanding of it, when it is due and how late it is; the bank accounts that it pays into; and the batches of payments that it makes |
 | [`./dimensions`](docs/dimensions/README.md) | Dimensions: what a business tells its figures apart by, such as cost centres, departments and projects, and their values |
+| [`./imports`](docs/imports/README.md) | Data imports: files of records read, checked in a dry run, and saved through each module's own service, once however often they are run |
 
 ## Docs
 

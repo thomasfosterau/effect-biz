@@ -1,0 +1,59 @@
+# Modules that read each other
+
+Sales needs a customer's terms, and inventory a product's unit. Each module asks the other's services (`Parties`, `Products`), not its tables, so that any provider of them will do. It asks as a system principal of its own. Whoever places an order needs permission to place it, and no other for what sales looks up.
+
+The host's policies must allow it. Each module exports what it asks as `lookUp`, and `LookUp.policies` makes the policies:
+
+```ts
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as LookUp from "@thomasfosterau/effect-biz-orm/LookUp";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
+import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
+
+const authorizer = Auth.Authorizer.Authorizer.layer({
+  policies: [
+    // Your own, and:
+    ...LookUp.policies([Sales.lookUp, Catalogue.lookUp]),
+  ],
+  model: Authorization.model({
+    principals: ["User", Auth.System.entityType],
+    catalogues: [Parties.actions, Profiles.customerActions, Products.actions],
+  }),
+});
+
+console.log(Sales.lookUp);
+// {
+//   name: "sales.look-up",
+//   actions: [ "party:read", "customer-profile:read", "product:read", "product:list" ],
+// }
+```
+
+Without them, a command that needs such a read fails with `Unavailable`, and a warning in the log names the principal. A subscriber's event is tried again.
+
+| `lookUp` of | Principal | Actions |
+| --- | --- | --- |
+| `Catalogue` | `catalogue.look-up` | `party:read`, `customer-profile:read` |
+| `Crm` | `crm.look-up` | `party:read`, `party:list`, `customer-profile:list` |
+| `Service` | `service.look-up` | `party:read`, `party:list` |
+| `Sales` | `sales.look-up` | `party:read`, `customer-profile:read`, `product:read`, `product:list` |
+| `Purchasing` | `purchasing.look-up` | `party:read`, `supplier-profile:read`, `product:list`, `unit:list`, `supplier-product:list` |
+| `PurchasingSubscriber` (`lastPrices`) | `purchasing.record-last-prices` | `supplier-product:read`, `supplier-product:update` |
+| `Inventory` | `inventory.look-up` | `product:list`, `unit:list` |
+| `inventory/SalesLink` | `inventory.follow-sales` | `sales-order:read` |
+| `inventory/PurchasingLink` | `inventory.follow-purchases` | `purchase-order:read` |
+| `Bills` | `bills.look-up` | `party:read` |
+| `bills/InventoryLink` | `bills.clear-receipts` | `purchase-order:read`, `stock-receipt:read`, `stock:read` |
+| `Payables` | `payables.look-up` | `party:read` |
+| `payables/BillsLink` | `payables.follow-bills` | `bill:read` |
+| `payables/PurchasingLink` | `payables.record-order-payments` | `bill:read` |
+| `Invoicing` | `invoicing.work-out` | `party:read`, `customer-profile:read`, `product:list`, `payment-term:read`, `tax-code:read`, `tax-code:list`, `tax-settings:read` |
+| `Manufacturing` | `manufacturing.look-up` | `product:list`, `unit:list` |
+| `Hr` | `hr.look-up` | `party:read`, `party:list` |
+
+A module's layer needs the services that it asks, so give it the modules beneath it, whichever provider they have.
+
+Some calls are made as the caller, who needs the permission: those that change another module's records for them, such as `Leads.convert`, those that ask for approval, and those whose guide says so.

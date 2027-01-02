@@ -26,7 +26,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { archiving } from "./archiving.js";
-import { creditNoteStore, invoiceStore } from "./stores.js";
+import { creditNoteStore, invoiceStore, unraised } from "./stores.js";
 
 const dependencies = Effect.all(
   {
@@ -118,6 +118,7 @@ const serviceOf = ({
       return yield* UnitOfWork.within(
         unitOfWork,
         Effect.gen(function* () {
+          yield* unraised(repository, input);
           const { companyId } = yield* invoices.get(input.invoiceId);
           const company = yield* companies.get(companyId);
           const from = yield* creditable(input.invoiceId, company);
@@ -139,6 +140,7 @@ const serviceOf = ({
                   customerId,
                   billTo,
                   issuer: Option.none(),
+                  requestKey: given(input.requestKey),
                   reason: given(input.reason),
                   note: given(input.note),
                   currency,

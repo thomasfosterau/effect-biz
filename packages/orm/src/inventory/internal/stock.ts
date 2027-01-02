@@ -3,6 +3,8 @@
 import { allocator } from "./allocating.js";
 import { availabilityReader } from "./availability.js";
 import { bookkeeping, rowsOf } from "./books.js";
+import { arrivalKeeping } from "./incoming.js";
+import { promising } from "./promising.js";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import { violation } from "@thomasfosterau/effect-biz/inventory/ProviderInternal";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
@@ -23,6 +25,7 @@ const dependencies = Effect.all(
     books: bookkeeping,
     availability: availabilityReader,
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
+    arriving: arrivalKeeping,
   },
   { concurrency: 1 },
 );
@@ -79,8 +82,11 @@ const serviceOf = ({
   books,
   availability,
   unitOfWork,
+  arriving,
 }: Effect.Success<typeof dependencies>): Stock.Implementation => {
-  const { afterMoves } = allocator(books);
+  const allocating = allocator(books);
+  const { afterMoves, allocateAll } = allocating;
+  const { settle } = promising(allocating, arriving);
 
   /** What a move that is taken back was worth, for one of it, when it left. */
   const costsOf = Effect.fnUntraced(function* (moves: ReadonlyArray<StockMove.StockMove>) {
@@ -100,7 +106,18 @@ const serviceOf = ({
       return yield* books.change(
         companyId,
         Effect.fnUntraced(function* (book) {
-          const posting = yield* book.post(input);
+          const { lines, arrived } = yield* settle(book, input);
+          const posting = yield* book.post({ ...input, lines });
+          yield* arriving.arrive(arrived);
+          // What was promised and then taken from elsewhere is there for others.
+          yield* allocateAll(
+            book,
+            Array.flatMap(input.lines, ({ from, reservationId, variantId }) =>
+              reservationId !== undefined && StockRecord.isLocation(from)
+                ? [{ warehouseId: from.warehouseId, variantId }]
+                : [],
+            ),
+          );
           yield* afterMoves(book, posting.moves);
 
           return posting;

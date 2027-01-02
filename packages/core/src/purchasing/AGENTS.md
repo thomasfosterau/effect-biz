@@ -6,7 +6,7 @@ Purchasing: requisitions, requests for quotation, purchase orders, what of them 
 
 The module is purchasing as abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/purchasing/` is the provider that stores it, with the subscribers that join it to approvals, parties and sales. Nothing here may need it.
 
-Imports only core's foundation, the party, catalogue, workflow and payment terms modules (the last for the code that an order names terms by), effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Never sales, inventory, manufacturing or finance: what purchasing learns of them comes through the provider's subscribers or the `ReplenishmentNeeds` port. It keeps no stock, raises no bill and pays none.
+Imports only core's foundation, the party, catalogue, workflow and payment terms modules (the last for the code that an order names terms by), effect-jsonapi (an optional peer, from `./HttpApi` and `./Client` alone) and effect-auth (an optional peer of core, which this module needs). Never sales, inventory, manufacturing or finance: what purchasing learns of them comes through the provider's subscribers or the `ReplenishmentNeeds` port. It keeps no stock, raises no bill and pays none.
 
 ## Invariants
 
@@ -14,6 +14,7 @@ Imports only core's foundation, the party, catalogue, workflow and payment terms
 - **`make` validates and authorises**, and a provider does neither. All but `Receiving` also ask for approval, or for a party or supplier's terms, as the caller, so their providers may answer `Forbidden`.
 - **A status is always the entity's `statusOf`.** Change what it follows from, through `settled` in `internal/orders.ts` for an order, and never the status.
 - **What a line has received, held, rejected and billed is always worked out of the order's `receipts` and `bills`** (`tallied`), in the line's unit. Never set it.
+- **How much was paid is always `paymentStatusOf`** the order's `bills` and `payments`. What finance says of a bill replaces what it said before, and may come before the bill does.
 - **Every receipt and bill counts once**, by its kind and reference.
 - **What a subscriber records is what happened**: more than was ordered or accepted is recorded and flagged. Only a command refuses it.
 - **No line goes below what arrived of it**, by an amendment or a cancellation.
@@ -21,7 +22,8 @@ Imports only core's foundation, the party, catalogue, workflow and payment terms
 - **A decision counts only for the request that is waited for** (`submission.requestId`, or the proposal's).
 - **A requisition's line is in one open request or on one order at a time.**
 - **A printed order (`PurchaseOrderDocument`) is for the supplier**: nothing of approvals, charges, requisitions, sales, receipts or bills is on it.
-- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
+- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. The groups are in `internal/httpGroups.ts` and `internal/rpcGroups.ts`, apart from their handlers.
+- **`./Client` is for browsers**: nothing that it imports may need a service, storage or effect-auth. `vp run check` bundles it and fails on server code.
 
 ## Terms
 

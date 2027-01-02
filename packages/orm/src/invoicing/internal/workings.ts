@@ -1,7 +1,9 @@
 /** Works out what is on an invoice: its lines, its tax, what is due when, and who it is for. */
 
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import { asSystem } from "../../internal/asSystem.js";
+import { productsAs } from "../../catalogue/internal/reading.js";
+import { profilesAs } from "../../party/internal/reading.js";
+import { invoicingLookUp } from "./lookUp.js";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -12,7 +14,6 @@ import type * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import { Rules } from "@thomasfosterau/effect-biz/invoicing/ProviderInternal";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTerm";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -21,11 +22,6 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
-import { PartyStores } from "../../party/internal/stores.js";
-
-/** The name of the system principal that reads what an invoice's tax and terms depend on. */
-export const NAME = "invoicing.work-out";
 
 /** What of an invoice its tax and due days depend on. */
 export type Header = Pick<
@@ -37,19 +33,11 @@ export type Header = Pick<
 const isMissing = ({ code }: BizError.BusinessRuleViolation) =>
   code === "tax.no-code" || code === "tax.no-rate";
 
-/**
- * Reads another module as the system principal, for a company: whoever writes
- * an invoice may have nothing to do with its tax settings.
- */
-const asSystem =
+/** Reads another module as the system principal, for a company. */
+const asWorker =
   (service: string, { id }: Company.Company) =>
   <A, E extends BizError.BizError, R>(self: Effect.Effect<A, E | BizError.Forbidden, R>) =>
-    self.pipe(
-      Effect.catchTag("Forbidden", () => Effect.fail(new BizError.Unavailable({ service }))),
-      Tenancy.withCompany(id),
-      Authorization.withActor(),
-      Auth.System.provide(NAME),
-    );
+    self.pipe(Tenancy.withCompany(id), asSystem(invoicingLookUp.name, service));
 
 /** A variant of some products, with its own. */
 const variantIn = (found: ReadonlyArray<Product.Product>, id: Product.VariantId) =>
@@ -67,8 +55,8 @@ const variantIn = (found: ReadonlyArray<Product.Product>, id: Product.VariantId)
 
 const dependencies = Effect.all(
   {
-    products: CatalogueStores.from("products"),
-    profiles: PartyStores.from("profiles"),
+    products: productsAs(invoicingLookUp),
+    profiles: profilesAs(invoicingLookUp),
     taxes: Effect.service(Taxes.Taxes),
     terms: Effect.service(PaymentTerms.PaymentTerms),
     ids: Effect.service(Id.IdGenerator),
@@ -81,10 +69,7 @@ export const makeWorkings = Effect.map(
   dependencies,
   ({ products, profiles, taxes, terms, ids }) => {
     const profileOf = ({ id }: Company.Company, customerId: Party.PartyId) =>
-      profiles.customers.get(Profile.profileIdOf(id, customerId)).pipe(
-        Effect.asSome,
-        Effect.catchTag("NotFound", () => Effect.succeedNone),
-      );
+      profiles.customerOf(id, customerId);
 
     /** The products of some variants, archived ones too: what was sold is billed. */
     const productsOf = (wanted: ReadonlyArray<Product.VariantId>) =>
@@ -116,7 +101,7 @@ export const makeWorkings = Effect.map(
             ...(Option.isSome(taxCodeId) && { taxCodeId: taxCodeId.value }),
           })),
         })
-        .pipe(asSystem("Taxes", company));
+        .pipe(asWorker("Taxes", company));
     });
 
     /** What of a total is due when. */
@@ -129,7 +114,7 @@ export const makeWorkings = Effect.map(
       Option.match(paymentTerms, {
         onNone: () => Effect.succeed(new PaymentTerm.Schedule(Rules.dueAtOnce(on, total))),
         onSome: (code) =>
-          terms.schedule({ code, on, total }).pipe(asSystem("PaymentTerms", company)),
+          terms.schedule({ code, on, total }).pipe(asWorker("PaymentTerms", company)),
       });
 
     return {

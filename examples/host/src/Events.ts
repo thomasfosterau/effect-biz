@@ -21,6 +21,8 @@ import * as PipelineEvent from "@thomasfosterau/effect-biz/crm/PipelineEvent";
 import * as SegmentEvent from "@thomasfosterau/effect-biz/crm/SegmentEvent";
 import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/DimensionEvent";
 import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/DimensionValueEvent";
+import * as ImportJobEvent from "@thomasfosterau/effect-biz/imports/ImportJobEvent";
+import * as ImportMappingEvent from "@thomasfosterau/effect-biz/imports/ImportMappingEvent";
 import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
 import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
@@ -28,6 +30,7 @@ import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
+import * as InvoiceSalesLink from "@thomasfosterau/effect-biz/invoicing/SalesLink";
 import * as LocationEvent from "@thomasfosterau/effect-biz/inventory/LocationEvent";
 import * as LotEvent from "@thomasfosterau/effect-biz/inventory/LotEvent";
 import * as ReplenishmentEvent from "@thomasfosterau/effect-biz/inventory/ReplenishmentEvent";
@@ -91,6 +94,7 @@ import * as InvoicingSubscriber from "@thomasfosterau/effect-biz-orm/invoicing/I
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubscriber";
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
+import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
@@ -149,6 +153,8 @@ const trailed = Array.flatten([
   PeriodEvent.auditTrail,
   DimensionEvent.auditTrail,
   DimensionValueEvent.auditTrail,
+  ImportJobEvent.auditTrail,
+  ImportMappingEvent.auditTrail,
   PartyEvent.auditTrail,
   PaymentTermEvent.auditTrail,
   TaxCodeEvent.auditTrail,
@@ -202,11 +208,15 @@ const own = Effect.all(
     SalesSubscriber.requestInvoices,
     SalesSubscriber.refreshProducts,
     SalesReports.projectBookings,
+    // Each request becomes a draft, which staff issue: `issueInvoices` would do that for them.
+    InvoiceSalesLink.raiseInvoices,
+    InvoiceSalesLink.reportInvoices,
     // From requisition to payment.
     PurchasingSubscriber.applyDecisions,
     BillsSubscriber.applyDecisions,
     BillsSubscriber.recordOrders,
     BillsLink.followBills,
+    PayablesPurchasingLink.recordPayments,
     PayablesSubscriber.applyDecisions,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,

@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
@@ -19,6 +20,8 @@ import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount"
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Foundation from "../../src/sql/Foundation.ts";
 import * as Migrator from "../../src/sql/Migrator.ts";
@@ -37,25 +40,30 @@ import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
 import * as Sales from "../sales/fixtures.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
+import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
 import * as BillsLink from "../../src/payables/BillsLink.ts";
 import * as PayableStorage from "../../src/payables/Payables.ts";
 import * as PayablesSubscriber from "../../src/payables/PayablesSubscriber.ts";
+import * as PurchasingLink from "../../src/payables/PurchasingLink.ts";
 import * as PaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
 import * as Tax from "../../src/tax/Tax.ts";
 import type { On } from "../databases.ts";
 import {
   as,
+  at,
   boApproves,
   day,
   documents,
   first,
   handleAll,
+  hoursOf,
   money,
   newSupplier,
   percent,
   quantity,
   refusalOf,
   rule,
+  sentOrder,
   servicesWith,
   show,
   takeEvents,
@@ -120,6 +128,12 @@ const servicesOn = <E>(database: On<E>["database"]) =>
             ),
             resource: Auth.Policy.isType(PayeeAccount.ENTITY),
           }),
+          ...LookUp.policies([
+            PayableStorage.lookUp,
+            BillStorage.lookUp,
+            BillsLink.lookUp,
+            PurchasingLink.lookUp,
+          ]),
         ],
       ),
     ),
@@ -713,6 +727,93 @@ export const payablesSuite = <E>({ name, database, guard }: On<E>): void =>
         expect(yield* ageing({ asAt: day("2026-07-25"), bands: [30] })).toEqual([
           ["100 AUD", "-100 AUD", "0 AUD", "0 AUD"],
         ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("tells each order how much of its bills was paid", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const { payeeId } = yield* newPayee({});
+        yield* boApproves("PurchaseOrder", "1000000");
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const bills = yield* Bills.Bills;
+        const batches = yield* PaymentBatches.PaymentBatches;
+        const newOrder = Effect.fnUntraced(function* () {
+          const order = yield* sentOrder(payeeId, [hoursOf("4")]);
+          const { quantity: worked } = hoursOf("4");
+          yield* Receiving.Receiving.use((receiving) =>
+            receiving.receive(order.id, {
+              reference: "GR-1",
+              lines: [{ lineId: at(order, 0).id, quantity: worked }],
+            }),
+          );
+
+          return order;
+        });
+        const [one, two, old] = yield* Effect.all([newOrder(), newOrder(), newOrder()], {
+          concurrency: 1,
+        });
+        const billFor = (
+          number: string,
+          ordered: Array.NonEmptyReadonlyArray<typeof one>,
+          input: Partial<Bill.CreateInput> = {},
+        ) =>
+          approve(payeeId, number, "0", {
+            lines: Array.map(ordered, (order) => ({
+              order: { orderId: order.id, lineId: at(order, 0).id, part: "goods" as const },
+              quantity: hoursOf("2").quantity,
+            })),
+            ...input,
+          });
+        const told = Effect.fnUntraced(function* () {
+          yield* Effect.flatMap(BillsSubscriber.recordOrders, handleAll);
+          yield* follow;
+          yield* Effect.flatMap(PurchasingLink.recordPayments, handleAll);
+          const found = yield* Effect.forEach([one, two, old], ({ id }) => orders.get(id), {
+            concurrency: 1,
+          });
+
+          return Array.map(found, ({ paymentStatus }) =>
+            Option.getOrElse(paymentStatus, () => "-"),
+          );
+        });
+        const pay = Effect.fnUntraced(function* (payableId: Payable.PayableId) {
+          const batch = yield* batches.create({
+            payables: [{ payableId }],
+            payOn: day("2026-07-20"),
+          });
+          yield* batches.submit(batch.id);
+          yield* batches.export(batch.id);
+          yield* batches.confirm(batch.id);
+
+          return { batchId: batch.id, paymentId: first(batch.payments).id };
+        });
+
+        // One bill of two orders, in two instalments, and one of an order that is put away.
+        const both = yield* billFor("INV-1", [one, two], { paymentTerms: "THIRD" });
+        yield* billFor("INV-2", [old]);
+        expect(both.status).toBe("approved");
+        expect(yield* told()).toEqual(["-", "-", "-"]);
+        const owed = yield* owedTo(payeeId);
+        const payablesOf = (reference: string) =>
+          Array.filter(owed, (each) => each.reference === reference);
+        yield* orders.close(old.id);
+        yield* orders.archive(old.id);
+        yield* pay(first(payablesOf("INV-2")).id);
+        yield* pay(first(payablesOf("INV-1")).id);
+        expect(yield* told()).toEqual(["partially-paid", "partially-paid", "-"]);
+        const last = yield* pay(at({ lines: payablesOf("INV-1") }, 1).id);
+        expect(yield* told()).toEqual(["paid", "paid", "-"]);
+
+        yield* billFor("INV-3", [two]);
+        expect(yield* told()).toEqual(["paid", "partially-paid", "-"]);
+        yield* batches.returnPayment(last.batchId, {
+          paymentId: last.paymentId,
+          on: day("2026-07-22"),
+        });
+        expect(yield* told()).toEqual(["partially-paid", "partially-paid", "-"]);
+        yield* bills.void(both.id);
+        expect(yield* told()).toEqual(["-", "unpaid", "-"]);
       }).pipe(inCompany),
     );
   });

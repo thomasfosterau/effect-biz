@@ -60,6 +60,13 @@ export interface Module {
   readonly dependsOn: ReadonlyArray<string>;
   /** Its migrations, in the order they are applied. */
   readonly migrations: ReadonlyArray<Migration>;
+  /**
+   * The tables (by their own names, `"outbox"`) that some of the module's
+   * work reaches for every tenant at once, with
+   * `RowSecurity.acrossTenants`. A table is listed from the migration that
+   * creates it on: this is part of what `RowSecurity.migrations` makes of it.
+   */
+  readonly acrossTenants?: ReadonlyArray<string>;
 }
 
 /** A migration by name: its module's, and its own. */

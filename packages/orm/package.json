@@ -40,6 +40,10 @@
       "types": "./dist/Columns.d.ts",
       "default": "./dist/Columns.js"
     },
+    "./LookUp": {
+      "types": "./dist/LookUp.d.ts",
+      "default": "./dist/LookUp.js"
+    },
     "./Migrations": {
       "types": "./dist/Migrations.d.ts",
       "default": "./dist/Migrations.js"
@@ -64,6 +68,10 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./imports/Imports": {
+      "types": "./dist/imports/Imports.d.ts",
+      "default": "./dist/imports/Imports.js"
+    },
     "./dimensions/Dimensions": {
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"
@@ -79,6 +87,10 @@
     "./payables/BillsLink": {
       "types": "./dist/payables/BillsLink.d.ts",
       "default": "./dist/payables/BillsLink.js"
+    },
+    "./payables/PurchasingLink": {
+      "types": "./dist/payables/PurchasingLink.d.ts",
+      "default": "./dist/payables/PurchasingLink.js"
     },
     "./payables/Payables": {
       "types": "./dist/payables/Payables.d.ts",
@@ -287,6 +299,10 @@
     "./sql/Migrator": {
       "types": "./dist/sql/Migrator.d.ts",
       "default": "./dist/sql/Migrator.js"
+    },
+    "./sql/RowSecurity": {
+      "types": "./dist/sql/RowSecurity.d.ts",
+      "default": "./dist/sql/RowSecurity.js"
     },
     "./sql/SqlAttachments": {
       "types": "./dist/sql/SqlAttachments.d.ts",

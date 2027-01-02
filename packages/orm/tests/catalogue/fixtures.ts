@@ -1,3 +1,5 @@
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as LookUp from "../../src/LookUp.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
@@ -100,6 +102,7 @@ const rates = [
 
 const catalogues = [
   Parties.actions,
+  Profiles.customerActions,
   Units.actions,
   Categories.actions,
   Attributes.actions,
@@ -114,15 +117,18 @@ const catalogues = [
 const { eq, isType } = Auth.Policy;
 
 /** Ana does everything; Lee may do nothing. */
-const policies = Array.map(catalogues, ({ entityType }) =>
-  Auth.Policy.permit({
-    id: `ana-manages-${entityType}`,
-    principal: eq(Auth.Entity.ref("User", "ana")),
-    resource: isType(entityType),
-  }),
-);
+const policies = [
+  ...Array.map(catalogues, ({ entityType }) =>
+    Auth.Policy.permit({
+      id: `ana-manages-${entityType}`,
+      principal: eq(Auth.Entity.ref("User", "ana")),
+      resource: isType(entityType),
+    }),
+  ),
+  ...LookUp.policies([Catalogue.lookUp]),
+];
 
-const model = Authorization.model({ principals: ["User"], catalogues });
+const model = Authorization.model({ principals: ["User", Auth.System.entityType], catalogues });
 
 /** Where a suite keeps its data. */
 export type Stores =
@@ -134,13 +140,14 @@ export type Stores =
   | Dialect.Dialect
   | SqlUnitOfWork.Committer;
 
-/** The catalogue's services over `stores`, under the policies above, with everything beneath them exposed. */
-export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Layer.merge(
-    Catalogue.layer({ rounding: "half-from-zero", otherCurrencies: "convert" }),
-    PartyDirectory.layer,
-  ).pipe(
-    Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
+/** The catalogue's services over `stores`, with everything beneath them exposed, under the policies above or others. */
+export const servicesOver = <E>(
+  stores: Layer.Layer<Stores, E>,
+  allowed: ReadonlyArray<Auth.Policy.DeclarativePolicy> = policies,
+) =>
+  Catalogue.layer({ rounding: "half-from-zero", otherCurrencies: "convert" }).pipe(
+    Layer.provideMerge(PartyDirectory.layer),
+    Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies: allowed, model }))),
     Layer.provide(
       Layer.merge(
         ExchangeRate.layer(rates),

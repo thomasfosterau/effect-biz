@@ -93,6 +93,7 @@ export const accounts = ({
                 parentId: Option.fromUndefinedOr(input.parentId),
                 isGroup: input.isGroup ?? false,
                 isControl: input.isControl ?? false,
+                cashFlow: Option.fromUndefinedOr(input.cashFlow),
                 description: Option.fromUndefinedOr(input.description),
                 audit: yield* Audit.created,
               });

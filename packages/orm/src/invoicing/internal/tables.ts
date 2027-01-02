@@ -68,14 +68,16 @@ const first = Tables.make((declare) => {
   };
 });
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** The columns of an invoice in the second version, which never change. */
+const secondColumns = (declare: Tables.Declare) => ({
+  ...firstColumns(declare),
+  credited: declare.json(Money.Money).nullable(),
+});
+
+/** The columns of a credit note in the second version, which never change. */
+const noteColumns = (declare: Tables.Declare) => {
   const said = () => declare.text(Document.Text).nullable();
-  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, {
-    ...firstColumns(declare),
-    credited: declare.json(Money.Money).nullable(),
-  });
-  const creditNotes = declare.entity("invoicing_credit_notes", CreditNote.CreditNoteId, {
+  return {
     companyId: declare.id(noteFields.companyId),
     number: declare.text(NumberSequence.DocumentNumber).named("document_number").nullable(),
     status: declare.text(Invoice.Status),
@@ -96,7 +98,17 @@ export const tables = Tables.make((declare) => {
     issued: declare.json(Document.Mark).nullable(),
     voided: declare.json(Invoice.Voided).nullable(),
     extensions: declare.json(noteFields.extensions),
-  });
+  };
+};
+
+/** The second version, which never changes: credit notes, and what they come to on an invoice. */
+const second = Tables.make((declare) => {
+  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, secondColumns(declare));
+  const creditNotes = declare.entity(
+    "invoicing_credit_notes",
+    CreditNote.CreditNoteId,
+    noteColumns(declare),
+  );
   return {
     invoices,
     creditNotes,
@@ -118,6 +130,33 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** The tables as they are now, for the repositories: one document answers each request. */
+export const tables = Tables.make((declare) => {
+  const requestKey = () => declare.text(Document.RequestKey).nullable();
+  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, {
+    ...secondColumns(declare),
+    requestKey: requestKey(),
+  });
+  const creditNotes = declare.entity("invoicing_credit_notes", CreditNote.CreditNoteId, {
+    ...noteColumns(declare),
+    requestKey: requestKey(),
+  });
+  return {
+    invoices,
+    creditNotes,
+    indexes: [
+      declare.index(invoices, "request_key", [invoices.tenantId, invoices.requestKey], {
+        unique: true,
+        where: isNotNull(invoices.requestKey),
+      }),
+      declare.index(creditNotes, "request_key", [creditNotes.tenantId, creditNotes.requestKey], {
+        unique: true,
+        where: isNotNull(creditNotes.requestKey),
+      }),
+    ],
+  };
+});
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "invoicing",
@@ -129,12 +168,25 @@ export const module = Migrations.make({
     },
     {
       id: "0002_create_credit_notes",
-      declared: Effect.zipWith(first, tables, (before, { invoices, creditNotes, indexes }) => [
+      declared: Effect.zipWith(first, second, (before, { invoices, creditNotes, indexes }) => [
         invoices,
         creditNotes,
         ...before.indexes,
         ...indexes,
       ]),
+    },
+    {
+      id: "0003_add_request_keys",
+      declared: Effect.map(
+        Effect.all([first, second, tables], { concurrency: 1 }),
+        ([before, { indexes }, now]) => [
+          now.invoices,
+          now.creditNotes,
+          ...before.indexes,
+          ...indexes,
+          ...now.indexes,
+        ],
+      ),
     },
   ],
 });

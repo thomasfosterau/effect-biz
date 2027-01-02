@@ -11,13 +11,15 @@
  * @module
  */
 
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
-import { CatalogueStores, type WithoutCatalogue } from "../catalogue/internal/stores.js";
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { productsAs } from "../catalogue/internal/reading.js";
+import { partiesAs } from "../party/internal/reading.js";
+import { salesLookUp } from "./internal/lookUp.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as ProductEvent from "@thomasfosterau/effect-biz/catalogue/ProductEvent";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as Id from "@thomasfosterau/effect-biz/Id";
@@ -228,7 +230,7 @@ const naming = <A extends { readonly id: string }, E, R>(
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<OrderServices>
+  Subscriber.Requirements<OrderServices | Parties.Parties>
 > = Subscriber.make(
   "sales.repoint-merged-parties",
   [PartyEvent.Merged],
@@ -237,8 +239,8 @@ export const repointMerged: Effect.Effect<
       const quotations = yield* SalesStores.from("quotations");
       const { repository: orders, store } = yield* Writing.changingOrders;
       const returns = yield* SalesStores.from("returns");
-      const parties = yield* PartyStores.from("parties");
-      const { id: survivorId } = yield* survivorOf(parties, partyId);
+      const parties = yield* partiesAs(salesLookUp);
+      const { id: survivorId } = yield* parties.get(partyId);
       const moved = (id: Party.PartyId) => (Array.contains(mergedIds, id) ? survivorId : id);
       const snapshotOf = (snapshot: PartySnapshot.PartySnapshot) =>
         new PartySnapshot.PartySnapshot({
@@ -280,7 +282,7 @@ export const repointMerged: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(SalesStores.provide, PartyStores.provide);
+).pipe(SalesStores.provide);
 
 /**
  * Writes a product's name and stock-keeping units anew on the drafts that
@@ -290,7 +292,7 @@ export const repointMerged: Effect.Effect<
 export const refreshProducts: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutSales<never> | WithoutCatalogue<never>>
+  Subscriber.Requirements<WithoutSales<Products.Products>>
 > = Subscriber.make(
   "sales.refresh-products",
   [ProductEvent.Updated],
@@ -298,7 +300,7 @@ export const refreshProducts: Effect.Effect<
     Effect.gen(function* () {
       const quotations = yield* SalesStores.from("quotations");
       const orders = yield* SalesStores.from("orders");
-      const products = yield* CatalogueStores.from("products");
+      const products = yield* productsAs(salesLookUp);
       const { name, variants } = yield* products.get(productId);
       const isOf = ({
         lines,
@@ -344,4 +346,4 @@ export const refreshProducts: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(SalesStores.provide, CatalogueStores.provide);
+).pipe(SalesStores.provide);

@@ -213,26 +213,14 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       );
       expect(invoiced).toEqual({ status: "fulfilled", requests: 1, charges: ["1380"] });
 
-      // Lee raises it, for what was asked. It is taxed, and due as the customer's terms say.
-      const { customerId, currency, lines: ordered } = confirmed.attributes;
-      const { data: asked } = yield* orders["sales-order.get"]({ ...order, query: {} });
-      const charges = Array.flatMap(asked.attributes.invoiceRequests, (request) => request.charges);
-      const lines = Array.map(charges, ({ lineId, amount }) => ({
-        ...Option.match(
-          Array.findFirst(ordered, ({ id }) => id === lineId),
-          {
-            onNone: () => ({}),
-            onSome: ({ description }) => ({ description }),
-          },
-        ),
-        amount,
-        source: { document: { entityKind: "SalesOrder", entityId: draft.id }, lineId },
-      }));
+      // So does what drafts it. Lee issues it: it is taxed, and due as the customer's terms say.
+      const { currency, customerId, lines: ordered } = confirmed.attributes;
       const { invoicing } = lee;
-      const { data: bill } = yield* invoicing["invoice.create"]({
-        headers,
-        payload: { data: { type: "invoices", attributes: { customerId, currency, lines } } },
-      });
+      const bill = yield* eventually(
+        Effect.flatMap(invoicing["invoice.list"]({ query: { sourceId: draft.id } }), ({ data }) =>
+          Effect.fromOption(Array.head(data)),
+        ),
+      );
       const { data: issued } = yield* invoicing["invoice.issue"]({
         params: { id: bill.id },
         payload: { meta: { date: CalendarDate.CalendarDate.make("2028-01-31"), version: 1 } },
@@ -243,6 +231,19 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(Array.map(ofOrder, ({ attributes }) => attributes.number)).toEqual([
         Option.some("INV-0001"),
       ]);
+
+      // The order hears its number.
+      const requests = yield* orders["sales-order.get"]({ ...order, query: {} }).pipe(
+        Effect.map(({ data }) =>
+          Array.map(data.attributes.invoiceRequests, ({ status, reference }) => [
+            status,
+            Option.getOrNull(reference),
+          ]),
+        ),
+        Effect.filterOrFail((found) => found[0]?.[0] === "invoiced"),
+        eventually,
+      );
+      expect(requests).toEqual([["invoiced", "INV-0001"]]);
 
       const page = yield* lee.pages["invoice.page"]({ params: { id: bill.id } });
       expect(page).toContain("<title>Invoice INV-0001</title>");
@@ -681,6 +682,56 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ...about(1),
       });
       expect(released.attributes).toMatchObject({ number: "WO-0001", status: "released" });
+      const { data: produced } = yield* orders["work-order.produce"]({
+        params: { id: planned.id },
+        payload: {
+          meta: { version: 2, lines: [{ quantity: quantity("2") }], takesComponents: true },
+        },
+      });
+      const { data: completed } = yield* orders["work-order.complete"]({
+        params: { id: planned.id },
+        ...about(3),
+      });
+      expect([produced.attributes.status, completed.attributes.status]).toEqual([
+        "in-progress",
+        "completed",
+      ]);
+    }),
+  );
+
+  it.effect("brings departments in from a file, once however often it is run", () =>
+    Effect.gen(function* () {
+      const ana = yield* as(Demo.ana);
+      const run = Effect.fnUntraced(function* (content: string) {
+        const { data } = yield* ana.imports["job.start"]({
+          headers,
+          payload: {
+            data: {
+              type: "import-jobs",
+              attributes: {
+                importer: "hr.departments",
+                source: "old",
+                fileName: "departments.csv",
+                content,
+              },
+            },
+          },
+        });
+        const job = { params: { id: data.id }, payload: { meta: {} } };
+        const checked = yield* ana.imports["job.check"](job);
+        expect(checked.data.attributes.status).toBe("checked");
+        return yield* ana.imports["job.commit"](job);
+      });
+
+      const content = "code,name,parent\nIMPORT-B,Night shift,IMPORT-A\nIMPORT-A,Stores,\n";
+      const first = yield* run(content);
+      expect(first.data.attributes).toMatchObject({ status: "completed", counts: { created: 2 } });
+      const second = yield* run(content);
+      expect(second.data.attributes.counts).toMatchObject({ created: 0, skipped: 2 });
+
+      const lee = yield* as(Demo.lee);
+      const refused = yield* Effect.flip(lee.imports["importer.list"]({ query: {} }));
+      expect(refused).toMatchObject({ _tag: "Forbidden" });
     }),
   );
 
@@ -736,6 +787,14 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       expect(Array.map(sheet.totalEquity, ({ amount }) => BigDecimal.format(amount))).toEqual(
         Array.map(sheet.netAssets, ({ amount }) => BigDecimal.format(amount)),
       );
+      const { meta: flow } = yield* ledger["account.cash-flow"]({
+        payload: { meta: { from: date, to: date } },
+      });
+      expect(
+        Array.map([...flow.financing.totals, ...flow.change], ({ amount }) =>
+          BigDecimal.format(amount),
+        ),
+      ).toEqual(["5000", "5000"]);
     }),
   );
 

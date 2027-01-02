@@ -7,24 +7,18 @@ import type * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving
 import type * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import type * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
 import * as Effect from "effect/Effect";
-import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as RpcTest from "effect/rpc/RpcTest";
+import * as PurchasingClient from "@thomasfosterau/effect-biz/purchasing/Client";
 import * as PurchasingHttpApi from "@thomasfosterau/effect-biz/purchasing/HttpApi";
 import * as PurchasingRpc from "@thomasfosterau/effect-biz/purchasing/Rpc";
 import { tenant } from "../catalogue/fixtures.ts";
 import { signInTo, surfaces } from "../host.fixtures.ts";
 
 /** A host that serves every part of purchasing. */
-export const HostApi = HttpApi.make("host")
-  .add(PurchasingHttpApi.RequisitionGroup)
-  .add(PurchasingHttpApi.RequestGroup)
-  .add(PurchasingHttpApi.OrderGroup)
-  .add(PurchasingHttpApi.OrderDocumentGroup)
-  .add(PurchasingHttpApi.ReceivingGroup)
-  .add(PurchasingHttpApi.SuggestionGroup);
+export const HostApi = PurchasingClient.PurchasingApi;
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -72,15 +66,6 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
     PurchasingRpc.layerSuggestions,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
-/** Every RPC of purchasing. */
-export const rpcs = PurchasingRpc.RequisitionRpcs.merge(
-  PurchasingRpc.RequestRpcs,
-  PurchasingRpc.OrderRpcs,
-  PurchasingRpc.OrderDocumentRpcs,
-  PurchasingRpc.ReceivingRpcs,
-  PurchasingRpc.SuggestionRpcs,
-);
-
 /** A typed client of each surface. */
 export const clients = Effect.all(
   {
@@ -92,7 +77,7 @@ export const clients = Effect.all(
       "purchase-receiving",
       "purchase-suggestions",
     ]),
-    rpc: RpcTest.makeClient(rpcs),
+    rpc: RpcTest.makeClient(PurchasingClient.PurchasingRpcs),
   },
   { concurrency: 1 },
 );

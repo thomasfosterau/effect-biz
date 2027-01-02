@@ -71,6 +71,26 @@ export const baseOf = (
   { variantId, quantity }: Pick<StockReceipt.ReceiptLine, "variantId" | "quantity">,
 ) => Effect.flatMap(book.productOf(variantId), (product) => book.inBase(product, quantity));
 
+/** What some stock cost by what it was expected as, for one of the unit it was counted in. */
+export const costFrom = Effect.fnUntraced(function* (
+  book: Book,
+  line: Pick<StockReceipt.ReceiptLine, "variantId" | "quantity" | "unitCost">,
+  incoming: Option.Option<IncomingStock.IncomingStock>,
+) {
+  const unitCost = Option.flatMap(incoming, (each) => each.unitCost);
+  if (Option.isSome(line.unitCost) || Option.isNone(unitCost)) return line.unitCost;
+  const { amount } = yield* baseOf(book, line);
+
+  return Option.map(
+    Decimal.divide(
+      BigDecimal.multiply(unitCost.value.amount, amount),
+      line.quantity.amount,
+      Costing.unitCostRounding,
+    ),
+    (each) => Money.make(each, unitCost.value.currency),
+  );
+});
+
 /** What takes goods in. */
 export const receiving = Effect.map(
   Effect.all(
@@ -125,26 +145,6 @@ export const receiving = Effect.map(
             ),
         },
       );
-
-    /** What a line cost by the document it is of, for one of the unit it was counted in. */
-    const costFrom = Effect.fnUntraced(function* (
-      book: Book,
-      line: StockReceipt.ReceiptLine,
-      incoming: Option.Option<IncomingStock.IncomingStock>,
-    ) {
-      const unitCost = Option.flatMap(incoming, (each) => each.unitCost);
-      if (Option.isSome(line.unitCost) || Option.isNone(unitCost)) return line.unitCost;
-      const { amount } = yield* baseOf(book, line);
-
-      return Option.map(
-        Decimal.divide(
-          BigDecimal.multiply(unitCost.value.amount, amount),
-          line.quantity.amount,
-          Costing.unitCostRounding,
-        ),
-        (each) => Money.make(each, unitCost.value.currency),
-      );
-    });
 
     const post = Effect.fnUntraced(function* (book: Book, receipt: StockReceipt.StockReceipt) {
       const expected = yield* expectedOf(book, receipt.origin);

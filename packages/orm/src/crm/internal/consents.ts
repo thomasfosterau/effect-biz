@@ -1,9 +1,9 @@
 /** What `Consents` does, over the stores. */
 
+import { partiesAs } from "../../party/internal/reading.js";
+import { crmLookUp } from "./lookUp.js";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { CrmStores } from "./stores.js";
 import type * as Consents from "@thomasfosterau/effect-biz/crm/Consents";
 import * as Array from "effect/Array";
@@ -36,7 +36,7 @@ const pastChange = (change: Consent.PastChange): Writes.Given =>
 const dependencies = Effect.all(
   {
     consents: CrmStores.from("consents"),
-    parties: PartyStores.from("parties"),
+    parties: partiesAs(crmLookUp),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     writes: Writes.writes,
   },
@@ -50,7 +50,7 @@ const providerOf = ({
   writes,
 }: Effect.Success<typeof dependencies>): Consents.Implementation => {
   /** The party to record against. */
-  const survivor = (id: Party.PartyId) => Effect.map(survivorOf(parties, id), (party) => party.id);
+  const survivor = (id: Party.PartyId) => Effect.map(parties.get(id), (party) => party.id);
 
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);

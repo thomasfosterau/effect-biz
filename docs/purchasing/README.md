@@ -93,7 +93,7 @@ Give these subscribers to the host's `Dispatcher`:
 - `PurchasingSubscriber.recordLastPrices` keeps what was last paid on the supplier's terms.
 - `PurchasingSubscriber.repointMerged` names the survivor on the documents of parties that were merged. The names and addresses on them stay.
 - `DropshipSubscriber.requestDropships` and `.shipDropships`, when a supplier ships what [sales](orders.md#from-the-supplier-to-the-customer) sold.
-- Whatever you make with `PurchasingSubscriber.recordReceipts`, `.recordBills` and `.recordNeeds`, of the events of your warehouse and your accounts. [Bills](../bills/README.md) brings its own, `BillsSubscriber.recordOrders`.
+- Whatever you make with `PurchasingSubscriber.recordReceipts`, `.recordBills` and `.recordNeeds`, of the events of your warehouse and your accounts. [Bills](../bills/README.md) brings its own, `BillsSubscriber.recordOrders`, and [payables](../payables/README.md) `PurchasingLink.recordPayments`.
 
 They come with the provider: those named here are `@thomasfosterau/effect-biz-orm`'s.
 
@@ -114,5 +114,6 @@ They come with the provider: those named here are `@thomasfosterau/effect-biz-or
 | `./purchasing/PurchaseRequisitionEvent`, `./purchasing/RequestForQuotationEvent`, `./purchasing/PurchaseOrderEvent`, `./purchasing/SuggestionEvent` | The domain events the commands record. |
 | `./purchasing/HttpApi` | The services over JSON:API, a group for each. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./purchasing/Rpc` | The services over `effect/rpc`, a group for each. |
+| `./purchasing/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |
 
 Each service module has its action catalogue (`actions`), and the `make` and `Implementation` of a provider.

@@ -271,7 +271,7 @@ The unit of work does not retry any other `Unavailable`. A connection can drop a
 
 ## Row-level security
 
-Tenant scoping in the database will set the tenant inside the commit, as the batch's first statement (`set_config('app.tenant_id', …, true)` on Postgres); this slice has no hook for it, and every statement here filters by `tenant_id` itself.
+On Postgres a host can have the database hold every statement to the caller's tenant as well: see [Row-level security](row-level-security.md).
 
 ## Testing
 

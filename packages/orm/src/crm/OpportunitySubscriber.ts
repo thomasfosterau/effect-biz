@@ -7,13 +7,14 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { crmLookUp } from "./internal/lookUp.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { CrmStores, type WithoutCrm } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -42,13 +43,13 @@ import * as Opportunity from "@thomasfosterau/effect-biz/crm/Opportunity";
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutCrm<never> | EventRecorder.EventRecorder>
+  Subscriber.Requirements<WithoutCrm<never> | EventRecorder.EventRecorder> | Parties.Parties
 > = Subscriber.make("crm.repoint-merged-opportunities", [PartyEvent.Merged], ({ payload }) =>
   Effect.gen(function* () {
     const opportunities = yield* CrmStores.from("opportunities");
-    const parties = yield* PartyStores.from("parties");
+    const parties = yield* partiesAs(crmLookUp);
     const { mergedIds } = payload;
-    const { id: survivorId } = yield* survivorOf(parties, payload.partyId);
+    const { id: survivorId } = yield* parties.get(payload.partyId);
     const command = new Commands.Repoint({ mergedIds, survivorId });
     yield* Effect.forEach(
       yield* everyPage((request) => opportunities.find({ partyIds: mergedIds }, request)),
@@ -56,7 +57,7 @@ export const repointMerged: Effect.Effect<
       { concurrency: 1, discard: true },
     );
   }),
-).pipe(CrmStores.provide, PartyStores.provide);
+).pipe(CrmStores.provide);
 
 const isOpportunityId = Schema.is(Opportunity.OpportunityId);
 

@@ -8,6 +8,7 @@ import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
+import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as StockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
@@ -98,6 +99,7 @@ const modules = [
   Payables.module,
   Hr.module,
   Dimensions.module,
+  Imports.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

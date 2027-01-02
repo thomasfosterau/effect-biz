@@ -65,18 +65,21 @@ export const booksEntity = Entity.make(Period.ENTITY, BooksRow);
 const account = Account.Account.fields;
 const journal = Journal.Journal.fields;
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
-  const accounts = declare.entity("ledger_accounts", AccountRowId, {
-    companyId: declare.id(Tenancy.CompanyId),
-    code: declare.text(Account.Code),
-    name: declare.text(account.name),
-    kind: declare.text(Account.Kind),
-    parentId: declare.id(Account.AccountId).nullable(),
-    isGroup: declare.boolean(),
-    isControl: declare.boolean(),
-    description: declare.text(Schema.String).nullable(),
-  });
+/** The columns of accounts in the first version, which never change. */
+const accountColumns = (declare: Tables.Declare) => ({
+  companyId: declare.id(Tenancy.CompanyId),
+  code: declare.text(Account.Code),
+  name: declare.text(account.name),
+  kind: declare.text(Account.Kind),
+  parentId: declare.id(Account.AccountId).nullable(),
+  isGroup: declare.boolean(),
+  isControl: declare.boolean(),
+  description: declare.text(Schema.String).nullable(),
+});
+
+/** The tables of the first three versions, which never change. */
+const original = Tables.make((declare) => {
+  const accounts = declare.entity("ledger_accounts", AccountRowId, accountColumns(declare));
   const journals = declare.entity("ledger_journals", JournalRowId, {
     companyId: declare.id(Tenancy.CompanyId),
     number: declare.text(NumberSequence.DocumentNumber).named("document_number").nullable(),
@@ -185,8 +188,18 @@ export const tables = Tables.make((declare) => {
   };
 });
 
-/** What the first version declares, which never changes. */
-const first = Effect.map(tables, ({ accounts, journals, postings, indexes }) => [
+const marked = Tables.make((declare) => ({
+  accounts: declare.entity("ledger_accounts", AccountRowId, {
+    ...accountColumns(declare),
+    cashFlow: declare.text(Account.CashFlow).nullable(),
+  }),
+}));
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(original, marked, (before, now) => ({ ...before, ...now }));
+
+/** What the first version declares. */
+const first = Effect.map(original, ({ accounts, journals, postings, indexes }) => [
   accounts,
   journals,
   postings,
@@ -194,7 +207,18 @@ const first = Effect.map(tables, ({ accounts, journals, postings, indexes }) => 
 ]);
 
 /** What the second version declares, which never changes either. */
-const second = Effect.zipWith(first, tables, (before, { books }) => [...before, books]);
+const second = Effect.zipWith(first, original, (before, { books }) => [...before, books]);
+
+/** What the third version declares, which never changes either. */
+const third = Effect.zipWith(
+  second,
+  original,
+  (before, { dimensionPostings, dimensionIndexes }) => [
+    ...before,
+    dimensionPostings,
+    ...dimensionIndexes,
+  ],
+);
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -205,11 +229,18 @@ export const module = Migrations.make({
     { id: "0002_create_books", declared: second },
     {
       id: "0003_create_dimension_postings",
-      declared: Effect.zipWith(
-        second,
+      declared: third,
+    },
+    {
+      id: "0004_add_cash_flow",
+      declared: Effect.map(
         tables,
-        (before, { dimensionPostings, dimensionIndexes }) => [
-          ...before,
+        ({ accounts, journals, postings, books, dimensionPostings, indexes, dimensionIndexes }) => [
+          accounts,
+          journals,
+          postings,
+          ...indexes,
+          books,
           dimensionPostings,
           ...dimensionIndexes,
         ],

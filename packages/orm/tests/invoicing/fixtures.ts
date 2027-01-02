@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
@@ -13,6 +14,10 @@ import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
+import * as SalesLink from "@thomasfosterau/effect-biz/invoicing/SalesLink";
+import * as SalesInvoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as LedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
@@ -48,6 +53,7 @@ import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as SqlPaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
+import * as SalesProvider from "../../src/sales/Sales.ts";
 import * as Tax from "../../src/tax/Tax.ts";
 import type { Database } from "../databases.ts";
 
@@ -67,6 +73,9 @@ const catalogues: Authorization.ModelOptions["catalogues"] = [
   TaxSettings.actions,
   Invoices.actions,
   CreditNotes.actions,
+  SalesOrders.actions,
+  SalesInvoicing.actions,
+  SalesReturns.actions,
   Accounts.actions,
   AccountMappings.actions,
   Journals.actions,
@@ -91,7 +100,7 @@ const permit = (
 
 const typesOf = Array.map(({ entityType }: { readonly entityType: string }) => entityType);
 
-/** Ana does everything; Lee writes invoices, and sees no tax code or payment term. */
+/** Ana does everything; Lee writes invoices but raises none, and sees no tax code or payment term. */
 const policies = [
   ...Array.map(
     [
@@ -109,19 +118,37 @@ const policies = [
         action: eq(Auth.Entity.ref("Action", id)),
       }),
   ),
+  ...Array.map(
+    [
+      SalesOrders.actions.action("read"),
+      SalesInvoicing.actions.action("record"),
+      SalesInvoicing.actions.action("request"),
+      Parties.actions.action("read"),
+      ...Array.map(["create", "raise", "read", "list", "issue", "archive"] as const, (verb) =>
+        Invoices.actions.action(verb),
+      ),
+    ],
+    (id) =>
+      Auth.Policy.permit({
+        id: `sales-link-${id}`,
+        principal: eq(Auth.System.ref(SalesLink.NAME)),
+        action: eq(Auth.Entity.ref("Action", id)),
+      }),
+  ),
   ...permit("ana", Auth.Entity.ref("User", "ana"), typesOf(catalogues)),
   ...permit(
     "lee",
     Auth.Entity.ref("User", "lee"),
     typesOf([Parties.actions, Invoices.actions, CreditNotes.actions]),
   ),
+  Auth.Policy.forbid({
+    id: "lee-raises-none",
+    principal: eq(Auth.Entity.ref("User", "lee")),
+    action: eq(Auth.Entity.ref("Action", Invoices.actions.action("raise"))),
+  }),
   // Kim writes credit notes, and sees no invoice.
   ...permit("kim", Auth.Entity.ref("User", "kim"), typesOf([CreditNotes.actions])),
-  ...permit(
-    "working-out",
-    Auth.System.ref(Invoicing.NAME),
-    typesOf([PaymentTerms.actions, TaxCodes.actions, TaxSettings.actions]),
-  ),
+  ...LookUp.policies([Invoicing.lookUp, Catalogue.lookUp, SalesProvider.lookUp]),
 ];
 
 const authorizer = Layer.orDie(
@@ -138,6 +165,7 @@ const modules = [
   Tax.module,
   SqlPaymentTerms.module,
   Invoicing.module,
+  SalesProvider.module,
   Ledger.module,
   SqlAccountMappings.module,
 ];
@@ -149,8 +177,9 @@ const beneath = <E>(database: Layer.Layer<Database, E>) =>
       Layer.mergeAll(
         Tax.layer,
         SqlPaymentTerms.layer,
-        PartyDirectory.layer,
-        Catalogue.layer({ rounding: "half-from-zero" }),
+        Catalogue.layer({ rounding: "half-from-zero" }).pipe(
+          Layer.provideMerge(PartyDirectory.layer),
+        ),
       ),
     ),
     Layer.provide([InventoryUsage.layerNone, ProductCosts.layerNone]),
@@ -172,6 +201,13 @@ export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(beneath(database)),
   );
 
+/** Invoicing beside sales, in the same database. */
+export const servicesWithSales = <E>(database: Layer.Layer<Database, E>) =>
+  SalesProvider.layer.pipe(
+    Layer.provideMerge(Sales.ports),
+    Layer.provideMerge(servicesOn(database)),
+  );
+
 /** Invoicing that is posted to a ledger in the same database. */
 export const servicesWithLedger = <E>(database: Layer.Layer<Database, E>) =>
   Invoicing.layer.pipe(
@@ -187,6 +223,7 @@ export const inCompany = Sales.inCompanyWith([
   ["INV", Invoice.documentType],
   ["CN", CreditNote.documentType],
   ["J", Journal.documentType],
+  ...Sales.numbered,
 ]);
 
 /** The company's tax code for sales, at 10% since 1960, which it gives to every line. */

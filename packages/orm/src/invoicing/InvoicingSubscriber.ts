@@ -7,6 +7,9 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { invoicingLookUp } from "./internal/lookUp.js";
 import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
@@ -14,8 +17,6 @@ import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Effect from "effect/Effect";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { creditNoteStore, invoiceStore } from "./internal/stores.js";
 
 /** The customer on a document, by their new id. */
@@ -44,7 +45,8 @@ const renamed = (
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<Effect.Services<typeof invoiceStore | typeof creditNoteStore>>
+  | Subscriber.Requirements<Effect.Services<typeof invoiceStore | typeof creditNoteStore>>
+  | Parties.Parties
 > = Subscriber.make(
   "invoicing.repoint-merged-parties",
   [PartyEvent.Merged],
@@ -52,8 +54,8 @@ export const repointMerged: Effect.Effect<
     Effect.gen(function* () {
       const invoices = yield* invoiceStore;
       const creditNotes = yield* creditNoteStore;
-      const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
-      const { id: customerId } = yield* survivorOf(parties, partyId);
+      const parties = yield* partiesAs(invoicingLookUp);
+      const { id: customerId } = yield* parties.get(partyId);
       yield* Effect.forEach(
         yield* everyPage((page) => invoices.find({ in: { customerId: mergedIds } }, page)),
         (each) =>

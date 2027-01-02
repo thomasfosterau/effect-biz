@@ -28,6 +28,7 @@ import * as Internal from "./internal/api.js";
 import * as CreditNote from "./CreditNote.js";
 import { CreditNoteDocument as PrintedCreditNote } from "./CreditNoteDocument.js";
 import type * as CreditNotes from "./CreditNotes.js";
+import * as Document from "./Document.js";
 import * as Invoice from "./Invoice.js";
 import { InvoiceDocument as PrintedInvoice } from "./InvoiceDocument.js";
 import type * as InvoiceDocuments from "./InvoiceDocuments.js";
@@ -72,17 +73,21 @@ const parameters = {
   archivedState: JsonApi.listParameters.archivedState,
   number: Schema.optionalKey(NumberSequence.DocumentNumber),
   sourceId: Schema.optionalKey(Schema.NonEmptyString),
+  requestKey: Schema.optionalKey(Document.RequestKey),
 };
 
 const holdingOf = ({
   number,
   sourceId,
+  requestKey,
 }: {
   readonly number?: NumberSequence.DocumentNumber;
   readonly sourceId?: string;
+  readonly requestKey?: Document.RequestKey;
 }) => ({
   ...(number !== undefined && { numbers: [number] }),
   ...(sourceId !== undefined && { sourceIds: [sourceId] }),
+  ...(requestKey !== undefined && { requestKeys: [requestKey] }),
 });
 
 const invoicesQuery = JsonApiQuery.schema(InvoiceResource, {

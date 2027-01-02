@@ -33,6 +33,25 @@ export const violation = (
     details: Option.fromUndefinedOr(details),
   });
 
+/** Refuses to raise a document for a request that has one. */
+export const alreadyRaised = (requestKey: Document.RequestKey): BizError.BusinessRuleViolation =>
+  violation("already-raised", "What was asked for is raised already", { requestKey });
+
+/**
+ * Refuses to bring back a draft that was raised for a request: whoever asked
+ * was told that there is none, and may have asked again.
+ */
+export const restorable = ({
+  status,
+  requestKey,
+}: Pick<Invoice.Invoice, "status" | "requestKey">): Result.Result<
+  void,
+  BizError.BusinessRuleViolation
+> =>
+  status === "draft" && Option.isSome(requestKey)
+    ? Result.fail(violation("request-closed", "Whoever asked for it was told that there is none"))
+    : Result.void;
+
 const policyFor = (mode: Rounding.RoundingMode, currency: Currency.CurrencyCode) =>
   new Rounding.RoundingPolicy({ mode, scale: Currency.minorUnits(currency) });
 

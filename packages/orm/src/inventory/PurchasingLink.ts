@@ -12,6 +12,9 @@
  * @module
  */
 
+import type { LookUp } from "../LookUp.js";
+import { asSystem } from "../internal/asSystem.js";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import { bookkeeping } from "./internal/books.js";
 import { arrivalKeeping } from "./internal/incoming.js";
 import { warehouseNamed } from "./internal/linking.js";
@@ -27,8 +30,6 @@ import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOr
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
-import { PurchasingStores, type WithoutPurchasing } from "../purchasing/internal/stores.js";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
@@ -39,6 +40,12 @@ import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+
+/** What this link asks of purchasing. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = {
+  name: "inventory.follow-purchases",
+  actions: [PurchaseOrders.actions.action("read")],
+};
 
 /** The statuses of an order that something may still come of. */
 const coming: ReadonlyArray<PurchaseOrder.Status> = ["sent", "partially-received", "received"];
@@ -76,7 +83,7 @@ const supplyOf = (
 
 const expecting = Effect.all(
   {
-    orders: PurchasingStores.from("orders"),
+    orders: Effect.service(PurchaseOrders.PurchaseOrders),
     books: bookkeeping,
     arriving: arrivalKeeping,
   },
@@ -104,7 +111,7 @@ const expecting = Effect.all(
 export const expectOrders: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutPurchasing<InventoryNeeds<typeof expecting>>>
+  Subscriber.Requirements<InventoryNeeds<typeof expecting>>
 > = Subscriber.make(
   "inventory.expect-orders",
   [
@@ -117,7 +124,7 @@ export const expectOrders: Effect.Effect<
   ({ payload: { orderId } }) =>
     Effect.gen(function* () {
       const { orders, books, arriving } = yield* expecting;
-      const order = yield* orders.get(orderId);
+      const order = yield* asSystem(lookUp.name, "PurchaseOrders")(orders.get(orderId));
       const lines = Array.contains(coming, order.status)
         ? Array.filter(order.lines, ({ kind }) => kind === "goods")
         : [];
@@ -132,7 +139,7 @@ export const expectOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(InventoryStores.provide, PurchasingStores.provide, CatalogueStores.provide);
+).pipe(InventoryStores.provide);
 
 const orderNamed = Schema.decodeUnknownOption(PurchaseOrder.PurchaseOrderId);
 const lineNamed = Schema.decodeUnknownOption(PurchaseOrder.LineId);

@@ -1,6 +1,7 @@
 /** Prices the lines of a quotation or an order from the catalogue. */
 
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
+import { productsAs } from "../../catalogue/internal/reading.js";
+import { salesLookUp } from "./lookUp.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -22,7 +23,7 @@ import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal
 const dependencies = Effect.all(
   {
     pricing: Effect.service(Pricing.Pricing),
-    products: CatalogueStores.from("products"),
+    products: productsAs(salesLookUp),
     taxes: Effect.service(TaxEstimates.TaxEstimates),
     rates: Effect.service(ExchangeRate.ExchangeRates),
     settings: Effect.service(SalesSettings.SalesSettings),

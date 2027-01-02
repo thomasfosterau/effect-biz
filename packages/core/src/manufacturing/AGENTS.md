@@ -26,6 +26,8 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **A roll-up never rounds a quantity up**, as it costs one of many. Something without a cost is refused, never taken for nothing. Work without a routing is nothing, and the answer says that it has none.
 - **A work order keeps what it was released with** (`plan`), and nothing reads its bill or routing again after that.
 - **What an order asks of inventory is worked out here** (`internal/ordering.ts`): its demand by the ids of its components, and its supply by its own id, or a by-product's.
+- **What is done for an order is added to its `progress`** (`internal/doing.ts`), in one unit of work with the moves, which name the order as their source and the line of the plan. Each command posts once.
+- **What something was to cost is not on the order**, which more people read than may see costs: inventory keeps it with what is expected.
 - **Inventory is asked as the system principal** `WorkOrders.NAME`, never as the caller.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.

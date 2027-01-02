@@ -1,5 +1,7 @@
 /** What `BillsOfMaterials` does, over its store. */
 
+import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
+import { manufacturingLookUp } from "./lookUp.js";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -30,7 +32,6 @@ import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import { reading, revisions } from "./revisions.js";
 import { billStore, routingStore, workCentreStore } from "./stores.js";
 
@@ -39,8 +40,8 @@ const dependencies = Effect.all(
     repository: billStore,
     routings: routingStore,
     centres: workCentreStore,
-    products: CatalogueStores.from("products"),
-    units: CatalogueStores.from("units"),
+    products: productsAs(manufacturingLookUp),
+    units: unitsAs(manufacturingLookUp),
     costs: ProductCosts.ProductCosts,
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,

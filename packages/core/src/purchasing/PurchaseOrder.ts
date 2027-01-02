@@ -218,6 +218,23 @@ export const Bill = Schema.Struct({
 /** A supplier's bill, or credit note. */
 export type Bill = typeof Bill.Type;
 
+/** How much of something was paid, as finance says. */
+export const PaymentStatus = Schema.Literals(["unpaid", "partially-paid", "paid"]);
+
+/** How much of something was paid. */
+export type PaymentStatus = typeof PaymentStatus.Type;
+
+/** How much of a bill was paid, as finance last said. */
+export const Payment = Schema.Struct({
+  /** The bill's `reference`. */
+  reference: Document.Text,
+  /** How much of the whole bill, whatever else it is for. */
+  status: PaymentStatus,
+});
+
+/** How much of a bill was paid. */
+export type Payment = typeof Payment.Type;
+
 /** One thing that an amendment changed, as text. */
 export const Change = Schema.Struct({
   /** The line, unless it is of the whole order. */
@@ -382,6 +399,10 @@ export class PurchaseOrder extends Schema.Class<PurchaseOrder, { readonly brand:
   receipts: Schema.Array(Receipt),
   /** What was billed. */
   bills: Schema.Array(Bill),
+  /** How much of each bill was paid; `None` until finance says so of one. */
+  payments: Schema.OptionFromNullOr(Schema.NonEmptyArray(Payment)),
+  /** How much of what was billed so far was paid, as {@link paymentStatusOf} says. */
+  paymentStatus: Schema.OptionFromNullOr(PaymentStatus),
   /** Whether more of a line was accepted than was billed. */
   hasUnbilled: Schema.Boolean,
   /** Extension fields, by namespace. */
@@ -451,6 +472,64 @@ export const statusOf = ({
     ? "partially-received"
     : "sent";
 };
+
+/**
+ * How much of what an order was billed so far was paid: `None` until finance
+ * has said so of a bill, and when no bill asks for anything. A bill that was
+ * credited under its own reference, as one that is voided is, does not count.
+ *
+ * @example
+ * ```ts
+ * import { DateTime, Option } from "effect";
+ * import * as Currency from "@thomasfosterau/effect-biz/Currency";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as Money from "@thomasfosterau/effect-biz/Money";
+ * import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+ * import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+ *
+ * const quantity = new Quantity.Quantity({
+ *   amount: Decimal.make("1"),
+ *   unit: Quantity.UnitCode.make("EA"),
+ * });
+ * const amount = Money.make(Decimal.make("80"), Currency.make("AUD"));
+ * const lineId = PurchaseOrder.LineId.make("0190a6e4-1c2d-7abc-8def-0123456789ab");
+ * const bill = (reference: string): PurchaseOrder.Bill => ({
+ *   kind: "bill",
+ *   reference,
+ *   at: DateTime.makeUnsafe(0),
+ *   lines: [{ lineId, quantity, amount }],
+ * });
+ * const payments = Option.some([{ reference: "B-1", status: "paid" }] as const);
+ * const one = PurchaseOrder.paymentStatusOf({ bills: [bill("B-1")], payments });
+ * const two = PurchaseOrder.paymentStatusOf({ bills: [bill("B-1"), bill("B-2")], payments });
+ * console.log(Option.getOrNull(one), Option.getOrNull(two)); // paid partially-paid
+ * ```
+ */
+export const paymentStatusOf = ({
+  bills,
+  payments,
+}: Pick<PurchaseOrder, "bills" | "payments">): Option.Option<PaymentStatus> =>
+  Option.flatMap(payments, (said) => {
+    const isUndone = ({ reference }: Bill) =>
+      Array.some(bills, (each) => each.kind === "credit" && each.reference === reference);
+    const statuses = Array.map(
+      Array.filter(
+        bills,
+        (bill) =>
+          bill.kind === "bill" &&
+          !isUndone(bill) &&
+          Array.some(bill.lines, ({ amount }) => isPositive(amount.amount)),
+      ),
+      ({ reference }) =>
+        Option.match(
+          Array.findFirst(said, (each) => each.reference === reference),
+          { onNone: (): PaymentStatus => "unpaid", onSome: ({ status }) => status },
+        ),
+    );
+    return Option.map(Array.head(statuses), (first) =>
+      Array.every(statuses, (status) => status === first) ? first : "partially-paid",
+    );
+  });
 
 /**
  * A line to add: a variant from the catalogue, or a `description` of something

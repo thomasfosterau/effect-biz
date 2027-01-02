@@ -11,8 +11,11 @@
  * @module
  */
 
-import { PartyStores } from "../party/internal/stores.js";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import type * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+import { purchasingLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -66,7 +69,13 @@ export type Dependencies =
   | Id.IdGenerator
   | NumberSequence.NumberSequences
   | Parties.Parties
-  | SupplierProducts.SupplierProducts;
+  | SupplierProducts.SupplierProducts
+  | Profiles.Profiles
+  | Products.Products
+  | Units.Units;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = purchasingLookUp;
 
 /**
  * The tables of purchasing, for `Migrator.run`: list it with
@@ -107,4 +116,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
     RequestsForQuotation.RequestsForQuotation,
     Effect.flatMap(requestsForQuotation, RequestsForQuotation.make),
   ),
-).pipe(Layer.provide([PurchasingStores.layer, CatalogueStores.layer, PartyStores.layer]));
+).pipe(Layer.provide(PurchasingStores.layer));

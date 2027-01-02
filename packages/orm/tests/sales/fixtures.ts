@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import { expect } from "vite-plus/test";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
@@ -190,6 +191,7 @@ const policiesFor = (all: typeof catalogues) => [
         resource: isType(entityType),
       }),
   ),
+  ...LookUp.policies([Sales.lookUp, CatalogueStorage.lookUp]),
 ];
 
 /** Where a suite keeps its data. */
@@ -221,7 +223,9 @@ export const servicesOver = <E>(
 ) =>
   Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(CatalogueStorage.layer({ rounding: "half-from-zero" }), PartyDirectory.layer),
+      CatalogueStorage.layer({ rounding: "half-from-zero" }).pipe(
+        Layer.provideMerge(PartyDirectory.layer),
+      ),
     ),
     Layer.provideMerge(ports),
     Layer.provideMerge(

@@ -15,6 +15,7 @@
     "@thomasfosterau/effect-biz-cloudflare": "workspace:*",
     "@thomasfosterau/effect-biz-orm": "workspace:*",
     "@thomasfosterau/effect-biz-stripe": "workspace:*",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

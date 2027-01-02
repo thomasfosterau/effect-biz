@@ -59,6 +59,9 @@ export const accountsSuite = <E>(storage: Storage<E>): void =>
         expect(yield* refusalOf(accounts.update(assets.id, { isControl: true }))).toBe(
           "ledger.group-is-not-control",
         );
+        expect(
+          yield* refusalOf(accounts.update(assets.id, { cashFlow: Option.some("operating") })),
+        ).toBe("ledger.group-has-no-cash-flow");
       }));
 
     test("an account is archived once it comes to nothing, and a group once it is empty", () =>

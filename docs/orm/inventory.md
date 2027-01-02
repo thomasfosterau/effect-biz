@@ -131,7 +131,9 @@ const program = Effect.gen(function* () {
   return yield* Tenancy.withCompany(keepMugs, companyId);
 });
 
-const layer = Layer.mergeAll(Inventory.layer, Catalogue.layer({ rounding: "half-from-zero" })).pipe(
+const layer = Inventory.layer.pipe(
+  Layer.provideMerge(Catalogue.layer({ rounding: "half-from-zero" })),
+  Layer.provide(PartyDirectory.layer),
   Layer.provide(Workflow.layer),
   Layer.provide([
     InventoryUsage.layerNone, // `CatalogueLink.layerUsage` beside a real catalogue
@@ -161,7 +163,7 @@ Effect.runPromise(
 ).then(console.log); // SH-0001: shipped, 6 left
 ```
 
-Run the migrations with those of the host's other modules, before anything uses inventory ([Migrations](../sql/migrations.md)). It reads products and units from the catalogue's tables, and asks `Approvals` about corrections.
+Run the migrations with those of the host's other modules, before anything uses inventory ([Migrations](../sql/migrations.md)). It reads products and units through their services, [as a system principal](reading-others.md): allow `inventory.look-up` `product:list` and `unit:list`, which `Inventory.lookUp` lists. It asks `Approvals` about corrections as the caller.
 
 ## Subscribers
 
@@ -188,7 +190,7 @@ export const subscribers = [
 console.log(subscribers.length); // 9
 ```
 
-`./inventory/CatalogueLink` answers the catalogue's `InventoryUsage` and `ProductCosts`. `SalesLink` and `PurchasingLink` load those modules.
+`./inventory/CatalogueLink` answers the catalogue's `InventoryUsage` and `ProductCosts`. `SalesLink` and `PurchasingLink` load those modules, and read their orders as system principals of their own: `inventory.follow-sales` needs `sales-order:read`, and `inventory.follow-purchases` `purchase-order:read` (`SalesLink.lookUp`, `PurchasingLink.lookUp`).
 
 ## One journal a day
 

@@ -248,6 +248,10 @@ The error's fields are in `meta`, so a broken rule's own code is `meta.code`. A 
 
 An endpoint declared with `idempotency: true` accepts an `Idempotency-Key` header, and answers a repeated key with the first response. Its host provides `JsonApi.layerIdempotency(store)` over an effect-jsonapi `Idempotency.Store`; `Idempotency.memoryStore()` is for tests and a single process. A key belongs to the tenant, company and actor that sent it, so it never replays another caller's response.
 
+## Clients
+
+A module's `./Client` has typed clients of both its surfaces for browsers, as [purchasing's](../purchasing/apis.md#calling-it-from-a-browser-client) does. It shares the groups with the host, so a module keeps them in files apart from their handlers, and apart from anything that needs a service or storage. `./HttpApi` and `./Rpc` export them again for the host. `vp run check` bundles every `./Client` and fails on Node built-ins and core's server code. effect-jsonapi still brings some server middleware of its own into the JSON:API client, so the RPC client is the smaller one.
+
 ## Testing
 
 `Testing.httpClient(api, groups)` serves groups in process and returns their typed client, and `RpcTest.makeClient(group)` does the same for RPC, as above.

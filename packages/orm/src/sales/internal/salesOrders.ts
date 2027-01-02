@@ -1,5 +1,7 @@
 /** What `SalesOrders` does, over the stores. */
 
+import { profilesAs } from "../../party/internal/reading.js";
+import { salesLookUp } from "./lookUp.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -9,7 +11,6 @@ import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
@@ -30,7 +31,6 @@ import {
   violation,
 } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
-import { PartyStores } from "../../party/internal/stores.js";
 import { creditCheck } from "./credit.js";
 import * as Writing from "./orderWriting.js";
 import { SalesStores } from "./stores.js";
@@ -45,7 +45,7 @@ const dependencies = Effect.all(
     writing: Writing.writingOrders,
     creditProblem: creditCheck,
     quotations: SalesStores.from("quotations"),
-    profiles: PartyStores.from("profiles"),
+    profiles: profilesAs(salesLookUp),
     gate: Effect.service(ApprovalGate.ApprovalGate),
     recorder: Effect.service(EventRecorder.EventRecorder),
   },
@@ -296,12 +296,7 @@ const providerOf = ({
             });
           }
           const { companyId, customerId } = quotation;
-          const profile = yield* profiles.customers
-            .get(Profile.profileIdOf(companyId, customerId))
-            .pipe(
-              Effect.asSome,
-              Effect.catchTag("NotFound", () => Effect.succeedNone),
-            );
+          const profile = yield* profiles.customerOf(companyId, customerId);
           const next = new Quotation.Quotation({
             ...fieldsOf(quotation),
             orderId: Option.some(id),

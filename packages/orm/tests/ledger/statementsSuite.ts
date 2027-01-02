@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as FinancialStatements from "@thomasfosterau/effect-biz/ledger/FinancialStatements";
 import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
@@ -31,12 +32,16 @@ const Step = Arbitrary.all({
 
 /** The accounts of a company that has posted a generated year, and closes it to `kept`. */
 const aYear = Effect.fnUntraced(function* () {
+  const accounts = yield* Accounts.Accounts;
   const recorder = yield* JournalRecorder.JournalRecorder;
   const periods = yield* Periods.Periods;
   const { bank, receivable, sales, rent } = yield* newChart();
   const loan = yield* newAccount("250", "liability");
   const kept = yield* newAccount("400", "equity");
   yield* periods.configure({ retainedEarningsId: kept.id });
+  yield* accounts.update(bank.id, { cashFlow: Option.some("cash") });
+  yield* accounts.update(loan.id, { cashFlow: Option.some("financing") });
+  yield* accounts.update(rent.id, { cashFlow: Option.some("investing") });
   const chart = [bank, receivable, sales, rent, loan, kept] as const;
   const steps = yield* Arbitrary.sampleEffect(Step, { count: 60, seed: 42 });
   yield* Effect.forEach(
@@ -55,7 +60,7 @@ const aYear = Effect.fnUntraced(function* () {
     { concurrency: 1, discard: true },
   );
 
-  return { sales, rent };
+  return { bank, sales, rent };
 });
 
 /** What the balance sheet comes to on every day: the net assets, and the equity. */
@@ -131,6 +136,45 @@ export const statementsSuite = <E>(storage: Storage<E>): void =>
         expect(Array.map(expense.totals, amountOf)).toEqual([
           BigDecimal.format(yield* traded(rent.id)),
         ]);
+      }));
+
+    test("the change in cash is what its account moved by, over any days of a year, closed or not", () =>
+      Effect.gen(function* () {
+        const balances = yield* Balances.Balances;
+        const statements = yield* FinancialStatements.FinancialStatements;
+        const periods = yield* Periods.Periods;
+        const { bank } = yield* aYear();
+        const [first, ...others] = Array.map(Array.chunksOf(days, 30), (each) => ({
+          from: Array.headNonEmpty(each),
+          to: Array.lastNonEmpty(each),
+        }));
+        const spans = [first, ...others];
+        const moved = yield* Effect.forEach(
+          spans,
+          ({ from, to }) => balances.activity(bank.id, { from, to }),
+          { concurrency: 1 },
+        );
+        const flow = Effect.map(
+          statements.cashFlow({ ...first, comparedWith: others }),
+          ({ opening, closing, change, cash, financing, investing }) => ({
+            opening: Array.map(opening, amountOf),
+            closing: Array.map(closing, amountOf),
+            change: Array.map(change, amountOf),
+            cash: Array.map(cash.totals, amountOf),
+            others: [financing.totals, investing.totals].map(Array.map(amountOf)),
+          }),
+        );
+        const open = yield* flow;
+        expect(open.opening).toEqual(Array.map(moved, (each) => amountOf(each.opening)));
+        expect(open.closing).toEqual(Array.map(moved, (each) => amountOf(each.closing)));
+        const changes = Array.map(moved, (each) =>
+          BigDecimal.format(BigDecimal.subtract(each.closing.amount, each.opening.amount)),
+        );
+        expect(open.change).toEqual(changes);
+        expect(open.cash).toEqual(changes);
+        expect(Array.dedupe(changes).length).toBeGreaterThan(8);
+        yield* periods.closeYear({ endsOn });
+        expect(yield* flow).toEqual(open);
       }));
 
     test("they add up to the cent past what a number holds, and are the company's own", () =>

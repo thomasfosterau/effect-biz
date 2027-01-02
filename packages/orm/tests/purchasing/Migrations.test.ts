@@ -148,6 +148,10 @@ layer(writing("sqlite"))("purchasing's first version on SQLite and D1", (it) => 
             "CREATE INDEX "effect_biz_purchase_suggestions_supplier_id_idx" ON "effect_biz_purchase_suggestions" ("tenant_id", "supplier_id") WHERE "supplier_id" IS NOT NULL",
             "CREATE UNIQUE INDEX "effect_biz_purchase_suggestions_run_key" ON "effect_biz_purchase_suggestions" ("tenant_id", "company_id", "variant_id", "warehouse_id", "run")",
           ],
+          [
+            "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payments" text",
+            "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payment_status" text",
+          ],
         ]
       `);
     }),
@@ -298,6 +302,10 @@ layer(writing("postgres"))("purchasing's first version on Postgres", (it) => {
             "CREATE INDEX "effect_biz_purchase_suggestions_status_idx" ON "effect_biz_purchase_suggestions" ("tenant_id", "status" COLLATE "C", "id")",
             "CREATE INDEX "effect_biz_purchase_suggestions_supplier_id_idx" ON "effect_biz_purchase_suggestions" ("tenant_id", "supplier_id") WHERE "supplier_id" IS NOT NULL",
             "CREATE UNIQUE INDEX "effect_biz_purchase_suggestions_run_key" ON "effect_biz_purchase_suggestions" ("tenant_id", "company_id", "variant_id", "warehouse_id", "run")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payments" jsonb",
+            "ALTER TABLE "effect_biz_purchase_orders" ADD COLUMN "payment_status" text",
           ],
         ]
       `);

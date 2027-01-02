@@ -1,16 +1,17 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
-Imports core's foundation, `./ProviderInternal` included, the module a directory stores, and those it reads or joins; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
+Imports core's foundation, `./ProviderInternal` included, the module a directory stores, and those whose services it asks; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
 
 ## Invariants
 
 - **One declaration.** A table is declared once, with `Tables.make`; its migrations, repository and queries all come from it. No hand-written `CREATE TABLE`.
 - **A shipped version never changes.** `Migrator` checks a checksum of the SQL, which effect-orm renders, so effect-orm is pinned exactly, and `tests/Migrations.test.ts` holds what it renders. Never update those snapshots to make an upgrade pass. A new version declares the whole schema again and is a diff from the one before.
 - **Writes go through the unit of work only**: `Repository`, its `alongside`, or `Statements.statement` staged as a guarded write. effect-orm's `db.batch`, `db.transaction` and live migrator are not used: on D1 a stale update in `db.batch` commits the rest of the batch, and the other two need an interactive transaction.
+- **A module reads another through its services, never its stores** or tables, as the system principal of its `lookUp` (`internal/lookUp.ts`, or a link's own), with `asSystem` or the readers in `party/internal/reading.ts` and `catalogue/internal/reading.ts`. An action that it starts to use joins its `lookUp`, or hosts answer `Unavailable`. What it changes for the caller it changes as the caller.
 - **Reads go through `Statements.read`**, so an outage is `Unavailable` and anything else a defect. Every query of a tenant's rows filters by `tenantId`: effect-orm does not add it, and the suites fail one that does not (see [Tests](#tests)).
 - **At most 100 parameters a statement** (D1): insert many rows with `Statements.insertAll`.
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
@@ -53,8 +54,15 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **The unit of work that puts a requisition's line on an order or in a request marks it**, and the one that takes it off frees it.
 - **A suggestion is one per run, variant and warehouse**, and at most one of them is open for a variant and warehouse.
 - **A document names no merged party** once `PurchasingSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
-- **`internal/stores.ts` is not provided to the host**: `Purchasing.layer`, the subscribers and inventory's `PurchasingLink` build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `Purchasing.layer` and the subscribers build it for themselves, over the same database.
 - **`DropshipSubscriber` loads the sales module**, so it is a subpath of its own.
+
+### Imports (`src/imports/`)
+
+- **A row is saved in one unit of work** (`commitNext` in `internal/jobs.ts`): the record, its cross-reference, its problems and the job's place in the file. The job is read again in it, so whoever is overtaken goes on with the next row.
+- **A dry run ends each save with a failure** (`Undone`), which makes the unit of work drop what was staged.
+- **The digest of a row leaves this package nowhere.** Nothing secret goes in it: a SHA-256 of a short number is soon guessed.
+- **`internal/stores.ts` is not provided to the host.**
 
 ### Support tickets (`src/service/`)
 
@@ -83,7 +91,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`SalesReports` is a migrations module and a layer of its own**, whose rows can all be written again.
 - **A return and its order commit as one** (`internal/returnWriting.ts`).
 - **A condition of `QuotationQuery` or `SalesOrderQuery` is a case of its suite in `tests/sales/`**, and a list that a screen shows has an index.
-- **`internal/stores.ts` is not provided to the host**: `Sales.layer`, the subscribers, and inventory's and purchasing's links build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `Sales.layer` and the subscribers build it for themselves, over the same database.
 
 ### The catalogue (`src/catalogue/`)
 
@@ -92,7 +100,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A SKU and a barcode are one product's alone.** The service checks for a precise error; the unique index holds it for commands that run at once. A field that is to be unique joins `lookupsOf` and that index.
 - **`Pricing.quote` reads everything first**, in a number of statements that does not grow with the lines (`tests/catalogue/Catalogue.test.ts` counts them), and core's engine decides.
 - **A price list, a rule and a supplier's terms name no merged party** once the subscribers have run. A new party field joins them.
-- **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer`, the subscribers, and the other modules that read products build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer` and the subscribers build it for themselves, over the same database.
 
 ### Parties (`src/party/`)
 
@@ -101,7 +109,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **One party holds an identifier, and one an account.** The service checks it, and a unique index holds it, since two concurrent commands can both pass the check.
 - **A merge stages the tombstone's write first**, so that the unique index sees an identifier given up before it is taken. All of it commits as one.
 - **An archived person's account resolves to nobody.**
-- **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer`, `PartyDirectory.resolver`, and the other modules that read parties build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer` and `PartyDirectory.resolver` build it for themselves, over the same database.
 
 ### Approvals and the workflow engine (`src/workflow/`)
 
@@ -132,6 +140,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 
 - **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.
 - **`BillsLink` loads the bills module**, so it is a subpath of its own. What makes payables of another module's documents is another.
+- **`PurchasingLink` reads the payables after the order**, in the unit of work that writes it: the other way around could write what is no longer so over what is.
 - **Payables are made from the document as it is now**, not from its event alone: one that was voided before its approval was heard of owes nothing.
 - **What is decided of a payable goes through `move`** (`internal/payables.ts`), which also stores the payable that it makes, if any.
 - **The first two versions of the tables are declared apart** from what later ones add: never change them.
@@ -148,4 +157,6 @@ Every suite takes its database from `tests/databases.ts`, whose guard (`tests/te
 - each row it inserts is the caller's tenant's;
 - each table it creates has a `tenant_id`. Only the tables listed there, each with its reason, have none or are read across tenants.
 
-It sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard. The exception is `tests/sql/`, whose suites of the foundation's own parts write their SQL by hand; those of core's own tables (`foundationSuite.ts`) have the guard.
+With `EFFECT_BIZ_PG_ROW_SECURITY=true` the Postgres suites run with row-level security on, as a role that owns no table (`tests/rowSecurity.ts`), and CI runs them both ways. A case that fails only then runs a statement without its tenant in the context. If it is meant to reach every tenant, see `RowSecurity` in [`src/sql/AGENTS.md`](src/sql/AGENTS.md), and add the table to the list in `tests/rowSecurity.ts`.
+
+The guard sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard. The exception is `tests/sql/`, whose suites of the foundation's own parts write their SQL by hand; those of core's own tables (`foundationSuite.ts`) have the guard.

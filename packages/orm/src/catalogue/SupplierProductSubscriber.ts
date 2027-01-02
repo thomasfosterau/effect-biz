@@ -7,11 +7,12 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { catalogueLookUp } from "./internal/lookUp.js";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { CatalogueStores, type WithoutCatalogue } from "./internal/stores.js";
 import * as Effect from "effect/Effect";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -51,25 +52,26 @@ const record = (
  * console.log(Effect.isEffect(subscribers)); // true
  * ```
  */
-export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
-  Subscriber.make("catalogue.repoint-merged-suppliers", [PartyEvent.Merged], ({ payload }) =>
-    Effect.gen(function* () {
-      const terms = yield* CatalogueStores.from("supplierProducts");
-      const parties = yield* PartyStores.from("parties");
-      const { id: supplierId } = yield* survivorOf(parties, payload.partyId);
-      yield* Effect.forEach(
-        yield* everyPage((request) =>
-          terms.find({ in: { supplierId: payload.mergedIds } }, request),
+export const repointMerged: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Requirements | Parties.Parties
+> = Subscriber.make("catalogue.repoint-merged-suppliers", [PartyEvent.Merged], ({ payload }) =>
+  Effect.gen(function* () {
+    const terms = yield* CatalogueStores.from("supplierProducts");
+    const parties = yield* partiesAs(catalogueLookUp);
+    const { id: supplierId } = yield* parties.get(payload.partyId);
+    yield* Effect.forEach(
+      yield* everyPage((request) => terms.find({ in: { supplierId: payload.mergedIds } }, request)),
+      (each) =>
+        Effect.flatMap(
+          terms.update(new SupplierProduct.SupplierProduct(patched(each, { supplierId }))),
+          (stored) => record(SupplierProductEvent.Updated, stored),
         ),
-        (each) =>
-          Effect.flatMap(
-            terms.update(new SupplierProduct.SupplierProduct(patched(each, { supplierId }))),
-            (stored) => record(SupplierProductEvent.Updated, stored),
-          ),
-        { concurrency: 1, discard: true },
-      );
-    }),
-  ).pipe(CatalogueStores.provide, PartyStores.provide);
+      { concurrency: 1, discard: true },
+    );
+  }),
+).pipe(CatalogueStores.provide);
 
 /**
  * Archives everybody's terms for a product that was discontinued

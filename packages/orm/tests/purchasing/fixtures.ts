@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import { expect } from "vite-plus/test";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
@@ -165,8 +166,9 @@ export const servicesWith = <Others, E>(
   Layer.merge(Purchasing.layer, SalesStorage.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        CatalogueStorage.layer({ rounding: "half-from-zero" }),
-        PartyDirectory.layer,
+        CatalogueStorage.layer({ rounding: "half-from-zero" }).pipe(
+          Layer.provideMerge(PartyDirectory.layer),
+        ),
         Workflow.layer,
       ),
     ),
@@ -174,7 +176,16 @@ export const servicesWith = <Others, E>(
     Layer.provideMerge(
       Layer.orDie(
         Auth.Authorizer.Authorizer.layer({
-          policies: [...policiesFor([...catalogues, ...more]), ...others],
+          policies: [
+            ...policiesFor([...catalogues, ...more]),
+            ...LookUp.policies([
+              Purchasing.lookUp,
+              PurchasingSubscriber.lastPrices,
+              SalesStorage.lookUp,
+              CatalogueStorage.lookUp,
+            ]),
+            ...others,
+          ],
           model: Authorization.model({
             principals: ["User", Auth.System.entityType],
             catalogues: [...catalogues, ...more],

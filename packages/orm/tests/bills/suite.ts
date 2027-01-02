@@ -29,6 +29,7 @@ import * as O from "effect/Order";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
 import * as Sales from "../sales/fixtures.ts";
+import * as LookUp from "../../src/LookUp.ts";
 import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
 import * as Internal from "../../src/bills/internal/bills.ts";
@@ -72,13 +73,17 @@ const servicesOn = <E>(database: On<E>["database"]) =>
       ),
     ),
     Layer.provideMerge(
-      servicesWith(storesIn(database), [
-        Bills.actions,
-        BillSettings.actions,
-        TaxCodes.actions,
-        TaxSettings.actions,
-        PaymentTermService.actions,
-      ]),
+      servicesWith(
+        storesIn(database),
+        [
+          Bills.actions,
+          BillSettings.actions,
+          TaxCodes.actions,
+          TaxSettings.actions,
+          PaymentTermService.actions,
+        ],
+        LookUp.policies([BillStorage.lookUp]),
+      ),
     ),
   );
 

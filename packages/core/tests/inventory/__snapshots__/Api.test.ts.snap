@@ -27123,6 +27123,29 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "incomingId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "kind": {
+                              "enum": [
+                                "receipt",
+                                "issue",
+                                "transfer",
+                                "adjustment",
+                                "production-consume",
+                                "production-output",
+                                "return",
+                                "scrap",
+                              ],
+                              "type": "string",
+                            },
                             "lot": {
                               "additionalProperties": false,
                               "properties": {
@@ -27161,6 +27184,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             },
                             "quantity": {
                               "$ref": "#/components/schemas/StockQuantityEncoded",
+                            },
+                            "reservationId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "sourceLineId": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
                             },
                             "to": {
                               "anyOf": [

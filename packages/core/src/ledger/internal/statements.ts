@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as CalendarDate from "../../CalendarDate.js";
 import * as Money from "../../Money.js";
-import type * as Account from "../Account.js";
+import * as Account from "../Account.js";
 import type * as FinancialStatement from "../FinancialStatement.js";
 import type * as FinancialStatements from "../FinancialStatements.js";
 import type * as Rules from "../Rules.js";
@@ -18,6 +18,9 @@ type Columns = ReadonlyArray<bigint>;
 
 /** What an account came to in each column, more than zero for a debit. */
 type Measure = (id: Account.AccountId) => Columns;
+
+/** What an account shows in each column. */
+type AmountsOf = (account: FinancialStatements.ChartAccount) => Columns;
 
 const plus = (left: Columns, right: Columns): Columns =>
   Array.zipWith(left, right, (one, other) => one + other);
@@ -74,12 +77,12 @@ const sectioning = (
   const sorted = Array.sort(accounts, byCode);
   const money = Array.map((minor: bigint) => Money.fromMinorUnits(minor, currency));
 
-  /** What the accounts of a kind come to, on its own side. */
-  const sectionOf = (kind: Account.Kind) => {
-    const mine = Array.filter(sorted, (each) => each.kind === kind);
-    const isDebit = kind === "asset" || kind === "expense";
-    const amountsOf = (id: Account.AccountId) => (isDebit ? measure(id) : minus(none, measure(id)));
-
+  /** What some accounts come to, in the groups among them. */
+  const sectionOver = (
+    isOver: (account: FinancialStatements.ChartAccount) => boolean,
+    amountsOf: AmountsOf,
+  ) => {
+    const mine = Array.filter(sorted, isOver);
     const isMine = (id: Account.AccountId) => Array.some(mine, (each) => each.id === id);
 
     /** An account, or a group with what is in it; nothing for what comes to nothing. */
@@ -92,7 +95,7 @@ const sectioning = (
         : [];
       const amounts = account.isGroup
         ? total(Array.map(inside, (each) => each.amounts))
-        : amountsOf(account.id);
+        : amountsOf(account);
       const below = Array.flatMap(inside, ({ rows }) => rows);
       const isLeft =
         Array.isReadonlyArrayNonEmpty(below) || Array.some(amounts, (minor) => minor !== 0n);
@@ -118,7 +121,29 @@ const sectioning = (
       section: { rows: Array.flatMap(top, ({ rows }) => rows), totals: money(totals) },
     };
   };
-  return { money, sectionOf };
+
+  const debits: AmountsOf = ({ id }) => measure(id);
+  const credits: AmountsOf = ({ id }) => minus(none, measure(id));
+  /** What the accounts of a kind come to, on its own side. */
+  const sectionOf = (kind: Account.Kind) =>
+    sectionOver(
+      (each) => each.kind === kind,
+      kind === "asset" || kind === "expense" ? debits : credits,
+    );
+  return { money, none, debits, credits, sectionOver, sectionOf };
+};
+
+const isNominal = ({ kind }: FinancialStatements.ChartAccount) =>
+  kind === "income" || kind === "expense";
+
+/** What journals posted to an account in each period, but for those that close a year. */
+const postedIn = (
+  reading: FinancialStatements.Reading,
+  periods: ReadonlyArray<FinancialStatement.Span>,
+): Measure => {
+  const at = indexed(reading);
+  return (id) =>
+    Array.map(periods, ({ from, to }) => at(to, id).posted - at(before(from), id).posted);
 };
 
 /** The profit and loss, of a reading at the end of each period and of the day before it. */
@@ -126,10 +151,7 @@ export const profitAndLoss = (
   reading: FinancialStatements.Reading,
   periods: ReadonlyArray<FinancialStatement.Span>,
 ): Omit<FinancialStatement.ProfitAndLoss, "companyId"> => {
-  const at = indexed(reading);
-  const { money, sectionOf } = sectioning(reading, periods.length, (id) =>
-    Array.map(periods, ({ from, to }) => at(to, id).posted - at(before(from), id).posted),
-  );
+  const { money, sectionOf } = sectioning(reading, periods.length, postedIn(reading, periods));
   const income = sectionOf("income");
   const expense = sectionOf("expense");
   return {
@@ -137,6 +159,62 @@ export const profitAndLoss = (
     income: income.section,
     expense: expense.section,
     profit: money(minus(income.totals, expense.totals)),
+  };
+};
+
+/**
+ * The cash flow statement, of a reading as for the profit and loss. Debits are
+ * equal to credits, so what the accounts that are not cash were credited is
+ * what the cash was debited.
+ */
+export const cashFlow = (
+  reading: FinancialStatements.Reading,
+  periods: ReadonlyArray<FinancialStatement.Span>,
+): Omit<FinancialStatement.CashFlowStatement, "companyId"> => {
+  const at = indexed(reading);
+  const { money, none, debits, credits, sectionOver, sectionOf } = sectioning(
+    reading,
+    periods.length,
+    postedIn(reading, periods),
+  );
+  /** The accounts of one part, in the groups that any of them is in. */
+  const partOf = (part: Account.CashFlow, amountsOf: AmountsOf) =>
+    sectionOver(
+      () => true,
+      (each) => (Account.cashFlowOf(each) === part ? amountsOf(each) : none),
+    );
+  const cashAt = (dayOf: (period: FinancialStatement.Span) => Day): Columns =>
+    Array.map(periods, (period) =>
+      Array.reduce(reading.accounts, 0n, (sum, each) => {
+        const { posted, closing } = at(dayOf(period), each.id);
+        return Account.cashFlowOf(each) === "cash" ? sum + posted + closing : sum;
+      }),
+    );
+
+  const profit = minus(sectionOf("income").totals, sectionOf("expense").totals);
+  const adjustments = sectionOver(
+    () => true,
+    (each) => {
+      const isOperating = Account.cashFlowOf(each) === "operating";
+      // The profit has every income and expense: those of another part come off it.
+      if (isNominal(each)) return isOperating ? none : debits(each);
+      return isOperating ? credits(each) : none;
+    },
+  );
+  const investing = partOf("investing", credits);
+  const financing = partOf("financing", credits);
+  const operating = plus(profit, adjustments.totals);
+  return {
+    periods,
+    profit: money(profit),
+    adjustments: adjustments.section,
+    operating: money(operating),
+    investing: investing.section,
+    financing: financing.section,
+    change: money(plus(operating, plus(investing.totals, financing.totals))),
+    opening: money(cashAt(({ from }) => before(from))),
+    closing: money(cashAt(({ to }) => to)),
+    cash: partOf("cash", debits).section,
   };
 };
 
@@ -153,10 +231,7 @@ export interface YearToDate {
  */
 const earningsOf = (reading: FinancialStatements.Reading, { day, start }: YearToDate) => {
   const at = indexed(reading);
-  const nominal = Array.filter(
-    reading.accounts,
-    ({ kind }) => kind === "income" || kind === "expense",
-  );
+  const nominal = Array.filter(reading.accounts, isNominal);
   const profitAt = (on: Day) =>
     Array.reduce(nominal, 0n, (sum, { id }) => {
       const { posted, closing } = at(on, id);

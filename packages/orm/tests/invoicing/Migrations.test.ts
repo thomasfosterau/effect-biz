@@ -89,6 +89,12 @@ layer(writing("sqlite"))("the migrations of invoicing on SQLite and D1", (it) =>
             "CREATE INDEX "effect_biz_invoicing_credit_notes_document_date_idx" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "document_date", "id")",
             "CREATE UNIQUE INDEX "effect_biz_invoicing_credit_notes_number_key" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "company_id", "document_number") WHERE "document_number" IS NOT NULL",
           ],
+          [
+            "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "request_key" text",
+            "ALTER TABLE "effect_biz_invoicing_credit_notes" ADD COLUMN "request_key" text",
+            "CREATE UNIQUE INDEX "effect_biz_invoicing_invoices_request_key" ON "effect_biz_invoicing_invoices" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
+            "CREATE UNIQUE INDEX "effect_biz_invoicing_credit_notes_request_key" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
+          ],
         ]
       `);
     }),
@@ -179,6 +185,12 @@ layer(writing("postgres"))("the migrations of invoicing on Postgres", (it) => {
             "CREATE INDEX "effect_biz_invoicing_credit_notes_document_date_idx" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "document_date" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_invoicing_credit_notes_number_key" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "company_id", "document_number") WHERE "document_number" IS NOT NULL",
             "CREATE INDEX "effect_biz_invoicing_credit_notes_extensions_idx" ON "effect_biz_invoicing_credit_notes" USING gin ("extensions" jsonb_path_ops)",
+          ],
+          [
+            "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "request_key" text",
+            "ALTER TABLE "effect_biz_invoicing_credit_notes" ADD COLUMN "request_key" text",
+            "CREATE UNIQUE INDEX "effect_biz_invoicing_invoices_request_key" ON "effect_biz_invoicing_invoices" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
+            "CREATE UNIQUE INDEX "effect_biz_invoicing_credit_notes_request_key" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
           ],
         ]
       `);

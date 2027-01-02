@@ -42,9 +42,9 @@ const shareOf = (need: Unit.Ratio, perBatch: Unit.Ratio, batch: Unit.Ratio): Uni
 });
 
 /** An amount of a product in its own unit, rounded to what the unit counts. */
-const counted = (
+export const counted = (
   units: Unit.Units,
-  { baseUnit: unit }: Product.Product,
+  { baseUnit: unit }: Pick<Product.Product, "baseUnit">,
   { numerator, denominator }: Unit.Ratio,
   mode: "ceil" | "floor",
 ): Result.Result<Quantity.Quantity, Recipes.Refusal> =>

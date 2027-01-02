@@ -147,7 +147,7 @@ Effect.runPromise(
 ).then(console.log); // SO-1: confirmed, AUD 570
 ```
 
-Run the migrations with those of the host's other modules, before anything uses sales ([Migrations](../sql/migrations.md)). It reads parties, their profiles and products from their modules' tables, and prices through the catalogue's services.
+Run the migrations with those of the host's other modules, before anything uses sales ([Migrations](../sql/migrations.md)). It reads parties, their profiles and products through their services, [as a system principal](reading-others.md): allow `sales.look-up` `party:read`, `customer-profile:read`, `product:read` and `product:list`, which `Sales.lookUp` lists. It prices through the catalogue's `Pricing`.
 
 ## Subscribers
 

@@ -108,6 +108,9 @@ layer(writing("sqlite"))("the ledger's migrations on SQLite and D1", (it) => {
         )",
             "CREATE INDEX "effect_biz_ledger_dimension_postings_value_idx" ON "effect_biz_ledger_dimension_postings" ("tenant_id", "company_id", "dimension", "value_id", "accounting_date")",
           ],
+          [
+            "ALTER TABLE "effect_biz_ledger_accounts" ADD COLUMN "cash_flow" text",
+          ],
         ]
       `);
     }),
@@ -237,6 +240,9 @@ layer(writing("postgres"))("the ledger's migrations on Postgres", (it) => {
           CONSTRAINT "effect_biz_ledger_dimension_postings_pkey" PRIMARY KEY ("tenant_id", "journal_id", "part", "dimension")
         )",
             "CREATE INDEX "effect_biz_ledger_dimension_postings_value_idx" ON "effect_biz_ledger_dimension_postings" ("tenant_id", "company_id", "dimension", "value_id", "accounting_date")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_ledger_accounts" ADD COLUMN "cash_flow" text",
           ],
         ]
       `);

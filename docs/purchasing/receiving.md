@@ -35,6 +35,17 @@ There are two ways to record them:
 
 `receivedNotBilled` reports the orders that something was accepted of and not billed, with what it comes to at the order's prices and its share of the freight. It is what the company owes and has no bill for.
 
+## What was paid
+
+An order's `paymentStatus` says how much of what it was billed so far was paid: `unpaid`, `partially-paid` or `paid`. It is `None` until a payment is heard of.
+
+- **It is of the bills, not of the order.** An order that is half billed is `paid` once that bill is. `hasUnbilled` says whether more is to come.
+- **It is of each bill as a whole.** Half of a bill for two orders leaves both `partially-paid`, as nobody says which of them it was for.
+- **A bill that is voided** counts no longer.
+- **An archived order** stays as it is.
+
+`payments` has what was said of each bill. With `@thomasfosterau/effect-biz-orm`, [`PurchasingLink.recordPayments`](../orm/payables.md#subscribers) keeps both in step with payments to suppliers.
+
 ## Events
 
-`purchasing.order.received` has what was found of each line, `.shipped` what went to a customer, `.billed` what a bill or credit note is for, and `.over-billed` the lines that were billed too much.
+`purchasing.order.received` has what was found of each line, `.shipped` what went to a customer, `.billed` what a bill or credit note is for, `.over-billed` the lines that were billed too much, and `.payment-recorded` how much of a bill was paid.

@@ -8,6 +8,8 @@
 
 /** What it costs to make something. */
 export * as Costing from "./internal/costing.js";
+/** What the commands that do the work of an order decide, and what they move. */
+export * as Doing from "./internal/doing.js";
 /** What making something takes, and where something is used. */
 export * as Exploding from "./internal/explosion.js";
 /** What the commands on a work order decide, and what it asks of inventory. */

@@ -6,7 +6,8 @@
  * out again in between does not matter.
  */
 
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
+import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
+import { inventoryLookUp } from "./lookUp.js";
 import { shelfFor } from "./shelf.js";
 import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -61,10 +62,6 @@ import * as Ref from "effect/Ref";
 
 /** Something to move, as the module's own documents ask for it. */
 export interface Line extends StockMove.Line {
-  /** Why it moves, where the lines of a posting differ. */
-  readonly kind?: StockMove.Kind;
-  /** The line of the document it is for. */
-  readonly sourceLineId?: string;
   /** How much of it was set aside where it is, in the base unit. */
   readonly reserved?: BigDecimal.BigDecimal;
   /** The move it takes back. */
@@ -97,8 +94,8 @@ export const rowsOf = <A, R>(
 const dependencies = Effect.all(
   {
     companies: Company.CompanyRepository,
-    products: CatalogueStores.from("products"),
-    units: CatalogueStores.from("units"),
+    products: productsAs(inventoryLookUp),
+    units: unitsAs(inventoryLookUp),
     warehouses: InventoryStores.from("warehouses"),
     locations: InventoryStores.from("locations"),
     settings: InventoryStores.from("settings"),

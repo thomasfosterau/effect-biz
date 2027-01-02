@@ -1,6 +1,6 @@
 /**
  * The work order service, which a provider implements: it plans what is to be
- * made, and releases it to be made.
+ * made, releases it to be made, and records what was done.
  *
  * See {@link WorkOrders} for an example.
  *
@@ -20,7 +20,18 @@ import type * as Tenancy from "../Tenancy.js";
 import type { ChangeError } from "./Routings.js";
 import * as WorkOrder from "./WorkOrder.js";
 
-const verbs = ["create", "read", "list", "update", "release", "cancel"] as const;
+const verbs = [
+  "create",
+  "read",
+  "list",
+  "update",
+  "release",
+  "consume",
+  "report",
+  "produce",
+  "complete",
+  "cancel",
+] as const;
 
 /** What a caller may do with work orders. */
 export type Verb = (typeof verbs)[number];
@@ -34,9 +45,10 @@ export const actions: Authorization.Catalogue<"work-order", Verb> = Authorizatio
 
 /**
  * The name of the system principal that asks inventory for what an order
- * needs: whoever releases one may have nothing to do with the stock. The
- * host's policies let it do `warehouse:read`, `stock-reservation:request`,
- * `stock-reservation:release` and `incoming-stock:expect`.
+ * needs: whoever runs one may have nothing to do with the stock. The host's
+ * policies let it do `warehouse:read`, `stock:post`, `stock-reservation:read`,
+ * `stock-reservation:request`, `stock-reservation:release`,
+ * `incoming-stock:read` and `incoming-stock:expect`.
  */
 export const NAME = "manufacturing.run-orders";
 
@@ -82,7 +94,46 @@ export interface Service extends Pick<
    * components than inventory reserves at once (`manufacturing.too-many-lines`).
    */
   readonly release: (id: WorkOrder.WorkOrderId, version?: number) => Changed;
-  /** Cancels an order, and frees what was reserved for it. */
+  /**
+   * Takes components for an order out of stock: what is set aside for it, or
+   * what is where the line says. More may be taken than the plan says.
+   *
+   * It is refused when less is set aside than is to be taken and the line does
+   * not say where the rest is (`manufacturing.not-set-aside`), when nothing is
+   * left to take (`manufacturing.nothing-to-take`), and as `Stock.post` is.
+   */
+  readonly consume: (
+    id: WorkOrder.WorkOrderId,
+    input?: WorkOrder.ConsumeInput,
+    version?: number,
+  ) => Changed;
+  /**
+   * Adds to how long an operation took. It is refused when the order has no
+   * such operation (`manufacturing.unknown-operation`), and when less than
+   * nothing would be left (`manufacturing.minutes`).
+   */
+  readonly report: (
+    id: WorkOrder.WorkOrderId,
+    input: WorkOrder.ReportInput,
+    version?: number,
+  ) => Changed;
+  /**
+   * Records what was made, and puts what is good into stock; it may be more
+   * than the order is for. Each costs what it was to cost when the order was
+   * released, unless the line says. It is refused when it says of nothing
+   * that it was made (`manufacturing.nothing-made`), and as `Stock.post` is.
+   *
+   * With `takesComponents` it also takes what that uses, and is refused as
+   * {@link Service.consume} is.
+   */
+  readonly produce: (
+    id: WorkOrder.WorkOrderId,
+    input: WorkOrder.ProduceInput,
+    version?: number,
+  ) => Changed;
+  /** Completes an order that work was done for, and frees what is still reserved for it. */
+  readonly complete: (id: WorkOrder.WorkOrderId, version?: number) => Changed;
+  /** Cancels an order that nothing was done for, and frees what was reserved for it. */
   readonly cancel: (id: WorkOrder.WorkOrderId, reason?: string, version?: number) => Changed;
 }
 
@@ -149,6 +200,25 @@ export const make = (
       release: Effect.fn("WorkOrders.release")(function* (id, version) {
         yield* authorize("release", id);
         return yield* provider.release(id, version);
+      }),
+      consume: Effect.fn("WorkOrders.consume")(function* (id, raw = {}, version) {
+        const input = yield* validated(WorkOrder.ConsumeInput, raw);
+        yield* authorize("consume", id);
+        return yield* provider.consume(id, input, version);
+      }),
+      report: Effect.fn("WorkOrders.report")(function* (id, raw, version) {
+        const input = yield* validated(WorkOrder.ReportInput, raw);
+        yield* authorize("report", id);
+        return yield* provider.report(id, input, version);
+      }),
+      produce: Effect.fn("WorkOrders.produce")(function* (id, raw, version) {
+        const input = yield* validated(WorkOrder.ProduceInput, raw);
+        yield* authorize("produce", id);
+        return yield* provider.produce(id, input, version);
+      }),
+      complete: Effect.fn("WorkOrders.complete")(function* (id, version) {
+        yield* authorize("complete", id);
+        return yield* provider.complete(id, version);
       }),
       cancel: Effect.fn("WorkOrders.cancel")(function* (id, raw, version) {
         const { reason } = yield* validated(

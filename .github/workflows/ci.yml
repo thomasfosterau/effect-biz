@@ -89,3 +89,7 @@ jobs:
           run-install: true
       - name: Run the Postgres suites
         run: vp run -r test:pg
+      - name: Run the storage suites with row-level security on
+        run: vp run --filter ./packages/orm test:pg
+        env:
+          EFFECT_BIZ_PG_ROW_SECURITY: "true"

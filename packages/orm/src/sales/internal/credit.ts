@@ -1,15 +1,15 @@
 /** Whether a customer may owe as much as an order would have them owe. */
 
+import { profilesAs } from "../../party/internal/reading.js";
+import { salesLookUp } from "./lookUp.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
-import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import { Amounts, Invoices, Orders } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
-import { PartyStores } from "../../party/internal/stores.js";
 import { SalesStores } from "./stores.js";
 import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -17,7 +17,7 @@ import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 const dependencies = Effect.all(
   {
     orders: SalesStores.from("orders"),
-    profiles: PartyStores.from("profiles"),
+    profiles: profilesAs(salesLookUp),
     exposure: Effect.service(CreditExposure.CreditExposure),
     rates: Effect.service(ExchangeRate.ExchangeRates),
   },
@@ -33,10 +33,7 @@ export const creditCheck = Effect.map(dependencies, ({ orders, profiles, exposur
   Effect.fnUntraced(function* (order: SalesOrder.SalesOrder, company: Company.Company) {
     const { companyId, customerId } = order;
     const { mode } = company.rounding;
-    const profile = yield* profiles.customers.get(Profile.profileIdOf(companyId, customerId)).pipe(
-      Effect.asSome,
-      Effect.catchTag("NotFound", () => Effect.succeedNone),
-    );
+    const profile = yield* profiles.customerOf(companyId, customerId);
     if (Option.exists(profile, ({ onCreditHold }) => onCreditHold)) {
       return Option.some("The customer is on credit hold");
     }

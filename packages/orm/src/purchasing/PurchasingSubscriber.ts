@@ -10,17 +10,17 @@
  * @module
  */
 
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
-import { CatalogueStores, type WithoutCatalogue } from "../catalogue/internal/stores.js";
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type { LookUp } from "../LookUp.js";
+import { termsAs } from "../catalogue/internal/reading.js";
+import { partiesAs } from "../party/internal/reading.js";
+import { purchasingLookUp } from "./internal/lookUp.js";
 import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
 import * as Suggesting from "./internal/suggesting.js";
 import * as Writing from "./internal/writing.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
-import * as SupplierProductEvent from "@thomasfosterau/effect-biz/catalogue/SupplierProductEvent";
+import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
@@ -250,10 +250,16 @@ export const recordNeeds = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         { concurrency: 1, discard: true },
       );
     }),
-  ).pipe(PurchasingStores.provide, CatalogueStores.provide, PartyStores.provide);
+  ).pipe(PurchasingStores.provide);
 
 const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.OrderLine) =>
   Equal.equals(left.supplierProductId, right.supplierProductId);
+
+/** What {@link recordLastPrices} asks of the catalogue. Allow it with `LookUp.policies`. */
+export const lastPrices: LookUp = {
+  name: "purchasing.record-last-prices",
+  actions: [SupplierProducts.actions.action("read"), SupplierProducts.actions.action("update")],
+};
 
 /**
  * Keeps what an order that was sent pays (`purchasing.order.sent`) as the last
@@ -263,15 +269,14 @@ const isOnSameTerms = (left: PurchaseOrder.OrderLine, right: PurchaseOrder.Order
 export const recordLastPrices: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<StoresServices | WithoutCatalogue<never> | EventRecorder.EventRecorder>
+  Subscriber.Requirements<StoresServices | SupplierProducts.SupplierProducts>
 > = Subscriber.make(
   "purchasing.record-last-prices",
   [PurchaseOrderEvent.Sent],
   ({ payload: { orderId } }) =>
     Effect.gen(function* () {
       const orders = yield* PurchasingStores.from("orders");
-      const terms = yield* CatalogueStores.from("supplierProducts");
-      const recorder = yield* EventRecorder.EventRecorder;
+      const terms = yield* termsAs(lastPrices);
       const { lines, orderedOn: on } = yield* orders.get(orderId);
       const priced = Array.dedupeWith(
         Array.filter(lines, ({ supplierProductId }) => Option.isSome(supplierProductId)),
@@ -284,27 +289,24 @@ export const recordLastPrices: Effect.Effect<
           const id = line.supplierProductId.value;
           const current = yield* terms.get(id);
           if (Audit.isArchived(current) || current.unit !== line.quantity.unit) return;
-          const stored = yield* terms.update(
-            new SupplierProduct.SupplierProduct({
-              ...fieldsOf(current),
-              lastPrice: Option.some({ price: netPriceOf(line), on }),
-            }),
-          );
-          yield* recorder.record(
-            SupplierProductEvent.Updated.of({
-              aggregate: { kind: SupplierProduct.ENTITY, id, version: stored.audit.version },
-              payload: {
-                supplierProductId: id,
-                supplierId: stored.supplierId,
-                variantId: stored.variantId,
-              },
-            }),
-          );
+          yield* terms
+            .update(
+              id,
+              { lastPrice: Option.some({ price: netPriceOf(line), on }) },
+              current.audit.version,
+            )
+            .pipe(
+              // Terms that no longer fit their product take no price either.
+              Effect.catchTags({
+                BusinessRuleViolation: ({ message }) => Effect.logWarning(message),
+                ValidationError: Effect.die,
+              }),
+            );
         }),
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(PurchasingStores.provide, CatalogueStores.provide);
+).pipe(PurchasingStores.provide);
 
 /** The documents that a list of reads finds, each once. */
 const naming = <A extends { readonly id: string }, E, R>(
@@ -324,7 +326,7 @@ const naming = <A extends { readonly id: string }, E, R>(
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<StoresServices>
+  Subscriber.Requirements<StoresServices> | Parties.Parties
 > = Subscriber.make(
   "purchasing.repoint-merged-parties",
   [PartyEvent.Merged],
@@ -334,8 +336,8 @@ export const repointMerged: Effect.Effect<
       const requisitions = yield* PurchasingStores.from("requisitions");
       const requests = yield* PurchasingStores.from("requests");
       const suggestions = yield* PurchasingStores.from("suggestions");
-      const parties = yield* PartyStores.from("parties");
-      const { id: survivorId } = yield* survivorOf(parties, partyId);
+      const parties = yield* partiesAs(purchasingLookUp);
+      const { id: survivorId } = yield* parties.get(partyId);
       const moved = (id: Party.PartyId) => (Array.contains(mergedIds, id) ? survivorId : id);
       const movedIn = Option.map(moved);
       const snapshotOf = (snapshot: PartySnapshot.PartySnapshot) =>
@@ -413,4 +415,4 @@ export const repointMerged: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(PurchasingStores.provide, PartyStores.provide);
+).pipe(PurchasingStores.provide);

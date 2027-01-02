@@ -4,7 +4,6 @@ import * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -15,7 +14,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Consent from "@thomasfosterau/effect-biz/crm/Consent";
 import { Membership } from "@thomasfosterau/effect-biz/crm/ProviderInternal";
-import type { PartyStores } from "../../party/internal/stores.js";
+import type { partiesAs, profilesAs } from "../../party/internal/reading.js";
 import type { CrmRepositories } from "./stores.js";
 import * as Segment from "@thomasfosterau/effect-biz/crm/Segment";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -48,10 +47,17 @@ const startOf = Effect.fnUntraced(function* ({ cursor }: Page.Request) {
 });
 
 /** A stored condition as a repository takes it: it reads the namespace and the fields alone. */
-const conditionOf = ({ namespace, fields }: Segment.ExtensionCriterion): Extension.Condition => ({
-  extension: { entity: Party.ENTITY, namespace, codec: Schema.Json },
-  fields,
-});
+const conditionOf =
+  (registry: Extension.ExtensionRegistry["Service"]) =>
+  ({ namespace, fields }: Segment.ExtensionCriterion): Extension.Condition => ({
+    // Parties refuses one that the host no longer registers, rather than let it find nobody.
+    extension: Option.getOrElse(registry.find(Party.ENTITY, namespace), () => ({
+      entity: Party.ENTITY,
+      namespace,
+      codec: Schema.Json,
+    })),
+    fields,
+  });
 
 /** The only value of a criterion, which the query can look for. */
 const only = <A>(values: ReadonlyArray<A> = []) =>
@@ -79,29 +85,28 @@ export const evaluator = ({
   lastOrders,
   parties,
   profiles,
+  registry,
 }: {
   readonly consents: CrmRepositories["consents"];
   readonly opportunities: CrmRepositories["opportunities"];
   readonly lastOrders: LastOrders.Port;
-  readonly parties: PartyStores["Service"]["parties"];
-  readonly profiles: PartyStores["Service"]["profiles"];
+  readonly parties: Effect.Success<ReturnType<typeof partiesAs>>;
+  readonly profiles: Effect.Success<ReturnType<typeof profilesAs>>;
+  readonly registry: Extension.ExtensionRegistry["Service"];
 }) => {
   /** Those of the parties in one of a company's customer groups. */
   const inGroups = Effect.fnUntraced(function* (
     found: ReadonlyArray<Party.Party>,
     { companyId, groups }: Segment.CustomerGroups,
   ) {
-    const held = yield* profiles.customers.getMany(
-      Array.map(found, ({ id }) => Profile.profileIdOf(companyId, id)),
+    const held = yield* profiles.customersAmong(
+      companyId,
+      Array.map(found, ({ id }) => id),
     );
 
     return about(
       found,
-      Array.filter(
-        held,
-        ({ group, audit }) =>
-          Option.isNone(audit.archivedAt) && Option.exists(group, (each) => groups.includes(each)),
-      ),
+      Array.filter(held, ({ group }) => Option.exists(group, (each) => groups.includes(each))),
     );
   });
 
@@ -172,7 +177,7 @@ export const evaluator = ({
         ...(kind !== undefined && { kind }),
         ...(role !== undefined && { role }),
         ...(tag !== undefined && { tag }),
-        extensions: Array.map(extensions, conditionOf),
+        extensions: Array.map(extensions, conditionOf(registry)),
       };
       return Effect.fnUntraced(function* (after: Option.Option<Party.PartyId>, limit: number) {
         const { items, nextCursor } = yield* parties.find(
@@ -200,13 +205,12 @@ export const evaluator = ({
       Effect.fnUntraced(function* (after: Option.Option<Party.PartyId>, limit: number) {
         const rest = Array.filter(partyIds, (id) => !Option.exists(after, (last) => id <= last));
         const ids = Array.take(rest, limit);
-        const found = yield* parties.getMany(ids);
+        const found = Array.isReadonlyArrayNonEmpty(ids)
+          ? yield* everyPage((request) => parties.find({ in: { id: ids } }, request))
+          : [];
 
         const batch: Batch = {
-          parties: Array.filter(
-            found,
-            ({ mergedInto, audit }) => Option.isNone(mergedInto) && Option.isNone(audit.archivedAt),
-          ),
+          parties: Array.filter(found, ({ mergedInto }) => Option.isNone(mergedInto)),
           next: rest.length > ids.length ? Array.last(ids) : Option.none(),
         };
         return batch;

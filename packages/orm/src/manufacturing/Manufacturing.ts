@@ -10,6 +10,10 @@
  * @module
  */
 
+import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import type * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+import { manufacturingLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
@@ -27,7 +31,6 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { billsOfMaterials } from "./internal/billsOfMaterials.js";
 import { routings } from "./internal/routings.js";
 import { workCentres } from "./internal/workCentres.js";
@@ -51,7 +54,12 @@ export type Dependencies =
   | Extension.ExtensionRegistry
   | HolidayCalendar.HolidayCalendars
   | Id.IdGenerator
-  | ProductCosts.ProductCosts;
+  | ProductCosts.ProductCosts
+  | Products.Products
+  | Units.Units;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = manufacturingLookUp;
 
 /** The module's tables, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -80,4 +88,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   ),
   Layer.effect(Routings.Routings, Effect.flatMap(routings, Routings.make)),
   Layer.effect(WorkCentres.WorkCentres, Effect.flatMap(workCentres, WorkCentres.make)),
-).pipe(Layer.provide(CatalogueStores.layer));
+);

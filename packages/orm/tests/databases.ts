@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
+import { secured } from "./rowSecurity.ts";
 import { layerGuard } from "./tenancy.ts";
 
 /** A database with its unit of work. */
@@ -60,10 +61,16 @@ type Connected = Layer.Layer<
   Config.ConfigError | SqlError.SqlError | Dialect.UnsupportedDialect
 >;
 
+const rowSecurity = Config.withDefault(Config.Boolean("EFFECT_BIZ_PG_ROW_SECURITY"), false);
+
 /** The database named by EFFECT_BIZ_PG_URL; without it, SQLite, on which every case skips itself. */
 export const postgres = on({
   name: "on Postgres",
-  database: SqlUnitOfWork.layer().pipe(
+  database: Layer.unwrap(
+    Effect.map(Effect.all([url, rowSecurity], { concurrency: 1 }), ([given, isSecured]) =>
+      Option.isSome(given) && isSecured ? secured(given.value) : SqlUnitOfWork.layer(),
+    ),
+  ).pipe(
     Layer.provideMerge(TestingPostgres.layerSchema),
     Layer.provideMerge(
       Layer.unwrap(

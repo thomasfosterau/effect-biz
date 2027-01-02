@@ -1,3 +1,5 @@
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as LookUp from "../../src/LookUp.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
@@ -114,12 +116,14 @@ const policies = [
     principal: eq(Auth.Entity.ref("User", "lee")),
     resource: isType(Segment.ENTITY),
   }),
+  ...LookUp.policies([Crm.lookUp]),
 ];
 
 const model = Authorization.model({
   principals: ["User", "System"],
   catalogues: [
     Parties.actions,
+    Profiles.customerActions,
     Leads.actions,
     Consents.actions,
     Segments.actions,

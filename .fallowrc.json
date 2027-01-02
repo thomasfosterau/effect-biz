@@ -62,6 +62,7 @@
       { "name": "dimensions", "patterns": ["packages/core/src/dimensions/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
       { "name": "hr", "patterns": ["packages/core/src/hr/**"] },
+      { "name": "imports", "patterns": ["packages/core/src/imports/**"] },
       { "name": "inventory", "patterns": ["packages/core/src/inventory/**"] },
       { "name": "invoicing", "patterns": ["packages/core/src/invoicing/**"] },
       { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
@@ -107,13 +108,14 @@
       { "from": "dimensions", "allow": ["foundation"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
+      { "from": "imports", "allow": ["foundation"] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation", "inventory"] },
       { "from": "payables", "allow": ["foundation", "party", "workflow"] },
       {
         "from": "invoicing",
-        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "tax"]
+        "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "sales", "tax"]
       },
-      { "from": "hr", "allow": ["foundation", "party"] },
+      { "from": "hr", "allow": ["foundation", "imports", "party"] },
       { "from": "ledger", "allow": ["foundation"] },
       { "from": "payment-terms", "allow": ["foundation"] },
       { "from": "tax", "allow": ["foundation", "ledger", "party", "sales"] },
@@ -135,6 +137,7 @@
       {
         "from": "orm",
         "allow": [
+          "imports",
           "dimensions",
           "manufacturing",
           "payables",
