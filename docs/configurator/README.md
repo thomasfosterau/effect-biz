@@ -145,6 +145,10 @@ The same choices always give the same variant, in whatever order they are made. 
 
 A work order that was released keeps what it was released with.
 
+## From an order to the work
+
+A confirmed [sales order](../sales/README.md) for a configuration can have its [work order](../manufacturing/README.md) planned by itself. `effect-biz-orm` has the subscriber that does it, [`SalesLink.makeToOrder`](../orm/configurator.md#made-to-order).
+
 ## Errors
 
 | Code | When |
@@ -164,6 +168,7 @@ A work order that was released keeps what it was released with.
 | `./configurator/Configuration` | The `Configuration` entity, and what `configure` takes and gives. |
 | `./configurator/ConfigurableProducts`, `./configurator/Configurator` | The services, their actions, and the `make` and `Implementation` of a provider. |
 | `./configurator/ConfigurableProductEvent`, `./configurator/ConfigurationEvent` | The domain events their commands record. |
+| `./configurator/ConfiguredOrderEvent` | What is recorded while a sales order has its work orders made. |
 | `./configurator/HttpApi` | The same over JSON:API. It needs `@thomasfosterau/effect-jsonapi`. |
 | `./configurator/Rpc` | The same over `effect/rpc`. |
 | `./configurator/ProviderInternal` | The engine, for providers. It may change in any release. |

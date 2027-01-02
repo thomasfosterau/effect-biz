@@ -36,6 +36,7 @@ import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
 import type * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
+import { isWanting, needsOf } from "../sales/internal/needs.js";
 import * as SalesSubscriber from "../sales/SalesSubscriber.js";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -62,9 +63,6 @@ const lineNamed = Schema.decodeUnknownOption(SalesLine.LineId);
 const orderReader = Effect.map(Effect.service(SalesOrders.SalesOrders), (orders) => ({
   get: (id: SalesOrder.SalesOrderId) => asSystem(lookUp.name, "SalesOrders")(orders.get(id)),
 }));
-
-/** The statuses of an order that something is still to be set aside for. */
-const wanting: ReadonlyArray<SalesOrder.Status> = ["confirmed", "in-fulfilment"];
 
 /** Who an order is for. The key tells their addresses apart, and says nothing of where they are. */
 const recipientOf = ({ shipTo }: SalesOrder.SalesOrder) => ({
@@ -131,10 +129,9 @@ export const reserveOrders: Effect.Effect<
       const order = yield* orders.get(orderId);
       const { companyId } = order;
       const document = { companyId, demand: "sales-order" as const, documentId: orderId };
-      const warehouseId =
-        order.isReleased && Array.contains(wanting, order.status)
-          ? yield* warehouseOf(companyId, order.warehouseId, orderId)
-          : Option.none();
+      const warehouseId = isWanting(order)
+        ? yield* warehouseOf(companyId, order.warehouseId, orderId)
+        : Option.none();
       if (Option.isNone(warehouseId)) {
         yield* books.change(
           companyId,
@@ -143,19 +140,7 @@ export const reserveOrders: Effect.Effect<
         );
         return;
       }
-      const needed = Array.flatMap(order.lines, ({ id, kind, parts, requestedOn, dimensions }) =>
-        kind === "goods" || kind === "kit"
-          ? Array.flatMap(parts, ({ variantId, quantity }) =>
-              Array.map(Option.toArray(variantId), (variant) => ({
-                lineId: id,
-                variantId: variant,
-                quantity,
-                dimensions,
-                requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
-              })),
-            )
-          : [],
-      );
+      const needed = needsOf(order);
       const known = yield* productsOf(
         products,
         Array.map(needed, ({ variantId }) => variantId),

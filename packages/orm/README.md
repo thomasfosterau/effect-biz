@@ -95,6 +95,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./assets/Assets` | [Assets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/assets.md): its services, and the migrations of its tables |
 | `./webhooks/Webhooks` | [Webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/webhooks.md): its services, and the migrations of its tables |
 | `./configurator/Configurator` | [Configurator](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/configurator.md): its services, and the migrations of its tables |
+| `./configurator/SalesLink` | The subscriber that [has what was configured and sold made](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/configurator.md#made-to-order) |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

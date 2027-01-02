@@ -1134,7 +1134,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
-  it.effect("configures a product, and prices and describes how to make what was chosen", () =>
+  it.effect("configures a product, and has one made for an order that was confirmed", () =>
     Effect.gen(function* () {
       const lee = yield* as(Demo.lee);
       const { data: products } = yield* lee.catalogue["product.list"]({ query: {} });
@@ -1206,6 +1206,58 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       );
       // The catalogue knows the configuration, and no list has a price for the desk.
       expect(unpriced).toMatchObject({ code: "catalogue.no-price" });
+
+      const { data: lists } = yield* lee.pricing["price-list.list"]({ query: {} });
+      const list = yield* Effect.fromOption(
+        Array.findFirst(lists, ({ attributes }) => attributes.currency === "AUD"),
+      );
+      const each = Money.make(Decimal.make("900"), Currency.make("AUD"));
+      yield* lee.pricing["price-list-item.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "price-list-items",
+            attributes: {
+              priceListId: list.id,
+              targetKind: "product",
+              targetId: made.id,
+              unit: Quantity.UnitCode.make("EA"),
+              breaks: [{ from: Decimal.zero, pricing: { _tag: "Fixed", price: each } }],
+            },
+          },
+        },
+      });
+      const { data: customers } = yield* lee.parties["party.list"]({
+        query: { role: "customer" },
+      });
+      const customer = yield* Effect.fromOption(Array.head(customers));
+      const { variantId } = meta.configuration;
+      const orders = lee["sales-orders"];
+      const { data: order } = yield* orders["sales-order.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "sales-orders",
+            attributes: {
+              customerId: customer.id,
+              lines: [{ variantId, quantity: quantity("1") }],
+            },
+          },
+        },
+      });
+      yield* orders["sales-order.confirm"]({ params: { id: order.id }, ...about(1) });
+      // The relay has the configurator plan the work, by the bill that was just made.
+      const work = yield* eventually(
+        Effect.flatMap(
+          lee["work-orders"]["work-order.list"]({ query: { originId: order.id } }),
+          ({ data }) => Effect.fromOption(Array.head(data)),
+        ),
+      );
+      expect(work.attributes).toMatchObject({
+        variantId,
+        status: "planned",
+        billOfMaterialsId: meta.configuration.billOfMaterialsId,
+      });
     }),
   );
 

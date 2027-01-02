@@ -421,6 +421,23 @@ export const plan = Effect.fnUntraced(function* (
       onSome: ({ route }) => route === "make",
     });
 
+  /**
+   * Whether the sales orders that take it have it made: it was configured for a
+   * customer, goes into nothing else, is not forecast, and no rule keeps some of it.
+   */
+  const isMadeToOrder = (
+    product: Product.Product,
+    variantId: Product.VariantId,
+    needs: ReadonlyArray<Netting.Need>,
+  ): boolean =>
+    isMade(product, variantId) &&
+    Array.every(needs, ({ isSold = false }) => isSold) &&
+    !Array.isReadonlyArrayNonEmpty(rulesOf(variantId)) &&
+    Array.some(
+      product.variants,
+      ({ id, configuration }) => id === variantId && Option.isSome(configuration),
+    );
+
   /** What a planned order is to bring, and what it takes. */
   const planOrder = Effect.fnUntraced(function* (
     product: Product.Product,
@@ -472,10 +489,11 @@ export const plan = Effect.fnUntraced(function* (
         onSome: (each) => LotSize.lotsOf(each.policy, own),
       });
     };
+    const wanted = [...needs, ...Demand.expected(forecastsOf(variantId), soldOf(variantId), today)];
     const { shortages, used, unused } = Netting.net(
       {
         onHand: Option.getOrElse(HashMap.get(snapshot.onHand, variantId), () => Decimal.zero),
-        needs: [...needs, ...Demand.expected(forecastsOf(variantId), soldOf(variantId), today)],
+        needs: wanted,
         supplies: [...suppliesOf(variantId), ...Array.map(orders, ({ supply }) => supply)],
         rule: Array.head(rulesOf(variantId)),
       },
@@ -492,6 +510,8 @@ export const plan = Effect.fnUntraced(function* (
       ),
       ...Array.flatMap(unused, (supply) => message(supply, Option.none(), product, today)),
     ];
+    const result = both(taken, { lines: messages, takes: [] });
+    if (isMadeToOrder(product, variantId, wanted)) return result;
     const isMadeHere = isMade(product, variantId);
     const get = (amount: BigDecimal.BigDecimal, neededOn: CalendarDate.CalendarDate) => {
       const job: Job = { product, variantId, quantity: new Quantity.Quantity({ amount, unit }) };
@@ -518,7 +538,7 @@ export const plan = Effect.fnUntraced(function* (
       { concurrency: 1 },
     );
 
-    return Array.reduce(Array.flatten(got), both(taken, { lines: messages, takes: [] }), both);
+    return Array.reduce(Array.flatten(got), result, both);
   });
 
   const variants = yield* Effect.fromResult(inOrder(snapshot));

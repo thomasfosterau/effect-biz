@@ -128,6 +128,10 @@ interface World {
   readonly lots?: Partial<Record<Name, LotSize.Policy>>;
   /** What has a bill and is made no longer. */
   readonly retired?: ReadonlyArray<Name>;
+  /** What was configured for a customer. */
+  readonly configured?: ReadonlyArray<Name>;
+  /** Whether what is needed is on sales orders. */
+  readonly isSold?: boolean;
 }
 
 const billsOf = Effect.fnUntraced(function* (recipes: ReadonlyArray<Recipe>) {
@@ -171,6 +175,8 @@ const snapshotOf = Effect.fnUntraced(function* ({
   sold = [],
   lots = {},
   retired = [],
+  configured = [],
+  isSold = true,
 }: World) {
   const product = fieldsOf(yield* sampleOf(Product.Product));
   const routing = fieldsOf(yield* sampleOf(Routing.Routing));
@@ -197,6 +203,15 @@ const snapshotOf = Effect.fnUntraced(function* ({
           kind: name === "paint" ? "consumable" : "stocked",
           baseUnit: unit(name === "pipe" ? "MTR" : name === "paint" ? "LTR" : "EA"),
           packs: [],
+          variants: Array.map(
+            product.variants,
+            (variant) =>
+              new Product.Variant({
+                ...fieldsOf(variant),
+                id: variantOf(name),
+                configuration: Option.liftPredicate("Red", () => configured.includes(name)),
+              }),
+          ),
           isManufacturable:
             !Array.contains(retired, name) &&
             Array.some(made, ({ variantId }) => variantId === variantOf(name)),
@@ -212,6 +227,7 @@ const snapshotOf = Effect.fnUntraced(function* ({
       variantId: variantOf(name),
       quantity: decimal(amount),
       on: Option.map(Option.fromUndefinedOr(on), day),
+      isSold,
     })),
     forecasts: Array.map(
       forecasts,
@@ -636,6 +652,55 @@ describe("planned orders", () => {
         "07-22 unplanned 1 kit for 07-22 (0190a6e4-1c2d-7abc-8def-040000000000): manufacturing.phantom",
         "07-22 cancel 1 kit due 07-22 (0190a6e4-1c2d-7abc-8def-040000000000)",
       ],
+    ],
+  });
+});
+
+describe("what was configured for a customer", () => {
+  const sold: World = { needs: [["trailer", "2", "2026-07-24"]], onHand: { wheel: "9" } };
+  cases({
+    "is left to the order that it was sold on": [{ ...sold, configured: ["trailer"] }, []],
+    "is planned where something else is made from it": [
+      { needs: [["trailer", "1", "2026-07-24"]], configured: ["wheel"] },
+      [
+        "07-14 buy 2 rim due 07-24 for 07-24",
+        "07-19 buy 2 tyre due 07-24 for 07-24",
+        "07-21 buy 64 spoke due 07-24 for 07-24",
+        "07-24 make 1 trailer due 07-24 for 07-24",
+        "07-24 make 2 wheel due 07-24 for 07-24",
+      ],
+    ],
+    "is planned where it is taken by other than a sales order": [
+      { ...sold, configured: ["trailer"], isSold: false },
+      ["07-24 make 2 trailer due 07-24 for 07-24"],
+    ],
+    "is planned where some is thought to be sold": [
+      {
+        onHand: { wheel: "9" },
+        configured: ["trailer"],
+        forecasts: [["trailer", "3", "2026-07-20", "2026-07-26"]],
+      },
+      ["07-20 make 3 trailer due 07-20 for 07-20"],
+    ],
+    "is planned where a rule keeps some of it": [
+      {
+        ...sold,
+        configured: ["trailer"],
+        rules: [{ name: "trailer", policy: minMax("0", "1"), route: "make" }],
+      },
+      ["07-24 make 3 trailer due 07-24 for 07-24"],
+    ],
+    "still has what its own work orders take planned": [
+      {
+        ...sold,
+        onHand: {},
+        configured: ["trailer"],
+        bills: [{ name: "trailer", from: [{ of: "tyre", take: "2" }] }],
+        orders: [
+          { name: "trailer", makes: "2", startsOn: day("2026-07-24"), dueOn: day("2026-07-24") },
+        ],
+      },
+      ["07-19 buy 4 tyre due 07-24 for 07-24"],
     ],
   });
 });

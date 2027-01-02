@@ -76,6 +76,10 @@
       "types": "./dist/configurator/Configurator.d.ts",
       "default": "./dist/configurator/Configurator.js"
     },
+    "./configurator/SalesLink": {
+      "types": "./dist/configurator/SalesLink.d.ts",
+      "default": "./dist/configurator/SalesLink.js"
+    },
     "./imports/Imports": {
       "types": "./dist/imports/Imports.d.ts",
       "default": "./dist/imports/Imports.js"

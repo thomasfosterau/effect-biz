@@ -58,6 +58,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | `manufacturing/Planning` | `manufacturing.plan` | `product:list`, `unit:list`, `supplier-product:list`, `warehouse:read`, `stock:read`, `stock-reservation:read`, `incoming-stock:read`, `replenishment-rule:list`; to apply a plan, `work-order:list`, `work-order:create`, `work-order:update`, `work-order:cancel`; and for the workflow, `planning-run:run`, `planning-run:apply` |
 | `manufacturing/PurchasingLink` | `manufacturing.request-purchases` | `planning-run:read`, `product:list`, `unit:list`, `purchase-order:list`, `purchase-requisition:list`, `purchase-suggestion:list`, `purchase-suggestion:suggest`, `purchase-suggestion:dismiss` |
 | `Configurator` | `configurator.configure` | `product:read`, `product:list`, `product:update`, `unit:list`, `pricing:quote`; `read`, `create`, `activate` and `retire` of `bill-of-materials` and `routing`; `work-centre:read` |
+| `configurator/SalesLink` | `configurator.make-to-order` | `sales-order:read`, `warehouse:list`, `work-order:list`, `work-order:create` |
 | `Hr` | `hr.look-up` | `party:read`, `party:list` |
 | `Assets` | `assets.look-up` | `employee:read`, `department:read`, `warehouse:read`, `stock-location:read` |
 | `Acquisitions` | `assets.capitalise` | `stock:withdraw` |

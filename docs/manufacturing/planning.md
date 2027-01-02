@@ -101,7 +101,7 @@ It is about what planning makes and buys. How much there has to be in stock, and
 - **What is to come** is what is [expected](../inventory/stock.md) there, such as purchase orders and released work orders, and the work orders that are `planned`, whose components are needed too. Those that planning itself made, and that nobody has changed, are left out: they are planned anew.
 - **How much there has to be** whatever is promised is said by the [replenishment rule](../inventory/replenishment.md) of the variant and warehouse, in the season that each day is in.
 
-Only products that are `stocked` are planned.
+Only products that are `stocked` are planned. What was [configured](../configurator/README.md#from-an-order-to-the-work) for a customer has its work orders from the sales order, so a plan proposes none, unless something else is made from it, it is forecast, or a replenishment rule keeps some of it. What those work orders take is planned as ever.
 
 ## How it is worked out
 

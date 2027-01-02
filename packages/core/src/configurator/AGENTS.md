@@ -18,6 +18,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **A configuration never changes what was chosen.** Only its bill, its routing and the hash of their recipe do.
 - **A configuration's price is the model's as it is now**, and is refused when the model no longer allows it.
 - **The other modules are asked as a system principal** of the provider's, never as the caller. Whoever asks for a price needs `pricing:quote` of their own.
+- **Work is planned by a subscriber** of the provider's, which sales and manufacturing know nothing of. It plans one work order in each transaction, and never changes one.
 - **An event carries ids**, never a name or other text that somebody wrote.
 - **A command added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
