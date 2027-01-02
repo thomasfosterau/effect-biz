@@ -262,6 +262,10 @@
       "types": "./dist/WebhookInbox.d.ts",
       "default": "./dist/WebhookInbox.js"
     },
+    "./WebhookSignature": {
+      "types": "./dist/WebhookSignature.d.ts",
+      "default": "./dist/WebhookSignature.js"
+    },
     "./dimensions": {
       "types": "./dist/dimensions/index.d.ts",
       "default": "./dist/dimensions/index.js"

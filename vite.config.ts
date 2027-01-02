@@ -317,7 +317,10 @@ export default defineConfig({
       // configure or release, so it provides its own layer rather than make
       // every webhook handler require `Mac`.
       {
-        files: ["packages/stripe/src/internal/signature.ts"],
+        files: [
+          "packages/stripe/src/internal/signature.ts",
+          "packages/core/src/WebhookSignature.ts",
+        ],
         rules: {
           "effecttsgo/strict-effect-provide": "off",
         },

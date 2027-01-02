@@ -75,3 +75,4 @@ export * as Subscriber from "./Subscriber.js";
 export * as Tenancy from "./Tenancy.js";
 export * as UnitOfWork from "./UnitOfWork.js";
 export * as WebhookInbox from "./WebhookInbox.js";
+export * as WebhookSignature from "./WebhookSignature.js";
