@@ -4415,6 +4415,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "StockReportMonth": {
+        "description": "A month, as its year and number",
+        "examples": [
+          "2027-01",
+        ],
+        "title": "Month",
+        "type": "string",
+      },
       "StockTransferDocument": {
         "additionalProperties": false,
         "properties": {
@@ -26482,6 +26490,513 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/stock-moves/movements": {
+      "post": {
+        "operationId": "stock-reports.movements.query",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "companyId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "cursor": {
+                        "type": "string",
+                      },
+                      "dimensions": {
+                        "items": {
+                          "enum": [
+                            "day",
+                            "month",
+                            "warehouseId",
+                            "variantId",
+                            "kind",
+                          ],
+                          "type": "string",
+                        },
+                        "type": "array",
+                        "uniqueItems": true,
+                      },
+                      "in": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "day": {
+                            "items": {
+                              "$ref": "#/components/schemas/CalendarDate",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "kind": {
+                            "items": {
+                              "enum": [
+                                "receipt",
+                                "issue",
+                                "transfer",
+                                "adjustment",
+                                "production-consume",
+                                "production-output",
+                                "return",
+                                "scrap",
+                              ],
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "month": {
+                            "items": {
+                              "$ref": "#/components/schemas/StockReportMonth",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "variantId": {
+                            "items": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "warehouseId": {
+                            "items": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "limit": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer",
+                      },
+                      "measures": {
+                        "items": {
+                          "enum": [
+                            "in",
+                            "out",
+                            "change",
+                            "moves",
+                          ],
+                          "type": "string",
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "uniqueItems": true,
+                      },
+                      "range": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "day": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "gte": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "lt": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "lte": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "kind": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "enum": [
+                                  "receipt",
+                                  "issue",
+                                  "transfer",
+                                  "adjustment",
+                                  "production-consume",
+                                  "production-output",
+                                  "return",
+                                  "scrap",
+                                ],
+                                "type": "string",
+                              },
+                              "gte": {
+                                "enum": [
+                                  "receipt",
+                                  "issue",
+                                  "transfer",
+                                  "adjustment",
+                                  "production-consume",
+                                  "production-output",
+                                  "return",
+                                  "scrap",
+                                ],
+                                "type": "string",
+                              },
+                              "lt": {
+                                "enum": [
+                                  "receipt",
+                                  "issue",
+                                  "transfer",
+                                  "adjustment",
+                                  "production-consume",
+                                  "production-output",
+                                  "return",
+                                  "scrap",
+                                ],
+                                "type": "string",
+                              },
+                              "lte": {
+                                "enum": [
+                                  "receipt",
+                                  "issue",
+                                  "transfer",
+                                  "adjustment",
+                                  "production-consume",
+                                  "production-output",
+                                  "return",
+                                  "scrap",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "month": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "$ref": "#/components/schemas/StockReportMonth",
+                              },
+                              "gte": {
+                                "$ref": "#/components/schemas/StockReportMonth",
+                              },
+                              "lt": {
+                                "$ref": "#/components/schemas/StockReportMonth",
+                              },
+                              "lte": {
+                                "$ref": "#/components/schemas/StockReportMonth",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "variantId": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "gte": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "lt": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "lte": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "warehouseId": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "gte": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "lt": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "lte": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                        },
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "companyId",
+                      "dimensions",
+                      "measures",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "change": {
+                                "type": "string",
+                              },
+                              "day": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "in": {
+                                "type": "string",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "receipt",
+                                  "issue",
+                                  "transfer",
+                                  "adjustment",
+                                  "production-consume",
+                                  "production-output",
+                                  "return",
+                                  "scrap",
+                                ],
+                                "type": "string",
+                              },
+                              "month": {
+                                "$ref": "#/components/schemas/StockReportMonth",
+                              },
+                              "moves": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "out": {
+                                "type": "string",
+                              },
+                              "variantId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "warehouseId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "items",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "stock-reports",
+        ],
+      },
+    },
     "/stock-moves/post": {
       "post": {
         "operationId": "inventory.stock.post",
@@ -40445,6 +40960,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
     },
     {
       "name": "replenishment",
+    },
+    {
+      "name": "stock-reports",
     },
   ],
 }

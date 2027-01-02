@@ -33,6 +33,7 @@ import * as ShipmentEvent from "@thomasfosterau/effect-biz/inventory/ShipmentEve
 import * as StockAdjustmentEvent from "@thomasfosterau/effect-biz/inventory/StockAdjustmentEvent";
 import * as StockEvent from "@thomasfosterau/effect-biz/inventory/StockEvent";
 import * as StockReceiptEvent from "@thomasfosterau/effect-biz/inventory/StockReceiptEvent";
+import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
 import * as StockTransferEvent from "@thomasfosterau/effect-biz/inventory/StockTransferEvent";
 import * as StocktakeEvent from "@thomasfosterau/effect-biz/inventory/StocktakeEvent";
 import * as ValuationEvent from "@thomasfosterau/effect-biz/inventory/ValuationEvent";
@@ -209,6 +210,8 @@ const own = Effect.all(
     // What stock is worth, invoices and bills, to the ledger.
     LedgerLink.postValuations,
     InvoiceLedgerLink.postInvoices,
+    // What moved, for the reports.
+    StockReports.projectMovements,
     BillsInventoryLink.clearReceipts,
     BillLedgerLink.postBills,
     auditTrail,

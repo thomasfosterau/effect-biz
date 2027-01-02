@@ -48,6 +48,10 @@
       "types": "./dist/Repository.d.ts",
       "default": "./dist/Repository.js"
     },
+    "./Reports": {
+      "types": "./dist/Reports.d.ts",
+      "default": "./dist/Reports.js"
+    },
     "./Statements": {
       "types": "./dist/Statements.d.ts",
       "default": "./dist/Statements.js"
@@ -163,6 +167,10 @@
     "./inventory/SalesLink": {
       "types": "./dist/inventory/SalesLink.d.ts",
       "default": "./dist/inventory/SalesLink.js"
+    },
+    "./inventory/StockReports": {
+      "types": "./dist/inventory/StockReports.d.ts",
+      "default": "./dist/inventory/StockReports.js"
     },
     "./ledger/AccountMappings": {
       "types": "./dist/ledger/AccountMappings.d.ts",

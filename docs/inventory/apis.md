@@ -11,6 +11,7 @@ The services are served over [JSON:API and RPC](../core/api.md), in groups by wh
 | `ShipmentGroup`, `shipmentHandlers` | `ShipmentRpcs`, `layerShipment` | `shipments.` | `Shipments` |
 | `PackingSlipGroup`, `packingSlipHandlers` | `PackingSlipRpcs`, `layerPackingSlip` | `packing-slips.` | `PackingSlipDocuments` |
 | `RuleGroup`, `ruleHandlers` | `RuleRpcs`, `layerRule` | `replenishment.` | `ReplenishmentRules` |
+| `ReportGroup`, `reportHandlers` | `ReportRpcs`, `layerReport` | `stock-reports.` | `StockReports` |
 
 `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
 
@@ -36,7 +37,7 @@ console.log("/shipments/{id}/pick" in OpenApi.fromApi(HostApi).paths); // true
 [The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
 
 - **Commands** are `POST /shipments/{id}/ship`, `POST /stock-receipts/{id}/post` and so on, with their input in `meta`. Those that change something stored need `meta.version`.
-- **Posting and asking** are on their collections: `POST /stock-moves/post`, `POST /stock-levels/availability`, `POST /stock-costs/report`.
+- **Posting and asking** are on their collections: `POST /stock-moves/post`, `POST /stock-levels/availability`, `POST /stock-costs/report`, `POST /stock-moves/movements`.
 - **A company's settings** are `GET /inventory-settings`, a list of one, or of none before it has any, and `PATCH` with what to set in `meta`.
 - **Printing** is `POST /shipments/{id}/packing-slip`, with a `locale` in `meta` if it is not to be the company's. It answers with the data that a template lays out.
 - **Finding** takes `lotId`, `locationId`, `documentId` and the like beside `filter`. RPC's `holding` takes several of each.

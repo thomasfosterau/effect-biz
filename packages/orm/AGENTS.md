@@ -14,6 +14,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **Reads go through `Statements.read`**, so an outage is `Unavailable` and anything else a defect. Every query of a tenant's rows filters by `tenantId`: effect-orm does not add it, and the suites fail one that does not (see [Tests](#tests)).
 - **At most 100 parameters a statement** (D1): insert many rows with `Statements.insertAll`.
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
+- **A report's facts are one table, declared and written by `Reports` alone.** A record's facts are replaced as a whole. SQLite adds up no decimal exactly, so a sum is two whole numbers, before and after the point.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
 
 ### Bills (`src/bills/`)
@@ -42,7 +43,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **At most one document is numbered in a unit of work.**
 - **`internal/stores.ts` is not provided to the host**: `Inventory.layer` and each subscriber build it for themselves, over the same database.
 - **`SalesLink` and `PurchasingLink` load those modules**, so each is a subpath of its own.
-- **`DailyJournals` is a migrations module and a layer of its own**, for a host that lets its companies choose one journal a day. A day is one row, whatever was posted in it.
+- **`DailyJournals` is a migrations module and a layer of its own**, for a host that lets its companies choose one journal a day. A day is one row, whatever was posted in it. So is `StockReports`, whose rows can all be written again.
 
 ### Purchasing (`src/purchasing/`)
 

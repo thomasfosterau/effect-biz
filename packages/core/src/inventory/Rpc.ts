@@ -12,6 +12,7 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Report from "../Report.js";
 import * as Printed from "../Document.js";
 import * as Carriers from "./Carriers.js";
 import * as IncomingStock from "./IncomingStock.js";
@@ -29,6 +30,7 @@ import * as StockLevel from "./StockLevel.js";
 import * as StockMove from "./StockMove.js";
 import * as StockReceipt from "./StockReceipt.js";
 import * as StockRecord from "./StockRecord.js";
+import * as StockReports from "./StockReports.js";
 import * as StockTransfer from "./StockTransfer.js";
 import * as Stocktake from "./Stocktake.js";
 import * as ValuationEntry from "./ValuationEntry.js";
@@ -525,6 +527,18 @@ export const RuleRpcs = RpcGroup.make(
   .prefix("replenishment.")
   .middleware(Api.RpcContext);
 
+/** Every query of `StockReports`. */
+export const ReportRpcs = RpcGroup.make(
+  Rpc.make("movements.query", {
+    payload: Report.requestOf(StockReports.Movements),
+    success: Api.page(Report.rowOf(StockReports.Movements)),
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("stock-reports.")
+  .middleware(Api.RpcContext);
+
 /**
  * The handlers of {@link WarehouseRpcs}. The host serves each group it uses,
  * with its handlers.
@@ -731,4 +745,10 @@ export const layerRule = RuleRpcs.toLayer({
     Internal.withReplenishmentRules((rules) => rules.restore(id, at)),
   "replenishment.rule.evaluate": (input) =>
     Internal.withReplenishmentRules((rules) => rules.evaluate(input)),
+});
+
+/** The handlers of {@link ReportRpcs}. */
+export const layerReport = ReportRpcs.toLayer({
+  "stock-reports.movements.query": (request) =>
+    Internal.withReports((reports) => reports.movements(request)),
 });
