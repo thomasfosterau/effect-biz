@@ -43,8 +43,6 @@ const modules = [
   Inventory.module,
 ];
 
-export { batch, sqlite } from "../purchasing/sql.ts";
-
 /** Everything that inventory reads and writes in tables of the database, created as a host creates them. */
 export const storesIn = <E>(
   database: Layer.Layer<Services, E>,

@@ -46,7 +46,8 @@ import {
   servicesOver,
   type What,
 } from "./fixtures.ts";
-import { sqlite, storesIn } from "./sql.ts";
+import { sqlite } from "../databases.ts";
+import { storesIn } from "./sql.ts";
 
 /** All that the subscriber may do. */
 const grants = Array.map(
@@ -71,7 +72,7 @@ const host = SqlAccountMappings.layer.pipe(
   ),
   Layer.provideMerge(
     servicesOver(
-      storesIn(sqlite, [Ledger.module, SqlAccountMappings.module]),
+      storesIn(sqlite.database, [Ledger.module, SqlAccountMappings.module]),
       undefined,
       [
         Accounts.actions,

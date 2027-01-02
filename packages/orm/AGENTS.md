@@ -11,7 +11,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **One declaration.** A table is declared once, with `Tables.make`; its migrations, repository and queries all come from it. No hand-written `CREATE TABLE`.
 - **A shipped version never changes.** `Migrator` checks a checksum of the SQL, which effect-orm renders, so effect-orm is pinned exactly, and `tests/Migrations.test.ts` holds what it renders. Never update those snapshots to make an upgrade pass. A new version declares the whole schema again and is a diff from the one before.
 - **Writes go through core's unit of work only**: `Repository`, its `alongside`, or `Statements.statement` staged as a guarded write. effect-orm's `db.batch`, `db.transaction` and live migrator are not used: on D1 a stale update in `db.batch` commits the rest of the batch, and the other two need an interactive transaction.
-- **Reads go through `Statements.read`**, so an outage is `Unavailable` and anything else a defect. Every query of a tenant's rows filters by `tenantId`: effect-orm does not add it.
+- **Reads go through `Statements.read`**, so an outage is `Unavailable` and anything else a defect. Every query of a tenant's rows filters by `tenantId`: effect-orm does not add it, and the suites fail one that does not (see [Tests](#tests)).
 - **At most 100 parameters a statement** (D1): insert many rows with `Statements.insertAll`.
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
@@ -68,3 +68,11 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 ## Tests
 
 `tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/` and `tests/crm/` for those modules, over the fixtures of core's tests for the modules beneath it.
+
+Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
+
+- each table in it is held to the caller's tenant by a `tenant_id = <bound value>` of its own, ANDed in the `WHERE` or in its `ON`, in every subquery too;
+- each row it inserts is the caller's tenant's;
+- each table it creates has a `tenant_id`. Only the tables listed there, each with its reason, have none or are read across tenants.
+
+It sees only what a suite runs, so cover every query of your own. Never build a suite on `Testing.layerSqlite` or `TestingPostgres.layerPostgres`, which have no guard.

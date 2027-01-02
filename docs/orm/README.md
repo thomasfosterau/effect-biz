@@ -176,4 +176,4 @@ Build a query with effect-orm's `Client`, then:
 - `Statements.insertAll` splits many rows into statements D1 accepts.
 - `Statements.sum` adds up a whole-number column exactly.
 
-Filter every query by the tenant. A repository does; a query of your own must.
+Filter every query by the tenant. A repository does; a query of your own must, and the package's test databases fail a case that runs one without it.

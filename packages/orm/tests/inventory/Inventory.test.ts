@@ -1,4 +1,5 @@
-import { batch, everySuite, sqlite, storesIn } from "./sql.ts";
+import { batch, sqlite } from "../databases.ts";
+import { everySuite, storesIn } from "./sql.ts";
 
-everySuite({ name: "on SQLite", stores: storesIn(sqlite) });
-everySuite({ name: "on D1's batch commit", stores: storesIn(batch) });
+everySuite({ ...sqlite, stores: storesIn(sqlite.database) });
+everySuite({ ...batch, stores: storesIn(batch.database) });

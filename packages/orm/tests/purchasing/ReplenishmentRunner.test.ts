@@ -13,7 +13,8 @@ import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/Re
 import { tenant } from "../../../core/tests/catalogue/fixtures.ts";
 import { engine } from "../../../core/tests/workflow/sql.ts";
 import { inCompany, newRange, quantity, servicesOver, show } from "./fixtures.ts";
-import { sqlite, storesIn } from "./sql.ts";
+import { sqlite } from "../databases.ts";
+import { storesIn } from "./sql.ts";
 
 /** Runs the plan of a day twice, and that of the next once, and gives what is then suggested. */
 const plans = Effect.fn("plans")(function* () {
@@ -60,8 +61,8 @@ const suggested = [[["1970-01-01", "1 EA"]], [["1970-01-02", "2 EA"]]];
 const live = { buildPerTest: true, excludeTestServices: true };
 
 const onSqlite = engine.pipe(
-  Layer.provideMerge(servicesOver(storesIn(sqlite))),
-  Layer.provideMerge(sqlite),
+  Layer.provideMerge(servicesOver(storesIn(sqlite.database))),
+  Layer.provideMerge(sqlite.database),
 );
 
 layer(onSqlite, live)("planning on SQLite", (it) => {
