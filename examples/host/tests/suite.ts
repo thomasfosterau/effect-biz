@@ -874,6 +874,21 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           },
         },
       });
+      const { data: violence } = yield* ana.leave["leave-type.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "leave-types",
+            attributes: {
+              code: "family-violence",
+              name: "Family and domestic violence leave",
+              unit: "day",
+              rule: "AU.family-violence",
+              isPaid: true,
+            },
+          },
+        },
+      });
       // A casual's contract has no hours, so payroll says what was worked.
       const { meta: accrued } = yield* ana.leave["entry.accrue"]({
         payload: {
@@ -885,7 +900,13 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           },
         },
       });
-      expect(Array.map(accrued.entries, ({ leaveTypeId }) => leaveTypeId)).toEqual([annual.id]);
+      // Australia's rule gives ten days from the first day, to casuals too.
+      expect(
+        Array.map(accrued.entries, ({ leaveTypeId, amount }) => [leaveTypeId, amount]),
+      ).toEqual([
+        [annual.id, Decimal.make("0.5")],
+        [violence.id, Decimal.make("10")],
+      ]);
       const owed = { payload: { meta: { asOf: startsOn } } };
       const { meta: liability } = yield* ana.leave["balance.liability"](owed);
       expect(liability.liabilities).toMatchObject([

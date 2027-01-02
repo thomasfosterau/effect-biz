@@ -142,6 +142,8 @@ export const rules = LeaveRules.layer({
 
 A rule is given the days, the terms and hours on them, the balance before them, and whatever else changed it on them. It answers with what built up or was lost, each on one of those days. It is asked again when the past has changed, and then answers for all of the days, not for what is new. A rule that answers for another day, or that isn't there, is refused (`hr.leave-rule-broken`), and a type can't name one that isn't there.
 
+Australia's are in [`./au/Leave`](../au/leave.md).
+
 Where a rule depends on a state or a province, it reads the `region` in the contract's terms. Without one, somebody is under the law of their company's `country`.
 
 ## Requests

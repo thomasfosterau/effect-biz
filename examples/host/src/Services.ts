@@ -13,6 +13,7 @@ import * as DocumentFiles from "@thomasfosterau/effect-biz/templates/DocumentFil
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
 import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
 import * as Australia from "@thomasfosterau/effect-biz/au/Australia";
+import * as AustralianLeave from "@thomasfosterau/effect-biz/au/Leave";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -126,8 +127,9 @@ const answers = Layer.mergeAll(
   // Rates are entered by hand: give it a source to import them from.
   RateSource.layerNone,
   LeadScoring.layer([]),
-  // An example: give it the rules of the law and the agreements that your companies are under.
+  // Australia's, and one as an example: give it those of the agreements that your companies are under.
   LeaveRules.layer({
+    ...AustralianLeave.rules,
     "example.four-weeks": LeaveRules.proportional({
       leave: Decimal.make("4"),
       per: Decimal.make("52"),

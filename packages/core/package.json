@@ -994,6 +994,14 @@
       "types": "./dist/au/InformationStatements.d.ts",
       "default": "./dist/au/InformationStatements.js"
     },
+    "./au/Leave": {
+      "types": "./dist/au/Leave.d.ts",
+      "default": "./dist/au/Leave.js"
+    },
+    "./au/LongServiceLeave": {
+      "types": "./dist/au/LongServiceLeave.d.ts",
+      "default": "./dist/au/LongServiceLeave.js"
+    },
     "./au/Starter": {
       "types": "./dist/au/Starter.d.ts",
       "default": "./dist/au/Starter.js"
