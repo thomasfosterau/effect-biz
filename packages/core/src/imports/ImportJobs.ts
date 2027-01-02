@@ -80,6 +80,15 @@ export interface Service extends Pick<
    */
   readonly check: (id: ImportJob.ImportJobId, input?: ImportJob.BatchInput) => Changed;
   /**
+   * Says what to do with rows that may be records which are here already: a
+   * problem of theirs is `imports.likely-match`, and has the records' ids.
+   * Nothing is joined to a record, or added beside one, until it is chosen.
+   * The rows are then to be checked again, so call `check` next. It takes
+   * `import-job:check`, and an importer that looks for matches
+   * (`imports.no-matches`).
+   */
+  readonly choose: (id: ImportJob.ImportJobId, input: ImportJob.ChooseInput) => Changed;
+  /**
    * Saves rows, each as the caller and with its cross-reference in one
    * commit. Call it until the import is `"completed"`: whatever stopped it,
    * it goes on from there, and no row is saved twice. An import that is not
@@ -146,6 +155,11 @@ export const make = (
         const input = yield* validated(ImportJob.BatchInput, raw);
         yield* authorize("check", id);
         return yield* provider.check(id, input);
+      }),
+      choose: Effect.fn("ImportJobs.choose")(function* (id, raw) {
+        const input = yield* validated(ImportJob.ChooseInput, raw);
+        yield* authorize("check", id);
+        return yield* provider.choose(id, input);
       }),
       commit: Effect.fn("ImportJobs.commit")(function* (id, raw = {}) {
         const input = yield* validated(ImportJob.CommitInput, raw);

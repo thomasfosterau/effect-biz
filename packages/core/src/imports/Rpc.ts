@@ -45,6 +45,11 @@ export const ImportsRpcs = RpcGroup.make(
     success: ImportJob.ImportJob,
     error,
   }),
+  Rpc.make("job.choose", {
+    payload: { ...jobId, ...ImportJob.ChooseInput.fields },
+    success: ImportJob.ImportJob,
+    error,
+  }),
   Rpc.make("job.commit", {
     payload: { ...jobId, ...ImportJob.CommitInput.fields },
     success: ImportJob.ImportJob,
@@ -118,6 +123,7 @@ export const layer = ImportsRpcs.toLayer({
   "imports.job.get": ({ id }) => Internal.withJobs((jobs) => jobs.get(id)),
   "imports.job.list": Internal.findJobs,
   "imports.job.check": ({ id, ...input }) => Internal.withJobs((jobs) => jobs.check(id, input)),
+  "imports.job.choose": ({ id, ...input }) => Internal.withJobs((jobs) => jobs.choose(id, input)),
   "imports.job.commit": ({ id, ...input }) => Internal.withJobs((jobs) => jobs.commit(id, input)),
   "imports.job.cancel": ({ id }) => Internal.withJobs((jobs) => jobs.cancel(id)),
   "imports.job.problems": ({ id, page }) => Internal.withJobs((jobs) => jobs.problems(id, page)),

@@ -91,6 +91,23 @@ layer(writing("sqlite"))("the migrations of imports on SQLite and D1", (it) => {
             "CREATE INDEX "effect_biz_imports_references_entity_id_idx" ON "effect_biz_imports_references" ("tenant_id", "entity_id", "id")",
             "CREATE UNIQUE INDEX "effect_biz_imports_references_source_key" ON "effect_biz_imports_references" ("tenant_id", "scope_id", "importer", "source", "source_key")",
           ],
+          [
+            "ALTER TABLE "effect_biz_imports_problems" ADD COLUMN "matches" text",
+            "CREATE TABLE "effect_biz_imports_choices" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "import_job_id" text NOT NULL,
+          "line" integer NOT NULL,
+          "choice" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE UNIQUE INDEX "effect_biz_imports_choices_line_key" ON "effect_biz_imports_choices" ("tenant_id", "import_job_id", "line")",
+          ],
         ]
       `);
     }),
@@ -181,6 +198,23 @@ layer(writing("postgres"))("the migrations of imports on Postgres", (it) => {
             "CREATE INDEX "effect_biz_imports_references_tenant_idx" ON "effect_biz_imports_references" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_imports_references_entity_id_idx" ON "effect_biz_imports_references" ("tenant_id", "entity_id" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_imports_references_source_key" ON "effect_biz_imports_references" ("tenant_id", "scope_id", "importer", "source", "source_key")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_imports_problems" ADD COLUMN "matches" jsonb",
+            "CREATE TABLE "effect_biz_imports_choices" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "import_job_id" uuid NOT NULL,
+          "line" integer NOT NULL,
+          "choice" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE UNIQUE INDEX "effect_biz_imports_choices_line_key" ON "effect_biz_imports_choices" ("tenant_id", "import_job_id", "line")",
           ],
         ]
       `);

@@ -25,6 +25,8 @@ import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
+import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as String from "effect/String";
 import type * as Actor from "../Actor.js";
 import * as BizError from "../BizError.js";
 import type * as Encryption from "../Encryption.js";
@@ -54,6 +56,8 @@ export interface Fault {
   readonly code: string;
   /** What is wrong. */
   readonly message: string;
+  /** Our ids of the records that the row may be, the likeliest first, if that is what is wrong. */
+  readonly matches?: Array.NonEmptyReadonlyArray<string>;
 }
 
 /** A row that was read, and the calls that save it. Each takes the ids its references came to, by field. */
@@ -64,6 +68,8 @@ export interface Reading {
   readonly update: (id: string, ids: Cells) => Effect.Effect<void, BizError.BizError, PerRow>;
   /** Checks it without saving, where undoing `create` would not be enough. */
   readonly check: Option.Option<(ids: Cells) => Effect.Effect<void, BizError.BizError, PerRow>>;
+  /** Finds the records that it may be already, the likeliest first. */
+  readonly match: (ids: Cells) => Effect.Effect<ReadonlyArray<string>, BizError.BizError, PerRow>;
 }
 
 /** A field of an importer's row. */
@@ -95,6 +101,8 @@ export const Description = Schema.Struct({
   key: Schema.NonEmptyArray(Schema.String),
   /** Whether it changes a record that it saved before. */
   canUpdate: Schema.Boolean,
+  /** Whether it looks for records that a new row may be already, for a person to choose. */
+  canMatch: Schema.Boolean,
 });
 
 /** An importer, as whoever maps a file to it sees it. */
@@ -150,6 +158,40 @@ export const requiredReference = <const K extends string>(
   id: Schema.Codec<K, string>,
 ) => id.annotate({ [REFERENCE]: importer });
 
+/** A cell that says yes or no: `yes`, `y`, `true` or `1`, or `no`, `n`, `false` or `0`, in any case. */
+export const YesOrNo: Schema.Codec<boolean, string> = Schema.String.check(
+  Schema.isPattern(/^(yes|y|true|1|no|n|false|0)$/i),
+).pipe(
+  Schema.decodeTo(
+    Schema.Boolean,
+    SchemaTransformation.transform({
+      decode: (cell: string) => /^(yes|y|true|1)$/i.test(cell),
+      encode: (isYes: boolean): string => (isYes ? "yes" : "no"),
+    }),
+  ),
+);
+
+/** What a cell that says yes or no says. */
+export type YesOrNo = typeof YesOrNo.Type;
+
+/** A cell that holds several of something, with a semicolon between each: `customer; supplier`. */
+export const several = <A>(item: Schema.Codec<A, string>): Schema.Codec<ReadonlyArray<A>, string> =>
+  Schema.String.pipe(
+    Schema.decodeTo(
+      Schema.Array(item),
+      SchemaTransformation.transform({
+        decode: (cell: string): ReadonlyArray<string> =>
+          Array.dedupe(
+            Array.filter(
+              Array.map(cell.split(";"), (each) => each.trim()),
+              String.isNonEmpty,
+            ),
+          ),
+        encode: (items: ReadonlyArray<string>) => items.join(";"),
+      }),
+    ),
+  );
+
 /** The importer that a field's record is brought in by. */
 const referred = (schema: Schema.Top): Option.Option<Name> =>
   Option.liftPredicate(SchemaAST.resolve(schema.ast)?.[REFERENCE], Predicate.isString);
@@ -202,7 +244,7 @@ export interface Options<
     row: Row,
     ids: Ids,
     columns: Columns<keyof Encoded & string>,
-  ) => Effect.Effect<unknown, E, R | PerRow>;
+  ) => Effect.Effect<unknown, BizError.BizError, R | PerRow>;
   /**
    * Says that some of its calls commit by themselves, before the import does.
    * An import that is stopped between the two runs them again, so each must
@@ -214,7 +256,16 @@ export interface Options<
    * `update` and drops what it stored. An importer whose `ownCommits` are
    * `all` needs this, as nothing could drop that.
    */
-  readonly check?: (row: Row, ids: Ids) => Effect.Effect<void, E, R | PerRow>;
+  readonly check?: (row: Row, ids: Ids) => Effect.Effect<void, BizError.BizError, R | PerRow>;
+  /**
+   * Finds the records that a new row may be already, the likeliest first. A
+   * row that has any is a problem until somebody says what to do with it:
+   * `update` is called for one that is to be joined to a record.
+   */
+  readonly match?: (
+    row: Row,
+    ids: Ids,
+  ) => Effect.Effect<ReadonlyArray<Id>, BizError.BizError, R | PerRow>;
   /**
    * The fields that are secret, if there are any. Nothing is kept of what they
    * say, so a row that has one is saved again each time it is brought in.
@@ -223,11 +274,11 @@ export interface Options<
 }
 
 /** What a dry run can go by: an importer whose every commit is its own has a `check`. */
-type Checkable<Row, Ids, E, R> =
+type Checkable<Row, Ids, R> =
   | { readonly ownCommits?: "updates" }
   | {
       readonly ownCommits: "all";
-      readonly check: (row: Row, ids: Ids) => Effect.Effect<void, E, R | PerRow>;
+      readonly check: (row: Row, ids: Ids) => Effect.Effect<void, BizError.BizError, R | PerRow>;
     };
 
 /** The faults of a cell, or of a service's input, each at the field it is about. */
@@ -304,7 +355,7 @@ export const make = <
   E extends BizError.BizError,
   R = never,
 >(
-  options: Options<Row, Encoded, Ids, Id, E, R> & Checkable<Row, Ids, E, R>,
+  options: Options<Row, Encoded, Ids, Id, E, R> & Checkable<Row, Ids, R>,
 ): Effect.Effect<Importer, never, R> =>
   Effect.map(Effect.context<R>(), (services) => {
     const {
@@ -320,15 +371,20 @@ export const make = <
       create,
       update,
       check,
+      match,
     } = options;
     /** What a row is saved under is the caller's, and everything else what the importer was made with. */
-    const provided = <A>(effect: Effect.Effect<A, E, R | PerRow>): Effect.Effect<A, E, PerRow> =>
+    const provided = <A>(
+      effect: Effect.Effect<A, BizError.BizError, R | PerRow>,
+    ): Effect.Effect<A, BizError.BizError, PerRow> =>
       Effect.updateContext(effect, (caller: Context.Context<PerRow>) =>
         Context.merge(services, caller),
       );
     /** What is kept of a reference was an id of its kind, or the importers do not fit together. */
-    const withIds = <A>(ids: Cells, call: (ids: Ids) => Effect.Effect<A, E, R | PerRow>) =>
-      provided(Effect.flatMap(Effect.orDie(decodeIds(ids)), call));
+    const withIds = <A>(
+      ids: Cells,
+      call: (ids: Ids) => Effect.Effect<A, BizError.BizError, R | PerRow>,
+    ) => provided(Effect.flatMap(Effect.orDie(decodeIds(ids)), call));
     const decodeRow = Schema.decodeUnknownResult(row, { errors: "all" });
     const decodeIds = Schema.decodeUnknownEffect(references);
     const idOf = Schema.decodeUnknownEffect(options.id);
@@ -347,6 +403,7 @@ export const make = <
       ownCommits: Option.fromUndefinedOr(ownCommits),
       secrets: Option.fromUndefinedOr(secrets),
       canUpdate: update !== undefined,
+      canMatch: match !== undefined,
       read: (cells, columns) =>
         Result.mapBoth(decodeRow(cells), {
           onFailure: (error) =>
@@ -378,6 +435,10 @@ export const make = <
               Option.fromUndefinedOr(check),
               (checks) => (ids: Cells) => withIds(ids, (given) => checks(decoded, given)),
             ),
+            match: (ids) =>
+              match === undefined
+                ? Effect.succeed([])
+                : withIds(ids, (given) => match(decoded, given)),
           }),
         }),
     };

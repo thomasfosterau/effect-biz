@@ -45,7 +45,15 @@ The host lists its importers with `Importer.layer`. These come with the modules:
 
 | Importer | Brings in |
 | --- | --- |
-| `PartyImporter.parties`, in `./party/PartyImporter` | Organisations and people: their names, and an email address and a phone number |
+| `PartyImporter.parties`, in `./party/PartyImporter` | Organisations and people: their names, roles, tags and identifier, how to reach them, and an address |
+| `PartyAddressImporter.addresses`, in `./party/PartyAddressImporter` | More addresses of theirs |
+| `ContactImporter.contacts`, in `./party/ContactImporter` | The people to ask for at organisations, with their roles and titles |
+| `ProfileImporter.customerProfiles`, `ProfileImporter.supplierProfiles`, in `./party/ProfileImporter` | The terms that a company sells to its customers on, and buys from its suppliers on |
+| `ProfileImporter.creditHolds`, in `./party/ProfileImporter` | Which customers it refuses credit |
+| `UnitImporter.units`, `CategoryImporter.categories`, `AttributeImporter.attributes`, each in `./catalogue/` | A tenant's own units, the categories of its products, and what their variants differ in |
+| `ProductImporter.products`, `ProductImporter.variants`, in `./catalogue/ProductImporter` | Products with their SKUs, barcodes and packs, and each way that they come |
+| `SupplierProductImporter.supplierProducts`, in `./catalogue/SupplierProductImporter` | What each supplier sells, and for how much |
+| `PriceListImporter.priceLists`, `PriceListImporter.prices`, in `./catalogue/PriceListImporter` | A company's price lists, whom each is for, and the prices on them |
 | `DepartmentImporter.departments`, in `./hr/DepartmentImporter` | A company's departments, under their codes, and what each is part of |
 | `PositionImporter.positions`, in `./hr/PositionImporter` | Its positions, the department of each, and what it reports to |
 | `EmployeeImporter.employees`, in `./hr/EmployeeImporter` | Its employees, under their numbers: who each is, their first day, where they are, and whom they report to |
@@ -62,10 +70,40 @@ Make one of your own with `Importer.make`:
 - **`references`** are the fields that name another record by its key, each an `Importer.reference`. Your calls are given our id of it.
 - **`create` and `update`** call the service that saves the record. Without `update`, a record that was brought in before is left alone. `update` is told which fields the file has a column for: leave the others as they are.
 - **`ownCommits`** says which calls commit by themselves, before the import does: `"updates"` where `update` calls several commands that change one record, or `"all"` where `create` also keeps something that no unit of work holds. They are run again if the import is stopped there, so they must then come to the same. `"all"` needs a `check` too.
+- **`match`** finds the records that a new row may be already: see [below](#likely-duplicates).
 - **`secrets`** names the fields that are secret: see [below](#secrets).
 - **`unique`** is the fields that no two rows may have alike. A dry run can't find these by itself, as it never saves the first of the two.
 
+`Importer.YesOrNo` reads a cell that says yes or no, and `Importer.several` one that holds a list with semicolons in it.
+
 Call a service, never a repository, so that the module's own rules and permissions hold. What they store must be in the unit of work that the import runs in, as it is for every service of effect-biz-orm. If yours is not, give a `check` too: a dry run calls that instead.
+
+### Customers and suppliers
+
+Run the files in this order, with the same `source`:
+
+1. `party.parties`: who they are, each under an `id`, with `customer` or `supplier` among its `roles`.
+2. `party.addresses` and `party.contacts`, if there are more than that file has. Each row has an `id` of its own, and names its `party` or `organisation` by the `id` of the first file.
+3. `party.customer-profiles` and `party.supplier-profiles`, for each company: the terms, by `party`.
+4. `party.credit-holds`, if any customer is refused credit.
+
+One file often does for several of them. Where each customer has a contact in its own row, map the contact's `id` and `organisation` both to the customer's number.
+
+**No consent to marketing is brought in with a party**, as the file is no evidence of one. What a customer owes is not either.
+
+### The catalogue
+
+Run the files in this order, with the same `source` as the suppliers and customers, which come first:
+
+1. `catalogue.units`, for those that are not among [the standard ones](../catalogue/units.md), `catalogue.categories` and `catalogue.attributes`, if there are any.
+2. `catalogue.products`, each under an `id`, which may be its SKU.
+3. `catalogue.variants`, whose `product` is that `id`. **Prices, suppliers' terms, stock and orders name what this file brings in.** For products that come one way, run the file of products again here, with its one column for both `id` and `product`. For those that come several ways, each row gives the codes of its `options`.
+4. `catalogue.supplier-products`: a row for each `supplier`, `variant` and `unit`.
+5. `catalogue.price-lists`, then `catalogue.prices`, for each company. A list names one `customer`, or the `groups` that their profiles are in. **A list with neither is for everybody**, so give one of them on each list that isn't.
+
+A price file that names a customer or a product that no earlier file had fails those rows in the dry run, with the line and the field.
+
+Kits are not brought in, nor is stock.
 
 ### A company's people
 
@@ -79,7 +117,7 @@ Run the files in this order, with the same `source`, as each names records of th
 
 One file may do for several of them: map both `person` and `number` to its one column of staff numbers, for example. People who report to each other in a circle are refused in the dry run, with the lines they are on.
 
-**A person who is in the system already is brought in a second time**: nothing looks for likely duplicates yet. Merge the two with `Parties.merge`. Leave balances and people who have left are not brought in.
+Leave balances and people who have left are not brought in.
 
 ### Secrets
 
@@ -123,6 +161,35 @@ Two things are found only when rows are saved:
 - Neither is one against the rest of the file, but for its key, its `unique` fields and circles.
 
 To check again after putting right what was not in the file, call `check` again. If the file was wrong, start another import.
+
+## Likely duplicates
+
+A new row may be a record that is here already, entered by hand or brought in from somewhere else. Nothing is joined to a record, or added beside one that it looks like, until somebody says so. The row fails with `imports.likely-match`, and the problem's `matches` are our ids of the records, the likeliest first. Choose for each such line, then check again:
+
+```ts
+import { Effect } from "effect";
+import type * as ImportJob from "@thomasfosterau/effect-biz/imports/ImportJob";
+import * as ImportJobs from "@thomasfosterau/effect-biz/imports/ImportJobs";
+
+// Joins the row on a line to the likeliest of what it was found to be like.
+export const join = (id: ImportJob.ImportJobId, { line, matches }: ImportJob.Problem) =>
+  Effect.gen(function* () {
+    const jobs = yield* ImportJobs.ImportJobs;
+    const [entityId] = yield* Effect.fromOption(matches);
+    yield* jobs.choose(id, { choices: [{ line, choice: { _tag: "Join", entityId } }] });
+    return yield* jobs.check(id);
+  });
+
+console.log(typeof join); // "function"
+```
+
+- **`Join`** makes the row that record. It is changed to what the row says, unless the import's `onChange` is `skip`, and later files find it under the source's key. Only one of the row's matches can be named: another fails with `imports.not-a-match`.
+- **`Add`** saves the row as a new record.
+- **`Skip`** leaves the row out. A later import of it asks again.
+
+Rows that the same source tells apart are never asked about, however alike they are. One that comes to look like a record after the dry run fails when it is saved, rather than being added, so import the file again and choose. `commit` with `skipFailed` leaves every row out that is not chosen for.
+
+The importers of parties and of contacts look for matches, by `Parties.findDuplicates`, and that of products by SKU and barcode. Others don't, and refuse a choice with `imports.no-matches`.
 
 ## Saving
 

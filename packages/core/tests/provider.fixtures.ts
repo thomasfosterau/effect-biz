@@ -27,6 +27,9 @@ export class StandIn extends Context.Service<
     readonly answer: Ref.Ref<unknown>;
   }
 >()("test/StandIn") {
+  /** Has every method answer this from now on. */
+  static readonly answering = (answer: unknown) =>
+    StandIn.use((standIn) => Ref.set(standIn.answer, answer));
   static readonly layer = Layer.effect(
     StandIn,
     Effect.all(

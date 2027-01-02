@@ -142,6 +142,7 @@ export const lifecycle = <
     );
   return {
     transact,
+    record,
     insert,
     change,
     /** A new id of a kind. */

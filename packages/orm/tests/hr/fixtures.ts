@@ -108,7 +108,10 @@ const rules = LeaveRules.layer({
 });
 
 /** HR and the chart it gives approvals, over the parties and companies of a database. */
-export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
+export const servicesOn = <E>(
+  database: Layer.Layer<Database, E>,
+  localisation = Localisation.layerDefault,
+) =>
   Layer.mergeAll(
     Hr.layer,
     Hr.layerTaxNumbers,
@@ -130,7 +133,7 @@ export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
         database,
         Id.layerSequential,
         Authorization.layerPermissive,
-        Localisation.layerDefault,
+        localisation,
         Extension.layer([]),
       ),
     ),

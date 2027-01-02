@@ -30,6 +30,11 @@ const make = Effect.fnUntraced(function* () {
       entity: Entity.make("ImportProblem", ImportJob.Problem),
       filterable: { importJobId: "id", pass: "number", line: "number" },
     }),
+    choices: yield* Repository.make({
+      table: tables.choices,
+      entity: Entity.make("ImportChoice", Internal.ChoiceRow),
+      filterable: { importJobId: "id", line: "number" },
+    }),
     references: yield* Repository.make({
       table: tables.references,
       entity: Entity.make(ImportReference.ENTITY, Internal.ReferenceRow),

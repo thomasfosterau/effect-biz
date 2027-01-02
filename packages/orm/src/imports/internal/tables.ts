@@ -3,6 +3,8 @@
 import * as ImportJob from "@thomasfosterau/effect-biz/imports/ImportJob";
 import * as ImportMapping from "@thomasfosterau/effect-biz/imports/ImportMapping";
 import * as ImportReference from "@thomasfosterau/effect-biz/imports/ImportReference";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -16,6 +18,23 @@ export class ReferenceRow extends Schema.Class<ReferenceRow, { readonly brand: u
   ...ImportReference.ImportReference.fields,
   /** The SHA-256 of what the row said, which tells a row that changed from one that did not. */
   digest: Schema.String,
+}) {}
+
+/** The id of a choice. */
+export const ChoiceId = Id.make("ImportChoiceId");
+
+/** What was chosen for a row that may be a record which is here already. */
+export class ChoiceRow extends Schema.Class<ChoiceRow, { readonly brand: unique symbol }>(
+  "@effect-biz/orm/imports/internal/tables/ChoiceRow",
+)({
+  id: ChoiceId,
+  /** The import. */
+  importJobId: ImportJob.ImportJobId,
+  /** The line of the file that the row starts on. */
+  line: Schema.Int,
+  /** What to do with it. */
+  choice: ImportJob.Choice,
+  audit: Audit.AuditFields,
 }) {}
 
 const declareMappings = (declare: Tables.Declare) => {
@@ -47,9 +66,9 @@ const declareJobs = (declare: Tables.Declare) => {
   return { jobs, indexes: declare.findIndexes(jobs, { companyId: "id" }) };
 };
 
-const declareProblems = (declare: Tables.Declare) => {
+const problemColumns = (declare: Tables.Declare) => {
   const { fields } = ImportJob.Problem;
-  const problems = declare.entity("imports_problems", ImportJob.ProblemId, {
+  return {
     importJobId: declare.id(ImportJob.ImportJobId),
     pass: declare.integer(fields.pass),
     line: declare.integer(fields.line),
@@ -57,17 +76,33 @@ const declareProblems = (declare: Tables.Declare) => {
     field: declare.text(Schema.String).nullable(),
     code: declare.text(fields.code),
     message: declare.text(fields.message),
+  };
+};
+
+const declareProblems = (declare: Tables.Declare) => {
+  const problems = declare.entity("imports_problems", ImportJob.ProblemId, {
+    ...problemColumns(declare),
+    matches: declare.json(Schema.NonEmptyArray(Schema.String)).nullable(),
   });
+  const { tenantId, importJobId, pass, line, id } = problems;
   return {
     problems,
+    indexes: [declare.index(problems, "job_idx", [tenantId, importJobId, pass, line, id])],
+  };
+};
+
+const declareChoices = (declare: Tables.Declare) => {
+  const choices = declare.entity("imports_choices", ChoiceId, {
+    importJobId: declare.id(ImportJob.ImportJobId),
+    line: declare.integer(Schema.Int),
+    choice: declare.json(ImportJob.Choice),
+  });
+  return {
+    choices,
     indexes: [
-      declare.index(problems, "job_idx", [
-        problems.tenantId,
-        problems.importJobId,
-        problems.pass,
-        problems.line,
-        problems.id,
-      ]),
+      declare.index(choices, "line_key", [choices.tenantId, choices.importJobId, choices.line], {
+        unique: true,
+      }),
     ],
   };
 };
@@ -102,14 +137,22 @@ export const tables = Tables.make((declare) => {
   const { jobs, indexes: ofJobs } = declareJobs(declare);
   const { problems, indexes: ofProblems } = declareProblems(declare);
   const { references, indexes: ofReferences } = declareReferences(declare);
+  const { choices, indexes: ofChoices } = declareChoices(declare);
   return {
     mappings,
     jobs,
     problems,
     references,
+    choices,
     indexes: [...ofMappings, ...ofJobs, ...ofProblems, ...ofReferences],
+    choiceIndexes: ofChoices,
   };
 });
+
+/** The problems as the first version has them, which never changes. */
+const firstProblems = Tables.make((declare) =>
+  declare.entity("imports_problems", ImportJob.ProblemId, problemColumns(declare)),
+);
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -118,13 +161,32 @@ export const module = Migrations.make({
   versions: [
     {
       id: "0001_create_imports",
-      declared: Effect.map(tables, ({ mappings, jobs, problems, references, indexes }) => [
-        mappings,
-        jobs,
-        problems,
-        references,
-        ...indexes,
-      ]),
+      declared: Effect.zipWith(
+        tables,
+        firstProblems,
+        ({ mappings, jobs, references, indexes }, problems) => [
+          mappings,
+          jobs,
+          problems,
+          references,
+          ...indexes,
+        ],
+      ),
+    },
+    {
+      id: "0002_create_import_choices",
+      declared: Effect.map(
+        tables,
+        ({ mappings, jobs, problems, references, choices, indexes, choiceIndexes }) => [
+          mappings,
+          jobs,
+          problems,
+          references,
+          ...indexes,
+          choices,
+          ...choiceIndexes,
+        ],
+      ),
     },
   ],
 });

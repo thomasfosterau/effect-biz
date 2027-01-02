@@ -4,7 +4,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
-import type * as ImportJob from "@thomasfosterau/effect-biz/imports/ImportJob";
+import * as ImportJob from "@thomasfosterau/effect-biz/imports/ImportJob";
 import type * as ImportPlan from "@thomasfosterau/effect-biz/imports/ImportPlan";
 import * as ImportReference from "@thomasfosterau/effect-biz/imports/ImportReference";
 import { patched } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -17,6 +17,7 @@ import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
+import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -32,7 +33,7 @@ export interface Settled {
 }
 
 /** What of a job its rows are saved by. */
-type Job = Pick<ImportJob.ImportJob, "companyId" | "source" | "onChange">;
+type Job = Pick<ImportJob.ImportJob, "id" | "companyId" | "source" | "onChange">;
 
 /** A row was refused. */
 class Refused extends Data.TaggedError("Refused")<{
@@ -89,6 +90,22 @@ export const failed = (faults: ReadonlyArray<Importer.Fault>): Settled => ({
   saved: Option.none(),
 });
 
+const notAMatch: Importer.Fault = {
+  field: Option.none(),
+  code: "imports.not-a-match",
+  message: "It is to be joined to a record that it does not look like",
+};
+
+const likelyMatch = (
+  { entity }: Importer.Importer,
+  matches: Array.NonEmptyReadonlyArray<string>,
+): Importer.Fault => ({
+  field: Option.none(),
+  code: "imports.likely-match",
+  message: `It may be a ${entity} that is here already: choose whether to join it, add it or skip it`,
+  matches,
+});
+
 /** What came of a row, unless what it failed with stops the pass. */
 const told = (
   { fields }: Importer.Importer,
@@ -119,7 +136,7 @@ const told = (
 
 /** Checks and saves the rows of an importer. */
 export const rows = Effect.fnUntraced(function* () {
-  const { references } = yield* ImportsStores;
+  const { references, choices } = yield* ImportsStores;
   const importers = yield* Importer.Importers;
   const unitOfWork = yield* UnitOfWork.UnitOfWork;
   const ids = yield* Id.IdGenerator;
@@ -214,6 +231,55 @@ export const rows = Effect.fnUntraced(function* () {
       .pipe(Effect.catchTag("AlreadyExists", Effect.die));
   });
 
+  /** What was chosen for a row that may be a record which is here already. */
+  const chosen = Effect.fnUntraced(function* (job: Job, { line }: ImportPlan.Row) {
+    const { items } = yield* choices
+      .find({ eq: { importJobId: job.id, line } }, { limit: 1 })
+      .pipe(Effect.catchTag("ValidationError", Effect.die));
+
+    return Option.map(Array.head(items), ({ choice }) => choice);
+  });
+
+  /** Whether the job's source knows a record already, by another key: it tells the two apart itself. */
+  const isKnown = (importer: Importer.Importer, job: Job) => (entityId: string) =>
+    Effect.gen(function* () {
+      const scopeId = yield* scopeOf(importer, job);
+      const { items } = yield* references
+        .find(
+          { eq: { scopeId, importer: importer.name, source: job.source, entityId } },
+          { limit: 1 },
+        )
+        .pipe(Effect.catchTag("ValidationError", Effect.die));
+
+      return Array.isReadonlyArrayNonEmpty(items);
+    });
+
+  /** What a new row is to be saved as, where it may be a record that is here already. */
+  const matched = Effect.fnUntraced(function* (
+    importer: Importer.Importer,
+    job: Job,
+    row: ImportPlan.Row,
+    matches: Effect.Effect<ReadonlyArray<string>, BizError.BizError, Importer.PerRow>,
+  ) {
+    if (!importer.canMatch) return ImportJob.Choice.make({ _tag: "Add" });
+    const choice = yield* chosen(job, row);
+    if (Option.isSome(choice)) {
+      const { value } = choice;
+      return Predicate.isTagged(value, "Join") && !Array.contains(yield* matches, value.entityId)
+        ? yield* new Refused({ faults: [notAMatch] })
+        : value;
+    }
+    const unknown = yield* Effect.filter(
+      yield* matches,
+      (id) => Effect.map(isKnown(importer, job)(id), (known) => !known),
+      { concurrency: 1 },
+    );
+
+    return Array.isReadonlyArrayNonEmpty(unknown)
+      ? yield* new Refused({ faults: [likelyMatch(importer, unknown)] })
+      : ImportJob.Choice.make({ _tag: "Add" });
+  });
+
   /** What is to be done with a row: no call where it is left, or names one that is yet to be saved. */
   const examine = Effect.fnUntraced(function* (
     importer: Importer.Importer,
@@ -228,21 +294,44 @@ export const rows = Effect.fnUntraced(function* () {
     const current = yield* digestOf(importer, row.cells);
     // Nobody can tell whether a secret is what it was.
     const isTold = !Array.some(Record.keys(row.cells), (field) => isSecret(importer, field));
-    const isLeft = Option.exists(
-      before,
-      (saved) =>
-        (isTold && saved.digest === current) || job.onChange === "skip" || !importer.canUpdate,
-    );
-    if (isLeft) return { outcome: "skipped", call: Option.none() } as const;
+    const changes = importer.canUpdate && job.onChange === "update";
+    const left = { outcome: "skipped", call: Option.none() } as const;
+    if (Option.exists(before, ({ digest: last }) => !changes || (isTold && last === current))) {
+      return left;
+    }
+    const resolvedIds = yield* resolved(job, row, isDry);
+    if (Option.isNone(resolvedIds)) {
+      return {
+        outcome: Option.isSome(before) ? "updated" : "created",
+        call: Option.none(),
+      } as const;
+    }
+    const named = resolvedIds.value;
+    const choice = Option.isSome(before)
+      ? ImportJob.Choice.make({ _tag: "Join", entityId: before.value.entityId })
+      : yield* matched(importer, job, row, reading.match(named));
+    if (Predicate.isTagged(choice, "Skip")) return left;
+    // The record that it is already, if it is one.
+    const target = Predicate.isTagged(choice, "Join")
+      ? Option.some(choice.entityId)
+      : Option.none();
+    const outcome = Option.match(target, {
+      onNone: () => "created" as const,
+      onSome: () => (changes ? ("updated" as const) : ("skipped" as const)),
+    });
 
     return {
-      outcome: Option.isSome(before) ? "updated" : "created",
-      call: Option.map(yield* resolved(job, row, isDry), (named) => ({
-        reading,
+      outcome,
+      call: Option.some({
         before,
+        target,
         current,
-        named,
-      })),
+        create: reading.create(named),
+        check: Option.map(reading.check, (check) => check(named)),
+        update: Option.filter(target, () => changes).pipe(
+          Option.map((id) => Effect.as(reading.update(id, named), id)),
+        ),
+      }),
     } as const;
   });
 
@@ -255,33 +344,32 @@ export const rows = Effect.fnUntraced(function* () {
   ) {
     const { outcome, call } = yield* examine(importer, job, row, isDry);
     if (Option.isNone(call)) return { outcome, saved: savedBefore };
-    const { reading, before, current, named } = call.value;
+    const { before, target, current, create, update, check } = call.value;
 
+    const entityId = Option.getOrElse(
+      Option.firstSomeOf([
+        Option.map(savedBefore, Effect.succeed),
+        update,
+        Option.map(target, Effect.succeed),
+      ]),
+      () => create,
+    );
     const save = Option.match(before, {
-      onNone: () =>
-        Effect.flatMap(
-          Option.match(savedBefore, {
-            onNone: () => reading.create(named),
-            onSome: Effect.succeed,
-          }),
-          (entityId) => keep(importer, job, row, entityId),
-        ),
+      onNone: () => Effect.flatMap(entityId, (id) => keep(importer, job, row, id)),
       onSome: (saved) =>
         Effect.andThen(
-          Option.isSome(savedBefore) ? Effect.void : reading.update(saved.entityId, named),
+          entityId,
           references
             .update(new ReferenceRow(patched(saved, { digest: current })))
             .pipe(Effect.catchTags({ InvalidTransition: Effect.die })),
         ),
     });
     yield* isDry
-      ? Option.match(reading.check, {
-          onNone: () =>
-            UnitOfWork.within(unitOfWork, Effect.andThen(save, Effect.fail(new Undone()))).pipe(
-              Effect.catchTag("Undone", () => Effect.void),
-            ),
-          onSome: (check) => check(named),
-        })
+      ? Option.getOrElse(check, () =>
+          UnitOfWork.within(unitOfWork, Effect.andThen(save, Effect.fail(new Undone()))).pipe(
+            Effect.catchTag("Undone", () => Effect.void),
+          ),
+        )
       : UnitOfWork.within(unitOfWork, save);
 
     return { outcome, saved: savedBefore };
@@ -304,15 +392,10 @@ export const rows = Effect.fnUntraced(function* () {
         pass,
         Effect.gen(function* () {
           const { outcome, call } = yield* examine(importer, job, row, pass.isDry);
-          const saving = Option.flatMap(call, ({ reading, before, named }) =>
-            Option.match(before, {
-              onNone: () =>
-                Option.contains(importer.ownCommits, "all")
-                  ? Option.some(reading.create(named))
-                  : Option.none(),
-              onSome: ({ entityId }) =>
-                Option.some(Effect.as(reading.update(entityId, named), entityId)),
-            }),
+          const saving = Option.flatMap(call, ({ target, update, create }) =>
+            Option.isNone(target) && Option.contains(importer.ownCommits, "all")
+              ? Option.some(create)
+              : update,
           );
 
           return { outcome, saved: yield* Effect.transposeOption(saving) };

@@ -35,6 +35,7 @@ It says nothing of who keeps the records. The host provides that:
 | `./catalogue/ConfiguredPrices` | The port that answers what the options of a configured variant add to its price. |
 | `./catalogue/ProductCosts` | The port that answers what a product costs. |
 | `./catalogue/AttributeEvent`, `./catalogue/CategoryEvent`, `./catalogue/DiscountRuleEvent`, `./catalogue/PriceListEvent`, `./catalogue/PriceListItemEvent`, `./catalogue/ProductEvent`, `./catalogue/SupplierProductEvent`, `./catalogue/UnitEvent` | The domain events the commands record. |
+| `./catalogue/UnitImporter`, `./catalogue/CategoryImporter`, `./catalogue/AttributeImporter`, `./catalogue/ProductImporter`, `./catalogue/SupplierProductImporter`, `./catalogue/PriceListImporter` | Bring the catalogue in from files, for [imports](../imports/README.md#the-catalogue). |
 | `./catalogue/HttpApi` | The services over JSON:API, a group for each part. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./catalogue/Rpc` | The services over `effect/rpc`, a group for each part. |
 | `./catalogue/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |

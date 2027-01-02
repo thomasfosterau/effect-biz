@@ -15,6 +15,7 @@ Imports only core's foundation (`packages/core/src/*.ts`) and effect-auth, an op
 - **No fault, problem, error or event holds what the file says**: a fault names a field and a line. `Importer.faultsOf` drops an error's key and ids, which may be the file's own words. A business rule's `reason` is shown, so a reason must not quote its input.
 - **A plan is pure and repeatable** (`ImportPlan.make`): a job keeps only how many of its rows are done, and finds its place again from the file.
 - **A row commits with its cross-reference and with the job that counts it**, in one unit of work. That is what makes a row saved exactly once. The exception is an importer's `ownCommits`, which come before the import's: for changes that are several commands on one record, which one commit can't hold, and for what no unit of work holds, such as a secret. An import stopped between the two runs them again, so they must then come to the same.
+- **Nothing is joined to a record, or added beside one it looks like, until a person chooses.** An importer with a `match` has such a row fail, in the dry run and at the commit alike, and a `Join` names only what `match` finds then. What one source knows by two keys is two records.
 - **What a file has no column for stays as it is**; an empty cell of a column that it has says that there is nothing. `update` asks `columns.has`.
 - **A dry run stores nothing but the job and its problems.** A row that names another row of the file which is yet to be saved is not put to the module's service.
 - **A secret is in a field that `secrets` names**, never in the key. Its file is encrypted while it is kept, and a cross-reference's digest leaves it out, so a row that has one is saved again each time.
@@ -31,3 +32,4 @@ Imports only core's foundation (`packages/core/src/*.ts`) and effect-auth, an op
 - **Import job** — one file, and how far it has come. A **pass** goes through its rows once, to check them or to save them.
 - **Mapping** — which column each field of an importer is read from, kept to be used again.
 - **Problem** — a fault as a job keeps it.
+- **Match** — a record that is here already and may be what a new row says. A **choice** is what a person says to do with the row: join it, add it or skip it.

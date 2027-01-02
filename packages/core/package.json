@@ -1606,6 +1606,10 @@
       "types": "./dist/catalogue/AttributeEvent.d.ts",
       "default": "./dist/catalogue/AttributeEvent.js"
     },
+    "./catalogue/AttributeImporter": {
+      "types": "./dist/catalogue/AttributeImporter.d.ts",
+      "default": "./dist/catalogue/AttributeImporter.js"
+    },
     "./catalogue/Attributes": {
       "types": "./dist/catalogue/Attributes.d.ts",
       "default": "./dist/catalogue/Attributes.js"
@@ -1633,6 +1637,10 @@
     "./catalogue/Client": {
       "types": "./dist/catalogue/Client.d.ts",
       "default": "./dist/catalogue/Client.js"
+    },
+    "./catalogue/CategoryImporter": {
+      "types": "./dist/catalogue/CategoryImporter.d.ts",
+      "default": "./dist/catalogue/CategoryImporter.js"
     },
     "./catalogue/ConfiguredPrices": {
       "types": "./dist/catalogue/ConfiguredPrices.d.ts",
@@ -1674,6 +1682,10 @@
       "types": "./dist/catalogue/PriceListEvent.d.ts",
       "default": "./dist/catalogue/PriceListEvent.js"
     },
+    "./catalogue/PriceListImporter": {
+      "types": "./dist/catalogue/PriceListImporter.d.ts",
+      "default": "./dist/catalogue/PriceListImporter.js"
+    },
     "./catalogue/PriceListItem": {
       "types": "./dist/catalogue/PriceListItem.d.ts",
       "default": "./dist/catalogue/PriceListItem.js"
@@ -1706,6 +1718,10 @@
       "types": "./dist/catalogue/ProductEvent.d.ts",
       "default": "./dist/catalogue/ProductEvent.js"
     },
+    "./catalogue/ProductImporter": {
+      "types": "./dist/catalogue/ProductImporter.d.ts",
+      "default": "./dist/catalogue/ProductImporter.js"
+    },
     "./catalogue/Products": {
       "types": "./dist/catalogue/Products.d.ts",
       "default": "./dist/catalogue/Products.js"
@@ -1730,6 +1746,10 @@
       "types": "./dist/catalogue/SupplierProductEvent.d.ts",
       "default": "./dist/catalogue/SupplierProductEvent.js"
     },
+    "./catalogue/SupplierProductImporter": {
+      "types": "./dist/catalogue/SupplierProductImporter.d.ts",
+      "default": "./dist/catalogue/SupplierProductImporter.js"
+    },
     "./catalogue/SupplierProducts": {
       "types": "./dist/catalogue/SupplierProducts.d.ts",
       "default": "./dist/catalogue/SupplierProducts.js"
@@ -1741,6 +1761,10 @@
     "./catalogue/UnitEvent": {
       "types": "./dist/catalogue/UnitEvent.d.ts",
       "default": "./dist/catalogue/UnitEvent.js"
+    },
+    "./catalogue/UnitImporter": {
+      "types": "./dist/catalogue/UnitImporter.d.ts",
+      "default": "./dist/catalogue/UnitImporter.js"
     },
     "./catalogue/Units": {
       "types": "./dist/catalogue/Units.d.ts",
@@ -1858,6 +1882,10 @@
       "types": "./dist/party/Client.d.ts",
       "default": "./dist/party/Client.js"
     },
+    "./party/ContactImporter": {
+      "types": "./dist/party/ContactImporter.d.ts",
+      "default": "./dist/party/ContactImporter.js"
+    },
     "./party/Duplicate": {
       "types": "./dist/party/Duplicate.d.ts",
       "default": "./dist/party/Duplicate.js"
@@ -1882,6 +1910,10 @@
       "types": "./dist/party/PartyAccess.d.ts",
       "default": "./dist/party/PartyAccess.js"
     },
+    "./party/PartyAddressImporter": {
+      "types": "./dist/party/PartyAddressImporter.d.ts",
+      "default": "./dist/party/PartyAddressImporter.js"
+    },
     "./party/PartyEvent": {
       "types": "./dist/party/PartyEvent.d.ts",
       "default": "./dist/party/PartyEvent.js"
@@ -1901,6 +1933,10 @@
     "./party/ProfileEvent": {
       "types": "./dist/party/ProfileEvent.d.ts",
       "default": "./dist/party/ProfileEvent.js"
+    },
+    "./party/ProfileImporter": {
+      "types": "./dist/party/ProfileImporter.d.ts",
+      "default": "./dist/party/ProfileImporter.js"
     },
     "./party/Profiles": {
       "types": "./dist/party/Profiles.d.ts",

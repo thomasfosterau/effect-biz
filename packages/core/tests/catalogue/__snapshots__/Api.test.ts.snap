@@ -14943,6 +14943,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "extensions": {
                             "type": "object",
                           },
+                          "isActive": {
+                            "type": "boolean",
+                          },
                           "isManufacturable": {
                             "type": "boolean",
                           },

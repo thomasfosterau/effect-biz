@@ -39,10 +39,13 @@ export const Status = Schema.Literals([
 /** Where an import stands. */
 export type Status = typeof Status.Type;
 
-/** What to do with a row that was imported before and has changed since. */
+/**
+ * What to do with a row whose record is here already, from an earlier import
+ * or joined to it by a {@link Choice}, and says otherwise.
+ */
 export const OnChange = Schema.Literals(["update", "skip"]);
 
-/** What to do with a row that was imported before and has changed since. */
+/** What to do with a row whose record is here already. */
 export type OnChange = typeof OnChange.Type;
 
 /** What can come of a row. */
@@ -164,6 +167,41 @@ export const CommitInput = Schema.Struct({
 /** How to save the rows. */
 export type CommitInput = typeof CommitInput.Type;
 
+/** What to do with a row that may be a record which is here already. */
+export const Choice = Schema.Union([
+  /** It is that record, which must be one of the row's matches. */
+  Schema.TaggedStruct("Join", {
+    /** Our id of the record. */
+    entityId: Schema.NonEmptyString,
+  }),
+  /** It is another record: save it as a new one. */
+  Schema.TaggedStruct("Add", {}),
+  /** Leave it out. */
+  Schema.TaggedStruct("Skip", {}),
+]);
+
+/** What to do with a row that may be a record which is here already. */
+export type Choice = typeof Choice.Type;
+
+/** The most rows that are chosen for at once. */
+export const maxChoices = 100;
+
+/** What to do with some rows, in place of what was chosen for them before. */
+export const ChooseInput = Schema.Struct({
+  /** A choice for each row. */
+  choices: Schema.NonEmptyArray(
+    Schema.Struct({
+      /** The line of the file that the row starts on. */
+      line: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+      /** What to do with it. */
+      choice: Choice,
+    }),
+  ).check(Schema.isMaxLength(maxChoices)),
+});
+
+/** What to do with some rows. */
+export type ChooseInput = typeof ChooseInput.Type;
+
 /** The id of a problem. */
 export const ProblemId = Id.make("ImportProblemId");
 
@@ -187,6 +225,8 @@ export class Problem extends Schema.Class<Problem, { readonly brand: unique symb
   code: Schema.String,
   /** What is wrong. */
   message: Schema.String,
+  /** Our ids of the records that the row may be, the likeliest first: choose between them with `choose`. */
+  matches: Schema.OptionFromNullOr(Schema.NonEmptyArray(Schema.String)),
   /** When it was found. */
   audit: Audit.AuditFields,
 }) {}
