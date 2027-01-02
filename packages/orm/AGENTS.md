@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets and the CRM. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM and HR. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -72,9 +72,17 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **A revision's number is the highest there is and one more**, archived bills included; the unique index refuses one that was taken meanwhile, and the unit of work tries again.
 - **`internal/stores.ts` is not provided to the host**.
 
+### HR (`src/hr/`)
+
+- **Every command runs in `command` of `internal/changing.ts`**, which holds the tenant's row in `hr_charts` before it reads: cycles, overlapping employments and things in use are checked on what is still so at the commit.
+- **`internal/reporting.ts` looks up, and core's `Reporting` decides.** Neither a status nor a manager is stored.
+- **`OrgChart` names nobody where it is not clear who is meant**: the wrong approver is worse than none. It loads the workflow module's port, so it is a subpath of its own.
+- **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.
+- **`internal/stores.ts` is not provided to the host**: `Hr.layer`, `OrgChart.layer` and the subscriber build it for themselves, over the same database.
+
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/` and `tests/crm/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/` and `tests/hr/` for those modules, over the fixtures of core's tests for the modules beneath it.
 
 Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
 

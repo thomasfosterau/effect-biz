@@ -405,7 +405,8 @@ export const make = <A extends Audit.Audited, T extends Type.Any, Event extends 
       Effect.map(
         Effect.all(
           [
-            Schema.encodeUnknownEffect(Domain)(value),
+            // A struct of no fields would pass the entity through whole.
+            Schema.encodeUnknownEffect(Domain)(Record.isEmptyReadonlyRecord(fields) ? {} : value),
             Schema.encodeEffect(Key)({ id: value.id }),
             Schema.encodeEffect(AuditRow)({
               version: value.audit.version,
