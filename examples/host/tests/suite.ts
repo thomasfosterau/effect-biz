@@ -12,6 +12,7 @@ import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -340,6 +341,21 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ),
         eventually,
       );
+
+      // It is owed from then on, and is in the ageing.
+      const owed = yield* lee.payables["payable.list"]({
+        query: { filter: Filter.eq("entityId", draft.id) },
+      }).pipe(
+        Effect.flatMap(({ data }) => Effect.fromOption(Array.head(data))),
+        eventually,
+      );
+      expect([owed.attributes.reference, owed.attributes.dueOn]).toEqual(["INV-7", "2026-07-20"]);
+      const { meta } = yield* lee.payables["payable.ageing"]({
+        payload: { meta: { asAt: owed.attributes.date, payeeId: supplier.id } },
+      });
+      expect(Array.map(meta.rows, ({ total: all }) => BigDecimal.format(all.amount))).toEqual([
+        "329.97",
+      ]);
     }),
   );
 

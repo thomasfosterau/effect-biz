@@ -286,6 +286,38 @@
       "types": "./dist/manufacturing/Rpc.d.ts",
       "default": "./dist/manufacturing/Rpc.js"
     },
+    "./payables": {
+      "types": "./dist/payables/index.d.ts",
+      "default": "./dist/payables/index.js"
+    },
+    "./payables/Ageing": {
+      "types": "./dist/payables/Ageing.d.ts",
+      "default": "./dist/payables/Ageing.js"
+    },
+    "./payables/HttpApi": {
+      "types": "./dist/payables/HttpApi.d.ts",
+      "default": "./dist/payables/HttpApi.js"
+    },
+    "./payables/Payable": {
+      "types": "./dist/payables/Payable.d.ts",
+      "default": "./dist/payables/Payable.js"
+    },
+    "./payables/PayableEvent": {
+      "types": "./dist/payables/PayableEvent.d.ts",
+      "default": "./dist/payables/PayableEvent.js"
+    },
+    "./payables/Payables": {
+      "types": "./dist/payables/Payables.d.ts",
+      "default": "./dist/payables/Payables.js"
+    },
+    "./payables/ProviderInternal": {
+      "types": "./dist/payables/ProviderInternal.d.ts",
+      "default": "./dist/payables/ProviderInternal.js"
+    },
+    "./payables/Rpc": {
+      "types": "./dist/payables/Rpc.d.ts",
+      "default": "./dist/payables/Rpc.js"
+    },
     "./invoicing": {
       "types": "./dist/invoicing/index.d.ts",
       "default": "./dist/invoicing/index.js"

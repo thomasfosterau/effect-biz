@@ -10,6 +10,7 @@ import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/Ex
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
+import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
@@ -88,6 +89,7 @@ const modules = [
   Invoicing.module,
   Bills.module,
   Manufacturing.module,
+  Payables.module,
 ];
 
 /** Creates or updates the tables. What is built on this layer finds them there. */

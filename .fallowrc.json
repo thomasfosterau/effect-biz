@@ -63,6 +63,7 @@
       { "name": "invoicing", "patterns": ["packages/core/src/invoicing/**"] },
       { "name": "ledger", "patterns": ["packages/core/src/ledger/**"] },
       { "name": "manufacturing", "patterns": ["packages/core/src/manufacturing/**"] },
+      { "name": "payables", "patterns": ["packages/core/src/payables/**"] },
       { "name": "payment-terms", "patterns": ["packages/core/src/payment-terms/**"] },
       { "name": "purchasing", "patterns": ["packages/core/src/purchasing/**"] },
       { "name": "tax", "patterns": ["packages/core/src/tax/**"] },
@@ -100,6 +101,7 @@
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
       { "from": "manufacturing", "allow": ["catalogue", "foundation"] },
+      { "from": "payables", "allow": ["foundation", "party"] },
       {
         "from": "invoicing",
         "allow": ["catalogue", "foundation", "ledger", "party", "payment-terms", "tax"]
@@ -124,6 +126,7 @@
         "from": "orm",
         "allow": [
           "manufacturing",
+          "payables",
           "invoicing",
           "bills",
           "hr",
