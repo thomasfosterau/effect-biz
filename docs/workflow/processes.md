@@ -79,7 +79,7 @@ const ordersToCash = ProcessManager.toLayer(OrderToCash, ({ documentId, step, wa
 
 const order = (id: string) => ({ kind: "Order", id, version: 1 });
 
-/** The processes, once there are so many and all are over. */
+// The processes, once there are so many and all are over.
 const whenOver = (count: number) =>
   Processes.Processes.use((service) => service.find({ sort: [{ field: "startedAt" }] })).pipe(
     Effect.repeat({
