@@ -1,12 +1,12 @@
 # `@thomasfosterau/effect-biz/manufacturing`
 
-Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, both in revisions; and work orders, which have some of it made. Guide: [`docs/manufacturing/`](../../../../docs/manufacturing/).
+Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, both in revisions; work orders, which have some of it made; and planning, which says what to make and buy. Guide: [`docs/manufacturing/`](../../../../docs/manufacturing/).
 
 ## Boundary
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/manufacturing/` is the provider that stores it, and nothing here may need it.
 
-Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders alone: where they are made, and what they reserve and bring. Neither imports it.
+Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders, where they are made, and what they reserve and bring, and for planning, what there is, is promised and is to come. Neither imports it.
 
 ## Invariants
 
@@ -28,12 +28,16 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **What an order asks of inventory is worked out here** (`internal/ordering.ts`): its demand by the ids of its components, and its supply by its own id, or a by-product's.
 - **What is done for an order is added to its `progress`** (`internal/doing.ts`), in one unit of work with the moves, which name the order as their source and the line of the plan. Each command posts once.
 - **What something was to cost is not on the order**, which more people read than may see costs: inventory keeps it with what is expected.
-- **Inventory is asked as the system principal** `WorkOrders.NAME`, never as the caller.
+- **Inventory is asked as a system principal**, `WorkOrders.NAME` or `Planning.NAME`, never as the caller.
+- **A plan is worked out here, and only here** (`internal/planning.ts`, over `internal/netting.ts`), from a snapshot that a provider read. The same snapshot always gives the same plan. It changes no document, and a run never changes.
+- **A planned work order is planned around as it is**: inventory hears of one only once it is released, so the plan adds what it takes and brings. Count neither twice.
+- **What can't be planned is a line with a reason**, and stops nothing else, but for a cycle.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
 ## Terms
 
+- **Planning run** — one plan of a warehouse, with a **line** for each thing to do. It is **netted**: what there is and is to come is taken off what is needed.
 - **Work order** — some of a variant to make in a warehouse, by a day.
 - **Bill of materials** — what a company makes some of a variant from. Each is one **revision** of the recipe.
 - **Component** — something used in the making. An **alternate** may be used in its place.

@@ -1,0 +1,74 @@
+/**
+ * Planning runs that are kept in the host's database: Postgres, SQLite or
+ * Cloudflare D1. It provides core's `manufacturing/Planning`, apart from the
+ * rest of manufacturing because it needs inventory, and with tables of its own
+ * so that only a host that plans has them.
+ *
+ * {@link module} is the tables, for the host's `Migrator.run`, and
+ * {@link layer} the service over them.
+ *
+ * See {@link layer} for an example.
+ *
+ * @module
+ */
+
+import type * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
+import type * as Extension from "@thomasfosterau/effect-biz/Extension";
+import type * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
+import type * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
+import type * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/ReplenishmentRules";
+import type * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
+import type * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import type * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import type { LookUp } from "../LookUp.js";
+import type * as Migrator from "../sql/Migrator.js";
+import { planningLookUp } from "./internal/planLookUp.js";
+import { module as tables } from "./internal/planStores.js";
+import { planning } from "./internal/planning.js";
+import type * as Manufacturing from "./Manufacturing.js";
+
+/** What the rest of manufacturing needs, and inventory. */
+export type Dependencies =
+  | Exclude<Manufacturing.Dependencies, ProductCosts.ProductCosts | Extension.ExtensionRegistry>
+  | Arrivals.Arrivals
+  | ReplenishmentRules.ReplenishmentRules
+  | Reservations.Reservations
+  | Stock.Stock
+  | SupplierProducts.SupplierProducts
+  | Warehouses.Warehouses;
+
+/**
+ * What planning asks of others, as the system principal `Planning.NAME` of
+ * core's module. Allow it with `LookUp.policies`.
+ */
+export const lookUp: LookUp = planningLookUp;
+
+/** The tables of planning runs, for `Migrator.run`: list it with `Manufacturing.module`, whose tables a run reads. */
+export const module: Migrator.Module = tables;
+
+/**
+ * The service, over the tables of {@link module} and `Manufacturing.module`.
+ *
+ * What {@link lookUp} says has to be allowed, or a run is `Unavailable`. A run
+ * reads before it writes, and holds nothing meanwhile: stock that moves while
+ * it reads is put right by the next run.
+ *
+ * @example
+ * ```ts
+ * import { Layer } from "effect";
+ * import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+ * import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
+ *
+ * // Give it what the two modules need: the database, the catalogue and the rest.
+ * export const layer = Planning.layer.pipe(Layer.provideMerge(Inventory.layer));
+ *
+ * console.log(Planning.module.name, Layer.isLayer(layer)); // "manufacturing-planning" true
+ * ```
+ */
+export const layer: Layer.Layer<Planning.Planning, never, Dependencies> = Layer.effect(
+  Planning.Planning,
+  Effect.flatMap(planning, Planning.make),
+);

@@ -1,6 +1,6 @@
 /**
- * Bills of materials, routings, work centres and work orders over `effect/rpc`:
- * the same commands and queries as over HTTP.
+ * Bills of materials, routings, work centres, work orders and planning runs over
+ * `effect/rpc`: the same commands and queries as over HTTP.
  *
  * See {@link layer} for an example.
  *
@@ -15,6 +15,7 @@ import * as Audit from "../Audit.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
 import * as Explosion from "./Explosion.js";
 import * as LeadTime from "./LeadTime.js";
+import * as PlanningRun from "./PlanningRun.js";
 import * as RolledUpCost from "./RolledUpCost.js";
 import * as Routing from "./Routing.js";
 import * as WorkCentre from "./WorkCentre.js";
@@ -333,4 +334,41 @@ export const layerWorkOrders = WorkOrderRpcs.toLayer({
     Internal.withWorkOrders((orders) => orders.complete(payload.id, payload.version)),
   "work-orders.work-order.cancel": (payload) =>
     Internal.withWorkOrders((orders) => orders.cancel(payload.id, payload.reason, payload.version)),
+});
+
+/** Every command and query of `Planning`. */
+export const PlanningRpcs = RpcGroup.make(
+  Rpc.make("planning-run.run", {
+    payload: PlanningRun.RunInput,
+    success: PlanningRun.PlanningRun,
+    error,
+  }),
+  Rpc.make("planning-run.get", {
+    payload: { id: PlanningRun.PlanningRunId },
+    success: PlanningRun.PlanningRun,
+    error,
+  }),
+  Rpc.make("planning-run.list", {
+    payload: Internal.ListPlanningRuns,
+    success: Api.page(PlanningRun.PlanningRun),
+    error,
+  }),
+  Rpc.make("plan-line.list", {
+    payload: Internal.SearchPlanLines,
+    success: Api.page(PlanningRun.PlanLine),
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("planning-runs.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link PlanningRpcs}, over `Planning`. */
+export const layerPlanning = PlanningRpcs.toLayer({
+  "planning-runs.planning-run.run": (input) =>
+    Internal.withPlanning((planning) => planning.run(input)),
+  "planning-runs.planning-run.get": (payload) =>
+    Internal.withPlanning((planning) => planning.get(payload.id)),
+  "planning-runs.planning-run.list": Internal.findPlanningRuns,
+  "planning-runs.plan-line.list": Internal.findPlanLines,
 });

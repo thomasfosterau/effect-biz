@@ -446,6 +446,18 @@
       "types": "./dist/manufacturing/LeadTime.d.ts",
       "default": "./dist/manufacturing/LeadTime.js"
     },
+    "./manufacturing/Planning": {
+      "types": "./dist/manufacturing/Planning.d.ts",
+      "default": "./dist/manufacturing/Planning.js"
+    },
+    "./manufacturing/PlanningRun": {
+      "types": "./dist/manufacturing/PlanningRun.d.ts",
+      "default": "./dist/manufacturing/PlanningRun.js"
+    },
+    "./manufacturing/PlanningRunEvent": {
+      "types": "./dist/manufacturing/PlanningRunEvent.d.ts",
+      "default": "./dist/manufacturing/PlanningRunEvent.js"
+    },
     "./manufacturing/ProviderInternal": {
       "types": "./dist/manufacturing/ProviderInternal.d.ts",
       "default": "./dist/manufacturing/ProviderInternal.js"

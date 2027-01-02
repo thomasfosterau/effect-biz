@@ -1,7 +1,8 @@
 /**
  * Manufacturing: bills of materials, which say what a product is made from, and
  * routings, which say what work that takes and at which work centres, in
- * revisions; and work orders, which have some of it made.
+ * revisions; work orders, which have some of it made; and planning runs, which
+ * say what is to be made and bought for all that is promised.
  *
  * @module
  */
@@ -11,6 +12,9 @@ export * as BillOfMaterialsEvent from "./BillOfMaterialsEvent.js";
 export * as BillsOfMaterials from "./BillsOfMaterials.js";
 export * as Explosion from "./Explosion.js";
 export * as LeadTime from "./LeadTime.js";
+export * as Planning from "./Planning.js";
+export * as PlanningRun from "./PlanningRun.js";
+export * as PlanningRunEvent from "./PlanningRunEvent.js";
 export * as RolledUpCost from "./RolledUpCost.js";
 export * as Routing from "./Routing.js";
 export * as RoutingEvent from "./RoutingEvent.js";

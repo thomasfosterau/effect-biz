@@ -14,6 +14,8 @@ export * as Doing from "./internal/doing.js";
 export * as Exploding from "./internal/explosion.js";
 /** What the commands on a work order decide, and what it asks of inventory. */
 export * as Ordering from "./internal/ordering.js";
+/** What a warehouse is to make and buy, from a snapshot of all that bears on it. */
+export * as Planned from "./internal/planning.js";
 /** What bills of materials and routings have in common: each is a revision, in effect from a day. */
 export * as Revisions from "./internal/revisions.js";
 /** What the commands on a routing and on a work centre decide. */

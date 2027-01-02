@@ -23,6 +23,7 @@ import * as ReceivableStorage from "@thomasfosterau/effect-biz-orm/receivables/R
 import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
 import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as PlanningStorage from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Api from "@thomasfosterau/effect-biz/Api";
@@ -86,6 +87,7 @@ import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
@@ -254,6 +256,7 @@ const everyday = [
   Routings.actions,
   WorkCentres.actions,
   WorkOrders.actions,
+  Planning.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -398,6 +401,7 @@ const policies = [
     ReceivableStorage.lookUp,
     InvoicingLink.lookUp,
     Manufacturing.lookUp,
+    PlanningStorage.lookUp,
     Hr.lookUp,
   ]),
   // What reserves the components of a work order, and expects what it makes.
