@@ -21,7 +21,7 @@ Nothing is asked for while an order is on hold.
 ## What finance does
 
 1. `sales.order.invoice-requested` names the request and what to invoice of each line: quantity, amount, unit and tax category. It says whether the amounts include tax.
-2. Finance raises the invoice and calls `recordInvoiced` with its reference, or `withdraw` when there will be none, and what was asked for may be again.
+2. Finance raises the invoice, such as with [invoicing](../invoicing/README.md), and calls `recordInvoiced` with its reference, or `withdraw` when there will be none, and what was asked for may be again.
 3. `SalesOrders.recordPayment` records how much of the order was paid. It is for show: nothing in sales depends on it.
 
 `recordInvoiced` may be said twice, and so may `recordCredited`.

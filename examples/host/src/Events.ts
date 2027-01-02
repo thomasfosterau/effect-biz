@@ -34,6 +34,7 @@ import * as StocktakeEvent from "@thomasfosterau/effect-biz/inventory/StocktakeE
 import * as ValuationEvent from "@thomasfosterau/effect-biz/inventory/ValuationEvent";
 import * as WarehouseEvent from "@thomasfosterau/effect-biz/inventory/WarehouseEvent";
 import * as RateEntryEvent from "@thomasfosterau/effect-biz/exchange-rates/RateEntryEvent";
+import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
 import * as AccountEvent from "@thomasfosterau/effect-biz/ledger/AccountEvent";
 import * as AccountMappingEvent from "@thomasfosterau/effect-biz/ledger/AccountMappingEvent";
 import * as JournalEvent from "@thomasfosterau/effect-biz/ledger/JournalEvent";
@@ -63,6 +64,7 @@ import * as SegmentSubscriber from "@thomasfosterau/effect-biz-orm/crm/SegmentSu
 import * as InventorySubscriber from "@thomasfosterau/effect-biz-orm/inventory/InventorySubscriber";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as InvoicingSubscriber from "@thomasfosterau/effect-biz-orm/invoicing/InvoicingSubscriber";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
 import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
@@ -104,6 +106,7 @@ const trailed = Array.flatten([
   StocktakeEvent.auditTrail,
   ValuationEvent.auditTrail,
   WarehouseEvent.auditTrail,
+  InvoiceEvent.auditTrail,
   AccountEvent.auditTrail,
   AccountMappingEvent.auditTrail,
   JournalEvent.auditTrail,
@@ -143,6 +146,7 @@ const own = Effect.all(
     TicketSubscriber.repointMerged,
     SalesSubscriber.repointMerged,
     PurchasingSubscriber.repointMerged,
+    InvoicingSubscriber.repointMerged,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,

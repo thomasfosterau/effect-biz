@@ -11,6 +11,7 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as InvoiceWorkings from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -43,6 +44,7 @@ import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
@@ -195,6 +197,7 @@ const everyday = [
   Balances.actions,
   RateEntries.actions,
   PaymentTerms.actions,
+  Invoices.actions,
   Approvals.actions,
   Delegations.actions,
 ];
@@ -223,6 +226,7 @@ const role = (name: Account["roles"][number]) => Auth.Entity.ref("Role", name);
 const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
+const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
 /** What working out tax reads. */
@@ -257,6 +261,10 @@ const policies = [
   // What shows the tax on quotations and orders.
   ...Array.map([...taxReads, Profiles.customerActions.action("read")], (id) =>
     permit({ id: `tax-estimate-${id}`, principal: taxEstimator, action: action(id) }),
+  ),
+  // What works out the tax on an invoice, and when it is due.
+  ...Array.map([...taxReads, PaymentTerms.actions.action("read")], (id) =>
+    permit({ id: `invoice-works-out-${id}`, principal: invoiceWorker, action: action(id) }),
   ),
   // The subscriber that posts what stock is worth.
   ...Array.map(

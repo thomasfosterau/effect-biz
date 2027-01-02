@@ -14,6 +14,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **An event carries ids and the code**, never a name.
 - **`Calculation.calculate` is pure**, and gives a document whose prices include tax the same net, tax and gross as the same document without, by either basis and any rounding mode. `tests/tax/Calculation.test.ts` holds that for generated documents: a new rule has to keep it.
 - **Lines add up** to each code's tax, and codes to the document's. By document, a line's tax is what it adds to the rounded tax of the lines before it of its code.
+- **`Conversion.convert` is pure**, and its net and tax add up to its gross, its lines to the net and its codes to the tax, in any currency. Invoices and bills post what it gives.
 - **A rate is of the document's day**, never of today.
 - **Nothing is taxed by default.** A line without a code is `tax.no-code`, except in an estimate, which is `None`.
 - **Never a fallback account.** `TaxAccounts` says what to ask the account mapping for, and whatever posts asks it.

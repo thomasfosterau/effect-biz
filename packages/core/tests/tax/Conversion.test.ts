@@ -31,24 +31,24 @@ const rateOf = (value: string, to = AUD) =>
   });
 
 /** Documents with refunds and free lines among them, in a currency of two places. */
-const documents = Arbitrary.schema(
-  Schema.Struct({
-    lines: Schema.Array(
-      Schema.Struct({
-        minor: Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 })),
-        code: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 })),
-      }),
-    ).check(Schema.isMaxLength(8)),
-    isTaxInclusive: Schema.Boolean,
-    mode: Rounding.RoundingMode,
-    rate: Schema.Literals(["0.0067", "0.655", "1", "1.5", "149.37"]),
-    to: Schema.Literals(["AUD", "JPY", "KWD"]),
-  }),
-);
+const Document = Schema.Struct({
+  lines: Schema.Array(
+    Schema.Struct({
+      minor: Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 })),
+      code: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 })),
+    }),
+  ).check(Schema.isMaxLength(8)),
+  isTaxInclusive: Schema.Boolean,
+  mode: Rounding.RoundingMode,
+  rate: Schema.Literals(["0.0067", "0.655", "1", "1.5", "149.37"]),
+  to: Schema.Literals(["AUD", "JPY", "KWD"]),
+});
+
+const documents = Arbitrary.schema(Document);
 
 const percentages = ["0", "5.5", "10", "33.333"];
 
-const converted = ({ lines, isTaxInclusive, mode, rate, to }: Arbitrary.Type<typeof documents>) =>
+const converted = ({ lines, isTaxInclusive, mode, rate, to }: typeof Document.Type) =>
   Result.flatMap(
     Calculation.calculate(
       Array.map(lines, ({ minor, code }, index) => ({

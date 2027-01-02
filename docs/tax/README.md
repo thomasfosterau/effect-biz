@@ -102,6 +102,10 @@ A document comes to the same whether its prices include tax or not. Amounts have
 
 The calculation is `Calculation.calculate`, a pure function. Its answer has the tax on each line, and for each code what it was charged on and what it came to, for a tax invoice, a return and the ledger. Nothing here keeps it: whoever raises an invoice keeps the one it was issued with.
 
+## In the company's own currency
+
+`Conversion.convert` gives what a document and its tax come to at an exchange rate, for the ledger. What is owed and the tax of each code are converted and rounded, and the net is what is left. The lines share the net, so that everything adds up to the cent.
+
 ## Quotations and orders
 
 `SalesTax.layer` fills sales' `TaxEstimates`, so that [quotations and orders](../sales/README.md) show the tax to expect. It reads the customer's treatment from their profile. A document has no estimate while a line of it has no code, or the code has no rate yet.
@@ -125,6 +129,7 @@ Give `TaxAccounts.needs` to the host's `PostingNeeds.layer`. A mapping's rule ma
 | --- | --- |
 | `./tax/Taxes` | The service that works out the tax on a document, and its `layer`. |
 | `./tax/Calculation` | The calculation, and its answer. |
+| `./tax/Conversion` | What a document and its tax come to in the company's own currency. |
 | `./tax/TaxCodes`, `./tax/TaxSettings` | The services that keep what it needs, their `actions`, and the `make` and `Implementation` of a provider. |
 | `./tax/TaxCode`, `./tax/Settings` | The entities, the commands' inputs, and the rules. |
 | `./tax/SalesTax` | Estimates for sales. |

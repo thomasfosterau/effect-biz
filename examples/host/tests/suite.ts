@@ -102,7 +102,7 @@ export const quote = Effect.fnUntraced(function* (
 
 /** The cases every database has to pass. */
 export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host>>) => {
-  it.effect("goes from a quotation to a shipment and its invoice request", () =>
+  it.effect("goes from a quotation to a shipment and its invoice", () =>
     Effect.gen(function* () {
       const { lee, quotation } = yield* quote();
       const params = { id: quotation.id };
@@ -170,6 +170,37 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ),
       );
       expect(invoiced).toEqual({ status: "fulfilled", requests: 1, charges: ["1380"] });
+
+      // Lee raises it, for what was asked. It is taxed, and due as the customer's terms say.
+      const { customerId, currency, lines: ordered } = confirmed.attributes;
+      const { data: asked } = yield* orders["sales-order.get"]({ ...order, query: {} });
+      const charges = Array.flatMap(asked.attributes.invoiceRequests, (request) => request.charges);
+      const lines = Array.map(charges, ({ lineId, amount }) => ({
+        ...Option.match(
+          Array.findFirst(ordered, ({ id }) => id === lineId),
+          {
+            onNone: () => ({}),
+            onSome: ({ description }) => ({ description }),
+          },
+        ),
+        amount,
+        source: { document: { entityKind: "SalesOrder", entityId: draft.id }, lineId },
+      }));
+      const { invoicing } = lee;
+      const { data: bill } = yield* invoicing["invoice.create"]({
+        headers,
+        payload: { data: { type: "invoices", attributes: { customerId, currency, lines } } },
+      });
+      const { data: issued } = yield* invoicing["invoice.issue"]({
+        params: { id: bill.id },
+        payload: { meta: { date: CalendarDate.CalendarDate.make("2028-01-31"), version: 1 } },
+      });
+      expect(issued.attributes).toMatchObject({ status: "issued", dueOn: "2028-03-01" });
+      expect(BigDecimal.format(issued.attributes.total.amount)).toBe("1518");
+      const { data: ofOrder } = yield* invoicing["invoice.list"]({ query: { sourceId: draft.id } });
+      expect(Array.map(ofOrder, ({ attributes }) => attributes.number)).toEqual([
+        Option.some("INV-0001"),
+      ]);
 
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
