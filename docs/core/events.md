@@ -9,6 +9,8 @@ How a module says what happened, and how other modules react: **typed domain eve
 | `./Outbox` | The `Outbox` port (`append`, `claimBatch`, `markDispatched`, `markFailed`, `deadLetters`, `undelivered`, `redeliver`, `discard`, `forget`) and `layerMemory`. |
 | `./Subscriber` | `make` (a named, idempotent handler) and the `Inbox` port with `layerInboxMemory`. |
 | `./Dispatcher` | The relay: `make`, `runOnce`, `drain`, `layer` (a scoped relay fiber) and `layerOnDemand`. |
+| `./CloudEvent` | The wire format outside the process: `fromEnvelope`, `toEnvelope`, `CloudEventFromJson`. |
+| `./EventConsumer` | `make`: a handler for events that arrive as CloudEvents, from a queue or a webhook. |
 | `./Testing` | `eventsContract`, the suite every outbox, inbox and unit of work runs. |
 
 ## Defining an event
@@ -74,6 +76,45 @@ A subscriber registered later is delivered every entry the outbox still holds.
 - **`Outbox.forget(subscriber)`** drops the deliveries of a subscriber that you no longer run. An event is kept for as long as one of its deliveries is dead or unfinished, so a purge waits for this or for `discard`.
 
 They act on any tenant's deliveries, and authorise nothing: do that before you offer them to an operator.
+
+## Outside the process
+
+### The wire format
+
+`CloudEvent.fromEnvelope(envelope)` is the event as a [CloudEvents 1.0](https://cloudevents.io) event, and `CloudEventFromJson` its JSON text, which any queue or webhook can carry:
+
+```json
+{
+  "specversion": "1.0",
+  "id": "0190a6e4-1c2d-7abc-8def-0123456789ab",
+  "source": "effect-biz/sales",
+  "type": "sales.order.confirmed.v1",
+  "subject": "SalesOrder/0190a6e4-1c2d-7abc-8def-0000000000b1",
+  "time": "2027-01-02T03:04:05.678Z",
+  "datacontenttype": "application/json",
+  "data": { "orderId": "0190a6e4-1c2d-7abc-8def-0000000000b1" },
+  "tenantid": "0190a6e4-1c2d-7abc-8def-0000000000a1",
+  "companyid": "0190a6e4-1c2d-7abc-8def-0000000000c1",
+  "correlationid": "request-1",
+  "aggregateversion": 2,
+  "actorkind": "user",
+  "actorid": "u-7"
+}
+```
+
+`companyid` and `causationid` are left out when the event has none. `toEnvelope` gives the envelope back with nothing lost, and the event's own definition then decodes the payload: `definition.decode(envelope)`.
+
+### Consuming
+
+`EventConsumer.make(name, definitions, handler)` takes what `Subscriber.make` does, and the handler runs the same way: once per event, through the inbox. Hand its `receive` each message's body, parsed from JSON, and settle the message by how it ends:
+
+| `receive` | The message |
+| --- | --- |
+| succeeds with `"handled"` or `"ignored"` | Acknowledge it. An event of a type that the consumer does not handle is ignored. |
+| fails with `HandlingFailed` | Have it delivered again later. |
+| fails with `ValidationError` | Set it aside: it is no event, or not one of this tenant's. |
+
+An event names its own tenant, and whoever can send one can name any. So `receive` refuses an event of a tenant other than the current one: authenticate the sender first, and call it with `Tenancy.withTenant` the tenant that they act for. `receiveFromAnyTenant` believes the event; use it only for a queue that nobody but your own system can write to.
 
 ## Example
 

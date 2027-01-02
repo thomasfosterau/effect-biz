@@ -74,6 +74,10 @@
       "types": "./dist/CalendarDate.d.ts",
       "default": "./dist/CalendarDate.js"
     },
+    "./CloudEvent": {
+      "types": "./dist/CloudEvent.d.ts",
+      "default": "./dist/CloudEvent.js"
+    },
     "./Company": {
       "types": "./dist/Company.d.ts",
       "default": "./dist/Company.js"
@@ -105,6 +109,10 @@
     "./EntityRef": {
       "types": "./dist/EntityRef.d.ts",
       "default": "./dist/EntityRef.js"
+    },
+    "./EventConsumer": {
+      "types": "./dist/EventConsumer.d.ts",
+      "default": "./dist/EventConsumer.js"
     },
     "./EventRecorder": {
       "types": "./dist/EventRecorder.d.ts",
