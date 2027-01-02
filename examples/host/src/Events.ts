@@ -35,6 +35,7 @@ import * as ValuationEvent from "@thomasfosterau/effect-biz/inventory/ValuationE
 import * as WarehouseEvent from "@thomasfosterau/effect-biz/inventory/WarehouseEvent";
 import * as RateEntryEvent from "@thomasfosterau/effect-biz/exchange-rates/RateEntryEvent";
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
+import * as BillOfMaterialsEvent from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterialsEvent";
 import * as AccountEvent from "@thomasfosterau/effect-biz/ledger/AccountEvent";
 import * as AccountMappingEvent from "@thomasfosterau/effect-biz/ledger/AccountMappingEvent";
 import * as JournalEvent from "@thomasfosterau/effect-biz/ledger/JournalEvent";
@@ -109,6 +110,7 @@ const trailed = Array.flatten([
   ValuationEvent.auditTrail,
   WarehouseEvent.auditTrail,
   InvoiceEvent.auditTrail,
+  BillOfMaterialsEvent.auditTrail,
   AccountEvent.auditTrail,
   AccountMappingEvent.auditTrail,
   JournalEvent.auditTrail,

@@ -60,6 +60,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./invoicing/InvoicingSubscriber` | What joins invoices to merged parties |
 | `./bills/Bills` | [Bills](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/bills.md): their service, and the migrations of their table |
 | `./bills/BillsSubscriber` | What joins bills to approvals and to merged parties |
+| `./manufacturing/Manufacturing` | [Manufacturing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/manufacturing.md): its services, and the migrations of its tables |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

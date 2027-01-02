@@ -246,6 +246,34 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./manufacturing": {
+      "types": "./dist/manufacturing/index.d.ts",
+      "default": "./dist/manufacturing/index.js"
+    },
+    "./manufacturing/BillOfMaterials": {
+      "types": "./dist/manufacturing/BillOfMaterials.d.ts",
+      "default": "./dist/manufacturing/BillOfMaterials.js"
+    },
+    "./manufacturing/BillOfMaterialsEvent": {
+      "types": "./dist/manufacturing/BillOfMaterialsEvent.d.ts",
+      "default": "./dist/manufacturing/BillOfMaterialsEvent.js"
+    },
+    "./manufacturing/BillsOfMaterials": {
+      "types": "./dist/manufacturing/BillsOfMaterials.d.ts",
+      "default": "./dist/manufacturing/BillsOfMaterials.js"
+    },
+    "./manufacturing/HttpApi": {
+      "types": "./dist/manufacturing/HttpApi.d.ts",
+      "default": "./dist/manufacturing/HttpApi.js"
+    },
+    "./manufacturing/ProviderInternal": {
+      "types": "./dist/manufacturing/ProviderInternal.d.ts",
+      "default": "./dist/manufacturing/ProviderInternal.js"
+    },
+    "./manufacturing/Rpc": {
+      "types": "./dist/manufacturing/Rpc.d.ts",
+      "default": "./dist/manufacturing/Rpc.js"
+    },
     "./invoicing": {
       "types": "./dist/invoicing/index.d.ts",
       "default": "./dist/invoicing/index.js"

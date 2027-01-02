@@ -56,6 +56,10 @@
       "types": "./dist/Tables.d.ts",
       "default": "./dist/Tables.js"
     },
+    "./manufacturing/Manufacturing": {
+      "types": "./dist/manufacturing/Manufacturing.d.ts",
+      "default": "./dist/manufacturing/Manufacturing.js"
+    },
     "./invoicing/Invoicing": {
       "types": "./dist/invoicing/Invoicing.d.ts",
       "default": "./dist/invoicing/Invoicing.js"

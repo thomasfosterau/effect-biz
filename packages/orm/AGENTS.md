@@ -65,6 +65,12 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **`OpportunitySubscriber.winAccepted` changes no opportunity that is closed.** It loads sales' events, which nothing else here does.
 - **`internal/stores.ts` is not provided to the host**: `Crm.layer`, `Crm.layerTimeline` and the subscribers build it for themselves, over the same database.
 
+### Manufacturing (`src/manufacturing/`)
+
+- **A bill's uses are written with its row** (`manufacturing_bom_uses`), in one transaction. They are every variant of its components and their alternates, and where-used and the check for cycles go by them.
+- **A revision's number is the highest there is and one more**, archived bills included; the unique index refuses one that was taken meanwhile, and the unit of work tries again.
+- **`internal/stores.ts` is not provided to the host**.
+
 ## Tests
 
 `tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/` and `tests/crm/` for those modules, over the fixtures of core's tests for the modules beneath it.

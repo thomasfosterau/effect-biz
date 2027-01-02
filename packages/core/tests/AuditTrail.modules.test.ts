@@ -6,6 +6,7 @@ import * as ExchangeRates from "@thomasfosterau/effect-biz/exchange-rates";
 import * as Inventory from "@thomasfosterau/effect-biz/inventory";
 import * as Invoicing from "@thomasfosterau/effect-biz/invoicing";
 import * as Ledger from "@thomasfosterau/effect-biz/ledger";
+import * as Manufacturing from "@thomasfosterau/effect-biz/manufacturing";
 import * as PartyModule from "@thomasfosterau/effect-biz/party";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms";
 import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
@@ -41,6 +42,7 @@ const barrels: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, objec
   Inventory,
   Invoicing,
   Ledger,
+  Manufacturing,
   PartyModule,
   PaymentTerms,
   Purchasing,

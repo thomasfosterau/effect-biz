@@ -46,6 +46,7 @@ import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
+import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
@@ -200,6 +201,7 @@ const everyday = [
   RateEntries.actions,
   PaymentTerms.actions,
   Invoices.actions,
+  BillsOfMaterials.actions,
   Approvals.actions,
   Delegations.actions,
 ];

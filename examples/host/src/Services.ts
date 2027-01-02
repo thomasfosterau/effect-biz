@@ -30,6 +30,7 @@ import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/Catalog
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
+import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
@@ -166,6 +167,7 @@ export const layer = Layer.mergeAll(
   Bills.layer.pipe(Layer.provideMerge(Purchasing.layer)),
   Inventory.layer,
   Invoicing.layer,
+  Manufacturing.layer,
   AccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer)),
 ).pipe(
   Layer.provideMerge(SalesApprovals.layer),
