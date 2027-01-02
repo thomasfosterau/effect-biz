@@ -2026,6 +2026,30 @@
       "types": "./dist/service/ProviderInternal.d.ts",
       "default": "./dist/service/ProviderInternal.js"
     },
+    "./service/Queue": {
+      "types": "./dist/service/Queue.d.ts",
+      "default": "./dist/service/Queue.js"
+    },
+    "./service/QueueEvent": {
+      "types": "./dist/service/QueueEvent.d.ts",
+      "default": "./dist/service/QueueEvent.js"
+    },
+    "./service/Queues": {
+      "types": "./dist/service/Queues.d.ts",
+      "default": "./dist/service/Queues.js"
+    },
+    "./service/TicketRouting": {
+      "types": "./dist/service/TicketRouting.d.ts",
+      "default": "./dist/service/TicketRouting.js"
+    },
+    "./service/TicketRoutingEvent": {
+      "types": "./dist/service/TicketRoutingEvent.d.ts",
+      "default": "./dist/service/TicketRoutingEvent.js"
+    },
+    "./service/RoutingRules": {
+      "types": "./dist/service/RoutingRules.d.ts",
+      "default": "./dist/service/RoutingRules.js"
+    },
     "./service/Rpc": {
       "types": "./dist/service/Rpc.d.ts",
       "default": "./dist/service/Rpc.js"

@@ -38,7 +38,7 @@ Without them, a command that needs such a read fails with `Unavailable`, and a w
 | --- | --- | --- |
 | `Catalogue` | `catalogue.look-up` | `party:read`, `customer-profile:read` |
 | `Crm` | `crm.look-up` | `party:read`, `party:list`, `customer-profile:list` |
-| `Service` | `service.look-up` | `party:read`, `party:list` |
+| `Service` | `service.look-up` | `party:read`, `party:list`, `customer-profile:read` |
 | `Sales` | `sales.look-up` | `party:read`, `customer-profile:read`, `product:read`, `product:list` |
 | `Purchasing` | `purchasing.look-up` | `party:read`, `supplier-profile:read`, `product:list`, `unit:list`, `supplier-product:list` |
 | `PurchasingSubscriber` (`lastPrices`) | `purchasing.record-last-prices` | `supplier-product:read`, `supplier-product:update` |

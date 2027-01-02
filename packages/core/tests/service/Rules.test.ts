@@ -16,6 +16,7 @@ import * as PersonalData from "../../src/PersonalData.ts";
 import * as Scope from "../../src/service/internal/scope.ts";
 import * as Commands from "../../src/service/internal/commands.ts";
 import * as Views from "../../src/service/internal/views.ts";
+import * as Queue from "../../src/service/Queue.ts";
 import * as Ticket from "../../src/service/Ticket.ts";
 import * as TicketAttachment from "../../src/service/TicketAttachment.ts";
 import { sampleOf } from "../provider.fixtures.ts";
@@ -54,6 +55,7 @@ const ticketWith = Effect.fnUntraced(function* (wanted: Partial<Ticket.Ticket>) 
     status: "open",
     requester: fromGuest,
     organisationId: Option.none(),
+    queueId: Option.none(),
     assignee: Option.none(),
     articles: [],
     milestones: [],
@@ -219,6 +221,21 @@ describe("a ticket", () => {
       expect(yield* refused({ requester: fromParty(partyId(1)) }, linking)).toEqual([
         "service.requester-fixed",
       ]);
+    }).pipe(Actor.withActor(Actor.system("test"))),
+  );
+
+  it.effect("changes hands with its queue only when somebody else is to have it", () =>
+    Effect.gen(function* () {
+      const queueId = Queue.QueueId.make("0190a6e4-1c2d-7abc-8def-0000000000f1");
+      const assignee = Option.some({ type: "User", id: "ana" });
+      const enqueue = new Commands.Enqueue({ queueId, ruleId: Option.none(), assignee });
+      const moved = yield* after({}, enqueue, enqueue);
+      expect(moved.events).toEqual(["queued", "assigned"]);
+      expect([moved.ticket.queueId, moved.ticket.assignee]).toEqual([
+        Option.some(queueId),
+        assignee,
+      ]);
+      expect((yield* after({ assignee }, enqueue)).events).toEqual(["queued"]);
     }).pipe(Actor.withActor(Actor.system("test"))),
   );
 

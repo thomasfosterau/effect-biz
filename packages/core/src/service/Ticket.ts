@@ -23,6 +23,7 @@ import type * as Auth from "@thomasfosterau/effect-auth";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Queue from "./Queue.js";
 import * as TicketAttachment from "./TicketAttachment.js";
 
 /** The kind of entity a ticket is: what errors, events, extensions and policies name. */
@@ -69,6 +70,14 @@ export const Channel = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]*(-[a
 
 /** How a request arrived. */
 export type Channel = typeof Channel.Type;
+
+/** The BCP 47 tag of the language a request is in: `"fr"`, `"en-AU"`. */
+export const Language = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, { expected: "a BCP 47 language tag" }),
+);
+
+/** The language a request is in. */
+export type Language = typeof Language.Type;
 
 /** An email address as a guest gave it. Nobody has checked that it is theirs. */
 export const Email = Text.check(
@@ -190,12 +199,16 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   channel: Channel,
   /** How soon it needs an answer. */
   priority: Priority,
+  /** The language it is in, when that is known. Nothing works it out from what was written. */
+  language: Schema.OptionFromNullOr(Language),
   /** How far it has got. */
   status: Status,
   /** Who asked. */
   requester: Requester,
   /** The organisation they asked for, whose managers can follow it. */
   organisationId: Schema.OptionFromNullOr(Party.PartyId),
+  /** The queue it is in. */
+  queueId: Schema.OptionFromNullOr(Queue.QueueId),
   /** The staff account answering it. */
   assignee: Schema.OptionFromNullOr(Party.Account),
   /** The articles on it. */
@@ -293,6 +306,8 @@ const opening = {
   message: Written,
   /** The host's own grouping. */
   category: Schema.optionalKey(Text),
+  /** The language the request is in, such as that of the form. */
+  language: Schema.optionalKey(Language),
   /** The articles the requester had read. */
   viewedArticles: Schema.optionalKey(Schema.Array(ArticleRef)),
   /** The files sent with the request. */
@@ -353,6 +368,8 @@ export const UpdateInput = Schema.Struct({
   category: Schema.optionalKey(Schema.OptionFromNullOr(Text)),
   /** How soon it needs an answer. */
   priority: Schema.optionalKey(Priority),
+  /** The language it is in; `None` for one that is not known. */
+  language: Schema.optionalKey(Schema.OptionFromNullOr(Language)),
   /** The extensions to set; the other namespaces stay. */
   extensions: Schema.optionalKey(Extension.Extensions),
   /** The extension namespaces to remove. */
@@ -434,6 +451,8 @@ export interface TicketQuery extends Query.Query<Ticket> {
   readonly parties?: ReadonlyArray<Party.PartyId>;
   /** Tickets this staff account answers. */
   readonly assignee?: Party.Account;
+  /** Tickets in this queue. */
+  readonly queue?: Queue.QueueId;
   /** Tickets a guest with this email address opened, in any case, that nobody has linked. */
   readonly guestEmail?: string;
   /** Only the tickets this read scope admits: how a customer's list is kept to their own. */

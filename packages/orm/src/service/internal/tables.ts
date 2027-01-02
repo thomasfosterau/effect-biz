@@ -1,8 +1,11 @@
 /** The tables of support tickets, declared once. */
 
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
+import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { sql } from "@thomasfosterau/effect-orm/Expr";
@@ -11,9 +14,22 @@ import * as Schema from "effect/Schema";
 import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
 
-const declareTickets = (declare: Tables.Declare) => {
+/** What errors call a {@link TurnRow}. */
+export const TURN = "TicketQueueTurn";
+
+/** Who had a queue's last turn. Two tickets that come to it at once take turns by its version. */
+export class TurnRow extends Schema.Class<TurnRow, { readonly brand: unique symbol }>(
+  "@effect-biz/orm/service/internal/tables/TurnRow",
+)({
+  id: Queue.QueueId,
+  last: Party.Account,
+  audit: Audit.AuditFields,
+}) {}
+
+/** The columns of tickets in the first version, which never change. */
+const ticketColumns = (declare: Tables.Declare) => {
   const { fields } = Ticket.Ticket;
-  const tickets = declare.entity("tickets", Ticket.TicketId, {
+  return {
     companyId: declare.id(Tenancy.CompanyId),
     number: declare.text(NumberSequence.DocumentNumber),
     subject: declare.text(Schema.String),
@@ -31,7 +47,11 @@ const declareTickets = (declare: Tables.Declare) => {
     milestones: declare.json(fields.milestones),
     lastMilestoneAt: declare.timestamp(),
     extensions: declare.json(Extension.Extensions),
-  });
+  };
+};
+
+const declareTickets = (declare: Tables.Declare) => {
+  const tickets = declare.entity("tickets", Ticket.TicketId, ticketColumns(declare));
   const { tenantId, id, requester, assignee, lastMessageAt } = tickets;
   return {
     tickets,
@@ -79,12 +99,58 @@ const declareMessages = (declare: Tables.Declare) => {
   return { messages, indexes: declare.findIndexes(messages, { ticketId: "id" }) };
 };
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** What the first version declares, which never changes. */
+const first = Tables.make((declare) => {
   const { tickets, indexes } = declareTickets(declare);
   const { messages, indexes: ofMessages } = declareMessages(declare);
   return { tickets, messages, indexes: [...indexes, ...ofMessages] };
 });
+
+const second = Tables.make((declare) => {
+  const tickets = declare.entity("tickets", Ticket.TicketId, {
+    ...ticketColumns(declare),
+    language: declare.text(Ticket.Language).nullable(),
+    queueId: declare.id(Queue.QueueId).nullable(),
+  });
+  const queues = declare.entity("ticket_queues", Queue.QueueId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    name: declare.text(Queue.Queue.fields.name),
+    members: declare.json(Queue.Queue.fields.members),
+    assignment: declare.text(Queue.Assignment),
+  });
+  const routing = declare.entity("ticket_routing", RoutingRules.RoutingId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    rules: declare.json(RoutingRules.RoutingRules.fields.rules),
+    defaultQueueId: declare.id(Queue.QueueId).nullable(),
+  });
+  return {
+    tickets,
+    queues,
+    routing,
+    turns: declare.entity("ticket_queue_turns", Queue.QueueId, {
+      last: declare.json(Party.Account),
+    }),
+    added: [
+      declare.index(tickets, "queue_idx", [
+        tickets.tenantId,
+        tickets.queueId,
+        tickets.lastMessageAt,
+        tickets.id,
+      ]),
+      ...declare.findIndexes(queues, { name: "text" }),
+      declare.index(routing, "company_key", [routing.tenantId, routing.companyId], {
+        unique: true,
+      }),
+    ],
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, ({ messages, indexes }, { added, ...now }) => ({
+  ...now,
+  messages,
+  indexes: [...indexes, ...added],
+}));
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -93,9 +159,20 @@ export const module = Migrations.make({
   versions: [
     {
       id: "0001_create_service",
-      declared: Effect.map(tables, ({ tickets, messages, indexes }) => [
+      declared: Effect.map(first, ({ tickets, messages, indexes }) => [
         tickets,
         messages,
+        ...indexes,
+      ]),
+    },
+    {
+      id: "0002_add_queues",
+      declared: Effect.map(tables, ({ tickets, messages, queues, routing, turns, indexes }) => [
+        tickets,
+        messages,
+        queues,
+        routing,
+        turns,
         ...indexes,
       ]),
     },

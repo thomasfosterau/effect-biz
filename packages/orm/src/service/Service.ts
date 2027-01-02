@@ -18,6 +18,7 @@ import type { LookUp } from "../LookUp.js";
 import { TicketStores, type WithoutTickets } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 import { customerTickets } from "./internal/customerTickets.js";
+import { queues, routing } from "./internal/queues.js";
 import { tickets } from "./internal/tickets.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import type * as Attachments from "@thomasfosterau/effect-biz/Attachments";
@@ -28,6 +29,8 @@ import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import { entityOf } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import type * as Migrator from "../sql/Migrator.js";
@@ -40,7 +43,11 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 /** The services of support tickets. */
-export type Services = Tickets.Tickets | CustomerTickets.CustomerTickets;
+export type Services =
+  | Tickets.Tickets
+  | CustomerTickets.CustomerTickets
+  | Queues.Queues
+  | TicketRouting.TicketRouting;
 
 /** The database, and what tickets ask the host for. */
 export type Dependencies =
@@ -77,8 +84,8 @@ const currentTenant = Effect.flatMap(Effect.serviceOption(Tenancy.TenantContext)
 /**
  * An effect-auth resolver for tickets, for `Authorization.composeResolvers`:
  * `{ Ticket: yield* Service.resolver }`. A policy may read a ticket's
- * `requester` and `organisation` (parties), `assignee`, `status`, `channel`
- * and `priority`.
+ * `requester` and `organisation` (parties), `assignee`, `queue`, `status`,
+ * `channel` and `priority`.
  */
 export const resolver: Effect.Effect<
   Authorization.Resolver,
@@ -126,7 +133,9 @@ export const resolver: Effect.Effect<
 export const layer = (
   options?: CustomerTickets.Options,
 ): Layer.Layer<Services, never, Dependencies> =>
-  Layer.merge(
+  Layer.mergeAll(
+    Layer.effect(Queues.Queues, Effect.flatMap(queues, Queues.make)),
+    Layer.effect(TicketRouting.TicketRouting, Effect.flatMap(routing, TicketRouting.make)),
     Layer.effect(Tickets.Tickets, Effect.flatMap(tickets, Tickets.make)),
     Layer.effect(
       CustomerTickets.CustomerTickets,

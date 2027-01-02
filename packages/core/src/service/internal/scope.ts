@@ -2,6 +2,7 @@ import * as Party from "../../party/Party.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Queue from "../Queue.js";
 import * as Ticket from "../Ticket.js";
 
 /** The attributes a policy may read of a ticket. */
@@ -12,6 +13,8 @@ const Attributes = Schema.Struct({
   organisation: Schema.optionalKey(Auth.Entity.EntityValue),
   /** The staff account answering it. */
   assignee: Schema.optionalKey(Auth.Entity.EntityValue),
+  /** The queue it is in. */
+  queue: Schema.optionalKey(Auth.Entity.EntityValue),
   status: Ticket.Status,
   channel: Ticket.Channel,
   priority: Ticket.Priority,
@@ -33,6 +36,9 @@ const attributesOf = (ticket: Ticket.Ticket): Attributes => ({
   ...when(Ticket.requesterPartyId(ticket.requester), (id) => ({ requester: partyValue(id) })),
   ...when(ticket.organisationId, (id) => ({ organisation: partyValue(id) })),
   ...when(ticket.assignee, (account) => ({ assignee: Auth.Entity.entityValue(account) })),
+  ...when(ticket.queueId, (id) => ({
+    queue: Auth.Entity.entityValue(Auth.Entity.ref(Queue.ENTITY, id)),
+  })),
   status: ticket.status,
   channel: ticket.channel,
   priority: ticket.priority,
@@ -47,6 +53,7 @@ export const entityOf = (ticket: Ticket.Ticket): Auth.Entity.Entity =>
 /**
  * What a list's policies may read of a ticket. Not its assignee: a scope
  * needs one entity type for each reference, and staff accounts may be of any.
+ * Nor its queue, which no customer is told of.
  */
 export const binding: Auth.ReadScope.Binding = {
   resourceType: Ticket.ENTITY,

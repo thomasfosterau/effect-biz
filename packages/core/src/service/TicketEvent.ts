@@ -15,6 +15,8 @@ import * as Extension from "../Extension.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
+import * as Queue from "./Queue.js";
+import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 
 const ticketId = Ticket.TicketId;
@@ -46,7 +48,7 @@ export const Opened = DomainEvent.make(
 );
 
 /** The fields {@link Updated} names. */
-const UpdatedField = Schema.Literals(["subject", "category", "priority", "extensions"]);
+const UpdatedField = Schema.Literals(["subject", "category", "priority", "language", "extensions"]);
 
 /**
  * A ticket's own fields changed; `changed` names them. Its extensions are
@@ -77,6 +79,20 @@ export const Replied = DomainEvent.make(
 export const NoteAdded = DomainEvent.make(
   "service.ticket.note-added",
   Schema.Struct({ ticketId, messageId: Ticket.TicketMessageId }),
+);
+
+/**
+ * A ticket came to a queue. `ruleId` is the routing rule that sent it there,
+ * and null for the default queue or a move by staff.
+ */
+export const Queued = DomainEvent.make(
+  "service.ticket.queued",
+  Schema.Struct({
+    ticketId,
+    from: Schema.OptionFromNullOr(Queue.QueueId),
+    queueId: Queue.QueueId,
+    ruleId: Schema.OptionFromNullOr(RoutingRules.RuleId),
+  }),
 );
 
 /** A ticket was given to a staff account, or (null) to nobody. */
@@ -141,6 +157,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   AuditTrail.tracked(NoteAdded, {
     touches: (payload) => [{ entityKind: Ticket.ENTITY, entityId: payload.ticketId }],
   }),
+  Queued,
   Assigned,
   StatusChanged,
   Resolved,

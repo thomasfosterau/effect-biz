@@ -6,8 +6,8 @@ import { sqlOf, writing } from "../migrating.ts";
 
 // Databases record a checksum of this SQL: a change to a snapshot here would
 // stop those that have run it from migrating.
-layer(writing("sqlite"))("the ticket module's first version on SQLite and D1", (it) => {
-  it.effect("does not change", () =>
+layer(writing("sqlite"))("the ticket module's versions on SQLite and D1", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Service.module)).toMatchInlineSnapshot(`
         [
@@ -64,14 +64,60 @@ layer(writing("sqlite"))("the ticket module's first version on SQLite and D1", (
             "CREATE INDEX "effect_biz_ticket_messages_tenant_idx" ON "effect_biz_ticket_messages" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_ticket_messages_ticket_id_idx" ON "effect_biz_ticket_messages" ("tenant_id", "ticket_id", "id")",
           ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "language" text",
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "queue_id" text",
+            "CREATE TABLE "effect_biz_ticket_queues" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "name" text NOT NULL,
+          "members" text NOT NULL,
+          "assignment" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE TABLE "effect_biz_ticket_routing" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "rules" text NOT NULL,
+          "default_queue_id" text,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE TABLE "effect_biz_ticket_queue_turns" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "last" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_tickets_queue_idx" ON "effect_biz_tickets" ("tenant_id", "queue_id", "last_message_at", "id")",
+            "CREATE INDEX "effect_biz_ticket_queues_tenant_idx" ON "effect_biz_ticket_queues" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_ticket_queues_name_idx" ON "effect_biz_ticket_queues" ("tenant_id", "name", "id")",
+            "CREATE UNIQUE INDEX "effect_biz_ticket_routing_company_key" ON "effect_biz_ticket_routing" ("tenant_id", "company_id")",
+          ],
         ]
       `);
     }),
   );
 });
 
-layer(writing("postgres"))("the ticket module's first version on Postgres", (it) => {
-  it.effect("does not change", () =>
+layer(writing("postgres"))("the ticket module's versions on Postgres", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Service.module)).toMatchInlineSnapshot(`
         [
@@ -128,6 +174,52 @@ layer(writing("postgres"))("the ticket module's first version on Postgres", (it)
             "CREATE INDEX "effect_biz_tickets_extensions_idx" ON "effect_biz_tickets" USING gin ("extensions" jsonb_path_ops)",
             "CREATE INDEX "effect_biz_ticket_messages_tenant_idx" ON "effect_biz_ticket_messages" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_ticket_messages_ticket_id_idx" ON "effect_biz_ticket_messages" ("tenant_id", "ticket_id", "id")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "language" text",
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "queue_id" uuid",
+            "CREATE TABLE "effect_biz_ticket_queues" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "name" text NOT NULL,
+          "members" jsonb NOT NULL,
+          "assignment" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE TABLE "effect_biz_ticket_routing" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "rules" jsonb NOT NULL,
+          "default_queue_id" uuid,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE TABLE "effect_biz_ticket_queue_turns" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "last" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_tickets_queue_idx" ON "effect_biz_tickets" ("tenant_id", "queue_id", "last_message_at", "id")",
+            "CREATE INDEX "effect_biz_ticket_queues_tenant_idx" ON "effect_biz_ticket_queues" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_ticket_queues_name_idx" ON "effect_biz_ticket_queues" ("tenant_id", "name" COLLATE "C", "id")",
+            "CREATE UNIQUE INDEX "effect_biz_ticket_routing_company_key" ON "effect_biz_ticket_routing" ("tenant_id", "company_id")",
           ],
         ]
       `);

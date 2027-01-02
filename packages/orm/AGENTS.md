@@ -71,6 +71,8 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`internal/customerTickets.ts` reads no internal note**: its queries of messages name the visibility. A list applies `visibleTo` inside the query, never to a page already read.
 - **`openAsGuest` never looks at the parties**, so its work is the same for any address.
 - **A ticket names no merged party** once `TicketSubscriber.repointMerged` has run: a command that stores a party's id stores its survivor's.
+- **Every queue that gives a ticket out writes its `ticket_queue_turns` row**, whichever way it chooses, in the transaction that gives the ticket: the row's version is what sends two at once to two people. What takes no turn (a ticket already in the queue, or finished) writes none.
+- **Routing runs from `service.ticket.opened`, never while a ticket is opened**, so opening one is the same work for a guest whoever they are, and only for a ticket in no queue.
 - **A condition of `TicketQuery` is a case of `tests/service/repositorySuite.ts`**, and a list that a screen shows has an index.
 - **`internal/stores.ts` is not provided to the host**: `Service.layer`, `Service.resolver`, the subscribers and the timeline build it for themselves, over the same database.
 - **`TicketTimeline` loads the CRM module's port**, so it is a subpath of its own.

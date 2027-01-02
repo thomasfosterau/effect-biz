@@ -351,6 +351,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "channel": {
                             "type": "string",
                           },
+                          "language": {
+                            "type": "string",
+                          },
                           "message": {
                             "minLength": 1,
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -735,6 +738,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                       "extensions": {
                         "type": "object",
+                      },
+                      "language": {
+                        "type": "string",
                       },
                       "message": {
                         "minLength": 1,
@@ -1779,6 +1785,2665 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/ticket-queues": {
+      "get": {
+        "operationId": "ticket-queues.queue.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[cursor]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[size]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "archivedState",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "assignment": {
+                                "enum": [
+                                  "by-hand",
+                                  "in-turn",
+                                  "fewest-open",
+                                ],
+                                "type": "string",
+                              },
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "members": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                "maxItems": 500,
+                                "type": "array",
+                              },
+                              "name": {
+                                "maxLength": 200,
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "name",
+                              "members",
+                              "assignment",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "ticket-queues",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidQueryDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+      "post": {
+        "operationId": "ticket-queues.queue.create",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "assignment": {
+                            "enum": [
+                              "by-hand",
+                              "in-turn",
+                              "fewest-open",
+                            ],
+                            "type": "string",
+                          },
+                          "members": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "type": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "type",
+                                "id",
+                              ],
+                              "type": "object",
+                            },
+                            "maxItems": 500,
+                            "type": "array",
+                          },
+                          "name": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "name",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "ticket-queues",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "attributes",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/vnd.api+json;profile="https://thomasfosterau.github.io/effect-jsonapi/profiles/idempotency/v1"": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assignment": {
+                              "enum": [
+                                "by-hand",
+                                "in-turn",
+                                "fewest-open",
+                              ],
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "members": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "maxItems": 500,
+                              "type": "array",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "name",
+                            "members",
+                            "assignment",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "ticket-queues",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+    },
+    "/ticket-queues/{id}": {
+      "get": {
+        "operationId": "ticket-queues.queue.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assignment": {
+                              "enum": [
+                                "by-hand",
+                                "in-turn",
+                                "fewest-open",
+                              ],
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "members": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "maxItems": 500,
+                              "type": "array",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "name",
+                            "members",
+                            "assignment",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "ticket-queues",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+      "patch": {
+        "operationId": "ticket-queues.queue.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "assignment": {
+                            "enum": [
+                              "by-hand",
+                              "in-turn",
+                              "fewest-open",
+                            ],
+                            "type": "string",
+                          },
+                          "members": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "type": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "type",
+                                "id",
+                              ],
+                              "type": "object",
+                            },
+                            "maxItems": 500,
+                            "type": "array",
+                          },
+                          "name": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "id": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "meta": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "version": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                        },
+                        "required": [
+                          "version",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "ticket-queues",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "attributes",
+                      "meta",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assignment": {
+                              "enum": [
+                                "by-hand",
+                                "in-turn",
+                                "fewest-open",
+                              ],
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "members": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "maxItems": 500,
+                              "type": "array",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "name",
+                            "members",
+                            "assignment",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "ticket-queues",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+    },
+    "/ticket-queues/{id}/archive": {
+      "post": {
+        "operationId": "ticket-queues.queue.archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assignment": {
+                              "enum": [
+                                "by-hand",
+                                "in-turn",
+                                "fewest-open",
+                              ],
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "members": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "maxItems": 500,
+                              "type": "array",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "name",
+                            "members",
+                            "assignment",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "ticket-queues",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+    },
+    "/ticket-queues/{id}/restore": {
+      "post": {
+        "operationId": "ticket-queues.queue.restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assignment": {
+                              "enum": [
+                                "by-hand",
+                                "in-turn",
+                                "fewest-open",
+                              ],
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "members": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "type": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "maxItems": 500,
+                              "type": "array",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "name",
+                            "members",
+                            "assignment",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "ticket-queues",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+    },
+    "/ticket-routing": {
+      "get": {
+        "operationId": "ticket-queues.routing.get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "defaultQueueId": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "rules": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_service_RoutingRules_RuleEncoded",
+                                },
+                                "maxItems": 500,
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "rules",
+                              "defaultQueueId",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "ticket-routing",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+      "patch": {
+        "operationId": "ticket-queues.routing.configure",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "defaultQueueId": {
+                        "anyOf": [
+                          {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "rules": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "queueId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "when": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "categories": {
+                                  "items": {
+                                    "maxLength": 200,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "maxItems": 100,
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  ],
+                                  "type": "array",
+                                },
+                                "channels": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "maxItems": 100,
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "type": "string",
+                                    },
+                                  ],
+                                  "type": "array",
+                                },
+                                "customerGroups": {
+                                  "items": {
+                                    "maxLength": 200,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "maxItems": 100,
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  ],
+                                  "type": "array",
+                                },
+                                "languages": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "maxItems": 100,
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "type": "string",
+                                    },
+                                  ],
+                                  "type": "array",
+                                },
+                                "priorities": {
+                                  "items": {
+                                    "enum": [
+                                      "low",
+                                      "normal",
+                                      "high",
+                                      "urgent",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  "maxItems": 100,
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "enum": [
+                                        "low",
+                                        "normal",
+                                        "high",
+                                        "urgent",
+                                      ],
+                                      "type": "string",
+                                    },
+                                  ],
+                                  "type": "array",
+                                },
+                              },
+                              "type": "object",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "when",
+                            "queueId",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 500,
+                        "type": "array",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketRoutingDocument",
+                },
+              },
+            },
+            "description": "TicketRoutingDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-queues",
+        ],
+      },
+    },
     "/tickets": {
       "get": {
         "operationId": "tickets.ticket.list",
@@ -1862,6 +4527,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
           {
             "in": "query",
             "name": "organisationId",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "queueId",
             "required": false,
             "schema": {
               "type": "string",
@@ -1967,6 +4640,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "language": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "lastMessageAt": {
                                 "type": "string",
                               },
@@ -2002,6 +4685,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "urgent",
                                 ],
                                 "type": "string",
+                              },
+                              "queueId": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
                               },
                               "requesterId": {
                                 "anyOf": [
@@ -2042,10 +4742,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "category",
                               "channel",
                               "priority",
+                              "language",
                               "status",
                               "requesterId",
                               "guest",
                               "organisationId",
+                              "queueId",
                               "assignee",
                               "articles",
                               "openedAt",
@@ -2328,6 +5030,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "extensions": {
                             "type": "object",
                           },
+                          "language": {
+                            "type": "string",
+                          },
                           "message": {
                             "minLength": 1,
                             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -2487,6 +5192,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -2522,6 +5237,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -2562,10 +5294,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -2936,6 +5670,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   },
                                 ],
                               },
+                              "language": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "lastMessageAt": {
                                 "type": "string",
                               },
@@ -2971,6 +5715,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "urgent",
                                 ],
                                 "type": "string",
+                              },
+                              "queueId": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
                               },
                               "requesterId": {
                                 "anyOf": [
@@ -3011,10 +5772,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "category",
                               "channel",
                               "priority",
+                              "language",
                               "status",
                               "requesterId",
                               "guest",
                               "organisationId",
+                              "queueId",
                               "assignee",
                               "articles",
                               "openedAt",
@@ -3358,6 +6121,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -3393,6 +6166,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -3433,10 +6223,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -3697,6 +6489,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "extensions": {
                             "type": "object",
                           },
+                          "language": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "priority": {
                             "enum": [
                               "low",
@@ -3851,6 +6653,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -3886,6 +6698,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -3926,10 +6755,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -4741,6 +7572,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -4776,6 +7617,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -4816,10 +7674,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -5317,6 +8177,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -5352,6 +8222,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -5392,10 +8279,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -5778,6 +8667,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -5813,6 +8712,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -5853,10 +8769,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -6423,6 +9341,489 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "tickets",
+        ],
+      },
+    },
+    "/tickets/{id}/move-to-queue": {
+      "post": {
+        "operationId": "tickets.ticket.move-to-queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "queueId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "queueId",
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "articles": {
+                              "items": {
+                                "$ref": "#/components/schemas/_effect-biz_service_Ticket_ArticleLinkEncoded",
+                              },
+                              "type": "array",
+                            },
+                            "assignee": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "category": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "channel": {
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "guest": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_Ticket_GuestContactEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "lastMessageAt": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "openedAt": {
+                              "type": "string",
+                            },
+                            "organisationId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "priority": {
+                              "enum": [
+                                "low",
+                                "normal",
+                                "high",
+                                "urgent",
+                              ],
+                              "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "requesterId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "status": {
+                              "enum": [
+                                "open",
+                                "waiting-on-customer",
+                                "resolved",
+                                "closed",
+                              ],
+                              "type": "string",
+                            },
+                            "subject": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "number",
+                            "subject",
+                            "category",
+                            "channel",
+                            "priority",
+                            "language",
+                            "status",
+                            "requesterId",
+                            "guest",
+                            "organisationId",
+                            "queueId",
+                            "assignee",
+                            "articles",
+                            "openedAt",
+                            "lastMessageAt",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "tickets",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
           },
           "503": {
             "content": {
@@ -7455,6 +10856,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -7490,6 +10901,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -7530,10 +10958,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -8044,6 +11474,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 },
                               ],
                             },
+                            "language": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "lastMessageAt": {
                               "type": "string",
                             },
@@ -8079,6 +11519,23 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "urgent",
                               ],
                               "type": "string",
+                            },
+                            "queueId": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "requesterId": {
                               "anyOf": [
@@ -8119,10 +11576,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "category",
                             "channel",
                             "priority",
+                            "language",
                             "status",
                             "requesterId",
                             "guest",
                             "organisationId",
+                            "queueId",
                             "assignee",
                             "articles",
                             "openedAt",
@@ -8359,6 +11818,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
   "tags": [
     {
       "name": "tickets",
+    },
+    {
+      "name": "ticket-queues",
     },
     {
       "name": "customer-tickets",

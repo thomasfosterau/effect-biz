@@ -7,8 +7,9 @@ A ticket is a request for help and the conversation about it. A signed-in custom
 - **A number** the customer can quote, from the company's own sequence.
 - **A requester**: a party, or a guest with an email address and perhaps a name. A guest's ticket linked to a party later keeps both.
 - **An organisation**, when it was asked for one.
-- **A subject**, a **category** (the host's own), a **priority** and the **channel** it came by.
+- **A subject**, a **category** (the host's own), a **priority**, the **channel** it came by and, when it was given, the **language** it is in.
 - **A status**: `open`, `waiting-on-customer`, `resolved` or `closed`.
+- **A queue**: the [team](queues.md) it is with.
 - **An assignee**: a staff account.
 - **Articles**: references to help pages in the host's CMS, each `viewed-before` the ticket was opened or `sent-by-agent`.
 - **Extensions**, the host's own.
@@ -86,7 +87,7 @@ console.log(Effect.isEffect(portal)); // true
 
 They read the party module's links and relationships for every request, so removing either ends the access at once. A ticket a customer may not see is `NotFound`, as though it did not exist, and `find` leaves it out within the query, so no page is short and no cursor gives it away.
 
-To change the rules, write effect-auth policies over the `customer-` actions. They may read a ticket's `requester`, `organisation`, `assignee`, `status`, `channel` and `priority`, and an account's `party`, `contactOf` and `managerOf`. Give the same list to the `Authorizer` and, as `policies`, to whoever provides `CustomerTickets` ([the database package](../orm/service.md#who-may-see-a-ticket) takes it in its layer), which turns it into the filter of a customer's list: policies in only one of them make the list and a single read disagree. A rule for `ticket:customer-read` cannot read the `assignee`, which that filter does not support.
+To change the rules, write effect-auth policies over the `customer-` actions. They may read a ticket's `requester`, `organisation`, `assignee`, `queue`, `status`, `channel` and `priority`, and an account's `party`, `contactOf` and `managerOf`. Give the same list to the `Authorizer` and, as `policies`, to whoever provides `CustomerTickets` ([the database package](../orm/service.md#who-may-see-a-ticket) takes it in its layer), which turns it into the filter of a customer's list: policies in only one of them make the list and a single read disagree. A rule for `ticket:customer-read` cannot read the `assignee` or the `queue`, which that filter does not support.
 
 | Action | Asked by |
 | --- | --- |
@@ -95,7 +96,8 @@ To change the rules, write effect-auth policies over the `customer-` actions. Th
 | `ticket:read` | `get`, `messages`, `attachment`, `suggestRequesters` |
 | `ticket:list` | `find` |
 | `ticket:reply`, `ticket:reply-as-requester`, `ticket:note` | `reply`, `replyAsRequester`, `addInternalNote` |
-| `ticket:assign`, `ticket:set-status`, `ticket:link-article` | `assign` and `unassign`, `setStatus`, `linkArticle` |
+| `ticket:assign`, `ticket:move-to-queue` | `assign` and `unassign`, `moveToQueue` |
+| `ticket:set-status`, `ticket:link-article` | `setStatus`, `linkArticle` |
 | `ticket:link-requester`, `ticket:link-verified-guest` | `linkRequester`, `linkVerifiedGuest` |
 | `ticket:customer-open`, `ticket:customer-read`, `ticket:customer-reply` | `CustomerTickets` |
 
@@ -118,7 +120,7 @@ The form is open to anybody, so limiting its rate and refusing robots are the ho
 
 - A staff reply sets an open ticket to `waiting-on-customer`; a customer's reply opens it again, even once resolved.
 - `setStatus` resolves a ticket, closes a resolved one and reopens either. A step a ticket may not take is `InvalidTransition`.
-- `update` corrects the subject, sets the category, the priority and the extensions, at any status.
+- `update` corrects the subject, sets the category, the priority, the language and the extensions, at any status.
 - A closed ticket takes no reply from either side until it is reopened, but still takes an internal note.
 - Each command except `addInternalNote` takes the version the caller loaded as an optional last argument, and fails with `ConcurrencyConflict` if the ticket has changed. One that would change nothing writes and records nothing.
 
@@ -158,22 +160,23 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 ## Finding tickets
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `queue`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
 
 ## Events (`./TicketEvent`)
 
-`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
+`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
 
 ## Web APIs (`./HttpApi` and `./Rpc`)
 
-Both services are served over [JSON:API and RPC](../core/api.md), each surface as two groups:
+The services are served over [JSON:API and RPC](../core/api.md), each surface as three groups:
 
 | Group | HTTP | RPC | Serves |
 | --- | --- | --- | --- |
 | Staff | `HttpApi.StaffGroup`, under `/tickets` | `Rpc.StaffRpcs`, prefix `tickets.` | `Tickets` |
+| Queues | `HttpApi.QueueGroup`, under `/ticket-queues` and `/ticket-routing` | `Rpc.QueueRpcs`, prefix `ticket-queues.` | `Queues` and `TicketRouting` |
 | Customers | `HttpApi.CustomerGroup`, under `/customer-tickets` | `Rpc.CustomerRpcs`, prefix `customer-tickets.` | `CustomerTickets`, and `openAsGuest` |
 
-Serve either alone. The customers' schemas have no field for an internal note, so neither do its OpenAPI document and its typed clients. `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
+Serve any of them alone. The customers' schemas have no field for an internal note, so neither do its OpenAPI document and its typed clients. `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
 
 ```ts
 import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
@@ -195,5 +198,5 @@ console.log("/customer-tickets/{id}/reply" in OpenApi.fromApi(HelpCentre).paths)
 - **A guest's form** is `POST /customer-tickets/open-as-guest`, for a caller that is the form's system principal. Limiting its rate is still yours.
 - **Versions.** A command that changes a ticket needs `meta.version`. A reply may leave it out.
 - **Retries.** Opening a ticket and adding a message take an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
-- **Lists.** Staff filter by `requesterId`, `organisationId`, and `assigneeType` with `assigneeId`, beside `filter`. Customers filter by `filter[status]`, `organisationId` and `searchText`, ordered by `latestBy`. A list by a guest's address is on RPC only (`concerning.guestEmail`), as a URL would put the address in access logs.
+- **Lists.** Staff filter by `requesterId`, `organisationId`, `queueId`, and `assigneeType` with `assigneeId`, beside `filter`. Customers filter by `filter[status]`, `organisationId` and `searchText`, ordered by `latestBy`. A list by a guest's address is on RPC only (`concerning.guestEmail`), as a URL would put the address in access logs.
 - **Files.** Over HTTP a message's `attachments` are part of the JSON document, each `{ "name", "contentType", "content" }` with its bytes in base64, which makes them a third larger. The rules are checked once the body has been read, so also limit the body itself (`HttpIncomingMessage.MaxBodySize`), a guest's form above all. `GET /tickets/{id}/attachments/{attachmentId}`, and the same under `/customer-tickets`, answers with the bytes for the browser to save, never to show: `application/octet-stream`, `Content-Disposition: attachment` and `nosniff`. Over RPC, `attachment.get` answers with the file and its bytes.

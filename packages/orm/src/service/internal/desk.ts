@@ -50,6 +50,7 @@ interface Opening {
   readonly subject: string;
   readonly message: string;
   readonly category: Option.Option<string>;
+  readonly language: Option.Option<Ticket.Language>;
   readonly channel: Ticket.Channel;
   readonly priority: Ticket.Priority;
   readonly viewedArticles: ReadonlyArray<Ticket.ArticleRef>;
@@ -228,11 +229,13 @@ export const deskOf = ({
           number,
           subject: opening.subject,
           category: opening.category,
+          language: opening.language,
           channel: opening.channel,
           priority: opening.priority,
           status: "open",
           requester,
           organisationId,
+          queueId: Option.none(),
           assignee: Option.none(),
           articles: Commands.addArticles([], viewedArticles, "viewed-before", messageId),
           openedAt: audit.createdAt,

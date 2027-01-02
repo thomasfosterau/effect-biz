@@ -1,12 +1,12 @@
 # Support tickets, in your database
 
-`@thomasfosterau/effect-biz-orm/service/Service` is a provider of [support tickets](../service/README.md): it keeps each company's tickets and the messages on them in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/service/Service` is a provider of [support tickets](../service/README.md): it keeps each company's tickets, the messages on them and its queues in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package that tickets need.
 
 ## Example
 
-`Service.layer()` provides `Tickets` and `CustomerTickets`, over the tables that `Service.module` makes. `answer` is the tickets guide's own example, which knows nothing of either:
+`Service.layer()` provides `Tickets`, `CustomerTickets`, `Queues` and `TicketRouting`, over the tables that `Service.module` makes. `answer` is the tickets guide's own example, which knows nothing of any of it:
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -100,7 +100,7 @@ Effect.runPromise(
 ).then(console.log); // ["T-0001", "open"]
 ```
 
-Run the migrations with those of the host's other modules, before anything uses tickets ([Migrations](../sql/migrations.md)). It reads [parties](party.md) through their services, [as a system principal](reading-others.md): allow `service.look-up` `party:read` and `party:list`, which `Service.lookUp` lists.
+Run the migrations with those of the host's other modules, before anything uses tickets ([Migrations](../sql/migrations.md)). It reads [parties](party.md) through their services, [as a system principal](reading-others.md): allow `service.look-up` `party:read`, `party:list` and `customer-profile:read`, which `Service.lookUp` lists.
 
 ## A help centre
 
@@ -124,6 +124,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
@@ -185,7 +186,7 @@ const policies = [
 ];
 const model = Authorization.model({
   principals: ["User", Auth.System.entityType],
-  catalogues: [Parties.actions, TicketAccess.actions],
+  catalogues: [Parties.actions, Profiles.customerActions, TicketAccess.actions],
   entities: { User: PartyAccess.declaration },
 });
 
@@ -252,20 +253,29 @@ Effect.runPromise(
 
 ## Subscribers
 
-Give the host's `Dispatcher` the first of these, which moves a merged party's tickets to the party that replaced it, and its audit trail the second, which puts a message's files in the trail of their ticket:
+Give the host's `Dispatcher` the first two: `repointMerged` moves a merged party's tickets to the party that replaced it, and `routeOpened` puts each new ticket in its [queue](../service/queues.md). Give its audit trail `attachmentTrail`, which puts a message's files in the trail of their ticket:
 
 ```ts
 import { Effect } from "effect";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
+import * as QueueEvent from "@thomasfosterau/effect-biz/service/QueueEvent";
+import * as TicketRoutingEvent from "@thomasfosterau/effect-biz/service/TicketRoutingEvent";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
 import * as TicketSubscriber from "@thomasfosterau/effect-biz-orm/service/TicketSubscriber";
 
 // Beside your other subscribers, in the host's `Dispatcher`.
 export const subscribers = Effect.all([
   TicketSubscriber.repointMerged,
+  TicketSubscriber.routeOpened,
   Effect.map(TicketSubscriber.attachmentTrail, (ofFiles) =>
-    AuditTrail.subscriber([...TicketEvent.auditTrail, ...Attachments.auditTrail, ...ofFiles]),
+    AuditTrail.subscriber([
+      ...TicketEvent.auditTrail,
+      ...QueueEvent.auditTrail,
+      ...TicketRoutingEvent.auditTrail,
+      ...Attachments.auditTrail,
+      ...ofFiles,
+    ]),
   ),
 ]);
 
@@ -292,7 +302,10 @@ console.log(Layer.isLayer(timeline)); // true
 | --- | --- |
 | `tickets` | One row for each ticket, with its articles, its milestones, its assignee and who asked as JSON. |
 | `ticket_messages` | One row for each message and internal note. |
+| `ticket_queues` | One row for each queue, with its members as JSON. |
+| `ticket_routing` | One row for each company that has set rules, with the rules as JSON. |
+| `ticket_queue_turns` | One row for each queue that has given a ticket out: who had the last. Tickets that come to a queue at once take turns by its version. |
 
-Lists by requester, organisation, assignee, status and a guest's address each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt` and `lastMessageAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
+Lists by requester, organisation, queue, assignee, status and a guest's address each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt` and `lastMessageAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
 
 Tickets and messages hold personal data: what people wrote, and a guest's name and address. Privacy tooling must include both tables. The files are core's [attachments](../core/records.md#attachments), in tables and a store of their own.

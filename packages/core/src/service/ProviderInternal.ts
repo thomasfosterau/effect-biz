@@ -9,6 +9,8 @@
 export {
   /** What a ticket's own commands decide. */
   Commands,
+  /** Whose turn a ticket is in a queue. */
+  Turns,
 } from "./internal/rules.js";
 export {
   /** A ticket as effect-auth decides on it. */

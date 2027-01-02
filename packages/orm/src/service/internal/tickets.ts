@@ -13,6 +13,7 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Desk from "./desk.js";
+import { queueing } from "./queueing.js";
 
 /** What `Tickets` calls. */
 export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Implementation => {
@@ -22,12 +23,14 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
     registry,
   } = dependencies;
   const desk = Desk.deskOf(dependencies);
+  const { queueFor, assigneeIn } = queueing(dependencies.stores);
 
-  /** One command that no business rule refuses, in its own transaction. */
+  /** A command that no business rule refuses, in its own transaction. */
+  const unruled = <A, E, R>(run: Effect.Effect<A, E | BizError.BusinessRuleViolation, R>) =>
+    desk.transact(run).pipe(Effect.catchTag("BusinessRuleViolation", Effect.die));
+
   const change = (id: Ticket.TicketId, command: Commands.Command, version?: number) =>
-    desk
-      .transact(desk.execute(id, command, version))
-      .pipe(Effect.catchTag("BusinessRuleViolation", Effect.die));
+    unruled(desk.execute(id, command, version));
 
   /** Links a ticket to a party of the tenant. */
   const link = (id: Ticket.TicketId, partyId: Party.PartyId, version?: number) =>
@@ -48,6 +51,7 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
         subject: input.subject,
         message: input.message,
         category: Option.fromUndefinedOr(input.category),
+        language: Option.fromUndefinedOr(input.language),
         channel: input.channel,
         priority: input.priority ?? "normal",
         viewedArticles: input.viewedArticles ?? [],
@@ -67,6 +71,7 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
           subject: input.subject,
           message: input.message,
           category: Option.fromUndefinedOr(input.category),
+          language: Option.fromUndefinedOr(input.language),
           channel: input.channel ?? "web",
           priority: "normal",
           viewedArticles: input.viewedArticles ?? [],
@@ -109,6 +114,19 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
       change(id, new Commands.Assign({ assignee: Option.some(assignee) }), version),
     unassign: (id, version) =>
       change(id, new Commands.Assign({ assignee: Option.none() }), version),
+    moveToQueue: (id, queueId, version) =>
+      unruled(
+        Effect.gen(function* () {
+          const ticket = yield* repository.get(id);
+          const queue = yield* queueFor(ticket, queueId);
+          const assignee = yield* assigneeIn(queue, ticket, "member");
+          return yield* desk.execute(
+            id,
+            new Commands.Enqueue({ queueId, ruleId: Option.none(), assignee }),
+            version ?? ticket.audit.version,
+          );
+        }),
+      ),
     setStatus: (id, status, version) =>
       Effect.flatMap(DateTime.now, (at) =>
         change(id, new Commands.SetStatus({ status, at }), version),

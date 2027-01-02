@@ -30,6 +30,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import type * as Queue from "./Queue.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAccess from "./TicketAccess.js";
 import * as TicketAttachment from "./TicketAttachment.js";
@@ -149,6 +150,17 @@ export interface Service {
   /** Takes the ticket from whoever has it. */
   readonly unassign: (
     id: Ticket.TicketId,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
+  /**
+   * Moves the ticket to an active queue of its company, where no rule moves
+   * it again. Whoever has it keeps it when they are a member there, or when
+   * the ticket is resolved or closed; otherwise the queue gives it to
+   * somebody, or to nobody, as it does a new one.
+   */
+  readonly moveToQueue: (
+    id: Ticket.TicketId,
+    queueId: Queue.QueueId,
     version?: number,
   ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
   /** Sets the status; one `Ticket.isOpenTo` refuses is `InvalidTransition`. */
@@ -308,6 +320,10 @@ export const make = (
       unassign: Effect.fn("Tickets.unassign")(function* (id, version) {
         yield* authorize("assign", id);
         return yield* provider.unassign(id, version);
+      }),
+      moveToQueue: Effect.fn("Tickets.moveToQueue")(function* (id, queueId, version) {
+        yield* authorize("move-to-queue", id);
+        return yield* provider.moveToQueue(id, queueId, version);
       }),
       setStatus: Effect.fn("Tickets.setStatus")(function* (id, raw, version) {
         const status = yield* validated(Ticket.Status, raw);

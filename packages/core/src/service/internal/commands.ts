@@ -12,6 +12,8 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
+import * as Queue from "../Queue.js";
+import * as RoutingRules from "../RoutingRules.js";
 import * as Ticket from "../Ticket.js";
 import * as TicketEvent from "../TicketEvent.js";
 
@@ -20,6 +22,7 @@ export const entity = Entity.make(Ticket.ENTITY, Ticket.Ticket, {
   events: [
     TicketEvent.Updated,
     TicketEvent.Replied,
+    TicketEvent.Queued,
     TicketEvent.Assigned,
     TicketEvent.StatusChanged,
     TicketEvent.Resolved,
@@ -55,6 +58,17 @@ export class Assign extends Schema.TaggedClass<Assign, { readonly brand: unique 
   { assignee: Schema.Option(Party.Account) },
 ) {}
 
+/** Puts the ticket in a queue, with whoever has it from then on. */
+export class Enqueue extends Schema.TaggedClass<Enqueue, { readonly brand: unique symbol }>()(
+  "Enqueue",
+  {
+    queueId: Queue.QueueId,
+    /** The rule that sent it there, unless staff or the default did. */
+    ruleId: Schema.Option(RoutingRules.RuleId),
+    assignee: Schema.Option(Party.Account),
+  },
+) {}
+
 export class SetStatus extends Schema.TaggedClass<SetStatus, { readonly brand: unique symbol }>()(
   "SetStatus",
   { status: Ticket.Status, at: Schema.DateTimeUtc },
@@ -77,7 +91,15 @@ export class Repoint extends Schema.TaggedClass<Repoint, { readonly brand: uniqu
 ) {}
 
 /** Any of a ticket's own commands. */
-export type Command = Update | Repoint | Reply | Assign | SetStatus | LinkArticle | LinkRequester;
+export type Command =
+  | Update
+  | Repoint
+  | Reply
+  | Assign
+  | Enqueue
+  | SetStatus
+  | LinkArticle
+  | LinkRequester;
 
 /** The articles with these added, each link once. */
 export const addArticles = (
@@ -160,6 +182,7 @@ export const aggregate = entity.aggregate
       subject: input.subject ?? current.subject,
       category: input.category ?? current.category,
       priority: input.priority ?? current.priority,
+      language: input.language ?? current.language,
       extensions: {
         ...Struct.omit(current.extensions, input.removeExtensions ?? []),
         ...input.extensions,
@@ -236,6 +259,19 @@ export const aggregate = entity.aggregate
           ]),
     ),
   )
+  .handles(Enqueue, (ticket, { queueId, ruleId, assignee }, { id }) => {
+    const { queueId: from, assignee: before } = ticket.fields;
+    if (Option.contains(from, queueId)) return Effect.succeed(Decision.unchanged);
+    const queued = TicketEvent.Queued.happened({ ticketId: id, from, queueId, ruleId });
+    return Effect.succeed(
+      Decision.accept(Type.patch(ticket, { queueId: Option.some(queueId), assignee }), [
+        queued,
+        ...(Equal.equals(before, assignee)
+          ? []
+          : [TicketEvent.Assigned.happened({ ticketId: id, assignee })]),
+      ]),
+    );
+  })
   .handles(SetStatus, (ticket, { status: to, at }, { id }) => {
     const { status: from } = ticket.fields;
     if (from === to) return Effect.succeed(Decision.unchanged);

@@ -50,6 +50,7 @@ export const customerTickets = Effect.map(
           subject: input.subject,
           message: input.message,
           category: Option.fromUndefinedOr(input.category),
+          language: Option.fromUndefinedOr(input.language),
           channel: input.channel ?? "web",
           priority: "normal",
           viewedArticles: input.viewedArticles ?? [],

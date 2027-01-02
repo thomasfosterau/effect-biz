@@ -1,6 +1,6 @@
 # Support tickets
 
-Support tickets for effect-biz: a customer or a guest asks for help, staff answer, and each ticket keeps the conversation, the articles sent and who may see it. Queues, routing and response targets are not here yet.
+Support tickets for effect-biz: a customer or a guest asks for help, staff answer, and each ticket keeps the conversation, the articles sent and who may see it. [Queues](queues.md) share the tickets between teams. Response targets are not here yet.
 
 Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -34,17 +34,21 @@ It says nothing of who keeps the tickets. The host provides that:
 - **In your own database.** `@thomasfosterau/effect-biz-orm` stores them in Postgres, SQLite or Cloudflare D1. [Its guide](../orm/service.md) runs this same program.
 - **Somewhere else.** Each service has a `make` that takes what a provider does ([Providers](../core/providers.md)).
 
-The [guide](tickets.md) has the customer's side: signed-in customers who see only their own tickets.
+The [guide](tickets.md) has the customer's side: signed-in customers who see only their own tickets. [Queues and routing](queues.md) is about sharing the work out.
 
 ## Entry points
 
 | Subpath | Purpose |
 | --- | --- |
-| `./service/Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `setStatus`, `linkArticle`, `linkRequester` and the reads (`attachment` for a file), each authorised, validated and recorded; `make`, over a provider. |
+| `./service/Tickets` | The `Tickets` service, for staff and the host: `open`, `openAsGuest`, `update`, `reply`, `addInternalNote`, `assign`, `moveToQueue`, `setStatus`, `linkArticle`, `linkRequester` and the reads (`attachment` for a file), each authorised, validated and recorded; `make`, over a provider. |
 | `./service/CustomerTickets` | The `CustomerTickets` service, for a signed-in customer: `open`, `get`, `find`, `messages`, `attachment` and `reply`, showing only what they may see; `make`, over a provider. |
 | `./service/Ticket` | The `Ticket` and `TicketMessage` entities, what they hold, the commands' inputs and `TicketQuery`. |
+| `./service/Queues` | The `Queues` service: the teams that a company's tickets are shared between. |
+| `./service/Queue` | The `Queue` entity and the commands' inputs. |
+| `./service/TicketRouting` | The `TicketRouting` service: which queue a company's new tickets go to. |
+| `./service/RoutingRules` | The rules, and `queueFor`, which decides by them. |
 | `./service/TicketAccess` | The `ticket:*` action catalogue and the ready-made customer policies. |
 | `./service/TicketAttachment` | The files sent with messages, and the `Rules` on what a guest, a customer and staff may send. |
-| `./service/TicketEvent` | The domain events the commands record. |
-| `./service/HttpApi` | Both services over JSON:API, as a staff group and a customer group. Needs `@thomasfosterau/effect-jsonapi`. |
-| `./service/Rpc` | Both services over `effect/rpc`, as a staff group and a customer group. |
+| `./service/TicketEvent`, `./service/QueueEvent`, `./service/TicketRoutingEvent` | The domain events the commands record. |
+| `./service/HttpApi` | The services over JSON:API, as a staff group, a customer group and a group for queues. Needs `@thomasfosterau/effect-jsonapi`. |
+| `./service/Rpc` | The services over `effect/rpc`, in the same groups. |

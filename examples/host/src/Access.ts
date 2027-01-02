@@ -125,6 +125,8 @@ import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
@@ -312,6 +314,8 @@ const model = Authorization.model({
     ImportJobs.actions,
     ImportMappings.actions,
     ImportReferences.actions,
+    Queues.actions,
+    TicketRouting.actions,
     Authorization.company,
   ],
   entities: {
@@ -363,6 +367,13 @@ const chartReads = [
   DimensionValues.actions.action("list"),
   DimensionSettings.actions.action("read"),
   DimensionDefaults.actions.action("read"),
+];
+
+/** What staff see of how tickets are shared out. */
+const queueReads = [
+  Queues.actions.action("read"),
+  Queues.actions.action("list"),
+  TicketRouting.actions.action("read"),
 ];
 
 const policies = [
@@ -425,6 +436,10 @@ const policies = [
   // And its departments, positions and dimensions. Who works here, on what terms and under whom is for admins:
   // it is personal, and it decides who approves what somebody asks for.
   ...Array.map(chartReads, (id) =>
+    permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
+  ),
+  // And the queues that tickets go to. Who is in them, and what goes where, is for admins.
+  ...Array.map(queueReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
   // What shows the tax on quotations and orders.

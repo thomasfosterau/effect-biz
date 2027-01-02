@@ -1,7 +1,7 @@
 /**
  * Who may see a ticket: the actions this module authorises, and ready-made
  * policies for customers. A policy may read a ticket's `requester` and
- * `organisation` (parties), `assignee`, `status`, `channel` and `priority`,
+ * `organisation` (parties), `assignee`, `queue`, `status`, `channel` and `priority`,
  * through the resolver that the ticket's provider supplies.
  *
  * The policies grant a customer the tickets they asked for, and an
@@ -30,6 +30,7 @@ export type Verb =
   | "reply-as-requester"
   | "note"
   | "assign"
+  | "move-to-queue"
   | "set-status"
   | "link-article"
   | "link-requester"
@@ -58,6 +59,7 @@ export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.ca
     "reply-as-requester",
     "note",
     "assign",
+    "move-to-queue",
     "set-status",
     "link-article",
     "link-requester",

@@ -21,16 +21,22 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
+import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
+import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
+import * as TestClock from "effect/testing/TestClock";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
@@ -66,6 +72,13 @@ const policies = [
     principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
     resource: Auth.Policy.isType(Party.ENTITY),
   }),
+  ...Array.map([Queue.ENTITY, RoutingRules.ENTITY, Profile.CUSTOMER_ENTITY], (type) =>
+    Auth.Policy.permit({
+      id: `staff-manage-${type}`,
+      principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
+      resource: Auth.Policy.isType(type),
+    }),
+  ),
   ...Array.map(
     Array.filter(TicketAccess.actions.ids, (id) => !id.startsWith("ticket:customer-")),
     (id) =>
@@ -88,7 +101,13 @@ const policies = [
 
 const model = Authorization.model({
   principals: ["User", "System"],
-  catalogues: [Parties.actions, Profiles.customerActions, TicketAccess.actions],
+  catalogues: [
+    Parties.actions,
+    TicketAccess.actions,
+    Queues.actions,
+    TicketRouting.actions,
+    Profiles.customerActions,
+  ],
   entities: { User: PartyAccess.declaration },
 });
 
@@ -242,6 +261,18 @@ export const handleMerges = Effect.fn("handleMerges")(function* (
   yield* Effect.forEach(order(events), subscriber.handle, { concurrency: 1, discard: true });
 });
 
+/**
+ * Puts every ticket opened since the last call in its queue, several at a
+ * time. On the real clock, as what has to start again waits first.
+ */
+export const routeOpened = Effect.gen(function* () {
+  const subscriber = yield* TicketSubscriber.routeOpened;
+  const events = yield* take(subscriber.name, subscriber.types);
+  yield* Effect.forEach(events, subscriber.handle, { concurrency: "unbounded", discard: true });
+
+  return events;
+}).pipe(TestClock.withLive);
+
 /** A guest's ticket, at version 1. */
 export const newTicket = Effect.fn("newTicket")(function* () {
   const audit = yield* Audit.created;
@@ -252,6 +283,7 @@ export const newTicket = Effect.fn("newTicket")(function* () {
     number: NumberSequence.DocumentNumber.make("T-0001"),
     subject: "Example",
     category: Option.none(),
+    language: Option.none(),
     channel: "web",
     priority: "normal",
     status: "open",
@@ -259,6 +291,7 @@ export const newTicket = Effect.fn("newTicket")(function* () {
       guest: new Ticket.GuestContact({ email: "guest@example.com", name: Option.none() }),
     }),
     organisationId: Option.none(),
+    queueId: Option.none(),
     assignee: Option.none(),
     articles: [],
     openedAt: audit.createdAt,

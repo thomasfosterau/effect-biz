@@ -70,6 +70,8 @@ import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/Ledge
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
@@ -596,6 +598,20 @@ const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typ
   );
 });
 
+/** Kim and Lee answer the tickets, in turn. */
+const addQueue = Effect.fnUntraced(function* () {
+  const support = yield* Queues.Queues.use((queues) =>
+    queues.create({
+      name: "Support",
+      members: Array.map([Demo.kim, Demo.lee], ({ type, id }) => ({ type, id })),
+      assignment: "in-turn",
+    }),
+  );
+  yield* TicketRouting.TicketRouting.use((routing) =>
+    routing.configure({ defaultQueueId: Option.some(support.id) }),
+  );
+});
+
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
 
 const add = Effect.fn("Seed.add")(function* () {
@@ -615,6 +631,7 @@ const add = Effect.fn("Seed.add")(function* () {
         Effect.andThen(addBooks(business)),
         Effect.andThen(stock(business, products)),
         Effect.andThen(employ(staff)),
+        Effect.andThen(addQueue()),
         Tenancy.withCompany(business.id),
       ),
     { concurrency: 1, discard: true },

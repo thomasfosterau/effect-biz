@@ -1,17 +1,33 @@
 /** The repositories of tickets and their messages: they check no policy or rule and record no event. */
 
+import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
+import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import type * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as AuthSql from "@thomasfosterau/effect-auth/sql";
+import * as Client from "@thomasfosterau/effect-orm/Client";
+import * as Database from "@thomasfosterau/effect-orm/Database";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql as expression,
+} from "@thomasfosterau/effect-orm/Expr";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Struct from "effect/Struct";
 import * as Repository from "../../Repository.js";
+import * as Statements from "../../Statements.js";
 import * as Internal from "./tables.js";
 
 const given = Option.fromUndefinedOr;
@@ -38,6 +54,7 @@ const conditionsOf = Effect.fnUntraced(function* (query: Ticket.TicketQuery) {
   return Array.getSomes([
     Option.map(given(query.requester), (id) => sql`${requester} = ${id}`),
     Option.map(given(query.organisation), (id) => sql`organisation_id = ${id}`),
+    Option.map(given(query.queue), (id) => sql`queue_id = ${id}`),
     Option.map(given(query.parties), (ids) =>
       Array.isReadonlyArrayNonEmpty(ids)
         ? sql`(${requester} IN ${sql.in(ids)} OR ${sql.in("organisation_id", ids)})`
@@ -80,8 +97,60 @@ const make = Effect.fnUntraced(function* () {
     entity: Commands.messageEntity,
     filterable: { ticketId: "id", visibility: "text" },
   });
+  const queues = yield* Repository.make({
+    table: tables.queues,
+    entity: Entity.make(Queue.ENTITY, Queue.Queue),
+    filterable: { companyId: "id", name: "text" },
+    searchable: ["name"],
+  });
+  const routing = yield* Repository.make({
+    table: tables.routing,
+    entity: Entity.make(RoutingRules.ENTITY, RoutingRules.RoutingRules),
+    filterable: { companyId: "id" },
+  });
+  const turns = yield* Repository.make({
+    table: tables.turns,
+    entity: Entity.make(Internal.TURN, Internal.TurnRow),
+    filterable: {},
+  });
+  // The dialect is known by now, so it is one that effect-orm has.
+  const db = yield* Effect.orDie(
+    Client.make(Database.make("service", { tickets: tables.tickets })),
+  );
 
   return {
+    queues,
+    turns,
+    /** The rules of a company, which has one record of them, if any. */
+    routingOf: (companyId: Tenancy.CompanyId) =>
+      routing.find({ eq: { companyId } }, { limit: 1 }).pipe(
+        Effect.catchTag("ValidationError", Effect.die),
+        Effect.map(({ items }) => Array.head(items)),
+      ),
+    routing,
+    /** How many tickets that are not finished each account of the tenant's staff has. */
+    loads: Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
+      const { assignee, status, archivedAt, tenantId: tenant } = tables.tickets;
+      const type = expression`${assignee} ->> 'type'`.as(Schema.String);
+      const id = expression`${assignee} ->> 'id'`.as(Schema.String);
+      return Effect.map(
+        Statements.read(
+          db
+            .select({ type, id, open: expression`CAST(COUNT(*) AS integer)`.as(Schema.Int) })
+            .from(tables.tickets)
+            .where(
+              and(
+                eq(tenant, tenantId),
+                inArray(status, ["open", "waiting-on-customer"]),
+                isNull(archivedAt),
+                isNotNull(assignee),
+              ),
+            )
+            .groupBy(type, id),
+        ),
+        Array.map(({ open, ...account }) => ({ account, open })),
+      );
+    }),
     tickets: {
       ...tickets,
       find: (query: Ticket.TicketQuery, request: Page.Request = {}) =>

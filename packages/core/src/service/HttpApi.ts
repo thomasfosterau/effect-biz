@@ -2,7 +2,8 @@
  * The ticket services over JSON:API: {@link StaffGroup} for a staff tool and
  * {@link CustomerGroup} for a help centre or portal. They are separate
  * groups, so that the customer's half of the OpenAPI document has no field
- * for an internal note, and a host can serve either alone.
+ * for an internal note, and a host can serve either alone. {@link QueueGroup}
+ * sets up the queues.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the package does.
@@ -28,6 +29,7 @@ import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
+import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -35,6 +37,10 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
+import * as Queue from "./Queue.js";
+import type * as Queues from "./Queues.js";
+import type * as TicketRouting from "./TicketRouting.js";
+import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 import type * as TicketAttachment from "./TicketAttachment.js";
 import * as Tickets from "./Tickets.js";
@@ -53,12 +59,14 @@ const TicketResource = Resource.make("tickets", {
     category: ticketFields.category,
     channel: Ticket.Channel.pipe(equality),
     priority: Ticket.Priority.pipe(equality),
+    language: ticketFields.language,
     status: Ticket.Status.pipe(equality),
     /** The party that asked; `null` for a guest nobody has linked. */
     requesterId: Schema.OptionFromNullOr(Party.PartyId),
     /** What a guest gave of themselves. */
     guest: Schema.OptionFromNullOr(Ticket.GuestContact),
     organisationId: ticketFields.organisationId,
+    queueId: ticketFields.queueId,
     assignee: ticketFields.assignee,
     articles: ticketFields.articles,
     openedAt: Schema.DateTimeUtcFromString.pipe(range),
@@ -85,8 +93,10 @@ const ticketOf = (ticket: Ticket.Ticket) => ({
       "category",
       "channel",
       "priority",
+      "language",
       "status",
       "organisationId",
+      "queueId",
       "assignee",
       "articles",
       "openedAt",
@@ -178,6 +188,7 @@ const ticketsQuery = JsonApiQuery.schema(TicketResource, {
     ...JsonApi.listParameters,
     requesterId: Schema.optionalKey(Party.PartyId),
     organisationId: Schema.optionalKey(Party.PartyId),
+    queueId: Schema.optionalKey(Queue.QueueId),
     assigneeType: Schema.optionalKey(Schema.String),
     assigneeId: Schema.optionalKey(Schema.String),
   },
@@ -296,6 +307,11 @@ export const StaffGroup = Group.make("tickets")
       payload: JsonApi.VersionPayload,
       error: commandErrors,
     }),
+    Endpoint.action(TicketResource, "ticket.move-to-queue", {
+      path: "/tickets/:id/move-to-queue",
+      payload: JsonApi.actionPayload({ queueId: Queue.QueueId, version }),
+      error: commandErrors,
+    }),
     Endpoint.action(TicketResource, "ticket.set-status", {
       path: "/tickets/:id/set-status",
       payload: JsonApi.actionPayload({ status: Ticket.Status, version }),
@@ -331,6 +347,105 @@ export const StaffGroup = Group.make("tickets")
       error: listErrors,
     }),
     download("/tickets"),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const queueFields = Queue.Queue.fields;
+
+const QueueResource = Resource.make("ticket-queues", {
+  id: Queue.QueueId,
+  attributes: {
+    ...Struct.omit(queueFields, ["id", "audit"]),
+    companyId: queueFields.companyId.pipe(equality),
+    name: queueFields.name.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const queueOf = (queue: Queue.Queue) => ({
+  type: "ticket-queues" as const,
+  id: queue.id,
+  attributes: Struct.omit(queue, ["id", "audit"]),
+  meta: JsonApi.metaOf(queue),
+});
+
+const queuesQuery = JsonApiQuery.schema(QueueResource, {
+  filter: true,
+  sort: ["name"],
+  page: JsonApi.page,
+  parameters: { archivedState: JsonApi.listParameters.archivedState },
+});
+
+/** The company's routing rules, as a list of one, or of none before it has any. */
+const RoutingResource = Resource.make("ticket-routing", {
+  id: RoutingRules.RoutingId,
+  attributes: Struct.omit(RoutingRules.RoutingRules.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const RoutingDocument = [
+  MediaType.asJsonApi(
+    RoutingResource.document().annotate({ identifier: "TicketRoutingDocument" }),
+    200,
+  ),
+] as const;
+
+const routingOf = (routing: RoutingRules.RoutingRules) => ({
+  type: "ticket-routing" as const,
+  id: routing.id,
+  attributes: Struct.omit(routing, ["id", "audit"]),
+  meta: JsonApi.metaOf(routing),
+});
+
+/** Every command and query of `Queues` and `TicketRouting`. */
+export const QueueGroup = Group.make("ticket-queues")
+  .add(
+    Endpoint.create(QueueResource, {
+      identifier: "queue.create",
+      payload: JsonApi.createPayload("ticket-queues", Queue.CreateInput),
+      idempotency: true,
+      error: commandErrors,
+    }),
+    Endpoint.get(QueueResource, { identifier: "queue.get", error: JsonApi.NotFound }),
+    Endpoint.list(QueueResource, {
+      identifier: "queue.list",
+      query: queuesQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(QueueResource, {
+      identifier: "queue.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("ticket-queues"),
+          id: Queue.QueueId,
+          attributes: Queue.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: commandErrors,
+    }),
+    Endpoint.action(QueueResource, "queue.archive", {
+      path: "/ticket-queues/:id/archive",
+      payload: JsonApi.VersionPayload,
+      error: ruleErrors,
+    }),
+    Endpoint.action(QueueResource, "queue.restore", {
+      path: "/ticket-queues/:id/restore",
+      payload: JsonApi.VersionPayload,
+      error: commandErrors,
+    }),
+    Endpoint.list(RoutingResource, { identifier: "routing.get" }),
+    Endpoint.collectionAction(RoutingResource, "routing.configure", {
+      method: "PATCH",
+      path: "/ticket-routing",
+      payload: JsonApi.actionPayload({
+        ...RoutingRules.ConfigureInput.fields,
+        version: optionalVersion,
+      }),
+      success: RoutingDocument,
+      error: ruleErrors,
+    }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -418,12 +533,13 @@ export const staffHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTickets, query);
       const assignee = yield* JsonApi.pairOf(query, ["assigneeType", "assigneeId"]);
-      const { requesterId, organisationId } = query;
+      const { requesterId, organisationId, queueId } = query;
       const page = yield* Internal.listTickets({
         ...request,
         concerning: {
           ...(requesterId !== undefined && { requester: requesterId }),
           ...(organisationId !== undefined && { organisation: organisationId }),
+          ...(queueId !== undefined && { queue: queueId }),
           ...(Option.isSome(assignee) && { assignee: assignee.value }),
         },
       });
@@ -457,6 +573,10 @@ export const staffHandlers: JsonApi.HandlersOf<
     ),
   "ticket.unassign": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) => tickets.unassign(params.id, meta.version)).pipe(ticketDocument),
+  "ticket.move-to-queue": ({ params, payload: { meta } }) =>
+    Internal.asStaff((tickets) => tickets.moveToQueue(params.id, meta.queueId, meta.version)).pipe(
+      ticketDocument,
+    ),
   "ticket.set-status": ({ params, payload: { meta } }) =>
     Internal.asStaff((tickets) => tickets.setStatus(params.id, meta.status, meta.version)).pipe(
       ticketDocument,
@@ -493,6 +613,52 @@ export const staffHandlers: JsonApi.HandlersOf<
   "attachment.download": ({ params }) =>
     Internal.asStaff((tickets) => tickets.attachment(params.id, params.attachmentId)).pipe(
       downloadOf,
+    ),
+};
+
+const queueDocument = Effect.map((queue: Queue.Queue) => Handlers.data(queueOf(queue)));
+
+/** The handlers of {@link QueueGroup}, over the `Queues` and `TicketRouting` services. */
+export const queueHandlers: JsonApi.HandlersOf<
+  typeof QueueGroup,
+  Queues.Queues | TicketRouting.TicketRouting | Api.CallerServices
+> = {
+  "queue.create": ({ payload }) =>
+    Internal.withQueues((queues) => queues.create(payload.data.attributes)).pipe(queueDocument),
+  "queue.get": ({ params }) =>
+    Internal.withQueues((queues) => queues.get(params.id)).pipe(queueDocument),
+  "queue.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListQueues, query);
+
+      return JsonApi.collectionOf(
+        yield* Internal.findQueues(request),
+        queueOf,
+        "/ticket-queues",
+        JsonApiQuery.canonicalPairs(queuesQuery)(query),
+      );
+    }),
+  "queue.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withQueues((queues) => queues.update(params.id, data.attributes, data.meta.version)),
+    ).pipe(queueDocument),
+  "queue.archive": ({ params, payload: { meta } }) =>
+    Internal.withQueues((queues) => queues.archive(params.id, meta.version)).pipe(queueDocument),
+  "queue.restore": ({ params, payload: { meta } }) =>
+    Internal.withQueues((queues) => queues.restore(params.id, meta.version)).pipe(queueDocument),
+  "routing.get": () =>
+    Effect.map(
+      Internal.withRouting((routing) => routing.get),
+      (rules) => Handlers.collection(Array.map(Option.toArray(rules), routingOf)),
+    ),
+  "routing.configure": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withRouting((routing) =>
+        routing.configure(Struct.omit(meta, ["version"]), meta.version),
+      ),
+      (rules) => Handlers.data(routingOf(rules)),
     ),
 };
 

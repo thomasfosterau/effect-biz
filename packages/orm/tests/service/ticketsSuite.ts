@@ -19,6 +19,8 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
+import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import {
@@ -418,6 +420,8 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         yield* tickets.addInternalNote(id, { body: "Secret note" });
         yield* tickets.assign(id, { type: "User", id: "bo" });
         yield* tickets.setStatus(id, "open");
+        const { id: queueId } = yield* (yield* Queues.Queues).create({ name: "Secret queue" });
+        yield* tickets.moveToQueue(id, queueId);
         yield* tickets.linkArticle(id, { article, relation: "viewed-before" });
         yield* tickets.linkRequester(id, sam);
         yield* tickets.update(id, { subject: "Secret subject" });
@@ -455,6 +459,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           addInternalNote: Effect.asVoid(tickets.addInternalNote(id, { body: "x" })),
           assign: Effect.asVoid(tickets.assign(id, { type: "User", id: "sam" })),
           unassign: Effect.asVoid(tickets.unassign(id)),
+          moveToQueue: Effect.asVoid(tickets.moveToQueue(id, Queue.QueueId.make(sam))),
           setStatus: Effect.asVoid(tickets.setStatus(id, "resolved")),
           linkArticle: Effect.asVoid(
             tickets.linkArticle(id, { article, relation: "viewed-before" }),

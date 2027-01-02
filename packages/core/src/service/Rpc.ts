@@ -2,7 +2,7 @@
  * The ticket services over `effect/rpc`: {@link StaffRpcs} for a staff tool
  * and {@link CustomerRpcs} for a help centre or portal. They are separate
  * groups, so that a customer's client has no command, and no schema, that
- * carries an internal note.
+ * carries an internal note. {@link QueueRpcs} sets up the queues.
  *
  * See {@link layerCustomer} for an example.
  *
@@ -19,6 +19,8 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
+import * as Queue from "./Queue.js";
+import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAttachment from "./TicketAttachment.js";
 import * as Tickets from "./Tickets.js";
@@ -71,6 +73,11 @@ export const StaffRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("ticket.unassign", { payload: { id, version }, success: Ticket.Ticket, error }),
+  Rpc.make("ticket.move-to-queue", {
+    payload: { id, queueId: Queue.QueueId, version },
+    success: Ticket.Ticket,
+    error,
+  }),
   Rpc.make("ticket.set-status", {
     payload: { id, status: Ticket.Status, version },
     success: Ticket.Ticket,
@@ -105,6 +112,44 @@ export const StaffRpcs = RpcGroup.make(
 )
   .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
   .prefix("tickets.")
+  .middleware(Api.RpcContext);
+
+/** Every command and query of `Queues` and `TicketRouting`. */
+export const QueueRpcs = RpcGroup.make(
+  Rpc.make("queue.create", { payload: Queue.CreateInput, success: Queue.Queue, error }),
+  Rpc.make("queue.get", { payload: { id: Queue.QueueId }, success: Queue.Queue, error }),
+  Rpc.make("queue.list", {
+    payload: Internal.ListQueues,
+    success: Api.page(Queue.Queue),
+    error,
+  }),
+  Rpc.make("queue.update", {
+    payload: { id: Queue.QueueId, input: Queue.UpdateInput, version },
+    success: Queue.Queue,
+    error,
+  }),
+  Rpc.make("queue.archive", {
+    payload: { id: Queue.QueueId, version },
+    success: Queue.Queue,
+    error,
+  }),
+  Rpc.make("queue.restore", {
+    payload: { id: Queue.QueueId, version },
+    success: Queue.Queue,
+    error,
+  }),
+  Rpc.make("routing.get", {
+    success: Schema.OptionFromNullOr(RoutingRules.RoutingRules),
+    error,
+  }),
+  Rpc.make("routing.configure", {
+    payload: { input: RoutingRules.ConfigureInput, version },
+    success: RoutingRules.RoutingRules,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("ticket-queues.")
   .middleware(Api.RpcContext);
 
 /** A customer's list: `CustomerTickets.CustomerQuery`. */
@@ -177,6 +222,10 @@ export const layerStaff = StaffRpcs.toLayer({
     Internal.asStaff((tickets) => tickets.assign(payload.id, payload.assignee, payload.version)),
   "tickets.ticket.unassign": (payload) =>
     Internal.asStaff((tickets) => tickets.unassign(payload.id, payload.version)),
+  "tickets.ticket.move-to-queue": (payload) =>
+    Internal.asStaff((tickets) =>
+      tickets.moveToQueue(payload.id, payload.queueId, payload.version),
+    ),
   "tickets.ticket.set-status": (payload) =>
     Internal.asStaff((tickets) => tickets.setStatus(payload.id, payload.status, payload.version)),
   "tickets.ticket.link-article": (payload) =>
@@ -193,6 +242,22 @@ export const layerStaff = StaffRpcs.toLayer({
     Internal.asStaff((tickets) => tickets.messages(ticketId, page)),
   "tickets.attachment.get": ({ ticketId, attachmentId }) =>
     Internal.asStaff((tickets) => tickets.attachment(ticketId, attachmentId)),
+});
+
+/** The handlers of {@link QueueRpcs}, over the `Queues` and `TicketRouting` services. */
+export const layerQueues = QueueRpcs.toLayer({
+  "ticket-queues.queue.create": (input) => Internal.withQueues((queues) => queues.create(input)),
+  "ticket-queues.queue.get": (payload) => Internal.withQueues((queues) => queues.get(payload.id)),
+  "ticket-queues.queue.list": Internal.findQueues,
+  "ticket-queues.queue.update": (payload) =>
+    Internal.withQueues((queues) => queues.update(payload.id, payload.input, payload.version)),
+  "ticket-queues.queue.archive": (payload) =>
+    Internal.withQueues((queues) => queues.archive(payload.id, payload.version)),
+  "ticket-queues.queue.restore": (payload) =>
+    Internal.withQueues((queues) => queues.restore(payload.id, payload.version)),
+  "ticket-queues.routing.get": () => Internal.withRouting((routing) => routing.get),
+  "ticket-queues.routing.configure": ({ input, version: expected }) =>
+    Internal.withRouting((routing) => routing.configure(input, expected)),
 });
 
 /**

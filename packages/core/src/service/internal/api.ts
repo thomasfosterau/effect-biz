@@ -10,6 +10,9 @@ import * as Party from "../../party/Party.js";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as CustomerTickets from "../CustomerTickets.js";
+import * as Queue from "../Queue.js";
+import * as Queues from "../Queues.js";
+import * as TicketRouting from "../TicketRouting.js";
 import * as Ticket from "../Ticket.js";
 import * as Tickets from "../Tickets.js";
 
@@ -34,6 +37,7 @@ const Concerning = Schema.Struct({
   requester: Schema.optionalKey(Party.PartyId),
   organisation: Schema.optionalKey(Party.PartyId),
   assignee: Schema.optionalKey(Party.Account),
+  queue: Schema.optionalKey(Queue.QueueId),
   guestEmail: Schema.optionalKey(Schema.String),
 });
 
@@ -59,6 +63,27 @@ export const asStaff = <A, E extends BizError.BizError, R>(
 export const asCustomer = <A, E extends BizError.BizError, R>(
   call: (tickets: CustomerTickets.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(CustomerTickets.CustomerTickets.use(call));
+
+/** What a list of queues may be filtered and sorted by. */
+export const ListQueues = Api.listRequest({
+  filter: { companyId: Queue.Queue.fields.companyId, name: Queue.Queue.fields.name },
+  range: {},
+  sort: ["name"],
+});
+
+/** Runs a call of the queue service as the caller. */
+export const withQueues = <A, E extends BizError.BizError, R>(
+  call: (queues: Queues.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Queues.Queues.use(call));
+
+/** Runs a list of queues. */
+export const findQueues = ({ query, page }: typeof ListQueues.Type) =>
+  withQueues((queues) => queues.find(query, page));
+
+/** Runs a call of the routing service as the caller. */
+export const withRouting = <A, E extends BizError.BizError, R>(
+  call: (routing: TicketRouting.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(TicketRouting.TicketRouting.use(call));
 
 /** Runs staff's list. */
 export const listTickets = ({ query, page, concerning }: StaffList) =>

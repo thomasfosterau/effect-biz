@@ -8,6 +8,8 @@ import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
+import * as Queues from "../../src/service/Queues.ts";
+import * as TicketRouting from "../../src/service/TicketRouting.ts";
 import * as TicketAccess from "../../src/service/TicketAccess.ts";
 import * as Tickets from "../../src/service/Tickets.ts";
 import * as TicketsRpc from "../../src/service/Rpc.ts";
@@ -28,11 +30,25 @@ const authorizer = Layer.orDie(
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
     ],
-    model: Authorization.model({ principals: ["User"], catalogues: [TicketAccess.actions] }),
+    model: Authorization.model({
+      principals: ["User"],
+      catalogues: [TicketAccess.actions, Queues.actions, TicketRouting.actions],
+    }),
   }),
 ).pipe(Layer.provideMerge(resolver));
 
-const services = Layer.merge(
+const services = Layer.mergeAll(
+  Layer.effect(
+    Queues.Queues,
+    Effect.flatMap(implementationOf<Queues.Implementation>("Queues"), Queues.make),
+  ),
+  Layer.effect(
+    TicketRouting.TicketRouting,
+    Effect.flatMap(
+      implementationOf<TicketRouting.Implementation>("TicketRouting"),
+      TicketRouting.make,
+    ),
+  ),
   Layer.effect(
     Tickets.Tickets,
     Effect.flatMap(implementationOf<Tickets.Implementation>("Tickets"), Tickets.make),
@@ -56,11 +72,11 @@ const inCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 const summaryOf = (outcome: string) => outcome.replace(/^: (\w+):[^]*$/, "refused: $1");
 
 const everything = Effect.fnUntraced(function* () {
-  const { http, staffRpc, customerRpc } = yield* clients;
+  const { http, staffRpc, queueRpc, customerRpc } = yield* clients;
   const outcomes = yield* callEverything({
     api: HostApi,
-    rpcs: TicketsRpc.StaffRpcs.merge(TicketsRpc.CustomerRpcs),
-    clients: { http, rpc: { ...staffRpc, ...customerRpc } },
+    rpcs: TicketsRpc.StaffRpcs.merge(TicketsRpc.QueueRpcs, TicketsRpc.CustomerRpcs),
+    clients: { http, rpc: { ...staffRpc, ...queueRpc, ...customerRpc } },
   });
 
   return { http: Record.map(outcomes.http, summaryOf), rpc: Record.map(outcomes.rpc, summaryOf) };
@@ -80,6 +96,14 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "customer-tickets.ticket.open": "CustomerTickets.open",
           "customer-tickets.ticket.open-as-guest": "Tickets.openAsGuest",
           "customer-tickets.ticket.reply": "CustomerTickets.reply",
+          "ticket-queues.queue.archive": "Queues.archive",
+          "ticket-queues.queue.create": "Queues.create",
+          "ticket-queues.queue.get": "Queues.get",
+          "ticket-queues.queue.list": "Queues.find",
+          "ticket-queues.queue.restore": "Queues.restore",
+          "ticket-queues.queue.update": "Queues.update",
+          "ticket-queues.routing.configure": "TicketRouting.configure",
+          "ticket-queues.routing.get": "TicketRouting.get",
           "tickets.attachment.get": "Tickets.attachment",
           "tickets.message.list": "Tickets.messages",
           "tickets.ticket.add-internal-note": "Tickets.addInternalNote",
@@ -89,6 +113,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "tickets.ticket.link-requester": "Tickets.linkRequester",
           "tickets.ticket.link-verified-guest": "Tickets.linkVerifiedGuest",
           "tickets.ticket.list": "Tickets.find",
+          "tickets.ticket.move-to-queue": "Tickets.moveToQueue",
           "tickets.ticket.open": "Tickets.open",
           "tickets.ticket.reply": "Tickets.reply",
           "tickets.ticket.reply-as-requester": "Tickets.replyAsRequester",

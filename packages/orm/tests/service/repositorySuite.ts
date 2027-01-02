@@ -13,6 +13,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Struct from "effect/Struct";
+import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import { TicketStores } from "../../src/service/internal/stores.ts";
 import { newTicket, otherTenant, tenant } from "./fixtures.ts";
@@ -28,6 +29,7 @@ const contract = Testing.repositoryContract({
 const sam = Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1");
 const kim = Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000c2");
 const acme = Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000c3");
+const billing = Queue.QueueId.make("0190a6e4-1c2d-7abc-8def-0000000000c4");
 
 const guestOf = (email: string) =>
   new Ticket.GuestContact({ email, name: Option.some("Pat O'Neil") });
@@ -40,7 +42,11 @@ const variants: ReadonlyArray<Partial<Ticket.Ticket>> = [
   { requester: partyOf(sam, guestOf("pat@example.com")), status: "resolved" },
   { requester: partyOf(kim), organisationId: Option.some(acme), priority: "urgent" },
   { requester: new Ticket.GuestRequester({ guest: guestOf("Pat@Example.com") }) },
-  { requester: partyOf(kim), assignee: Option.some({ type: "User", id: "bo" }) },
+  {
+    requester: partyOf(kim),
+    assignee: Option.some({ type: "User", id: "bo" }),
+    queueId: Option.some(billing),
+  },
   { requester: partyOf(kim), assignee: Option.some({ type: "Bot", id: "bo" }), channel: "phone" },
 ];
 
@@ -64,6 +70,7 @@ const queries: ReadonlyArray<readonly [string, Ticket.TicketQuery, ReadonlyArray
   ["a party on either side", { parties: [acme, sam] }, [0, 1, 2]],
   ["none of no parties", { parties: [] }, []],
   ["assignee, by type and id", { assignee: { type: "User", id: "bo" } }, [4]],
+  ["queue", { queue: billing }, [4]],
   ["guest email, in any case, once unlinked", { guestEmail: " PAT@example.com " }, [3]],
   ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, [0, 1, 2, 3, 4, 5]],
   ["nothing visible", { visibleTo: Auth.ReadScope.deny }, []],

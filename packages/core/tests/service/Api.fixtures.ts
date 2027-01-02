@@ -1,6 +1,8 @@
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
 import type * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
+import type * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import type * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as TicketsHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
 import * as TicketsRpc from "@thomasfosterau/effect-biz/service/Rpc";
 import type * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
@@ -21,6 +23,7 @@ export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a
 /** A host that serves staff and customers. */
 export const HostApi = HttpApi.make("host")
   .add(TicketsHttpApi.StaffGroup)
+  .add(TicketsHttpApi.QueueGroup)
   .add(TicketsHttpApi.CustomerGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
@@ -43,26 +46,38 @@ export const form = Auth.System.ref("contact-form");
 
 /** The ticket services over both surfaces. */
 export const hostOver = <A, E>(
-  services: Layer.Layer<Tickets.Tickets | CustomerTickets.CustomerTickets | A, E>,
+  services: Layer.Layer<
+    | Tickets.Tickets
+    | CustomerTickets.CustomerTickets
+    | Queues.Queues
+    | TicketRouting.TicketRouting
+    | A,
+    E
+  >,
 ) =>
   Layer.mergeAll(
     Layer.mergeAll(
       HttpApiBuilder.group(HostApi, "tickets", (handlers) =>
         handlers.handleAll(TicketsHttpApi.staffHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "ticket-queues", (handlers) =>
+        handlers.handleAll(TicketsHttpApi.queueHandlers),
+      ),
       HttpApiBuilder.group(HostApi, "customer-tickets", (handlers) =>
         handlers.handleAll(TicketsHttpApi.customerHandlers),
       ),
     ).pipe(HttpRouter.provideRequest(services)),
     TicketsRpc.layerStaff,
+    TicketsRpc.layerQueues,
     TicketsRpc.layerCustomer,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** A typed client of each group, on each surface. */
 export const clients = Effect.all(
   {
-    http: Testing.httpClient(HostApi, ["tickets", "customer-tickets"]),
+    http: Testing.httpClient(HostApi, ["tickets", "ticket-queues", "customer-tickets"]),
     staffRpc: RpcTest.makeClient(TicketsRpc.StaffRpcs),
+    queueRpc: RpcTest.makeClient(TicketsRpc.QueueRpcs),
     customerRpc: RpcTest.makeClient(TicketsRpc.CustomerRpcs),
   },
   { concurrency: 1 },
