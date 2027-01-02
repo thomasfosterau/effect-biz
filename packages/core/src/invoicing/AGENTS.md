@@ -11,7 +11,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 ## Invariants
 
 - **`make` validates and authorises**, and a provider does neither.
-- **An issued invoice never changes** but to be credited or voided, or to follow a customer who was merged. What it was issued with (customer, company, tax, schedule, rate) is on it, and is never read again from where it came from.
+- **An issued invoice never changes** but to be credited, paid or voided, or to follow a customer who was merged. What it was issued with (customer, company, tax, schedule, rate) is on it, and is never read again from where it came from.
 - **A number is taken only by `issue`**, last of what may refuse it and in its unit of work, so that there are no gaps. A voided invoice keeps its number.
 - **Tax, terms and rate are of the invoice's own day.** A draft's are a preview for the day it was last changed.
 - **Nothing is issued without a tax code for each line.** A draft may be.
@@ -22,6 +22,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **A request has one invoice**, held by its `requestKey`, which a provider keeps unique in the tenant, archived and voided ones included. Giving one takes the `raise` action, and a draft that has one is never restored.
 - **An order is told of an invoice by another subscriber than the one that issues it**, and by how the invoice is now, not by its event alone.
 - **A return has one credit note for each invoice**, by the same kind of key. What to credit is worked out from the return, the invoices and their credit notes as they are now, so a return that is heard of before its invoice is credited after it.
+- **Nothing here decides that an invoice is paid.** What keeps the payments says so with `Invoices.recordPaid`, for which it needs the `record-paid` action: receivables do, from `packages/orm`.
 - **An event carries ids, days and amounts**, never a name, a description or other personal data.
 - **A printed invoice says what was issued** (`InvoiceDocument`): nothing of its credit notes, its source, its accounts or who issued it, and it is the same each time it is printed.
 - **A method added to `Invoices` or `CreditNotes` goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.

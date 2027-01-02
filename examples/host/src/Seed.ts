@@ -34,7 +34,6 @@ import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
-import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -46,6 +45,7 @@ import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt
 import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
 import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransfer";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
+import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
@@ -63,6 +63,8 @@ import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
+import * as CustomerPayment from "@thomasfosterau/effect-biz/receivables/CustomerPayment";
+import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
@@ -158,6 +160,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [WorkOrder.documentType, "WO-{#}"],
   [Invoice.documentType, "INV-{#}"],
   [CreditNote.documentType, "CN-{#}"],
+  [CustomerPayment.documentType, "PAY-{#}"],
   [Journal.documentType, "J-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
   [Asset.documentType, "A-{#}"],
@@ -492,6 +495,7 @@ const mapped = [
   [WorkOrderLedgerLink.purposes.variance, "5200"],
   [InvoiceLedgerLink.purposes.receivable, "1100"],
   [InvoiceLedgerLink.purposes.revenue, "4000"],
+  [ReceiptLedgerLink.purposes.bank, "1000"],
   [BillLedgerLink.purposes.payable, "2000"],
   [BillLedgerLink.purposes.priceVariance, "5200"],
   [BillLedgerLink.purposes.expense, "6000"],

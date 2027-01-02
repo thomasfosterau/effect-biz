@@ -49,6 +49,11 @@ export const InvoiceRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("invoice.void", { payload: { id, input: Invoice.VoidInput, version }, success, error }),
+  Rpc.make("invoice.record-paid", {
+    payload: { id, input: Invoice.PaidInput, version },
+    success,
+    error,
+  }),
   Rpc.make("invoice.archive", { payload: { id, version }, success, error }),
   Rpc.make("invoice.restore", { payload: { id, version }, success, error }),
   Rpc.make("credit-note.create", {
@@ -154,6 +159,10 @@ export const layer = InvoiceRpcs.toLayer({
     Internal.withInvoices((invoices) => invoices.issue(payload.id, payload.input, payload.version)),
   "invoicing.invoice.void": (payload) =>
     Internal.withInvoices((invoices) => invoices.void(payload.id, payload.input, payload.version)),
+  "invoicing.invoice.record-paid": (payload) =>
+    Internal.withInvoices((invoices) =>
+      invoices.recordPaid(payload.id, payload.input, payload.version),
+    ),
   "invoicing.invoice.archive": (payload) =>
     Internal.withInvoices((invoices) => invoices.archive(payload.id, payload.version)),
   "invoicing.invoice.restore": (payload) =>

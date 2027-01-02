@@ -2,6 +2,7 @@
 
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Equivalence from "effect/Equivalence";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as BizError from "../../BizError.js";
@@ -51,6 +52,9 @@ export const restorable = ({
   status === "draft" && Option.isSome(requestKey)
     ? Result.fail(violation("request-closed", "Whoever asked for it was told that there is none"))
     : Result.void;
+
+/** Whether a day, or that there is none, is the same. */
+const isSameDay = Option.makeEquivalence(Equivalence.String);
 
 const policyFor = (mode: Rounding.RoundingMode, currency: Currency.CurrencyCode) =>
   new Rounding.RoundingPolicy({ mode, scale: Currency.minorUnits(currency) });
@@ -227,11 +231,32 @@ export const voided = (
   Option.isSome(invoice.credited)
     ? Result.fail(violation("credited", "An invoice is not voided while it has a credit note"))
     : Result.map(voidedOn(invoice.date, asked), (on) =>
-        decided(invoice, { voided: Option.some({ ...mark, on }) }, InvoiceEvent.Voided, (next) => ({
-          ...InvoiceEvent.payloadOf(next),
-          on,
-        })),
+        decided(
+          invoice,
+          { voided: Option.some({ ...mark, on }), paidOn: Option.none() },
+          InvoiceEvent.Voided,
+          (next) => ({
+            ...InvoiceEvent.payloadOf(next),
+            on,
+          }),
+        ),
       );
+
+/** An invoice that is paid, or no longer. Nothing happens to one that said so already. */
+export const paid = (
+  invoice: Invoice.Invoice,
+  { paidOn }: Invoice.PaidInput,
+): Decided<Invoice.Invoice> => {
+  if (isSameDay(invoice.paidOn, paidOn)) return { next: invoice, events: [] };
+  return Option.match(paidOn, {
+    onNone: () => decided(invoice, { paidOn }, InvoiceEvent.Unpaid, InvoiceEvent.payloadOf),
+    onSome: (on) =>
+      decided(invoice, { paidOn }, InvoiceEvent.Paid, (next) => ({
+        ...InvoiceEvent.payloadOf(next),
+        on,
+      })),
+  });
+};
 
 /** An invoice after its credit notes have come to so much. */
 export const credited = (

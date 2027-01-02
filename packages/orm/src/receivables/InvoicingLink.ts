@@ -1,7 +1,8 @@
 /**
- * The subscriber that makes receivables of invoices and credit notes. It is
- * in a file of its own so that a host without the invoicing module need not
- * load it. Invoicing knows nothing of receivables.
+ * The subscribers between invoicing and receivables: one makes receivables of
+ * invoices and credit notes, and the other tells an invoice that it is paid.
+ * They are in a file of their own so that a host without the invoicing module
+ * need not load it. Invoicing knows nothing of receivables.
  *
  * See {@link followInvoices} for an example.
  *
@@ -16,6 +17,9 @@ import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import type * as Allocation from "@thomasfosterau/effect-biz/receivables/Allocation";
+import * as ReceivableEvent from "@thomasfosterau/effect-biz/receivables/ReceivableEvent";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import { Books } from "@thomasfosterau/effect-biz/receivables/ProviderInternal";
 import * as Receivable from "@thomasfosterau/effect-biz/receivables/Receivable";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
@@ -24,6 +28,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as O from "effect/Order";
 import * as Tuple from "effect/Tuple";
 import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
@@ -38,7 +43,11 @@ import { writing } from "./internal/writing.js";
 /** What this link asks of invoicing. Allow it with `LookUp.policies`. */
 export const lookUp: LookUp = {
   name: "receivables.follow-invoices",
-  actions: [Invoices.actions.action("read"), CreditNotes.actions.action("read")],
+  actions: [
+    Invoices.actions.action("read"),
+    Invoices.actions.action("record-paid"),
+    CreditNotes.actions.action("read"),
+  ],
 };
 
 const dependencies = Effect.all(
@@ -146,7 +155,7 @@ const follow = Effect.map(dependencies, ({ writing: books, invoices, creditNotes
       dueOn: note.date,
       audit: yield* Audit.created,
     });
-    yield* books.write(yield* allocateInTurn(all, id, note.date));
+    yield* books.write(yield* allocateInTurn(all, { id, kind: "credit" }, note.date));
   });
 
   const cancel = Effect.fnUntraced(function* (
@@ -176,6 +185,7 @@ const follow = Effect.map(dependencies, ({ writing: books, invoices, creditNotes
  * // Give them to the host's `Dispatcher` with the others.
  * export const subscribers = Effect.all([
  *   InvoicingLink.followInvoices,
+ *   InvoicingLink.tellInvoices,
  *   ReceivablesSubscriber.repointMerged,
  * ]);
  * ```
@@ -200,4 +210,91 @@ export const followInvoices: Effect.Effect<
         }),
       ),
     ),
+).pipe(ReceivableStore.provide);
+
+const telling = Effect.map(
+  Effect.all({ dependencies, unitOfWork: UnitOfWork.UnitOfWork }, { concurrency: 1 }),
+  ({ dependencies: { writing: books, invoices, creditNotes }, unitOfWork }) => {
+    const { receivables } = books;
+    const asInvoicing = asSystem(lookUp.name, "Invoices");
+
+    /** Whether something other than the invoice's own credit notes settled it. */
+    const isPayment = Effect.fnUntraced(function* (
+      { creditId }: Allocation.Allocation,
+      invoiceId: Invoice.InvoiceId,
+    ) {
+      const { entityKind, entityId } = yield* receivables.get(creditId);
+      if (entityKind !== CreditNote.ENTITY) return true;
+      const note = yield* asSystem(
+        lookUp.name,
+        "CreditNotes",
+      )(creditNotes.get(CreditNote.CreditNoteId.make(entityId)));
+
+      return note.invoiceId !== invoiceId;
+    });
+
+    /** The day that the last of an invoice was settled, when a payment did some of it. */
+    const paidOn = Effect.fnUntraced(function* (invoiceId: Invoice.InvoiceId) {
+      const owed = yield* receivables.ofDocument({
+        entityKind: Invoice.ENTITY,
+        entityId: invoiceId,
+      });
+      // What is decided here holds only while none of them changes.
+      yield* Effect.forEach(owed, receivables.hold, { concurrency: 1, discard: true });
+      if (!Array.every(owed, ({ status }) => status === "settled")) return Option.none();
+      const applied = Array.flatten(
+        yield* Effect.forEach(owed, receivables.appliedOf, { concurrency: 1 }),
+      );
+      const payments = yield* Effect.filter(applied, (each) => isPayment(each, invoiceId), {
+        concurrency: 1,
+      });
+      if (!Array.isReadonlyArrayNonEmpty(payments)) return Option.none();
+
+      return Array.last(
+        Array.sort(
+          Array.map(applied, ({ on }) => on),
+          O.String,
+        ),
+      );
+    });
+
+    return (invoiceId: Invoice.InvoiceId) =>
+      UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          const invoice = yield* asInvoicing(invoices.get(invoiceId));
+          // One that was voided meanwhile says nothing more.
+          if (invoice.status !== "issued") return;
+          const input = { paidOn: yield* paidOn(invoiceId) };
+          yield* asInvoicing(invoices.recordPaid(invoiceId, input));
+        }),
+      );
+  },
+);
+
+/**
+ * Has each invoice say when it was paid (`invoicing.invoice.paid`), once all
+ * of it is settled, and that it no longer is (`invoicing.invoice.unpaid`).
+ * One that nothing but its own credit notes settled was not paid.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
+ *
+ * // Give it to the host's `Dispatcher` with the others.
+ * console.log(Effect.isEffect(InvoicingLink.tellInvoices)); // true
+ * ```
+ */
+export const tellInvoices: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Subscriber.Requirements<WithoutReceivables<Effect.Services<typeof telling>>>
+> = Subscriber.make(
+  "receivables.tell-invoices",
+  [ReceivableEvent.Settled, ReceivableEvent.Reopened],
+  ({ payload: { entityKind, entityId } }) =>
+    entityKind === Invoice.ENTITY
+      ? Effect.flatMap(telling, (tell) => tell(Invoice.InvoiceId.make(entityId)))
+      : Effect.void,
 ).pipe(ReceivableStore.provide);

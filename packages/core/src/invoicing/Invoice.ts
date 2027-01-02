@@ -112,6 +112,8 @@ export class Invoice extends Schema.Class<Invoice, { readonly brand: unique symb
   base: Schema.OptionFromNullOr(Conversion.Conversion),
   /** What its credit notes come to, with the tax, once it has one that is issued. */
   credited: Schema.OptionFromNullOr(Money.Money),
+  /** The day that all of it was paid, while it is: receivables tell it so. What its credit notes alone settle was not paid. */
+  paidOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
   /** When it was issued. */
   issued: Schema.OptionFromNullOr(Document.Mark),
   /** When it was voided. */
@@ -203,6 +205,15 @@ export const VoidInput = Schema.Struct({
 
 /** How to void an invoice. */
 export type VoidInput = typeof VoidInput.Type;
+
+/** What is known of an invoice's payment. */
+export const PaidInput = Schema.Struct({
+  /** The day that the customer had paid all of it, or none when they have not, or no longer. */
+  paidOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+});
+
+/** What is known of an invoice's payment. */
+export type PaidInput = typeof PaidInput.Type;
 
 /** Which invoices to find: those that meet every condition given. */
 export interface InvoiceQuery extends Query.Query<Invoice> {

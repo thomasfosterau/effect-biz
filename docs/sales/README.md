@@ -104,7 +104,7 @@ The program names only services, so nothing in it says where sales is kept. [Sal
 | Port or setting | What it answers | Unless given |
 | --- | --- | --- |
 | `./sales/ApprovalGate` | Whether a low price, a hold's release or a return is approved. Fill it with your approvals, such as the [workflow module's](../workflow/README.md). | `layerOpen`: always |
-| `./sales/CreditExposure` | What a customer was invoiced for and has not paid. | `layerNone`: nothing |
+| `./sales/CreditExposure` | What a customer was invoiced for and has not paid. | `layerNone`: nothing. [`SalesLink`](../orm/receivables.md#credit-limits) of `effect-biz-orm` answers from receivables |
 | `./sales/TaxEstimates` | The tax on each line, for show. | `layerNone`: no estimate. [`./tax/SalesTax`](../tax/README.md#quotations-and-orders) estimates by the company's tax codes |
 | `./sales/SalesSettings` | How long a quotation holds, how far below the listed price staff may go, and the restocking fee. | 30 days, any price, no fee |
 

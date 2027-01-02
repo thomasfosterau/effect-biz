@@ -12,6 +12,7 @@ import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
+import * as PaymentsLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
@@ -24,6 +25,7 @@ import * as SalesInvoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as LedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
+import type * as AccountMapping from "@thomasfosterau/effect-biz/ledger/AccountMapping";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
@@ -110,21 +112,23 @@ const typesOf = Array.map(({ entityType }: { readonly entityType: string }) => e
 
 /** Ana does everything; Lee writes invoices but raises none, and sees no tax code or payment term. */
 const policies = [
-  ...Array.map(
-    [
-      Invoices.actions.action("read"),
-      CreditNotes.actions.action("read"),
-      AccountMappings.actions.action("read"),
-      Accounts.actions.action("read"),
-      Journals.actions.action("list"),
-      Journals.actions.action("record"),
-    ],
-    (id) =>
-      Auth.Policy.permit({
-        id: `posting-${id}`,
-        principal: eq(Auth.System.ref(LedgerLink.NAME)),
-        action: eq(Auth.Entity.ref("Action", id)),
-      }),
+  ...Array.flatMap([LedgerLink.NAME, PaymentsLink.NAME], (name) =>
+    Array.map(
+      [
+        Invoices.actions.action("read"),
+        CreditNotes.actions.action("read"),
+        AccountMappings.actions.action("read"),
+        Accounts.actions.action("read"),
+        Journals.actions.action("list"),
+        Journals.actions.action("record"),
+      ],
+      (id) =>
+        Auth.Policy.permit({
+          id: `${name}-${id}`,
+          principal: eq(Auth.System.ref(name)),
+          action: eq(Auth.Entity.ref("Action", id)),
+        }),
+    ),
   ),
   ...Array.map(
     [
@@ -226,13 +230,17 @@ export const servicesWithSales = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(servicesOn(database)),
   );
 
-/** Invoicing that is posted to a ledger in the same database. */
-export const servicesWithLedger = <E>(database: Layer.Layer<Database, E>) =>
+/** Invoicing that is posted to a ledger in the same database, and what else is posted there. */
+export const servicesWithLedger = <E>(
+  database: Layer.Layer<Database, E>,
+  needs: ReadonlyArray<AccountMapping.Need> = [],
+  posters: ReadonlyArray<WaitingPostings.Poster> = [],
+) =>
   Invoicing.layer.pipe(
     Layer.provide(LedgerLink.layerPostings),
     Layer.provideMerge(SqlAccountMappings.layer.pipe(Layer.provideMerge(Ledger.layer))),
-    Layer.provide(PostingNeeds.layer(Array.appendAll(LedgerLink.needs, TaxAccounts.needs))),
-    Layer.provide(WaitingPostings.layer([LedgerLink.poster])),
+    Layer.provide(PostingNeeds.layer(Array.flatten([LedgerLink.needs, TaxAccounts.needs, needs]))),
+    Layer.provide(WaitingPostings.layer([LedgerLink.poster, ...posters])),
     Layer.provideMerge(beneath(database)),
   );
 

@@ -137,6 +137,7 @@ const serviceOf = ({
                 note: given(input.note),
                 base: Option.none(),
                 credited: Option.none(),
+                paidOn: Option.none(),
                 issued: Option.none(),
                 voided: Option.none(),
                 extensions: yield* registry.validate(Invoice.ENTITY, input.extensions ?? {}),
@@ -231,6 +232,11 @@ const serviceOf = ({
             ),
           );
         }),
+      );
+    }),
+    recordPaid: Effect.fnUntraced(function* (id, input, version) {
+      return yield* change(store.load(id, version), (current) =>
+        Effect.as(inState(current, ["issued"], "record-paid"), Rules.paid(current, input)),
       );
     }),
     archive: setArchived("archive"),

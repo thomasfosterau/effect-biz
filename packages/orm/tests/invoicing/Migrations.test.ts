@@ -95,6 +95,9 @@ layer(writing("sqlite"))("the migrations of invoicing on SQLite and D1", (it) =>
             "CREATE UNIQUE INDEX "effect_biz_invoicing_invoices_request_key" ON "effect_biz_invoicing_invoices" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
             "CREATE UNIQUE INDEX "effect_biz_invoicing_credit_notes_request_key" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
           ],
+          [
+            "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "paid_on" text",
+          ],
         ]
       `);
     }),
@@ -191,6 +194,9 @@ layer(writing("postgres"))("the migrations of invoicing on Postgres", (it) => {
             "ALTER TABLE "effect_biz_invoicing_credit_notes" ADD COLUMN "request_key" text",
             "CREATE UNIQUE INDEX "effect_biz_invoicing_invoices_request_key" ON "effect_biz_invoicing_invoices" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
             "CREATE UNIQUE INDEX "effect_biz_invoicing_credit_notes_request_key" ON "effect_biz_invoicing_credit_notes" ("tenant_id", "request_key") WHERE "request_key" IS NOT NULL",
+          ],
+          [
+            "ALTER TABLE "effect_biz_invoicing_invoices" ADD COLUMN "paid_on" text",
           ],
         ]
       `);

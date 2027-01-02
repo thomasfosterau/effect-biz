@@ -13,15 +13,20 @@ import * as Authorization from "../../src/Authorization.ts";
 import type * as Ageing from "../../src/receivables/Ageing.ts";
 import * as ReceivablesHttpApi from "../../src/receivables/HttpApi.ts";
 import * as Allocations from "../../src/receivables/Allocations.ts";
+import * as Party from "../../src/party/Party.ts";
+import type * as CustomerPayment from "../../src/receivables/CustomerPayment.ts";
+import * as Receivable from "../../src/receivables/Receivable.ts";
+import * as CustomerPayments from "../../src/receivables/CustomerPayments.ts";
 import * as Receivables from "../../src/receivables/Receivables.ts";
 import * as ReceivablesRpc from "../../src/receivables/Rpc.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
 import * as Testing from "../../src/Testing.ts";
-import { as, company, tenant } from "../catalogue/fixtures.ts";
+import { as, company, money, tenant } from "../catalogue/fixtures.ts";
 import { signInTo, surfaces } from "../host.fixtures.ts";
+import { refusalOf } from "./fixtures.ts";
 import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
 
-/** Ana does everything; Lee does nothing. */
+/** Ana does everything; Lee records payments, and no more. */
 const authorizer = Layer.orDie(
   Auth.Authorizer.Authorizer.layer({
     policies: [
@@ -29,15 +34,22 @@ const authorizer = Layer.orDie(
         id: "ana-manages",
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
+      Auth.Policy.permit({
+        id: "lee-records",
+        principal: Auth.Policy.eq(Auth.Entity.ref("User", "lee")),
+        action: Auth.Policy.eq(
+          Auth.Entity.ref("Action", CustomerPayments.actions.action("record")),
+        ),
+      }),
     ],
     model: Authorization.model({
       principals: ["User"],
-      catalogues: [Receivables.actions, Allocations.actions],
+      catalogues: [Receivables.actions, Allocations.actions, CustomerPayments.actions],
     }),
   }),
 );
 
-const services = Layer.merge(
+const services = Layer.mergeAll(
   Layer.effect(
     Receivables.Receivables,
     Effect.flatMap(implementationOf<Receivables.Implementation>("Receivables"), Receivables.make),
@@ -45,6 +57,13 @@ const services = Layer.merge(
   Layer.effect(
     Allocations.Allocations,
     Effect.flatMap(implementationOf<Allocations.Implementation>("Allocations"), Allocations.make),
+  ),
+  Layer.effect(
+    CustomerPayments.CustomerPayments,
+    Effect.flatMap(
+      implementationOf<CustomerPayments.Implementation>("CustomerPayments"),
+      CustomerPayments.make,
+    ),
   ),
 ).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
 
@@ -85,10 +104,16 @@ layer(host, { buildPerTest: true })("receivables over any provider", (it) => {
         "receivables.receivable.get": "Receivables.get",
         "receivables.receivable.list": "Receivables.find",
         "receivables.receivable.ageing": "Receivables.ageing",
+        "receivables.receivable.statement": "Receivables.statement",
         "receivables.allocation.create": "Allocations.create",
         "receivables.allocation.get": "Allocations.get",
         "receivables.allocation.list": "Allocations.find",
         "receivables.allocation.undo": "Allocations.undo",
+        "receivables.customer-payment.record": "CustomerPayments.record",
+        "receivables.customer-payment.refund": "CustomerPayments.refund",
+        "receivables.customer-payment.get": "CustomerPayments.get",
+        "receivables.customer-payment.list": "CustomerPayments.find",
+        "receivables.customer-payment.void": "CustomerPayments.void",
       });
       expect(http).toEqual(rpc);
     }).pipe(as("ana")),
@@ -100,6 +125,30 @@ layer(host, { buildPerTest: true })("receivables over any provider", (it) => {
       const unordered = ageing({ bands: [60, 30] }).pipe(as("ana"));
       expect((yield* Effect.flip(unordered))._tag).toBe("ValidationError");
       expect(yield* asked).toEqual([]);
+    }),
+  );
+
+  it.effect("records a payment for one who may, and uses it for one who may allocate too", () =>
+    Effect.gen(function* () {
+      const record = (allocatedTo?: CustomerPayment.AllocatedTo) =>
+        CustomerPayments.CustomerPayments.use((payments) =>
+          payments.record({
+            customerId: Party.PartyId.make("0190a6e4-1c2d-7abc-8def-0000000000a1"),
+            amount: money("5"),
+            method: "cash",
+            ...(allocatedTo !== undefined && { allocatedTo }),
+          }),
+        ).pipe(Tenancy.withCompany(company));
+      const receivableId = Receivable.ReceivableId.make("0190a6e4-1c2d-7abc-8def-0000000000b1");
+      expect([
+        yield* refusalOf(record("earliest-due").pipe(as("lee"))),
+        yield* refusalOf(record([{ receivableId }]).pipe(as("lee"))),
+      ]).toEqual(["Forbidden", "Forbidden"]);
+      expect(yield* asked).toEqual([]);
+      yield* record().pipe(as("lee"));
+      yield* record([]).pipe(as("lee"));
+      yield* record([{ receivableId }]).pipe(as("ana"));
+      expect(yield* asked).toHaveLength(3);
     }),
   );
 });

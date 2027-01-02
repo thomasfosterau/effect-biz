@@ -68,6 +68,8 @@ export const Facts = Schema.Struct({
   department: value,
   /** A warehouse, by its id. */
   warehouse: value,
+  /** How a payment moved, such as `card`. */
+  paymentMethod: value,
   /** The kind of document it is posted for, such as `StockReceipt`. */
   documentType: value,
 });
@@ -86,6 +88,7 @@ export const precedence: ReadonlyArray<keyof Facts> = [
   "productCategory",
   "department",
   "warehouse",
+  "paymentMethod",
   "documentType",
 ];
 

@@ -1,5 +1,5 @@
 /**
- * Receivables and their allocations over JSON:API.
+ * Receivables, their allocations and customers' payments over JSON:API.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the module does.
@@ -24,8 +24,11 @@ import * as JsonApi from "../JsonApi.js";
 import * as Ageing from "./Ageing.js";
 import * as Allocation from "./Allocation.js";
 import type * as Allocations from "./Allocations.js";
+import * as CustomerPayment from "./CustomerPayment.js";
+import type * as CustomerPayments from "./CustomerPayments.js";
 import * as Internal from "./internal/api.js";
 import * as Receivable from "./Receivable.js";
+import * as Statement from "./Statement.js";
 import type * as Receivables from "./Receivables.js";
 
 const equality = Filter.able(["eq", "in"]);
@@ -33,6 +36,7 @@ const range = Filter.able(["gt", "gte", "lt", "lte"]);
 
 const { fields } = Receivable.Receivable;
 const { fields: allocationFields } = Allocation.Allocation;
+const { fields: paymentFields } = CustomerPayment.CustomerPayment;
 
 const ReceivableResource = Resource.make("receivables", {
   id: Receivable.ReceivableId,
@@ -85,6 +89,35 @@ const AllocationDocument = [
   ),
 ] as const;
 
+const CustomerPaymentResource = Resource.make("customer-payments", {
+  id: CustomerPayment.CustomerPaymentId,
+  attributes: {
+    ...Struct.omit(paymentFields, ["id", "audit"]),
+    companyId: paymentFields.companyId.pipe(equality),
+    customerId: paymentFields.customerId.pipe(equality),
+    kind: paymentFields.kind.pipe(equality),
+    currency: paymentFields.currency.pipe(equality),
+    method: paymentFields.method.pipe(equality),
+    status: paymentFields.status.pipe(equality),
+    date: paymentFields.date.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const paymentOf = (each: CustomerPayment.CustomerPayment) => ({
+  type: "customer-payments" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const CustomerPaymentDocument = [
+  MediaType.asJsonApi(
+    CustomerPaymentResource.document().annotate({ identifier: "CustomerPaymentDocument" }),
+    200,
+  ),
+] as const;
+
 const { version } = JsonApi.VersionPayload.fields.meta.fields;
 
 const receivablesQuery = JsonApiQuery.schema(ReceivableResource, {
@@ -99,6 +132,12 @@ const allocationsQuery = JsonApiQuery.schema(AllocationResource, {
   page: JsonApi.page,
 });
 
+const paymentsQuery = JsonApiQuery.schema(CustomerPaymentResource, {
+  filter: true,
+  sort: ["date"],
+  page: JsonApi.page,
+});
+
 const ruleErrors = [
   JsonApi.NotFound,
   JsonApi.ValidationError,
@@ -107,7 +146,7 @@ const ruleErrors = [
   JsonApi.BusinessRuleViolation,
 ] as const;
 
-/** Every command and query of `Receivables` and `Allocations`. */
+/** Every command and query of `Receivables`, `Allocations` and `CustomerPayments`. */
 export const ReceivableGroup = Group.make("receivables")
   .add(
     Endpoint.get(ReceivableResource, { identifier: "receivable.get", error: JsonApi.NotFound }),
@@ -120,6 +159,12 @@ export const ReceivableGroup = Group.make("receivables")
       path: "/receivables/ageing",
       payload: JsonApi.actionPayload(Ageing.AgeingInput.fields),
       success: JsonApi.actionPayload(Ageing.Ageing.fields),
+      error: [JsonApi.NotFound, JsonApi.ValidationError, JsonApi.BusinessRuleViolation],
+    }),
+    Endpoint.collectionAction(ReceivableResource, "receivable.statement", {
+      path: "/receivables/statement",
+      payload: JsonApi.actionPayload(Statement.StatementInput.fields),
+      success: JsonApi.actionPayload(Statement.Statement.fields),
       error: [JsonApi.NotFound, JsonApi.ValidationError, JsonApi.BusinessRuleViolation],
     }),
     Endpoint.create(AllocationResource, {
@@ -140,6 +185,34 @@ export const ReceivableGroup = Group.make("receivables")
       success: AllocationDocument,
       error: ruleErrors,
     }),
+    Endpoint.create(CustomerPaymentResource, {
+      identifier: "customer-payment.record",
+      payload: JsonApi.createPayload("customer-payments", CustomerPayment.RecordInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(CustomerPaymentResource, "customer-payment.refund", {
+      path: "/customer-payments/refunds",
+      payload: JsonApi.actionPayload(CustomerPayment.RecordInput.fields),
+      success: CustomerPaymentDocument,
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(CustomerPaymentResource, {
+      identifier: "customer-payment.get",
+      error: JsonApi.NotFound,
+    }),
+    Endpoint.list(CustomerPaymentResource, {
+      identifier: "customer-payment.list",
+      query: paymentsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.action(CustomerPaymentResource, "customer-payment.void", {
+      path: "/customer-payments/:id/void",
+      payload: JsonApi.actionPayload({ ...CustomerPayment.VoidInput.fields, version }),
+      success: CustomerPaymentDocument,
+      error: ruleErrors,
+    }),
   )
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
@@ -150,6 +223,10 @@ const receivableDocument = Effect.map((each: Receivable.Receivable) =>
 
 const allocationDocument = Effect.map((each: Allocation.Allocation) =>
   Handlers.data(allocationOf(each)),
+);
+
+const paymentDocument = Effect.map((each: CustomerPayment.CustomerPayment) =>
+  Handlers.data(paymentOf(each)),
 );
 
 /**
@@ -175,7 +252,10 @@ const allocationDocument = Effect.map((each: Allocation.Allocation) =>
  */
 export const receivableHandlers: JsonApi.HandlersOf<
   typeof ReceivableGroup,
-  Receivables.Receivables | Allocations.Allocations | Api.CallerServices
+  | Receivables.Receivables
+  | Allocations.Allocations
+  | CustomerPayments.CustomerPayments
+  | Api.CallerServices
 > = {
   "receivable.get": ({ params }) =>
     Internal.withReceivables((receivables) => receivables.get(params.id)).pipe(receivableDocument),
@@ -195,6 +275,11 @@ export const receivableHandlers: JsonApi.HandlersOf<
   "receivable.ageing": ({ payload: { meta } }) =>
     Effect.map(
       Internal.withReceivables((receivables) => receivables.ageing(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "receivable.statement": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReceivables((receivables) => receivables.statement(meta)),
       (answer) => ({ meta: answer }),
     ),
   "allocation.create": ({ payload }) =>
@@ -220,4 +305,29 @@ export const receivableHandlers: JsonApi.HandlersOf<
     Internal.withAllocations((allocations) =>
       allocations.undo(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(allocationDocument),
+  "customer-payment.record": ({ payload }) =>
+    Internal.withPayments((payments) => payments.record(payload.data.attributes)).pipe(
+      paymentDocument,
+    ),
+  "customer-payment.refund": ({ payload: { meta } }) =>
+    Internal.withPayments((payments) => payments.refund(meta)).pipe(paymentDocument),
+  "customer-payment.get": ({ params }) =>
+    Internal.withPayments((payments) => payments.get(params.id)).pipe(paymentDocument),
+  "customer-payment.list": ({ query }) =>
+    Effect.gen(function* () {
+      const page = yield* Internal.findPayments(
+        yield* JsonApi.toListRequest(Internal.ListCustomerPayments, query),
+      );
+
+      return JsonApi.collectionOf(
+        page,
+        paymentOf,
+        "/customer-payments",
+        JsonApiQuery.canonicalPairs(paymentsQuery)(query),
+      );
+    }),
+  "customer-payment.void": ({ params, payload: { meta } }) =>
+    Internal.withPayments((payments) =>
+      payments.void(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(paymentDocument),
 };

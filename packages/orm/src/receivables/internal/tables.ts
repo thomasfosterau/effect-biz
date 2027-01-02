@@ -4,8 +4,11 @@ import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Allocation from "@thomasfosterau/effect-biz/receivables/Allocation";
+import * as CustomerPayment from "@thomasfosterau/effect-biz/receivables/CustomerPayment";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Receivable from "@thomasfosterau/effect-biz/receivables/Receivable";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import { isNotNull } from "@thomasfosterau/effect-orm/Expr";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Migrations from "../../Migrations.js";
@@ -13,9 +16,10 @@ import * as Tables from "../../Tables.js";
 
 const { fields } = Receivable.Receivable;
 const { fields: allocationFields } = Allocation.Allocation;
+const { fields: paymentFields } = CustomerPayment.CustomerPayment;
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** The first version, which never changes. */
+const first = Tables.make((declare) => {
   const receivables = declare.entity("receivables", Receivable.ReceivableId, {
     companyId: declare.id(Tenancy.CompanyId),
     customerId: declare.id(Party.PartyId),
@@ -85,6 +89,49 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(
+  first,
+  Tables.make((declare) => {
+    const payments = declare.entity("customer_payments", CustomerPayment.CustomerPaymentId, {
+      companyId: declare.id(Tenancy.CompanyId),
+      customerId: declare.id(Party.PartyId),
+      kind: declare.text(CustomerPayment.Kind),
+      number: declare.text(NumberSequence.DocumentNumber).named("document_number"),
+      date: declare.text(CalendarDate.CalendarDate).named("moved_on"),
+      currency: declare.text(Currency.CurrencyCode),
+      amount: declare.json(paymentFields.amount),
+      base: declare.json(paymentFields.base).named("base_amount"),
+      rate: declare.json(paymentFields.rate),
+      method: declare.text(CustomerPayment.Method),
+      reference: declare.text(Receivable.Text).nullable(),
+      externalKey: declare.text(CustomerPayment.ExternalKey).nullable(),
+      status: declare.text(CustomerPayment.Status),
+      voided: declare.json(Receivable.TakenBack).nullable(),
+    });
+    return {
+      payments,
+      paymentIndexes: [
+        ...declare.findIndexes(payments, { companyId: "id", customerId: "id", date: "text" }),
+        declare.index(
+          payments,
+          "number_key",
+          [payments.tenantId, payments.companyId, payments.number],
+          { unique: true },
+        ),
+        // One payment of another system's is recorded once, however often it is heard of.
+        declare.index(
+          payments,
+          "external_key",
+          [payments.tenantId, payments.companyId, payments.externalKey],
+          { unique: true, where: isNotNull(payments.externalKey) },
+        ),
+      ],
+    };
+  }),
+  (before, added) => ({ ...before, ...added }),
+);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "receivables",
@@ -92,12 +139,26 @@ export const module = Migrations.make({
   versions: [
     {
       id: "0001_create_receivables",
-      declared: Effect.map(tables, ({ receivables, allocations, entries, indexes }) => [
+      declared: Effect.map(first, ({ receivables, allocations, entries, indexes }) => [
         receivables,
         allocations,
         entries,
         ...indexes,
       ]),
+    },
+    {
+      id: "0002_create_customer_payments",
+      declared: Effect.map(
+        tables,
+        ({ receivables, allocations, entries, indexes, payments, paymentIndexes }) => [
+          receivables,
+          allocations,
+          entries,
+          payments,
+          ...indexes,
+          ...paymentIndexes,
+        ],
+      ),
     },
   ],
 });
