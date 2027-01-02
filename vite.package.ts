@@ -205,9 +205,10 @@ export const packageConfig = ({ url, coverage, rootReadme = false }: PackageConf
         },
         // The published artifact: one ESM bundle + declaration file per entry
         // point (`vp pack` → tsdown, `platform: neutral`). `sideEffects:
-        // false` is a claim about this output: no top-level statements.
+        // false` is a claim about this output: no top-level statements. Bundling
+        // core's declarations needs about the 2 GB that CI gives a process.
         build: {
-          command: "vp pack",
+          command: `NODE_OPTIONS="$NODE_OPTIONS --max-old-space-size=4096" vp pack`,
           dependsOn: [siblingBuild],
           cache: {
             input: cacheInputs,
