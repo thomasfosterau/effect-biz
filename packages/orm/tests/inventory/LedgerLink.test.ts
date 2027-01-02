@@ -1,7 +1,6 @@
 /** Integration: what stock is worth, posted to the ledger and compared with it. */
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
-import * as Auth from "@thomasfosterau/effect-auth";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
@@ -9,23 +8,17 @@ import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
 import type * as AccountMapping from "@thomasfosterau/effect-biz/ledger/AccountMapping";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
-import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
 import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
-import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
-import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
-import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
-import * as Ledger from "../../src/ledger/Ledger.ts";
 import {
   amountOf,
   day,
@@ -43,73 +36,10 @@ import {
   quantity,
   receive,
   refusalOf,
-  servicesOver,
   type What,
 } from "./fixtures.ts";
 import { sqlite } from "../databases.ts";
-import { storesIn } from "./sql.ts";
-
-/** All that the subscriber may do. */
-const grants = Array.map(
-  [
-    Stock.actions.action("read"),
-    AccountMappings.actions.action("read"),
-    Journals.actions.action("record"),
-  ],
-  (id) =>
-    Auth.Policy.permit({
-      id: `system-${id}`,
-      principal: Auth.Policy.eq(Auth.System.ref(LedgerLink.NAME)),
-      action: Auth.Policy.eq(Auth.Entity.ref("Action", id)),
-    }),
-);
-
-const host = SqlAccountMappings.layer.pipe(
-  Layer.provideMerge(Ledger.layer),
-  Layer.provide(PostingNeeds.layer(LedgerLink.needs)),
-  Layer.provide(
-    Layer.unwrap(Effect.map(LedgerLink.poster, (poster) => WaitingPostings.layer([poster]))),
-  ),
-  Layer.provideMerge(
-    servicesOver(
-      storesIn(sqlite.database, [Ledger.module, SqlAccountMappings.module]),
-      undefined,
-      [
-        Accounts.actions,
-        AccountMappings.actions,
-        Journals.actions,
-        Balances.actions,
-        Periods.actions,
-      ],
-      grants,
-    ),
-  ),
-);
-
-/** An account for a purpose, named for it. */
-const newAccount = (name: string, kind: Account.Kind) =>
-  Accounts.Accounts.use((accounts) => accounts.create({ code: name, name, kind, isControl: true }));
-
-/** Maps an account of its own to each purpose, but for those named. */
-const mapAccounts = Effect.fnUntraced(function* (but: ReadonlyArray<AccountMapping.Purpose> = []) {
-  const mappings = yield* AccountMappings.AccountMappings;
-  const rules = yield* Effect.forEach(
-    Array.filter(LedgerLink.needs, ({ purpose }) => !Array.contains(but, purpose)),
-    ({ purpose, kinds }) =>
-      Effect.map(
-        newAccount(purpose.replace("inventory.", ""), Array.headNonEmpty(kinds)),
-        ({ id: accountId }) => ({ purpose, accountId }),
-      ),
-    { concurrency: 1 },
-  );
-  yield* mappings.set({ rules });
-});
-
-/** A shelf of a company whose every purpose has an account. */
-const newBooks = Effect.fnUntraced(function* (...input: Parameters<typeof newShelf>) {
-  yield* mapAccounts();
-  return yield* newShelf(...input);
-});
+import { booksOver, compared, mapAccounts, newAccount, newBooks } from "./books.fixtures.ts";
 
 /** Posts what waits, and gives each journal: `"Stock: receipt | stock 40 | goods-received -40"`. */
 const booked = Effect.fnUntraced(function* () {
@@ -144,13 +74,6 @@ const booked = Effect.fnUntraced(function* () {
   );
 });
 
-/** What stock is worth, what the ledger says, and how many documents they do not agree on. */
-const compared = Effect.fnUntraced(function* (input?: LedgerLink.ReconcileInput) {
-  const { valuation, ledger, differences } = yield* LedgerLink.reconcile(input);
-
-  return [amountOf(valuation), amountOf(ledger), differences.length];
-});
-
 /** Moves some of a variant between two places. */
 const move = (
   kind: Parameters<typeof post>[0],
@@ -169,7 +92,7 @@ const move = (
     },
   ]);
 
-layer(host, { buildPerTest: true })("inventory and the ledger", (it) => {
+layer(booksOver(sqlite.database), { buildPerTest: true })("inventory and the ledger", (it) => {
   it.effect("what comes from a supplier and goes to a customer is posted in base currency", () =>
     Effect.gen(function* () {
       const { sydney, mug } = yield* newBooks();

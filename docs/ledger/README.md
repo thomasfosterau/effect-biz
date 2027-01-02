@@ -282,7 +282,7 @@ export const waitingPostings = WaitingPostings.layer([
 console.log(Layer.isLayer(waitingPostings)); // true
 ```
 
-A host whose modules post nothing provides `WaitingPostings.layerNone`. An event whose day or company cannot be told keeps every period from closing.
+A host whose modules post nothing provides `WaitingPostings.layerNone`. An event whose day or company cannot be told keeps every period from closing. A subscriber that posts many events together says what it has handled and not posted with `collected`.
 
 ## Balances (`./ledger/Balances`)
 

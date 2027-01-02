@@ -434,6 +434,10 @@
       "types": "./dist/inventory/Carriers.d.ts",
       "default": "./dist/inventory/Carriers.js"
     },
+    "./inventory/DailyJournals": {
+      "types": "./dist/inventory/DailyJournals.d.ts",
+      "default": "./dist/inventory/DailyJournals.js"
+    },
     "./inventory/HttpApi": {
       "types": "./dist/inventory/HttpApi.d.ts",
       "default": "./dist/inventory/HttpApi.js"

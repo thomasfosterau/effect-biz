@@ -8,6 +8,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
 import * as Audit from "../../src/Audit.ts";
 import * as Authorization from "../../src/Authorization.ts";
@@ -15,6 +16,7 @@ import * as Product from "../../src/catalogue/Product.ts";
 import * as Dispatcher from "../../src/Dispatcher.ts";
 import * as EventRecorder from "../../src/EventRecorder.ts";
 import * as Id from "../../src/Id.ts";
+import * as DailyJournals from "../../src/inventory/DailyJournals.ts";
 import * as LedgerLink from "../../src/inventory/LedgerLink.ts";
 import * as Location from "../../src/inventory/Location.ts";
 import * as Stock from "../../src/inventory/Stock.ts";
@@ -30,7 +32,7 @@ import * as Outbox from "../../src/Outbox.ts";
 import * as Subscriber from "../../src/Subscriber.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
 import * as UnitOfWork from "../../src/UnitOfWork.ts";
-import { decimal, money, quantity } from "../catalogue/fixtures.ts";
+import { day, decimal, money, quantity } from "../catalogue/fixtures.ts";
 import { host, inCompany, newAccount } from "../ledger/fixtures.ts";
 import { layerMappings, layerMemory } from "../ledger/provider.ts";
 
@@ -42,6 +44,48 @@ const kept = Ref.makeUnsafe({
 
 const pageOf = <A>(items: ReadonlyArray<A>) => ({ items, nextCursor: Option.none() });
 
+/** Collects what is posted from the second day on, in memory. */
+const layerCollected = Layer.effect(
+  DailyJournals.CollectedPostings,
+  Effect.map(Ref.make(Array.empty<DailyJournals.Batch>()), (days) => {
+    const of = (date: string) =>
+      Effect.map(
+        Ref.get(days),
+        Array.findFirst((each) => each.date === date),
+      );
+    return {
+      eachOn: (date) =>
+        Effect.succeed(DailyJournals.eachOn([{ from: day("1970-01-02"), each: "day" }], date)),
+      collect: (date, parts) =>
+        Ref.update(days, (all) => [
+          ...Array.filter(all, (each) => each.date !== date),
+          {
+            date,
+            number: 1,
+            parts: Array.reduce(
+              Array.filter(all, (each) => each.date === date),
+              DailyJournals.addParts([], parts),
+              (sum, each) => DailyJournals.addParts(each.parts, sum),
+            ),
+          },
+        ]),
+      waiting: (to) =>
+        Effect.map(Ref.get(days), (all) =>
+          Array.filter(
+            Array.map(all, ({ date }) => date),
+            (date) => date <= to,
+          ),
+        ),
+      take: of,
+      settle: ({ date }) =>
+        Ref.update(
+          days,
+          Array.filter((each) => each.date !== date),
+        ),
+    };
+  }),
+);
+
 const linked = layerMappings.pipe(
   Layer.provideMerge(layerMemory()),
   Layer.provideMerge(
@@ -52,6 +96,7 @@ const linked = layerMappings.pipe(
       Layer.mock(Valuations.Valuations)({
         entries: () => Effect.map(Ref.get(kept), ({ entries }) => pageOf(entries)),
       }),
+      layerCollected,
       Authorization.layerPermissive,
     ),
   ),
@@ -143,56 +188,97 @@ const happen = Effect.fnUntraced(function* ([kind, moveKind, place, total]: Case
   );
 });
 
+/** Maps an account named for it to each purpose, with nothing posted yet. */
+const mapEverything = Effect.fnUntraced(function* () {
+  yield* Ref.set(kept, { moves: [], entries: [] });
+  const mappings = yield* AccountMappings.AccountMappings;
+  const accounts = yield* Effect.forEach(
+    LedgerLink.needs,
+    ({ purpose, kinds }) => newAccount(purpose.replace("inventory.", ""), kinds[0]),
+    { concurrency: 1 },
+  );
+  yield* mappings.set({
+    rules: Array.zipWith(LedgerLink.needs, accounts, ({ purpose }, { id: accountId }) => ({
+      purpose,
+      accountId,
+    })),
+  });
+});
+
+/** What each account comes to. */
+const balances = Effect.map(
+  Balances.Balances.use(({ trialBalance }) => trialBalance()),
+  ({ rows }) =>
+    Record.fromEntries(
+      Array.map(rows, ({ code, debit, credit }) => [
+        code,
+        BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount)),
+      ]),
+    ),
+);
+
+/** Every case, posted. */
+const everything = {
+  stock: "1299",
+  "goods-received": "3",
+  "cost-of-goods-sold": "1018",
+  adjustment: "16",
+  scrap: "32",
+  "work-in-progress": "-64",
+  transfer: "256",
+  "landed-cost": "-512",
+  revaluation: "-2048",
+};
+
+/** Has a subscriber post every case, and gives what failed. */
+const post = Effect.fnUntraced(function* (subscriber: Subscriber.Subscriber) {
+  yield* Effect.forEach(cases, happen, { concurrency: 1, discard: true });
+  const dispatcher = yield* Dispatcher.make([subscriber], { maxAttempts: 1 });
+  yield* dispatcher.drain;
+  return yield* Outbox.Outbox.use(({ deadLetters }) => deadLetters);
+});
+
 layer(linked, { buildPerTest: true })("stock in a ledger", (it) => {
   it.effect("posts each kind of entry to the account across from stock, and agrees with it", () =>
     inCompany(
       Effect.gen(function* () {
-        yield* Ref.set(kept, { moves: [], entries: [] });
-        const mappings = yield* AccountMappings.AccountMappings;
-        const balances = yield* Balances.Balances;
-        const outbox = yield* Outbox.Outbox;
-        const accounts = yield* Effect.forEach(
-          LedgerLink.needs,
-          ({ purpose, kinds }) => newAccount(purpose.replace("inventory.", ""), kinds[0]),
-          { concurrency: 1 },
-        );
-        yield* mappings.set({
-          rules: Array.zipWith(LedgerLink.needs, accounts, ({ purpose }, { id: accountId }) => ({
-            purpose,
-            accountId,
-          })),
-        });
-        yield* Effect.forEach(cases, happen, { concurrency: 1, discard: true });
-        const before = yield* LedgerLink.reconcile();
-        expect(before.differences).toHaveLength(cases.length);
-
-        const dispatcher = yield* Dispatcher.make([yield* LedgerLink.postValuations], {
-          maxAttempts: 1,
-        });
-        yield* dispatcher.drain;
-        expect(yield* outbox.deadLetters).toEqual([]);
-        const { rows } = yield* balances.trialBalance();
-        expect(
-          Record.fromEntries(
-            Array.map(rows, ({ code, debit, credit }) => [
-              code,
-              BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount)),
-            ]),
-          ),
-        ).toEqual({
-          stock: "1299",
-          "goods-received": "3",
-          "cost-of-goods-sold": "1018",
-          adjustment: "16",
-          scrap: "32",
-          "work-in-progress": "-64",
-          transfer: "256",
-          "landed-cost": "-512",
-          revaluation: "-2048",
-        });
+        yield* mapEverything();
+        expect(yield* post(yield* LedgerLink.postValuations)).toEqual([]);
+        expect(yield* balances).toEqual(everything);
         const after = yield* LedgerLink.reconcile();
         expect(BigDecimal.format(after.valuation.amount)).toBe("1299");
         expect(after.differences).toEqual([]);
+      }),
+    ),
+  );
+
+  it.effect("posts what waits by document, and a day's together, as the company chose", () =>
+    inCompany(
+      Effect.gen(function* () {
+        const subscriber = yield* LedgerLink.postValuationsAsChosen;
+        const { collected } = yield* LedgerLink.posterAsChosen;
+        const waiting = Effect.map(
+          collected?.(day("1970-01-31")) ?? expect.unreachable("It says nothing of what waits"),
+          Array.map(({ source }) => source.entityId),
+        );
+        yield* mapEverything();
+        expect(yield* post(subscriber)).toEqual([]);
+        expect(yield* waiting).toEqual([]);
+        yield* TestClock.adjust("2 days");
+        expect(yield* post(subscriber)).toEqual([]);
+        expect(yield* balances).toEqual(everything);
+        expect((yield* LedgerLink.reconcile()).differences).toHaveLength(cases.length);
+        expect(yield* waiting).toEqual(["1970-01-03"]);
+        expect(yield* LedgerLink.postDays()).toEqual([]);
+        yield* TestClock.adjust("1 day");
+        expect(yield* LedgerLink.postDays()).toHaveLength(1);
+        expect((yield* LedgerLink.reconcile()).differences).toEqual([]);
+        expect(yield* waiting).toEqual([]);
+        expect(yield* balances).toEqual(
+          Record.map(everything, (amount) =>
+            BigDecimal.format(BigDecimal.sum(decimal(amount), decimal(amount))),
+          ),
+        );
       }),
     ),
   );

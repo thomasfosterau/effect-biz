@@ -35,6 +35,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **At most one document is numbered in a unit of work.**
 - **`internal/stores.ts` is not provided to the host**: `Inventory.layer` and each subscriber build it for themselves, over the same database.
 - **`SalesLink` and `PurchasingLink` load those modules**, so each is a subpath of its own.
+- **`DailyJournals` is a migrations module and a layer of its own**, for a host that lets its companies choose one journal a day. A day is one row, whatever was posted in it.
 
 ### Purchasing (`src/purchasing/`)
 

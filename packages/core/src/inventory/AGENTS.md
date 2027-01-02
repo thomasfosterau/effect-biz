@@ -6,7 +6,7 @@ Inventory: warehouses and their locations, the stock ledger, reservations, lots 
 
 The module is inventory as abstract services, and holds no state: the entities, the services that a provider implements, the rules and the web APIs. `packages/orm/src/inventory/` is the provider that stores it, with the subscribers that join it to sales and purchasing. Nothing here may need it.
 
-Imports only core's foundation, the party, catalogue and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink` alone imports the ledger module too, and stays out of the barrel. Never manufacturing: it posts moves and reads events. Whoever else needs or brings stock says so through `Reservations.request` and `Arrivals.expect`.
+Imports only core's foundation, the party, catalogue and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). `./LedgerLink` and `./DailyJournals` alone import the ledger module too, and stay out of the barrel. Never manufacturing: it posts moves and reads events. Whoever else needs or brings stock says so through `Reservations.request` and `Arrivals.expect`.
 
 ## Invariants
 
@@ -23,7 +23,8 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **A decision counts only for the request that is waited for** (`submission.requestId`).
 - **At most one document is numbered in a transaction.**
 - **`./LedgerLink` posts one journal for each `inventory.valuation.posted`**, keyed by its aggregate, and only to accounts that the mapping gives. Stock's own account is asked for by the product's category alone, so that what leaves is credited where it was debited. A new kind of move or entry needs its other side there.
-- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. An entity has no field called `type`, which JSON:API reserves.
+- **What is posted is in one journal**, its own or that of its day. The subscriber decides which, by the day, and a day that has begun never changes how. What is collected commits with the event's inbox mark, and what was taken for a journal stays as it is until the journal is recorded (`CollectedPostings`).
+- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `DailyJournals` is served by neither, as a host need not offer that choice, and `CollectedPostings` never is: it authorises nobody. An entity has no field called `type`, which JSON:API reserves.
 
 ## Tests
 

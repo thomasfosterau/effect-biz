@@ -20,6 +20,9 @@
  * | `inventory.work-in-progress` | what production took, and what it made |
  * | `inventory.transfer` | what was moved to or from another company |
  *
+ * A host may let its companies have one journal a day instead, with
+ * {@link postValuationsAsChosen} and {@link postDays}.
+ *
  * See {@link postValuations} for an example.
  *
  * @module
@@ -31,9 +34,11 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
+import * as Actor from "../Actor.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Company from "../Company.js";
 import * as Decimal from "../Decimal.js";
@@ -49,6 +54,7 @@ import type * as WaitingPostings from "../ledger/WaitingPostings.js";
 import * as Money from "../Money.js";
 import * as Subscriber from "../Subscriber.js";
 import * as Tenancy from "../Tenancy.js";
+import * as DailyJournals from "./DailyJournals.js";
 import * as Stock from "./Stock.js";
 import * as StockMove from "./StockMove.js";
 import * as StockRecord from "./StockRecord.js";
@@ -110,13 +116,6 @@ export const NAME = "inventory.post-valuations";
 type Posted = Effect.Success<ReturnType<typeof ValuationEvent.Posted.decode>>;
 type Entry = Posted["payload"]["entries"][number];
 
-/** An amount for an account that is still to be looked up: a debit, or a credit when less than zero. */
-interface Part {
-  readonly purpose: AccountMapping.Purpose;
-  readonly facts: AccountMapping.Facts;
-  readonly amount: BigDecimal.BigDecimal;
-}
-
 const isWith = (move: Option.Option<StockMove.StockMove>, outside: StockRecord.Outside) =>
   Option.exists(move, ({ from, to }) =>
     Array.some([from, to], (place) => !StockRecord.isLocation(place) && place.outside === outside),
@@ -158,7 +157,8 @@ const partsOf = (
   entry: Entry,
   move: Option.Option<StockMove.StockMove>,
   { source }: Posted["payload"],
-): ReadonlyArray<Part> => {
+  currency: Money.Money["currency"],
+): ReadonlyArray<DailyJournals.Part> => {
   const { total, variance } = entry;
   // Stock goes by its category alone, so that it leaves the account it came to.
   const category = Option.match(entry.accountCategory, {
@@ -173,23 +173,21 @@ const partsOf = (
     ...(Option.isSome(warehouse) && { warehouse: warehouse.value.warehouseId }),
     ...(Option.isSome(source) && { documentType: source.value.kind }),
   };
-  return Array.filter(
-    [
-      { purpose: purposes.stock, facts: category, amount: total.amount },
-      { purpose: purposes.variance, facts, amount: variance.amount },
-      {
-        purpose: counterpartOf(entry, move),
-        facts,
-        amount: BigDecimal.negate(BigDecimal.sum(total.amount, variance.amount)),
-      },
-    ],
-    ({ amount }) => !BigDecimal.isZero(amount),
+  const parts = [
+    { purpose: purposes.stock, facts: category, amount: total.amount },
+    { purpose: purposes.variance, facts, amount: variance.amount },
+    {
+      purpose: counterpartOf(entry, move),
+      facts,
+      amount: BigDecimal.negate(BigDecimal.sum(total.amount, variance.amount)),
+    },
+  ];
+  return Array.flatMap(parts, ({ amount, ...part }) =>
+    BigDecimal.isZero(amount) ? [] : [{ ...part, amount: Money.make(amount, currency) }],
   );
 };
 
-interface Sum extends Pick<Journal.LineInput, "accountId" | "side"> {
-  readonly amount: BigDecimal.BigDecimal;
-}
+type Sum = Pick<Journal.LineInput, "accountId" | "side" | "amount">;
 
 /** Debits first, then by account. */
 const bySide = O.combine(
@@ -199,17 +197,16 @@ const bySide = O.combine(
 
 /** The lines of a journal: one for each side of an account. */
 const linesOf = Effect.fnUntraced(function* (
-  parts: ReadonlyArray<Part>,
+  parts: ReadonlyArray<DailyJournals.Part>,
   rules: ReadonlyArray<AccountMapping.Rule>,
-  currency: Money.Money["currency"],
 ) {
   const sums = yield* Effect.forEach(
     parts,
     ({ amount, ...input }) =>
       Effect.map(Effect.fromResult(AccountMapping.resolve(rules, input)), ({ accountId }): Sum => ({
         accountId,
-        side: BigDecimal.isNegative(amount) ? "credit" : "debit",
-        amount: BigDecimal.abs(amount),
+        side: BigDecimal.isNegative(amount.amount) ? "credit" : "debit",
+        amount: Money.make(BigDecimal.abs(amount.amount), amount.currency),
       })),
     { concurrency: 1 },
   );
@@ -220,12 +217,18 @@ const linesOf = Effect.fnUntraced(function* (
       Array.map(
         Array.groupWith(
           Array.sort(all, bySide),
-          (left, right) => left.accountId === right.accountId && left.side === right.side,
+          (left, right) =>
+            left.accountId === right.accountId &&
+            left.side === right.side &&
+            left.amount.currency === right.amount.currency,
         ),
         (same): Journal.LineInput => ({
           accountId: same[0].accountId,
           side: same[0].side,
-          amount: Money.make(BigDecimal.sumAll(Array.map(same, ({ amount }) => amount)), currency),
+          amount: Money.make(
+            BigDecimal.sumAll(Array.map(same, ({ amount }) => amount.amount)),
+            same[0].amount.currency,
+          ),
         }),
       ),
   });
@@ -246,6 +249,72 @@ const sourceRef = ({ kind, id }: StockRecord.Source): EntityRef.EntityRef => ({
   entityKind: kind,
   entityId: id,
 });
+
+/** What a posting comes to, and the day it was posted where the company is. */
+const readPosted = Effect.fnUntraced(function* ({ aggregate, occurredAt, payload }: Posted) {
+  const company = yield* Company.get(payload.companyId);
+  const stock = yield* Stock.Stock;
+  const moves = HashMap.fromIterable(
+    Array.map(
+      yield* everyPage((page) =>
+        stock.moves(
+          {
+            eq: {
+              companyId: payload.companyId,
+              postingId: StockMove.PostingId.make(aggregate.id),
+            },
+          },
+          page,
+        ),
+      ),
+      (move) => [move.id, move] as const,
+    ),
+  );
+  const date = yield* dateAt(company, occurredAt);
+
+  return {
+    date,
+    parts: Array.flatMap(payload.entries, (entry) =>
+      partsOf(
+        entry,
+        Option.flatMap(entry.moveId, (id) => HashMap.get(moves, id)),
+        payload,
+        company.baseCurrency,
+      ),
+    ),
+  };
+});
+
+/** Records a journal of some parts in the current company's ledger, by its mapping as it is now. */
+const recordParts = Effect.fnUntraced(function* (
+  parts: ReadonlyArray<DailyJournals.Part>,
+  input: Omit<Journal.RecordInput, "lines">,
+) {
+  const { rules } = yield* AccountMappings.AccountMappings.use(({ mapping }) => mapping);
+  const lines = yield* linesOf(parts, rules);
+  return yield* JournalRecorder.JournalRecorder.use((recorder) =>
+    recorder.record({ ...input, lines }),
+  );
+});
+
+/** Records the journal of one posting. */
+const recordPosting = (
+  { aggregate, payload: { entries, source } }: Posted,
+  { date, parts }: Effect.Success<ReturnType<typeof readPosted>>,
+) =>
+  recordParts(parts, {
+    key: `inventory.valuation/${aggregate.id}`,
+    ...(Option.isSome(source) && { source: sourceRef(source.value) }),
+    date,
+    description: descriptionOf(entries),
+  });
+
+/** What the subscribers need. */
+type Needed =
+  | Company.CompanyRepository
+  | Stock.Stock
+  | AccountMappings.AccountMappings
+  | JournalRecorder.JournalRecorder;
 
 /**
  * Records a journal of each posting that changed what stock is worth, on the
@@ -279,56 +348,100 @@ const sourceRef = ({ kind, id }: StockRecord.Source): EntityRef.EntityRef => ({
 export const postValuations: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    | Company.CompanyRepository
-    | Stock.Stock
-    | AccountMappings.AccountMappings
-    | JournalRecorder.JournalRecorder
-  >
+  Subscriber.Requirements<Needed>
 > = Subscriber.make(
   NAME,
   [ValuationEvent.Posted],
-  Effect.fnUntraced(function* ({ aggregate, occurredAt, payload }) {
-    const { companyId, entries, source } = payload;
-    const company = yield* Company.get(companyId);
-    const { rules } = yield* AccountMappings.AccountMappings.use(({ mapping }) => mapping).pipe(
-      Tenancy.withCompany(companyId),
-    );
-    const stock = yield* Stock.Stock;
-    const moves = HashMap.fromIterable(
-      Array.map(
-        yield* everyPage((page) =>
-          stock.moves(
-            { eq: { companyId, postingId: StockMove.PostingId.make(aggregate.id) } },
-            page,
-          ),
-        ),
-        (move) => [move.id, move] as const,
-      ),
-    );
-    const lines = yield* linesOf(
-      Array.flatMap(entries, (entry) =>
-        partsOf(
-          entry,
-          Option.flatMap(entry.moveId, (id) => HashMap.get(moves, id)),
-          payload,
-        ),
-      ),
-      rules,
-      company.baseCurrency,
-    );
-    if (!Array.isReadonlyArrayNonEmpty(lines)) return;
-    const date = yield* dateAt(company, occurredAt);
-    yield* JournalRecorder.JournalRecorder.use((recorder) =>
-      recorder.record({
-        key: `inventory.valuation/${aggregate.id}`,
-        ...(Option.isSome(source) && { source: sourceRef(source.value) }),
-        date,
-        description: descriptionOf(entries),
-        lines,
-      }),
-    ).pipe(Tenancy.withCompany(companyId));
+  Effect.fnUntraced(function* (event) {
+    const posting = yield* readPosted(event);
+    if (!Array.isReadonlyArrayNonEmpty(posting.parts)) return;
+    yield* recordPosting(event, posting).pipe(Tenancy.withCompany(event.payload.companyId));
   }, Auth.System.provide(NAME)),
+);
+
+/**
+ * {@link postValuations} for a host that lets each company choose, with
+ * `DailyJournals`, to have one journal a day. Give the dispatcher this one in
+ * its place: it has the same name, so nothing is posted again.
+ *
+ * What a company that chose so posts is collected, and {@link postDays}
+ * records it once the day is over.
+ */
+export const postValuationsAsChosen: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Subscriber.Requirements<Needed | DailyJournals.CollectedPostings>
+> = Subscriber.make(
+  NAME,
+  [ValuationEvent.Posted],
+  Effect.fnUntraced(function* (event) {
+    const posting = yield* readPosted(event);
+    if (!Array.isReadonlyArrayNonEmpty(posting.parts)) return;
+    const collected = yield* DailyJournals.CollectedPostings;
+    yield* Effect.flatMap(collected.eachOn(posting.date), (each) =>
+      each === "day"
+        ? collected.collect(posting.date, posting.parts)
+        : Effect.asVoid(recordPosting(event, posting)),
+    ).pipe(Tenancy.withCompany(event.payload.companyId));
+  }, Auth.System.provide(NAME)),
+);
+
+type PostingError =
+  | Effect.Error<ReturnType<typeof recordParts>>
+  | Effect.Error<ReturnType<DailyJournals.Collection["take"]>>;
+
+type PostingContext =
+  | DailyJournals.CollectedPostings
+  | Effect.Services<ReturnType<typeof recordParts>>
+  | Effect.Services<ReturnType<DailyJournals.Collection["take"]>>;
+
+/** Records what waits of a day, and then what arrived while it did. */
+const postDay = (
+  date: CalendarDate.CalendarDate,
+): Effect.Effect<ReadonlyArray<Journal.Journal>, PostingError, PostingContext> =>
+  Effect.gen(function* () {
+    const collected = yield* DailyJournals.CollectedPostings;
+    const batch = yield* collected.take(date);
+    if (Option.isNone(batch)) return [];
+    const { number, parts } = batch.value;
+    const journal = yield* recordParts(parts, {
+      // The batch is fixed, so a journal that was recorded and not settled is the same one.
+      key: `inventory.valuation-day/${date}/${number}`,
+      source: { entityKind: DailyJournals.DAY, entityId: date },
+      date,
+      description: number === 1 ? `Stock on ${date}` : `Stock on ${date}, posted late`,
+    });
+    yield* collected.settle({ date, number });
+    const later = yield* postDay(date);
+
+    return Array.prepend(later, journal);
+  });
+
+/**
+ * Records the journals of the current company's days that are over, for one
+ * that has chosen to have one a day, and gives them. What arrived after its
+ * day was posted has another journal of the same day.
+ *
+ * Run it as a job after midnight where the company is, or more often: a day
+ * is posted once, however often this runs or wherever it was interrupted. It
+ * posts as {@link NAME}. A purpose with no account fails it
+ * (`ledger.account-mapping-missing`), and that day and those after it wait
+ * until it has one.
+ */
+export const postDays = Effect.fn("LedgerLink.postDays")(
+  function* () {
+    const collected = yield* DailyJournals.CollectedPostings;
+    const today = yield* Effect.flatMap(
+      Effect.flatMap(Tenancy.currentCompany, Company.get),
+      todayAt,
+    );
+    const days = yield* collected.waiting(CalendarDate.addDays(today, -1));
+    const journals = yield* Effect.forEach(days, postDay, { concurrency: 1 });
+
+    return Array.flatten(journals);
+  },
+  Auth.System.provide(NAME),
+  Actor.withActor(Actor.system(NAME)),
 );
 
 /**
@@ -353,6 +466,31 @@ export const poster: Effect.Effect<WaitingPostings.Poster, never, Company.Compan
     ],
   }));
 
+/**
+ * {@link poster} for {@link postValuationsAsChosen}: no period closes on a
+ * day that is collected and not posted either.
+ */
+export const posterAsChosen: Effect.Effect<
+  WaitingPostings.Poster,
+  never,
+  Company.CompanyRepository | DailyJournals.CollectedPostings
+> = Effect.zipWith(
+  poster,
+  Effect.service(DailyJournals.CollectedPostings),
+  (each, collected): WaitingPostings.Poster => ({
+    ...each,
+    collected: (to) =>
+      Effect.map(
+        collected.waiting(to),
+        Array.map((date) => ({
+          event: ValuationEvent.Posted.type,
+          source: { entityKind: DailyJournals.DAY, entityId: date },
+          date: Option.some(date),
+        })),
+      ),
+  }),
+);
+
 /** What to compare. */
 export interface ReconcileInput {
   /** The last day that counts: today, where the company is, unless given. */
@@ -364,9 +502,9 @@ export interface ReconcileInput {
   readonly accountIds?: ReadonlyArray<Account.AccountId>;
 }
 
-/** What inventory and the ledger say of one document, or of all that names none. */
+/** What inventory and the ledger say of one document, of a day, or of all that names neither. */
 export interface Difference {
-  /** The document. */
+  /** The document, or the day (`DailyJournals.DAY`) where one journal is of all of it. */
   readonly source: Option.Option<EntityRef.EntityRef>;
   /** What it changed what stock is worth by. */
   readonly valuation: Money.Money;
@@ -384,7 +522,7 @@ export interface Reconciliation {
   readonly ledger: Money.Money;
   /** What the ledger has beyond what stock is worth: zero when they agree. */
   readonly difference: Money.Money;
-  /** The documents that the two do not agree on, which may cancel out. */
+  /** The documents and days that the two do not agree on, which may cancel out. */
   readonly differences: ReadonlyArray<Difference>;
 }
 
@@ -431,7 +569,8 @@ const endOf = (company: Company.Company, day: CalendarDate.CalendarDate) =>
 
 /**
  * Compares what the current company's stock is worth at the end of a day with
- * what the ledger's stock accounts come to, by document.
+ * what the ledger's stock accounts come to, by document. A day that has one
+ * journal is compared as a whole.
  *
  * They differ while events wait to be posted, when a journal was moved to a
  * later period, and when somebody else posted to a stock account. It reads
@@ -459,11 +598,28 @@ export const reconcile = Effect.fn("LedgerLink.reconcile")(function* (input: Rec
     { concurrency: 1 },
   );
 
+  // A day's journal names no document, so what was posted that day is compared with it together.
+  const days = HashSet.fromIterable(
+    Array.flatMap(Array.flatten(posted), ({ source }) =>
+      Option.match(source, {
+        onNone: () => [],
+        onSome: ({ entityKind, entityId }) => (entityKind === DailyJournals.DAY ? [entityId] : []),
+      }),
+    ),
+  );
+  const zone = yield* zoneOf(company);
+  const sourceOf = ({ source, postedAt }: (typeof entries)[number]) => {
+    const day = CalendarDate.fromDateTime(DateTime.setZone(postedAt, zone));
+    return HashSet.has(days, day)
+      ? Option.some({ entityKind: DailyJournals.DAY, entityId: day })
+      : Option.map(source, sourceRef);
+  };
+
   const bySource = Array.reduce(
     [
-      ...Array.map(entries, ({ source, total }) => ({
-        source: Option.map(source, sourceRef),
-        valuation: total.amount,
+      ...Array.map(entries, (entry) => ({
+        source: sourceOf(entry),
+        valuation: entry.total.amount,
         ledger: Decimal.zero,
       })),
       ...Array.flatten(posted),
