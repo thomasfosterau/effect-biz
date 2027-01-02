@@ -1,0 +1,29 @@
+# `@thomasfosterau/effect-biz/bills`
+
+Supplier bills and supplier credits: what suppliers charge a company and take off again, and who approved it. Guide: [`docs/bills/`](../../../../docs/bills/).
+
+## Boundary
+
+The module is an abstract service, and holds no state: the entity, the service that a provider implements, the rules and the web APIs. `packages/orm/src/bills/` is the provider that stores it, with the subscribers that join it to approvals and parties. Nothing here may need it.
+
+Imports only core's foundation, the party, catalogue, purchasing, payment terms, tax and workflow modules, effect-jsonapi (an optional peer, from `./HttpApi` alone) and effect-auth (an optional peer of core, which this module needs). Purchasing never imports it: what an order learns of its bills comes through events. It pays nothing.
+
+## Invariants
+
+- **An event carries ids, numbers, dates, quantities and amounts**, never a name, an address or what somebody wrote. The supplier's name and address on a bill are a snapshot, and stay when the party is merged or renamed.
+- **`make` validates and authorises**, and a provider does neither. It reads other modules and asks for approval as the caller, so it may answer `Forbidden`.
+- **A supplier's number counts once** for a company, supplier and kind, whatever its case and spaces, until that bill is voided. The store holds this, as two people may enter it at once.
+- **A status is always `statusOf`** the rest of the bill, through `derived` in `internal/rules.ts`. Never set it.
+- **Tax, total, schedule and base amounts are always worked out**, of a draft too, and again when it is submitted. Never take them from a caller.
+- **An approved bill never changes**: it is voided, and entered again.
+- **A decision counts only for the request that is waited for** (`submission.requestId`).
+- **Nothing is ever `archived`**: a bill is voided, and stays.
+- **A command added to the service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
+
+## Terms
+
+- **Bill** — what a supplier charges. Never an invoice, which is what a company charges its customers.
+- **Credit** — a supplier's credit note, whose amounts are positive and take off what is owed.
+- **Supplier's number** — theirs, as they wrote it. The bill's **number** is the company's own.
+- **Order link** — the line of a purchase order that a bill's line charges for, and which **part** of it: the goods or the freight.
+- **Base** — what it comes to in the company's base currency, at the rate of its date.

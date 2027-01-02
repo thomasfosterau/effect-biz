@@ -12,6 +12,7 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as InvoiceWorkings from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
+import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -178,6 +179,7 @@ const everyday = [
   PurchaseOrders.actions,
   Receiving.actions,
   Replenishment.actions,
+  Bills.actions,
   Warehouses.actions,
   Locations.actions,
   InventorySettings.actions,

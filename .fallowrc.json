@@ -54,6 +54,7 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "bills", "patterns": ["packages/core/src/bills/**"] },
       { "name": "catalogue", "patterns": ["packages/core/src/catalogue/**"] },
       { "name": "crm", "patterns": ["packages/core/src/crm/**"] },
       { "name": "exchange-rates", "patterns": ["packages/core/src/exchange-rates/**"] },
@@ -80,6 +81,18 @@
       { "name": "workflow", "patterns": ["packages/core/src/workflow/**"] }
     ],
     "rules": [
+      {
+        "from": "bills",
+        "allow": [
+          "catalogue",
+          "foundation",
+          "party",
+          "payment-terms",
+          "purchasing",
+          "tax",
+          "workflow"
+        ]
+      },
       { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
@@ -107,6 +120,7 @@
         "from": "orm",
         "allow": [
           "invoicing",
+          "bills",
           "tax",
           "payment-terms",
           "exchange-rates",

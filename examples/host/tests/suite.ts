@@ -257,6 +257,75 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  it.effect("has a manager approve what a supplier charges for an order", () =>
+    Effect.gen(function* () {
+      const lee = yield* as(Demo.lee);
+      const { data: suppliers } = yield* lee.parties["party.list"]({ query: { role: "supplier" } });
+      const supplier = yield* Effect.fromOption(Array.head(suppliers));
+      const orders = lee["purchase-orders"];
+      const unitPrice = Money.make(Decimal.make("99.99"), Currency.make("AUD"));
+      const { data: order } = yield* orders["purchase-order.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "purchase-orders",
+            attributes: {
+              supplierId: supplier.id,
+              lines: [{ description: "Desk lamp", quantity: quantity("3"), unitPrice }],
+            },
+          },
+        },
+      });
+      const bought = { params: { id: order.id } };
+      yield* orders["purchase-order.submit"]({ ...bought, ...about(1) });
+      yield* orders["purchase-order.send"]({ ...bought, ...about(2) });
+
+      const line = yield* Effect.fromOption(Array.head(order.attributes.lines));
+      const { data: draft } = yield* lee.bills["bill.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "bills",
+            attributes: {
+              supplierId: supplier.id,
+              supplierNumber: "INV-7",
+              date: CalendarDate.CalendarDate.make("2026-06-30"),
+              lines: [
+                {
+                  order: { orderId: order.id, lineId: line.id, part: "goods" },
+                  quantity: quantity("3"),
+                },
+              ],
+            },
+          },
+        },
+      });
+      const { number, dueOn, total } = draft.attributes;
+      // With 10% on top, and on the 20th of the next month, as the seed has it.
+      expect([number, dueOn, BigDecimal.format(total.amount)]).toEqual([
+        "BILL-0001",
+        "2026-07-20",
+        "329.97",
+      ]);
+
+      const bill = { params: { id: draft.id } };
+      yield* lee.bills["bill.submit"]({ ...bill, ...about(1) });
+      const kim = yield* as(Demo.kim);
+      const { data: pending } = yield* kim.approvals["request.pending"]({ query: {} });
+      const request = yield* Effect.fromOption(
+        Array.findFirst(pending, ({ attributes }) => attributes.document.entityId === draft.id),
+      );
+      yield* kim.approvals["request.approve"]({
+        params: { id: request.id },
+        payload: { meta: { version: request.meta?.version ?? 1 } },
+      });
+      yield* lee.bills["bill.get"]({ ...bill, query: {} }).pipe(
+        Effect.filterOrFail(({ data }) => data.attributes.status === "approved"),
+        eventually,
+      );
+    }),
+  );
+
   // Each company has books of its own, although one tenant has both.
   it.effect("keeps a journal in one company's ledger", () =>
     Effect.gen(function* () {
