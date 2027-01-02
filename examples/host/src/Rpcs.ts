@@ -53,6 +53,8 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   TaxRpc.TaxRpcs,
   InvoicingRpc.InvoiceRpcs,
   ManufacturingRpc.BillRpcs,
+  ManufacturingRpc.RoutingRpcs,
+  ManufacturingRpc.WorkCentreRpcs,
   WorkflowRpc.ApprovalRpcs,
 );
 
@@ -93,5 +95,7 @@ export const layerHandlers = Layer.mergeAll(
   TaxRpc.layer,
   InvoicingRpc.layer,
   ManufacturingRpc.layer,
+  ManufacturingRpc.layerRoutings,
+  ManufacturingRpc.layerWorkCentres,
   WorkflowRpc.layer,
 );

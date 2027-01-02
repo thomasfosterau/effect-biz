@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/manufacturing`
 
-Manufacturing: bills of materials, which say what a product is made from, in revisions. Guide: [`docs/manufacturing/`](../../../../docs/manufacturing/).
+Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, both in revisions. Guide: [`docs/manufacturing/`](../../../../docs/manufacturing/).
 
 ## Boundary
 
@@ -11,16 +11,19 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 ## Invariants
 
 - **`make` validates and authorises**, and a provider does neither.
-- **What an active bill is made of never changes.** Only the days it is in effect do. A change is another revision.
-- **Which bill is in effect is `BillOfMaterials.inEffect`'s to say**, from the days alone. Bills may overlap; nothing closes the one before.
-- **A revision is never used twice** for a company's variant, and counts those archived.
+- **Bills and routings go through one life, and `internal/revisions.ts` decides it for both.** What an active one says never changes: only the days it is in effect do, and a change is another revision.
+- **Which one is in effect is `inEffect`'s to say**, from the days alone. They may overlap; nothing closes the one before.
+- **A revision is never used twice** for a company's variant, and counts those archived. Bills and routings are numbered apart.
+- **A bill and a routing know each other by an operation's code alone** (a component's `operation`), and neither command checks it against the other.
+- **Times are exact decimals of minutes, for the routing's whole quantity**: a third of a minute each is one minute for three.
+- **A work centre keeps no history.** Its hours and rates count from when they change, for every day.
 - **No bill is activated that makes a variant part of itself**, alternates and optional components included. Two halves of a cycle activated at once can slip through, so whatever walks down the bills must stop at one.
 - **Scrap is on top of the quantity**, so that it multiplies exactly. Never divide by what is left.
 - **The explosion and the roll-up are worked out here** (`internal/explosion.ts`, `internal/costing.ts`), from the bills that a provider read. Both refuse a cycle.
 - **Quantities stay exact ratios until a line is counted**, in its product's own unit: up for what is used, down for what is left over, never for a phantom.
 - **A roll-up never rounds a quantity up**, as it costs one of many. Something without a cost is refused, never taken for nothing.
-- **An event carries ids and days**, never a note or other text that somebody wrote.
-- **A method added to `BillsOfMaterials` goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
+- **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
+- **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
 ## Terms
 
@@ -28,6 +31,10 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **Component** — something used in the making. An **alternate** may be used in its place.
 - **Scrap** — what is used up beyond what ends up in the product, as a percentage of that.
 - **Phantom** — a variant that is made only on the way to another, and never put into stock.
+- **Work centre** — where work is done: a machine, a bench or a team. Each of its **stations** does one job at a time.
+- **Routing** — the work that making some of a variant takes, one **operation** after another.
+- **Setup** — getting ready for an operation, once however much is made. Its **run** is the work itself.
+- **Queue** and **move** — waiting at the work centre before an operation, and going on to the next after it.
 - **Explosion** — what making some of a variant takes, down through the bills of its components.
 - **Roll-up** — what making a variant costs, from the bottom up.
 - **By-product** — what else comes of the making. A **co-product** is one that bears part of the cost.

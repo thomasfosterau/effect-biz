@@ -1,6 +1,6 @@
 /**
- * Bills of materials over `effect/rpc`: the same commands and queries as over
- * HTTP.
+ * Bills of materials, routings and work centres over `effect/rpc`: the same
+ * commands and queries as over HTTP.
  *
  * See {@link layer} for an example.
  *
@@ -15,6 +15,8 @@ import * as Audit from "../Audit.js";
 import * as BillOfMaterials from "./BillOfMaterials.js";
 import * as Explosion from "./Explosion.js";
 import * as RolledUpCost from "./RolledUpCost.js";
+import * as Routing from "./Routing.js";
+import * as WorkCentre from "./WorkCentre.js";
 import * as Internal from "./internal/api.js";
 
 const error = Api.Errors;
@@ -113,4 +115,130 @@ export const layer = BillRpcs.toLayer({
     Internal.withBills((bills) => bills.whereUsed(input)),
   "manufacturing.bill-of-materials.roll-up-cost": (input) =>
     Internal.withBills((bills) => bills.rollUpCost(input)),
+});
+
+/** Every command and query of `Routings`. */
+export const RoutingRpcs = RpcGroup.make(
+  Rpc.make("routing.create", { payload: Routing.CreateInput, success: Routing.Routing, error }),
+  Rpc.make("routing.get", {
+    payload: { id: Routing.RoutingId },
+    success: Routing.Routing,
+    error,
+  }),
+  Rpc.make("routing.list", {
+    payload: Internal.SearchRoutings,
+    success: Api.page(Routing.Routing),
+    error,
+  }),
+  Rpc.make("routing.update", {
+    payload: { id: Routing.RoutingId, input: Routing.UpdateInput, version },
+    success: Routing.Routing,
+    error,
+  }),
+  Rpc.make("routing.revise", {
+    payload: { id: Routing.RoutingId, version },
+    success: Routing.Routing,
+    error,
+  }),
+  Rpc.make("routing.activate", {
+    payload: { id: Routing.RoutingId, input: BillOfMaterials.ActivateInput, version },
+    success: Routing.Routing,
+    error,
+  }),
+  Rpc.make("routing.retire", {
+    payload: { id: Routing.RoutingId, version },
+    success: Routing.Routing,
+    error,
+  }),
+  Rpc.make("routing.archive", {
+    payload: { id: Routing.RoutingId, version },
+    success: Routing.Routing,
+    error,
+  }),
+  Rpc.make("routing.restore", {
+    payload: { id: Routing.RoutingId, version },
+    success: Routing.Routing,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("routings.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link RoutingRpcs}, over `Routings`. */
+export const layerRoutings = RoutingRpcs.toLayer({
+  "routings.routing.create": (input) => Internal.withRoutings((routings) => routings.create(input)),
+  "routings.routing.get": (payload) =>
+    Internal.withRoutings((routings) => routings.get(payload.id)),
+  "routings.routing.list": Internal.findRoutings,
+  "routings.routing.update": (payload) =>
+    Internal.withRoutings((routings) =>
+      routings.update(payload.id, payload.input, payload.version),
+    ),
+  "routings.routing.revise": (payload) =>
+    Internal.withRoutings((routings) => routings.revise(payload.id, payload.version)),
+  "routings.routing.activate": (payload) =>
+    Internal.withRoutings((routings) =>
+      routings.activate(payload.id, payload.input, payload.version),
+    ),
+  "routings.routing.retire": (payload) =>
+    Internal.withRoutings((routings) => routings.retire(payload.id, payload.version)),
+  "routings.routing.archive": (payload) =>
+    Internal.withRoutings((routings) => routings.archive(payload.id, payload.version)),
+  "routings.routing.restore": (payload) =>
+    Internal.withRoutings((routings) => routings.restore(payload.id, payload.version)),
+});
+
+/** Every command and query of `WorkCentres`. */
+export const WorkCentreRpcs = RpcGroup.make(
+  Rpc.make("work-centre.create", {
+    payload: WorkCentre.CreateInput,
+    success: WorkCentre.WorkCentre,
+    error,
+  }),
+  Rpc.make("work-centre.get", {
+    payload: { id: WorkCentre.WorkCentreId },
+    success: WorkCentre.WorkCentre,
+    error,
+  }),
+  Rpc.make("work-centre.list", {
+    payload: Internal.ListWorkCentres,
+    success: Api.page(WorkCentre.WorkCentre),
+    error,
+  }),
+  Rpc.make("work-centre.update", {
+    payload: { id: WorkCentre.WorkCentreId, input: WorkCentre.UpdateInput, version },
+    success: WorkCentre.WorkCentre,
+    error,
+  }),
+  Rpc.make("work-centre.archive", {
+    payload: { id: WorkCentre.WorkCentreId, version },
+    success: WorkCentre.WorkCentre,
+    error,
+  }),
+  Rpc.make("work-centre.restore", {
+    payload: { id: WorkCentre.WorkCentreId, version },
+    success: WorkCentre.WorkCentre,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("work-centres.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link WorkCentreRpcs}, over `WorkCentres`. */
+export const layerWorkCentres = WorkCentreRpcs.toLayer({
+  "work-centres.work-centre.create": (input) =>
+    Internal.withWorkCentres((centres) => centres.create(input)),
+  "work-centres.work-centre.get": (payload) =>
+    Internal.withWorkCentres((centres) => centres.get(payload.id)),
+  "work-centres.work-centre.list": Internal.findWorkCentres,
+  "work-centres.work-centre.update": (payload) =>
+    Internal.withWorkCentres((centres) =>
+      centres.update(payload.id, payload.input, payload.version),
+    ),
+  "work-centres.work-centre.archive": (payload) =>
+    Internal.withWorkCentres((centres) => centres.archive(payload.id, payload.version)),
+  "work-centres.work-centre.restore": (payload) =>
+    Internal.withWorkCentres((centres) => centres.restore(payload.id, payload.version)),
 });
