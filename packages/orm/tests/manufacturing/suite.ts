@@ -125,6 +125,36 @@ export const manufacturingSuite = <E>({ name, database, guard }: On<E>): void =>
       }).pipe(inCompany),
     );
 
+    it.effect("drafts a bill and puts it into effect at once, or does neither", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const bills = yield* BillsOfMaterials.BillsOfMaterials;
+        const variantId = yield* newMade("Table");
+        const { variantId: leg } = yield* newProduct("Leg");
+        const input = { variantId, quantity: quantity("1"), activate: { from: day("1970-02-01") } };
+        expect(
+          yield* refusalsOf(
+            bills.create(input),
+            bills.create({ ...input, components: [{ variantId, quantity: quantity("1") }] }),
+          ),
+        ).toEqual(["manufacturing.no-components", "manufacturing.cycle"]);
+        const active = yield* bills.create({
+          ...input,
+          components: [{ variantId: leg, quantity: quantity("4") }],
+        });
+        expect([active.status, active.revision, active.validFrom]).toEqual([
+          "active",
+          1,
+          Option.some(day("1970-02-01")),
+        ]);
+        expect(same(yield* bills.get(active.id), active)).toBe(true);
+        expect(Array.map(yield* takeEvents(BillOfMaterialsEvent), ({ type }) => type)).toEqual([
+          "manufacturing.bill-of-materials.created",
+          "manufacturing.bill-of-materials.activated",
+        ]);
+      }).pipe(inCompany),
+    );
+
     it.effect("finds the bills that use a variant, as a component or in place of one", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);

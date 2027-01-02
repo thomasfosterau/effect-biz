@@ -15,6 +15,7 @@ import * as Party from "../party/Party.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Schema from "effect/Schema";
+import * as ConfiguredPrices from "./ConfiguredPrices.js";
 import * as DiscountRule from "./DiscountRule.js";
 import * as Kit from "./Kit.js";
 import * as PriceList from "./PriceList.js";
@@ -41,6 +42,12 @@ export const LineRequest = Schema.Struct({
   ),
   /** The buyer's say on a kit's components. */
   selections: Schema.optionalKey(Schema.Array(Kit.Selection)),
+  /**
+   * What the options of a configuration that is not a variant yet add to the
+   * price. The line is then priced as a new variant of the product that
+   * `variantId` is of.
+   */
+  additions: Schema.optionalKey(Schema.Array(ConfiguredPrices.Addition)),
 });
 
 /** Something to price, and how much of it. */
@@ -70,7 +77,16 @@ export type Request = typeof Request.Type;
 /** One step of how a price came about. */
 export const Step = Schema.Struct({
   /** What kind of thing it is about. */
-  kind: Schema.Literals(["list", "item", "base", "exchange-rate", "component", "kit", "discount"]),
+  kind: Schema.Literals([
+    "list",
+    "item",
+    "option",
+    "base",
+    "exchange-rate",
+    "component",
+    "kit",
+    "discount",
+  ]),
   /** The id of the price list, item, component or rule it is about. */
   id: Schema.OptionFromNullOr(Schema.String),
   /** What it did, in words for a member of staff. */

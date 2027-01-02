@@ -149,7 +149,7 @@ export const Operations = Schema.Array(OperationInput).check(
 /** What is done, in order, as a command gives it. */
 export type Operations = typeof Operations.Type;
 
-/** What a new routing is given. It is a draft, of the next revision. */
+/** What a new routing is given. It is a draft, of the next revision, unless it is put into effect at once. */
 export const CreateInput = Schema.Struct({
   /** What is made. */
   variantId: Product.VariantId,
@@ -161,6 +161,8 @@ export const CreateInput = Schema.Struct({
   note: Schema.optionalKey(BillOfMaterials.Text),
   /** Extension fields, by namespace. */
   extensions: Schema.optionalKey(Extension.Extensions),
+  /** Puts it into effect at once, for these days, in place of leaving it a draft. */
+  activate: Schema.optionalKey(BillOfMaterials.ActivateInput),
 });
 
 /** What a new routing is given. */

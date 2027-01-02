@@ -3842,6 +3842,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "attributes": {
                         "additionalProperties": false,
                         "properties": {
+                          "activate": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "until": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                            },
+                            "type": "object",
+                          },
                           "byProducts": {
                             "items": {
                               "additionalProperties": false,
@@ -9283,6 +9295,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       "attributes": {
                         "additionalProperties": false,
                         "properties": {
+                          "activate": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "until": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                            },
+                            "type": "object",
+                          },
                           "extensions": {
                             "type": "object",
                           },

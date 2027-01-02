@@ -19,6 +19,7 @@ import * as Quantity from "../Quantity.js";
 import type * as Query from "../Query.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Attribute from "./Attribute.js";
@@ -160,6 +161,11 @@ export class Variant extends Schema.Class<Variant, { readonly brand: unique symb
   sku: Schema.OptionFromNullOr(Sku),
   /** Its value of each of the product's attributes; none when the product comes one way. */
   options: Schema.Array(VariantOption),
+  /** What it is made as, when that was configured for a customer: `"Width 1200 mm, Top Oak"`. */
+  configuration: Schema.OptionFromNullOr(Text).pipe(
+    Schema.withConstructorDefault(Effect.succeedNone),
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+  ),
   /** The numbers on it and on its packs. */
   barcodes: Schema.Array(Barcode.Barcode),
   /** What one of it weighs. */
@@ -436,6 +442,16 @@ export const GenerateInput = Schema.Struct({
 
 /** What generating a product's variants takes. */
 export type GenerateInput = typeof GenerateInput.Type;
+
+/** What adding a configured variant takes. */
+export const ConfiguredInput = Schema.Struct({
+  ...variantDetails,
+  /** What it is made as, in words for the customer: `"Width 1200 mm, Top Oak"`. */
+  configuration: Text,
+});
+
+/** What adding a configured variant takes. */
+export type ConfiguredInput = typeof ConfiguredInput.Type;
 
 /** What updating a variant takes. What is left out stays; `None` clears. */
 export const VariantInput = Schema.Struct({

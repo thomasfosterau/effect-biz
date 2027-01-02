@@ -70,6 +70,8 @@ To change a recipe, `revise` the bill: that drafts the next revision with all th
 
 `BillOfMaterials.inEffect` says which of a variant's bills is in effect on a day: of the active ones, the one that started last. So a new revision takes over on its first day, and nothing has to be done to the one before. When the new one has a last day, the one before is in effect again after it.
 
+Give `create` an `activate` to draft a bill and put it into effect in one step, such as one that a program made: it then asks for both permissions, and nothing is drafted when it cannot be put into effect. A routing takes the same.
+
 `retire` takes a bill out of effect for every day, also those gone by. To stop using one after a day, `activate` it `until` then.
 
 ## Components

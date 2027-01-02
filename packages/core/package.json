@@ -1514,6 +1514,10 @@
       "types": "./dist/catalogue/CategoryEvent.d.ts",
       "default": "./dist/catalogue/CategoryEvent.js"
     },
+    "./catalogue/ConfiguredPrices": {
+      "types": "./dist/catalogue/ConfiguredPrices.d.ts",
+      "default": "./dist/catalogue/ConfiguredPrices.js"
+    },
     "./catalogue/DiscountRule": {
       "types": "./dist/catalogue/DiscountRule.d.ts",
       "default": "./dist/catalogue/DiscountRule.js"

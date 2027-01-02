@@ -265,20 +265,23 @@ const serviceOf = ({
   return {
     create: Effect.fnUntraced(function* ({ variantId, ...input }) {
       const components = yield* componentsOf(input.components ?? []);
-      return yield* draft(variantId, (fresh) =>
-        Effect.map(
-          registry.validate(BillOfMaterials.ENTITY, input.extensions ?? {}),
-          (extensions) =>
-            new BillOfMaterials.BillOfMaterials({
-              ...fresh,
-              quantity: input.quantity,
-              isPhantom: input.isPhantom ?? false,
-              components,
-              byProducts: input.byProducts ?? [],
-              note: given(input.note),
-              extensions,
-            }),
-        ),
+      return yield* draft(
+        variantId,
+        (fresh) =>
+          Effect.map(
+            registry.validate(BillOfMaterials.ENTITY, input.extensions ?? {}),
+            (extensions) =>
+              new BillOfMaterials.BillOfMaterials({
+                ...fresh,
+                quantity: input.quantity,
+                isPhantom: input.isPhantom ?? false,
+                components,
+                byProducts: input.byProducts ?? [],
+                note: given(input.note),
+                extensions,
+              }),
+          ),
+        input.activate,
       );
     }),
     get: (id) => repository.get(id),

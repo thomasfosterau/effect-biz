@@ -174,6 +174,7 @@ const quote = (
     items: prices,
     rules: [],
     costs: HashMap.empty(),
+    additions: HashMap.empty(),
     rates: HashMap.empty(),
     digits: { mode: "half-from-zero", unitPrice: 4 },
     ...book,
@@ -185,6 +186,108 @@ const totals = (result: ReturnType<typeof quote>) =>
     onSuccess: ({ lines, total }) => [...Array.map(lines, (each) => show(each.total)), show(total)],
     onFailure: ({ code }) => [code],
   });
+
+/** A desk sold by the box of two, and the variant of it that was configured. */
+const configured = variantOf(4);
+const desk = product(3, "Desk", {
+  packs: [{ unit: unit("XBX"), factor: decimal("2") }],
+  variants: [
+    product(3, "Desk").variants[0],
+    new Product.Variant({
+      id: configured,
+      sku: none,
+      options: [],
+      configuration: Option.some("Top Oak"),
+      barcodes: [],
+      weight: none,
+      dimensions: none,
+      isRetired: false,
+    }),
+  ],
+});
+const oak = {
+  text: "Top Oak",
+  amounts: [money("20"), money("15", USD)],
+};
+const drawers = { text: "Drawers 3", amounts: [money("7.5")] };
+const deskBook = {
+  products: byVariant(desk),
+  items: [item(25, retail, desk.id, [fixed("100")])],
+  additions: HashMap.make([configured, [oak, drawers]]),
+};
+
+describe("a quote of a configured product", () => {
+  it("adds what its options cost to its product's price, and says so", () => {
+    const result = quote([line(4, "1"), line(4, "1", {}, "XBX"), line(3, "1")], deskBook);
+    expect(totals(result)).toEqual(["127.5 AUD", "255 AUD", "100 AUD", "482.5 AUD"]);
+    expect(
+      Option.map(Result.getSuccess(result), ({ lines }) =>
+        Array.map(Array.take(lines, 1), Quote.explain),
+      ),
+    ).toEqual(
+      Option.some([
+        "Retail is for everyone\nRetail: 100 AUD a EA\nTop Oak: 20 AUD a EA\nDrawers 3: 7.5 AUD a EA",
+      ]),
+    );
+  });
+
+  it("takes a list's adjustment and a discount off the whole of it", () => {
+    const trade = list(12, "Trade", {
+      base: Option.some({ priceListId: retail.id, adjustment: percent("-10") }),
+    });
+    expect(
+      totals(
+        quote([line(4, "1")], {
+          ...deskBook,
+          lists: [trade, list(11, "Retail", { priority: 1 })],
+          rules: [rule(31, "Sale")],
+        }),
+      ),
+    ).toEqual(["103.27 AUD", "103.27 AUD"]);
+  });
+
+  it("takes a price for the variant itself as the price of all of it", () => {
+    const own = item(26, retail, configured, [fixed("90")]);
+    expect(totals(quote([line(4, "1")], { ...deskBook, items: [...deskBook.items, own] }))).toEqual(
+      ["90 AUD", "90 AUD"],
+    );
+  });
+
+  it("prices one that is no variant yet by what is given for it", () => {
+    const own = item(26, retail, configured, [fixed("90")]);
+    const unsaved = line(4, "1", { additions: [oak] });
+    expect(totals(quote([unsaved], { ...deskBook, items: [...deskBook.items, own] }))).toEqual([
+      "120 AUD",
+      "120 AUD",
+    ]);
+  });
+
+  it("refuses what has no price, or less than none", () => {
+    const abroad = list(13, "Abroad", { currency: USD });
+    const price = item(27, abroad, desk.id, [
+      { from: decimal("0"), pricing: { _tag: "Fixed", price: money("70", USD) } },
+    ]);
+    const refund = { text: "No top", amounts: [money("-101")] };
+    expect(
+      Array.flatMap(
+        [
+          quote([line(4, "1")], { ...deskBook, additions: HashMap.empty() }),
+          quote(
+            [line(4, "1")],
+            { ...deskBook, lists: [abroad], items: [price] },
+            { currency: USD },
+          ),
+          quote([line(4, "1")], { ...deskBook, additions: HashMap.make([configured, [refund]]) }),
+        ],
+        totals,
+      ),
+    ).toEqual([
+      "catalogue.unknown-configuration",
+      "catalogue.no-price",
+      "catalogue.negative-price",
+    ]);
+  });
+});
 
 describe("a quote", () => {
   it("prices by the quantity, in any unit the product converts", () => {

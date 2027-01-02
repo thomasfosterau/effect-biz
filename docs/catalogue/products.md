@@ -57,6 +57,12 @@ Run, it gives `["TEE-S", "TEE-L"]`.
 - **The base unit and the tracking are fixed once there is stock** (`catalogue.stock-exists`). The host answers that with the `InventoryUsage` port, or with `InventoryUsage.layerNone` when it keeps no stock.
 - **Categories** (`./Categories`) are a tree. `find({ within })` lists a category and everything beneath it.
 
+## Configured variants
+
+`addConfigured` adds a variant that was made up for a customer, such as a desk 1200 mm wide with an oak top. It has no options of the product's axes; its `configuration` says what it is in words, and a quotation or an order puts those after the product's name. Generating the product's combinations leaves it as it is. A kit has none (`catalogue.configured-kit`), and a product has at most 1000 variants in all.
+
+What it costs is its product's price and [what its options add](pricing.md#configured-products).
+
 ## Kits (`./Kit`, `./Kits`)
 
 A kit is sold as one line and picked as several. Each of its components is one variant, or a choice of several (`choices`), and a component can be a kit itself.

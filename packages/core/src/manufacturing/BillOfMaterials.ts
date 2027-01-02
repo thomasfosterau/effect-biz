@@ -221,7 +221,18 @@ export const ByProducts = Schema.Array(ByProduct).check(Schema.isMaxLength(maxLi
 /** What else comes of a bill, as a command gives it. */
 export type ByProducts = typeof ByProducts.Type;
 
-/** What a new bill of materials is given. It is a draft, of the next revision. */
+/** The days a bill is to be in effect. */
+export const ActivateInput = Schema.Struct({
+  /** The first day: today, in the company's time zone, unless given. */
+  from: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** The last day: for good unless given. */
+  until: Schema.optionalKey(CalendarDate.CalendarDate),
+});
+
+/** The days a bill is to be in effect. */
+export type ActivateInput = typeof ActivateInput.Type;
+
+/** What a new bill of materials is given. It is a draft, of the next revision, unless it is put into effect at once. */
 export const CreateInput = Schema.Struct({
   /** What is made. */
   variantId: Product.VariantId,
@@ -237,6 +248,8 @@ export const CreateInput = Schema.Struct({
   note: Schema.optionalKey(Text),
   /** Extension fields, by namespace. */
   extensions: Schema.optionalKey(Extension.Extensions),
+  /** Puts it into effect at once, for these days, in place of leaving it a draft. */
+  activate: Schema.optionalKey(ActivateInput),
 });
 
 /** What a new bill of materials is given. */
@@ -260,17 +273,6 @@ export const UpdateInput = Schema.Struct({
 
 /** What to change of a draft. */
 export type UpdateInput = typeof UpdateInput.Type;
-
-/** The days a bill is to be in effect. */
-export const ActivateInput = Schema.Struct({
-  /** The first day: today, in the company's time zone, unless given. */
-  from: Schema.optionalKey(CalendarDate.CalendarDate),
-  /** The last day: for good unless given. */
-  until: Schema.optionalKey(CalendarDate.CalendarDate),
-});
-
-/** The days a bill is to be in effect. */
-export type ActivateInput = typeof ActivateInput.Type;
 
 /** Which bills to find: those that meet every condition given. */
 export interface BillOfMaterialsQuery extends Query.Query<BillOfMaterials> {

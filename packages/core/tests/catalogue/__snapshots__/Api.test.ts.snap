@@ -3678,6 +3678,18 @@ exports[`the contract > is this OpenAPI document 1`] = `
             },
             "type": "array",
           },
+          "configuration": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "dimensions": {
             "anyOf": [
               {
@@ -10327,6 +10339,28 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "items": {
                           "additionalProperties": false,
                           "properties": {
+                            "additions": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "amounts": {
+                                    "items": {
+                                      "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                    },
+                                    "type": "array",
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "text",
+                                  "amounts",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
                             "quantity": {
                               "$ref": "#/components/schemas/BoughtQuantityEncoded",
                             },
@@ -10385,6 +10419,28 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           {
                             "additionalProperties": false,
                             "properties": {
+                              "additions": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amounts": {
+                                      "items": {
+                                        "$ref": "#/components/schemas/_effect-biz_Money_MoneyEncoded",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "text",
+                                    "amounts",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
                               "quantity": {
                                 "$ref": "#/components/schemas/BoughtQuantityEncoded",
                               },
@@ -10612,6 +10668,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "enum": [
                                         "list",
                                         "item",
+                                        "option",
                                         "base",
                                         "exchange-rate",
                                         "component",
@@ -10696,6 +10753,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "enum": [
                                   "list",
                                   "item",
+                                  "option",
                                   "base",
                                   "exchange-rate",
                                   "component",
@@ -19344,6 +19402,222 @@ exports[`the contract > is this OpenAPI document 1`] = `
               },
             },
             "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "catalogue",
+        ],
+      },
+    },
+    "/products/{id}/configured-variants": {
+      "post": {
+        "operationId": "catalogue.product.add-configured",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "barcodes": {
+                        "items": {
+                          "$ref": "#/components/schemas/Barcode",
+                        },
+                        "type": "array",
+                      },
+                      "configuration": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "dimensions": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "$ref": "#/components/schemas/PositiveQuantityEncoded",
+                          },
+                          "length": {
+                            "$ref": "#/components/schemas/PositiveQuantityEncoded",
+                          },
+                          "width": {
+                            "$ref": "#/components/schemas/PositiveQuantityEncoded",
+                          },
+                        },
+                        "required": [
+                          "length",
+                          "width",
+                          "height",
+                        ],
+                        "type": "object",
+                      },
+                      "sku": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                      "weight": {
+                        "$ref": "#/components/schemas/PositiveQuantityEncoded",
+                      },
+                    },
+                    "required": [
+                      "configuration",
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDocument",
+                },
+              },
+            },
+            "description": "ProductDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/AlreadyExistsDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | AlreadyExists",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
           },
           "503": {
             "content": {

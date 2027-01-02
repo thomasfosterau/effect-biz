@@ -451,6 +451,12 @@ export const CatalogueGroup = Group.make("catalogue")
       success: ProductDocument,
       error: productErrors,
     }),
+    Endpoint.action(ProductResource, "product.add-configured", {
+      path: "/products/:id/configured-variants",
+      payload: JsonApi.actionPayload({ ...Product.ConfiguredInput.fields, version }),
+      success: ProductDocument,
+      error: productErrors,
+    }),
     Endpoint.collectionAction(ProductResource, "product.update-variant", {
       path: "/products/:id/variants/:variantId/update",
       params: { id: Product.ProductId, variantId: Product.VariantId },
@@ -846,6 +852,10 @@ export const catalogueHandlers: JsonApi.HandlersOf<
   "product.generate-variants": ({ params, payload: { meta } }) =>
     Internal.withProducts((products) =>
       products.generateVariants(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(productDocument),
+  "product.add-configured": ({ params, payload: { meta } }) =>
+    Internal.withProducts((products) =>
+      products.addConfigured(params.id, Struct.omit(meta, ["version"]), meta.version),
     ).pipe(productDocument),
   "product.update-variant": ({ params, payload: { meta } }) =>
     Internal.withProducts((products) =>

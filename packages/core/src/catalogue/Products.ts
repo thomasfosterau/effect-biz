@@ -68,11 +68,21 @@ export interface Service extends Crud<Product.Product, Product.ProductId, FindQu
   /**
    * Sets what the variants differ in, and adds a variant for every
    * combination there is none of. Those it had keep their ids; one that is no
-   * longer a combination is retired, not removed.
+   * longer a combination is retired, not removed. Those that were configured stay as they are.
    */
   readonly generateVariants: (
     id: Product.ProductId,
     input: Product.GenerateInput,
+    version?: number,
+  ) => Effect.Effect<Product.Product, ChangeError, Parties.CallContext>;
+  /**
+   * Adds a variant that is made as it was configured, whatever the product's
+   * axes: the last of its `variants`. What its options add to its price is
+   * asked of `ConfiguredPrices`.
+   */
+  readonly addConfigured: (
+    id: Product.ProductId,
+    input: Product.ConfiguredInput,
     version?: number,
   ) => Effect.Effect<Product.Product, ChangeError, Parties.CallContext>;
   /** Changes one variant. */
@@ -135,6 +145,11 @@ export const make = (
         const input = yield* validated(Product.GenerateInput, raw);
         yield* authorize("update", id);
         return yield* provider.generateVariants(id, input, version);
+      }),
+      addConfigured: Effect.fn("Products.addConfigured")(function* (id, raw, version) {
+        const input = yield* validated(Product.ConfiguredInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.addConfigured(id, input, version);
       }),
       updateVariant: Effect.fn("Products.updateVariant")(function* (id, variantId, raw, version) {
         const input = yield* validated(Product.VariantInput, raw);

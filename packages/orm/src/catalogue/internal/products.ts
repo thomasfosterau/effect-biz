@@ -56,6 +56,9 @@ const some = (variants: ReadonlyArray<Product.Variant>) =>
     BizError.invalid(["axes"], "Make no variant"),
   );
 
+const tooMany = () =>
+  violation("too-many-variants", `A product has at most ${Product.maxVariants} variants`);
+
 /** Whether a change is to what stock is recorded by. */
 const restates = (current: Product.Product, next: Product.Product) =>
   current.baseUnit !== next.baseUnit ||
@@ -232,10 +235,7 @@ const serviceOf = ({
     yield* checkAxes(axes);
     const count = Array.reduce(axes, 1, (product, { values }) => product * values.length);
     if (count + held.length > Product.maxVariants) {
-      return yield* violation(
-        "too-many-variants",
-        `A product has at most ${Product.maxVariants} variants`,
-      );
+      return yield* tooMany();
     }
     const wanted = Variants.combinations(axes);
     const isWanted = ({ options }: Product.Variant) =>
@@ -264,9 +264,10 @@ const serviceOf = ({
     );
 
     return [
-      ...Array.map(
-        held,
-        (variant) => new Product.Variant(patched(variant, { isRetired: !isWanted(variant) })),
+      ...Array.map(held, (variant) =>
+        Option.isSome(variant.configuration)
+          ? variant
+          : new Product.Variant(patched(variant, { isRetired: !isWanted(variant) })),
       ),
       ...added,
     ];
@@ -416,6 +417,33 @@ const serviceOf = ({
             ),
           );
         }),
+      );
+    }),
+    addConfigured: Effect.fnUntraced(function* (
+      id,
+      { configuration, sku, barcodes, weight, dimensions },
+      version,
+    ) {
+      const variant = new Product.Variant({
+        id: yield* generate(Product.VariantId),
+        sku: given(sku),
+        options: [],
+        configuration: Option.some(configuration),
+        barcodes: barcodes ?? [],
+        weight: given(weight),
+        dimensions: given(dimensions),
+        isRetired: false,
+      });
+      return yield* change(id, given(version), (product) =>
+        product.kind === "kit"
+          ? Effect.fail(violation("configured-kit", "A kit is chosen, not configured"))
+          : product.variants.length >= Product.maxVariants
+            ? tooMany()
+            : checked(
+                new Product.Product(
+                  patched(product, { variants: Array.append(product.variants, variant) }),
+                ),
+              ),
       );
     }),
     updateVariant: Effect.fnUntraced(function* (id, variantId, input, version) {

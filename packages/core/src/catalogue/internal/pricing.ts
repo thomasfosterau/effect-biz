@@ -19,6 +19,7 @@ import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import * as Audience from "../Audience.js";
 import * as Category from "../Category.js";
+import type * as ConfiguredPrices from "../ConfiguredPrices.js";
 import * as DiscountRule from "../DiscountRule.js";
 import type * as Kit from "../Kit.js";
 import type * as PriceList from "../PriceList.js";
@@ -53,6 +54,8 @@ export interface Book {
     Currency.CurrencyCode,
     HashMap.HashMap<Product.VariantId, Money.Money>
   >;
+  /** What the options of the configured variants add to their price. */
+  readonly additions: HashMap.HashMap<Product.VariantId, ReadonlyArray<ConfiguredPrices.Addition>>;
   /** The rates into the currency asked for, by the currency they are from. */
   readonly rates: HashMap.HashMap<Currency.CurrencyCode, ExchangeRate.ExchangeRate>;
   readonly digits: Digits;
@@ -86,6 +89,10 @@ interface Priced {
 interface Subject {
   readonly variantId: Product.VariantId;
   readonly product: Product.Product;
+  /** What its options add, when it is configured; `None` when nothing says. */
+  readonly additions: Option.Option<ReadonlyArray<ConfiguredPrices.Addition>>;
+  /** Whether it is no variant yet, so that nothing names it. */
+  readonly isUnsaved: boolean;
   readonly quantity: Quantity.Quantity;
 }
 
@@ -134,9 +141,13 @@ const reaches = (
 /** What an item may name to price something, the most particular first. */
 const targetsOf = (
   { tree }: Pick<Book, "tree">,
-  { variantId, product }: Pick<Subject, "variantId" | "product">,
+  {
+    variantId,
+    product,
+    isUnsaved = false,
+  }: Pick<Subject, "variantId" | "product"> & Partial<Pick<Subject, "isUnsaved">>,
 ): ReadonlyArray<string> => [
-  variantId,
+  ...(isUnsaved ? [] : [variantId]),
   product.id,
   ...Array.flatMap(Option.toArray(product.categoryId), (id) => Category.pathOf(tree, id)),
 ];
@@ -193,6 +204,11 @@ export const withBases = (
   );
 };
 
+/** Whether something is made as it was configured, so that its options have prices of their own. */
+const isConfigured = ({ isUnsaved, product: { variants }, variantId }: Subject) =>
+  isUnsaved ||
+  Array.some(variants, ({ id, configuration }) => id === variantId && Option.isSome(configuration));
+
 /** The items of a list that name something, the most particular first, those in the quantity's own unit before others. */
 const itemsFor = (book: Book, subject: Subject, listId: PriceList.PriceListId) => {
   const targets = targetsOf(book, subject);
@@ -208,6 +224,47 @@ const itemsFor = (book: Book, subject: Subject, listId: PriceList.PriceListId) =
 };
 
 const none: ReadonlyArray<Quote.Step> = [];
+
+/** What the options of something add to one of the quantity's unit, in a currency: `None` when one has no price in it. */
+const added = (
+  { units }: Pick<Book, "units">,
+  { additions, product, quantity }: Subject,
+  currency: Currency.CurrencyCode,
+): Option.Option<Exact & { readonly steps: ReadonlyArray<Quote.Step> }> =>
+  Option.gen(function* () {
+    const counted = yield* Option.all(
+      Array.map(yield* additions, ({ text, amounts }) =>
+        Option.map(
+          Array.findFirst(amounts, (each) => each.currency === currency),
+          (money) => ({
+            money,
+            step: step("option", `${text}: ${shown(money)} a ${product.baseUnit}`),
+          }),
+        ),
+      ),
+    );
+    const { numerator, denominator } = yield* Unit.ratio(
+      units,
+      quantity.unit,
+      product.baseUnit,
+      product,
+    );
+    const all = BigDecimal.sumAll(Array.map(counted, ({ money }) => money.amount));
+
+    return {
+      amount: BigDecimal.multiply(all, numerator),
+      over: denominator,
+      steps: Array.map(counted, (each) => each.step),
+    };
+  });
+
+const plus = (left: Exact, right: Exact): Exact => ({
+  amount: BigDecimal.sum(
+    BigDecimal.multiply(left.amount, right.over),
+    BigDecimal.multiply(right.amount, left.over),
+  ),
+  over: BigDecimal.multiply(left.over, right.over),
+});
 
 /** A list's price for something: its own, else that of the list it is based on, adjusted. */
 const priceOn = (
@@ -242,16 +299,22 @@ const priceOn = (
       const when = BigDecimal.isZero(from)
         ? ""
         : `, for ${BigDecimal.format(from)} ${item.unit} or more`;
-      const { price, steps, text } = yield* Match.valueTags(pricing, {
-        Fixed: ({ price: fixed }) =>
-          Option.some({
-            price: {
-              amount: BigDecimal.multiply(fixed.amount, ratio.numerator),
-              over: ratio.denominator,
-            },
-            steps: none,
-            text: `${shown(fixed)} a ${item.unit}`,
-          }),
+      const { price, steps, text, options } = yield* Match.valueTags(pricing, {
+        Fixed: ({ price: fixed }) => {
+          const own = {
+            amount: BigDecimal.multiply(fixed.amount, ratio.numerator),
+            over: ratio.denominator,
+          };
+          const priced = { steps: none, text: `${shown(fixed)} a ${item.unit}` };
+          // A price for the variant itself is for all of it, its options included.
+          return !isConfigured(subject) || item.targetId === variantId
+            ? Option.some({ ...priced, price: own, options: none })
+            : Option.map(added(book, subject, list.currency), (extra) => ({
+                ...priced,
+                price: plus(own, extra),
+                options: extra.steps,
+              }));
+        },
         CostPlus: ({ markup }) =>
           Option.zipWith(
             Option.flatMap(HashMap.get(book.costs, list.currency), (known) =>
@@ -264,6 +327,7 @@ const priceOn = (
                 BigDecimal.multiply(based.numerator, more(markup)),
               ),
               steps: none,
+              options: none,
               text: `a cost of ${shown(cost)} a ${product.baseUnit} plus ${percent(markup)}`,
             }),
           ),
@@ -271,6 +335,7 @@ const priceOn = (
           Option.map(base, (found) => ({
             price: times(found.price, less(discount)),
             steps: found.steps,
+            options: none,
             text: `${percent(discount)} off that`,
           })),
       });
@@ -278,7 +343,7 @@ const priceOn = (
       return {
         price,
         itemId: item.id,
-        steps: [...steps, step("item", `${list.name}: ${text}${when}`, item.id)],
+        steps: [...steps, step("item", `${list.name}: ${text}${when}`, item.id), ...options],
       };
     });
   return Option.orElse(Array.findFirst(itemsFor(book, subject, list.id), fromItem), () =>
@@ -352,6 +417,20 @@ const listed = (book: Book, subject: Subject): Refusable<Priced> => {
       };
     }),
   );
+  if (Option.exists(found, ({ unitPrice }) => Money.isNegative(unitPrice))) {
+    return Result.fail(
+      violation("negative-price", `What comes off ${subject.product.name} is more than its price`, {
+        variantId: subject.variantId,
+      }),
+    );
+  }
+  if (Option.isNone(found) && isConfigured(subject) && Option.isNone(subject.additions)) {
+    return Result.fail(
+      violation("unknown-configuration", "Nothing says what its options add to its price", {
+        variantId: subject.variantId,
+      }),
+    );
+  }
   return Result.fromOption(found, () =>
     violation("no-price", `No price list has a price for ${subject.product.name} in ${currency}`, {
       variantId: subject.variantId,
@@ -378,6 +457,7 @@ const priceOf = (
   variantId: Product.VariantId,
   quantity: Quantity.Quantity,
   selections: ReadonlyArray<Kit.Selection>,
+  given: Option.Option<ReadonlyArray<ConfiguredPrices.Addition>>,
   path: ReadonlyArray<Product.ProductId> = [],
 ): Refusable<Priced> =>
   Result.gen(function* () {
@@ -392,7 +472,15 @@ const priceOf = (
         Components: ({ discount: off }) => Option.some({ components, discount: off }),
       }),
     );
-    if (Option.isNone(kit)) return yield* listed(book, { variantId, product, quantity });
+    if (Option.isNone(kit)) {
+      return yield* listed(book, {
+        variantId,
+        product,
+        quantity,
+        additions: Option.orElse(given, () => HashMap.get(book.additions, variantId)),
+        isUnsaved: Option.isSome(given),
+      });
+    }
     if (Array.contains(path, product.id)) {
       return yield* Result.fail(violation("kit-cycle", "A kit is a component of itself"));
     }
@@ -411,6 +499,7 @@ const priceOf = (
             choice.variantId,
             scaled(choice.quantity, kits),
             selections,
+            Option.none(),
             [...path, product.id],
           );
           const { name } = yield* productIn(book.products, choice.variantId);
@@ -596,20 +685,20 @@ const nothingBought: Exact = { amount: Decimal.one, over: Decimal.one };
 const lineOf = (
   book: Book,
   rules: ReadonlyArray<DiscountRule.DiscountRule>,
-  { variantId, quantity, selections = [] }: Quote.LineRequest,
+  { variantId, quantity, selections = [], additions }: Quote.LineRequest,
 ): Refusable<Drafted> =>
   Result.gen(function* () {
     const product = yield* productIn(book.products, variantId);
-    const isRetired = Array.some(
-      product.variants,
-      (each) => each.id === variantId && each.isRetired,
-    );
+    const given = Option.fromUndefinedOr(additions);
+    const isUnsaved = Option.isSome(given);
+    const isRetired =
+      !isUnsaved && Array.some(product.variants, (each) => each.id === variantId && each.isRetired);
     if (product.status !== "active" || !product.isSellable || isRetired) {
       return yield* Result.fail(
         violation("not-sellable", `${product.name} is not to be sold`, { variantId }),
       );
     }
-    const priced = yield* priceOf(book, variantId, quantity, selections);
+    const priced = yield* priceOf(book, variantId, quantity, selections, given);
     const { numerator, denominator } = yield* Result.fromOption(
       Unit.ratio(book.units, quantity.unit, product.baseUnit, product),
       () => Unit.undefinedConversion(quantity.unit, product.baseUnit),
@@ -619,7 +708,7 @@ const lineOf = (
       Money.multiply(priced.unitPrice, quantity.amount),
       amountPolicy(book),
     );
-    const targets = targetsOf(book, { variantId, product });
+    const targets = targetsOf(book, { variantId, product, isUnsaved });
     const bought = { amount: BigDecimal.multiply(quantity.amount, numerator), over: denominator };
     const holding = Array.filter(
       rules,
