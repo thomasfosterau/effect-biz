@@ -26,6 +26,7 @@ import * as Product from "../catalogue/Product.js";
 import * as SupplierProduct from "../catalogue/SupplierProduct.js";
 import * as Currency from "../Currency.js";
 import * as Decimal from "../Decimal.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
@@ -122,6 +123,8 @@ export class OrderLine extends Schema.Class<OrderLine, { readonly brand: unique 
   total: Money.Money,
   /** Its tax category, for whoever works out the tax. */
   taxCategory: Schema.OptionFromNullOr(Document.Text),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: DimensionSet.Field,
   /** When it is expected. */
   expectedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
   /** How much arrived and was accepted. */
@@ -284,6 +287,8 @@ export const LineUpdate = Schema.Struct({
   freight: Schema.optionalKey(Schema.OptionFromNullOr(Document.Price)),
   /** Its tax category. */
   taxCategory: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** What else its figures are told apart by, in place of all that it has. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
   /** A remark on it for the supplier. */
   note: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
   /** When it is expected. */
@@ -553,6 +558,8 @@ export const LineInput = Schema.Struct({
   freight: Schema.optionalKey(Document.Price),
   /** Its tax category: the product's unless given. */
   taxCategory: Schema.optionalKey(Document.Text),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
   /** A remark on it for the supplier. */
   note: Schema.optionalKey(Document.Text),
   /** When it is expected: as the supplier's lead time says unless given. */

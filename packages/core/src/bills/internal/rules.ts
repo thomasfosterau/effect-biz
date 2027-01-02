@@ -9,6 +9,7 @@ import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
 import * as Currency from "../../Currency.js";
 import * as Decimal from "../../Decimal.js";
+import * as DimensionSet from "../../DimensionSet.js";
 import * as Money from "../../Money.js";
 import * as Rounding from "../../Rounding.js";
 import { fieldsOf } from "../../internal/copying.js";
@@ -156,6 +157,12 @@ export const lineOf = (
       ),
       taxCodeId: Option.fromUndefinedOr(input.taxCodeId),
       accountCategory: Option.fromUndefinedOr(input.accountCategory),
+      dimensions:
+        input.dimensions ??
+        Option.match(ordered, {
+          onNone: () => DimensionSet.empty,
+          onSome: (line) => line.dimensions,
+        }),
     });
   });
 

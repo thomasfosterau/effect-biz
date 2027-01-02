@@ -270,6 +270,7 @@ layer(services, { buildPerTest: true })("a bill in the ledger", (it) => {
           lines: Array.map(Option.toArray(line), ({ lineId }) => ({
             lineId,
             variantId: Option.some(variant.id),
+            dimensions: {},
             amount: money("-4"),
           })),
         };

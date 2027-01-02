@@ -5,6 +5,7 @@ import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as LedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as InventoryLedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -70,6 +71,9 @@ import {
   quantity,
   sentOrder,
 } from "../purchasing/fixtures.ts";
+
+const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
+const shop = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a2");
 
 /** All that each subscriber may do, as the guide says. */
 const grants = Array.flatMap(
@@ -315,6 +319,23 @@ const journalOf = (id: Bill.BillId) =>
     Effect.map(({ items }) => Array.head(items)),
   );
 
+/** What each account that tells its postings apart has of each value of a dimension. */
+const spentBy = Effect.fnUntraced(function* (dimension: string) {
+  const { rows } = yield* Balances.Balances.use(({ byDimension }) =>
+    byDimension({ dimension, from: day("1970-01-01"), to: day("1970-12-31") }),
+  );
+
+  return Array.flatMap(rows, ({ name, valueId, debit, credit }) =>
+    name === "expense" || name === "price-variance"
+      ? [
+          `${name} ${Option.getOrElse(valueId, () => "none")} ${amountOf({
+            amount: BigDecimal.subtract(debit.amount, credit.amount),
+          })}`,
+        ]
+      : [],
+  );
+});
+
 /** Bills and the goods they are for, posted to the ledger, on one database. */
 export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
   layer(servicesOn(database), { buildPerTest: true })(`bills in the ledger, ${name}`, (it) => {
@@ -451,6 +472,45 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
         expect(yield* written(journal)).toBe(
           `Supplier bill ${number} | goods-received 60 | landed-cost 10.5 | expense 15.99 | paid 8.66 | payable -95.15`,
         );
+      }).pipe(inCompany),
+    );
+
+    it.effect("what was spent keeps the dimensions of the order, or of the bill", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const books = yield* newBooks();
+        const sent = yield* order(books, [
+          { ...lineFor(books.mug, "10"), unitPrice: money("4"), dimensions: { project: tower } },
+          { ...hoursOf("2"), unitPrice: money("30"), dimensions: { project: tower } },
+        ]);
+        yield* receive(books, sent, "10");
+        yield* bill(books, sent, "INV-1", "10", "5");
+        const { id: lineId, quantity: ordered } = at(sent, 1);
+        const linked = {
+          order: { orderId: sent.id, lineId, part: "goods" as const },
+          quantity: ordered,
+        };
+        const { id } = yield* Bills.Bills.use(({ create }) =>
+          create({
+            supplierId: books.clay,
+            supplierNumber: "INV-2",
+            date: day("1970-01-01"),
+            lines: [
+              { ...linked, amount: money("45") },
+              { ...linked, amount: money("15"), dimensions: { project: shop } },
+              { ...hoursOf("1"), unitPrice: money("7") },
+            ],
+          }),
+        );
+        yield* approve(id);
+        // What came and was billed leaves nothing, with dimensions or without.
+        expect(yield* settled()).not.toHaveProperty("goods-received");
+        expect(yield* spentBy("project")).toEqual([
+          `expense ${tower} 45`,
+          `expense ${shop} 15`,
+          "expense none 7",
+          `price-variance ${tower} 10`,
+        ]);
       }).pipe(inCompany),
     );
   });

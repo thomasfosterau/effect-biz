@@ -1,6 +1,7 @@
 /** What purchase orders do, whatever stores their data. */
 import { expect } from "vite-plus/test";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
@@ -45,6 +46,8 @@ import {
 import { type Storage, suite } from "./suites.ts";
 
 const usd = Currency.make("USD");
+
+const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
 
 const typesOf = Effect.map(takeEvents(PurchaseOrderEvent), (events) =>
   Array.map(events, ({ type }) => type.replace("purchasing.order.", "")),
@@ -318,6 +321,35 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         // What the order was approved for still covers it.
         expect(yield* amend("90")).toMatchObject({ proposal: Option.none() });
         expect((yield* amend("90")).amendments).toHaveLength(2);
+      }));
+
+    test("keep each line's dimensions, which an amendment may change", () =>
+      Effect.gen(function* () {
+        const orders = yield* PurchaseOrders.PurchaseOrders;
+        const { clay, mug } = yield* newRange();
+        const order = yield* sentOrder(clay, [
+          { ...lineFor(mug, "100"), dimensions: { project: tower } },
+          lineFor(mug, "20"),
+        ]);
+        expect(Array.map(order.lines, ({ dimensions }) => dimensions)).toEqual([
+          { project: tower },
+          {},
+        ]);
+        const { id: lineId } = at(order, 1);
+        const amended = yield* orders.amend(order.id, {
+          lines: [{ lineId, dimensions: { project: tower } }],
+        });
+        expect(show(amended.totals.total)).toBe(show(order.totals.total));
+        expect(Array.map(amended.amendments, ({ changes }) => changes)).toEqual([
+          [
+            {
+              lineId: Option.some(lineId),
+              field: "dimensions",
+              from: Option.none(),
+              to: Option.some(`project=${tower}`),
+            },
+          ],
+        ]);
       }));
 
     test("wait for approval of an amendment that costs more than was approved", () =>

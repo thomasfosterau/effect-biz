@@ -59,6 +59,8 @@ export const MatchLine = Schema.Struct({
   freight: line.freight,
   /** The code of how it is taxed. */
   taxCategory: line.taxCategory,
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: line.dimensions,
   /** Whether more was billed than accepted. */
   isOverBilled: Schema.Boolean,
 });
@@ -182,6 +184,7 @@ export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
     netPrice: netPriceOf(one),
     freight: one.freight,
     taxCategory: one.taxCategory,
+    dimensions: one.dimensions,
     isOverBilled: isOverBilled(one),
   })),
   isOverBilled: Array.some(each.lines, isOverBilled),

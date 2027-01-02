@@ -218,6 +218,7 @@ const clearing = Effect.map(
             varied: {
               lineId: line.id,
               variantId: line.variantId,
+              dimensions: line.dimensions,
               amount: Money.make(BigDecimal.subtract(adjusted, was.adjusted), baseCurrency),
             },
           };

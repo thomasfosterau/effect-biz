@@ -12,6 +12,7 @@ import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -419,6 +420,7 @@ export const makeDrafting = Effect.map(
         taxCategory: Option.orElse(Option.fromUndefinedOr(wanted.taxCategory), () =>
           Option.flatMap(product, ({ taxCategory }) => taxCategory),
         ),
+        dimensions: wanted.dimensions ?? DimensionSet.empty,
         expectedOn: Option.orElse(
           Option.fromUndefinedOr(wanted.expectedOn),
           () => bought.expectedOn,

@@ -10,6 +10,7 @@
 import * as Schema from "effect/Schema";
 import * as AuditTrail from "../AuditTrail.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Product from "../catalogue/Product.js";
 import * as DomainEvent from "../DomainEvent.js";
 import * as Money from "../Money.js";
@@ -41,6 +42,8 @@ export const Varied = DomainEvent.make(
       Schema.Struct({
         lineId: PurchaseOrder.LineId,
         variantId: Schema.OptionFromNullOr(Product.VariantId),
+        /** What else the order's line is told apart by, such as a cost centre or a project. */
+        dimensions: DimensionSet.Field,
         /** What is to be taken off what was received and not billed beyond what the bills did; less than zero to put back. */
         amount: Money.Money,
       }),
