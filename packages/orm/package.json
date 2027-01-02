@@ -112,6 +112,22 @@
       "types": "./dist/tax/Tax.d.ts",
       "default": "./dist/tax/Tax.js"
     },
+    "./catalogue/AudienceSubscriber": {
+      "types": "./dist/catalogue/AudienceSubscriber.d.ts",
+      "default": "./dist/catalogue/AudienceSubscriber.js"
+    },
+    "./catalogue/Catalogue": {
+      "types": "./dist/catalogue/Catalogue.d.ts",
+      "default": "./dist/catalogue/Catalogue.js"
+    },
+    "./catalogue/SupplierCosts": {
+      "types": "./dist/catalogue/SupplierCosts.d.ts",
+      "default": "./dist/catalogue/SupplierCosts.js"
+    },
+    "./catalogue/SupplierProductSubscriber": {
+      "types": "./dist/catalogue/SupplierProductSubscriber.d.ts",
+      "default": "./dist/catalogue/SupplierProductSubscriber.js"
+    },
     "./crm/ActivitySubscriber": {
       "types": "./dist/crm/ActivitySubscriber.d.ts",
       "default": "./dist/crm/ActivitySubscriber.js"

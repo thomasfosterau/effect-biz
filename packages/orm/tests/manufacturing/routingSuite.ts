@@ -22,11 +22,11 @@ import {
   day,
   decimal,
   money,
-  newProduct,
   percent,
   quantity,
   show,
 } from "../../../core/tests/catalogue/fixtures.ts";
+import { newProduct } from "../catalogue/fixtures.ts";
 import { refusalOf, takeEvents } from "../sales/fixtures.ts";
 import type { On } from "../databases.ts";
 import { Capability, inCompany, newCentre, newMade, servicesOn } from "./fixtures.ts";

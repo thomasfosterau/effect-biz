@@ -4,7 +4,7 @@
  */
 import * as PgClient from "@effect/sql-pg/PgClient";
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -76,7 +76,7 @@ export const layer = Dialect.layer.pipe(Layer.provideMerge(client));
 const modules = [
   Foundation.module,
   PartySql.module,
-  CatalogueSql.module,
+  Catalogue.module,
   Crm.module,
   Service.module,
   WorkflowSql.module,

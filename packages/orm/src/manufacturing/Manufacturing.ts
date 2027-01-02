@@ -12,8 +12,6 @@
 
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
-import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import type * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
@@ -29,6 +27,7 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { billsOfMaterials } from "./internal/billsOfMaterials.js";
 import { routings } from "./internal/routings.js";
 import { workCentres } from "./internal/workCentres.js";
@@ -52,9 +51,7 @@ export type Dependencies =
   | Extension.ExtensionRegistry
   | HolidayCalendar.HolidayCalendars
   | Id.IdGenerator
-  | ProductCosts.ProductCosts
-  | ProductRepository.ProductRepository
-  | UnitRepository.UnitRepository;
+  | ProductCosts.ProductCosts;
 
 /** The module's tables, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -83,4 +80,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   ),
   Layer.effect(Routings.Routings, Effect.flatMap(routings, Routings.make)),
   Layer.effect(WorkCentres.WorkCentres, Effect.flatMap(workCentres, WorkCentres.make)),
-);
+).pipe(Layer.provide(CatalogueStores.layer));

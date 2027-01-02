@@ -12,12 +12,10 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
-import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import type * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
@@ -51,10 +49,9 @@ import * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishm
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
 import * as Purchasing from "../../src/purchasing/Purchasing.ts";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import type * as SqlClient from "effect/sql/SqlClient";
-import * as Catalogue from "../../../core/tests/catalogue/fixtures.ts";
+import * as CatalogueStorage from "../../src/catalogue/Catalogue.ts";
+import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
+import * as Catalogue from "../catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
 import * as SalesStorage from "../../src/sales/Sales.ts";
 
@@ -68,7 +65,7 @@ export {
   quantity,
   show,
   unit,
-} from "../../../core/tests/catalogue/fixtures.ts";
+} from "../catalogue/fixtures.ts";
 export { amountOf, handleAll, refusalOf, takeEvents } from "../sales/fixtures.ts";
 const { AUD, decimal, money } = Catalogue;
 
@@ -158,10 +155,7 @@ export type Stores =
   | NumberSequence.SequenceDefinitions
   | ApprovalPolicyRepository.ApprovalPolicyRepository
   | ApprovalRequestRepository.ApprovalRequestRepository
-  | DelegationRepository.DelegationRepository
-  | SqlClient.SqlClient
-  | Dialect.Dialect
-  | SqlUnitOfWork.Committer;
+  | DelegationRepository.DelegationRepository;
 
 /**
  * The purchasing services over `stores`, with everything beneath them exposed,
@@ -175,14 +169,7 @@ export const servicesWith = <Others, E>(
   Layer.merge(Purchasing.layer, SalesStorage.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        Units.layer,
-        Products.layer,
-        SupplierProducts.layer,
-        Kits.layer,
-        PriceLists.layer,
-        PriceListItems.layer,
-        DiscountRules.layer,
-        Pricing.layer({ rounding: "half-from-zero" }),
+        CatalogueStorage.layer({ rounding: "half-from-zero" }),
         Parties.layer,
         Profiles.layer,
         ApprovalPolicies.layer,
@@ -203,7 +190,7 @@ export const servicesWith = <Others, E>(
     ),
     Layer.provideMerge(OrgChart.layerStatic({ managers: [], heads: {} })),
     Layer.provide(
-      ProductCosts.layerSuppliers(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
+      SupplierCosts.layer(new Rounding.RoundingPolicy({ mode: "half-even", scale: 6 })),
     ),
     Layer.provideMerge(ExchangeRate.layer(Sales.rates)),
     Layer.provide(InventoryUsage.layerNone),

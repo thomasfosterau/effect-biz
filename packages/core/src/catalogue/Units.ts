@@ -6,31 +6,24 @@
  * {@link actions}), and commits its change and its event (`./UnitEvent`) in
  * one unit of work.
  *
- * See {@link layer} for an example.
+ * See {@link Units} for an example.
  *
  * @module
  */
 
-import * as Audit from "../Audit.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Provider from "../Provider.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import type * as Quantity from "../Quantity.js";
-import type * as Rounding from "../Rounding.js";
-import type * as Parties from "../party/Parties.js";
-import * as Array from "effect/Array";
+import * as Quantity from "../Quantity.js";
+import * as Rounding from "../Rounding.js";
+import * as Parties from "../party/Parties.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import { unitsIn } from "./internal/reads.js";
-import { validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
-import type * as Product from "./Product.js";
-import * as ProductRepository from "./ProductRepository.js";
+import { authorizing, validated } from "../internal/service.js";
+import { type Crud, guarded, type Verb, verbs } from "../internal/crud.js";
+import * as Product from "./Product.js";
 import * as Unit from "./Unit.js";
-import * as UnitEvent from "./UnitEvent.js";
-import * as UnitRepository from "./UnitRepository.js";
 
 /** The actions this service authorises, on `Unit::"<id>"` or `Unit::"*"`, for the host's `AuthorizationModel`. */
 export const actions: Authorization.Catalogue<"unit", Verb> = Authorization.catalogue({
@@ -88,125 +81,42 @@ export interface Service extends Crud<Unit.Unit, Unit.UnitId> {
 /**
  * The unit service.
  *
+ * @example
+ * ```ts
+ * import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+ *
+ * console.log(Units.actions.action("create")); // "unit:create"
+ * ```
+ *
  * @effect-expect-leaking CurrentPrincipal
  */
 export class Units extends Context.Service<Units, Service>()("@effect-biz/catalogue/Units/Units") {}
 
-const dependencies = Effect.all(
-  {
-    units: Effect.service(UnitRepository.UnitRepository),
-    products: Effect.service(ProductRepository.ProductRepository),
-    tools: toolkit,
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Units}. */
+export type Implementation = Provider.Methods<Service>;
 
-const serviceOf = ({ units, products, tools }: Effect.Success<typeof dependencies>): Service => {
-  const { authorize, transact, insert, change, generate, ...common } = crud(tools, {
-    entity: Unit.ENTITY,
-    actions,
-    repository: units,
-    events: UnitEvent,
-    payload: ({ id }: Unit.Unit) => ({ unitId: id }),
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      ...guarded("Units", authorize, provider),
+      create: Effect.fn("Units.create")(function* (raw) {
+        const input = yield* validated(Unit.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
+      }),
+      update: Effect.fn("Units.update")(function* (id, raw, version) {
+        const input = yield* validated(Unit.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      all: Effect.andThen(authorize("list", "*"), provider.all).pipe(Effect.withSpan("Units.all")),
+      convert: Effect.fn("Units.convert")(function* (quantity, to, options) {
+        yield* authorize("list", "*");
+        return yield* provider.convert(quantity, to, options);
+      }),
+    };
   });
-  return {
-    ...common,
-    create: Effect.fn("Units.create")(function* (raw) {
-      const input = yield* validated(Unit.CreateInput, raw);
-      yield* authorize("create", "*");
-      const id = yield* generate(Unit.UnitId);
-      return yield* transact(
-        Effect.gen(function* () {
-          if (HashMap.has(yield* unitsIn(units), input.code)) {
-            return yield* new BizError.AlreadyExists({ entity: Unit.ENTITY, key: input.code });
-          }
-          return yield* insert(new Unit.Unit({ ...input, id, audit: yield* Audit.created }));
-        }),
-      );
-    }),
-    update: Effect.fn("Units.update")(function* (id, raw, version) {
-      const input = yield* validated(Unit.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* change(id, Option.fromUndefinedOr(version), (unit) =>
-        Effect.succeed(new Unit.Unit(patched(unit, input))),
-      );
-    }),
-    all: Effect.gen(function* () {
-      yield* authorize("list", "*");
-      const every = yield* unitsIn(units, "exclude");
-
-      return Array.fromIterable(HashMap.values(every));
-    }).pipe(Effect.withSpan("Units.all")),
-    convert: Effect.fn("Units.convert")(function* (quantity, to, { productId, rounding } = {}) {
-      yield* authorize("list", "*");
-      const known = yield* unitsIn(units);
-      const packaging = productId === undefined ? undefined : yield* products.get(productId);
-      return yield* Effect.fromResult(
-        Unit.convert(known, quantity, to, {
-          ...(packaging !== undefined && { packaging }),
-          ...(rounding !== undefined && { rounding }),
-        }),
-      );
-    }),
-  };
-};
-
-/**
- * The {@link Units} service.
- *
- * @example
- * ```ts
- * import { BigDecimal, Effect, Layer } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
- * import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
- * import * as Id from "@thomasfosterau/effect-biz/Id";
- * import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
- * import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
- * import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
- * import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
- * import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
- *
- * const code = (text: string) => Quantity.UnitCode.make(text);
- *
- * const program = Effect.gen(function* () {
- *   const units = yield* Units.Units;
- *   yield* units.create({
- *     code: code("BOLT"),
- *     name: "bolt of cloth",
- *     category: "length",
- *     factor: Decimal.make("36.576"),
- *     decimals: 2,
- *   });
- *   const bolts = new Quantity.Quantity({ amount: Decimal.make("2.5"), unit: code("BOLT") });
- *   return BigDecimal.format((yield* units.convert(bolts, code("MTR"))).amount);
- * });
- *
- * const layer = Units.layer.pipe(
- *   Layer.provide([
- *     UnitRepository.layerMemory,
- *     ProductRepository.layerMemory,
- *     UnitOfWork.layerMemory,
- *     EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- *   Layer.provide(Id.layer),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *     Authorization.withActor(),
- *     Auth.System.provide("example"),
- *   ),
- * ).then(console.log); // "91.44"
- * ```
- */
-export const layer: Layer.Layer<Units, never, Effect.Services<typeof dependencies>> = Layer.effect(
-  Units,
-  Effect.map(dependencies, serviceOf),
-);

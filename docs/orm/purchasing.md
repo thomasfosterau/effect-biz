@@ -26,8 +26,7 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -47,6 +46,8 @@ import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalP
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
+import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 
 const AUD = Currency.make("AUD");
@@ -95,7 +96,7 @@ const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
     PartySql.module,
-    CatalogueSql.module,
+    Catalogue.module,
     WorkflowSql.module,
     Purchasing.module,
   ]);
@@ -131,16 +132,23 @@ const program = Effect.gen(function* () {
 
 const layer = Purchasing.layer.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Parties.layer, SupplierProducts.layer, ApprovalPolicies.layer, Approvals.layer),
+    Layer.mergeAll(
+      Parties.layer,
+      Catalogue.layer({ rounding: "half-from-zero" }),
+      ApprovalPolicies.layer,
+      Approvals.layer,
+    ),
   ),
   Layer.provide([
+    InventoryUsage.layerNone, // `CatalogueLink.layerUsage`, of inventory
+    ProductCosts.layerNone, // `CatalogueLink.layerCosts`
     OrgChart.layerEmpty, // who approves for whom
     ExchangeRate.layer([]), // the rates that quotes in several currencies are compared at
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide([PartySql.layer, CatalogueSql.layer, WorkflowSql.layer]),
+  Layer.provide([PartySql.layer, WorkflowSql.layer]),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

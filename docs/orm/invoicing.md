@@ -13,7 +13,6 @@ import { BigDecimal, Effect, Layer, Option } from "effect";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
@@ -44,6 +43,7 @@ import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
@@ -92,7 +92,7 @@ const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
     PartySql.module,
-    CatalogueSql.module,
+    Catalogue.module,
     PaymentTerms.module,
     Tax.module,
     Invoicing.module,
@@ -127,7 +127,7 @@ const layer = Invoicing.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide([PartySql.layer, CatalogueSql.layer]),
+  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

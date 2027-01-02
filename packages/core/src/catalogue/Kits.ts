@@ -2,34 +2,23 @@
  * The kit service: what a bundle sold as one line is picked as, and how many
  * of it there is stock for.
  *
- * See {@link layer} for an example.
+ * See {@link Kits} for an example.
  *
  * @module
  */
 
-import * as Authorization from "../Authorization.js";
-import type * as BizError from "../BizError.js";
-import * as Decimal from "../Decimal.js";
-import * as Quantity from "../Quantity.js";
-import * as Rounding from "../Rounding.js";
-import type * as Parties from "../party/Parties.js";
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Array from "effect/Array";
+import * as Provider from "../Provider.js";
+import * as BizError from "../BizError.js";
+import * as Parties from "../party/Parties.js";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Internal from "./internal/kits.js";
-import { reachable, unitsIn } from "./internal/reads.js";
-import { validated } from "../internal/service.js";
-import * as InventoryUsage from "./InventoryUsage.js";
+import { authorizing, validated } from "../internal/service.js";
 import * as Kit from "./Kit.js";
 import * as Product from "./Product.js";
-import * as ProductRepository from "./ProductRepository.js";
 import * as Products from "./Products.js";
-import * as UnitRepository from "./UnitRepository.js";
 
 /** What reading a kit fails with. */
 export type ReadError =
@@ -64,124 +53,35 @@ export interface Service {
 /**
  * The kit service.
  *
+ * @example
+ * ```ts
+ * import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
+ *
+ * console.log(Kits.Kits.key); // "@effect-biz/catalogue/Kits/Kits"
+ * ```
+ *
  * @effect-expect-leaking CurrentPrincipal
  */
 export class Kits extends Context.Service<Kits, Service>()("@effect-biz/catalogue/Kits/Kits") {}
 
-const dependencies = Effect.all(
-  {
-    products: Effect.service(ProductRepository.ProductRepository),
-    units: Effect.service(UnitRepository.UnitRepository),
-    inventory: Effect.service(InventoryUsage.InventoryUsage),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Kits}. */
+export type Implementation = Provider.Methods<Service>;
 
-const whole = new Rounding.RoundingPolicy({ mode: "floor", scale: 0 });
-
-const serviceOf = ({
-  products,
-  units,
-  inventory,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = Effect.provideService(
-    Authorization.authorize(Products.actions.action("list"), Auth.Entity.ref(Product.ENTITY, "*")),
-    Auth.Authorizer.Authorizer,
-    authorizer,
-  );
-  return {
-    explode: Effect.fn("Kits.explode")(function* (raw) {
-      const { variantId, quantity, selections = [] } = yield* validated(Kit.ExplodeRequest, raw);
-      yield* authorize;
-      const known = yield* unitsIn(units);
-      const found = yield* reachable(products, [variantId]);
-      return yield* Effect.fromResult(
-        Internal.explode(found, known, variantId, quantity, selections),
-      );
-    }),
-    available: Effect.fn("Kits.available")(function* (variantId, selections = []) {
-      yield* authorize;
-      const known = yield* unitsIn(units);
-      const found = yield* reachable(products, [variantId]);
-      const { baseUnit, kit } = yield* Effect.fromResult(Internal.productIn(found, variantId));
-      const lines = yield* Effect.fromResult(
-        Internal.explode(
-          found,
-          known,
-          variantId,
-          new Quantity.Quantity({ amount: Decimal.one, unit: baseUnit }),
-          selections,
-        ),
-      );
-      const stocked = Array.filter(lines, (line) =>
-        Option.exists(HashMap.get(found, line.variantId), ({ kind }) => kind === "stocked"),
-      );
-      const needs = Array.fromIterable(HashMap.entries(Kit.needsOf(stocked)));
-      const free = yield* inventory.available(Array.map(needs, ([id]) => id));
-
-      const enoughFor = Array.map(needs, ([id, need]) => {
-        const amount = Option.getOrElse(HashMap.get(free, id), () => Decimal.zero);
-        return Option.isNone(kit)
-          ? amount
-          : Option.getOrElse(Decimal.divide(amount, need, whole), () => Decimal.zero);
-      });
-      return Array.isReadonlyArrayNonEmpty(enoughFor)
-        ? Option.some(Array.min(enoughFor, BigDecimal.Order))
-        : Option.none();
-    }),
-  };
-};
-
-/**
- * The {@link Kits} service.
- *
- * @example
- * ```ts
- * import { Effect, Layer, Result } from "effect";
- * import * as Auth from "@thomasfosterau/effect-auth";
- * import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
- * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
- * import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
- * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
- * import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
- * import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
- * import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
- * import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
- * import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
- *
- * const program = Effect.gen(function* () {
- *   const kits = yield* Kits.Kits;
- *   const exploded = yield* Effect.result(
- *     kits.explode({
- *       variantId: Product.VariantId.make("0190a6e4-1c2d-7abc-8def-000000000001"),
- *       quantity: new Quantity.Quantity({ amount: Decimal.one, unit: Quantity.UnitCode.make("EA") }),
- *     }),
- *   );
- *   return Result.isFailure(exploded) ? exploded.failure.message : exploded.success.length;
- * });
- *
- * const layer = Kits.layer.pipe(
- *   Layer.provide([
- *     ProductRepository.layerMemory,
- *     UnitRepository.layerMemory,
- *     InventoryUsage.layerNone,
- *     Authorization.layerPermissive, // allows everything: give your own policies instead
- *   ]),
- * );
- *
- * Effect.runPromise(
- *   program.pipe(
- *     Effect.provide(layer),
- *     Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
- *     Authorization.withActor(),
- *     Auth.System.provide("example"),
- *   ),
- * ).then(console.log); // "catalogue.unknown-variant: There is no such variant"
- * ```
- */
-export const layer: Layer.Layer<Kits, never, Effect.Services<typeof dependencies>> = Layer.effect(
-  Kits,
-  Effect.map(dependencies, serviceOf),
-);
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, Products.actions);
+    return {
+      explode: Effect.fn("Kits.explode")(function* (raw) {
+        const request = yield* validated(Kit.ExplodeRequest, raw);
+        yield* authorize("list", "*");
+        return yield* provider.explode(request);
+      }),
+      available: Effect.fn("Kits.available")(function* (variantId, selections) {
+        yield* authorize("list", "*");
+        return yield* provider.available(variantId, selections);
+      }),
+    };
+  });

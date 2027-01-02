@@ -11,28 +11,17 @@
  * @module
  */
 
-import * as Audit from "../Audit.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Provider from "../Provider.js";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
-import type * as Parties from "../party/Parties.js";
-import * as PartyRepository from "../party/PartyRepository.js";
-import * as Array from "effect/Array";
+import * as Parties from "../party/Parties.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import { violation } from "./internal/products.js";
-import { productsOf, unitsIn } from "./internal/reads.js";
-import { everyPage, validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
-import type * as Product from "./Product.js";
-import * as ProductRepository from "./ProductRepository.js";
+import { authorizing, validated } from "../internal/service.js";
+import { type Crud, guarded, type Verb, verbs } from "../internal/crud.js";
+import * as Product from "./Product.js";
 import * as SupplierProduct from "./SupplierProduct.js";
-import * as SupplierProductEvent from "./SupplierProductEvent.js";
-import * as SupplierProductRepository from "./SupplierProductRepository.js";
-import * as Unit from "./Unit.js";
-import * as UnitRepository from "./UnitRepository.js";
 
 /** The actions this service authorises, on `SupplierProduct::"<id>"` or `SupplierProduct::"*"`, for the host's `AuthorizationModel`. */
 export const actions: Authorization.Catalogue<"supplier-product", Verb> = Authorization.catalogue({
@@ -93,136 +82,6 @@ export interface Service extends Crud<
   >;
 }
 
-const dependencies = Effect.all(
-  {
-    terms: Effect.service(SupplierProductRepository.SupplierProductRepository),
-    products: Effect.service(ProductRepository.ProductRepository),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    units: Effect.service(UnitRepository.UnitRepository),
-    tools: toolkit,
-  },
-  { concurrency: 1 },
-);
-
-const given = Option.fromUndefinedOr;
-
-const serviceOf = ({
-  terms,
-  products,
-  parties,
-  units,
-  tools,
-}: Effect.Success<typeof dependencies>): Service => {
-  const { authorize, transact, insert, change, generate, ...common } = crud(tools, {
-    entity: SupplierProduct.ENTITY,
-    actions,
-    repository: terms,
-    events: SupplierProductEvent,
-    payload: ({ id, supplierId, variantId }: SupplierProduct.SupplierProduct) => ({
-      supplierProductId: id,
-      supplierId,
-      variantId,
-    }),
-  });
-
-  const productOf = (variantId: Product.VariantId) =>
-    Effect.flatMap(productsOf(products, [variantId]), (found) =>
-      Effect.fromOption(
-        HashMap.get(found, variantId),
-        () => new BizError.NotFound({ entity: "Variant", id: variantId }),
-      ),
-    );
-
-  /** Refuses a unit nothing converts the product to. */
-  const checked = Effect.fnUntraced(function* (
-    next: SupplierProduct.SupplierProduct,
-    product: Product.Product,
-  ) {
-    const known = yield* unitsIn(units);
-    yield* Effect.fromResult(Unit.definitionOf(known, next.unit));
-    if (next.unit === product.baseUnit && Option.isSome(next.contents)) {
-      return yield* BizError.invalid(["contents"], "The base unit holds one of itself");
-    }
-    yield* Effect.fromOption(
-      Unit.ratio(known, next.unit, product.baseUnit, SupplierProduct.packagingOf(next, product)),
-      () => Unit.undefinedConversion(next.unit, product.baseUnit),
-    );
-
-    return next;
-  });
-
-  const ranked = (variantId: Product.VariantId) =>
-    everyPage((request) => terms.find({ eq: { variantId } }, request)).pipe(
-      Effect.catchTag("ValidationError", Effect.die),
-      Effect.map((found) => Array.sort(found, SupplierProduct.Rank)),
-    );
-
-  return {
-    ...common,
-    create: Effect.fn("SupplierProducts.create")(function* (raw) {
-      const input = yield* validated(SupplierProduct.CreateInput, raw);
-      yield* authorize("create", "*");
-      const id = yield* generate(SupplierProduct.SupplierProductId);
-      return yield* transact(
-        Effect.gen(function* () {
-          const product = yield* productOf(input.variantId);
-          const supplier = yield* PartyRepository.survivorOf(parties, input.supplierId);
-          const next = new SupplierProduct.SupplierProduct({
-            id,
-            supplierId: supplier.id,
-            productId: product.id,
-            variantId: input.variantId,
-            supplierSku: given(input.supplierSku),
-            description: given(input.description),
-            unit: input.unit ?? Option.getOrElse(product.purchaseUnit, () => product.baseUnit),
-            contents: given(input.contents),
-            minimumQuantity: given(input.minimumQuantity),
-            multiple: given(input.multiple),
-            leadTimeDays: given(input.leadTimeDays),
-            prices: input.prices ?? [],
-            lastPrice: Option.none(),
-            isPreferred: input.isPreferred ?? false,
-            priority: input.priority ?? 0,
-            audit: yield* Audit.created,
-          });
-          return yield* insert(yield* checked(next, product));
-        }),
-      );
-    }),
-    update: Effect.fn("SupplierProducts.update")(function* (id, raw, version) {
-      const input = yield* validated(SupplierProduct.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* change(id, given(version), (current) =>
-        Effect.flatMap(products.get(current.productId), (product) =>
-          checked(new SupplierProduct.SupplierProduct(patched(current, input)), product),
-        ),
-      );
-    }),
-    forVariant: Effect.fn("SupplierProducts.forVariant")(function* (variantId) {
-      yield* authorize("list", "*");
-      return yield* ranked(variantId);
-    }),
-    offers: Effect.fn("SupplierProducts.offers")(function* (raw) {
-      const request = yield* validated(SupplierProduct.OfferRequest, raw);
-      yield* authorize("list", "*");
-      const product = yield* productOf(request.variantId);
-      if (product.status !== "active" || !product.isPurchasable) {
-        return yield* violation("not-purchasable", "The product is not to be bought", {
-          productId: product.id,
-        });
-      }
-      const known = yield* unitsIn(units);
-      const offers = yield* Effect.forEach(
-        yield* ranked(request.variantId),
-        (each) => Effect.fromResult(SupplierProduct.offerOf(each, product, known, request)),
-        { concurrency: 1 },
-      );
-
-      return Array.getSomes(offers);
-    }),
-  };
-};
-
 /**
  * The service for suppliers' terms.
  *
@@ -239,9 +98,35 @@ export class SupplierProducts extends Context.Service<SupplierProducts, Service>
   "@effect-biz/catalogue/SupplierProducts/SupplierProducts",
 ) {}
 
-/** The {@link SupplierProducts} service. */
-export const layer: Layer.Layer<
-  SupplierProducts,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(SupplierProducts, Effect.map(dependencies, serviceOf));
+/** What a provider writes of {@link SupplierProducts}. */
+export type Implementation = Provider.Methods<Service>;
+
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      ...guarded("SupplierProducts", authorize, provider),
+      create: Effect.fn("SupplierProducts.create")(function* (raw) {
+        const input = yield* validated(SupplierProduct.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
+      }),
+      update: Effect.fn("SupplierProducts.update")(function* (id, raw, version) {
+        const input = yield* validated(SupplierProduct.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+      forVariant: Effect.fn("SupplierProducts.forVariant")(function* (variantId) {
+        yield* authorize("list", "*");
+        return yield* provider.forVariant(variantId);
+      }),
+      offers: Effect.fn("SupplierProducts.offers")(function* (raw) {
+        const request = yield* validated(SupplierProduct.OfferRequest, raw);
+        yield* authorize("list", "*");
+        return yield* provider.offers(request);
+      }),
+    };
+  });

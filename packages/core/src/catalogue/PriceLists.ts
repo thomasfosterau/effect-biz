@@ -11,25 +11,17 @@
  * @module
  */
 
-import * as Audit from "../Audit.js";
+import * as Auth from "@thomasfosterau/effect-auth";
+import * as Provider from "../Provider.js";
 import * as Authorization from "../Authorization.js";
-import type * as BizError from "../BizError.js";
+import * as BizError from "../BizError.js";
 import * as Tenancy from "../Tenancy.js";
-import type * as Parties from "../party/Parties.js";
-import * as Array from "effect/Array";
+import * as Parties from "../party/Parties.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Audience from "./Audience.js";
-import { withBases } from "./internal/pricing.js";
-import { violation } from "./internal/products.js";
-import { everyPage, validated } from "../internal/service.js";
-import { type Crud, crud, patched, toolkit, type Verb, verbs } from "../internal/crud.js";
+import { authorizing, validated } from "../internal/service.js";
+import { type Crud, guarded, type Verb, verbs } from "../internal/crud.js";
 import * as PriceList from "./PriceList.js";
-import * as PriceListEvent from "./PriceListEvent.js";
-import * as PriceListRepository from "./PriceListRepository.js";
-import * as Validity from "./Validity.js";
 
 /** The actions this service authorises, on `PriceList::"<id>"` or `PriceList::"*"`, for the host's `AuthorizationModel`. */
 export const actions: Authorization.Catalogue<"price-list", Verb> = Authorization.catalogue({
@@ -63,86 +55,6 @@ export interface Service extends Crud<PriceList.PriceList, PriceList.PriceListId
   ) => Effect.Effect<PriceList.PriceList, ChangeError, Parties.CallContext>;
 }
 
-const dependencies = Effect.all(
-  { repository: Effect.service(PriceListRepository.PriceListRepository), tools: toolkit },
-  { concurrency: 1 },
-);
-
-const serviceOf = ({ repository, tools }: Effect.Success<typeof dependencies>): Service => {
-  const { authorize, transact, insert, change, generate, ...common } = crud(tools, {
-    entity: PriceList.ENTITY,
-    actions,
-    repository,
-    events: PriceListEvent,
-    payload: ({ id, companyId }: PriceList.PriceList) => ({ priceListId: id, companyId }),
-  });
-
-  /** Refuses a base that is not like the list, or that is based on it. */
-  const checked = Effect.fnUntraced(function* (list: PriceList.PriceList) {
-    if (Option.isNone(list.base)) return list;
-    const base = yield* repository.get(list.base.value.priceListId);
-    if (
-      base.companyId !== list.companyId ||
-      base.currency !== list.currency ||
-      base.isTaxInclusive !== list.isTaxInclusive
-    ) {
-      return yield* violation(
-        "base-differs",
-        "A price list is based on one of the same company and currency, alike in including tax",
-        { priceListId: base.id },
-      );
-    }
-    const siblings = yield* everyPage((request) =>
-      repository.find({ eq: { companyId: list.companyId }, archived: "include" }, request),
-    ).pipe(Effect.catchTag("ValidationError", Effect.die));
-
-    return Array.contains(withBases(siblings, base), list.id)
-      ? yield* violation("price-list-cycle", "A price list cannot be based on itself")
-      : list;
-  });
-
-  return {
-    ...common,
-    create: Effect.fn("PriceLists.create")(function* (raw) {
-      const input = yield* validated(PriceList.CreateInput, raw);
-      yield* authorize("create", "*");
-      const id = yield* generate(PriceList.PriceListId);
-      const companyId = yield* Tenancy.currentCompany;
-      return yield* transact(
-        Effect.gen(function* () {
-          const list = new PriceList.PriceList({
-            id,
-            companyId,
-            name: input.name,
-            currency: input.currency,
-            isTaxInclusive: input.isTaxInclusive,
-            validity: input.validity ?? Validity.always,
-            audience: Audience.make(input.audience),
-            priority: input.priority ?? 0,
-            base: Option.fromUndefinedOr(input.base),
-            audit: yield* Audit.created,
-          });
-          return yield* insert(yield* checked(list));
-        }),
-      );
-    }),
-    update: Effect.fn("PriceLists.update")(function* (id, raw, version) {
-      const { audience, ...input } = yield* validated(PriceList.UpdateInput, raw);
-      yield* authorize("update", id);
-      return yield* change(id, Option.fromUndefinedOr(version), (current) =>
-        checked(
-          new PriceList.PriceList(
-            patched(current, {
-              ...input,
-              audience: audience === undefined ? current.audience : Audience.make(audience),
-            }),
-          ),
-        ),
-      );
-    }),
-  };
-};
-
 /**
  * The {@link PriceLists} service.
  *
@@ -159,9 +71,26 @@ export class PriceLists extends Context.Service<PriceLists, Service>()(
   "@effect-biz/catalogue/PriceLists/PriceLists",
 ) {}
 
-/** The {@link PriceLists} service's layer. */
-export const layer: Layer.Layer<
-  PriceLists,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(PriceLists, Effect.map(dependencies, serviceOf));
+/** What a provider writes of {@link PriceLists}. */
+export type Implementation = Provider.Methods<Service>;
+
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      ...guarded("PriceLists", authorize, provider),
+      create: Effect.fn("PriceLists.create")(function* (raw) {
+        const input = yield* validated(PriceList.CreateInput, raw);
+        yield* authorize("create", "*");
+        return yield* provider.create(input);
+      }),
+      update: Effect.fn("PriceLists.update")(function* (id, raw, version) {
+        const input = yield* validated(PriceList.UpdateInput, raw);
+        yield* authorize("update", id);
+        return yield* provider.update(id, input, version);
+      }),
+    };
+  });

@@ -11,10 +11,9 @@
  * @module
  */
 
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Address from "@thomasfosterau/effect-biz/Address";
-import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import type * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
@@ -93,9 +92,7 @@ export type Dependencies =
   | ExchangeRate.ExchangeRates
   | Id.IdGenerator
   | NumberSequence.NumberSequences
-  | ProductRepository.ProductRepository
-  | ShippingAddresses.ShippingAddresses
-  | UnitRepository.UnitRepository;
+  | ShippingAddresses.ShippingAddresses;
 
 /**
  * The tables of inventory, for `Migrator.run`: list it with
@@ -145,4 +142,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Transfers.Transfers, Effect.flatMap(transfers, Transfers.make)),
   Layer.effect(Valuations.Valuations, Effect.flatMap(valuations, Valuations.make)),
   Layer.effect(Warehouses.Warehouses, Effect.flatMap(warehouses, Warehouses.make)),
-).pipe(Layer.provide(InventoryStores.layer));
+).pipe(Layer.provide([InventoryStores.layer, CatalogueStores.layer]));

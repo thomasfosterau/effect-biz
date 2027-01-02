@@ -9,23 +9,14 @@ Everything the catalogue counts is a `Quantity` in a unit: `12 EA`, `2.5 KGM`. T
 A unit has a category (count, mass, length, area, volume or time) and a `factor`: how many of its category's reference unit one of it is. Units of one category convert, and no others do. A box or a pallet is of the category `package`, which says nothing of how many it holds: each product says that.
 
 ```ts
-import { BigDecimal, Effect, Layer } from "effect";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import { BigDecimal, Effect } from "effect";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
 
 const code = (text: string) => Quantity.UnitCode.make(text);
 
-const program = Effect.gen(function* () {
+export const program = Effect.gen(function* () {
   const units = yield* Units.Units;
   yield* units.create({
     code: code("BOLT"),
@@ -38,27 +29,10 @@ const program = Effect.gen(function* () {
   return BigDecimal.format((yield* units.convert(bolts, code("MTR"))).amount);
 });
 
-const layer = Units.layer.pipe(
-  Layer.provide([
-    UnitRepository.layerMemory,
-    ProductRepository.layerMemory,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    UnitOfWork.layerMemory,
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provide(Id.layer),
-);
-
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.System.provide("example"),
-  ),
-).then(console.log); // "73.152"
+console.log(Effect.isEffect(program)); // true
 ```
+
+Run, it gives `73.152`: two bolts, in metres.
 
 ## Converting
 

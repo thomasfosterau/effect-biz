@@ -38,46 +38,26 @@ A rule takes a percentage, an amount, or "buy so many, get so many" off a line, 
 ## A quote
 
 ```ts
-import { Effect, Layer } from "effect";
-import * as Auth from "@thomasfosterau/effect-auth";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import { Effect } from "effect";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
-import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as AttributeRepository from "@thomasfosterau/effect-biz/catalogue/AttributeRepository";
-import * as CategoryRepository from "@thomasfosterau/effect-biz/catalogue/CategoryRepository";
-import * as DiscountRuleRepository from "@thomasfosterau/effect-biz/catalogue/DiscountRuleRepository";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
-import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
-import * as PriceListItemRepository from "@thomasfosterau/effect-biz/catalogue/PriceListItemRepository";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
-import * as PriceListRepository from "@thomasfosterau/effect-biz/catalogue/PriceListRepository";
 import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
 import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
-import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
-import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 
 const EA = Quantity.UnitCode.make("EA");
 const AUD = Currency.make("AUD");
 const aud = (amount: string) => Money.make(Decimal.make(amount), AUD);
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
 
-const program = Effect.gen(function* () {
+export const program = Effect.gen(function* () {
   const products = yield* Products.Products;
   const lists = yield* PriceLists.PriceLists;
   const items = yield* PriceListItems.PriceListItems;
@@ -118,54 +98,25 @@ const program = Effect.gen(function* () {
   return lines.map(Quote.explain).join("\n");
 });
 
-const layer = Pricing.layer({ rounding: "half-from-zero" }).pipe(
-  Layer.provideMerge(PriceListItems.layer),
-  Layer.provideMerge(Layer.mergeAll(Products.layer, PriceLists.layer, DiscountRules.layer)),
-  Layer.provide([
-    PriceListRepository.layerMemory,
-    PriceListItemRepository.layerMemory,
-    DiscountRuleRepository.layerMemory,
-    ProductRepository.layerMemory,
-    CategoryRepository.layerMemory,
-    AttributeRepository.layerMemory,
-    UnitRepository.layerMemory,
-    PartyRepository.layerMemory,
-    ProfileRepository.layerMemory,
-  ]),
-  Layer.provide([
-    ProductCosts.layerNone,
-    ExchangeRate.layer([]),
-    InventoryUsage.layerNone,
-    Extension.layerEmpty,
-    EventRecorder.layer.pipe(Layer.provide(Outbox.layerMemory)),
-    UnitOfWork.layerMemory,
-    Authorization.layerPermissive, // allows everything: give your own policies instead
-  ]),
-  Layer.provide(Id.layer),
-);
+console.log(Effect.isEffect(program)); // true
+```
 
-Effect.runPromise(
-  program.pipe(
-    Effect.provide(layer),
-    Tenancy.withCompany(Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0123456789ac")),
-    Tenancy.withTenant(Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0123456789ab")),
-    Authorization.withActor(),
-    Auth.System.provide("example"),
-  ),
-).then(console.log);
-// Retail is for everyone
-// Retail: 9 AUD a EA, for 10 EA or more
-// Winter sale: 20% off, which is 21.6 AUD
+Run, it gives why the mugs cost what they do ([effect-biz-orm's guide](../orm/catalogue.md#example) runs it):
+
+```text
+Retail is for everyone
+Retail: 9 AUD a EA, for 10 EA or more
+Winter sale: 20% off, which is 21.6 AUD
 ```
 
 - **Every line says why** it costs what it does, as `steps`, and `Quote.explain` writes them out. The steps can name a cost, a markup or a list a customer should not know of, so show them to staff only.
-- **You choose the rounding.** `Pricing.layer` needs one. A unit price has four decimal places unless you say otherwise, and a line's total has its currency's own.
+- **You choose the rounding.** A provider takes it as `Pricing.Settings`. A unit price has four decimal places unless you say otherwise, and a line's total has its currency's own.
 - **Lines that include tax and lines that do not are never in one quote** (`catalogue.mixed-tax`). Give `isTaxInclusive` to look at only one sort of list.
 - **Another currency.** By default a line with no price in the currency asked for is refused (`catalogue.no-price`). With `otherCurrencies: "convert"`, it is converted from another list at the day's rate, from the host's [`ExchangeRates`](../core/exact-numbers.md#exchange-rates).
 - **It reads the database as often for 100 lines as for one.** A quote takes up to 500.
 
 ## What the host gives
 
-- `ProductCosts`: what a product costs. `ProductCosts.layerSuppliers` takes it from the [supplier](suppliers.md) to turn to first; `ProductCosts.layerNone` has none.
+- `ProductCosts`: what a product costs. effect-biz-orm's `SupplierCosts.layer` takes it from the [supplier](suppliers.md) to turn to first; `ProductCosts.layerNone` has none.
 - `ExchangeRates`: `ExchangeRate.layer([])` when there is one currency, or the rates kept by [exchange rates](../exchange-rates/README.md).
-- `AudienceSubscriber.repointMerged`, on the host's dispatcher: it names the survivor in the lists and rules for customers that were merged.
+- Subscribers, on its dispatcher: a provider brings one that names the survivor in the lists and rules for customers that were merged.

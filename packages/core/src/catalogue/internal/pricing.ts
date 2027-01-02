@@ -1,5 +1,5 @@
 /**
- * The pricing engine: a pure computation over what `../Pricing.ts` has read.
+ * The pricing engine: a pure computation over what a provider has read.
  * A price is kept exact, over a divisor, until it becomes a line's unit price.
  */
 import type { BusinessRuleViolation } from "../../BizError.js";
@@ -27,9 +27,8 @@ import type * as Product from "../Product.js";
 import type * as Quote from "../Quote.js";
 import * as Unit from "../Unit.js";
 import * as Validity from "../Validity.js";
-import { partsOf, productIn, scaled } from "./kits.js";
-import { violation } from "./products.js";
-import type { ByVariant } from "./reads.js";
+import { type ByVariant, partsOf, productIn, scaled } from "./kits.js";
+import { violation } from "./violation.js";
 
 /** How prices are rounded. */
 export interface Digits {

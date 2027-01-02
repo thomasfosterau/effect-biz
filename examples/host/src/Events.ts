@@ -69,8 +69,8 @@ import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnE
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
-import * as AudienceSubscriber from "@thomasfosterau/effect-biz/catalogue/AudienceSubscriber";
-import * as SupplierProductSubscriber from "@thomasfosterau/effect-biz/catalogue/SupplierProductSubscriber";
+import * as AudienceSubscriber from "@thomasfosterau/effect-biz-orm/catalogue/AudienceSubscriber";
+import * as SupplierProductSubscriber from "@thomasfosterau/effect-biz-orm/catalogue/SupplierProductSubscriber";
 import * as ActivitySubscriber from "@thomasfosterau/effect-biz-orm/crm/ActivitySubscriber";
 import * as ConsentSubscriber from "@thomasfosterau/effect-biz-orm/crm/ConsentSubscriber";
 import * as LeadSubscriber from "@thomasfosterau/effect-biz-orm/crm/LeadSubscriber";

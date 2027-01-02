@@ -1,14 +1,12 @@
 /** Works out the lines of new documents: what a supplier sells, in which unit and for how much. */
 
+import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import * as SupplierProduct from "@thomasfosterau/effect-biz/catalogue/SupplierProduct";
-import * as SupplierProductRepository from "@thomasfosterau/effect-biz/catalogue/SupplierProductRepository";
 import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
-import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
@@ -63,9 +61,9 @@ type Bought = Pick<
 
 const dependencies = Effect.all(
   {
-    products: Effect.service(ProductRepository.ProductRepository),
-    units: Effect.service(UnitRepository.UnitRepository),
-    terms: Effect.service(SupplierProductRepository.SupplierProductRepository),
+    products: CatalogueStores.from("products"),
+    units: CatalogueStores.from("units"),
+    terms: CatalogueStores.from("supplierProducts"),
     parties: Effect.service(PartyRepository.PartyRepository),
     profiles: Effect.service(ProfileRepository.ProfileRepository),
     ids: Effect.service(Id.IdGenerator),

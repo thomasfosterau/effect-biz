@@ -551,4 +551,68 @@ describe("a request for quotation", () => {
       ]);
     }),
   );
+
+  it.effect(
+    "is won by the sooner of two that cost the same, then whom the company asks first",
+    () =>
+      Effect.gen(function* () {
+        const { request, line } = yield* quoted();
+        const quote = yield* Effect.fromNullishOr(request.quotes[1]);
+        const from = (last: string, days: Option.Option<number>) => ({
+          ...quote,
+          id: quoteId(last),
+          supplierId: supplier(last),
+          leadTimeDays: days,
+        });
+        const quotes = [
+          from("1", Option.none()),
+          from("2", Option.some(5)),
+          from("3", Option.some(5)),
+          from("4", Option.some(9)),
+        ];
+        const ranked = yield* Effect.fromResult(
+          Quoting.ranked(
+            new RequestForQuotation.RequestForQuotation({ ...fieldsOf(request), quotes }),
+            line,
+            {
+              on: day("2026-02-01"),
+              rates: [rate(AUD, "1")],
+              suppliers: [supplier("3"), supplier("2")],
+            },
+          ),
+        );
+        expect(Array.map(ranked, (each) => each.quoteId.slice(-1))).toEqual(["3", "2", "4", "1"]);
+      }),
+  );
+
+  it.effect("goes on one order for each supplier, currency and place, at least their minimum", () =>
+    Effect.gen(function* () {
+      const { request, line } = yield* quoted();
+      const quote = yield* Effect.fromNullishOr(request.quotes[1]);
+      const { variantId: _, ...described } = line;
+      const wonBy = (last: string, more: Partial<RequestForQuotation.SupplierQuote> = {}) => ({
+        line: { ...described, variantId: Option.none() },
+        quote: { ...quote, supplierId: supplier(last), ...more },
+      });
+      const least = wonBy("1", {
+        minimumQuantity: Option.some(decimal("24")),
+        freight: Option.some(money("5")),
+        note: Option.some("Pallets only"),
+      });
+      const orders = Quoting.byOrder([
+        wonBy("1"),
+        wonBy("2"),
+        least,
+        wonBy("1", { unitPrice: money("1", usd) }),
+      ]);
+      expect(Array.map(orders, (each) => each.length)).toEqual([2, 1, 1]);
+      expect(Quoting.wantedOfQuote(least, Option.some(day("2026-03-01")))).toMatchObject({
+        description: line.description,
+        quantity: quantity("24"),
+        freight: money("5"),
+        note: "Pallets only",
+        expectedOn: "2026-03-01",
+      });
+    }),
+  );
 });

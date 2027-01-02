@@ -6,15 +6,14 @@
  * out again in between does not matter.
  */
 
+import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import { shelfFor } from "./shelf.js";
 import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import { productsOf, unitsIn } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
 import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
-import * as UnitRepository from "@thomasfosterau/effect-biz/catalogue/UnitRepository";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
@@ -98,8 +97,8 @@ export const rowsOf = <A, R>(
 const dependencies = Effect.all(
   {
     companies: Company.CompanyRepository,
-    products: ProductRepository.ProductRepository,
-    units: UnitRepository.UnitRepository,
+    products: CatalogueStores.from("products"),
+    units: CatalogueStores.from("units"),
     warehouses: InventoryStores.from("warehouses"),
     locations: InventoryStores.from("locations"),
     settings: InventoryStores.from("settings"),

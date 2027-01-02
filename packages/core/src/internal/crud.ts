@@ -1,7 +1,6 @@
 /** What the services of a module's plain entities are built with. */
 import * as Auth from "@thomasfosterau/effect-auth";
 import type * as Actor from "../Actor.js";
-import * as Authorization from "../Authorization.js";
 import type * as Audit from "../Audit.js";
 import * as BizError from "../BizError.js";
 import type * as DomainEvent from "../DomainEvent.js";
@@ -49,14 +48,6 @@ export const lifecycleTools = Effect.all(
 
 type LifecycleTools = Effect.Success<typeof lifecycleTools>;
 
-/** What a service's commands need besides the repositories. */
-export const toolkit = Effect.all(
-  { stored: lifecycleTools, authorizer: Effect.service(Auth.Authorizer.Authorizer) },
-  { concurrency: 1 },
-).pipe(Effect.map(({ stored, authorizer }) => ({ ...stored, authorizer })));
-
-type Toolkit = Effect.Success<typeof toolkit>;
-
 /** The events every entity here records of its life. */
 export interface Lifecycle<P> {
   readonly Created: DomainEvent.DomainEvent<string, P, unknown>;
@@ -73,16 +64,6 @@ export interface LifecycleOptions<A extends Audit.Audited, K extends string, P, 
   };
   readonly events: Lifecycle<P>;
   readonly payload: (entity: A) => P;
-}
-
-/** What {@link crud} makes a service's common methods from. */
-export interface Options<A extends Audit.Audited, K extends string, P, Q> extends LifecycleOptions<
-  A,
-  K,
-  P,
-  Q
-> {
-  readonly actions: Authorization.Catalogue<string, Verb>;
 }
 
 /**
@@ -173,41 +154,53 @@ export const lifecycle = <
   };
 };
 
-/** What {@link lifecycle} gives, with the common methods asking for permission first. */
-export const crud = <A extends Audit.Audited, K extends A["id"] & string, P, Q = Query.Query<A>>(
-  { authorizer, ...tools }: Toolkit,
-  { actions, ...options }: Options<A, K, P, Q>,
-) => {
-  const authorize = (verb: Verb, id: string) =>
-    Effect.provideService(
-      Authorization.authorize(actions.action(verb), Auth.Entity.ref(actions.entityType, id)),
-      Auth.Authorizer.Authorizer,
-      authorizer,
-    );
-  const { get, find, archive, restore, ...writing } = lifecycle(tools, options);
-  return {
-    ...writing,
-    authorize,
-    get: Effect.fnUntraced(function* (id: K) {
-      yield* authorize("read", id);
-      return yield* get(id);
-    }),
-    find: Effect.fnUntraced(function* (query: Q, request?: Page.Request) {
-      yield* authorize("list", "*");
-      return yield* find(query, request);
-    }),
-    archive: Effect.fnUntraced(function* (id: K, version?: number) {
-      yield* authorize("archive", id);
-      return yield* archive(id, version);
-    }),
-    restore: Effect.fnUntraced(function* (id: K, version?: number) {
-      yield* authorize("restore", id);
-      return yield* restore(id, version);
-    }),
-  };
-};
+/** The common methods of a provider's implementation. */
+interface Unguarded<A extends Audit.Audited, K extends string, Q> {
+  readonly get: (
+    id: K,
+  ) => Effect.Effect<A, Exclude<ReadError, BizError.ValidationError>, UnguardedContext>;
+  readonly find: (
+    query: Q,
+    request?: Page.Request,
+  ) => Effect.Effect<Page.Page<A>, Exclude<ReadError, BizError.NotFound>, UnguardedContext>;
+  readonly archive: (id: K, version?: number) => Effect.Effect<A, ChangeError, UnguardedContext>;
+  readonly restore: (id: K, version?: number) => Effect.Effect<A, ChangeError, UnguardedContext>;
+}
 
-/** The methods {@link crud} gives a service. */
+type UnguardedContext = Exclude<CallContext, Auth.Authorizer.CurrentPrincipal>;
+
+type ReadError = BizError.Unavailable | BizError.NotFound | BizError.ValidationError;
+
+type ChangeError = Exclude<CommandError, BizError.Forbidden>;
+
+/** The common methods of `service`, over a provider's own: each asks for permission first. */
+export const guarded = <A extends Audit.Audited, K extends string, Q>(
+  service: string,
+  authorize: (
+    verb: Verb,
+    id: string,
+  ) => Effect.Effect<unknown, BizError.Forbidden | BizError.Unavailable, CallContext>,
+  provider: Unguarded<A, K, Q>,
+): Crud<A, K, Q> => ({
+  get: Effect.fn(`${service}.get`)(function* (id) {
+    yield* authorize("read", id);
+    return yield* provider.get(id);
+  }),
+  find: Effect.fn(`${service}.find`)(function* (query, request) {
+    yield* authorize("list", "*");
+    return yield* provider.find(query, request);
+  }),
+  archive: Effect.fn(`${service}.archive`)(function* (id, version) {
+    yield* authorize("archive", id);
+    return yield* provider.archive(id, version);
+  }),
+  restore: Effect.fn(`${service}.restore`)(function* (id, version) {
+    yield* authorize("restore", id);
+    return yield* provider.restore(id, version);
+  }),
+});
+
+/** The methods that every plain entity's service has. */
 export interface Crud<A extends Audit.Audited, K extends string, Q = Query.Query<A>> {
   /** The one with this id, archived or not. */
   readonly get: (

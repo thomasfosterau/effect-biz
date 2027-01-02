@@ -9,8 +9,10 @@ import type { BusinessRuleViolation } from "../../BizError.js";
 import type * as Kit from "../Kit.js";
 import type * as Product from "../Product.js";
 import * as Unit from "../Unit.js";
-import { violation } from "./products.js";
-import type { ByVariant } from "./reads.js";
+import { violation } from "./violation.js";
+
+/** Products by the ids of their variants. */
+export type ByVariant = HashMap.HashMap<Product.VariantId, Product.Product>;
 
 /** The product a variant is of, or a violation. */
 export const productIn = (found: ByVariant, variantId: Product.VariantId) =>

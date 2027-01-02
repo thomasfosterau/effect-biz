@@ -38,7 +38,7 @@ import * as ShippingAddresses from "@thomasfosterau/effect-biz/inventory/Shippin
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -49,6 +49,8 @@ import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
+import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 
 const AUD = Currency.make("AUD");
@@ -99,7 +101,8 @@ const keepMugs = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
-    CatalogueSql.module,
+    PartySql.module,
+    Catalogue.module,
     WorkflowSql.module,
     Inventory.module,
   ]);
@@ -128,10 +131,11 @@ const program = Effect.gen(function* () {
   return yield* Tenancy.withCompany(keepMugs, companyId);
 });
 
-const layer = Layer.mergeAll(Inventory.layer, Products.layer).pipe(
+const layer = Layer.mergeAll(Inventory.layer, Catalogue.layer({ rounding: "half-from-zero" })).pipe(
   Layer.provide(Approvals.layer),
   Layer.provide([
     InventoryUsage.layerNone, // `CatalogueLink.layerUsage` beside a real catalogue
+    ProductCosts.layerNone, // `CatalogueLink.layerCosts`
     Carriers.layerNone, // your carriers
     ShippingAddresses.layerNone, // `SalesLink.layerShippingAddresses`
     OrgChart.layerEmpty, // who approves for whom
@@ -140,7 +144,7 @@ const layer = Layer.mergeAll(Inventory.layer, Products.layer).pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide([CatalogueSql.layer, WorkflowSql.layer]),
+  Layer.provide([PartySql.layer, WorkflowSql.layer]),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

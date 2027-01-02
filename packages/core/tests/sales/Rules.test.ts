@@ -6,6 +6,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import { describe, expect } from "vite-plus/test";
 import type * as Audit from "../../src/Audit.ts";
 import * as Decimal from "../../src/Decimal.ts";
@@ -726,6 +727,37 @@ describe("a draft's lines", () => {
       Option.some("33 AUD"),
     ]);
     expect(show(Line.payableOf(line, true))).toBe("330 AUD");
+  });
+
+  it("name a variant, or describe a thing with its price, and give a reason for a price", () => {
+    const isLine = Schema.is(Line.LineInput);
+    const amount = { quantity: quantity("1") };
+    const listedThing = { ...amount, variantId: variant };
+    const thing = { ...amount, description: "Delivery" };
+    const unitPrice = money("5");
+    expect([
+      isLine(listedThing),
+      isLine({ ...listedThing, unitPrice, priceReason: "Haggled" }),
+      isLine({ ...thing, unitPrice }),
+    ]).toEqual([true, true, true]);
+    expect([
+      isLine(amount),
+      isLine({ ...listedThing, description: "Chairs" }),
+      isLine({ ...listedThing, unitPrice }),
+      isLine({ ...listedThing, priceReason: "Haggled" }),
+      isLine(thing),
+    ]).toEqual([false, false, false, false, false]);
+  });
+
+  it("wait for approval only where they need it", () => {
+    const waiting = lineFor(chairs, "1", "10", "10", { approval: "needed" });
+    const settled = Line.approved(waiting);
+    expect([Line.needsApproval([described, waiting]), Line.needsApproval([settled])]).toEqual([
+      true,
+      false,
+    ]);
+    expect(settled.approval).toBe("given");
+    expect(Line.approved(described)).toBe(described);
   });
 
   it.effect("are found by their id", () =>

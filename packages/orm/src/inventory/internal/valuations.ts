@@ -3,7 +3,7 @@
 import { type Book, bookkeeping, rowsOf } from "./books.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import { unitsIn } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { unitsIn } from "../../catalogue/internal/reads.js";
 import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";

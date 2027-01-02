@@ -99,7 +99,7 @@
           "workflow"
         ]
       },
-      { "from": "catalogue", "allow": ["foundation", "party", "sql"] },
+      { "from": "catalogue", "allow": ["foundation", "party"] },
       { "from": "crm", "allow": ["catalogue", "foundation", "party"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },

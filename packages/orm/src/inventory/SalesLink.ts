@@ -13,12 +13,12 @@
  * @module
  */
 
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { allocator } from "./internal/allocating.js";
 import { bookkeeping } from "./internal/books.js";
 import { warehouseFinder } from "./internal/linking.js";
 import { receiving } from "./internal/receiving.js";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
-import { productsOf } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { productsOf } from "../catalogue/internal/reads.js";
 import * as ReservationEvent from "@thomasfosterau/effect-biz/inventory/ReservationEvent";
 import * as ShipmentEvent from "@thomasfosterau/effect-biz/inventory/ShipmentEvent";
 import * as ShippingAddresses from "@thomasfosterau/effect-biz/inventory/ShippingAddresses";
@@ -62,7 +62,7 @@ const recipientOf = ({ shipTo }: SalesOrder.SalesOrder) => ({
 const reserving = Effect.all(
   {
     orders: SalesStores.from("orders"),
-    products: Effect.service(ProductRepository.ProductRepository),
+    products: CatalogueStores.from("products"),
     books: bookkeeping,
     warehouseOf: warehouseFinder,
   },
@@ -163,7 +163,7 @@ export const reserveOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(InventoryStores.provide, SalesStores.provide);
+).pipe(InventoryStores.provide, SalesStores.provide, CatalogueStores.provide);
 
 type Recorder = ReturnType<typeof SalesSubscriber.recordFulfilment>;
 
@@ -325,7 +325,7 @@ export const receiveReturns: Effect.Effect<
         )
         .pipe(Tenancy.withCompany(companyId));
     }),
-).pipe(InventoryStores.provide, SalesStores.provide);
+).pipe(InventoryStores.provide, SalesStores.provide, CatalogueStores.provide);
 
 /** Reads where the goods of a sales order go off the order itself, for shipments of it. */
 export const layerShippingAddresses: Layer.Layer<

@@ -10,6 +10,7 @@
  * @module
  */
 
+import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { invoicing } from "./internal/invoicing.js";
 import { quotations } from "./internal/quotations.js";
 import { salesOrders } from "./internal/salesOrders.js";
@@ -19,7 +20,6 @@ import * as Internal from "./internal/tables.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
 import type * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
-import type * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
@@ -65,7 +65,6 @@ export type Dependencies =
   | Parties.Parties
   | PartyRepository.PartyRepository
   | Pricing.Pricing
-  | ProductRepository.ProductRepository
   | ProfileRepository.ProfileRepository
   | TaxEstimates.TaxEstimates;
 
@@ -105,4 +104,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Quotations.Quotations, Effect.flatMap(quotations, Quotations.make)),
   Layer.effect(SalesOrders.SalesOrders, Effect.flatMap(salesOrders, SalesOrders.make)),
   Layer.effect(SalesReturns.SalesReturns, Effect.flatMap(salesReturns, SalesReturns.make)),
-).pipe(Layer.provide(SalesStores.layer));
+).pipe(Layer.provide([SalesStores.layer, CatalogueStores.layer]));

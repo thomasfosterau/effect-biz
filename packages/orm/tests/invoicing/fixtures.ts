@@ -2,7 +2,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryUsage";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
@@ -43,6 +43,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { day, money, percent } from "../../../core/tests/catalogue/fixtures.ts";
 import * as Sales from "../sales/fixtures.ts";
+import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import * as Invoicing from "../../src/invoicing/Invoicing.ts";
 import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
@@ -133,7 +134,7 @@ const authorizer = Layer.orDie(
 const modules = [
   Foundation.module,
   PartySql.module,
-  CatalogueSql.module,
+  Catalogue.module,
   Tax.module,
   SqlPaymentTerms.module,
   Invoicing.module,
@@ -150,21 +151,14 @@ const beneath = <E>(database: Layer.Layer<Database, E>) =>
         SqlPaymentTerms.layer,
         Parties.layer,
         Profiles.layer,
-        Products.layer,
+        Catalogue.layer({ rounding: "half-from-zero" }),
       ),
     ),
-    Layer.provide(InventoryUsage.layerNone),
+    Layer.provide([InventoryUsage.layerNone, ProductCosts.layerNone]),
     Layer.provideMerge(
       Layer.mergeAll(authorizer, EventRecorder.layer, ExchangeRate.layer(Sales.rates)),
     ),
-    Layer.provideMerge(
-      Layer.mergeAll(
-        CatalogueSql.layer,
-        PartySql.layer,
-        SqlNumberSequences.layer,
-        SqlOutbox.layer(),
-      ),
-    ),
+    Layer.provideMerge(Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer())),
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
     Layer.provideMerge(database),

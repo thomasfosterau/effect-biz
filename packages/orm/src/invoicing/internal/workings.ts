@@ -5,7 +5,6 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
-import * as ProductRepository from "@thomasfosterau/effect-biz/catalogue/ProductRepository";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Document from "@thomasfosterau/effect-biz/invoicing/Document";
@@ -23,6 +22,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import { CatalogueStores } from "../../catalogue/internal/stores.js";
 
 /** The name of the system principal that reads what an invoice's tax and terms depend on. */
 export const NAME = "invoicing.work-out";
@@ -67,7 +67,7 @@ const variantIn = (found: ReadonlyArray<Product.Product>, id: Product.VariantId)
 
 const dependencies = Effect.all(
   {
-    products: Effect.service(ProductRepository.ProductRepository),
+    products: CatalogueStores.from("products"),
     profiles: Effect.service(ProfileRepository.ProfileRepository),
     taxes: Effect.service(Taxes.Taxes),
     terms: Effect.service(PaymentTerms.PaymentTerms),

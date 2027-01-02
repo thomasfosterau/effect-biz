@@ -12,17 +12,7 @@ import * as Document from "@thomasfosterau/effect-biz/Document";
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
-import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
-import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
-import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
-import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
-import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
-import * as PriceLists from "@thomasfosterau/effect-biz/catalogue/PriceLists";
-import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
-import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
-import * as CatalogueSql from "@thomasfosterau/effect-biz/catalogue/Sql";
-import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
-import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -90,7 +80,6 @@ const stores = Layer.mergeAll(
   SqlAuditTrail.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
   PartySql.layer,
-  CatalogueSql.layer,
   WorkflowSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
@@ -162,22 +151,13 @@ const shared = Layer.mergeAll(
     Layer.provideMerge(Taxes.layer.pipe(Layer.provideMerge(Tax.layer))),
     Layer.provideMerge(Profiles.layer),
   ),
-  Kits.layer,
-  Pricing.layer({ rounding: "half-from-zero" }),
-  SupplierProducts.layer,
+  Catalogue.layer({ rounding: "half-from-zero" }),
   // Approvals ask the chart of employees who somebody's manager is.
   Approvals.layer.pipe(Layer.provide(OrgChart.layer)),
 );
 
 /** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
 export const layer = Layer.mergeAll(
-  Units.layer,
-  Categories.layer,
-  Attributes.layer,
-  Products.layer,
-  PriceLists.layer,
-  PriceListItems.layer,
-  DiscountRules.layer,
   Crm.layer,
   Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Service.layer(),
