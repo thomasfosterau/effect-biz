@@ -162,3 +162,22 @@ describe("voiding an invoice", () => {
     }),
   );
 });
+
+describe("an invoice that was raised for a request", () => {
+  const key = Document.RequestKey.make("sales.order/1/1");
+
+  it.each<readonly [Invoice.Status, Option.Option<Document.RequestKey>, string]>([
+    ["draft", Option.some(key), "invoicing.request-closed"],
+    ["draft", Option.none(), "restored"],
+    ["voided", Option.some(key), "restored"],
+  ])("is brought back or not: %s, %s", (status, requestKey, expected) => {
+    expect(outcomeOf(Rules.restorable({ status, requestKey }), () => "restored")).toBe(expected);
+  });
+
+  it("is the only one, and the refusal names the request", () => {
+    expect(Rules.alreadyRaised(key)).toMatchObject({
+      code: "invoicing.already-raised",
+      details: Option.some({ requestKey: key }),
+    });
+  });
+});

@@ -75,6 +75,8 @@ Its amounts are worked out from all that is credited so far, and not by themselv
 
 A credit note takes an amount off what the customer owes, and pays nothing back. It is always for an invoice: there is no credit without one. [Sales](../sales/invoicing.md) is not told of it by itself: call `recordCredited`.
 
+[Returns](sales.md#returns) of sales orders are credited by `SalesLink`.
+
 ## Events
 
 `invoicing.credit-note.created`, `.updated`, `.issued`, `.voided`, `.archived` and `.restored`, which `CreditNoteEvent.auditTrail` lists. They name the invoice too. The invoice has `invoicing.invoice.credited`, with what its credit notes now come to, whenever that changes.

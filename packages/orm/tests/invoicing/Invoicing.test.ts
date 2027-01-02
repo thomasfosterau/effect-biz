@@ -2,6 +2,7 @@
 import { batch, sqlite } from "../databases.ts";
 import { creditNoteSuite } from "./creditSuite.ts";
 import { ledgerLinkSuite } from "./ledgerSuite.ts";
+import { returnsLinkSuite } from "./returnsSuite.ts";
 import { salesLinkSuite } from "./salesSuite.ts";
 import { invoicingSuite } from "./suite.ts";
 
@@ -12,4 +13,6 @@ creditNoteSuite(batch);
 ledgerLinkSuite(sqlite);
 ledgerLinkSuite(batch);
 salesLinkSuite(sqlite);
+returnsLinkSuite(sqlite);
 salesLinkSuite(batch);
+returnsLinkSuite(batch);
