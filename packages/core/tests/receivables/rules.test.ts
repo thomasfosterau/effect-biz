@@ -250,7 +250,11 @@ describe("allocations", () => {
         Books.open([]),
         Books.record,
       );
-      expect(Books.owedIn(books)).toEqual([receivableId(3), receivableId(2), receivableId(1)]);
+      expect(Books.inTurn(books, "owed")).toEqual([
+        receivableId(3),
+        receivableId(2),
+        receivableId(1),
+      ]);
 
       const settled = yield* allocating(books, 1, 3, 4, "10");
       expect([Books.isLeft(settled, first.id), Books.isLeft(settled, receivableId(2))]).toEqual([
@@ -296,5 +300,55 @@ describe("the rows of an ageing", () => {
       ["clay", "1 USD", "0 USD", "0 USD", "0 USD", "1 USD"],
       ["kiln", "0 AUD", "0 AUD", "5 AUD", "0 AUD", "5 AUD"],
     ]);
+  });
+});
+
+describe("a statement", () => {
+  const moved = (
+    on: string,
+    number: string,
+    amount: bigint,
+    { currency = AUD, isTakenBack = false } = {},
+  ): Rules.Movement => ({
+    on: day(on),
+    document: { entityKind: "Invoice", entityId: number },
+    number,
+    isTakenBack,
+    currency,
+    amount,
+  });
+
+  it("runs from what was owed before, in order, each currency by itself", () => {
+    const accounts = Rules.accountsOf(
+      [
+        { currency: AUD, amount: 1000n },
+        { currency: USD, amount: 0n },
+      ],
+      [
+        moved("2026-07-03", "INV-2", -500n, { isTakenBack: true }),
+        moved("2026-07-03", "INV-3", 250n),
+        moved("2026-07-02", "INV-2", 500n),
+        moved("2026-07-04", "PAY-1", -100n, { currency: USD }),
+      ],
+    );
+    expect(
+      Array.map(accounts, ({ opening, lines, closing }) => [
+        show(opening),
+        ...Array.map(lines, ({ number, amount, balance }) =>
+          [number, show(amount), show(balance)].join(" "),
+        ),
+        show(closing),
+      ]),
+    ).toEqual([
+      [
+        "10 AUD",
+        "INV-2 5 AUD 15 AUD",
+        "INV-3 2.5 AUD 17.5 AUD",
+        "INV-2 -5 AUD 12.5 AUD",
+        "12.5 AUD",
+      ],
+      ["0 USD", "PAY-1 -1 USD -1 USD", "-1 USD"],
+    ]);
+    expect(Rules.accountsOf([{ currency: USD, amount: 0n }], [])).toEqual([]);
   });
 });

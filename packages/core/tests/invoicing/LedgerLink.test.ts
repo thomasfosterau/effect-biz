@@ -128,6 +128,7 @@ const issue = Effect.fnUntraced(function* (amount: string, currency = AUD, to = 
     total: tax.gross,
     base: Option.some(base),
     credited: Option.none(),
+    paidOn: Option.none(),
     voided: Option.none(),
   });
   const mark = { ...(yield* sampleOf(Document.Mark)), reason: Option.none() };

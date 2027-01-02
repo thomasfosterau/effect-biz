@@ -1,4 +1,5 @@
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -6,28 +7,64 @@ import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentT
 import type * as Ageing from "@thomasfosterau/effect-biz/receivables/Ageing";
 import type * as Receivable from "@thomasfosterau/effect-biz/receivables/Receivable";
 import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
+import type * as Money from "@thomasfosterau/effect-biz/Money";
+import * as CustomerPayment from "@thomasfosterau/effect-biz/receivables/CustomerPayment";
+import * as CustomerPayments from "@thomasfosterau/effect-biz/receivables/CustomerPayments";
+import * as LedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
+import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
+import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Foundation from "../../src/sql/Foundation.ts";
 import * as Migrator from "../../src/sql/Migrator.ts";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { show } from "../../../core/tests/catalogue/fixtures.ts";
-import { handleAll } from "../sales/fixtures.ts";
+import { handleAll, inCompanyWith } from "../sales/fixtures.ts";
 import * as InvoicingLink from "../../src/receivables/InvoicingLink.ts";
 import * as ReceivableStorage from "../../src/receivables/Receivables.ts";
+import * as SalesLink from "../../src/receivables/SalesLink.ts";
 import type { Database } from "../databases.ts";
 import * as Invoicing from "../invoicing/fixtures.ts";
 
+const receivablesLayer = Layer.merge(ReceivableStorage.layer, SalesLink.layerCreditExposure).pipe(
+  Layer.provide(Authorization.layerPermissive),
+  Layer.provide(
+    Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, ReceivableStorage.module]))),
+  ),
+);
+
 /** Receivables over the real invoicing, in one database. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  ReceivableStorage.layer.pipe(
-    Layer.provide(Authorization.layerPermissive),
-    Layer.provide(
-      Layer.effectDiscard(
-        Effect.orDie(Migrator.run([Foundation.module, ReceivableStorage.module])),
+  receivablesLayer.pipe(Layer.provideMerge(Invoicing.servicesOn(database)));
+
+/** The same, posted to a ledger in the same database. */
+export const servicesWithLedger = <E>(database: Layer.Layer<Database, E>) =>
+  receivablesLayer.pipe(
+    Layer.provideMerge(
+      Invoicing.servicesWithLedger(
+        database,
+        Array.appendAll(LedgerLink.needs, ExchangeAccounts.needs),
+        [LedgerLink.poster],
       ),
     ),
-    Layer.provideMerge(Invoicing.servicesOn(database)),
+  );
+
+/** Runs a case as Ana, for a new company that numbers everything here. */
+export const inCompany = inCompanyWith([
+  ["INV", Invoice.documentType],
+  ["CN", CreditNote.documentType],
+  ["PAY", CustomerPayment.documentType],
+  ["J", Journal.documentType],
+]);
+
+/** Money that came in by transfer. */
+export const received = (
+  customerId: Party.PartyId,
+  amount: Money.Money,
+  input: Partial<CustomerPayment.RecordInput> = {},
+) =>
+  CustomerPayments.CustomerPayments.use((payments) =>
+    payments.record({ customerId, amount, method: "bank-transfer", ...input }),
   );
 
 /** Terms that ask for a third at once and the rest after 30 days. */
@@ -55,6 +92,9 @@ export const inThirds = Effect.fnUntraced(function* (
 
 /** Has receivables hear of what invoicing has done. */
 export const follow = Effect.flatMap(InvoicingLink.followInvoices, handleAll);
+
+/** Has invoicing hear of what was settled. */
+export const tell = Effect.flatMap(InvoicingLink.tellInvoices, handleAll);
 
 /** What there is of a customer, the earliest due first. */
 export const receivablesOf = (customerId: Party.PartyId) =>

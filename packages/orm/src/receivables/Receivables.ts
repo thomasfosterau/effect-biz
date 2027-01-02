@@ -17,7 +17,11 @@ import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Allocations from "@thomasfosterau/effect-biz/receivables/Allocations";
+import * as CustomerPayments from "@thomasfosterau/effect-biz/receivables/CustomerPayments";
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
+import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
+import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Dialect from "../sql/Dialect.js";
 import type * as Migrator from "../sql/Migrator.js";
@@ -27,12 +31,16 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import { allocations } from "./internal/allocations.js";
+import { payments } from "./internal/payments.js";
 import { receivables } from "./internal/receivables.js";
 import { ReceivableStore } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 
 /** The services of the module. */
-export type Services = Receivables.Receivables | Allocations.Allocations;
+export type Services =
+  | Receivables.Receivables
+  | Allocations.Allocations
+  | CustomerPayments.CustomerPayments;
 
 /** The database, and what the module asks the host for. */
 export type Dependencies =
@@ -43,7 +51,10 @@ export type Dependencies =
   | Auth.Authorizer.Authorizer
   | Company.CompanyRepository
   | EventRecorder.EventRecorder
-  | Id.IdGenerator;
+  | ExchangeRate.ExchangeRates
+  | Id.IdGenerator
+  | NumberSequence.NumberSequences
+  | Parties.Parties;
 
 /** What the module asks of others. Allow it with `LookUp.policies`. */
 export const lookUp: LookUp = receivablesLookUp;
@@ -53,6 +64,9 @@ export const module: Migrator.Module = Internal.module;
 
 /**
  * The module's services, over the tables of {@link module}.
+ *
+ * Each company numbers its customers' payments and refunds by its
+ * `NumberSequence` for `CustomerPayment.documentType`, one in each unit of work.
  *
  * @example
  * ```ts
@@ -68,7 +82,8 @@ export const module: Migrator.Module = Internal.module;
  * // "receivables" true true
  * ```
  */
-export const layer: Layer.Layer<Services, never, Dependencies> = Layer.merge(
+export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Receivables.Receivables, Effect.flatMap(receivables, Receivables.make)),
   Layer.effect(Allocations.Allocations, Effect.flatMap(allocations, Allocations.make)),
+  Layer.effect(CustomerPayments.CustomerPayments, Effect.flatMap(payments, CustomerPayments.make)),
 ).pipe(Layer.provide(ReceivableStore.layer));

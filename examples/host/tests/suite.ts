@@ -311,6 +311,45 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ),
       ).toEqual([Option.some("1408")]);
 
+      // The customer pays it, and the relay says so on the invoice.
+      yield* lee.receivables["customer-payment.record"]({
+        headers,
+        payload: {
+          data: {
+            type: "customer-payments",
+            attributes: {
+              customerId: issued.attributes.customerId,
+              amount: Money.make(Decimal.make("1408"), currency),
+              method: "bank-transfer",
+              date: CalendarDate.CalendarDate.make("2028-03-03"),
+              allocatedTo: "earliest-due",
+            },
+          },
+        },
+      });
+      const { data: paid } = yield* invoicing["invoice.get"]({
+        params: { id: bill.id },
+        query: {},
+      }).pipe(
+        Effect.filterOrFail(({ data }) => Option.isSome(data.attributes.paidOn)),
+        eventually,
+      );
+      expect(paid.attributes.paidOn).toEqual(Option.some("2028-03-03"));
+      const { meta: statement } = yield* lee.receivables["receivable.statement"]({
+        payload: {
+          meta: {
+            customerId: issued.attributes.customerId,
+            from: CalendarDate.CalendarDate.make("2028-03-03"),
+            to: CalendarDate.CalendarDate.make("2028-03-31"),
+          },
+        },
+      });
+      expect(
+        Array.map(statement.accounts, ({ opening, closing }) =>
+          Array.map([opening, closing], ({ amount }) => BigDecimal.format(amount)),
+        ),
+      ).toEqual([["1408", "0"]]);
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",

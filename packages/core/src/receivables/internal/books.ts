@@ -67,7 +67,7 @@ const byDue: O.Order<Receivable.Receivable> = O.combineAll([
 ]);
 
 /** The day given, which is not before another, or today: a later one stands in for it. */
-const dayFrom = (
+export const dayFrom = (
   first: CalendarDate.CalendarDate,
   given: Option.Option<CalendarDate.CalendarDate>,
   today: CalendarDate.CalendarDate,
@@ -99,13 +99,16 @@ export const receivableIn = (
     () => new BizError.NotFound({ entity: Receivable.ENTITY, id }),
   );
 
-/** What is owed, the earliest due first. */
-export const owedIn = ({ receivables }: Books): ReadonlyArray<Receivable.ReceivableId> =>
+/** What is owed, or the credits, the earliest due first. */
+export const inTurn = (
+  { receivables }: Books,
+  wanted: Receivable.Kind,
+): ReadonlyArray<Receivable.ReceivableId> =>
   Array.map(
     Array.sort(
       Array.filter(
         Array.map(HashMap.toValues(receivables), ({ next }) => next),
-        ({ kind }) => kind === "owed",
+        ({ kind }) => kind === wanted,
       ),
       byDue,
     ),

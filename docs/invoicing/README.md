@@ -40,7 +40,7 @@ It says nothing of who keeps them. The host provides that:
 | Status | What may be done |
 | --- | --- |
 | `draft` | `update`, `issue`, `archive`. It has no number. |
-| `issued` | `void`, and [credit notes](credit-notes.md). Nothing else on it changes, whatever becomes of the customer, the company, a product or a rate. |
+| `issued` | `void`, `recordPaid`, and [credit notes](credit-notes.md). Nothing else on it changes, whatever becomes of the customer, the company, a product or a rate. |
 | `voided` | `archive`. It keeps its number, which is not used again. |
 
 `issue` takes the next number of the company's `NumberSequence` for `Invoice.documentType`, in the same unit of work, so that an invoice that is refused leaves no gap ([Numbering](../core/numbering.md)). A sequence that starts again each year goes by the day it is when the invoice is issued, and not by a `date` that you give it.
@@ -121,11 +121,13 @@ Over the web it is `POST /invoices/{id}/document` and `POST /credit-notes/{id}/d
 
 ## What it does not do yet
 
-It doesn't know what was paid: what is left of an invoice, and how late it is, is in [receivables](../receivables/README.md).
+It doesn't keep payments: what is left of an invoice, and how late it is, is in [receivables](../receivables/README.md).
+
+`recordPaid` is how whatever keeps the payments says on which day an invoice was paid, or, with no day, that it is not, or no longer. `paidOn` is that day. It takes the `invoice:record-paid` action, which staff do not need: [`InvoicingLink.tellInvoices`](../orm/receivables.md#subscribers) says it for receivables. An invoice that its credit notes alone settled was never paid.
 
 ## Events
 
-`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. [Receivables](../receivables/README.md) make of them what customers owe. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
+`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.paid`, `.unpaid`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. `paid` has the day it was paid (`on`). [Receivables](../receivables/README.md) make of them what customers owe. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
 
 ## Entry points
 

@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import type * as AgeingBands from "../../AgeingBands.js";
-import type * as BizError from "../../BizError.js";
+import * as BizError from "../../BizError.js";
 import type * as CalendarDate from "../../CalendarDate.js";
 import type * as Currency from "../../Currency.js";
 import * as Money from "../../Money.js";
@@ -14,6 +14,7 @@ import type * as Party from "../../party/Party.js";
 import type * as Ageing from "../Ageing.js";
 import type * as Allocation from "../Allocation.js";
 import type * as Receivable from "../Receivable.js";
+import type * as Statement from "../Statement.js";
 
 /** A change of what a customer owes by a receivable: more above zero, and less below it. */
 export interface Entry {
@@ -52,6 +53,12 @@ const withReversal = (
   ),
 ];
 
+/** The key of the entry that a receivable begins with. */
+export const RECORDED = "recorded";
+
+/** The key of the one that takes it back. */
+export const CANCELLED = "cancelled";
+
 /** What recording a receivable, and cancelling it, changed of what its customer owes. One is only ever added. */
 export const entriesOf = ({
   id,
@@ -66,12 +73,12 @@ export const entriesOf = ({
     return withReversal(
       {
         receivableId: id,
-        key: "recorded",
+        key: RECORDED,
         on: date,
         amount: sign * minor.amount,
         base: sign * minor.base,
       },
-      "cancelled",
+      CANCELLED,
       cancelled,
     );
   });
@@ -160,3 +167,61 @@ export const rowsOf = (
         ),
     },
   );
+
+/** What a document changed of what a customer owes on a day, in minor units: all of its instalments together. */
+export interface Movement extends Pick<
+  Statement.Line,
+  "on" | "document" | "number" | "isTakenBack"
+> {
+  readonly currency: Currency.CurrencyCode;
+  readonly amount: bigint;
+}
+
+const inOrder: O.Order<Movement> = O.combineAll([
+  O.mapInput(O.String, ({ on }: Movement) => on),
+  O.mapInput(O.Boolean, ({ isTakenBack }: Movement) => isTakenBack),
+  O.mapInput(O.String, ({ number }: Movement) => number),
+  O.mapInput(O.String, ({ document }: Movement) => document.entityId),
+]);
+
+/** Refuses a period that ends before it begins. */
+export const checkPeriod = ({
+  from,
+  to,
+}: Pick<Statement.Statement, "from" | "to">): Result.Result<void, BizError.ValidationError> =>
+  from <= to
+    ? Result.void
+    : Result.fail(BizError.invalid(["from"], "It is after the last day of the statement"));
+
+/** A customer's accounts, of what they owed in each currency before a period and what happened in it. */
+export const accountsOf = (
+  opening: ReadonlyArray<{ readonly currency: Currency.CurrencyCode; readonly amount: bigint }>,
+  movements: ReadonlyArray<Movement>,
+): ReadonlyArray<Statement.Account> => {
+  const owed = Array.filter(opening, ({ amount }) => amount !== 0n);
+  const currencies = Array.sort(
+    Array.dedupe(Array.map([...owed, ...movements], ({ currency }) => currency)),
+    O.String,
+  );
+  return Array.map(currencies, (currency) => {
+    const before = Array.reduce(
+      Array.filter(owed, (each) => each.currency === currency),
+      0n,
+      (sum, { amount }) => sum + amount,
+    );
+    const money = (minor: bigint) => Money.fromMinorUnits(minor, currency);
+    const [closing, lines] = Array.mapAccum(
+      Array.sort(
+        Array.filter(movements, (each) => each.currency === currency),
+        inOrder,
+      ),
+      before,
+      (balance, { on, document, number, isTakenBack, amount }) => {
+        const after = balance + amount;
+        const line = { on, document, number, isTakenBack };
+        return [after, { ...line, amount: money(amount), balance: money(after) }];
+      },
+    );
+    return { currency, opening: money(before), lines, closing: money(closing) };
+  });
+};
