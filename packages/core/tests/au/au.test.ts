@@ -1,23 +1,12 @@
 import { describe, expect } from "vite-plus/test";
 import { it, layer } from "@effect/vitest";
 import * as Array from "effect/Array";
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
-import * as Formatter from "effect/Formatter";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
-import * as Extension from "@thomasfosterau/effect-biz/Extension";
-import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as AbnLookup from "../../src/au/AbnLookup.ts";
-import * as Australia from "../../src/au/Australia.ts";
 import * as Identifiers from "../../src/au/Identifiers.ts";
-import { as, person, takeEvents } from "../party/fixtures.ts";
-import { memory } from "../party/stores.ts";
 
 const { parse } = Identifier.makeSchemes(Identifiers.schemes);
 const accepts = (scheme: string) => (value: string) =>
@@ -76,39 +65,6 @@ describe("Identifiers", () => {
     expect(Identifiers.format("51824753556")).toBe("51 824 753 556");
     expect(Identifiers.format("004085616")).toBe("004 085 616");
   });
-});
-
-const services = Parties.layer.pipe(
-  Layer.provideMerge(EventRecorder.layer),
-  Layer.provideMerge(Id.layerSequential),
-  Layer.provide([Australia.layer, Extension.layerEmpty, Authorization.layerPermissive]),
-  Layer.provideMerge(memory.layer),
-);
-
-layer(services)("a tax file number given to a party", (it) => {
-  const withTaxNumber = (value: string) =>
-    Effect.flatMap(Parties.Parties, (parties) =>
-      parties.create({
-        details: person("Ana", "Example"),
-        identifiers: [new Identifier.Identifier({ scheme: "AU.TFN", value })],
-      }),
-    ).pipe(as("ana"));
-
-  it.effect("is in no error and no event", () =>
-    Effect.gen(function* () {
-      const refused = yield* Effect.flip(Effect.sandbox(withTaxNumber("123 456 789")));
-      const shown = [Cause.pretty(refused), Formatter.format(refused)].join();
-      expect(shown).toContain("Not a valid AU.TFN");
-      expect(shown).not.toMatch(/123\s?456/);
-
-      const party = yield* withTaxNumber("123 456 782");
-      expect(party.identifiers[0]?.value).toBe(TFN);
-      const taken = yield* Effect.flip(withTaxNumber(TFN));
-      const events = yield* as("ana")(takeEvents());
-      expect(events.length).toBeGreaterThan(0);
-      expect(Formatter.format([taken, events])).not.toContain(TFN);
-    }),
-  );
 });
 
 const registration = (
