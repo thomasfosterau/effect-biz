@@ -1,7 +1,8 @@
 /**
  * The approvals' services over `effect/rpc`: the policies, answering
  * requests, and delegating. `Approvals.request` is not served: the module that
- * owns a document submits it.
+ * owns a document submits it. {@link ProcessRpcs} is apart from them: what each
+ * process of a `./ProcessManager` did, to read.
  *
  * See {@link layer} for an example.
  *
@@ -17,6 +18,7 @@ import * as ApprovalPolicy from "./ApprovalPolicy.js";
 import * as ApprovalRequest from "./ApprovalRequest.js";
 import * as Delegation from "./Delegation.js";
 import * as Internal from "./internal/api.js";
+import * as Process from "./Process.js";
 
 const { PolicyId: policyId, Policy } = ApprovalPolicy;
 const { RequestId: requestId, Request } = ApprovalRequest;
@@ -145,4 +147,24 @@ export const layer = ApprovalRpcs.toLayer({
   "approvals.delegation.list": Internal.findDelegations,
   "approvals.delegation.end": (payload) =>
     Internal.withDelegations((delegations) => delegations.end(payload.id, payload.version)),
+});
+
+/** Every query of `Processes`. */
+export const ProcessRpcs = RpcGroup.make(
+  Rpc.make("get", { payload: { id: Process.ProcessId }, success: Process.Process, error }),
+  Rpc.make("list", {
+    payload: Internal.ListProcesses,
+    success: Api.page(Process.Process),
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("processes.")
+  .middleware(Api.RpcContext);
+
+/** The handlers of {@link ProcessRpcs}, over `Processes`. */
+export const processLayer = ProcessRpcs.toLayer({
+  "processes.get": ({ id }) => Internal.withProcesses((processes) => processes.get(id)),
+  "processes.list": ({ query, page }) =>
+    Internal.withProcesses((processes) => processes.find(query, page)),
 });

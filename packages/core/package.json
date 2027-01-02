@@ -1926,6 +1926,22 @@
       "types": "./dist/workflow/OrgChart.d.ts",
       "default": "./dist/workflow/OrgChart.js"
     },
+    "./workflow/Process": {
+      "types": "./dist/workflow/Process.d.ts",
+      "default": "./dist/workflow/Process.js"
+    },
+    "./workflow/ProcessLog": {
+      "types": "./dist/workflow/ProcessLog.d.ts",
+      "default": "./dist/workflow/ProcessLog.js"
+    },
+    "./workflow/ProcessManager": {
+      "types": "./dist/workflow/ProcessManager.d.ts",
+      "default": "./dist/workflow/ProcessManager.js"
+    },
+    "./workflow/Processes": {
+      "types": "./dist/workflow/Processes.d.ts",
+      "default": "./dist/workflow/Processes.js"
+    },
     "./workflow/ProviderInternal": {
       "types": "./dist/workflow/ProviderInternal.d.ts",
       "default": "./dist/workflow/ProviderInternal.js"

@@ -53,7 +53,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./service`](docs/service/README.md) | Support tickets: requests from customers and guests, the conversation about each, and who may see it |
 | [`./catalogue`](docs/catalogue/README.md) | The catalogue: units of measure, products and their variants, suppliers' terms, price lists and pricing |
 | [`./sales`](docs/sales/README.md) | Sales: quotations, sales orders with credit checks and holds, what of them is fulfilled and invoiced, and returns |
-| [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation |
+| [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; process managers, which take a document through several modules and undo their steps when they can't go on; and approvals of any document, with rules, delegation and escalation |
 | [`./purchasing`](docs/purchasing/README.md) | Purchasing: requisitions, requests for quotation, purchase orders, receipts and what they are matched against, and replenishment |
 | [`./inventory`](docs/inventory/README.md) | Inventory: warehouses and their locations, the stock ledger, reservations, lots and serial numbers, and what stock is worth |
 | [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, the closing of its books, and its profit and loss, balance sheet and cash flow |

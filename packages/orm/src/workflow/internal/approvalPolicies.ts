@@ -10,10 +10,10 @@ import { refuse } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { ApprovalStores } from "./stores.js";
+import { WorkflowStores } from "./stores.js";
 
 const dependencies = Effect.all(
-  { repository: ApprovalStores.from("policies"), tools: lifecycleTools },
+  { repository: WorkflowStores.from("policies"), tools: lifecycleTools },
   { concurrency: 1 },
 );
 

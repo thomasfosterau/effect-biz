@@ -2,7 +2,7 @@
 
 Some work outlives the request that began it: an approval waits days for a person, a reminder goes out next week. A workflow is a function that can wait that long. The engine stores each step's result, so after a restart the function runs again from the top, skips what is done and goes on from where it was.
 
-This module adds to [`effect/workflow`](https://effect.website) what every effect-biz module needs from it. The [README](README.md) has a first example.
+This module adds to [`effect/workflow`](https://effect.website) what every effect-biz module needs from it. The [README](README.md) has a first example. For a process that takes a document through several modules, start from a [process manager](processes.md), which is a workflow with the waiting, the timeouts and the undoing written for you.
 
 ## The parts
 

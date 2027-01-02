@@ -1,7 +1,8 @@
 /**
  * The approvals' services over JSON:API: the policies, answering requests, and
  * delegating. `Approvals.request` is not served: the module that owns a
- * document submits it.
+ * document submits it. {@link ProcessGroup} is apart from them: what each
+ * process of a `./ProcessManager` did, to read.
  *
  * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
  * in the package does.
@@ -34,6 +35,8 @@ import type * as Approvals from "./Approvals.js";
 import * as Delegation from "./Delegation.js";
 import type * as Delegations from "./Delegations.js";
 import * as Internal from "./internal/api.js";
+import * as Process from "./Process.js";
+import type * as Processes from "./Processes.js";
 
 const equality = Filter.able(["eq", "in"]);
 const range = Filter.able(["gt", "gte", "lt", "lte"]);
@@ -425,4 +428,70 @@ export const approvalHandlers: JsonApi.HandlersOf<
     Internal.withDelegations((delegations) => delegations.end(params.id, meta.version)).pipe(
       delegationDocument,
     ),
+};
+
+const { fields: processFields } = Process.Process;
+
+const ProcessResource = Resource.make("workflow-processes", {
+  id: Process.ProcessId,
+  attributes: {
+    ...Struct.omit(processFields, ["id", "audit"]),
+    name: processFields.name.pipe(equality),
+    documentId: processFields.documentId.pipe(equality),
+    status: Process.Status.pipe(equality),
+    startedAt: Schema.DateTimeUtcFromString.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const processOf = (process: Process.Process) => ({
+  type: "workflow-processes" as const,
+  id: process.id,
+  attributes: Struct.omit(process, ["id", "audit"]),
+  meta: JsonApi.metaOf(process),
+});
+
+const processesQuery = JsonApiQuery.schema(ProcessResource, {
+  filter: true,
+  sort: ["startedAt"],
+  page: JsonApi.page,
+});
+
+/** Every query of `Processes`. */
+export const ProcessGroup = Group.make("processes")
+  .add(
+    Endpoint.get(ProcessResource, { identifier: "get", error: readErrors }),
+    Endpoint.list(ProcessResource, {
+      identifier: "list",
+      query: processesQuery,
+      error: listErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+/** The handlers of {@link ProcessGroup}, for the host's own API, as {@link approvalHandlers} are. */
+export const processHandlers: JsonApi.HandlersOf<
+  typeof ProcessGroup,
+  Processes.Processes | Api.CallerServices
+> = {
+  get: ({ params }) =>
+    Effect.map(
+      Internal.withProcesses((processes) => processes.get(params.id)),
+      (process) => Handlers.data(processOf(process)),
+    ),
+  list: ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListProcesses, query);
+      const page = yield* Internal.withProcesses((processes) =>
+        processes.find(request.query, request.page),
+      );
+
+      return JsonApi.collectionOf(
+        page,
+        processOf,
+        "/workflow-processes",
+        JsonApiQuery.canonicalPairs(processesQuery)(query),
+      );
+    }),
 };

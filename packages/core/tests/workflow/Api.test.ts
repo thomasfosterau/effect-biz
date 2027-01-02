@@ -4,8 +4,7 @@ import * as OpenApi from "effect/http-api/OpenApi";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import { describe, expect } from "vite-plus/test";
-import * as ApprovalRpc from "../../src/workflow/Rpc.ts";
-import { HostApi } from "./Api.fixtures.ts";
+import { HostApi, HostRpcs } from "./Api.fixtures.ts";
 
 const { paths } = OpenApi.fromApi(HostApi);
 
@@ -17,7 +16,7 @@ describe("the contract", () => {
         ({ operationId }) => operationId,
       ),
     );
-    const rpc = [...ApprovalRpc.ApprovalRpcs.requests.keys()].toSorted();
+    const rpc = [...HostRpcs.requests.keys()].toSorted();
     expect(http.toSorted()).toEqual(rpc);
     expect(rpc).toMatchInlineSnapshot(`
       [
@@ -37,6 +36,8 @@ describe("the contract", () => {
         "approvals.request.reassign",
         "approvals.request.reject",
         "approvals.request.withdraw",
+        "processes.get",
+        "processes.list",
       ]
     `);
   });

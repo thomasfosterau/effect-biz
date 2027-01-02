@@ -11,6 +11,12 @@ export {
   approving,
 } from "./internal/asking.js";
 export {
+  /** A process's record, as a provider's repository holds it. */
+  entity as processEntity,
+  /** The log of the processes, over a provider's repository of them. */
+  recording,
+} from "./internal/processes.js";
+export {
   /** What a delegation's own command decides. */
   Delegating,
   /** What a request's own commands decide. */

@@ -16,6 +16,8 @@ import * as ApprovalPolicies from "../ApprovalPolicies.js";
 import * as ApprovalRequest from "../ApprovalRequest.js";
 import * as Approvals from "../Approvals.js";
 import * as Delegations from "../Delegations.js";
+import * as Process from "../Process.js";
+import * as Processes from "../Processes.js";
 
 /** What a list of policies may be filtered by. */
 export const ListPolicies = Api.listRequest({
@@ -68,6 +70,17 @@ export const SearchDelegations = Schema.Struct({
 
 export type SearchDelegations = typeof SearchDelegations.Type;
 
+/** What a list of processes may be filtered and sorted by. */
+export const ListProcesses = Api.listRequest({
+  filter: {
+    name: Schema.NonEmptyString,
+    documentId: Schema.NonEmptyString,
+    status: Process.Status,
+  },
+  range: { startedAt: Schema.DateTimeUtcFromString },
+  sort: ["startedAt"],
+});
+
 /** Runs a call of the policy service as the caller. */
 export const withPolicies = <A, E extends BizError.BizError, R>(
   call: (policies: ApprovalPolicies.Service) => Effect.Effect<A, E, R>,
@@ -82,6 +95,11 @@ export const withApprovals = <A, E extends BizError.BizError, R>(
 export const withDelegations = <A, E extends BizError.BizError, R>(
   call: (delegations: Delegations.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Delegations.Delegations.use(call));
+
+/** Runs a call of the process service as the caller. */
+export const withProcesses = <A, E extends BizError.BizError, R>(
+  call: (processes: Processes.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(Processes.Processes.use(call));
 
 /** Runs a list of requests. */
 export const findRequests = ({ query, page, holding }: SearchRequests) =>

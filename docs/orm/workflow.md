@@ -1,6 +1,6 @@
 # Approvals and durable workflows, in your database
 
-`@thomasfosterau/effect-biz-orm/workflow/Workflow` is a provider of [approvals](../workflow/approvals.md): it keeps a company's policies, the requests that wait and the delegations in Postgres, SQLite or Cloudflare D1. Beside it is the durable [engine](../workflow/workflows.md#engines), on Postgres and SQLite, which runs any [workflow](../workflow/workflows.md).
+`@thomasfosterau/effect-biz-orm/workflow/Workflow` is a provider of [approvals](../workflow/approvals.md): it keeps a company's policies, the requests that wait and the delegations in Postgres, SQLite or Cloudflare D1, and what each process of a [process manager](../workflow/processes.md) did. Beside it is the durable [engine](../workflow/workflows.md#engines), on Postgres and SQLite, which runs any [workflow](../workflow/workflows.md).
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package that approvals need.
 
@@ -150,5 +150,6 @@ Run the migrations with those of the host's other modules, before anything asks 
 | `approval_requests` | One row for each request, with its steps and history as JSON. |
 | `approval_waiting` | Who each request waits for, which the inbox is read from. |
 | `approval_delegations` | One row for each delegation. |
+| `workflow_processes` | One row for each process, with what it waits for and its history as JSON. |
 
-A request and who it waits for are written in the same transaction, so an inbox never disagrees with a request. An index lets a document have one request that waits. The engine's own tables, `effect_biz_workflow_…`, are Effect's, and it [makes them as it starts](../workflow/workflows.md#engines).
+A request and who it waits for are written in the same transaction, so an inbox never disagrees with a request. An index lets a document have one request that waits. What a process says it did commits with what it did. The engine's own tables, the others named `effect_biz_workflow_…`, are Effect's, and it [makes them as it starts](../workflow/workflows.md#engines).

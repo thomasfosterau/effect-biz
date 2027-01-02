@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, payables, receivables, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, payables, receivables, the catalogue, parties, imports, approvals and processes, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -111,12 +111,13 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **An archived person's account resolves to nobody.**
 - **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer` and `PartyDirectory.resolver` build it for themselves, over the same database.
 
-### Approvals and the workflow engine (`src/workflow/`)
+### Approvals, processes and the workflow engine (`src/workflow/`)
 
 - **Only `Engine` knows which engine it is.** Everything else needs the `WorkflowEngine` service, and core's `engineSuite.ts` runs on each engine.
 - **The engine's tables are Effect's**, with Effect's migrations: don't copy their DDL into `Workflow.module`.
 - **A request's `waitingOn` is written to `approval_waiting` with the request**, in one transaction.
 - **A condition of `RequestQuery` or `DelegationQuery` is a case of `tests/workflow/approvalsSuite.ts`**, and a list that a screen shows has an index.
+- **A process's id is its workflow's execution id**, which is text and has the tenant in it. What is written to `workflow_processes` is decided in core (`recording`).
 - **`internal/stores.ts` is not provided to the host**: `Workflow.layer` builds it for itself.
 
 ### Manufacturing (`src/manufacturing/`)

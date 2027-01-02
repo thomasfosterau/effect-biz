@@ -135,7 +135,7 @@ const sam = new Actor.Actor({
 });
 
 /** Runs a command as a request of the host would. */
-const request = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+export const request = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(
     DomainEvent.withCorrelation("request-1"),
     Tenancy.withCompany(companyId),
@@ -160,7 +160,7 @@ export const scope = new WorkflowScope.WorkflowScope({
 });
 
 /** Asks again until `found` is there. */
-const until = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>) =>
+export const until = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>) =>
   Effect.flatMap(found, Effect.fromOption).pipe(
     Effect.retry({ schedule: Schedule.spaced("25 millis"), times: 400 }),
   );

@@ -6,8 +6,8 @@ import { sqlOf, writing } from "../migrating.ts";
 
 // Databases record a checksum of this SQL: a change to a snapshot here would
 // stop those that have run it from migrating.
-layer(writing("sqlite"))("the approvals' first version on SQLite and D1", (it) => {
-  it.effect("does not change", () =>
+layer(writing("sqlite"))("the workflow module's versions on SQLite and D1", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Workflow.module)).toMatchInlineSnapshot(`
         [
@@ -82,14 +82,38 @@ layer(writing("sqlite"))("the approvals' first version on SQLite and D1", (it) =
             "CREATE INDEX "effect_biz_approval_delegations_approver_idx" ON "effect_biz_approval_delegations" ("tenant_id", ("approver" ->> 'type'), ("approver" ->> 'id'), "id")",
             "CREATE INDEX "effect_biz_approval_delegations_delegate_idx" ON "effect_biz_approval_delegations" ("tenant_id", ("delegate" ->> 'type'), ("delegate" ->> 'id'), "id")",
           ],
+          [
+            "CREATE TABLE "effect_biz_workflow_processes" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "name" text NOT NULL,
+          "document_id" text NOT NULL,
+          "company_id" text,
+          "status" text NOT NULL,
+          "waiting_for" text NOT NULL,
+          "started_at" text NOT NULL,
+          "ended_at" text,
+          "history" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_workflow_processes_tenant_idx" ON "effect_biz_workflow_processes" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_workflow_processes_started_at_idx" ON "effect_biz_workflow_processes" ("tenant_id", "started_at", "id")",
+            "CREATE INDEX "effect_biz_workflow_processes_document_idx" ON "effect_biz_workflow_processes" ("tenant_id", "document_id", "started_at", "id")",
+            "CREATE INDEX "effect_biz_workflow_processes_status_idx" ON "effect_biz_workflow_processes" ("tenant_id", "status", "name", "started_at", "id")",
+          ],
         ]
       `);
     }),
   );
 });
 
-layer(writing("postgres"))("the approvals' first version on Postgres", (it) => {
-  it.effect("does not change", () =>
+layer(writing("postgres"))("the workflow module's versions on Postgres", (it) => {
+  it.effect("do not change", () =>
     Effect.gen(function* () {
       expect(yield* sqlOf(Workflow.module)).toMatchInlineSnapshot(`
         [
@@ -163,6 +187,30 @@ layer(writing("postgres"))("the approvals' first version on Postgres", (it) => {
             "CREATE INDEX "effect_biz_approval_delegations_starts_at_idx" ON "effect_biz_approval_delegations" ("tenant_id", "starts_at", "id")",
             "CREATE INDEX "effect_biz_approval_delegations_approver_idx" ON "effect_biz_approval_delegations" ("tenant_id", ("approver" ->> 'type'), ("approver" ->> 'id'), "id")",
             "CREATE INDEX "effect_biz_approval_delegations_delegate_idx" ON "effect_biz_approval_delegations" ("tenant_id", ("delegate" ->> 'type'), ("delegate" ->> 'id'), "id")",
+          ],
+          [
+            "CREATE TABLE "effect_biz_workflow_processes" (
+          "id" text PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "name" text NOT NULL,
+          "document_id" text NOT NULL,
+          "company_id" uuid,
+          "status" text NOT NULL,
+          "waiting_for" jsonb NOT NULL,
+          "started_at" timestamptz NOT NULL,
+          "ended_at" timestamptz,
+          "history" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_workflow_processes_tenant_idx" ON "effect_biz_workflow_processes" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_workflow_processes_started_at_idx" ON "effect_biz_workflow_processes" ("tenant_id", "started_at", "id")",
+            "CREATE INDEX "effect_biz_workflow_processes_document_idx" ON "effect_biz_workflow_processes" ("tenant_id", "document_id", "started_at", "id")",
+            "CREATE INDEX "effect_biz_workflow_processes_status_idx" ON "effect_biz_workflow_processes" ("tenant_id", "status", "name", "started_at", "id")",
           ],
         ]
       `);
