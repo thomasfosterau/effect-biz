@@ -19,7 +19,9 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
@@ -29,6 +31,8 @@ import { expect } from "vite-plus/test";
 import * as Sales from "../../../core/tests/sales/fixtures.ts";
 import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
+import * as Internal from "../../src/bills/internal/bills.ts";
+import { BillStore } from "../../src/bills/internal/stores.ts";
 import * as PaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
 import * as Tax from "../../src/tax/Tax.ts";
 import type { On } from "../databases.ts";
@@ -476,6 +480,50 @@ export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
           { concurrency: "unbounded" },
         ).pipe(TestClock.withLive);
         expect(Array.sort(statuses, O.String)).toEqual(["approved", "approved", "submitted"]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("matches a bill again when another was approved meanwhile", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks("0");
+        const bills = yield* Bills.Bills;
+        const order = yield* sentOrder(supplierId, [hoursOf("10")]);
+        yield* receive(order, "10", "GR-1");
+        const enter = (number: string) =>
+          bills.create(
+            billOf(supplierId, number, {
+              lines: [{ order: linkTo(order, at(order, 0)), ...hoursOf("10") }],
+            }),
+          );
+        const first = yield* enter("INV-1");
+        const second = yield* enter("INV-2");
+
+        // Submits the first, and stops once it was read what is billed of the order.
+        const read = yield* Deferred.make<void>();
+        const resumed = yield* Deferred.make<void>();
+        const stopping = yield* Effect.gen(function* () {
+          const { settings, ...store } = yield* BillStore;
+          return yield* Effect.provideService(
+            Effect.flatMap(Internal.bills, Bills.make),
+            BillStore,
+            {
+              ...store,
+              settings: {
+                ...settings,
+                of: (companyId) =>
+                  Effect.tap(settings.of(companyId), () =>
+                    Effect.andThen(Deferred.succeed(read, undefined), Deferred.await(resumed)),
+                  ),
+              },
+            },
+          );
+        }).pipe(BillStore.provide);
+        const submitting = yield* Effect.forkChild(TestClock.withLive(stopping.submit(first.id)));
+        yield* Deferred.await(read);
+        expect((yield* bills.submit(second.id)).status).toBe("approved");
+        yield* Deferred.succeed(resumed, undefined);
+        expect((yield* Fiber.join(submitting)).status).toBe("submitted");
       }).pipe(inCompany),
     );
 

@@ -40,6 +40,16 @@ import * as Option from "effect/Option";
 import * as BilledOrder from "./billedOrder.js";
 import { BillStore } from "./stores.js";
 
+/** What was decided of a bill. */
+interface Counted extends Decided<Bill.Bill> {
+  /**
+   * What its orders were billed when it was decided, if that is what it was
+   * decided on. It is counted onto that and no later read, so that whoever is
+   * overtaken by another bill decides again.
+   */
+  readonly billed?: ReadonlyArray<BilledOrder.BilledOrder>;
+}
+
 /** What changes stored bills, for the service and the subscribers alike. */
 export const changing = Effect.map(
   Effect.all(
@@ -56,11 +66,15 @@ export const changing = Effect.map(
     const change = changer(store, companies, unitOfWork);
 
     /** Keeps what approved bills have of each order that a bill names. */
-    const count = (bill: Bill.Bill, now: "counts" | "no-longer-counts") =>
+    const count = (
+      bill: Bill.Bill,
+      now: "counts" | "no-longer-counts",
+      before: ReadonlyArray<BilledOrder.BilledOrder>,
+    ) =>
       Effect.forEach(
         Rules.orderIdsOf(bill.lines),
         Effect.fnUntraced(function* (id) {
-          const current = yield* bills.billedOrders.of(id);
+          const current = Array.findFirst(before, (each) => each.id === id);
           const lines = Rules.tallied(
             Option.match(current, { onNone: () => [], onSome: (each) => each.lines }),
             bill,
@@ -87,16 +101,19 @@ export const changing = Effect.map(
       /** Changes a bill, and what its orders are billed once it counts or no longer does. */
       change: <E, R>(
         load: Parameters<typeof change>[0],
-        decide: (
-          current: Bill.Bill,
-          company: Company.Company,
-        ) => Effect.Effect<Decided<Bill.Bill>, E, R>,
+        decide: (current: Bill.Bill, company: Company.Company) => Effect.Effect<Counted, E, R>,
       ) =>
         change(load, (current, company) =>
-          Effect.tap(decide(current, company), ({ next }) =>
-            Rules.isCounted(next) === Rules.isCounted(current)
-              ? Effect.void
-              : count(next, Rules.isCounted(next) ? "counts" : "no-longer-counts"),
+          Effect.tap(
+            decide(current, company),
+            Effect.fnUntraced(function* ({ next, billed }) {
+              if (Rules.isCounted(next) === Rules.isCounted(current)) return;
+              yield* count(
+                next,
+                Rules.isCounted(next) ? "counts" : "no-longer-counts",
+                billed ?? (yield* bills.billedOrders.among(Rules.orderIdsOf(next.lines))),
+              );
+            }),
           ),
         ),
     };
@@ -216,21 +233,22 @@ const serviceOf = ({
     return { tax, total, schedule, dueOn: schedule.dueOn, base };
   });
 
-  /** What of a bill is further off than the company lets through: it is matched to nothing when it is a credit note. */
-  const mismatchesOf = Effect.fnUntraced(function* (
-    bill: Parameters<typeof Rules.mismatchesOf>[0],
-  ) {
+  /** What of a bill is further off than the company lets through, and what its orders were billed then. */
+  const matchOf = Effect.fnUntraced(function* (bill: Parameters<typeof Rules.mismatchesOf>[0]) {
     const orderIds = Rules.orderIdsOf(bill.lines);
     const orders = yield* ordersOf(orderIds);
-    const before = yield* bills.billedOrders.getMany(orderIds);
+    const billed = yield* bills.billedOrders.among(orderIds);
     const settings = yield* bills.settings.of(yield* Tenancy.currentCompany);
 
-    return Rules.mismatchesOf(
-      bill,
-      orders,
-      Array.flatMap(before, ({ lines }) => lines),
-      Option.getOrElse(settings, () => Settings.unset).tolerances,
-    );
+    return {
+      billed,
+      mismatches: Rules.mismatchesOf(
+        bill,
+        orders,
+        Array.flatMap(billed, ({ lines }) => lines),
+        Option.getOrElse(settings, () => Settings.unset).tolerances,
+      ),
+    };
   });
 
   /** Refuses a bill that the company has already. */
@@ -340,14 +358,17 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
           const amounts = yield* amountsOf(current, company);
-          const mismatches =
+          // A credit note is matched to nothing.
+          const match =
             current.kind === "bill"
-              ? Option.some(yield* mismatchesOf({ lines: current.lines, ...amounts }))
+              ? Option.some(yield* matchOf({ lines: current.lines, ...amounts }))
               : Option.none();
+          const mismatches = Option.map(match, (each) => each.mismatches);
           const changes = { ...amounts, mismatches };
           // What was ordered and received needs nobody's yes.
-          if (Option.exists(mismatches, Array.isReadonlyArrayEmpty)) {
-            return Rules.approved(current, changes, yield* Audit.stamp);
+          if (Option.isSome(match) && Array.isReadonlyArrayEmpty(match.value.mismatches)) {
+            const { billed } = match.value;
+            return { ...Rules.approved(current, changes, yield* Audit.stamp), billed };
           }
           const submission = yield* approvals.ask(
             Bill.ENTITY,
