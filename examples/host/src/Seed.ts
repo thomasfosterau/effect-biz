@@ -36,6 +36,7 @@ import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
+import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
 import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
 import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
@@ -147,6 +148,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [StockAdjustment.documentType, "SA-{#}"],
   [Stocktake.documentType, "SC-{#}"],
   [Shipment.documentType, "SH-{#}"],
+  [WorkOrder.documentType, "WO-{#}"],
   [Invoice.documentType, "INV-{#}"],
   [CreditNote.documentType, "CN-{#}"],
   [Journal.documentType, "J-{#}"],

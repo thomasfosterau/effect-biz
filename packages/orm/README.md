@@ -72,6 +72,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./bills/BillsSubscriber` | What joins bills to approvals, to purchase orders and to merged parties |
 | `./bills/InventoryLink` | What compares bills with what goods came at, for the ledger |
 | `./manufacturing/Manufacturing` | [Manufacturing](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/manufacturing.md): its services, and the migrations of its tables |
+| `./manufacturing/WorkOrders` | Work orders, which need inventory |
 | `./hr/Hr` | [Human resources](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/hr.md): its services, and the migrations of its tables |
 | `./hr/OrgChart`, `./hr/HrSubscriber` | What tells approvals who manages whom, and what joins employees to merged parties |
 | `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their services and payees' accounts, and the migrations of their tables |

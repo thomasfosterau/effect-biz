@@ -72,6 +72,10 @@
       "types": "./dist/manufacturing/Manufacturing.d.ts",
       "default": "./dist/manufacturing/Manufacturing.js"
     },
+    "./manufacturing/WorkOrders": {
+      "types": "./dist/manufacturing/WorkOrders.d.ts",
+      "default": "./dist/manufacturing/WorkOrders.js"
+    },
     "./payables/BillsLink": {
       "types": "./dist/payables/BillsLink.d.ts",
       "default": "./dist/payables/BillsLink.js"

@@ -45,7 +45,7 @@ export const Capability = Extension.make({
 });
 
 /** What the catalogue says of the cost of what is not made: 10 for one of anything. */
-const tenEach = Layer.succeed(
+export const tenEach = Layer.succeed(
   ProductCosts.ProductCosts,
   ProductCosts.ProductCosts.of({
     costs: ({ variantIds, currency }) =>
@@ -56,7 +56,7 @@ const tenEach = Layer.succeed(
 );
 
 /** What the host says of the days that Australia works: New South Wales has a holiday of its own. */
-const calendars = Localisation.layer([
+export const calendars = Localisation.layer([
   {
     holidayCalendars: [
       {

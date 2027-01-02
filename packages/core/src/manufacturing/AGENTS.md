@@ -1,12 +1,12 @@
 # `@thomasfosterau/effect-biz/manufacturing`
 
-Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, both in revisions. Guide: [`docs/manufacturing/`](../../../../docs/manufacturing/).
+Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, both in revisions; and work orders, which have some of it made. Guide: [`docs/manufacturing/`](../../../../docs/manufacturing/).
 
 ## Boundary
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/manufacturing/` is the provider that stores it, and nothing here may need it.
 
-Imports core's foundation, effect-auth (an optional peer of core that this module needs) and `catalogue`: what is made and used are its variants, in its units. `catalogue` never imports it.
+Imports core's foundation, effect-auth (an optional peer of core that this module needs), `catalogue`: what is made and used are its variants, in its units; and `inventory`, for work orders alone: where they are made, and what they reserve and bring. Neither imports it.
 
 ## Invariants
 
@@ -24,11 +24,15 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 - **The load is never levelled.** Each job is where its own lead time puts it, and too much on a day is for the caller to see.
 - **Quantities stay exact ratios until a line is counted**, in its product's own unit: up for what is used, down for what is left over, never for a phantom.
 - **A roll-up never rounds a quantity up**, as it costs one of many. Something without a cost is refused, never taken for nothing. Work without a routing is nothing, and the answer says that it has none.
+- **A work order keeps what it was released with** (`plan`), and nothing reads its bill or routing again after that.
+- **What an order asks of inventory is worked out here** (`internal/ordering.ts`): its demand by the ids of its components, and its supply by its own id, or a by-product's.
+- **Inventory is asked as the system principal** `WorkOrders.NAME`, never as the caller.
 - **An event carries ids, codes and days**, never a note or other text that somebody wrote, nor what an hour costs.
 - **A method added to a service goes to `./HttpApi` and `./Rpc` too**, which stay out of the barrel.
 
 ## Terms
 
+- **Work order** — some of a variant to make in a warehouse, by a day.
 - **Bill of materials** — what a company makes some of a variant from. Each is one **revision** of the recipe.
 - **Component** — something used in the making. An **alternate** may be used in its place.
 - **Scrap** — what is used up beyond what ends up in the product, as a percentage of that.
