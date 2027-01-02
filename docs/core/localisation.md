@@ -13,6 +13,10 @@ Domain modules name no jurisdiction. What differs by country (how a tax number i
 
 `Localisation.layerDefault` provides all four and is deliberately permissive: any identifier that is not blank, any address with one line and an ISO 3166-1 country, and a Saturday and Sunday weekend with no holidays. Documents are labelled in English.
 
+## Australia
+
+Core has one country's rules, in a directory that nothing imports until you do: [`./au`](../au/README.md). Give `Localisation.layer` its `Australia.locale`.
+
 ## Writing a locale package
 
 A locale is plain data, a `Localisation.Locale`, and `Localisation.layer` provides the ports over the locales a host lists. Where two describe one scheme, country or label, the last wins, so a host can override a package. A country or scheme no locale describes keeps the permissive behaviour.
