@@ -70,7 +70,6 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   DimensionsRpc.DimensionsRpcs,
   ImportsRpc.ImportsRpcs,
   WorkflowRpc.ApprovalRpcs,
-  WorkflowRpc.ProcessRpcs,
 );
 
 /** Each group's handlers. */
@@ -123,5 +122,4 @@ export const layerHandlers = Layer.mergeAll(
   DimensionsRpc.layer,
   ImportsRpc.layer,
   WorkflowRpc.layer,
-  WorkflowRpc.processLayer,
 );
