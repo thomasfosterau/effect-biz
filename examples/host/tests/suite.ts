@@ -205,6 +205,9 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         Option.some("INV-0001"),
       ]);
 
+      const page = yield* lee.pages["invoice.page"]({ params: { id: bill.id } });
+      expect(page).toContain("<title>Invoice INV-0001</title>");
+
       // The relay posts it, to the accounts that the company maps.
       const posting = yield* invoicing["invoice.posting"]({
         params: { id: bill.id },

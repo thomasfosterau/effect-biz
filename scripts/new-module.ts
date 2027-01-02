@@ -24,7 +24,7 @@ const USAGE = 'usage: node scripts/new-module.ts <name> "<description>" [--entit
 const SCOPE = "@thomasfosterau/effect-biz";
 const ORM = "@thomasfosterau/effect-biz-orm";
 /** Directories of core, or of its guides, that are no domain module. */
-const RESERVED = /^(core|internal|orm|payments|stripe)$/;
+const RESERVED = /^(core|internal|orm|payments|stripe|templates)$/;
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 /** What the module is made from. */

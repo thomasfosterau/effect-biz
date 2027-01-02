@@ -1634,6 +1634,30 @@
       "types": "./dist/sql/TestingPostgres.d.ts",
       "default": "./dist/sql/TestingPostgres.js"
     },
+    "./templates": {
+      "types": "./dist/templates/index.d.ts",
+      "default": "./dist/templates/index.js"
+    },
+    "./templates/DefaultTemplates": {
+      "types": "./dist/templates/DefaultTemplates.d.ts",
+      "default": "./dist/templates/DefaultTemplates.js"
+    },
+    "./templates/DocumentTemplates": {
+      "types": "./dist/templates/DocumentTemplates.d.ts",
+      "default": "./dist/templates/DocumentTemplates.js"
+    },
+    "./templates/Html": {
+      "types": "./dist/templates/Html.d.ts",
+      "default": "./dist/templates/Html.js"
+    },
+    "./templates/Page": {
+      "types": "./dist/templates/Page.d.ts",
+      "default": "./dist/templates/Page.js"
+    },
+    "./templates/Template": {
+      "types": "./dist/templates/Template.d.ts",
+      "default": "./dist/templates/Template.js"
+    },
     "./workflow": {
       "types": "./dist/workflow/index.d.ts",
       "default": "./dist/workflow/index.js"

@@ -1,12 +1,13 @@
 # Printed documents
 
-`./Document` is the data of a printed document, such as a [purchase order](../purchasing/orders.md#printing), a [packing slip](../inventory/shipments.md#packing-slips) or an [invoice](../invoicing/README.md#printing). It has everything a template lays out, so that the template looks nothing up. effect-biz does not render it yet: give it to templates of your own.
+`./Document` is the data of a printed document, such as a [purchase order](../purchasing/orders.md#printing), a [packing slip](../inventory/shipments.md#packing-slips) or an [invoice](../invoicing/README.md#printing). It has everything a template lays out, so that the template looks nothing up. [`./templates`](../templates/README.md) lays it out as HTML, or give it to templates of your own.
 
 ## What a document has
 
 | Field | What it is |
 | --- | --- |
 | `type` | Its kind, such as `"purchase-order"`, which a template is chosen by. |
+| `companyId` | The company it is from, whose templates it is laid out with. |
 | `source` | The entity it prints, and its version. |
 | `locale`, `title`, `number` | The language it is in, what it is called and its number, if it has one yet. |
 | `notice` | What a reader must see first, such as that it is a draft. |
@@ -70,4 +71,4 @@ In a `Localisation.Locale` they are its `documentLabels`. An identifier's scheme
 
 ## Adding one to a module
 
-Declare it with `Document.define`, whose example is a whole document. Fill it with a function from the entity and a `Document.Writer`, and read the entity through its own service, which authorises the caller: `Document.writer` does not. `./purchasing/PurchaseOrderDocument` is the example to follow.
+Declare it with `Document.define`, whose example is a whole document. Fill it with a function from the entity and a `Document.Writer`, and read the entity through its own service, which authorises the caller: `Document.writer` does not. `./purchasing/PurchaseOrderDocument` is the example to follow. Then give it a default template in `packages/core/src/templates/DefaultTemplates.ts`.
