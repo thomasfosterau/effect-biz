@@ -285,6 +285,32 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         Option.map(left.attributes.credited, ({ amount }) => BigDecimal.format(amount)),
       ).toEqual(Option.some("110"));
 
+      // The rest is owed from then on, and is in the ageing.
+      const { data: owing } = yield* lee.receivables["receivable.list"]({
+        query: { filter: Filter.eq("entityId", bill.id) },
+      }).pipe(
+        Effect.filterOrFail(({ data }) =>
+          Array.some(data, ({ attributes: { outstanding } }) =>
+            BigDecimal.equals(outstanding.amount, BigDecimal.fromBigInt(1408n)),
+          ),
+        ),
+        eventually,
+      );
+      expect(Array.map(owing, ({ attributes }) => attributes.dueOn)).toEqual(["2028-03-01"]);
+      const { meta: aged } = yield* lee.receivables["receivable.ageing"]({
+        payload: {
+          meta: {
+            asAt: CalendarDate.CalendarDate.make("2028-03-02"),
+            customerId: issued.attributes.customerId,
+          },
+        },
+      });
+      expect(
+        Array.map(aged.rows, ({ overdue: [first] }) =>
+          Option.map(Option.fromUndefinedOr(first), ({ amount }) => BigDecimal.format(amount)),
+        ),
+      ).toEqual([Option.some("1408")]);
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",

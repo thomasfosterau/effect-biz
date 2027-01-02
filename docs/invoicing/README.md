@@ -121,11 +121,11 @@ Over the web it is `POST /invoices/{id}/document` and `POST /credit-notes/{id}/d
 
 ## What it does not do yet
 
-It doesn't know what was paid.
+It doesn't know what was paid: what is left of an invoice, and how late it is, is in [receivables](../receivables/README.md).
 
 ## Events
 
-`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
+`invoicing.invoice.created`, `.updated`, `.issued`, `.credited`, `.voided`, `.archived` and `.restored`. They carry ids, and `issued` the number, the days and the amounts too. [Receivables](../receivables/README.md) make of them what customers owe. `InvoiceEvent.auditTrail` is their list for `AuditTrail.subscriber`.
 
 ## Entry points
 

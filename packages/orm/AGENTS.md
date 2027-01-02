@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, its SQL foundation ([`src/sql/`](src/sql/AGENTS.md)) with the tables of core's own records, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, payables, receivables, the catalogue, parties, imports and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -146,6 +146,15 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **The first two versions of the tables are declared apart** from what later ones add: never change them.
 - **`payee_account_details` is read only by `PayeeAccountStore.detailsOf`**, for `reveal` and for what pays. No list or read of an account joins it, and no index or unique constraint holds a number, as a database's error repeats the key.
 - **`internal/stores.ts` is not provided to the host**: `Payables.layer` and each subscriber build it for themselves, over the same database.
+
+### Receivables (`src/receivables/`)
+
+- **Receivables and allocations are written together**, by `internal/writing.ts`, from the `Books` that core's rules change. A read inside a unit of work does not see its writes, so each receivable is taken into the books once, changed there, and written once.
+- **The versions of both receivables are what keeps one from being settled twice**: an allocation always writes both, and the one that loses is worked out again on what the other left.
+- **`receivable_entries` is written only alongside its receivable or allocation**, from core's `Rules`, and no row of it is ever changed. What a receivable's entries add up to is its `outstanding`.
+- **Receivables are made from the document as it is now**, not from its event alone, and a credit note's event may come before its invoice's.
+- **`InvoicingLink` loads the invoicing module**, so it is a subpath of its own.
+- **`internal/stores.ts` is not provided to the host**: `Receivables.layer` and each subscriber build it for themselves, over the same database.
 
 ## Tests
 

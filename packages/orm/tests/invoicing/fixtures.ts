@@ -1,4 +1,6 @@
 import * as LookUp from "../../src/LookUp.ts";
+import * as InvoicingLink from "../../src/receivables/InvoicingLink.ts";
+import * as ReceivableStorage from "../../src/receivables/Receivables.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
@@ -148,7 +150,13 @@ const policies = [
   }),
   // Kim writes credit notes, and sees no invoice.
   ...permit("kim", Auth.Entity.ref("User", "kim"), typesOf([CreditNotes.actions])),
-  ...LookUp.policies([Invoicing.lookUp, Catalogue.lookUp, SalesProvider.lookUp]),
+  ...LookUp.policies([
+    Invoicing.lookUp,
+    Catalogue.lookUp,
+    SalesProvider.lookUp,
+    ReceivableStorage.lookUp,
+    InvoicingLink.lookUp,
+  ]),
 ];
 
 const authorizer = Layer.orDie(

@@ -1,12 +1,12 @@
 /** What `Payables` does, over its tables, and how a document's payables are recorded. */
 
+import * as AgeingBands from "@thomasfosterau/effect-biz/AgeingBands";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
-import * as Ageing from "@thomasfosterau/effect-biz/payables/Ageing";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import type * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import { Rules } from "@thomasfosterau/effect-biz/payables/ProviderInternal";
@@ -140,7 +140,11 @@ const serviceOf = ({
         store.load(id, version),
         deciding("release", ({ hold }) => (Option.isSome(hold) ? ["held"] : []), Rules.released),
       ),
-    ageing: Effect.fnUntraced(function* ({ asAt: day, bands = Ageing.standard, payeeId } = {}) {
+    ageing: Effect.fnUntraced(function* ({
+      asAt: day,
+      bands = AgeingBands.standard,
+      payeeId,
+    } = {}) {
       const company = yield* companies.get(yield* Tenancy.currentCompany);
       const asAt = day ?? (yield* todayAt(company));
       const parts = yield* payables.parts(

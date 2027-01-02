@@ -19,6 +19,8 @@ import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/Invent
 import * as PayableStorage from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
 import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
+import * as ReceivableStorage from "@thomasfosterau/effect-biz-orm/receivables/Receivables";
+import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
 import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -35,6 +37,8 @@ import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLi
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatches";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
+import * as Allocations from "@thomasfosterau/effect-biz/receivables/Allocations";
+import * as Receivables from "@thomasfosterau/effect-biz/receivables/Receivables";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
 import * as Categories from "@thomasfosterau/effect-biz/catalogue/Categories";
 import * as DiscountRules from "@thomasfosterau/effect-biz/catalogue/DiscountRules";
@@ -222,6 +226,8 @@ const everyday = [
   Replenishment.actions,
   Bills.actions,
   Payables.actions,
+  Receivables.actions,
+  Allocations.actions,
   Warehouses.actions,
   Locations.actions,
   InventorySettings.actions,
@@ -389,6 +395,8 @@ const policies = [
     BillsLink.lookUp,
     PayablesPurchasingLink.lookUp,
     InvoiceStorage.lookUp,
+    ReceivableStorage.lookUp,
+    InvoicingLink.lookUp,
     Manufacturing.lookUp,
     Hr.lookUp,
   ]),

@@ -69,6 +69,7 @@ import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
+import * as Receivables from "@thomasfosterau/effect-biz-orm/receivables/Receivables";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
 import * as Array from "effect/Array";
@@ -178,6 +179,7 @@ export const layer = Layer.mergeAll(
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
   Payables.layer.pipe(Layer.provide(BankFiles.layer)),
+  Receivables.layer,
   // Slips do not say which order they are for: look up its number here.
   PackingSlipDocuments.layer.pipe(
     Layer.provide(SalesLink.layerShippedOrders),

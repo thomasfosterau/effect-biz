@@ -26,6 +26,7 @@ export const name = "@thomasfosterau/effect-biz";
 
 export * as Actor from "./Actor.js";
 export * as Address from "./Address.js";
+export * as AgeingBands from "./AgeingBands.js";
 export * as Api from "./Api.js";
 export * as Attachments from "./Attachments.js";
 export * as Audit from "./Audit.js";
