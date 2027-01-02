@@ -17,7 +17,9 @@
  * is retried in the same way. A command that fails, or is interrupted, before its commit
  * leaves every store untouched: its staged writes are dropped. A store that
  * cannot be reached at commit fails the command with `Unavailable`, which is
- * not retried: whether that batch applied may be unknown.
+ * not retried: whether that batch applied may be unknown. A store that says it
+ * rolled the batch back ({@link RolledBack}) leaves no such doubt, so that
+ * command is retried, and is `Unavailable` only after the last attempt.
  *
  * - **The service wraps its command**, never the caller; a repository never
  *   opens a transaction itself.
@@ -85,6 +87,24 @@ const isCommandFailed = <E>(
  */
 export type CommitFailure = BizError.ConcurrencyConflict | BizError.Unavailable;
 
+/**
+ * A commit that the store gave up and certainly rolled back, as Postgres does
+ * with the victim of a deadlock: nothing applied, so {@link make} runs the
+ * command again. Only a commit given to `make` fails with it. A caller never
+ * sees it: after the last attempt the command fails with `Unavailable`.
+ */
+export class RolledBack extends Schema.TaggedError<RolledBack, { readonly brand: unique symbol }>()(
+  "RolledBack",
+  {},
+) {
+  /** A fixed message. */
+  override get message(): string {
+    return "The store rolled the commit back";
+  }
+}
+
+const isRolledBack = Schema.is(RolledBack);
+
 const isConflict = Schema.is(BizError.ConcurrencyConflict);
 
 const isUnavailable = Schema.is(BizError.Unavailable);
@@ -100,7 +120,7 @@ export const failureOf = ({ cause }: TransientFailure): CommitFailure =>
     : new BizError.Unavailable({ service: "Database" });
 
 /** A failure of this family as effect-domain's, carried as its cause: {@link failureOf} reads it back. */
-export const toTransient = (failure: CommitFailure): TransientFailure =>
+export const toTransient = (failure: CommitFailure | RolledBack): TransientFailure =>
   new TransientFailure({ message: failure.message, cause: failure });
 
 /**
@@ -221,7 +241,7 @@ export const stage = <W>(
  */
 export const once = <W>(
   journal: Journal<W>,
-  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure>,
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure | RolledBack>,
 ): UnitOfWork["Service"] =>
   Transaction.staged({
     backend: "effect-biz",
@@ -266,7 +286,7 @@ export const noteReads = (
     }),
   );
 
-/** How a unit of work retries a command whose commit conflicted. */
+/** How a unit of work retries a command whose commit conflicted or was rolled back. */
 export interface Options {
   /** How many times the command runs at most, the first included. Default 5. */
   readonly attempts?: number;
@@ -290,18 +310,20 @@ const isOvertaken = <E>(
  * A unit of work over `journal`: its `atomically` opens a fresh
  * buffer, runs the command with it, and hands the staged writes to `commit`,
  * which must apply all of them or none and fail with `ConcurrencyConflict`
- * when a guard does not hold, or `Unavailable` when the store cannot be
- * reached. The commit is uninterruptible. A conflicting commit is retried, and
- * so is a command that fails with the conflict of a version it read itself
+ * when a guard does not hold, {@link RolledBack} when the store gave the batch
+ * up and certainly applied none of it, or `Unavailable` when the store cannot be
+ * reached. The commit is uninterruptible. A commit that conflicts or is rolled
+ * back is retried, and so is a command that fails with the conflict of a version it read itself
  * ({@link noteReads}), as another command overtook it. No other failure of the
  * command is: the conflict of a stale version it was given is returned as it
  * is. After the last attempt it fails with
- * effect-domain's `TransientFailure`, its cause the conflict, which
- * {@link transaction} and {@link within} return as the conflict itself.
+ * effect-domain's `TransientFailure`, its cause the conflict or the rollback,
+ * which {@link transaction} and {@link within} return as the conflict itself
+ * or as `Unavailable`.
  */
 export const make = <W>(
   journal: Journal<W>,
-  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure>,
+  commit: (writes: ReadonlyArray<W>) => Effect.Effect<void, CommitFailure | RolledBack>,
   options: Options = {},
 ): UnitOfWork["Service"] => {
   const schedule = Schedule.exponential(options.backoff ?? "10 millis").pipe(
@@ -321,7 +343,7 @@ export const make = <W>(
           while: (failure) =>
             isCommandFailed(failure)
               ? isOvertaken(reads, failure)
-              : Effect.succeed(isConflict(failure.cause)),
+              : Effect.succeed(isConflict(failure.cause) || isRolledBack(failure.cause)),
         }),
         Effect.mapError((failure) => (isCommandFailed(failure) ? failure.error : failure)),
       ),

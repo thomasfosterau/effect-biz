@@ -136,6 +136,28 @@ layer(Layer.mergeAll(widgetsLayer, outboxLayer, actorLayer), { buildPerTest: tru
       }).pipe(Tenancy.withTenant(tenant)),
     );
 
+    it.effect("runs a command again while its commit is rolled back, then is Unavailable", () =>
+      Effect.gen(function* () {
+        const runs = yield* Ref.make(0);
+        const unitOfWork = UnitOfWork.make(
+          UnitOfWork.memoryJournal,
+          () => Effect.fail(new UnitOfWork.RolledBack()),
+          { attempts: 3, backoff: 0 },
+        );
+        const failure = yield* Effect.flip(
+          UnitOfWork.within(
+            unitOfWork,
+            Effect.andThen(
+              Ref.update(runs, (count) => count + 1),
+              UnitOfWork.stage(UnitOfWork.memoryJournal, Effect.void, UnitOfWork.commitMemory),
+            ),
+          ),
+        );
+        expect(failure).toEqual(new BizError.Unavailable({ service: "Database" }));
+        expect(yield* Ref.get(runs)).toBe(3);
+      }),
+    );
+
     it.effect(
       "returns the command's value, and commits nothing for a command that stages nothing",
       () =>

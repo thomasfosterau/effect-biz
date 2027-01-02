@@ -265,7 +265,9 @@ A caller can act on an outage but not on a bug, so a `SqlError` is one of two th
 - **`BizError.Unavailable`** (`service: "Database"`, HTTP 503): the database cannot be reached or cannot do the work for now. That is a connection, authentication, lock, timeout, deadlock or serialisation failure; on Postgres also too many connections, a shutdown or a system error (SQLSTATE `53`, `57P`, `58`); and on D1 the [transient errors Cloudflare documents](https://developers.cloudflare.com/d1/observability/debug-d1/), known by their message only. A warning is logged with the kind of failure, never the driver's message.
 - **A defect**: anything else, such as bad SQL, a missing table or a broken constraint.
 
-The unit of work does not retry `Unavailable`. A connection can drop after the commit was sent, so a write that failed with it **may have applied**: read again before you repeat it.
+A commit that Postgres refuses with a deadlock (`40P01`) or a serialisation failure (`40001`) certainly rolled back, so the unit of work runs that command again from its load step, as for a version conflict, and it is `Unavailable` only after the last attempt. A warning is logged each time. A write outside `UnitOfWork.transaction` has no command to run again, and fails at once.
+
+The unit of work does not retry any other `Unavailable`. A connection can drop after the commit was sent, so a write that failed with it **may have applied**: read again before you repeat it.
 
 ## Row-level security
 

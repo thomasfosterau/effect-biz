@@ -24,7 +24,9 @@
  * and interruption are core's `UnitOfWork.make`; a nested transaction joins
  * the outer one, with no savepoint. A database that cannot be reached (or is
  * refusing work for now) fails the commit with `Unavailable`, which is not
- * retried; any other `SqlError` is a defect.
+ * retried, unless Postgres rolled the batch back for a deadlock or a
+ * serialisation failure: that command is retried like a conflict. Any other
+ * `SqlError` is a defect.
  *
  * Row-level security will set the tenant inside the commit; this
  * module has no hook for it yet.
@@ -172,6 +174,22 @@ class Unmet {
   }
 }
 
+/** A commit that can say it was certainly rolled back, which the unit of work retries. */
+type Commit = (
+  writes: ReadonlyArray<Write>,
+) => Effect.Effect<void, UnitOfWork.CommitFailure | UnitOfWork.RolledBack>;
+
+/** Fails with `RolledBack` when the database certainly rolled back, and as any other failure does otherwise. */
+const raiseCommit = (
+  error: SqlError.SqlError,
+): Effect.Effect<never, BizError.Unavailable | UnitOfWork.RolledBack> =>
+  SqlFailure.isRolledBack(error)
+    ? Effect.logWarning("Database rolled back a commit").pipe(
+        Effect.annotateLogs({ reason: error.reason._tag }),
+        Effect.andThen(Effect.fail(new UnitOfWork.RolledBack())),
+      )
+    : SqlFailure.raise(error);
+
 /** Fails with the guard's conflict, read after the rollback. */
 const conflictOf = (guard: Guard): Effect.Effect<never, UnitOfWork.CommitFailure> =>
   Effect.flatMap(guard.conflict, Effect.fail);
@@ -197,7 +215,7 @@ const check = (
  * rows its statement returned; an unmet guard rolls the transaction back.
  */
 const transactional =
-  (sql: SqlClient.SqlClient): Committer["Service"]["commit"] =>
+  (sql: SqlClient.SqlClient): Commit =>
   (writes) =>
     Array.isReadonlyArrayEmpty(writes)
       ? Effect.void
@@ -216,7 +234,7 @@ const transactional =
               SqlError.isSqlError(defect) ? Effect.fail(defect) : Effect.die(defect),
             ),
             Effect.catchTags({
-              SqlError: SqlFailure.raise,
+              SqlError: raiseCommit,
               Unmet: (unmet) =>
                 Option.match(guardAt(writes, unmet.index), {
                   onNone: () => Effect.die(unmet),
@@ -257,7 +275,7 @@ const guardStatement = (
  * aborts the batch, and the error names the write whose conflict it is.
  */
 const batched =
-  (sql: SqlClient.SqlClient, batch: Batch["Service"]): Committer["Service"]["commit"] =>
+  (sql: SqlClient.SqlClient, batch: Batch["Service"]): Commit =>
   (writes) =>
     Array.isReadonlyArrayEmpty(writes)
       ? Effect.void
@@ -283,14 +301,20 @@ const batched =
             ),
           );
 
-/** The unit of work and committer for a commit function. */
+/** The unit of work and committer for a commit function: only the unit of work can run a command again. */
 const contextOf = (
-  commit: Committer["Service"]["commit"],
+  commit: Commit,
   options?: UnitOfWork.Options,
 ): Context.Context<UnitOfWork.UnitOfWork | Committer> =>
-  Context.make(Committer, Committer.of({ commit })).pipe(
-    Context.add(UnitOfWork.UnitOfWork, UnitOfWork.make(journal, commit, options)),
-  );
+  Context.make(
+    Committer,
+    Committer.of({
+      commit: (writes) =>
+        Effect.catchTag(commit(writes), "RolledBack", () =>
+          Effect.fail(new BizError.Unavailable({ service: "Database" })),
+        ),
+    }),
+  ).pipe(Context.add(UnitOfWork.UnitOfWork, UnitOfWork.make(journal, commit, options)));
 
 /**
  * The SQL `UnitOfWork` (and its {@link Committer}) for the current dialect:
