@@ -204,6 +204,7 @@ const serviceOf = ({
             documentType: Invoice.ENTITY,
             id,
             companyId: company.id,
+            accountCategory: settled.accountCategory,
             lines,
             tax: settled.tax,
             base,

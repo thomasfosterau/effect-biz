@@ -198,10 +198,8 @@ const serviceOf = ({
     { companyId, supplierId, currency, isTaxInclusive, date, paymentTerms: code, lines }: Priced,
     { baseCurrency, rounding }: Company.Company,
   ) {
-    const treatment = Option.flatMap(
-      yield* profileOf(companyId, supplierId),
-      ({ taxTreatment }) => taxTreatment,
-    );
+    const profile = yield* profileOf(companyId, supplierId);
+    const treatment = Option.flatMap(profile, ({ taxTreatment }) => taxTreatment);
     const tax = yield* taxes.calculate({
       use: "purchases",
       on: date,
@@ -230,7 +228,14 @@ const serviceOf = ({
     const rate = yield* rates.rate({ from: currency, to: baseCurrency, on: date });
     const base = yield* Effect.fromResult(Conversion.convert(tax, rate, rounding.mode));
 
-    return { tax, total, schedule, dueOn: schedule.dueOn, base };
+    return {
+      tax,
+      total,
+      schedule,
+      dueOn: schedule.dueOn,
+      accountCategory: Option.flatMap(profile, ({ accountCategory }) => accountCategory),
+      base,
+    };
   });
 
   /** What of a bill is further off than the company lets through, and what its orders were billed then. */

@@ -57,11 +57,11 @@ export const MODULE = "bills";
 
 /** What bills post to accounts for, beside what inventory and tax do. */
 export const purposes = {
-  /** What suppliers are owed. */
+  /** What suppliers are owed. Its rules may depend on the supplier's category. */
   payable: AccountMapping.Purpose.make(`${MODULE}.payable`),
   /** What goods were billed for beyond what they came at. */
   priceVariance: AccountMapping.Purpose.make(`${MODULE}.price-variance`),
-  /** What is not kept in stock. Its rules may depend on the line's `accountCategory`. */
+  /** What is not kept in stock. Its rules may depend on the line's `accountCategory`, and the supplier's. */
   expense: AccountMapping.Purpose.make(`${MODULE}.expense`),
 } as const;
 
@@ -87,10 +87,7 @@ const negated = ({ amount, currency }: Money.Money) =>
   Money.make(BigDecimal.negate(amount), currency);
 
 const categoryOf = (category: Option.Option<string>): AccountMapping.Facts =>
-  Option.match(category, {
-    onNone: () => ({}),
-    onSome: (productCategory) => ({ productCategory }),
-  });
+  AccountMapping.factOf("productCategory", category);
 
 /** The products of some variants, archived ones too, by variant. */
 const productsOf = Effect.fnUntraced(function* (variantIds: ReadonlyArray<Product.VariantId>) {
@@ -107,7 +104,14 @@ const productsOf = Effect.fnUntraced(function* (variantIds: ReadonlyArray<Produc
 });
 
 /** What a bill comes to for each purpose, which adds up to zero. */
-const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bill) {
+const partsOf = Effect.fnUntraced(function* ({
+  kind,
+  accountCategory: partyCategory,
+  lines,
+  tax,
+  base,
+}: Bill.Bill) {
+  const supplier = AccountMapping.factOf("partyCategory", partyCategory);
   const receiving = yield* Receiving.Receiving;
   const orders = yield* Effect.forEach(
     Rules.orderIdsOf(lines),
@@ -131,7 +135,7 @@ const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bi
     return Option.match(stocked, {
       onNone: () => ({
         purpose: purposes.expense,
-        facts: categoryOf(Option.orElse(accountCategory, () => category)),
+        facts: { ...supplier, ...categoryOf(Option.orElse(accountCategory, () => category)) },
         dimensions,
       }),
       // Goods leave the account that they came to, whatever the line says, and came without dimensions.
@@ -167,7 +171,7 @@ const partsOf = Effect.fnUntraced(function* ({ kind, lines, tax, base }: Bill.Bi
     };
   };
   return [
-    part({ purpose: purposes.payable }, negated(base.gross), negated(tax.gross)),
+    part({ purpose: purposes.payable, facts: supplier }, negated(base.gross), negated(tax.gross)),
     ...Array.map(
       Array.zip(Array.zip(lines, tax.lines), base.lines),
       ([[line, original], { net }]) => part(useOf(line), net, original.net),

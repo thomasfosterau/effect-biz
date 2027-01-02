@@ -66,6 +66,8 @@ const customers = {
         invoicing: Option.some("on-delivery"),
         paymentTerms: Option.none(),
         taxTreatment: Option.some("export"),
+        shippingMethod: Option.some("express"),
+        accountCategory: Option.some("related-party"),
       }),
   ),
   change: (each: Profile.CustomerProfile) =>
@@ -85,6 +87,7 @@ const suppliers = {
         category: Option.none(),
         paymentTerms: Option.some("NET30"),
         taxTreatment: Option.none(),
+        accountCategory: Option.some("related-party"),
       }),
   ),
   change: (each: Profile.SupplierProfile) =>

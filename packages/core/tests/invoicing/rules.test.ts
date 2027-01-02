@@ -84,6 +84,7 @@ describe("issuing an invoice", () => {
         tax,
         base,
         schedule,
+        accountCategory: sample.accountCategory,
         billTo: sample.billTo,
         date: day("2026-07-02"),
         dueOn: schedule.dueOn,

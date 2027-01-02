@@ -52,7 +52,7 @@ const declareParties = (declare: Tables.Declare) => {
   };
 };
 
-/** The columns that both kinds of profile have. */
+/** The columns that both kinds of profile have in the first version, which never change. */
 const termsOf = (declare: Tables.Declare) => ({
   // It is made of its company's id and its party's, so it is no UUID.
   id: declare.text(Profile.ProfileId).primaryKey(),
@@ -63,26 +63,40 @@ const termsOf = (declare: Tables.Declare) => ({
   taxTreatment: declare.text(Schema.String).nullable(),
 });
 
+/** The columns of a customer profile in the first version, which never change. */
+const customerColumns = (declare: Tables.Declare) => ({
+  ...termsOf(declare),
+  creditLimit: declare.json(Money.Money).nullable(),
+  onCreditHold: declare.boolean(),
+  billingAddressId: declare.id(Party.PartyAddressId).nullable(),
+  shippingAddressId: declare.id(Party.PartyAddressId).nullable(),
+  salesRepId: declare.id(Party.PartyId).nullable(),
+  // `group` is a reserved word.
+  group: declare.text(Schema.String).named("customer_group").nullable(),
+  shouldShipComplete: declare.boolean().nullable(),
+  invoicing: declare.text(Profile.InvoicingPolicy).nullable(),
+});
+
+/** The columns of a supplier profile in the first version, which never change. */
+const supplierColumns = (declare: Tables.Declare) => ({
+  ...termsOf(declare),
+  leadTimeDays: declare.integer(Schema.Int).nullable(),
+  minimumOrder: declare.json(Money.Money).nullable(),
+  remittanceAddressId: declare.id(Party.PartyAddressId).nullable(),
+  category: declare.text(Schema.String).nullable(),
+});
+
 const declareProfiles = (declare: Tables.Declare) => {
-  const customers = declare.entity("customer_profiles", Profile.ProfileId, {
-    ...termsOf(declare),
-    creditLimit: declare.json(Money.Money).nullable(),
-    onCreditHold: declare.boolean(),
-    billingAddressId: declare.id(Party.PartyAddressId).nullable(),
-    shippingAddressId: declare.id(Party.PartyAddressId).nullable(),
-    salesRepId: declare.id(Party.PartyId).nullable(),
-    // `group` is a reserved word.
-    group: declare.text(Schema.String).named("customer_group").nullable(),
-    shouldShipComplete: declare.boolean().nullable(),
-    invoicing: declare.text(Profile.InvoicingPolicy).nullable(),
-  });
-  const suppliers = declare.entity("supplier_profiles", Profile.ProfileId, {
-    ...termsOf(declare),
-    leadTimeDays: declare.integer(Schema.Int).nullable(),
-    minimumOrder: declare.json(Money.Money).nullable(),
-    remittanceAddressId: declare.id(Party.PartyAddressId).nullable(),
-    category: declare.text(Schema.String).nullable(),
-  });
+  const customers = declare.entity(
+    "customer_profiles",
+    Profile.ProfileId,
+    customerColumns(declare),
+  );
+  const suppliers = declare.entity(
+    "supplier_profiles",
+    Profile.ProfileId,
+    supplierColumns(declare),
+  );
   return {
     customers,
     suppliers,
@@ -93,12 +107,45 @@ const declareProfiles = (declare: Tables.Declare) => {
   };
 };
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** The first version, which never changes. Its indexes are those of parties and profiles still. */
+const first = Tables.make((declare) => {
   const { indexes: ofParties, ...parties } = declareParties(declare);
   const { indexes: ofProfiles, ...profiles } = declareProfiles(declare);
   return { ...parties, ...profiles, indexes: [...ofParties, ...ofProfiles] };
 });
+
+/** What the second version adds: how a customer's orders ship, and what either is in the accounts. */
+const second = Tables.make((declare) => {
+  const accountCategory = () => declare.text(Schema.String).nullable();
+  return {
+    customers: declare.entity("customer_profiles", Profile.ProfileId, {
+      ...customerColumns(declare),
+      shippingMethod: declare.text(Schema.String).nullable(),
+      accountCategory: accountCategory(),
+    }),
+    suppliers: declare.entity("supplier_profiles", Profile.ProfileId, {
+      ...supplierColumns(declare),
+      accountCategory: accountCategory(),
+    }),
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+
+const everything = ({
+  parties,
+  lookups,
+  customers,
+  suppliers,
+  indexes,
+}: {
+  readonly parties: Tables.Declared;
+  readonly lookups: Tables.Declared;
+  readonly customers: Tables.Declared;
+  readonly suppliers: Tables.Declared;
+  readonly indexes: ReadonlyArray<Tables.Declared>;
+}): ReadonlyArray<Tables.Declared> => [parties, lookups, customers, suppliers, ...indexes];
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -107,13 +154,11 @@ export const module = Migrations.make({
   versions: [
     {
       id: "0001_create_parties",
-      declared: Effect.map(tables, ({ parties, lookups, customers, suppliers, indexes }) => [
-        parties,
-        lookups,
-        customers,
-        suppliers,
-        ...indexes,
-      ]),
+      declared: Effect.map(first, everything),
+    },
+    {
+      id: "0002_add_shipping_and_accounts",
+      declared: Effect.map(tables, everything),
     },
   ],
 });

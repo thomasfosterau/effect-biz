@@ -11,7 +11,7 @@ Imports core's foundation, effect-auth (an optional peer of core that this modul
 ## Invariants
 
 - **`make` validates and authorises**, and a provider does neither.
-- **An issued invoice never changes** but to be credited, paid or voided, or to follow a customer who was merged. What it was issued with (customer, company, tax, schedule, rate) is on it, and is never read again from where it came from.
+- **An issued invoice never changes** but to be credited, paid or voided, or to follow a customer who was merged. What it was issued with (customer, company, tax, schedule, rate, and the customer's account category) is on it, and is never read again from where it came from.
 - **A number is taken only by `issue`**, last of what may refuse it and in its unit of work, so that there are no gaps. A voided invoice keeps its number.
 - **Tax, terms and rate are of the invoice's own day.** A draft's are a preview for the day it was last changed.
 - **Nothing is issued without a tax code for each line.** A draft may be.

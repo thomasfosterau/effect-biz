@@ -1,0 +1,5 @@
+---
+"@thomasfosterau/effect-biz": minor
+---
+
+Say on a customer's profile how their orders are shipped, and on a customer's or supplier's what they are in the accounts. A sales order takes the profile's `shippingMethod` unless it says otherwise. An invoice, a credit note and a bill keep the profile's `accountCategory`, and a rule of the company's account mapping may depend on it, as the new fact `partyCategory`: what related companies owe, for example, can have a receivable account of its own. `AccountMapping.factOf` makes the facts of a value that may not be known.

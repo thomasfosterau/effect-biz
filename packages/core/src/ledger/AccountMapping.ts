@@ -64,6 +64,8 @@ export const Facts = Schema.Struct({
   expenseCategory: value,
   /** A product's category in the accounts, its `accountCategory`. */
   productCategory: value,
+  /** A customer's or supplier's category in the accounts, its profile's `accountCategory`. */
+  partyCategory: value,
   /** A department, by its id. */
   department: value,
   /** A warehouse, by its id. */
@@ -86,11 +88,28 @@ export const precedence: ReadonlyArray<keyof Facts> = [
   "payItem",
   "expenseCategory",
   "productCategory",
+  "partyCategory",
   "department",
   "warehouse",
   "paymentMethod",
   "documentType",
 ];
+
+/**
+ * One fact, if it is known, to spread among others.
+ *
+ * @example
+ * ```ts
+ * import { Option } from "effect";
+ * import * as AccountMapping from "@thomasfosterau/effect-biz/ledger/AccountMapping";
+ *
+ * console.log(AccountMapping.factOf("partyCategory", Option.some("related-party")));
+ * // { partyCategory: "related-party" }
+ * console.log(AccountMapping.factOf("partyCategory", Option.none())); // {}
+ * ```
+ */
+export const factOf = (name: keyof Facts, known: Option.Option<string>): Facts =>
+  Option.match(known, { onNone: () => ({}), onSome: (each) => ({ [name]: each }) });
 
 /** The account that something of a purpose is posted to. */
 export const Rule = Schema.Struct({

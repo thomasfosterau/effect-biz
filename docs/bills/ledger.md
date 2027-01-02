@@ -56,7 +56,7 @@ One journal for each bill, on the bill's own day, in the company's own currency.
 
 What goes to one account is one line, or one for each set of `dimensions` that the bill's lines have. Only `bills.expense` and `bills.price-variance` have them: what is owed, the tax and the goods that came are not told apart by them. The amounts are the bill's `base`, and so agree with it to the cent. One in another currency has what each line was in that currency too, and the rate.
 
-A rule for `bills.expense` may depend on the line's `accountCategory`, or its product's (`productCategory`), and one for the tax on the tax code. A rule for any of them may depend on the kind of document, `Bill`. Keep rules for the two of inventory's to `productCategory`, so that goods leave the account they came to.
+A rule for `bills.payable` or `bills.expense` may depend on the `accountCategory` of the supplier's [profile](../party/parties.md#trading-terms-profiles) (`partyCategory`), which the bill keeps as it was when it was last changed or submitted. A rule for `bills.expense` may also depend on the line's `accountCategory`, or its product's (`productCategory`), and one for the tax on the tax code. A rule for any of them may depend on the kind of document, `Bill`. Keep rules for the two of inventory's to `productCategory`, so that goods leave the account they came to.
 
 Voiding posts the opposite, on the day the bill is voided. A bill that comes to nothing has no journal. Make the payable account a control account, so that nobody posts to it by hand.
 

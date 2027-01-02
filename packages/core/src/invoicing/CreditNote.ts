@@ -82,6 +82,8 @@ export class CreditNote extends Schema.Class<CreditNote, { readonly brand: uniqu
   tax: Calculation.Calculation,
   /** What the customer no longer owes, with the tax. */
   total: Money.Money,
+  /** What the customer is in the company's accounts, which says what account it is owed on, as the invoice has it. */
+  accountCategory: Schema.OptionFromNullOr(Document.Text),
   /** What it comes to in the company's own currency, at the invoice's rate. */
   base: Conversion.Conversion,
   /** When it was issued. */

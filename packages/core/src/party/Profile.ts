@@ -111,12 +111,16 @@ export class CustomerProfile extends Schema.Class<
   group: Schema.OptionFromNullOr(Text),
   /** Whether its orders ship only once all of them is there; `None` for as each order says. */
   shouldShipComplete: Schema.OptionFromNullOr(Schema.Boolean),
+  /** How its orders are shipped unless they say otherwise, as the host names it: `"express"`. */
+  shippingMethod: Schema.OptionFromNullOr(Text),
   /** When its orders may be invoiced; `None` for as each order says. */
   invoicing: Schema.OptionFromNullOr(InvoicingPolicy),
   /** The code of the payment terms that its documents name unless given others: `"NET30"`. */
   paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
   /** How it is taxed when that is not as others are, for the company's tax rules to name: `"export"`. */
   taxTreatment: Schema.OptionFromNullOr(Text),
+  /** What it is in the company's accounts, for its account mapping to name: `"related-party"`. */
+  accountCategory: Schema.OptionFromNullOr(Text),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -146,6 +150,8 @@ export class SupplierProfile extends Schema.Class<
   paymentTerms: Schema.OptionFromNullOr(PaymentTerm.Code),
   /** How it is taxed when that is not as others are, for the company's tax rules to name: `"export"`. */
   taxTreatment: Schema.OptionFromNullOr(Text),
+  /** What it is in the company's accounts, for its account mapping to name: `"related-party"`. */
+  accountCategory: Schema.OptionFromNullOr(Text),
   /** Who created and last changed it, its version and archive state. */
   audit: Audit.AuditFields,
 }) {}
@@ -166,12 +172,16 @@ export const CustomerInput = Schema.Struct({
   group: Schema.optionalKey(Text),
   /** Whether its orders ship only once all of them is there. */
   shouldShipComplete: Schema.optionalKey(Schema.Boolean),
+  /** How its orders are shipped unless they say otherwise, as the host names it. */
+  shippingMethod: Schema.optionalKey(Text),
   /** When its orders may be invoiced. */
   invoicing: Schema.optionalKey(InvoicingPolicy),
   /** The code of the payment terms that its documents name unless given others. */
   paymentTerms: Schema.optionalKey(PaymentTerm.Code),
   /** How it is taxed when that is not as others are, for the company's tax rules to name. */
   taxTreatment: Schema.optionalKey(Text),
+  /** What it is in the company's accounts, for its account mapping to name: `"related-party"`. */
+  accountCategory: Schema.optionalKey(Text),
 });
 
 /** All of a customer profile's terms. */
@@ -193,6 +203,8 @@ export const SupplierInput = Schema.Struct({
   paymentTerms: Schema.optionalKey(PaymentTerm.Code),
   /** How it is taxed when that is not as others are, for the company's tax rules to name. */
   taxTreatment: Schema.optionalKey(Text),
+  /** What it is in the company's accounts, for its account mapping to name: `"related-party"`. */
+  accountCategory: Schema.optionalKey(Text),
 });
 
 /** All of a supplier profile's terms. */

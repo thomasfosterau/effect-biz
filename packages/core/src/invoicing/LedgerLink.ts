@@ -54,9 +54,9 @@ export const MODULE = "invoicing";
 
 /** What invoicing posts to accounts for. */
 export const purposes = {
-  /** What customers owe. */
+  /** What customers owe. Its rules may depend on the customer's category. */
   receivable: AccountMapping.Purpose.make(`${MODULE}.receivable`),
-  /** What was sold, before tax. Its rules may depend on the product's category. */
+  /** What was sold, before tax. Its rules may depend on the product's category and the customer's. */
   revenue: AccountMapping.Purpose.make(`${MODULE}.revenue`),
 } as const;
 
@@ -82,11 +82,13 @@ const negated = ({ amount, currency }: Money.Money) =>
 /** What a document comes to for each purpose, which adds up to zero. */
 const partsOf = ({
   documentType,
+  accountCategory: partyCategory,
   lines,
   tax,
   base,
 }: InvoicePostings.Billed): ReadonlyArray<JournalLines.Part> => {
   const { rate } = base;
+  const customer = AccountMapping.factOf("partyCategory", partyCategory);
   /** An amount as an invoice has it, which a credit note takes off again. */
   const signed = (amount: Money.Money) =>
     documentType === CreditNote.ENTITY ? negated(amount) : amount;
@@ -103,17 +105,17 @@ const partsOf = ({
     ...(rate.from !== rate.to && { original: { amount: signed(original), rate } }),
   });
   return [
-    part({ purpose: purposes.receivable }, base.gross, tax.gross),
+    part({ purpose: purposes.receivable, facts: customer }, base.gross, tax.gross),
     ...Array.map(
       Array.zip(Array.zip(lines, tax.lines), base.lines),
       ([[{ accountCategory, dimensions }, original], { net }]) =>
         part(
           {
             purpose: purposes.revenue,
-            facts: Option.match(accountCategory, {
-              onNone: () => ({}),
-              onSome: (productCategory) => ({ productCategory }),
-            }),
+            facts: {
+              ...customer,
+              ...AccountMapping.factOf("productCategory", accountCategory),
+            },
           },
           negated(net),
           negated(original.net),

@@ -83,11 +83,10 @@ export const makeWorkings = Effect.map(
     /** The tax on an invoice as it is on a day, which every line must have. */
     const taxOn = Effect.fnUntraced(function* (
       company: Company.Company,
-      { customerId, currency, isTaxInclusive, lines }: Header,
+      { currency, isTaxInclusive, lines }: Header,
+      treatment: Option.Option<string>,
       on: CalendarDate.CalendarDate,
     ) {
-      const profile = yield* profileOf(company, customerId);
-      const treatment = Option.flatMap(profile, ({ taxTreatment }) => taxTreatment);
       return yield* taxes
         .calculate({
           use: "sales",
@@ -104,6 +103,13 @@ export const makeWorkings = Effect.map(
         })
         .pipe(asWorker("Taxes", company));
     });
+
+    /** What an invoice takes from its customer's profile as it is now: how they are taxed, and booked. */
+    const termsOf = (company: Company.Company, { customerId }: Header) =>
+      Effect.map(profileOf(company, customerId), (profile) => ({
+        treatment: Option.flatMap(profile, ({ taxTreatment }) => taxTreatment),
+        accountCategory: Option.flatMap(profile, ({ accountCategory }) => accountCategory),
+      }));
 
     /** What of a total is due when. */
     const scheduleOf = (
@@ -176,7 +182,8 @@ export const makeWorkings = Effect.map(
         header: Header,
         date: CalendarDate.CalendarDate,
       ) {
-        const tax = yield* taxOn(company, header, date).pipe(
+        const { treatment, accountCategory } = yield* termsOf(company, header);
+        const tax = yield* taxOn(company, header, treatment, date).pipe(
           Effect.asSome,
           Effect.catchTag("BusinessRuleViolation", (error) =>
             isMissing(error) ? Effect.succeedNone : Effect.fail(error),
@@ -185,7 +192,7 @@ export const makeWorkings = Effect.map(
         const total = Rules.totalDue(header.currency, header.lines, tax);
         const schedule = yield* scheduleOf(company, header.paymentTerms, date, total);
 
-        return { date, tax, total, schedule, dueOn: schedule.dueOn };
+        return { accountCategory, date, tax, total, schedule, dueOn: schedule.dueOn };
       }),
       /** What an invoice comes to as it is issued on a day. */
       settle: Effect.fnUntraced(function* (
@@ -193,10 +200,18 @@ export const makeWorkings = Effect.map(
         header: Header,
         date: CalendarDate.CalendarDate,
       ) {
-        const tax = yield* taxOn(company, header, date);
+        const { treatment, accountCategory } = yield* termsOf(company, header);
+        const tax = yield* taxOn(company, header, treatment, date);
         const schedule = yield* scheduleOf(company, header.paymentTerms, date, tax.gross);
 
-        return { date, tax, total: tax.gross, schedule, dueOn: schedule.dueOn };
+        return {
+          accountCategory,
+          date,
+          tax,
+          total: tax.gross,
+          schedule,
+          dueOn: schedule.dueOn,
+        };
       }),
     };
   },

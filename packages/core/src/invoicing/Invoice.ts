@@ -108,6 +108,8 @@ export class Invoice extends Schema.Class<Invoice, { readonly brand: unique symb
   tax: Schema.OptionFromNullOr(Calculation.Calculation),
   /** What the customer owes: with the tax, where that is known. */
   total: Money.Money,
+  /** What the customer is in the company's accounts, which says what account it is owed on. */
+  accountCategory: Schema.OptionFromNullOr(Document.Text),
   /** What it comes to in the company's own currency, once it is issued. */
   base: Schema.OptionFromNullOr(Conversion.Conversion),
   /** What its credit notes come to, with the tax, once it has one that is issued. */

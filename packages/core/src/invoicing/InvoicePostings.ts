@@ -55,7 +55,7 @@ export type Posting = typeof Posting.Type;
 export type Posted = Invoice.Invoice | CreditNote.CreditNote;
 
 /** What of an invoice or a credit note is posted. */
-export interface Billed extends Pick<Posted, "id" | "companyId" | "lines"> {
+export interface Billed extends Pick<Posted, "id" | "companyId" | "accountCategory" | "lines"> {
   /** Which of them it is. */
   readonly documentType: typeof Invoice.ENTITY | typeof CreditNote.ENTITY;
   /** The tax on it. */
@@ -66,8 +66,8 @@ export interface Billed extends Pick<Posted, "id" | "companyId" | "lines"> {
 
 /** What of a document is posted: nothing of a draft. */
 export const billedOf = (document: Posted): Option.Option<Billed> => {
-  const { id, companyId, lines, status } = document;
-  const own = { id, companyId, lines };
+  const { id, companyId, accountCategory, lines, status } = document;
+  const own = { id, companyId, accountCategory, lines };
   if (status === "draft") return Option.none();
   return "invoiceId" in document
     ? Option.some({

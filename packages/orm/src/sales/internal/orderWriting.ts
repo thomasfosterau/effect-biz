@@ -151,7 +151,9 @@ export const writingOrders = Effect.map(
           customerReference: Option.fromUndefinedOr(input.customerReference),
           requestedOn: Option.fromUndefinedOr(input.requestedOn),
           warehouseId: Option.fromUndefinedOr(input.warehouseId),
-          shippingMethod: Option.fromUndefinedOr(input.shippingMethod),
+          shippingMethod: Option.orElse(Option.fromUndefinedOr(input.shippingMethod), () =>
+            Option.flatMap(profile, ({ shippingMethod }) => shippingMethod),
+          ),
           shouldShipComplete:
             input.shouldShipComplete ??
             Option.getOrElse(

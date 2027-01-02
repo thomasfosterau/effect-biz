@@ -10,6 +10,7 @@ import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTe
 import * as Calculation from "@thomasfosterau/effect-biz/tax/Calculation";
 import * as Conversion from "@thomasfosterau/effect-biz/tax/Conversion";
 import { isNotNull } from "@thomasfosterau/effect-orm/Expr";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
@@ -131,17 +132,24 @@ const second = Tables.make((declare) => {
   };
 });
 
+/** The columns of both documents in the third version, which never change. */
+const thirdColumns = (declare: Tables.Declare) => {
+  const requestKey = () => declare.text(Document.RequestKey).nullable();
+  return {
+    invoices: { ...secondColumns(declare), requestKey: requestKey() },
+    creditNotes: { ...noteColumns(declare), requestKey: requestKey() },
+  };
+};
+
 /** The third version, which never changes: one document answers each request. */
 const third = Tables.make((declare) => {
-  const requestKey = () => declare.text(Document.RequestKey).nullable();
-  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, {
-    ...secondColumns(declare),
-    requestKey: requestKey(),
-  });
-  const creditNotes = declare.entity("invoicing_credit_notes", CreditNote.CreditNoteId, {
-    ...noteColumns(declare),
-    requestKey: requestKey(),
-  });
+  const columns = thirdColumns(declare);
+  const invoices = declare.entity("invoicing_invoices", Invoice.InvoiceId, columns.invoices);
+  const creditNotes = declare.entity(
+    "invoicing_credit_notes",
+    CreditNote.CreditNoteId,
+    columns.creditNotes,
+  );
   return {
     invoices,
     creditNotes,
@@ -158,18 +166,62 @@ const third = Tables.make((declare) => {
   };
 });
 
-/** The tables as they are now, for the repositories: an invoice is paid on a day. */
-export const tables = Effect.zipWith(
-  third,
-  Tables.make((declare) => ({
+/** The columns of both documents in the fourth version, which never change. */
+const fourthColumns = (declare: Tables.Declare) => {
+  const { invoices, creditNotes } = thirdColumns(declare);
+  return {
+    invoices: { ...invoices, paidOn: declare.text(CalendarDate.CalendarDate).nullable() },
+    creditNotes,
+  };
+};
+
+/** The fourth version, which never changes: an invoice is paid on a day. */
+const fourth = Tables.make((declare) => {
+  const columns = fourthColumns(declare);
+  return {
+    invoices: declare.entity("invoicing_invoices", Invoice.InvoiceId, columns.invoices),
+    creditNotes: declare.entity(
+      "invoicing_credit_notes",
+      CreditNote.CreditNoteId,
+      columns.creditNotes,
+    ),
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Tables.make((declare) => {
+  const columns = fourthColumns(declare);
+  const accountCategory = () => declare.text(Document.Text).nullable();
+  return {
     invoices: declare.entity("invoicing_invoices", Invoice.InvoiceId, {
-      ...secondColumns(declare),
-      requestKey: declare.text(Document.RequestKey).nullable(),
-      paidOn: declare.text(CalendarDate.CalendarDate).nullable(),
+      ...columns.invoices,
+      accountCategory: accountCategory(),
     }),
-  })),
-  (before, now) => ({ ...before, ...now }),
+    creditNotes: declare.entity("invoicing_credit_notes", CreditNote.CreditNoteId, {
+      ...columns.creditNotes,
+      accountCategory: accountCategory(),
+    }),
+  };
+});
+
+/** The indexes as they have been since the third version. */
+const indexes = Effect.map(Effect.all([first, second, third], { concurrency: 1 }), (versions) =>
+  Array.flatMap(versions, (each) => each.indexes),
 );
+
+/** What a version since the third declares. */
+const declaredBy = <E, R>(
+  now: Effect.Effect<
+    { readonly invoices: Tables.Declared; readonly creditNotes: Tables.Declared },
+    E,
+    R
+  >,
+) =>
+  Effect.zipWith(now, indexes, ({ invoices, creditNotes }, all): ReadonlyArray<Tables.Declared> => [
+    invoices,
+    creditNotes,
+    ...all,
+  ]);
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -182,38 +234,28 @@ export const module = Migrations.make({
     },
     {
       id: "0002_create_credit_notes",
-      declared: Effect.zipWith(first, second, (before, { invoices, creditNotes, indexes }) => [
-        invoices,
-        creditNotes,
-        ...before.indexes,
-        ...indexes,
-      ]),
-    },
-    {
-      id: "0003_add_request_keys",
-      declared: Effect.map(
-        Effect.all([first, second, third], { concurrency: 1 }),
-        ([before, { indexes }, now]) => [
-          now.invoices,
-          now.creditNotes,
-          ...before.indexes,
-          ...indexes,
-          ...now.indexes,
-        ],
-      ),
-    },
-    {
-      id: "0004_add_paid_invoices",
-      declared: Effect.map(
-        Effect.all([first, second, third, tables], { concurrency: 1 }),
-        ([before, { indexes }, { indexes: keys }, { invoices, creditNotes }]) => [
+      declared: Effect.zipWith(
+        first,
+        second,
+        (before, { invoices, creditNotes, indexes: added }) => [
           invoices,
           creditNotes,
           ...before.indexes,
-          ...indexes,
-          ...keys,
+          ...added,
         ],
       ),
+    },
+    {
+      id: "0003_add_request_keys",
+      declared: declaredBy(third),
+    },
+    {
+      id: "0004_add_paid_invoices",
+      declared: declaredBy(fourth),
+    },
+    {
+      id: "0005_add_account_category",
+      declared: declaredBy(tables),
     },
   ],
 });

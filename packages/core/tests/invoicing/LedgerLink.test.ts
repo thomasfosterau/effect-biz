@@ -133,6 +133,7 @@ const issue = Effect.fnUntraced(function* (amount: string, currency = AUD, to = 
   });
   const mark = { ...(yield* sampleOf(Document.Mark)), reason: Option.none() };
   const decided = Rules.issued(invoice, yield* Company.get(companyId), {
+    accountCategory: invoice.accountCategory,
     billTo: invoice.billTo,
     date: day("2026-06-30"),
     dueOn: day("2026-06-30"),

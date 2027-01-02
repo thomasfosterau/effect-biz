@@ -161,6 +161,8 @@ export class Bill extends Schema.Class<Bill, { readonly brand: unique symbol }>(
   tax: Calculation.Calculation,
   /** What it comes to, with the tax. */
   total: Money.Money,
+  /** What the supplier is in the company's accounts, which says what account it is owed on. */
+  accountCategory: Schema.OptionFromNullOr(Document.Text),
   /** What it comes to in the company's base currency, and the rate. */
   base: Conversion.Conversion,
   /** A remark on it, for staff. */

@@ -20,6 +20,7 @@ import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
@@ -28,6 +29,7 @@ import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -421,6 +423,41 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
         );
         expect(yield* settled()).toEqual({ "goods-received": "40", paid: "4", payable: "-44" });
         yield* bill(books, sent, "CR-1", "10", "4", "credit");
+        expect(yield* settled()).toEqual({});
+      }).pipe(inCompany),
+    );
+
+    it.effect("a supplier is owed on the account of what they were when they billed", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const books = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const profiles = yield* Profiles.Profiles;
+        const companyId = yield* Tenancy.currentCompany;
+        const when = { partyCategory: "related-party" };
+        const related = yield* newAccount("related", "liability");
+        const fees = yield* newAccount("related-fees", "expense");
+        yield* AccountMappings.AccountMappings.use((mappings) =>
+          mappings.set({
+            rules: [
+              { purpose: LedgerLink.purposes.payable, when, accountId: related.id },
+              { purpose: LedgerLink.purposes.expense, when, accountId: fees.id },
+            ],
+          }),
+        );
+        yield* profiles.setSupplierProfile(companyId, books.clay, {
+          accountCategory: "related-party",
+        });
+        const { id } = yield* bills.create({
+          supplierId: books.clay,
+          supplierNumber: "INV-1",
+          date: day("1970-01-01"),
+          lines: [{ description: "Advice", quantity: quantity("1"), unitPrice: money("10") }],
+        });
+        yield* approve(id);
+        yield* profiles.setSupplierProfile(companyId, books.clay, {});
+        expect(yield* settled()).toEqual({ "related-fees": "10", paid: "1", related: "-11" });
+        yield* bills.void(id);
         expect(yield* settled()).toEqual({});
       }).pipe(inCompany),
     );

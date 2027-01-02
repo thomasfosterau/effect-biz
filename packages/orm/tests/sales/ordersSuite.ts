@@ -182,6 +182,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           shouldShipComplete: true,
           invoicing: "on-delivery",
           paymentTerms: "NET30",
+          shippingMethod: "express",
         });
         const asked = yield* orders.create({ customerId });
         const told = yield* orders.create({
@@ -189,18 +190,26 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           shouldShipComplete: false,
           invoicing: "manual",
           paymentTerms: "20TH",
+          shippingMethod: "pickup",
         });
-        const cleared = yield* orders.update(asked.id, { paymentTerms: Option.none() });
+        const cleared = yield* orders.update(asked.id, {
+          paymentTerms: Option.none(),
+          shippingMethod: Option.none(),
+        });
         expect(
-          Array.map([asked, told, cleared], ({ shouldShipComplete, invoicing, paymentTerms }) => [
-            shouldShipComplete,
-            invoicing,
-            Option.getOrElse(paymentTerms, () => "none"),
-          ]),
+          Array.map(
+            [asked, told, cleared],
+            ({ shouldShipComplete, invoicing, paymentTerms, shippingMethod }) => [
+              shouldShipComplete,
+              invoicing,
+              Option.getOrElse(paymentTerms, () => "none"),
+              Option.getOrElse(shippingMethod, () => "none"),
+            ],
+          ),
         ).toEqual([
-          [true, "on-delivery", "NET30"],
-          [false, "manual", "20TH"],
-          [true, "on-delivery", "none"],
+          [true, "on-delivery", "NET30", "express"],
+          [false, "manual", "20TH", "pickup"],
+          [true, "on-delivery", "none", "none"],
         ]);
       }));
 
