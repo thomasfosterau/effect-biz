@@ -18,8 +18,7 @@
 
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
-import * as Option from "effect/Option";
-import * as Order from "effect/Order";
+import type * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
@@ -29,6 +28,7 @@ import * as Id from "../Id.js";
 import * as Quantity from "../Quantity.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
+import * as Revisions from "./internal/revisions.js";
 
 /** The kind of entity a bill of materials is: what errors, events and policies name. */
 export const ENTITY = "BillOfMaterials";
@@ -278,23 +278,6 @@ export interface BillOfMaterialsQuery extends Query.Query<BillOfMaterials> {
   readonly componentVariantIds?: ReadonlyArray<Product.VariantId>;
 }
 
-const isOn = (
-  { status, validFrom, validUntil }: BillOfMaterials,
-  on: CalendarDate.CalendarDate,
-): boolean =>
-  status === "active" &&
-  Option.exists(validFrom, (from) => from <= on) &&
-  Option.getOrElse(
-    Option.map(validUntil, (until) => on <= until),
-    () => true,
-  );
-
-/** The bill that takes over from the other is the greater. */
-const Precedence = Order.combine(
-  Order.mapInput(Option.makeOrder(Order.String), ({ validFrom }: BillOfMaterials) => validFrom),
-  Order.mapInput(Order.Number, ({ revision }: BillOfMaterials) => revision),
-);
-
 /**
  * Which of one variant's bills in a company is in effect on a day: of the
  * active ones whose days it is among, the one that started last, and of those
@@ -320,9 +303,4 @@ const Precedence = Order.combine(
 export const inEffect = (
   bills: ReadonlyArray<BillOfMaterials>,
   on: CalendarDate.CalendarDate,
-): Option.Option<BillOfMaterials> => {
-  const current = Array.filter(bills, (bill) => isOn(bill, on));
-  return Array.isReadonlyArrayNonEmpty(current)
-    ? Option.some(Array.max(current, Precedence))
-    : Option.none();
-};
+): Option.Option<BillOfMaterials> => Revisions.inEffect(bills, on);

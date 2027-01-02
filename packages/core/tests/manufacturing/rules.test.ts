@@ -129,7 +129,7 @@ describe("the next revision", () => {
         note: Option.some("Thicker legs"),
       });
       const { id } = yield* sampleOf(BillOfMaterials.BillOfMaterials);
-      const { next } = Rules.revised(bill, { id, revision: bill.revision + 1, audit: bill.audit });
+      const { next } = Rules.decide.revised(bill, { id, revision: bill.revision + 1, audit: bill.audit });
       expect([next.status, next.validFrom, next.validUntil]).toEqual([
         "draft",
         Option.none(),
@@ -271,7 +271,7 @@ describe("putting a bill into effect", () => {
     Effect.gen(function* () {
       expect(
         codeOf(
-          Rules.activated(yield* billWith(changes), day("2026-07-01"), Option.some(day(until))),
+          Rules.decide.activated(yield* billWith(changes), day("2026-07-01"), Option.some(day(until))),
         ),
       ).toBe(expected);
     }),

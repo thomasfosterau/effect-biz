@@ -1,5 +1,5 @@
 /**
- * What the package that stores bills of materials shares with this module: the
+ * What the package that stores manufacturing shares with this module: the
  * pure decisions that any provider which keeps them itself makes. It is
  * internal and exempt from semver.
  *
@@ -10,5 +10,9 @@
 export * as Costing from "./internal/costing.js";
 /** What making something takes, and where something is used. */
 export * as Exploding from "./internal/explosion.js";
+/** What bills of materials and routings have in common: each is a revision, in effect from a day. */
+export * as Revisions from "./internal/revisions.js";
+/** What the commands on a routing and on a work centre decide. */
+export * as RoutingRules from "./internal/routing.js";
 /** What the commands on a bill of materials decide. */
 export * as Rules from "./internal/rules.js";

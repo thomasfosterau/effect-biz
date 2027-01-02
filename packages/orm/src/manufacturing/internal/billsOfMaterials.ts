@@ -335,7 +335,7 @@ const serviceOf = ({
           });
           yield* verify(bill, Option.none());
 
-          return yield* store.insert(Rules.drafted(bill));
+          return yield* store.insert(Rules.decide.drafted(bill));
         }),
       );
     }),
@@ -351,7 +351,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "update");
           const added = yield* registry.validate(BillOfMaterials.ENTITY, extensions ?? {});
-          const decided = Rules.updated(current, {
+          const decided = Rules.decide.updated(current, {
             ...changes,
             ...replaced,
             extensions: { ...current.extensions, ...added },
@@ -371,7 +371,7 @@ const serviceOf = ({
           const revision = yield* nextRevision(current.companyId, current.variantId);
           const audit = yield* Audit.created;
           return yield* store
-            .insert(Rules.revised(current, { id: next, revision, audit }))
+            .insert(Rules.decide.revised(current, { id: next, revision, audit }))
             .pipe(Tenancy.withCompany(current.companyId));
         }),
       );
@@ -382,7 +382,7 @@ const serviceOf = ({
           yield* inState(current, ["draft", "active"], "activate");
           const from = input.from ?? (yield* todayAt(company));
           const decided = yield* Effect.fromResult(
-            Rules.activated(current, from, given(input.until)),
+            Rules.decide.activated(current, from, given(input.until)),
           );
           yield* verify(decided.next, Option.some(from));
 
@@ -392,7 +392,7 @@ const serviceOf = ({
     }),
     retire: Effect.fnUntraced(function* (id, version) {
       return yield* change(store.load(id, version), (current) =>
-        Effect.as(inState(current, ["active"], "retire"), Rules.retired(current)),
+        Effect.as(inState(current, ["active"], "retire"), Rules.decide.retired(current)),
       );
     }),
     archive: setArchived("archive"),
