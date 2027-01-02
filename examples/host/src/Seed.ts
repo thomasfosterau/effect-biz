@@ -32,6 +32,7 @@ import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
@@ -43,6 +44,8 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as PayCalendars from "@thomasfosterau/effect-biz/payroll/PayCalendars";
+import * as PayItems from "@thomasfosterau/effect-biz/payroll/PayItems";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
@@ -80,6 +83,7 @@ const businesses = [
     timeZone: "Australia/Sydney",
     fiscalYearStart: { month: 7, day: 1 },
     city: "Sydney",
+    subdivision: "NSW",
     postcode: "2000",
     price: "aud",
     tax: { from: "2000-07-01", percentage: "10" },
@@ -93,6 +97,7 @@ const businesses = [
     timeZone: "Pacific/Auckland",
     fiscalYearStart: { month: 4, day: 1 },
     city: "Auckland",
+    subdivision: "AUK",
     postcode: "1010",
     price: "nzd",
     tax: { from: "2010-10-01", percentage: "15" },
@@ -466,7 +471,10 @@ const addStaff = Effect.fnUntraced(function* () {
 });
 
 /** Ana runs the company, and Kim heads the department that Lee is in, and has a laptop for. */
-const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typeof addStaff>>) {
+const employ = Effect.fnUntraced(function* (
+  staff: Effect.Success<ReturnType<typeof addStaff>>,
+  { country, currency, subdivision }: Business,
+) {
   const employees = yield* Employees.Employees;
   const startsOn = CalendarDate.CalendarDate.make("2024-07-01");
   const ana = yield* employees.hire({ partyId: staff.ana, startsOn });
@@ -492,6 +500,45 @@ const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typ
       placedOn: startsOn,
     }),
   );
+  yield* EmploymentContracts.EmploymentContracts.use((contracts) =>
+    contracts.start({
+      employeeId: lee.id,
+      startsOn,
+      terms: {
+        employmentType: "full-time",
+        hours: { perWeek: Decimal.make("38"), pattern: Option.none() },
+        pay: { per: "year", rate: money("78000", currency), award: Option.none() },
+        payCalendar: Option.some("FORTNIGHTLY"),
+        region: Option.some({ country: Country.CountryCode.make(country), subdivision }),
+      },
+    }),
+  );
+});
+
+/** How the company pays them: every second week, for their hours and any overtime. */
+const addPayroll = Effect.fnUntraced(function* () {
+  yield* PayCalendars.PayCalendars.use((calendars) =>
+    calendars.create({
+      code: "FORTNIGHTLY",
+      name: "Every second Wednesday",
+      frequency: "fortnightly",
+      startsOn: CalendarDate.CalendarDate.make("2024-07-01"),
+      paymentOffset: 3,
+    }),
+  );
+  const items = yield* PayItems.PayItems;
+  yield* items.create({
+    code: "ORD",
+    name: "Ordinary hours",
+    kind: "ordinary-earnings",
+    calculation: { _tag: "OrdinaryRate", times: Decimal.make("1") },
+  });
+  yield* items.create({
+    code: "OT150",
+    name: "Overtime, time and a half",
+    kind: "overtime",
+    calculation: { _tag: "OrdinaryRate", times: Decimal.make("1.5") },
+  });
 });
 
 const opening = (day: number) => new BusinessHours.Opening({ day, from: "09:00", to: "17:00" });
@@ -553,7 +600,8 @@ const add = Effect.fn("Seed.add")(function* () {
       setUp(business, products, parties).pipe(
         Effect.andThen(addBooks(business)),
         Effect.andThen(stock(business, products)),
-        Effect.andThen(employ(staff)),
+        Effect.andThen(employ(staff, business)),
+        Effect.andThen(addPayroll()),
         Effect.andThen(addSupport(business)),
         Tenancy.withCompany(business.id),
       ),

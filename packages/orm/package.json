@@ -92,6 +92,10 @@
       "types": "./dist/webhooks/Webhooks.d.ts",
       "default": "./dist/webhooks/Webhooks.js"
     },
+    "./payroll/Payroll": {
+      "types": "./dist/payroll/Payroll.d.ts",
+      "default": "./dist/payroll/Payroll.js"
+    },
     "./dimensions/Dimensions": {
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"

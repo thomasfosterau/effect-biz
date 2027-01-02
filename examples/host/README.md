@@ -72,7 +72,7 @@ JSON
 | [HttpApis.ts](src/HttpApis.ts), [Rpcs.ts](src/Rpcs.ts) | Every module's groups in one JSON:API and one RPC group |
 | [Pages.ts](src/Pages.ts) | Invoices and purchase orders as web pages, which a browser prints |
 | [Host.ts](src/Host.ts) | The three above in one layer, over whichever database and server it is given |
-| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates, payment terms, dimensions, who works there and under whom, and a laptop that one of them has |
+| [Seed.ts](src/Seed.ts) | What a new tenant needs: companies, numbering, approval policies, prices, a warehouse with stock in it, a chart of accounts, tax codes, exchange rates, payment terms, dimensions, who works there and under whom, how they are paid, and a laptop that one of them has |
 | [main.ts](src/main.ts) | The process |
 
 Leaving a service out is a compile error that names it. Leaving a subscriber out is not, so go through each module's guide in [docs/](../../docs).
@@ -88,6 +88,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, `purge` of `WebhookDeliveryQueue` for all of them at once, and `Stocktakes.openDue` for each company that counts in cycles. To let a company have [one journal a day](../../docs/inventory/ledger.md#one-journal-a-day) of its stock, mount `DailyJournals` and schedule `LedgerLink.postDays` too. A company that had stock before you mounted `StockReports` needs `StockReports.rebuildMovements` [once](../../docs/inventory/reports.md#setting-it-up), and one that had orders before `SalesReports` needs [`SalesReports.rebuildBookings`](../../docs/sales/reports.md#setting-it-up).
 - **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a carrier charges.
 - **Leave.** `LeaveRules` has one rule, as an example: give it those of the law and the agreements that your companies are under. Nothing accrues leave by itself: call `LeaveLedger.accrue` with each pay run, or on a schedule ([HR](../../docs/hr/leave.md)). Only admins ask for leave, as no user here is known to be an employee: write a policy that lets each ask for their own, on `LeaveAccount::"<employee id>"`.
+- **Payroll.** It has pay calendars, pay items and what each employee is paid, and no country's rules. Give yours to `PayrollRules.layer` before you ask how an item is taxed, or keep what an employee declared ([payroll](../../docs/payroll/README.md#the-rules-of-a-country)).
 - **Tickets.** Schedule `TicketTargets.announceDue` every few minutes, for each company that answers them. No public holidays are known, so tickets fall due on them: give `Localisation.layer` your calendars.
 - **Tax numbers.** It keeps none of its employees'. To keep them, provide `Hr.layerTaxNumbers` ([HR](../../docs/orm/hr.md#tax-numbers)).
 

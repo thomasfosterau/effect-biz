@@ -82,6 +82,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their services, payees' accounts and payment batches, and the migrations of their tables |
 | `./payables/BillsLink` | What makes payables of supplier bills |
 | `./payables/PayablesSubscriber` | What takes approvals to payment batches, and joins payables and payees' accounts to merged parties |
+| `./payroll/Payroll` | [Payroll](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payroll.md): its services, and the migrations of its tables |
 | `./WebhookInbox` | Which [incoming webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/webhooks.md) were acted on, and the migration of its table |
 | `./SecretStore` | [Secrets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/secrets.md#in-your-database), each encrypted, and the migration of their table |
 | `./dimensions/Dimensions` | [Dimensions](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/dimensions.md): their services, and the migrations of their tables |
