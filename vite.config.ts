@@ -230,6 +230,16 @@ export default defineConfig({
           "effect/casting-awareness": "off",
         },
       },
+      // 4 sites, each with a `// SAFETY:` comment: a report names its dimensions
+      // and measures in its type, which a schema, a table or a row made by going
+      // through them can't say.
+      {
+        files: ["packages/core/src/Report.ts", "packages/orm/src/Reports.ts"],
+        rules: {
+          "typescript/no-unsafe-type-assertion": "off",
+          "effect/casting-awareness": "off",
+        },
+      },
       // Each provider of a ledger has errors and needs of its own. The public
       // signature adds them up; the body, over any registry, cannot name them.
       {

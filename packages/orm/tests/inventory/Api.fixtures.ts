@@ -1,7 +1,9 @@
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
+import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as SqlStockReports from "../../src/inventory/StockReports.ts";
 import { hostOver } from "../../../core/tests/inventory/Api.fixtures.ts";
 import { money, servicesOver } from "./fixtures.ts";
 import { sqlite } from "../databases.ts";
@@ -24,4 +26,13 @@ const layerPost = Layer.succeed(
 );
 
 /** Inventory over both surfaces, on SQLite. */
-export const host = hostOver(servicesOver(storesIn(sqlite.database), layerPost));
+export const host = hostOver(
+  StockReports.layer.pipe(
+    Layer.provideMerge(SqlStockReports.layer),
+    Layer.provideMerge(
+      servicesOver(storesIn(sqlite.database, [SqlStockReports.module]), layerPost, [
+        StockReports.actions,
+      ]),
+    ),
+  ),
+);

@@ -34,7 +34,7 @@ The settings change first, then each variant by itself, which is valued the old 
 
 ## Reports
 
-`report` says what a company's stock was worth at any moment, by adding up the entries. `costs` has what each variant is worth now, with its layers, and `entries` the history.
+`report` says what a company's stock was worth at any moment, by adding up the entries. `costs` has what each variant is worth now, with its layers, and `entries` the history. What moved, by day and warehouse, is in [another report](reports.md).
 
 ## Events
 

@@ -43,6 +43,7 @@ import * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/Replen
 import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
 import * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
 import * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
@@ -197,6 +198,7 @@ const everyday = [
   Stocktakes.actions,
   Shipments.actions,
   ReplenishmentRules.actions,
+  StockReports.actions,
   Accounts.actions,
   Journals.actions,
   Balances.actions,
@@ -234,6 +236,7 @@ const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
+const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -294,6 +297,12 @@ const policies = [
     ],
     (id) => permit({ id: `invoice-posts-${id}`, principal: invoicePoster, action: action(id) }),
   ),
+  // The subscriber that adds up what stock moved.
+  permit({
+    id: "stock-reports-read-stock",
+    principal: stockReporter,
+    action: action(Stock.actions.action("read")),
+  }),
   // The website's forms, which anybody fills in.
   permit({
     id: "website-captures-leads",

@@ -33,6 +33,7 @@ import * as StockLevel from "../StockLevel.js";
 import * as StockMove from "../StockMove.js";
 import * as StockReceipt from "../StockReceipt.js";
 import * as StockRecord from "../StockRecord.js";
+import * as StockReports from "../StockReports.js";
 import * as StockTransfer from "../StockTransfer.js";
 import * as Stocktake from "../Stocktake.js";
 import * as Stocktakes from "../Stocktakes.js";
@@ -381,6 +382,11 @@ export const withArrivals = <A, E extends BizError.BizError, R>(
 export const withValuations = <A, E extends BizError.BizError, R>(
   call: (valuations: Valuations.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Valuations.Valuations.use(call));
+
+/** Runs a call of `StockReports` as the caller. */
+export const withReports = <A, E extends BizError.BizError, R>(
+  call: (reports: StockReports.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(StockReports.StockReports.use(call));
 
 /** Runs a call of `Receipts` as the caller. */
 export const withReceipts = <A, E extends BizError.BizError, R>(

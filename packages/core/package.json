@@ -222,6 +222,10 @@
       "types": "./dist/Repository.d.ts",
       "default": "./dist/Repository.js"
     },
+    "./Report": {
+      "types": "./dist/Report.d.ts",
+      "default": "./dist/Report.js"
+    },
     "./Retention": {
       "types": "./dist/Retention.d.ts",
       "default": "./dist/Retention.js"
@@ -689,6 +693,10 @@
     "./inventory/StockRecord": {
       "types": "./dist/inventory/StockRecord.d.ts",
       "default": "./dist/inventory/StockRecord.js"
+    },
+    "./inventory/StockReports": {
+      "types": "./dist/inventory/StockReports.d.ts",
+      "default": "./dist/inventory/StockReports.js"
     },
     "./inventory/StockTransfer": {
       "types": "./dist/inventory/StockTransfer.d.ts",

@@ -10,6 +10,7 @@ import type * as ReplenishmentRules from "@thomasfosterau/effect-biz/inventory/R
 import type * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
 import type * as Shipments from "@thomasfosterau/effect-biz/inventory/Shipments";
 import type * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import type * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
 import type * as Stocktakes from "@thomasfosterau/effect-biz/inventory/Stocktakes";
 import type * as Transfers from "@thomasfosterau/effect-biz/inventory/Transfers";
 import type * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
@@ -32,7 +33,8 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.ValuationGroup)
   .add(InventoryHttpApi.DocumentGroup)
   .add(InventoryHttpApi.ShipmentGroup)
-  .add(InventoryHttpApi.RuleGroup);
+  .add(InventoryHttpApi.RuleGroup)
+  .add(InventoryHttpApi.ReportGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -52,6 +54,7 @@ type Services =
   | Reservations.Reservations
   | Shipments.Shipments
   | Stock.Stock
+  | StockReports.StockReports
   | Stocktakes.Stocktakes
   | Transfers.Transfers
   | Valuations.Valuations
@@ -79,6 +82,9 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       HttpApiBuilder.group(HostApi, "replenishment", (handlers) =>
         handlers.handleAll(InventoryHttpApi.ruleHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "stock-reports", (handlers) =>
+        handlers.handleAll(InventoryHttpApi.reportHandlers),
+      ),
     ).pipe(HttpRouter.provideRequest(services)),
     InventoryRpc.layerWarehouse,
     InventoryRpc.layerStock,
@@ -86,6 +92,7 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
     InventoryRpc.layerDocument,
     InventoryRpc.layerShipment,
     InventoryRpc.layerRule,
+    InventoryRpc.layerReport,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of inventory. */
@@ -95,6 +102,7 @@ export const rpcs = InventoryRpc.WarehouseRpcs.merge(
   InventoryRpc.DocumentRpcs,
   InventoryRpc.ShipmentRpcs,
   InventoryRpc.RuleRpcs,
+  InventoryRpc.ReportRpcs,
 );
 
 /** A typed client of each surface. */
@@ -107,6 +115,7 @@ export const clients = Effect.all(
       "stock-documents",
       "shipments",
       "replenishment",
+      "stock-reports",
     ]),
     rpc: RpcTest.makeClient(rpcs),
   },

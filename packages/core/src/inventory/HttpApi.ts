@@ -28,6 +28,7 @@ import * as Struct from "effect/Struct";
 import * as Api from "../Api.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as JsonApi from "../JsonApi.js";
+import * as Report from "../Report.js";
 import type * as Adjustments from "./Adjustments.js";
 import type * as Arrivals from "./Arrivals.js";
 import * as Carriers from "./Carriers.js";
@@ -52,6 +53,7 @@ import * as StockLevel from "./StockLevel.js";
 import * as StockMove from "./StockMove.js";
 import * as StockReceipt from "./StockReceipt.js";
 import * as StockRecord from "./StockRecord.js";
+import * as StockReports from "./StockReports.js";
 import * as StockTransfer from "./StockTransfer.js";
 import * as Stocktake from "./Stocktake.js";
 import type * as Stocktakes from "./Stocktakes.js";
@@ -797,6 +799,19 @@ export const ValuationGroup = Group.make("stock-valuation")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** Every query of `StockReports`. */
+export const ReportGroup = Group.make("stock-reports")
+  .add(
+    Endpoint.collectionAction(MoveResource, "movements.query", {
+      path: "/stock-moves/movements",
+      payload: Schema.Struct({ meta: Report.requestOf(StockReports.Movements) }),
+      success: Schema.Struct({ meta: Api.page(Report.rowOf(StockReports.Movements)) }),
+      error: JsonApi.ValidationError,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 /** Every command and query of `Receipts`, `Transfers`, `Adjustments` and `Stocktakes`. */
 export const DocumentGroup = Group.make("stock-documents")
   .add(
@@ -1434,6 +1449,18 @@ export const valuationHandlers: JsonApi.HandlersOf<
         JsonApiQuery.canonicalPairs(costsQuery)(query),
       );
     }),
+};
+
+/** The handlers of {@link ReportGroup}. */
+export const reportHandlers: JsonApi.HandlersOf<
+  typeof ReportGroup,
+  StockReports.StockReports | Api.CallerServices
+> = {
+  "movements.query": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReports((reports) => reports.movements(meta)),
+      (answer) => ({ meta: answer }),
+    ),
 };
 
 /** The handlers of {@link DocumentGroup}. */
