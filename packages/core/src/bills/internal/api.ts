@@ -31,6 +31,7 @@ export const SearchBills = Schema.Struct({
   holding: Schema.optionalKey(
     Schema.Struct({
       orderIds: Schema.optionalKey(Schema.Array(PurchaseOrder.PurchaseOrderId)),
+      isDisputed: Schema.optionalKey(Schema.Boolean),
     }),
   ),
 });

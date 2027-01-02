@@ -38,6 +38,8 @@ export const BillRpcs = RpcGroup.make(
     error,
   }),
   Rpc.make("bill.revise", { payload: { id, version }, success, error }),
+  Rpc.make("bill.dispute", { payload: { id, reason: Document.Text, version }, success, error }),
+  Rpc.make("bill.end-dispute", { payload: { id, version }, success, error }),
   Rpc.make("bill.void", {
     payload: { id, reason: Schema.optionalKey(Document.Text), version },
     success,
@@ -84,6 +86,10 @@ export const layer = BillRpcs.toLayer({
     Internal.withBills((bills) => bills.submit(at, comment, read)),
   "bills.bill.revise": ({ id: at, version: read }) =>
     Internal.withBills((bills) => bills.revise(at, read)),
+  "bills.bill.dispute": ({ id: at, reason, version: read }) =>
+    Internal.withBills((bills) => bills.dispute(at, reason, read)),
+  "bills.bill.end-dispute": ({ id: at, version: read }) =>
+    Internal.withBills((bills) => bills.endDispute(at, read)),
   "bills.bill.void": ({ id: at, reason, version: read }) =>
     Internal.withBills((bills) => bills.void(at, reason, read)),
   "bills.settings.get": () => Internal.withBillSettings((settings) => settings.get),

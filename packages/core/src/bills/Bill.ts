@@ -178,6 +178,8 @@ export class Bill extends Schema.Class<Bill, { readonly brand: unique symbol }>(
   rejected: Schema.OptionFromNullOr(Document.Mark),
   /** When it was voided. */
   voided: Schema.OptionFromNullOr(Document.Mark),
+  /** Since when the company has been in dispute with the supplier about it, while it is. */
+  disputed: Schema.OptionFromNullOr(Document.Mark),
   /** Extension fields, by namespace. */
   extensions: Extension.Extensions,
   /** Who changed it, when, and its version. */
@@ -306,4 +308,6 @@ export type UpdateInput = typeof UpdateInput.Type;
 export interface BillQuery extends Query.Query<Bill> {
   /** A line charges for any of these orders. */
   readonly orderIds?: ReadonlyArray<string>;
+  /** Whether the company disputes it. */
+  readonly isDisputed?: boolean;
 }

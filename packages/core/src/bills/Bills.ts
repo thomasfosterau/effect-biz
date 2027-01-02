@@ -21,9 +21,10 @@ import type * as Parties from "../party/Parties.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Document from "../purchasing/Document.js";
 import * as Bill from "./Bill.js";
 
-const verbs = ["create", "read", "list", "update", "submit", "void"] as const;
+const verbs = ["create", "read", "list", "update", "submit", "dispute", "void"] as const;
 
 /** What a caller may do with bills. */
 export type Verb = (typeof verbs)[number];
@@ -85,6 +86,13 @@ export interface Service {
   /** Makes a bill that waits for approval a draft again; what was asked for is withdrawn. */
   readonly revise: (id: Bill.BillId, version?: number) => Changed;
   /**
+   * Says that the company disputes an approved bill, and why, so that whatever
+   * pays it waits. It stays approved, and counts as before.
+   */
+  readonly dispute: (id: Bill.BillId, reason: string, version?: number) => Changed;
+  /** Ends a dispute: the bill is right after all. A wrong one is voided instead. */
+  readonly endDispute: (id: Bill.BillId, version?: number) => Changed;
+  /**
    * Voids a bill, whether it was approved or not. It stays, counts for
    * nothing, and lets its number be entered again.
    */
@@ -144,6 +152,15 @@ export const make = (
       revise: Effect.fn("Bills.revise")(function* (id, version) {
         yield* authorize("update", id);
         return yield* provider.revise(id, version);
+      }),
+      dispute: Effect.fn("Bills.dispute")(function* (id, raw, version) {
+        const reason = yield* validated(Document.Text, raw);
+        yield* authorize("dispute", id);
+        return yield* provider.dispute(id, reason, version);
+      }),
+      endDispute: Effect.fn("Bills.endDispute")(function* (id, version) {
+        yield* authorize("dispute", id);
+        return yield* provider.endDispute(id, version);
       }),
       void: Effect.fn("Bills.void")(function* (id, reason, version) {
         yield* authorize("void", id);

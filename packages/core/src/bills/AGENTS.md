@@ -15,7 +15,7 @@ Imports only core's foundation, the party, catalogue, purchasing, payment terms,
 - **A supplier's number counts once** for a company, supplier and kind, whatever its case and spaces, until that bill is voided. The store holds this, as two people may enter it at once.
 - **A status is always `statusOf`** the rest of the bill, through `derived` in `internal/rules.ts`. Never set it.
 - **Tax, total, schedule and base amounts are always worked out**, of a draft too, and again when it is submitted. Never take them from a caller.
-- **An approved bill never changes**: it is voided, and entered again.
+- **An approved bill never changes**: it is voided, and entered again. That it is `disputed` is not its status: it still counts, and only what pays it waits.
 - **A bill is matched when it is submitted**, to what the approved ones left of its orders, by `Matching.match`. What is off is kept as its `mismatches`, and is `None` again once the draft changes. Never approve one without matching it.
 - **Whatever approves a bill, or voids an approved one, counts it** on its orders in the same unit of work (`tallied`), onto the very read that it was matched to, which is what stops two from passing at once.
 - **Approving never posts.** The subscriber in `./LedgerLink` does, after the event: one journal for each bill, keyed by its id, and its opposite once it is voided. Its amounts are those of `base`, never worked out again.
@@ -32,4 +32,5 @@ Imports only core's foundation, the party, catalogue, purchasing, payment terms,
 - **Order link** — the line of a purchase order that a bill's line charges for, and which **part** of it: the goods or the freight.
 - **Mismatch** — something of a bill that is further off from its orders than the company's **tolerances** let through.
 - **Cleared** — what bills take off what was received and not billed. The **variance** is what they were for beyond what the goods came at.
+- **Dispute** — the company has told the supplier that an approved bill is wrong, and does not pay it meanwhile.
 - **Base** — what it comes to in the company's base currency, at the rate of its date.
