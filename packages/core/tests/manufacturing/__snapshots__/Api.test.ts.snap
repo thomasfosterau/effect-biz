@@ -4,6 +4,84 @@ exports[`the contract > is this OpenAPI document 1`] = `
 {
   "components": {
     "schemas": {
+      "AlreadyExistsDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "already_exists",
+                      ],
+                      "type": "string",
+                    },
+                  ],
+                },
+                "detail": {
+                  "type": "string",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "meta": {
+                  "type": "object",
+                },
+                "source": {
+                  "allOf": [
+                    {
+                      "additionalProperties": {},
+                      "type": "object",
+                    },
+                  ],
+                  "properties": {
+                    "header": {
+                      "type": "string",
+                    },
+                    "parameter": {
+                      "type": "string",
+                    },
+                    "pointer": {
+                      "type": "string",
+                    },
+                  },
+                  "type": "object",
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "409",
+                      ],
+                      "type": "string",
+                    },
+                  ],
+                },
+                "title": {
+                  "type": "string",
+                },
+              },
+              "required": [
+                "status",
+                "code",
+              ],
+              "type": "object",
+            },
+            "minItems": 1,
+            "type": "array",
+          },
+          "meta": {
+            "type": "object",
+          },
+        },
+        "required": [
+          "errors",
+        ],
+        "type": "object",
+      },
       "BadRequestEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -693,6 +771,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "DailyHoursEncoded": {
+        "type": "string",
+      },
+      "EfficiencyEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "value",
+        ],
+        "type": "object",
+      },
       "ForbiddenDocument": {
         "additionalProperties": false,
         "properties": {
@@ -780,6 +873,22 @@ exports[`the contract > is this OpenAPI document 1`] = `
         },
         "required": [
           "value",
+        ],
+        "type": "object",
+      },
+      "HourlyCostEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string",
+          },
+          "currency": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "amount",
+          "currency",
         ],
         "type": "object",
       },
@@ -1112,6 +1221,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "MinutesEncoded": {
+        "type": "string",
+      },
       "NotAcceptableEncoded": {
         "additionalProperties": false,
         "properties": {
@@ -1267,6 +1379,331 @@ exports[`the contract > is this OpenAPI document 1`] = `
           "errors",
         ],
         "type": "object",
+      },
+      "RoutingDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": false,
+                "properties": {
+                  "companyId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "extensions": {
+                    "type": "object",
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "operations": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "minLength": 1,
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "type": "string",
+                        },
+                        "instructions": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "moveMinutes": {
+                          "$ref": "#/components/schemas/MinutesEncoded",
+                        },
+                        "queueMinutes": {
+                          "$ref": "#/components/schemas/MinutesEncoded",
+                        },
+                        "runMinutes": {
+                          "$ref": "#/components/schemas/MinutesEncoded",
+                        },
+                        "setupMinutes": {
+                          "$ref": "#/components/schemas/MinutesEncoded",
+                        },
+                        "workCentreId": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "workCentreId",
+                        "setupMinutes",
+                        "runMinutes",
+                        "queueMinutes",
+                        "moveMinutes",
+                        "instructions",
+                      ],
+                      "type": "object",
+                    },
+                    "type": "array",
+                  },
+                  "productId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "quantity": {
+                    "$ref": "#/components/schemas/MadeQuantityEncoded",
+                  },
+                  "revision": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer",
+                  },
+                  "status": {
+                    "enum": [
+                      "draft",
+                      "active",
+                      "obsolete",
+                    ],
+                    "type": "string",
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "variantId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "companyId",
+                  "variantId",
+                  "productId",
+                  "revision",
+                  "status",
+                  "quantity",
+                  "operations",
+                  "note",
+                  "validFrom",
+                  "validUntil",
+                  "extensions",
+                ],
+                "type": "object",
+              },
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^[^A-Z]*$",
+                  },
+                ],
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "type": "string",
+              },
+              "meta": {
+                "additionalProperties": false,
+                "properties": {
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "createdAt": {
+                    "type": "string",
+                  },
+                  "createdBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                  },
+                  "updatedBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "createdAt",
+                  "createdBy",
+                  "updatedAt",
+                  "updatedBy",
+                  "version",
+                  "archivedAt",
+                ],
+                "type": "object",
+              },
+              "type": {
+                "enum": [
+                  "routings",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "type",
+              "id",
+              "attributes",
+            ],
+            "type": "object",
+          },
+          "meta": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "createdAt": {
+                "type": "string",
+              },
+              "createdBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "updatedAt": {
+                "type": "string",
+              },
+              "updatedBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy",
+              "version",
+              "archivedAt",
+            ],
+            "type": "object",
+          },
+        },
+        "required": [
+          "data",
+        ],
+        "type": "object",
+      },
+      "RoutingOperations": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "minLength": 1,
+              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+              "type": "string",
+            },
+            "instructions": {
+              "minLength": 1,
+              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+              "type": "string",
+            },
+            "moveMinutes": {
+              "$ref": "#/components/schemas/MinutesEncoded",
+            },
+            "queueMinutes": {
+              "$ref": "#/components/schemas/MinutesEncoded",
+            },
+            "runMinutes": {
+              "$ref": "#/components/schemas/MinutesEncoded",
+            },
+            "setupMinutes": {
+              "$ref": "#/components/schemas/MinutesEncoded",
+            },
+            "workCentreId": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+          "required": [
+            "code",
+            "workCentreId",
+          ],
+          "type": "object",
+        },
+        "maxItems": 200,
+        "type": "array",
       },
       "UnauthenticatedDocument": {
         "additionalProperties": false,
@@ -1577,6 +2014,211 @@ exports[`the contract > is this OpenAPI document 1`] = `
         },
         "required": [
           "errors",
+        ],
+        "type": "object",
+      },
+      "WorkCentreDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "minLength": 1,
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "type": "string",
+                  },
+                  "companyId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "efficiency": {
+                    "$ref": "#/components/schemas/EfficiencyEncoded",
+                  },
+                  "extensions": {
+                    "type": "object",
+                  },
+                  "hoursPerDay": {
+                    "$ref": "#/components/schemas/DailyHoursEncoded",
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "type": "string",
+                  },
+                  "rates": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "labour": {
+                        "$ref": "#/components/schemas/HourlyCostEncoded",
+                      },
+                      "machine": {
+                        "$ref": "#/components/schemas/HourlyCostEncoded",
+                      },
+                      "overhead": {
+                        "$ref": "#/components/schemas/HourlyCostEncoded",
+                      },
+                    },
+                    "required": [
+                      "labour",
+                      "machine",
+                      "overhead",
+                    ],
+                    "type": "object",
+                  },
+                  "stations": {
+                    "maximum": 10000,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "subdivision": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                },
+                "required": [
+                  "companyId",
+                  "code",
+                  "name",
+                  "hoursPerDay",
+                  "stations",
+                  "efficiency",
+                  "subdivision",
+                  "rates",
+                  "extensions",
+                ],
+                "type": "object",
+              },
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^[^A-Z]*$",
+                  },
+                ],
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "type": "string",
+              },
+              "meta": {
+                "additionalProperties": false,
+                "properties": {
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "createdAt": {
+                    "type": "string",
+                  },
+                  "createdBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                  },
+                  "updatedBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "createdAt",
+                  "createdBy",
+                  "updatedAt",
+                  "updatedBy",
+                  "version",
+                  "archivedAt",
+                ],
+                "type": "object",
+              },
+              "type": {
+                "enum": [
+                  "work-centres",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "type",
+              "id",
+              "attributes",
+            ],
+            "type": "object",
+          },
+          "meta": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "createdAt": {
+                "type": "string",
+              },
+              "createdBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "updatedAt": {
+                "type": "string",
+              },
+              "updatedBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy",
+              "version",
+              "archivedAt",
+            ],
+            "type": "object",
+          },
+        },
+        "required": [
+          "data",
         ],
         "type": "object",
       },
@@ -5508,10 +6150,4585 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/routings": {
+      "get": {
+        "operationId": "routings.routing.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[cursor]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[size]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "archivedState",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "workCentreId",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "extensions": {
+                                "type": "object",
+                              },
+                              "note": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "operations": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "code": {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "instructions": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                    "moveMinutes": {
+                                      "$ref": "#/components/schemas/MinutesEncoded",
+                                    },
+                                    "queueMinutes": {
+                                      "$ref": "#/components/schemas/MinutesEncoded",
+                                    },
+                                    "runMinutes": {
+                                      "$ref": "#/components/schemas/MinutesEncoded",
+                                    },
+                                    "setupMinutes": {
+                                      "$ref": "#/components/schemas/MinutesEncoded",
+                                    },
+                                    "workCentreId": {
+                                      "allOf": [
+                                        {
+                                          "pattern": "^[^A-Z]*$",
+                                        },
+                                      ],
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "code",
+                                    "workCentreId",
+                                    "setupMinutes",
+                                    "runMinutes",
+                                    "queueMinutes",
+                                    "moveMinutes",
+                                    "instructions",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "productId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "quantity": {
+                                "$ref": "#/components/schemas/MadeQuantityEncoded",
+                              },
+                              "revision": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer",
+                              },
+                              "status": {
+                                "enum": [
+                                  "draft",
+                                  "active",
+                                  "obsolete",
+                                ],
+                                "type": "string",
+                              },
+                              "validFrom": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CalendarDate",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "validUntil": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CalendarDate",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "variantId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "variantId",
+                              "productId",
+                              "revision",
+                              "status",
+                              "quantity",
+                              "operations",
+                              "note",
+                              "validFrom",
+                              "validUntil",
+                              "extensions",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "routings",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidQueryDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+      "post": {
+        "operationId": "routings.routing.create",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "extensions": {
+                            "type": "object",
+                          },
+                          "note": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "operations": {
+                            "$ref": "#/components/schemas/RoutingOperations",
+                          },
+                          "quantity": {
+                            "$ref": "#/components/schemas/MadeQuantityEncoded",
+                          },
+                          "variantId": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "variantId",
+                          "quantity",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "routings",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "attributes",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/vnd.api+json;profile="https://thomasfosterau.github.io/effect-jsonapi/profiles/idempotency/v1"": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "operations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "instructions": {
+                                    "anyOf": [
+                                      {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "moveMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "queueMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "runMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "setupMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "workCentreId": {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "code",
+                                  "workCentreId",
+                                  "setupMinutes",
+                                  "runMinutes",
+                                  "queueMinutes",
+                                  "moveMinutes",
+                                  "instructions",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "productId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "revision": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer",
+                            },
+                            "status": {
+                              "enum": [
+                                "draft",
+                                "active",
+                                "obsolete",
+                              ],
+                              "type": "string",
+                            },
+                            "validFrom": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "validUntil": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "variantId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "variantId",
+                            "productId",
+                            "revision",
+                            "status",
+                            "quantity",
+                            "operations",
+                            "note",
+                            "validFrom",
+                            "validUntil",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "routings",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/{id}": {
+      "get": {
+        "operationId": "routings.routing.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "operations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "instructions": {
+                                    "anyOf": [
+                                      {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "moveMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "queueMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "runMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "setupMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "workCentreId": {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "code",
+                                  "workCentreId",
+                                  "setupMinutes",
+                                  "runMinutes",
+                                  "queueMinutes",
+                                  "moveMinutes",
+                                  "instructions",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "productId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "revision": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer",
+                            },
+                            "status": {
+                              "enum": [
+                                "draft",
+                                "active",
+                                "obsolete",
+                              ],
+                              "type": "string",
+                            },
+                            "validFrom": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "validUntil": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "variantId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "variantId",
+                            "productId",
+                            "revision",
+                            "status",
+                            "quantity",
+                            "operations",
+                            "note",
+                            "validFrom",
+                            "validUntil",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "routings",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+      "patch": {
+        "operationId": "routings.routing.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "extensions": {
+                            "type": "object",
+                          },
+                          "note": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "operations": {
+                            "$ref": "#/components/schemas/RoutingOperations",
+                          },
+                          "quantity": {
+                            "$ref": "#/components/schemas/MadeQuantityEncoded",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "id": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "meta": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "version": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                        },
+                        "required": [
+                          "version",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "routings",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "attributes",
+                      "meta",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "note": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "operations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  "instructions": {
+                                    "anyOf": [
+                                      {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "moveMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "queueMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "runMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "setupMinutes": {
+                                    "$ref": "#/components/schemas/MinutesEncoded",
+                                  },
+                                  "workCentreId": {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "code",
+                                  "workCentreId",
+                                  "setupMinutes",
+                                  "runMinutes",
+                                  "queueMinutes",
+                                  "moveMinutes",
+                                  "instructions",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "productId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "revision": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer",
+                            },
+                            "status": {
+                              "enum": [
+                                "draft",
+                                "active",
+                                "obsolete",
+                              ],
+                              "type": "string",
+                            },
+                            "validFrom": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "validUntil": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "variantId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "variantId",
+                            "productId",
+                            "revision",
+                            "status",
+                            "quantity",
+                            "operations",
+                            "note",
+                            "validFrom",
+                            "validUntil",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "routings",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/{id}/activate": {
+      "post": {
+        "operationId": "routings.routing.activate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                      "until": {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingDocument",
+                },
+              },
+            },
+            "description": "RoutingDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/{id}/archive": {
+      "post": {
+        "operationId": "routings.routing.archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingDocument",
+                },
+              },
+            },
+            "description": "RoutingDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/{id}/restore": {
+      "post": {
+        "operationId": "routings.routing.restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingDocument",
+                },
+              },
+            },
+            "description": "RoutingDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/{id}/retire": {
+      "post": {
+        "operationId": "routings.routing.retire",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingDocument",
+                },
+              },
+            },
+            "description": "RoutingDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/routings/{id}/revise": {
+      "post": {
+        "operationId": "routings.routing.revise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingDocument",
+                },
+              },
+            },
+            "description": "RoutingDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "routings",
+        ],
+      },
+    },
+    "/work-centres": {
+      "get": {
+        "operationId": "work-centres.work-centre.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[cursor]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page[size]",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+              ],
+            },
+          },
+          {
+            "in": "query",
+            "name": "searchText",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "archivedState",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "code": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "efficiency": {
+                                "$ref": "#/components/schemas/EfficiencyEncoded",
+                              },
+                              "extensions": {
+                                "type": "object",
+                              },
+                              "hoursPerDay": {
+                                "$ref": "#/components/schemas/DailyHoursEncoded",
+                              },
+                              "name": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "rates": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "labour": {
+                                    "$ref": "#/components/schemas/HourlyCostEncoded",
+                                  },
+                                  "machine": {
+                                    "$ref": "#/components/schemas/HourlyCostEncoded",
+                                  },
+                                  "overhead": {
+                                    "$ref": "#/components/schemas/HourlyCostEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "labour",
+                                  "machine",
+                                  "overhead",
+                                ],
+                                "type": "object",
+                              },
+                              "stations": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                              "subdivision": {
+                                "anyOf": [
+                                  {
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "code",
+                              "name",
+                              "hoursPerDay",
+                              "stations",
+                              "efficiency",
+                              "subdivision",
+                              "rates",
+                              "extensions",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "work-centres",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidQueryDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-centres",
+        ],
+      },
+      "post": {
+        "operationId": "work-centres.work-centre.create",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "efficiency": {
+                            "$ref": "#/components/schemas/EfficiencyEncoded",
+                          },
+                          "extensions": {
+                            "type": "object",
+                          },
+                          "hoursPerDay": {
+                            "$ref": "#/components/schemas/DailyHoursEncoded",
+                          },
+                          "name": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "rates": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "labour": {
+                                "$ref": "#/components/schemas/HourlyCostEncoded",
+                              },
+                              "machine": {
+                                "$ref": "#/components/schemas/HourlyCostEncoded",
+                              },
+                              "overhead": {
+                                "$ref": "#/components/schemas/HourlyCostEncoded",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "stations": {
+                            "maximum": 10000,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "subdivision": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "hoursPerDay",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "work-centres",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "attributes",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/vnd.api+json;profile="https://thomasfosterau.github.io/effect-jsonapi/profiles/idempotency/v1"": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "efficiency": {
+                              "$ref": "#/components/schemas/EfficiencyEncoded",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "hoursPerDay": {
+                              "$ref": "#/components/schemas/DailyHoursEncoded",
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "rates": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "labour": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                                "machine": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                                "overhead": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                              },
+                              "required": [
+                                "labour",
+                                "machine",
+                                "overhead",
+                              ],
+                              "type": "object",
+                            },
+                            "stations": {
+                              "maximum": 10000,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                            "subdivision": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "code",
+                            "name",
+                            "hoursPerDay",
+                            "stations",
+                            "efficiency",
+                            "subdivision",
+                            "rates",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "work-centres",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/AlreadyExistsDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | AlreadyExists | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-centres",
+        ],
+      },
+    },
+    "/work-centres/{id}": {
+      "get": {
+        "operationId": "work-centres.work-centre.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "efficiency": {
+                              "$ref": "#/components/schemas/EfficiencyEncoded",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "hoursPerDay": {
+                              "$ref": "#/components/schemas/DailyHoursEncoded",
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "rates": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "labour": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                                "machine": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                                "overhead": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                              },
+                              "required": [
+                                "labour",
+                                "machine",
+                                "overhead",
+                              ],
+                              "type": "object",
+                            },
+                            "stations": {
+                              "maximum": 10000,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                            "subdivision": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "code",
+                            "name",
+                            "hoursPerDay",
+                            "stations",
+                            "efficiency",
+                            "subdivision",
+                            "rates",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "work-centres",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-centres",
+        ],
+      },
+      "patch": {
+        "operationId": "work-centres.work-centre.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attributes": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "efficiency": {
+                            "$ref": "#/components/schemas/EfficiencyEncoded",
+                          },
+                          "extensions": {
+                            "type": "object",
+                          },
+                          "hoursPerDay": {
+                            "$ref": "#/components/schemas/DailyHoursEncoded",
+                          },
+                          "name": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                          "rates": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "labour": {
+                                "$ref": "#/components/schemas/HourlyCostEncoded",
+                              },
+                              "machine": {
+                                "$ref": "#/components/schemas/HourlyCostEncoded",
+                              },
+                              "overhead": {
+                                "$ref": "#/components/schemas/HourlyCostEncoded",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "stations": {
+                            "maximum": 10000,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "subdivision": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "id": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "meta": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "version": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                        },
+                        "required": [
+                          "version",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "enum": [
+                          "work-centres",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "attributes",
+                      "meta",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "companyId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "efficiency": {
+                              "$ref": "#/components/schemas/EfficiencyEncoded",
+                            },
+                            "extensions": {
+                              "type": "object",
+                            },
+                            "hoursPerDay": {
+                              "$ref": "#/components/schemas/DailyHoursEncoded",
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "rates": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "labour": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                                "machine": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                                "overhead": {
+                                  "$ref": "#/components/schemas/HourlyCostEncoded",
+                                },
+                              },
+                              "required": [
+                                "labour",
+                                "machine",
+                                "overhead",
+                              ],
+                              "type": "object",
+                            },
+                            "stations": {
+                              "maximum": 10000,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                            "subdivision": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "companyId",
+                            "code",
+                            "name",
+                            "hoursPerDay",
+                            "stations",
+                            "efficiency",
+                            "subdivision",
+                            "rates",
+                            "extensions",
+                          ],
+                          "type": "object",
+                        },
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "meta": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "archivedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "createdBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                            },
+                            "updatedBy": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "createdAt",
+                            "createdBy",
+                            "updatedAt",
+                            "updatedBy",
+                            "version",
+                            "archivedAt",
+                          ],
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "work-centres",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "attributes",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-centres",
+        ],
+      },
+    },
+    "/work-centres/{id}/archive": {
+      "post": {
+        "operationId": "work-centres.work-centre.archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkCentreDocument",
+                },
+              },
+            },
+            "description": "WorkCentreDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-centres",
+        ],
+      },
+    },
+    "/work-centres/{id}/restore": {
+      "post": {
+        "operationId": "work-centres.work-centre.restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkCentreDocument",
+                },
+              },
+            },
+            "description": "WorkCentreDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-centres",
+        ],
+      },
+    },
   },
   "tags": [
     {
       "name": "manufacturing",
+    },
+    {
+      "name": "routings",
+    },
+    {
+      "name": "work-centres",
     },
   ],
 }

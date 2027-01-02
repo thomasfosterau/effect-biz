@@ -55,6 +55,8 @@ export const HostApi = HttpApi.make("host")
   .add(InventoryHttpApi.RuleGroup)
   .add(LedgerHttpApi.LedgerGroup)
   .add(ExchangeRatesHttpApi.RateGroup)
+  .add(ManufacturingHttpApi.RoutingGroup)
+  .add(ManufacturingHttpApi.WorkCentreGroup)
   .add(PaymentTermsHttpApi.TermsGroup)
   .add(TaxHttpApi.TaxGroup)
   .add(InvoicingHttpApi.InvoiceGroup)
@@ -159,6 +161,12 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "exchange-rates", (handlers) =>
     handlers.handleAll(ExchangeRatesHttpApi.rateHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "routings", (handlers) =>
+    handlers.handleAll(ManufacturingHttpApi.routingHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "work-centres", (handlers) =>
+    handlers.handleAll(ManufacturingHttpApi.workCentreHandlers),
   ),
   HttpApiBuilder.group(HostApi, "invoicing", (handlers) =>
     handlers.handleAll(InvoicingHttpApi.handlers),
