@@ -31,6 +31,9 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
+import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
@@ -223,6 +226,9 @@ const model = Authorization.model({
     TaxSettings.actions,
     BillSettings.actions,
     ApprovalPolicies.actions,
+    Employees.actions,
+    Departments.actions,
+    Positions.actions,
     Authorization.company,
   ],
   entities: {
@@ -248,6 +254,14 @@ const taxReads = [
   TaxSettings.actions.action("read"),
 ];
 
+/** What staff see of how the business is arranged. */
+const chartReads = [
+  Departments.actions.action("read"),
+  Departments.actions.action("list"),
+  Positions.actions.action("read"),
+  Positions.actions.action("list"),
+];
+
 const policies = [
   permit({ id: "admins-do-everything", principal: inScope(role("admin")) }),
   ...Array.map(
@@ -268,6 +282,11 @@ const policies = [
   }),
   // And how the company taxes what it sells and buys.
   ...Array.map(taxReads, (id) =>
+    permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
+  ),
+  // And its departments and positions. Who works here, since when and under whom is for admins:
+  // it is personal, and it decides who approves what somebody asks for.
+  ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
   // What shows the tax on quotations and orders.

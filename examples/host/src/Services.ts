@@ -24,6 +24,8 @@ import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/Supplier
 import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
@@ -69,7 +71,6 @@ import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
-import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -100,7 +101,6 @@ const answers = Layer.mergeAll(
   // Rates are entered by hand: give it a source to import them from.
   RateSource.layerNone,
   LeadScoring.layer([]),
-  OrgChart.layerEmpty,
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
   Carriers.layerNone,
   // No module keeps what customers owe yet.
@@ -153,7 +153,8 @@ const shared = Layer.mergeAll(
   Kits.layer,
   Pricing.layer({ rounding: "half-from-zero" }),
   SupplierProducts.layer,
-  Approvals.layer,
+  // Approvals ask the chart of employees who somebody's manager is.
+  Approvals.layer.pipe(Layer.provide(OrgChart.layer)),
 );
 
 /** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
@@ -182,6 +183,7 @@ export const layer = Layer.mergeAll(
   Payables.layer,
   Inventory.layer,
   Manufacturing.layer,
+  Hr.layer,
   // No invoice is issued that the ledger would not take.
   Invoicing.layer.pipe(
     Layer.provide(InvoiceLedgerLink.layerPostings),

@@ -19,12 +19,21 @@ import * as Schema from "effect/Schema";
 /** What the stand-in was asked, and what it answers. */
 export class StandIn extends Context.Service<
   StandIn,
-  { readonly asked: Ref.Ref<ReadonlyArray<string>>; readonly answer: Ref.Ref<unknown> }
+  {
+    readonly asked: Ref.Ref<ReadonlyArray<string>>;
+    /** The arguments of the last method asked. */
+    readonly given: Ref.Ref<ReadonlyArray<unknown>>;
+    readonly answer: Ref.Ref<unknown>;
+  }
 >()("test/StandIn") {
   static readonly layer = Layer.effect(
     StandIn,
     Effect.all(
-      { asked: Ref.make<ReadonlyArray<string>>([]), answer: Ref.make<unknown>(null) },
+      {
+        asked: Ref.make<ReadonlyArray<string>>([]),
+        given: Ref.make<ReadonlyArray<unknown>>([]),
+        answer: Ref.make<unknown>(null),
+      },
       { concurrency: 1 },
     ),
   );
@@ -38,13 +47,15 @@ export const implementationOf = <Implementation extends object>(
   service: string,
   effects: ReadonlyArray<string> = [],
 ): Effect.Effect<Implementation, never, StandIn> =>
-  Effect.map(StandIn, ({ asked, answer }) => {
+  Effect.map(StandIn, ({ asked, given, answer }) => {
     const member = (method: string) => {
       const ask = Effect.andThen(
         Ref.update(asked, Array.append(`${service}.${method}`)),
         Ref.get(answer),
       );
-      return Array.contains(effects, method) ? ask : () => ask;
+      return Array.contains(effects, method)
+        ? ask
+        : (...args: ReadonlyArray<unknown>) => Effect.andThen(Ref.set(given, args), ask);
     };
     return new Proxy<Implementation>(Object.create(null), {
       get: (_, method) => member(String(method)),
@@ -97,6 +108,14 @@ const requestOf = Effect.fnUntraced(function* (endpoint: HttpApiEndpoint.Top) {
   };
 });
 
+const isPage = Schema.is(Schema.Struct({ nextCursor: Schema.Option(Schema.String) }));
+
+/** An answer whose cursor can be put in a link: a draw may be half of a character. */
+const linkable = (answer: unknown) =>
+  isPage(answer)
+    ? { ...answer, nextCursor: Option.map(answer.nextCursor, (cursor) => cursor.toWellFormed()) }
+    : answer;
+
 type Call = (request: unknown) => Effect.Effect<unknown, unknown>;
 
 /** Both surfaces of a module, and a typed client of each. */
@@ -128,7 +147,7 @@ export const callEverything = Effect.fnUntraced(function* <
     call: Effect.Effect<unknown, unknown>,
   ) {
     yield* Ref.set(asked, []);
-    yield* Ref.set(answer, yield* sampleOf(success));
+    yield* Ref.set(answer, linkable(yield* sampleOf(success)));
     const exit = yield* Effect.exit(call);
     const methods = (yield* Ref.get(asked)).join(", ");
 

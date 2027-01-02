@@ -386,6 +386,71 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  it.effect("asks whoever somebody reports to, as HR has it now", () =>
+    Effect.gen(function* () {
+      const [ana, kim, lee] = yield* Effect.all([as(Demo.ana), as(Demo.kim), as(Demo.lee)], {
+        concurrency: 1,
+      });
+      const asked = Effect.fnUntraced(function* () {
+        const requisitions = lee["purchase-requisitions"];
+        const { data } = yield* requisitions["purchase-requisition.create"]({
+          headers,
+          payload: {
+            data: {
+              type: "purchase-requisitions",
+              attributes: {
+                lines: [
+                  {
+                    description: "Van hire",
+                    quantity: quantity("1"),
+                    estimatedPrice: Money.make(Decimal.make("1200"), Currency.make("AUD")),
+                  },
+                ],
+              },
+            },
+          },
+        });
+        yield* requisitions["purchase-requisition.submit"]({
+          params: { id: data.id },
+          ...about(1),
+        });
+        const pendingOf = ({ approvals }: typeof lee) =>
+          Effect.map(approvals["request.pending"]({ query: {} }), ({ data: pending }) =>
+            Array.some(pending, ({ attributes }) =>
+              attributes.document.entityId.startsWith(data.id),
+            ),
+          );
+        return yield* Effect.all({ ana: pendingOf(ana), kim: pendingOf(kim) }, { concurrency: 1 });
+      });
+      // Kim heads Lee's department.
+      expect(yield* asked()).toEqual({ ana: false, kim: true });
+
+      const denied = yield* Effect.flip(lee.hr["employee.list"]({ query: {} }));
+      expect(denied._tag).toBe("Forbidden");
+      const { data: departments } = yield* lee.hr["department.list"]({ query: {} });
+      const sales = yield* Effect.fromOption(
+        Array.findFirst(departments, ({ attributes }) => attributes.companyId === Demo.australia),
+      );
+      const { data: members } = yield* ana.hr["employee.list"]({
+        query: { departmentId: sales.id },
+      });
+      const member = yield* Effect.fromOption(Array.head(members));
+      const params = { id: member.id };
+      const { data: managers } = yield* ana.hr["employee.managers"]({ params, query: {} });
+      const boss = yield* Effect.fromOption(Array.last(managers));
+      expect(Array.map(managers, ({ attributes }) => attributes.number)).toEqual([
+        "E-0002",
+        "E-0001",
+      ]);
+
+      yield* ana.hr["employee.assign"]({
+        params,
+        payload: { meta: { managerId: Option.some(boss.id), version: member.meta?.version ?? 0 } },
+      });
+      expect(yield* asked()).toEqual({ ana: true, kim: false });
+    }),
+  );
+
   // Each company has books of its own, although one tenant has both.
   it.effect("keeps a journal in one company's ledger", () =>
     Effect.gen(function* () {
