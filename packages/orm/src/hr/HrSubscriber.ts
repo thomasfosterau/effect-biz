@@ -13,14 +13,17 @@ import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as ChecklistTemplate from "@thomasfosterau/effect-biz/hr/ChecklistTemplate";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
+import * as LeaveRequest from "@thomasfosterau/effect-biz/hr/LeaveRequest";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
+import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { checklists } from "./internal/checklists.js";
+import { settling } from "./internal/leaveRequests.js";
 import { HrStores } from "./internal/stores.js";
 
 /**
@@ -104,4 +107,45 @@ export const followEmployees: Effect.Effect<
   ],
   ({ type, payload: { employeeId } }) =>
     Effect.flatMap(checklists, ({ follow }) => follow(employeeId, startedBy(type))),
+).pipe(HrStores.provide);
+
+const outcomes = {
+  "approval.approved": "approved",
+  "approval.rejected": "rejected",
+  "approval.withdrawn": "withdrawn",
+} as const;
+
+/**
+ * Takes the decision on an approval request to the leave request that waits
+ * for it, and the days of one that was approved from the balance. A decision
+ * on a request that nothing waits for any more changes nothing.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as HrSubscriber from "@thomasfosterau/effect-biz-orm/hr/HrSubscriber";
+ *
+ * // Give it to the host's `Dispatcher` with the others, or no approval has an effect.
+ * console.log(Effect.isEffect(HrSubscriber.applyLeaveDecisions)); // true
+ * ```
+ */
+export const applyLeaveDecisions: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Subscriber.Requirements<
+    Exclude<Effect.Services<typeof settling>, HrStores> | Layer.Services<typeof HrStores.layer>
+  >
+> = Subscriber.make(
+  "hr.apply-leave-decisions",
+  [ApprovalEvent.Approved, ApprovalEvent.Rejected, ApprovalEvent.Withdrawn],
+  ({ type, actor, occurredAt, payload: { requestId, document } }) =>
+    Effect.gen(function* () {
+      if (document.entityKind !== LeaveRequest.ENTITY) return;
+      const settle = yield* settling;
+      yield* settle(
+        LeaveRequest.LeaveRequestId.make(document.entityId),
+        { requestId, outcome: outcomes[type] },
+        { at: occurredAt, by: actor.id },
+      );
+    }),
 ).pipe(HrStores.provide);

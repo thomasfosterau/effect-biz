@@ -9,6 +9,7 @@ import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as LeaveEntry from "@thomasfosterau/effect-biz/hr/LeaveEntry";
+import * as LeaveRequest from "@thomasfosterau/effect-biz/hr/LeaveRequest";
 import * as LeaveType from "@thomasfosterau/effect-biz/hr/LeaveType";
 import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
@@ -20,6 +21,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
 import { and, eq, lte, sql as expression } from "@thomasfosterau/effect-orm/Expr";
+import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
@@ -164,6 +166,18 @@ const make = Effect.fnUntraced(function* () {
       leaveTypeId: "id",
       kind: "text",
       on: "text",
+    },
+  });
+  const leaveRequests = yield* Repository.make({
+    table: tables.leaveRequests,
+    entity: Entity.make(LeaveRequest.ENTITY, LeaveRequest.LeaveRequest),
+    filterable: {
+      companyId: "id",
+      employeeId: "id",
+      leaveTypeId: "id",
+      status: "text",
+      from: "text",
+      to: "text",
     },
   });
   // The dialect is known by now, so it is one that effect-orm has.
@@ -314,6 +328,22 @@ const make = Effect.fnUntraced(function* () {
             ...of,
             amount: BigDecimal.normalize(BigDecimal.make(amount, LeaveEntry.scale)),
           }));
+        }),
+    },
+    leaveRequests: {
+      ...leaveRequests,
+      find: (query: LeaveRequest.LeaveRequestQuery, request: Page.Request = {}) =>
+        Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
+          const { employeeId } = tables.leaveRequests;
+          const { id, departmentId, tenantId: tenant } = tables.employees;
+          return leaveRequests.findWhere(query, request, [
+            ...when(given(query.employeeIds), (ids) => among(employeeId.name, ids)),
+            ...when(
+              given(query.departmentIds),
+              (ids) =>
+                sql`${sql(employeeId.name)} IN (SELECT ${sql(id.name)} FROM ${sql(Table.qualifiedName(tables.employees))} WHERE ${sql(tenant.name)} = ${tenantId} AND ${among(departmentId.name, ids)})`,
+            ),
+          ]);
         }),
     },
     personalRecords: keptById(PersonalRecord.ENTITY, personalRecords),

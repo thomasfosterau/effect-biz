@@ -113,7 +113,7 @@
       { "from": "dimensions", "allow": ["foundation"] },
       { "from": "exchange-rates", "allow": ["foundation"] },
       { "from": "foundation", "allow": [] },
-      { "from": "hr", "allow": ["foundation", "imports", "party"] },
+      { "from": "hr", "allow": ["foundation", "imports", "party", "workflow"] },
       { "from": "imports", "allow": ["foundation"] },
       {
         "from": "inventory",

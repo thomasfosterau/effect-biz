@@ -7,6 +7,7 @@ import * as DimensionsHttpApi from "@thomasfosterau/effect-biz/dimensions/HttpAp
 import * as ImportsHttpApi from "@thomasfosterau/effect-biz/imports/HttpApi";
 import * as HrHttpApi from "@thomasfosterau/effect-biz/hr/HttpApi";
 import * as LeaveHttpApi from "@thomasfosterau/effect-biz/hr/LeaveHttpApi";
+import * as LeaveRequestHttpApi from "@thomasfosterau/effect-biz/hr/LeaveRequestHttpApi";
 import * as InventoryHttpApi from "@thomasfosterau/effect-biz/inventory/HttpApi";
 import * as InvoicingHttpApi from "@thomasfosterau/effect-biz/invoicing/HttpApi";
 import * as ManufacturingHttpApi from "@thomasfosterau/effect-biz/manufacturing/HttpApi";
@@ -87,6 +88,7 @@ export const HostApi = HttpApi.make("host")
   .add(ManufacturingHttpApi.BillGroup)
   .add(HrHttpApi.HrGroup)
   .add(LeaveHttpApi.LeaveGroup)
+  .add(LeaveRequestHttpApi.LeaveRequestGroup)
   .add(DimensionsHttpApi.DimensionsGroup)
   .add(ImportsHttpApi.ImportsGroup)
   .add(WebhooksHttpApi.WebhooksGroup)
@@ -261,6 +263,9 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "hr", (handlers) => handlers.handleAll(HrHttpApi.handlers)),
   HttpApiBuilder.group(HostApi, "leave", (handlers) => handlers.handleAll(LeaveHttpApi.handlers)),
+  HttpApiBuilder.group(HostApi, "leave-requests", (handlers) =>
+    handlers.handleAll(LeaveRequestHttpApi.handlers),
+  ),
   HttpApiBuilder.group(HostApi, "dimensions", (handlers) =>
     handlers.handleAll(DimensionsHttpApi.dimensionsHandlers),
   ),

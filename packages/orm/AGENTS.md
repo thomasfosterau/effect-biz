@@ -146,7 +146,9 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **`OrgChart` names nobody where it is not clear who is meant**: the wrong approver is worse than none. It loads the workflow module's port, so it is a subpath of its own.
 - **A tax number is put under a new reference before the commit** (`internal/taxNumbers.ts`), and the one it replaces deleted after it, so that no failure loses or swaps a number.
 - **A change of leave is a whole number of millionths** (`LeaveAmount` in `internal/tables.ts`), so that a sum is exact on SQLite too.
-- **`LeaveLedger` checks what there is inside `command`**, so that two takings at once can't both have the last of it.
+- **`LeaveLedger` checks what there is inside `command`**, so that two takings at once can't both have the last of it. So does `submit` of `LeaveRequests`.
+- **Only `internal/leavePosting.ts` writes entries**, for the ledger and for requests.
+- **A decision counts only for the approval that the request still waits for** (`settling`), by its id.
 - **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.
 - **`internal/stores.ts` is not provided to the host**: `Hr.layer`, `OrgChart.layer` and the subscriber build it for themselves, over the same database.
 

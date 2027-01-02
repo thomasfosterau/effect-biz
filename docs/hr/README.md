@@ -174,7 +174,7 @@ The departure is not part of the employee, as many people may read those. `final
 
 ## Leave
 
-`LeaveTypes` and `LeaveLedger` keep the kinds of leave a company gives, and how much of each everybody has. The rules by which it builds up are yours to give. [Leave](leave.md) has a guide of its own.
+`LeaveTypes` and `LeaveLedger` keep the kinds of leave a company gives, and how much of each everybody has. The rules by which it builds up are yours to give. `LeaveRequests` is how people ask for it and managers approve it. [Leave](leave.md) has a guide of its own.
 
 ## Checklists
 

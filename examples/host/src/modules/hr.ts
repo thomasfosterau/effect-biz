@@ -13,6 +13,9 @@ import * as EmploymentContractEvent from "@thomasfosterau/effect-biz/hr/Employme
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as LeaveEntryEvent from "@thomasfosterau/effect-biz/hr/LeaveEntryEvent";
 import * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import * as LeaveRequest from "@thomasfosterau/effect-biz/hr/LeaveRequest";
+import * as LeaveRequestEvent from "@thomasfosterau/effect-biz/hr/LeaveRequestEvent";
+import * as LeaveRequests from "@thomasfosterau/effect-biz/hr/LeaveRequests";
 import * as LeaveTypeEvent from "@thomasfosterau/effect-biz/hr/LeaveTypeEvent";
 import * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
@@ -33,6 +36,7 @@ export const hr = Module.make({
     Checklists.actions,
     ChecklistTemplates.actions,
     LeaveLedger.actions,
+    LeaveRequests.actions,
     LeaveTypes.actions,
   ],
   // Who works here, on what terms and under whom is for admins: it is personal, and
@@ -53,6 +57,7 @@ export const hr = Module.make({
     ChecklistEvent.auditTrail,
     ChecklistTemplateEvent.auditTrail,
     LeaveEntryEvent.auditTrail,
+    LeaveRequestEvent.auditTrail,
     LeaveTypeEvent.auditTrail,
   ]),
   subscribers: Effect.all(
@@ -60,8 +65,10 @@ export const hr = Module.make({
       HrSubscriber.repointMerged,
       // Who starts and leaves gets the checklists for it.
       HrSubscriber.followEmployees,
+      HrSubscriber.applyLeaveDecisions,
     ],
     { concurrency: 1 },
   ),
   numbered: [[Employee.documentType, "E-{#}"]],
+  approved: [LeaveRequest.ENTITY],
 });

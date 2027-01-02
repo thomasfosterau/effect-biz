@@ -8,6 +8,7 @@ import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
 import * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import * as LeaveRequests from "@thomasfosterau/effect-biz/hr/LeaveRequests";
 import * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as TaxNumbers from "@thomasfosterau/effect-biz/hr/TaxNumbers";
@@ -22,6 +23,13 @@ const authorizer = Layer.orDie(
         id: "ana-manages",
         principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
       }),
+      Auth.Policy.permit({
+        id: "kim-sees-their-own-leave",
+        principal: Auth.Policy.eq(Auth.Entity.ref("User", "kim")),
+        resource: Auth.Policy.eq(
+          Auth.Entity.ref(LeaveLedger.ENTITY, "0190a6e4-1c2d-7abc-8def-0123456789ab"),
+        ),
+      }),
     ],
     model: Authorization.model({
       principals: ["User"],
@@ -32,6 +40,7 @@ const authorizer = Layer.orDie(
         Employees.actions,
         EmploymentContracts.actions,
         LeaveLedger.actions,
+        LeaveRequests.actions,
         LeaveTypes.actions,
         PersonalRecords.actions,
         Positions.actions,
@@ -76,6 +85,13 @@ export const services = Layer.mergeAll(
   Layer.effect(
     LeaveLedger.LeaveLedger,
     Effect.flatMap(implementationOf<LeaveLedger.Implementation>("LeaveLedger"), LeaveLedger.make),
+  ),
+  Layer.effect(
+    LeaveRequests.LeaveRequests,
+    Effect.flatMap(
+      implementationOf<LeaveRequests.Implementation>("LeaveRequests"),
+      LeaveRequests.make,
+    ),
   ),
   Layer.effect(
     LeaveTypes.LeaveTypes,

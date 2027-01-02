@@ -8,6 +8,7 @@ import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as LeaveEntry from "@thomasfosterau/effect-biz/hr/LeaveEntry";
+import * as LeaveRequest from "@thomasfosterau/effect-biz/hr/LeaveRequest";
 import * as LeaveType from "@thomasfosterau/effect-biz/hr/LeaveType";
 import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
@@ -262,6 +263,43 @@ const declareLeave = (declare: Tables.Declare) => {
   };
 };
 
+const declareLeaveRequests = (declare: Tables.Declare) => {
+  const { fields } = LeaveRequest.LeaveRequest;
+  const leaveRequests = declare.entity("hr_leave_requests", LeaveRequest.LeaveRequestId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    employeeId: declare.id(Employee.EmployeeId),
+    leaveTypeId: declare.id(LeaveType.LeaveTypeId),
+    from: declare.text(CalendarDate.CalendarDate).named("first_day"),
+    to: declare.text(CalendarDate.CalendarDate).named("last_day"),
+    partDays: declare.json(fields.partDays),
+    days: declare.json(fields.days),
+    note: declare.text(Schema.String).nullable(),
+    status: declare.text(LeaveRequest.Status),
+    shortBy: OrmColumn.custom("bigint", LeaveAmount, { readAs: "text" }).nullable(),
+    submission: declare.json(LeaveRequest.Submission).nullable(),
+    approved: declare.json(LeaveRequest.Mark).nullable(),
+    rejected: declare.json(LeaveRequest.Mark).nullable(),
+    taken: declare.json(LeaveRequest.Taken).nullable(),
+    cancelled: declare.json(LeaveRequest.Mark).nullable(),
+  });
+  return {
+    leaveRequests,
+    leaveRequestIndexes: [
+      ...declare.findIndexes(leaveRequests, { from: "text" }),
+      declare.index(leaveRequests, "employee_idx", [
+        leaveRequests.tenantId,
+        leaveRequests.employeeId,
+        leaveRequests.to,
+      ]),
+      declare.index(leaveRequests, "calendar_idx", [
+        leaveRequests.tenantId,
+        leaveRequests.companyId,
+        leaveRequests.to,
+      ]),
+    ],
+  };
+};
+
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const parts = {
@@ -284,6 +322,7 @@ export const tables = Tables.make((declare) => {
     departureIndexes: departures.indexes,
     ...declareChecklists(declare),
     ...declareLeave(declare),
+    ...declareLeaveRequests(declare),
   };
 });
 
@@ -324,6 +363,18 @@ const fourth = Effect.zipWith(
   ],
 );
 
+/** What the fifth version declares, which never changes. */
+const fifth = Effect.zipWith(
+  fourth,
+  tables,
+  (before, { leaveTypes, leaveEntries, leaveIndexes }) => [
+    ...before,
+    leaveTypes,
+    leaveEntries,
+    ...leaveIndexes,
+  ],
+);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "hr",
@@ -335,16 +386,15 @@ export const module = Migrations.make({
     { id: "0004_create_hr_checklists", declared: fourth },
     {
       id: "0005_create_hr_leave",
-      declared: Effect.zipWith(
-        fourth,
-        tables,
-        (before, { leaveTypes, leaveEntries, leaveIndexes }) => [
-          ...before,
-          leaveTypes,
-          leaveEntries,
-          ...leaveIndexes,
-        ],
-      ),
+      declared: fifth,
+    },
+    {
+      id: "0006_create_hr_leave_requests",
+      declared: Effect.zipWith(fifth, tables, (before, { leaveRequests, leaveRequestIndexes }) => [
+        ...before,
+        leaveRequests,
+        ...leaveRequestIndexes,
+      ]),
     },
   ],
 });

@@ -27,6 +27,8 @@ import * as EmploymentContract from "../../src/hr/EmploymentContract.ts";
 import * as EmploymentContracts from "../../src/hr/EmploymentContracts.ts";
 import * as LeaveEntry from "../../src/hr/LeaveEntry.ts";
 import * as LeaveLedger from "../../src/hr/LeaveLedger.ts";
+import * as LeaveRequest from "../../src/hr/LeaveRequest.ts";
+import * as LeaveRequests from "../../src/hr/LeaveRequests.ts";
 import * as LeaveType from "../../src/hr/LeaveType.ts";
 import * as LeaveTypes from "../../src/hr/LeaveTypes.ts";
 import * as Money from "../../src/Money.ts";
@@ -93,6 +95,7 @@ const callsOf = Effect.fnUntraced(function* () {
   const leaveType = LeaveType.LeaveTypeId.make(uuid);
   const ledger = yield* LeaveLedger.LeaveLedger;
   const days = { from: day, to: day };
+  const requests = yield* LeaveRequests.LeaveRequests;
 
   return {
     "ChecklistTemplates.create": templates.create({
@@ -172,6 +175,13 @@ const callsOf = Effect.fnUntraced(function* () {
     "LeaveLedger.statement": ledger.statement(employee, { leaveTypeId: leaveType, days }),
     "LeaveLedger.find": ledger.find({}),
     "LeaveLedger.liability": ledger.liability(),
+    "LeaveRequests.create": requests.create({
+      employeeId: employee,
+      leaveTypeId: leaveType,
+      ...days,
+    }),
+    "LeaveRequests.find": requests.find({}),
+    "LeaveRequests.calendar": requests.calendar({ days }),
     "LeaveTypes.create": types.create({
       code: "annual",
       name: "Annual leave",
@@ -225,6 +235,23 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
     }),
   );
 
+  it.effect("lists the requests of somebody who may see only their own", () =>
+    Effect.gen(function* () {
+      const requests = yield* LeaveRequests.LeaveRequests;
+      const kim = Employee.EmployeeId.make(uuid);
+      const ana = Employee.EmployeeId.make(uuid.replace("0190", "0191"));
+      const find = (query: LeaveRequest.LeaveRequestQuery) => requests.find(query).pipe(as("kim"));
+      yield* find({ employeeIds: [kim] });
+      const refused = yield* Effect.forEach(
+        [{}, { employeeIds: [] }, { eq: { employeeId: kim } }, { employeeIds: [kim, ana] }],
+        (query) => Effect.flip(find(query)),
+        { concurrency: 1 },
+      );
+      expect(Array.map(refused, ({ _tag }) => _tag)).toEqual(Array.makeBy(4, () => "Forbidden"));
+      expect(yield* asked).toEqual(["LeaveRequests.find"]);
+    }),
+  );
+
   it.effect("record no personal data in any event", () =>
     Effect.sync(() => {
       const events = [
@@ -234,6 +261,7 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
         HrEvents.EmployeeEvent,
         HrEvents.EmploymentContractEvent,
         HrEvents.LeaveEntryEvent,
+        HrEvents.LeaveRequestEvent,
         HrEvents.LeaveTypeEvent,
         HrEvents.PersonalRecordEvent,
         HrEvents.PositionEvent,
@@ -246,9 +274,10 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
         dateOfBirth,
         emergencyContacts,
         LeaveEntry.LeaveEntry.fields.note,
+        LeaveRequest.LeaveRequest.fields.note,
         TaxNumber.SetInput.fields.value,
       ];
-      expect(Array.map(personal, PersonalData.isPersonal)).toEqual([true, true, true, true, true]);
+      expect(Array.map(personal, PersonalData.isPersonal)).toEqual(Array.map(personal, () => true));
     }),
   );
 });

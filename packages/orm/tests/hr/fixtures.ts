@@ -2,6 +2,7 @@ import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
@@ -12,6 +13,7 @@ import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentCo
 import * as LeaveEntry from "@thomasfosterau/effect-biz/hr/LeaveEntry";
 import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
+import type * as HolidayCalendar from "@thomasfosterau/effect-biz/HolidayCalendar";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
@@ -34,6 +36,7 @@ import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Hr from "../../src/hr/Hr.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as OrgChart from "../../src/hr/OrgChart.ts";
+import * as Workflow from "../../src/workflow/Workflow.ts";
 import type { Database } from "../databases.ts";
 import { layerVault } from "../vault.ts";
 
@@ -64,17 +67,33 @@ const rules = LeaveRules.layer({
     Effect.succeed([{ kind: "accrual", on: CalendarDate.addDays(to, 1), amount: Decimal.one }]),
 });
 
+/** A holiday of all Australia, one of New South Wales, and the evening of another day there. */
+const calendar: HolidayCalendar.HolidayCalendar = {
+  country: Country.CountryCode.make("AU"),
+  holidays: (year, subdivision) => [
+    { date: day(`${year}-01-26`), name: "National Day" },
+    ...(Option.contains(subdivision, "NSW")
+      ? [
+          { date: day(`${year}-01-27`), name: "State Day" },
+          { date: day(`${year}-01-28`), name: "Eve", hours: { from: "18:00", to: "24:00" } },
+        ]
+      : []),
+  ],
+};
+
 /** HR and the chart it gives approvals, over the parties and companies of a database. */
 export const servicesOn = <E>(
   database: Layer.Layer<Database, E>,
-  localisation = Localisation.layerDefault,
+  localisation = Localisation.layer([{ holidayCalendars: [calendar] }]),
 ) =>
   Layer.mergeAll(
     Hr.layer,
     Hr.layerTaxNumbers,
     Hr.layerLeave.pipe(Layer.provide(rules)),
-    OrgChart.layer,
+    Hr.layerLeaveRequests,
   ).pipe(
+    Layer.provideMerge(Workflow.layer),
+    Layer.provideMerge(OrgChart.layer),
     Layer.provideMerge(layerVault),
     Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(EventRecorder.layer),
@@ -82,7 +101,9 @@ export const servicesOn = <E>(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(
       Layer.effectDiscard(
-        Effect.orDie(Migrator.run([Foundation.module, PartyDirectory.module, Hr.module])),
+        Effect.orDie(
+          Migrator.run([Foundation.module, PartyDirectory.module, Hr.module, Workflow.module]),
+        ),
       ),
     ),
     Layer.provideMerge(

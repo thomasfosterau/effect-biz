@@ -6,6 +6,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
@@ -833,6 +834,99 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         { employeeId: employee.id, balance: Decimal.make("0.5"), value: Option.some({}) },
       ]);
       const unseen = yield* Effect.flip(lee.leave["balance.liability"](owed));
+      expect(unseen._tag).toBe("Forbidden");
+    }),
+  );
+
+  // Ana enters it, as an admin. Who approves it is the company's policy, and the relay brings back what Kim says.
+  it.effect("takes the days of Christmas leave that are worked, once a manager approves it", () =>
+    Effect.gen(function* () {
+      const [ana, lee] = yield* Effect.all([as(Demo.ana), as(Demo.lee)], { concurrency: 1 });
+      const { data: employees } = yield* ana.hr["employee.list"]({ query: {} });
+      const employee = yield* Effect.fromOption(
+        Array.findFirst(employees, ({ attributes }) => attributes.number === "E-0003"),
+      );
+      const day = (on: string) => CalendarDate.CalendarDate.make(on);
+      const hours = Decimal.make("7.6");
+      yield* ana.hr["contract.start"]({
+        headers,
+        payload: {
+          data: {
+            type: "employment-contracts",
+            attributes: {
+              employeeId: employee.id,
+              startsOn: day("2026-07-01"),
+              terms: {
+                employmentType: "full-time",
+                hours: { perWeek: Decimal.make("38"), pattern: Option.none() },
+                pay: {
+                  per: "hour",
+                  rate: Money.make(Decimal.make("32.5"), Currency.make("AUD")),
+                  award: Option.none(),
+                },
+                region: Option.some({
+                  country: Country.CountryCode.make("AU"),
+                  subdivision: "NSW",
+                }),
+              },
+            },
+          },
+        },
+      });
+      const { data: unpaid } = yield* ana.leave["leave-type.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "leave-types",
+            attributes: {
+              code: "unpaid",
+              name: "Unpaid leave",
+              unit: "hour",
+              isPaid: false,
+              whenShort: "allow",
+            },
+          },
+        },
+      });
+
+      const requests = ana["leave-requests"];
+      const { data: asked } = yield* requests["request.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "leave-requests",
+            attributes: {
+              employeeId: employee.id,
+              leaveTypeId: unpaid.id,
+              from: day("2026-12-24"),
+              to: day("2026-12-29"),
+            },
+          },
+        },
+      });
+      // Christmas Day, and Monday for Boxing Day, which was a Saturday.
+      const away = [
+        { on: day("2026-12-24"), hours },
+        { on: day("2026-12-29"), hours },
+      ];
+      expect(asked.attributes.days).toMatchObject(away);
+
+      const params = { id: asked.id };
+      yield* requests["request.submit"]({ params, ...about(1) });
+      yield* approve(asked.id);
+      yield* eventually(
+        Effect.flatMap(requests["request.get"]({ params, query: {} }), ({ data }) =>
+          data.attributes.status === "approved" ? Effect.void : Effect.fail("waiting"),
+        ),
+      );
+      const { meta } = yield* requests["request.calendar"]({
+        payload: { meta: { days: { from: day("2026-12-01"), to: day("2026-12-31") } } },
+      });
+      expect(meta.absences).toEqual([{ requestId: asked.id, employeeId: employee.id, days: away }]);
+
+      const unseen = yield* Effect.flip(
+        lee["leave-requests"]["request.get"]({ params, query: {} }),
+      );
       expect(unseen._tag).toBe("Forbidden");
     }),
   );

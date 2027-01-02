@@ -7,17 +7,11 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as LeaveEntry from "@thomasfosterau/effect-biz/hr/LeaveEntry";
-import * as LeaveEntryEvent from "@thomasfosterau/effect-biz/hr/LeaveEntryEvent";
 import type * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import * as LeaveRequest from "@thomasfosterau/effect-biz/hr/LeaveRequest";
 import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
 import * as LeaveType from "@thomasfosterau/effect-biz/hr/LeaveType";
-import * as Id from "@thomasfosterau/effect-biz/Id";
-import {
-  documents,
-  everyPage,
-  happened,
-  refuseIf,
-} from "@thomasfosterau/effect-biz/ProviderInternal";
+import { everyPage, refuseIf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -28,14 +22,11 @@ import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
 import { changing, forCompanyOf, violation } from "./changing.js";
 import { balanceOf, balancesOf, leaveTypesOf } from "./leaveBalances.js";
+import { posting } from "./leavePosting.js";
 
 type Entry = LeaveEntry.LeaveEntry;
 type Days = EmploymentContract.Days;
 type Accrued = NonNullable<LeaveEntry.AccrueInput["employees"]>[number];
-
-/** What an entry is made from: the rest is none unless given. */
-type New = Pick<Entry, "companyId" | "employeeId" | "leaveTypeId" | "kind" | "on" | "amount"> &
-  Partial<Entry>;
 
 const given = Option.fromUndefinedOr;
 
@@ -60,49 +51,8 @@ const build = ([stores, companies, rules]: readonly [
   Company.CompanyRepository["Service"],
   LeaveRules.Service,
 ]) => {
-  const { contracts, employees, leaveEntries, leaveTypes, command, chart, tools } = stores;
-  const store = documents(LeaveEntry.ENTITY, leaveEntries, tools.recorder);
-
-  /** Every entry of an employee that meets a condition. */
-  const entriesOf = (
-    employeeId: Employee.EmployeeId,
-    query: Parameters<typeof leaveEntries.find>[0],
-  ) => everyPage((page) => leaveEntries.find({ employeeIds: [employeeId], ...query }, page));
-
-  const add = Effect.fnUntraced(function* (entry: New) {
-    const id = yield* Effect.provideService(
-      Id.generate(LeaveEntry.LeaveEntryId),
-      Id.IdGenerator,
-      tools.ids,
-    );
-    const next = new LeaveEntry.LeaveEntry({
-      accruedFrom: Option.none(),
-      accruedTo: Option.none(),
-      reverses: Option.none(),
-      source: Option.none(),
-      note: Option.none(),
-      ...entry,
-      id,
-      audit: yield* Audit.created,
-    });
-    return yield* store.insert({
-      next,
-      events: [happened(LeaveEntryEvent.Recorded, { entryId: id, employeeId: entry.employeeId })],
-    });
-  });
-
-  /** An employee's contracts over some days. */
-  const segmentsOf = Effect.fnUntraced(function* (employee: Employee.Employee, days: Days) {
-    if (Audit.isArchived(employee)) return [];
-    const found = yield* everyPage((page) =>
-      contracts.find({ employeeIds: [employee.id], overlapping: days }, page),
-    );
-    const ordered = Array.sortWith(found, ({ startsOn }): string => startsOn, O.String);
-
-    return Array.flatMap(ordered, (contract) =>
-      EmploymentContract.segmentsOf(contract, employee, days),
-    );
-  });
+  const { employees, leaveEntries, leaveTypes, command, chart } = stores;
+  const { entriesOf, add, takeBack, activeType, segmentsOf } = posting(stores);
 
   /** What the rule of a leave type says is due. */
   const dueOf = Effect.fnUntraced(function* (
@@ -248,13 +198,10 @@ const build = ([stores, companies, rules]: readonly [
           Effect.gen(function* () {
             const { employeeId, leaveTypeId, kind, on } = input;
             const { companyId } = employee;
-            const [type] = yield* leaveTypes.getMany([leaveTypeId]);
-            if (type === undefined || type.companyId !== companyId || Audit.isArchived(type)) {
-              return yield* BizError.invalid(
-                ["leaveTypeId"],
-                "Not an active leave type of the company",
-              );
-            }
+            const type = yield* activeType(companyId, leaveTypeId);
+            yield* refuseIf(source?.entityKind === LeaveRequest.ENTITY, () =>
+              BizError.invalid(["source"], "A leave request records its own days"),
+            );
             yield* refuseIf(
               Audit.isArchived(employee) ||
                 (kind === "taking" && !Employee.isEmployedOn(employee, on)),
@@ -297,26 +244,20 @@ const build = ([stores, companies, rules]: readonly [
             const { items } = yield* leaveEntries.find({ reversing: id }, { limit: 1 });
             yield* refuseIf(
               Option.isSome(entry.accruedFrom) ||
+                // Its request is cancelled instead.
+                Option.exists(
+                  entry.source,
+                  ({ entityKind }) => entityKind === LeaveRequest.ENTITY,
+                ) ||
                 Option.isSome(entry.reverses) ||
                 Array.isReadonlyArrayNonEmpty(items),
               () =>
                 violation(
                   "leave-not-reversible",
-                  "A rule made the entry, it is a reversal itself, or it was taken back already",
+                  "A rule or a leave request made the entry, it is a reversal itself, or it was taken back already",
                 ),
             );
-            const { companyId, employeeId, leaveTypeId, kind, on, amount, source } = entry;
-            return yield* add({
-              companyId,
-              employeeId,
-              leaveTypeId,
-              kind,
-              on,
-              amount: BigDecimal.negate(amount),
-              reverses: Option.some(id),
-              source,
-              note: given(input?.note),
-            });
+            return yield* takeBack(entry, given(input?.note));
           }),
         ),
       ),
