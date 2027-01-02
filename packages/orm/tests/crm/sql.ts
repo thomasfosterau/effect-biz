@@ -3,8 +3,7 @@ import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -34,15 +33,6 @@ export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
     ),
     Layer.provideMerge(database),
   );
-
-/** SQLite in process. */
-export const sqlite = SqlUnitOfWork.layer().pipe(Layer.provideMerge(Testing.layerSqlite));
-
-/** D1's batch commit, on SQLite. */
-export const batch = SqlUnitOfWork.layerBatch().pipe(
-  Layer.provideMerge(Testing.layerBatch),
-  Layer.provideMerge(Testing.layerSqlite),
-);
 
 /** Every suite of the module, over one storage. */
 export const everySuite = <E>(storage: Storage<E>): void => {

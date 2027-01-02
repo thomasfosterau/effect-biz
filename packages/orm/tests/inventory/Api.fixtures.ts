@@ -4,7 +4,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { hostOver } from "../../../core/tests/inventory/Api.fixtures.ts";
 import { money, servicesOver } from "./fixtures.ts";
-import { sqlite, storesIn } from "./sql.ts";
+import { sqlite } from "../databases.ts";
+import { storesIn } from "./sql.ts";
 
 export { clients, signIn, user } from "../../../core/tests/inventory/Api.fixtures.ts";
 
@@ -23,4 +24,4 @@ const layerPost = Layer.succeed(
 );
 
 /** Inventory over both surfaces, on SQLite. */
-export const host = hostOver(servicesOver(storesIn(sqlite), layerPost));
+export const host = hostOver(servicesOver(storesIn(sqlite.database), layerPost));

@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
+import { layerGuard } from "./tenancy.ts";
 
 /** A database with its unit of work. */
 export type Database =
@@ -29,7 +30,11 @@ export interface On<E> {
 
 const always: Guard = () => Effect.void;
 
-const on = <E>(given: On<E>): On<E> => given;
+/** A database that fails a case whose SQL could reach another tenant's rows (`tenancy.ts`). */
+const on = <E>(given: On<E>): On<E> => ({
+  ...given,
+  database: Layer.provideMerge(given.database, layerGuard),
+});
 
 /** SQLite in process. */
 export const sqlite = on({

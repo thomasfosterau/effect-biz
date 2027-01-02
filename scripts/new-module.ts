@@ -636,11 +636,10 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.effect(
 `;
 };
 
-const providerTest = ({ name, entity }: Spec): string => {
+const providerSuite = ({ name, entity }: Spec): string => {
   const service = plural(entity);
   const provider = pascal(name);
-  return `/** Integration: the module's services over a database. Give rules of its own a suite that runs on Postgres too. */
-import { layer } from "@effect/vitest";
+  return `import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Audit from "${SCOPE}/Audit";
 import * as Authorization from "${SCOPE}/Authorization";
@@ -650,21 +649,14 @@ import * as Id from "${SCOPE}/Id";
 import * as Foundation from "${SCOPE}/sql/Foundation";
 import * as Migrator from "${SCOPE}/sql/Migrator";
 import * as SqlOutbox from "${SCOPE}/sql/SqlOutbox";
-import * as SqlUnitOfWork from "${SCOPE}/sql/SqlUnitOfWork";
-import * as Testing from "${SCOPE}/sql/Testing";
 import * as Tenancy from "${SCOPE}/Tenancy";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect } from "vite-plus/test";
 import * as ${provider} from "../../src/${name}/${provider}.ts";
+import type { Database, On } from "../databases.ts";
 
-const sqlite = SqlUnitOfWork.layer().pipe(Layer.provideMerge(Testing.layerSqlite));
-const batch = SqlUnitOfWork.layerBatch().pipe(
-  Layer.provideMerge(Testing.layerBatch),
-  Layer.provideMerge(Testing.layerSqlite),
-);
-
-const services = <E>(database: Layer.Layer<Layer.Success<typeof sqlite>, E>) =>
+const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   ${provider}.layer.pipe(
     Layer.provide([
       EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
@@ -676,13 +668,12 @@ const services = <E>(database: Layer.Layer<Layer.Success<typeof sqlite>, E>) =>
     Layer.provideMerge(Layer.merge(database, Id.layerSequential)),
   );
 
-describe.each([
-  ["on SQLite", services(sqlite)],
-  ["on D1's batch commit", services(batch)],
-] as const)("${service} %s", (_name, storage) => {
-  layer(storage, { buildPerTest: true })((it) => {
-    it.effect("keeps one through its life, and refuses a change to what has changed since", () =>
+/** Every rule of stored ${words(plural(entity))}, on one database. */
+export const ${camel(provider)}Suite = <E>({ name, database, guard }: On<E>): void =>
+  layer(servicesOn(database), { buildPerTest: true })(\`${words(plural(entity))}, \${name}\`, (it) => {
+    it.effect("keeps one through its life, and refuses a change to what has changed since", (ctx) =>
       Effect.gen(function* () {
+        yield* guard(ctx);
         const ${camel(service)} = yield* ${service}.${service};
         const { id, audit } = yield* ${camel(service)}.create({ name: "First" });
         yield* ${camel(service)}.update(id, { name: "Renamed" }, audit.version);
@@ -699,8 +690,22 @@ describe.each([
       ),
     );
   });
-});
-`.replace("import { expect } from", "import { describe, expect } from");
+`;
+};
+
+/** A test file that runs the suite on some of `databases.ts`, whose guard refuses SQL that could reach another tenant. */
+const providerTest = (
+  { name, entity }: Spec,
+  on: string,
+  databases: ReadonlyArray<string>,
+): string => {
+  const suite = `${camel(pascal(name))}Suite`;
+  return `/** Integration: stored ${words(plural(entity))}, on ${on}. */
+import { ${databases.join(", ")} } from "../databases.ts";
+import { ${suite} } from "./suite.ts";
+
+${databases.map((database) => `${suite}(${database});`).join("\n")}
+`;
 };
 
 /** Every file the module starts with, by its path from the workspace root. */
@@ -721,7 +726,15 @@ const filesOf = (spec: Spec): ReadonlyArray<readonly [string, string]> => {
     [`${storage}/${pascal(name)}.ts`, providerModule(spec)],
     [`${storage}/internal/tables.ts`, tablesModule(spec)],
     [`${storage}/internal/${camel(service)}.ts`, implementationModule(spec)],
-    [`packages/orm/tests/${name}/${pascal(name)}.test.ts`, providerTest(spec)],
+    [`packages/orm/tests/${name}/suite.ts`, providerSuite(spec)],
+    [
+      `packages/orm/tests/${name}/${pascal(name)}.test.ts`,
+      providerTest(spec, "SQLite and D1's batch commit", ["sqlite", "batch"]),
+    ],
+    [
+      `packages/orm/tests/${name}/${pascal(name)}.postgres.test.ts`,
+      providerTest(spec, "Postgres", ["postgres"]),
+    ],
     [`docs/orm/${name}.md`, storageGuide(spec)],
   ];
 };

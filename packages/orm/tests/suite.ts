@@ -17,7 +17,6 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Outbox from "@thomasfosterau/effect-biz/Outbox";
 import * as Query from "@thomasfosterau/effect-biz/Query";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -28,13 +27,11 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
-import type * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import type * as SqlClient from "effect/sql/SqlClient";
-import type * as SqlError from "effect/sql/SqlError";
+import type { Database, On } from "./databases.ts";
 import {
   create,
   fields,
@@ -47,14 +44,8 @@ import {
   Vouchers,
 } from "./vouchers.ts";
 
-/** What a dialect's suite runs on: an empty database, and its unit of work. */
-type Database = Layer.Layer<
-  SqlClient.SqlClient | Dialect.Dialect | UnitOfWork.UnitOfWork | SqlUnitOfWork.Committer,
-  SqlError.SqlError | Config.ConfigError | Dialect.UnsupportedDialect | SqlUnitOfWork.BatchRequired
->;
-
 /** The tables, by the migrations a host runs, then every layer over them. */
-const servicesOf = (database: Database) =>
+const servicesOf = <E>(database: Layer.Layer<Database, E>) =>
   Layer.mergeAll(vouchersLayer, EventRecorder.layer, Localisation.layerDefault).pipe(
     Layer.provideMerge(Layer.merge(SqlOutbox.layer(), SqlNumberSequences.layer)),
     Layer.provideMerge(SqlCompanies.layer),
@@ -156,22 +147,12 @@ const announced = Effect.flatMap(Outbox.Outbox, (outbox) =>
 /** More than a double holds, and near the most a 64-bit integer does. */
 const huge = 4_611_686_018_427_387_905n;
 
-/** The services of the suites. */
-interface Suite {
-  readonly name: string;
-  readonly database: Database;
-  /** Skips a case where the database is not there (Postgres without its URL). */
-  readonly guard: (ctx: {
-    readonly skip: (note?: string) => void;
-  }) => Effect.Effect<void, never, Dialect.Dialect>;
-}
-
 /** Registers every suite of a dialect. */
-export const suites = ({ name, database, guard }: Suite): void => {
+export const suites = <E>({ name, database, guard }: On<E>): void => {
   const services = servicesOf(database);
   const options = { buildPerTest: true, excludeTestServices: true };
 
-  layer(services, options)(`a repository over a declared table on ${name}`, (it) => {
+  layer(services, options)(`a repository over a declared table ${name}`, (it) => {
     Array.forEach(Testing.repositoryContract(subject), (contractCase) =>
       it.effect(contractCase.name, (ctx) => Effect.andThen(guard(ctx), contractCase.run)),
     );
@@ -197,7 +178,7 @@ export const suites = ({ name, database, guard }: Suite): void => {
     );
   });
 
-  layer(services, options)(`a commit of several tables on ${name}`, (it) => {
+  layer(services, options)(`a commit of several tables ${name}`, (it) => {
     it.effect("takes the number, the row, its lines and its event together", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);

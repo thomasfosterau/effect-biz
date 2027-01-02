@@ -47,7 +47,8 @@ import {
   servicesOver,
   some,
 } from "./fixtures.ts";
-import { sqlite, storesIn } from "./sql.ts";
+import { sqlite } from "../databases.ts";
+import { storesIn } from "./sql.ts";
 
 const host = Layer.mergeAll(
   SalesReturns.layer,
@@ -56,7 +57,7 @@ const host = Layer.mergeAll(
   PurchasingLink.layerNeeds,
   CatalogueLink.layerUsage,
   CatalogueLink.layerCosts,
-).pipe(Layer.provideMerge(servicesOver(storesIn(sqlite))));
+).pipe(Layer.provideMerge(servicesOver(storesIn(sqlite.database))));
 
 const subscribers = Effect.all(
   [

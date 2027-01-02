@@ -137,11 +137,19 @@ const make = Effect.fn("Vouchers.make")(function* () {
     ),
     /** The amounts stored for a voucher's account, read back one by one. */
     amounts: (id: typeof VoucherId.Type, account: string) =>
-      Statements.read(
-        db
-          .select({ amount: lines.amount })
-          .from(lines)
-          .where(and(eq(lines.voucherId, id), eq(lines.account, account))),
+      Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
+        Statements.read(
+          db
+            .select({ amount: lines.amount })
+            .from(lines)
+            .where(
+              and(
+                eq(lines.tenantId, tenantId),
+                eq(lines.voucherId, id),
+                eq(lines.account, account),
+              ),
+            ),
+        ),
       ),
   };
 });

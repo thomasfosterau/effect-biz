@@ -6,8 +6,7 @@ import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
 import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
 import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -35,12 +34,3 @@ export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
     ),
     Layer.provideMerge(database),
   );
-
-/** SQLite in process. */
-export const sqlite = SqlUnitOfWork.layer().pipe(Layer.provideMerge(Testing.layerSqlite));
-
-/** D1's batch commit, on SQLite. */
-export const batch = SqlUnitOfWork.layerBatch().pipe(
-  Layer.provideMerge(Testing.layerBatch),
-  Layer.provideMerge(Testing.layerSqlite),
-);
