@@ -13,6 +13,7 @@ export * as Accounts from "./Accounts.js";
 export * as Balance from "./Balance.js";
 export * as Balances from "./Balances.js";
 export * as Closing from "./Closing.js";
+export * as ExchangeAccounts from "./ExchangeAccounts.js";
 export * as FinancialStatement from "./FinancialStatement.js";
 export * as FinancialStatements from "./FinancialStatements.js";
 export * as Journal from "./Journal.js";

@@ -950,6 +950,10 @@
       "types": "./dist/ledger/JournalEvent.d.ts",
       "default": "./dist/ledger/JournalEvent.js"
     },
+    "./ledger/ExchangeAccounts": {
+      "types": "./dist/ledger/ExchangeAccounts.d.ts",
+      "default": "./dist/ledger/ExchangeAccounts.js"
+    },
     "./ledger/JournalLines": {
       "types": "./dist/ledger/JournalLines.d.ts",
       "default": "./dist/ledger/JournalLines.js"

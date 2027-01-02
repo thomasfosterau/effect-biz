@@ -383,6 +383,7 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 | --- | --- |
 | `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances`, `./ledger/FinancialStatements`, `./ledger/Periods` | The services, each with its `make` for a provider. Each has an action catalogue (`actions`), but for two: the recorder uses that of `Journals`, and the financial statements that of `Balances`. |
 | `./ledger/AccountMappings` | Which accounts modules post to: the service, with its `make` and its `actions`. |
+| `./ledger/ExchangeAccounts` | What exchange gains and losses need accounts for, and the line that each is. |
 | `./ledger/JournalLines` | What a module posts as the lines of a journal: each part to the account that is mapped for it. |
 | `./ledger/PostingNeeds` | What modules post to accounts for, which the host answers. |
 | `./ledger/Account`, `./ledger/AccountMapping`, `./ledger/Journal`, `./ledger/Balance`, `./ledger/FinancialStatement`, `./ledger/Period` | The entities, the commands' inputs, the queries and the reports. |
