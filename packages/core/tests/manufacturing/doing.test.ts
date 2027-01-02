@@ -293,6 +293,29 @@ describe("what was done for an order", () => {
         [shelf, incoming],
         [yard, undefined],
       ]);
+      // Made for a line of a sales order, it is that line's first. What else comes of it is nobody's.
+      const firstFor = (origin: WorkOrder.Origin) =>
+        Array.map(
+          Doing.makingMoves(
+            new WorkOrder.WorkOrder({ ...fieldsOf(order), origin: Option.some(origin) }),
+            [],
+            shelf,
+            [
+              { ...made, lineId: order.id },
+              { ...made, lineId },
+            ],
+          ),
+          (each) => each.bringsFor,
+        );
+      expect([
+        firstFor({ kind: "sales-order", id: "SO-1", lineId: "2" }),
+        firstFor({ kind: "sales-order", id: "SO-1" }),
+        firstFor({ kind: "planning", id: "RUN-1" }),
+      ]).toEqual([
+        [{ demand: "sales-order", documentId: "SO-1", lineId: "2" }, undefined],
+        [{ demand: "sales-order", documentId: "SO-1" }, undefined],
+        [undefined, undefined],
+      ]);
       const many = (count: number) =>
         ruleOf(
           Doing.checkMoves(

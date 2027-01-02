@@ -90,4 +90,6 @@ export class ValuationEntry extends Schema.Class<ValuationEntry, { readonly bran
 export interface ValuationEntryQuery extends Query.Query<ValuationEntry> {
   /** They are of one of these moves. */
   readonly moveIds?: ReadonlyArray<string>;
+  /** They are for one of these documents. */
+  readonly sourceIds?: ReadonlyArray<string>;
 }

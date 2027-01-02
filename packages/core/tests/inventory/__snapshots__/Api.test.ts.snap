@@ -27057,6 +27057,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "items": {
                           "additionalProperties": false,
                           "properties": {
+                            "bringsFor": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "demand": {
+                                  "enum": [
+                                    "sales-order",
+                                    "transfer",
+                                    "work-order",
+                                  ],
+                                  "type": "string",
+                                },
+                                "documentId": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "lineId": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "demand",
+                                "documentId",
+                              ],
+                              "type": "object",
+                            },
                             "from": {
                               "anyOf": [
                                 {
@@ -38326,6 +38354,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
           {
             "in": "query",
             "name": "moveId",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "sourceId",
             "required": false,
             "schema": {
               "type": "string",

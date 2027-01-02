@@ -43,6 +43,7 @@ import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Man
 import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
 import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as PostingNeeds from "@thomasfosterau/effect-biz/ledger/PostingNeeds";
 import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPostings";
@@ -114,6 +115,7 @@ const answers = Layer.mergeAll(
   PostingNeeds.layer(
     Array.flatten([
       LedgerLink.needs,
+      WorkOrderLedgerLink.needs,
       InvoiceLedgerLink.needs,
       BillLedgerLink.needs,
       PaymentLedgerLink.needs,
@@ -145,9 +147,15 @@ const foundation = Layer.mergeAll(
   // No period closes on what the subscribers that post to the ledger have not posted yet.
   Layer.unwrap(
     Effect.map(
-      Effect.all([LedgerLink.poster, BillsInventoryLink.poster, BillLedgerLink.poster], {
-        concurrency: 1,
-      }),
+      Effect.all(
+        [
+          LedgerLink.poster,
+          WorkOrderLedgerLink.poster,
+          BillsInventoryLink.poster,
+          BillLedgerLink.poster,
+        ],
+        { concurrency: 1 },
+      ),
       (posters) =>
         WaitingPostings.layer([...posters, InvoiceLedgerLink.poster, PaymentLedgerLink.poster]),
     ),

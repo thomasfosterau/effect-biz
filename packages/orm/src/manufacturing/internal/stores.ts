@@ -6,6 +6,7 @@ import { RoutingRules, Rules } from "@thomasfosterau/effect-biz/manufacturing/Pr
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
+import * as WorkOrderCost from "@thomasfosterau/effect-biz/manufacturing/WorkOrderCost";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
 import { conditions, when } from "../../sql/internal/conditions.js";
@@ -201,3 +202,12 @@ const makeWorkOrderStore = Effect.fnUntraced(function* () {
 
 /** The stored work orders. */
 export const workOrderStore = makeWorkOrderStore();
+
+/** The stored costs of work orders, which are never written again. */
+export const workOrderCostStore = Effect.flatMap(tables, ({ costs }) =>
+  Repository.make({
+    table: costs,
+    entity: Entity.make(WorkOrderCost.ENTITY, WorkOrderCost.WorkOrderCost),
+    filterable: { companyId: "id", workOrderId: "id", kind: "text" },
+  }),
+);

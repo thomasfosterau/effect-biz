@@ -482,6 +482,10 @@
       "types": "./dist/manufacturing/LeadTime.d.ts",
       "default": "./dist/manufacturing/LeadTime.js"
     },
+    "./manufacturing/LedgerLink": {
+      "types": "./dist/manufacturing/LedgerLink.d.ts",
+      "default": "./dist/manufacturing/LedgerLink.js"
+    },
     "./manufacturing/Planning": {
       "types": "./dist/manufacturing/Planning.d.ts",
       "default": "./dist/manufacturing/Planning.js"
@@ -537,6 +541,10 @@
     "./manufacturing/WorkOrder": {
       "types": "./dist/manufacturing/WorkOrder.d.ts",
       "default": "./dist/manufacturing/WorkOrder.js"
+    },
+    "./manufacturing/WorkOrderCost": {
+      "types": "./dist/manufacturing/WorkOrderCost.d.ts",
+      "default": "./dist/manufacturing/WorkOrderCost.js"
     },
     "./manufacturing/WorkOrderEvent": {
       "types": "./dist/manufacturing/WorkOrderEvent.d.ts",

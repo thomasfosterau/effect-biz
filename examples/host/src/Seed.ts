@@ -39,6 +39,7 @@ import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
 import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
 import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
@@ -456,6 +457,7 @@ const chart = [
   { code: "1000", name: "Bank", kind: "asset", cashFlow: "cash" },
   { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
   { code: "1200", name: "Stock", kind: "asset", isControl: true },
+  { code: "1210", name: "Work in progress", kind: "asset", isControl: true },
   { code: "1300", name: "GST paid", kind: "asset", isControl: true },
   { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
   { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
@@ -467,13 +469,15 @@ const chart = [
   { code: "5000", name: "Cost of sales", kind: "expense" },
   { code: "5100", name: "Stock adjustments", kind: "expense" },
   { code: "5200", name: "Cost variances", kind: "expense" },
+  { code: "5300", name: "Work done on orders", kind: "expense" },
   { code: "6000", name: "Rent", kind: "expense" },
   { code: "6100", name: "Exchange gains and losses", kind: "expense" },
 ] as const;
 
-/** Which of them the modules post to. Nothing here makes things, or sells to a company of its own. */
+/** Which of them the modules post to. Nothing here sells to a company of its own. */
 const mapped = [
   [LedgerLink.purposes.stock, "1200"],
+  [LedgerLink.purposes.workInProgress, "1210"],
   [LedgerLink.purposes.goodsReceived, "2100"],
   [LedgerLink.purposes.landedCost, "2200"],
   [LedgerLink.purposes.costOfGoodsSold, "5000"],
@@ -481,6 +485,11 @@ const mapped = [
   [LedgerLink.purposes.scrap, "5100"],
   [LedgerLink.purposes.revaluation, "5100"],
   [LedgerLink.purposes.variance, "5200"],
+  [WorkOrderLedgerLink.purposes.labour, "5300"],
+  [WorkOrderLedgerLink.purposes.machine, "5300"],
+  [WorkOrderLedgerLink.purposes.overhead, "5300"],
+  [WorkOrderLedgerLink.purposes.consumables, "5300"],
+  [WorkOrderLedgerLink.purposes.variance, "5200"],
   [InvoiceLedgerLink.purposes.receivable, "1100"],
   [InvoiceLedgerLink.purposes.revenue, "4000"],
   [BillLedgerLink.purposes.payable, "2000"],

@@ -8,7 +8,8 @@
  * | `planned` | it is released or cancelled |
  * | `released` | something is done for it, or it is cancelled |
  * | `in-progress` | it is completed |
- * | `completed` | for good: time may still be reported, and components taken |
+ * | `completed` | it is closed: time may still be reported, and components taken |
+ * | `closed` | for good: what it cost is settled |
  * | `cancelled` | for good |
  *
  * See {@link WorkOrder} for an example.
@@ -62,6 +63,7 @@ export const Status = Schema.Literals([
   "released",
   "in-progress",
   "completed",
+  "closed",
   "cancelled",
 ]);
 
@@ -252,6 +254,8 @@ export class WorkOrder extends Schema.Class<WorkOrder, { readonly brand: unique 
   released: Schema.OptionFromNullOr(StockRecord.Mark),
   /** When it was completed, and by whom. */
   completed: Schema.OptionFromNullOr(StockRecord.Mark),
+  /** When it was closed, and by whom. */
+  closed: Schema.OptionFromNullOr(StockRecord.Mark),
   /** When it was cancelled, by whom, and why. */
   cancelled: Schema.OptionFromNullOr(StockRecord.Mark),
   /** Extension fields, by namespace. */

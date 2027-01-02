@@ -54,6 +54,7 @@ import * as CreditNoteEvent from "@thomasfosterau/effect-biz/invoicing/CreditNot
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
 import * as BillOfMaterialsEvent from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterialsEvent";
 import * as PlanningRunEvent from "@thomasfosterau/effect-biz/manufacturing/PlanningRunEvent";
+import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
 import * as RoutingEvent from "@thomasfosterau/effect-biz/manufacturing/RoutingEvent";
 import * as WorkCentreEvent from "@thomasfosterau/effect-biz/manufacturing/WorkCentreEvent";
 import * as WorkOrderEvent from "@thomasfosterau/effect-biz/manufacturing/WorkOrderEvent";
@@ -253,8 +254,9 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
-    // What stock is worth, invoices and bills, to the ledger.
+    // What stock is worth, and what work orders, invoices and bills come to, to the ledger.
     LedgerLink.postValuations,
+    WorkOrderLedgerLink.postCosts,
     InvoiceLedgerLink.postInvoices,
     // What moved, for the reports.
     StockReports.projectMovements,

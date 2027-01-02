@@ -318,9 +318,25 @@ export interface Output extends Pick<
   readonly quantity: Quantity.Quantity;
 }
 
+/** The line of a sales order that something was made for. */
+const bringsFor = (origin: WorkOrder.WorkOrder["origin"]): Pick<StockMove.Line, "bringsFor"> =>
+  Option.match(
+    Option.filter(origin, ({ kind }) => kind === "sales-order"),
+    {
+      onNone: () => ({}),
+      onSome: ({ id: documentId, lineId }) => ({
+        bringsFor: {
+          demand: "sales-order",
+          documentId,
+          ...(lineId !== undefined && { lineId }),
+        },
+      }),
+    },
+  );
+
 /** The moves that put what was made into stock. */
 export const makingMoves = (
-  { warehouseId }: WorkOrder.WorkOrder,
+  { id, warehouseId, origin }: WorkOrder.WorkOrder,
   expected: ReadonlyArray<{
     readonly id: NonNullable<StockMove.Line["incomingId"]>;
     readonly lineId: string;
@@ -336,8 +352,10 @@ export const makingMoves = (
     to: { _tag: "Location", warehouseId, locationId },
     ...Option.match(
       Array.findFirst(expected, (each) => each.lineId === lineId),
-      { onNone: () => ({}), onSome: ({ id }) => ({ incomingId: id }) },
+      { onNone: () => ({}), onSome: (each) => ({ incomingId: each.id }) },
     ),
+    // By-products are for nobody in particular.
+    ...(lineId === id && bringsFor(origin)),
   }));
 
 /** Refuses more moves than inventory posts at once. */
@@ -408,10 +426,7 @@ export const reported = (
     );
   }
   const progress = progressOf(order);
-  const before = Option.match(
-    Array.findFirst(progress.operations, ({ code }) => code === operation),
-    { onNone: () => Decimal.zero, onSome: (each) => each.minutes },
-  );
+  const before = minutesOf(order, operation);
   const total = BigDecimal.sum(before, minutes);
   return BigDecimal.isNegative(total)
     ? Result.fail(
@@ -497,6 +512,22 @@ export const produced = (
     ],
   );
 };
+
+/** What an order cost is settled. */
+export const closed = (
+  order: WorkOrder.WorkOrder,
+  mark: StockRecord.Mark,
+): Decided<WorkOrder.WorkOrder> => ({
+  next: revised(order, { status: "closed", closed: Option.some(mark) }),
+  events: [happened(WorkOrderEvent.Closed, WorkOrderEvent.payloadOf(order))],
+});
+
+/** How many minutes were reported of an operation. */
+export const minutesOf = (order: WorkOrder.WorkOrder, operation: string): BigDecimal.BigDecimal =>
+  Option.match(
+    Array.findFirst(progressOf(order).operations, ({ code }) => code === operation),
+    { onNone: () => Decimal.zero, onSome: ({ minutes }) => minutes },
+  );
 
 /** Nothing more is made for an order. */
 export const completed = (

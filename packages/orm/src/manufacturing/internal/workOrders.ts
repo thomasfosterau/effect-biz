@@ -5,6 +5,7 @@ import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
@@ -16,15 +17,23 @@ import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
 import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import type * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
+import * as Valuations from "@thomasfosterau/effect-biz/inventory/Valuations";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import type * as LeadTime from "@thomasfosterau/effect-biz/manufacturing/LeadTime";
-import { Doing, Ordering, Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import {
+  Doing,
+  Ordering,
+  Rules,
+  Spending,
+} from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
+import * as WorkOrderCost from "@thomasfosterau/effect-biz/manufacturing/WorkOrderCost";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import type * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import {
   changer,
+  type Decided,
   documents,
   everyPage,
   expecting,
@@ -44,11 +53,14 @@ import { asSystem } from "../../internal/asSystem.js";
 import { manufacturingLookUp } from "./lookUp.js";
 import { billsOfMaterials } from "./billsOfMaterials.js";
 import { routings } from "./routings.js";
-import { workOrderStore } from "./stores.js";
+import { workCentreStore, workOrderCostStore, workOrderStore } from "./stores.js";
 
 const dependencies = Effect.all(
   {
     repository: workOrderStore,
+    costs: workOrderCostStore,
+    centres: workCentreStore,
+    prices: ProductCosts.ProductCosts,
     bills: billsOfMaterials,
     routes: routings,
     products: productsAs(manufacturingLookUp),
@@ -63,6 +75,7 @@ const dependencies = Effect.all(
     reservations: Reservations.Reservations,
     arrivals: Arrivals.Arrivals,
     stock: Stock.Stock,
+    valuations: Valuations.Valuations,
   },
   { concurrency: 1 },
 );
@@ -95,6 +108,9 @@ const planOf = ({ plan }: WorkOrder.WorkOrder) => Effect.orDie(Effect.fromOption
 
 const serviceOf = ({
   repository,
+  costs,
+  centres,
+  prices,
   bills,
   routes,
   products,
@@ -109,6 +125,7 @@ const serviceOf = ({
   reservations,
   arrivals,
   stock,
+  valuations,
 }: Effect.Success<typeof dependencies>): WorkOrders.Implementation => {
   const store = documents(WorkOrder.ENTITY, repository, recorder);
   const change = changer(store, companies, unitOfWork);
@@ -247,10 +264,10 @@ const serviceOf = ({
   });
 
   /**
-   * What one of each thing that an order makes is to cost; nothing when
-   * something that it takes has no cost.
+   * What an order is to cost, and one of each thing that it makes; nothing
+   * when something that it takes has no cost.
    */
-  const unitCostsFor = Effect.fnUntraced(function* (
+  const plannedCostOf = Effect.fnUntraced(function* (
     { variantId, quantity, choices }: WorkOrder.WorkOrder,
     { billOfMaterialsId, routingId, on, byProducts }: WorkOrder.Plan,
   ) {
@@ -268,11 +285,21 @@ const serviceOf = ({
           error.code === "manufacturing.no-cost" ? Effect.succeedNone : Effect.fail(error),
         ),
       );
-    if (Option.isNone(rolled)) return HashMap.empty<Product.VariantId, Money.Money>();
+    if (Option.isNone(rolled)) {
+      return { lines: [], unitCosts: HashMap.empty<Product.VariantId, Money.Money>() };
+    }
     const bill = yield* bills.get(billOfMaterialsId);
     const batch = yield* madeOf(variantId, bill.quantity);
 
-    return Ordering.unitCostsOf({ variantId, quantity }, byProducts, batch.quantity, rolled.value);
+    return {
+      lines: Spending.toSpend({ quantity }, batch.quantity, rolled.value),
+      unitCosts: Ordering.unitCostsOf(
+        { variantId, quantity },
+        byProducts,
+        batch.quantity,
+        rolled.value,
+      ),
+    };
   });
 
   /** A quantity of something that a plan names, in its product's own unit. */
@@ -343,6 +370,93 @@ const serviceOf = ({
     return Option.some(posting.id);
   });
 
+  /** Records what an order costs, and gives the record; nothing when there is nothing to record. */
+  const recordCost = Effect.fnUntraced(function* (
+    { id: workOrderId, companyId }: WorkOrder.WorkOrder,
+    kind: WorkOrderCost.Kind,
+    lines: ReadonlyArray<WorkOrderCost.Line>,
+  ) {
+    if (!Array.isReadonlyArrayNonEmpty(lines)) return Option.none<WorkOrderCost.WorkOrderCost>();
+    const record = new WorkOrderCost.WorkOrderCost({
+      id: yield* generate(WorkOrderCost.WorkOrderCostId),
+      companyId,
+      workOrderId,
+      kind,
+      lines,
+      audit: yield* Audit.created,
+    });
+    yield* costs.insert(record).pipe(Effect.catchTag("AlreadyExists", Effect.die));
+
+    return Option.some(record);
+  });
+
+  /** What a command decided, with what it cost beside the stock that it moved. */
+  const withCost = Effect.fnUntraced(function* (
+    { next, events }: Decided<WorkOrder.WorkOrder>,
+    kind: WorkOrderCost.Kind,
+    lines: ReadonlyArray<WorkOrderCost.Line>,
+  ) {
+    const record = yield* recordCost(next, kind, lines);
+
+    return {
+      next,
+      events: [
+        ...events,
+        ...Array.map(Option.toArray(record), ({ id }) => Spending.recorded(next, id)),
+      ],
+    };
+  });
+
+  const recordsOf = ({ id }: WorkOrder.WorkOrder) =>
+    everyPage((page) => costs.find({ eq: { workOrderId: id } }, page));
+
+  /** What is used that inventory does not value costs today. */
+  const usedCost = Effect.fnUntraced(function* (
+    company: Company.Company,
+    wanted: ReadonlyArray<Doing.Wanted>,
+  ) {
+    const unkept = Spending.unkept(wanted);
+    if (!Array.isReadonlyArrayNonEmpty(unkept)) return [];
+    const each = yield* prices.costs({
+      variantIds: Array.dedupe(Array.map(unkept, ({ component }) => component.variantId)),
+      currency: company.baseCurrency,
+      on: yield* todayAt(company),
+    });
+
+    return Spending.used(unkept, each);
+  });
+
+  /** What some minutes of an operation cost. */
+  const workedCost = Effect.fnUntraced(function* (
+    order: WorkOrder.WorkOrder,
+    { operations }: WorkOrder.Plan,
+    input: WorkOrder.ReportInput,
+  ) {
+    const found = Array.findFirst(operations, ({ code }) => code === input.operation);
+    if (Option.isNone(found)) return [];
+    const centre = yield* centres.get(found.value.workCentreId);
+
+    return Spending.worked(
+      yield* recordsOf(order),
+      centre,
+      input,
+      Doing.minutesOf(order, input.operation),
+    );
+  });
+
+  /** What an order cost so far. */
+  const reportFor = Effect.fnUntraced(function* (
+    order: WorkOrder.WorkOrder,
+    { baseCurrency }: Company.Company,
+  ) {
+    const records = yield* recordsOf(order);
+    const entries = yield* everyPage((page) =>
+      valuations.entries({ eq: { companyId: order.companyId }, sourceIds: [order.id] }, page),
+    ).pipe(asOrders("Valuations"));
+
+    return Spending.reportOf(order, records, entries, baseCurrency);
+  });
+
   return {
     create: Effect.fnUntraced(function* (input) {
       const id = yield* generate(WorkOrder.WorkOrderId);
@@ -380,6 +494,7 @@ const serviceOf = ({
                 note: given(input.note),
                 released: Option.none(),
                 completed: Option.none(),
+                closed: Option.none(),
                 cancelled: Option.none(),
                 extensions: yield* registry.validate(WorkOrder.ENTITY, input.extensions ?? {}),
                 audit: yield* Audit.created,
@@ -441,9 +556,11 @@ const serviceOf = ({
           yield* reservations
             .request(Ordering.demandOf(current, plan))
             .pipe(asOrders("Reservations"));
+          const { lines, unitCosts } = yield* plannedCostOf(current, plan);
           yield* arrivals
-            .expect(Ordering.supplyOf(current, plan, yield* unitCostsFor(current, plan)))
+            .expect(Ordering.supplyOf(current, plan, unitCosts))
             .pipe(asOrders("Arrivals"));
+          yield* recordCost(current, "planned", lines);
 
           return Ordering.released(current, plan, {
             ...(yield* Audit.stamp),
@@ -453,7 +570,7 @@ const serviceOf = ({
       );
     }),
     consume: Effect.fnUntraced(function* (id, { lines } = {}, version) {
-      return yield* change(store.load(id, version), (current) =>
+      return yield* change(store.load(id, version), (current, company) =>
         Effect.gen(function* () {
           yield* inState(current, ["released", "in-progress", "completed"], "consume");
           const plan = yield* planOf(current);
@@ -475,7 +592,11 @@ const serviceOf = ({
               );
           const moves = yield* takingFor(current, wanted);
 
-          return Doing.consumed(current, wanted, yield* post(current, "production-consume", moves));
+          return yield* withCost(
+            Doing.consumed(current, wanted, yield* post(current, "production-consume", moves)),
+            "spent",
+            yield* usedCost(company, wanted),
+          );
         }),
       );
     }),
@@ -484,14 +605,20 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["released", "in-progress", "completed"], "report");
 
-          return yield* Effect.fromResult(Doing.reported(current, yield* planOf(current), input));
+          const plan = yield* planOf(current);
+
+          return yield* withCost(
+            yield* Effect.fromResult(Doing.reported(current, plan, input)),
+            "spent",
+            yield* workedCost(current, plan, input),
+          );
         }),
       );
     }),
     produce: Effect.fnUntraced(function* (id, input, version) {
       yield* Effect.fromResult(Doing.checkMade(input));
       const { lines = [], byProducts = [], scrapped, takesComponents = false } = input;
-      return yield* change(store.load(id, version), (current) =>
+      return yield* change(store.load(id, version), (current, company) =>
         Effect.gen(function* () {
           yield* inState(current, ["released", "in-progress"], "produce");
           const plan = yield* planOf(current);
@@ -539,19 +666,21 @@ const serviceOf = ({
             ...(yield* makingFor(current, outputs)),
           ];
 
-          return Doing.produced(
-            current,
-            {
-              good: made,
-              scrapped: bad,
-              byProducts: Array.map(others, ({ byProduct, quantity }) => ({
-                lineId: byProduct.id,
-                variantId: byProduct.variantId,
-                quantity,
-              })),
-              wanted,
-            },
-            yield* post(current, "production-output", moves),
+          const progress = {
+            good: made,
+            scrapped: bad,
+            byProducts: Array.map(others, ({ byProduct, quantity }) => ({
+              lineId: byProduct.id,
+              variantId: byProduct.variantId,
+              quantity,
+            })),
+            wanted,
+          };
+
+          return yield* withCost(
+            Doing.produced(current, progress, yield* post(current, "production-output", moves)),
+            "spent",
+            yield* usedCost(company, wanted),
           );
         }),
       );
@@ -566,6 +695,24 @@ const serviceOf = ({
             ...(yield* Audit.stamp),
             reason: Option.none(),
           });
+        }),
+      );
+    }),
+    cost: Effect.fnUntraced(function* (id) {
+      const order = yield* repository.get(id);
+
+      return yield* reportFor(order, yield* companies.get(order.companyId));
+    }),
+    close: Effect.fnUntraced(function* (id, version) {
+      return yield* change(store.load(id, version), (current, company) =>
+        Effect.gen(function* () {
+          yield* inState(current, ["completed"], "close");
+
+          return yield* withCost(
+            Doing.closed(current, { ...(yield* Audit.stamp), reason: Option.none() }),
+            "expensed",
+            Spending.expensed(yield* reportFor(current, company)),
+          );
         }),
       );
     }),

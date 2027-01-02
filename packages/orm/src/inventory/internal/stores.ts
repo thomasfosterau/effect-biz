@@ -175,7 +175,7 @@ const makeStock = Effect.fnUntraced(function* () {
 
 const makeValuation = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { among } = yield* conditions;
+  const { among, inside } = yield* conditions;
   const entries = yield* Repository.make({
     table: tables.entries,
     entity: Entity.make(ValuationEntry.ENTITY, ValuationEntry.ValuationEntry),
@@ -200,11 +200,10 @@ const makeValuation = Effect.fnUntraced(function* () {
       get: entries.get,
       getMany: entries.getMany,
       find: (query: ValuationEntry.ValuationEntryQuery, request: Page.Request = {}) =>
-        entries.findWhere(
-          query,
-          request,
-          when(given(query.moveIds), (ids) => among("move_id", ids)),
-        ),
+        entries.findWhere(query, request, [
+          ...when(given(query.moveIds), (ids) => among("move_id", ids)),
+          ...when(given(query.sourceIds), (ids) => inside("source", ["id"], ids)),
+        ]),
     },
   };
 });
