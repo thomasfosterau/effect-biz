@@ -1,7 +1,8 @@
 /** What `Routings` does, over its store. */
 
+import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
+import { manufacturingLookUp } from "./lookUp.js";
 import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Country from "@thomasfosterau/effect-biz/Country";
@@ -34,8 +35,8 @@ const dependencies = Effect.all(
   {
     repository: routingStore,
     centres: workCentreStore,
-    products: CatalogueStores.from("products"),
-    units: CatalogueStores.from("units"),
+    products: productsAs(manufacturingLookUp),
+    units: unitsAs(manufacturingLookUp),
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,
     registry: Extension.ExtensionRegistry,

@@ -146,12 +146,9 @@ const layer = Storage.layer.pipe(
     ),
   ),
   Layer.provideMerge(
-    Layer.mergeAll(
-      PartyDirectory.layer,
-      Catalogue.layer({ rounding: "half-from-zero" }),
-      Workflow.layer,
-    ),
+    Layer.mergeAll(Catalogue.layer({ rounding: "half-from-zero" }), Workflow.layer),
   ),
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide([
     InventoryUsage.layerNone, // `CatalogueLink.layerUsage`, of inventory
     ProductCosts.layerNone, // `CatalogueLink.layerCosts`
@@ -178,7 +175,7 @@ Effect.runPromise(
 ).then(console.log); // BILL-0001: approved, 1100; then AlreadyExists
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the service ([Migrations](../sql/migrations.md)).
+Run the migrations with those of the host's other modules, before anything uses the service ([Migrations](../sql/migrations.md)). It reads parties through their service, [as a system principal](reading-others.md): allow `bills.look-up` `party:read`, which `Bills.lookUp` lists.
 
 ## Subscribers
 
@@ -197,7 +194,7 @@ export const subscribers = [
 console.log(subscribers.length); // 3
 ```
 
-Where bills are [posted to the ledger](../bills/ledger.md), `LedgerLink.postBills` joins them, and `InventoryLink.clearReceipts` from `bills/InventoryLink` where stock is kept in this database too. It is a file of its own, which loads the inventory module.
+Where bills are [posted to the ledger](../bills/ledger.md), `LedgerLink.postBills` joins them, and `InventoryLink.clearReceipts` from `bills/InventoryLink` where stock is kept in this database too. It is a file of its own, which loads the inventory module, and reads orders, receipts and stock as the system principal `bills.clear-receipts`: allow it `purchase-order:read`, `stock-receipt:read`, `stock:read` (`InventoryLink.lookUp`).
 
 When two suppliers that were merged each have a bill of the same number, the one that was merged away keeps its bill under its own name: void whichever is the copy.
 

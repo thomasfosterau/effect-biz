@@ -107,7 +107,7 @@ Effect.runPromise(
 ).then(console.log); // [ 'E-1' ]
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
+Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)). It reads parties through their service, [as a system principal](reading-others.md): allow `hr.look-up` `party:read` and `party:list`, which `Hr.lookUp` lists.
 
 To number employees as they are hired, define a `NumberSequence` for `Employee.documentType` in each company.
 

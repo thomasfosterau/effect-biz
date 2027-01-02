@@ -21,6 +21,7 @@ import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
 import * as OrderProvider from "../../src/manufacturing/WorkOrders.ts";
 import type { Database } from "../databases.ts";
+import * as LookUp from "../../src/LookUp.ts";
 import {
   amountOf,
   configure,
@@ -76,7 +77,7 @@ export const servicesOn = <E>(
         storesIn(database, [Manufacturing.module]),
         undefined,
         [WorkOrders.actions, BillsOfMaterials.actions, Routings.actions, WorkCentres.actions],
-        policies,
+        [...LookUp.policies([Manufacturing.lookUp]), ...policies],
       ),
     ),
   );

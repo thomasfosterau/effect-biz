@@ -10,6 +10,10 @@
  * @module
  */
 
+import { invoicingLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -30,12 +34,9 @@ import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { creditNotes } from "./internal/creditNotes.js";
 import { invoices } from "./internal/invoices.js";
 import * as Internal from "./internal/tables.js";
-import * as Workings from "./internal/workings.js";
 
 /** The services of the module. */
 export type Services = Invoices.Invoices | CreditNotes.CreditNotes;
@@ -56,14 +57,12 @@ export type Dependencies =
   | NumberSequence.NumberSequences
   | Parties.Parties
   | PaymentTerms.PaymentTerms
-  | Taxes.Taxes;
+  | Taxes.Taxes
+  | Profiles.Profiles
+  | Products.Products;
 
-/**
- * The name of the system principal that works out an invoice's tax and when it
- * is due. Allow it to read payment terms, and what `Taxes` reads: the tax codes
- * and settings. One that the host's policies don't allow is `Unavailable`.
- */
-export const NAME = Workings.NAME;
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = invoicingLookUp;
 
 /** The module's tables, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -95,4 +94,4 @@ export const module: Migrator.Module = Internal.module;
 export const layer: Layer.Layer<Services, never, Dependencies> = Layer.merge(
   Layer.effect(Invoices.Invoices, Effect.flatMap(invoices, Invoices.make)),
   Layer.effect(CreditNotes.CreditNotes, Effect.flatMap(creditNotes, CreditNotes.make)),
-).pipe(Layer.provide([CatalogueStores.layer, PartyStores.layer]));
+);

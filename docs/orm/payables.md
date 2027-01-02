@@ -86,14 +86,14 @@ Effect.runPromise(
 ).then(console.log); // 2026-07-31, by 30, 60, 90 days: 0 payees
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the service ([Migrations](../sql/migrations.md)).
+Run the migrations with those of the host's other modules, before anything uses the service ([Migrations](../sql/migrations.md)). It reads parties through their service, [as a system principal](reading-others.md): allow `payables.look-up` `party:read`, which `Payables.lookUp` lists.
 
 ## Subscribers
 
 The host's `Dispatcher` needs these. Nothing is owed without `followBills`, and no payment batch is approved without `applyDecisions`:
 
-- `BillsLink.followBills` makes payables of approved [bills](bills.md), and cancels them when a bill is voided. It reads the bills that `effect-biz-orm/bills/Bills` keeps in the same database. A bill that was approved before the host had this subscriber has no payable.
-- `PurchasingLink.recordPayments` tells [purchase orders](../purchasing/receiving.md#what-was-paid) how much of their bills was paid. It reads the bills and the orders that this package keeps in the same database.
+- `BillsLink.followBills` makes payables of approved [bills](bills.md), and cancels them when a bill is voided. It reads the bills as the system principal `payables.follow-bills`, which needs `bill:read` (`BillsLink.lookUp`). A bill that was approved before the host had this subscriber has no payable.
+- `PurchasingLink.recordPayments` tells [purchase orders](../purchasing/receiving.md#what-was-paid) how much of their bills was paid. It reads the bills as the system principal `payables.record-order-payments`, which needs `bill:read` (`PurchasingLink.lookUp`), and changes the orders that this package keeps in the same database.
 - `PayablesSubscriber.applyDecisions` takes the decision on a payment batch to it, where a policy asks somebody.
 - `PayablesSubscriber.repointMerged` names the survivor on the payables and the accounts of payees that were merged.
 

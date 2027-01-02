@@ -74,6 +74,7 @@ const setUp = Effect.gen(function* () {
 });
 
 const layer = Service.layer().pipe(
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide([
     Authorization.layerPermissive, // allows everything: give your own policies instead
     Authorization.layerResolvers({}), // and what your policies read
@@ -99,7 +100,7 @@ Effect.runPromise(
 ).then(console.log); // ["T-0001", "open"]
 ```
 
-Run the migrations with those of the host's other modules, before anything uses tickets ([Migrations](../sql/migrations.md)). It reads parties from [their tables](party.md).
+Run the migrations with those of the host's other modules, before anything uses tickets ([Migrations](../sql/migrations.md)). It reads [parties](party.md) through their services, [as a system principal](reading-others.md): allow `service.look-up` `party:read` and `party:list`, which `Service.lookUp` lists.
 
 ## A help centre
 
@@ -136,6 +137,7 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
+import * as LookUp from "@thomasfosterau/effect-biz-orm/LookUp";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const ana = Auth.Entity.ref("User", "ana"); // on the staff
@@ -178,9 +180,11 @@ const portal = Effect.gen(function* () {
 const policies = [
   Auth.Policy.permit({ id: "staff", principal: Auth.Policy.eq(ana) }),
   ...TicketAccess.policies,
+  // What support looks up of who asks.
+  ...LookUp.policies([Service.lookUp]),
 ];
 const model = Authorization.model({
-  principals: ["User"],
+  principals: ["User", Auth.System.entityType],
   catalogues: [Parties.actions, TicketAccess.actions],
   entities: { User: PartyAccess.declaration },
 });
@@ -215,7 +219,8 @@ const setUp = Effect.gen(function* () {
   return id;
 });
 
-const layer = Layer.merge(Service.layer(), PartyDirectory.layer).pipe(
+const layer = Service.layer().pipe(
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide(Auth.Authorizer.Authorizer.layer({ policies, model })),
   Layer.provide(resolvers),
   Layer.provide([

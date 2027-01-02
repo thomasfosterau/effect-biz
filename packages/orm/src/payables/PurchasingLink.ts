@@ -10,6 +10,7 @@
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
+import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import * as PayableEvent from "@thomasfosterau/effect-biz/payables/PayableEvent";
@@ -19,10 +20,17 @@ import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import { BillStore, type WithoutBills } from "../bills/internal/stores.js";
+import { asSystem } from "../internal/asSystem.js";
+import type { LookUp } from "../LookUp.js";
 import { PurchasingStores, type WithoutPurchasing } from "../purchasing/internal/stores.js";
 import * as Writing from "../purchasing/internal/writing.js";
 import { PayableStore, type WithoutPayables } from "./internal/stores.js";
+
+/** What this link asks of bills. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = {
+  name: "payables.record-order-payments",
+  actions: [Bills.actions.action("read")],
+};
 
 /** How much of a bill was paid, by what is left of each of its instalments. */
 const statusOf = (instalments: ReadonlyArray<Payable.Payable>): PurchaseOrder.PaymentStatus => {
@@ -51,7 +59,7 @@ export const recordPayments: Effect.Effect<
   Subscriber.Subscriber,
   never,
   Subscriber.Requirements<
-    WithoutPurchasing<WithoutBills<WithoutPayables<Effect.Services<typeof Writing.changing>>>>
+    WithoutPurchasing<WithoutPayables<Effect.Services<typeof Writing.changing>>> | Bills.Bills
   >
 > = Subscriber.make(
   "payables.record-order-payments",
@@ -59,10 +67,13 @@ export const recordPayments: Effect.Effect<
   ({ payload: { kind, entityKind, entityId } }) =>
     Effect.gen(function* () {
       if (entityKind !== Bill.ENTITY || kind !== "owed") return;
-      const bills = yield* BillStore;
+      const bills = yield* Bills.Bills;
       const payables = yield* PayableStore;
       const { changeOrder, orderStore } = yield* Writing.changing;
-      const { lines } = yield* bills.get(Bill.BillId.make(entityId));
+      const { lines } = yield* asSystem(
+        lookUp.name,
+        "Bills",
+      )(bills.get(Bill.BillId.make(entityId)));
       const orderIds = Array.dedupe(
         Array.flatMap(lines, ({ order }) =>
           Array.map(
@@ -87,4 +98,4 @@ export const recordPayments: Effect.Effect<
         { concurrency: 1, discard: true },
       );
     }),
-).pipe(PurchasingStores.provide, PayableStore.provide, BillStore.provide);
+).pipe(PurchasingStores.provide, PayableStore.provide);

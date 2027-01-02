@@ -247,6 +247,8 @@ export function make<A, I>(
 export class ExtensionRegistry extends Context.Service<
   ExtensionRegistry,
   {
+    /** The extension registered for a kind of entity under a namespace. */
+    readonly find: (entity: string, namespace: string) => Option.Option<Any>;
     /**
      * The extensions as they are stored, each valid under its schema. A
      * value its schema refuses, or a namespace not registered for the kind of
@@ -282,6 +284,8 @@ const registryOf = (definitions: ReadonlyArray<Any>): ExtensionRegistry["Service
       ),
     );
   return ExtensionRegistry.of({
+    find: (entity, namespace) =>
+      Array.findFirst(of(entity), (each) => each.namespace === namespace),
     validate: (entity, extensions) => {
       // A struct of no fields takes any value whole, so it refuses no namespace itself.
       const unknown = Array.isReadonlyArrayNonEmpty(of(entity)) ? [] : Record.keys(extensions);

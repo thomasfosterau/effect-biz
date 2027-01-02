@@ -1,5 +1,7 @@
 /** What `Opportunities` does, over the stores. */
 
+import { partiesAs } from "../../party/internal/reading.js";
+import { crmLookUp } from "./lookUp.js";
 import * as Actor from "@thomasfosterau/effect-biz/Actor";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
@@ -9,8 +11,6 @@ import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { CrmStores } from "./stores.js";
 import type * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Array from "effect/Array";
@@ -30,7 +30,7 @@ const dependencies = Effect.all(
   {
     opportunities: CrmStores.from("opportunities"),
     pipelines: CrmStores.from("pipelines"),
-    parties: PartyStores.from("parties"),
+    parties: partiesAs(crmLookUp),
     leads: Effect.service(Leads.Leads),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
@@ -62,7 +62,7 @@ const providerOf = ({
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);
 
-  const survivor = (id: Party.PartyId) => Effect.map(survivorOf(parties, id), (party) => party.id);
+  const survivor = (id: Party.PartyId) => Effect.map(parties.get(id), (party) => party.id);
 
   /** Runs an opportunity's own command; the caller opens the transaction. */
   const execute = (id: Opportunity.OpportunityId, command: Commands.Command, version?: number) =>

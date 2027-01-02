@@ -8,6 +8,12 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type { LookUp } from "../LookUp.js";
+import { asSystem } from "../internal/asSystem.js";
+import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
+import { partiesAs } from "../party/internal/reading.js";
+import { payablesLookUp } from "./internal/lookUp.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
@@ -21,17 +27,20 @@ import * as Array from "effect/Array";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Tuple from "effect/Tuple";
-import { BillStore, type WithoutBills } from "../bills/internal/stores.js";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { changing } from "./internal/payables.js";
 import { PayableStore, type WithoutPayables } from "./internal/stores.js";
 
+/** What this link asks of bills. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = {
+  name: "payables.follow-bills",
+  actions: [Bills.actions.action("read")],
+};
+
 /** Records what an approved bill owes, one payable for each instalment that is not nothing. */
 const record = Effect.fnUntraced(function* (billId: Bill.BillId) {
-  const bills = yield* BillStore;
+  const bills = yield* Bills.Bills;
   const { payables, store } = yield* changing;
-  const bill = yield* bills.get(billId);
+  const bill = yield* asSystem(lookUp.name, "Bills")(bills.get(billId));
   const document = { entityKind: Bill.ENTITY, entityId: bill.id };
   // One that was voided before this could run is owed by nobody, and its event finds nothing to cancel.
   if (bill.status !== "approved") return;
@@ -51,8 +60,8 @@ const record = Effect.fnUntraced(function* (billId: Bill.BillId) {
       Money.halfEven(gross.currency),
     ),
   );
-  const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
-  const { id: payeeId } = yield* survivorOf(parties, bill.supplierId);
+  const parties = yield* partiesAs(payablesLookUp);
+  const { id: payeeId } = yield* parties.get(bill.supplierId);
   const audit = yield* Audit.created;
   yield* Effect.forEach(
     Array.zipWith(due, shares, Tuple.make),
@@ -115,11 +124,13 @@ export const followBills: Effect.Effect<
   Subscriber.Subscriber,
   never,
   Subscriber.Requirements<
-    WithoutBills<WithoutPayables<Effect.Services<typeof changing> | Id.IdGenerator>>
+    | WithoutPayables<Effect.Services<typeof changing> | Id.IdGenerator>
+    | Bills.Bills
+    | Parties.Parties
   >
 > = Subscriber.make(
   "payables.follow-bills",
   [BillEvent.Approved, BillEvent.Voided],
   ({ type, occurredAt, payload: { billId } }) =>
     type === BillEvent.Approved.type ? record(billId) : cancel(billId, occurredAt),
-).pipe(PayableStore.provide, BillStore.provide);
+).pipe(PayableStore.provide);

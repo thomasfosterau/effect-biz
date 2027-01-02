@@ -1,13 +1,13 @@
 /** What `Activities` does, over the stores. */
 
+import { partiesAs } from "../../party/internal/reading.js";
+import { crmLookUp } from "./lookUp.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { CrmStores } from "./stores.js";
 import type * as Activities from "@thomasfosterau/effect-biz/crm/Activities";
 import * as Array from "effect/Array";
@@ -22,7 +22,7 @@ import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 const dependencies = Effect.all(
   {
     activities: CrmStores.from("activities"),
-    parties: PartyStores.from("parties"),
+    parties: partiesAs(crmLookUp),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
     registry: Effect.service(Extension.ExtensionRegistry),
@@ -50,7 +50,7 @@ const providerOf = ({
     Effect.map(
       Effect.forEach(
         Array.dedupe(partyIds),
-        (id) => Effect.map(survivorOf(parties, id), (party) => party.id),
+        (id) => Effect.map(parties.get(id), (party) => party.id),
         { concurrency: 1 },
       ),
       Array.dedupe,

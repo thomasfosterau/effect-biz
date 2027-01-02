@@ -1,12 +1,13 @@
 /** What `Segments` does, over the stores. */
 
+import { partiesAs, profilesAs } from "../../party/internal/reading.js";
+import { crmLookUp } from "./lookUp.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { CrmStores } from "./stores.js";
 import type * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Array from "effect/Array";
@@ -23,8 +24,9 @@ const dependencies = Effect.all(
     consents: CrmStores.from("consents"),
     opportunities: CrmStores.from("opportunities"),
     lastOrders: Effect.service(LastOrders.LastOrders),
-    parties: PartyStores.from("parties"),
-    profiles: PartyStores.from("profiles"),
+    parties: partiesAs(crmLookUp),
+    profiles: profilesAs(crmLookUp),
+    registry: Effect.service(Extension.ExtensionRegistry),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
     ids: Effect.service(Id.IdGenerator),
@@ -39,11 +41,12 @@ const providerOf = ({
   lastOrders,
   parties,
   profiles,
+  registry,
   unitOfWork,
   recorder,
   ids,
 }: Effect.Success<typeof dependencies>): Segments.Implementation => {
-  const evaluate = evaluator({ consents, opportunities, lastOrders, parties, profiles });
+  const evaluate = evaluator({ consents, opportunities, lastOrders, parties, profiles, registry });
 
   const transact = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     UnitOfWork.within(unitOfWork, effect);
@@ -118,11 +121,9 @@ const providerOf = ({
     addMembers: Effect.fnUntraced(function* (id, partyIds, version) {
       return yield* transact(
         Effect.gen(function* () {
-          const found = yield* Effect.forEach(
-            Array.dedupe(partyIds),
-            (each) => survivorOf(parties, each),
-            { concurrency: 1 },
-          );
+          const found = yield* Effect.forEach(Array.dedupe(partyIds), (each) => parties.get(each), {
+            concurrency: 1,
+          });
           const add = Array.map(found, (party) => party.id);
           return yield* execute(id, new Commands.ChangeMembers({ add, remove: [] }), version);
         }),

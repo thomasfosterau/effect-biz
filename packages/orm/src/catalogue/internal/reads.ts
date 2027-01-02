@@ -16,7 +16,10 @@ import type { CatalogueStores } from "./stores.js";
 type Stores = CatalogueStores["Service"];
 
 /** Every unit the tenant has, archived ones too unless asked: quantities still name them. */
-export const unitsIn = (units: Stores["units"], archived: Query.Archived = "include") =>
+export const unitsIn = (
+  units: Pick<Stores["units"], "find">,
+  archived: Query.Archived = "include",
+) =>
   everyPage((request) => units.find({ archived }, request)).pipe(
     Effect.catchTag("ValidationError", Effect.die),
     Effect.map(Unit.unitsOf),
@@ -31,7 +34,7 @@ export const treeIn = (categories: Stores["categories"]) =>
 
 /** The products these variants are of, archived or not; a variant there is none of is left out. */
 export const productsOf = (
-  products: Stores["products"],
+  products: Pick<Stores["products"], "find">,
   variantIds: ReadonlyArray<Product.VariantId>,
 ) => {
   const wanted = Array.dedupe(variantIds);
@@ -56,7 +59,7 @@ export const productsOf = (
  * by a read for each depth. A kit that comes round again is read once.
  */
 export const reachable = (
-  products: Stores["products"],
+  products: Pick<Stores["products"], "find">,
   variantIds: ReadonlyArray<Product.VariantId>,
   found: Kitting.ByVariant = HashMap.empty(),
 ): Effect.Effect<

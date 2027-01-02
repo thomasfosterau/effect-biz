@@ -1,8 +1,8 @@
 /** Works out the lines of new documents: what a supplier sells, in which unit and for how much. */
 
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
+import { productsAs, termsAs, unitsAs } from "../../catalogue/internal/reading.js";
+import { partiesAs, profilesAs } from "../../party/internal/reading.js";
+import { purchasingLookUp } from "./lookUp.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
@@ -15,7 +15,7 @@ import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
 import {
@@ -61,11 +61,11 @@ type Bought = Pick<
 
 const dependencies = Effect.all(
   {
-    products: CatalogueStores.from("products"),
-    units: CatalogueStores.from("units"),
-    terms: CatalogueStores.from("supplierProducts"),
-    parties: PartyStores.from("parties"),
-    profiles: PartyStores.from("profiles"),
+    products: productsAs(purchasingLookUp),
+    units: unitsAs(purchasingLookUp),
+    terms: termsAs(purchasingLookUp),
+    parties: partiesAs(purchasingLookUp),
+    profiles: profilesAs(purchasingLookUp),
     ids: Effect.service(Id.IdGenerator),
   },
   { concurrency: 1 },
@@ -183,8 +183,7 @@ export const makeDrafting = Effect.map(
     const generate = <K extends string>(schema: Id.IdSchema<Id.BrandKey<K>>) =>
       Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
 
-    const survivor = (id: Party.PartyId) =>
-      Effect.map(survivorOf(parties, id), (party) => party.id);
+    const survivor = (id: Party.PartyId) => Effect.map(parties.get(id), (party) => party.id);
 
     /** A destination, with the party that a customer is now. */
     const destination = Effect.fnUntraced(function* (to: Document.Destination) {
@@ -196,14 +195,11 @@ export const makeDrafting = Effect.map(
     });
 
     const profileOf = ({ id: companyId }: Company.Company, supplierId: Party.PartyId) =>
-      profiles.suppliers.get(Profile.profileIdOf(companyId, supplierId)).pipe(
-        Effect.asSome,
-        Effect.catchTag("NotFound", () => Effect.succeedNone),
-      );
+      profiles.supplierOf(companyId, supplierId);
 
     /** A supplier that may be bought from. */
     const supplierOf = Effect.fnUntraced(function* (company: Company.Company, id: Party.PartyId) {
-      const party = yield* survivorOf(parties, id);
+      const party = yield* parties.get(id);
       if (Audit.isArchived(party)) {
         return yield* violation("supplier-archived", "Nothing new is bought of them", {
           supplierId: party.id,
@@ -266,7 +262,7 @@ export const makeDrafting = Effect.map(
     ) {
       const product = yield* Effect.fromResult(purchasable(catalogue, variantId));
       const offerOf = Effect.fnUntraced(function* (each: SupplierProduct.SupplierProduct) {
-        const party = yield* survivorOf(parties, each.supplierId);
+        const party = yield* parties.get(each.supplierId);
         if (Audit.isArchived(party)) return Option.none();
         const profile = yield* profileOf(company, party.id);
         const found = yield* Effect.fromResult(

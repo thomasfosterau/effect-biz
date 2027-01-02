@@ -13,7 +13,11 @@
  * @module
  */
 
-import { CatalogueStores } from "../catalogue/internal/stores.js";
+import type { LookUp } from "../LookUp.js";
+import { asSystem } from "../internal/asSystem.js";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import { productsAs } from "../catalogue/internal/reading.js";
+import { inventoryLookUp } from "./internal/lookUp.js";
 import { allocator } from "./internal/allocating.js";
 import { bookkeeping } from "./internal/books.js";
 import { warehouseFinder } from "./internal/linking.js";
@@ -35,7 +39,6 @@ import * as SalesSubscriber from "../sales/SalesSubscriber.js";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
-import { SalesStores, type WithoutSales } from "../sales/internal/stores.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -46,8 +49,18 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+/** What this link asks of sales. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = {
+  name: "inventory.follow-sales",
+  actions: [SalesOrders.actions.action("read")],
+};
+
 const orderNamed = Schema.decodeUnknownOption(SalesOrder.SalesOrderId);
 const lineNamed = Schema.decodeUnknownOption(SalesLine.LineId);
+
+const orderReader = Effect.map(Effect.service(SalesOrders.SalesOrders), (orders) => ({
+  get: (id: SalesOrder.SalesOrderId) => asSystem(lookUp.name, "SalesOrders")(orders.get(id)),
+}));
 
 /** The statuses of an order that something is still to be set aside for. */
 const wanting: ReadonlyArray<SalesOrder.Status> = ["confirmed", "in-fulfilment"];
@@ -62,8 +75,8 @@ const recipientOf = ({ shipTo }: SalesOrder.SalesOrder) => ({
 
 const reserving = Effect.all(
   {
-    orders: SalesStores.from("orders"),
-    products: CatalogueStores.from("products"),
+    orders: orderReader,
+    products: productsAs(inventoryLookUp),
     books: bookkeeping,
     warehouseOf: warehouseFinder,
   },
@@ -98,7 +111,7 @@ const reserving = Effect.all(
 export const reserveOrders: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutSales<InventoryNeeds<typeof reserving>>>
+  Subscriber.Requirements<InventoryNeeds<typeof reserving>>
 > = Subscriber.make(
   "inventory.reserve-orders",
   [
@@ -164,7 +177,7 @@ export const reserveOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(InventoryStores.provide, SalesStores.provide, CatalogueStores.provide);
+).pipe(InventoryStores.provide);
 
 type Recorder = ReturnType<typeof SalesSubscriber.recordFulfilment>;
 
@@ -232,7 +245,7 @@ export const recordDeliveries: Recorder = SalesSubscriber.recordFulfilment(
 
 const returning = Effect.all(
   {
-    orders: SalesStores.from("orders"),
+    orders: orderReader,
     warehouseOf: warehouseFinder,
     receiving,
   },
@@ -255,7 +268,7 @@ const outcomeOf = (disposition: SalesReturn.Disposition): StockReceipt.Outcome =
 export const receiveReturns: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutSales<InventoryNeeds<typeof returning>>>
+  Subscriber.Requirements<InventoryNeeds<typeof returning>>
 > = Subscriber.make(
   "inventory.receive-returns",
   [SalesReturnEvent.Received],
@@ -326,28 +339,29 @@ export const receiveReturns: Effect.Effect<
         )
         .pipe(Tenancy.withCompany(companyId));
     }),
-).pipe(InventoryStores.provide, SalesStores.provide, CatalogueStores.provide);
+).pipe(InventoryStores.provide);
 
 /** Reads where the goods of a sales order go off the order itself, for shipments of it. */
 export const layerShippingAddresses: Layer.Layer<
   ShippingAddresses.ShippingAddresses,
   never,
-  WithoutSales<never>
+  SalesOrders.SalesOrders
 > = Layer.effect(
   ShippingAddresses.ShippingAddresses,
-  Effect.map(SalesStores.from("orders"), (orders) =>
+  Effect.map(orderReader, (orders) =>
     ShippingAddresses.ShippingAddresses.of({
       shipTo: (documentId) =>
         Option.match(orderNamed(documentId), {
           onNone: () => Effect.succeedNone,
           onSome: (id) =>
-            Effect.map(orders.getMany([id]), (found) =>
-              Option.map(Array.head(found), ({ shipTo }) => shipTo),
+            orders.get(id).pipe(
+              Effect.map(({ shipTo }) => Option.some(shipTo)),
+              Effect.catchTag("NotFound", () => Effect.succeedNone),
             ),
         }),
     }),
   ),
-).pipe(Layer.provide(SalesStores.layer));
+);
 
 /**
  * What a packing slip calls the sales orders that its shipment is for: the
@@ -367,22 +381,22 @@ export const layerShippingAddresses: Layer.Layer<
 export const layerShippedOrders: Layer.Layer<
   PackingSlipDocuments.ShippedOrders,
   never,
-  WithoutSales<never>
+  SalesOrders.SalesOrders
 > = Layer.effect(
   PackingSlipDocuments.ShippedOrders,
-  Effect.map(SalesStores.from("orders"), (orders) =>
+  Effect.map(orderReader, (orders) =>
     PackingSlipDocuments.ShippedOrders.of({
       find: (documentId) =>
         Option.match(orderNamed(documentId), {
           onNone: () => Effect.succeedNone,
           onSome: (id) =>
-            Effect.map(orders.getMany([id]), (found) =>
-              Option.map(Array.head(found), ({ number, customerReference }) => ({
-                number,
-                customerReference,
-              })),
+            orders.get(id).pipe(
+              Effect.map(({ number, customerReference }) =>
+                Option.some({ number, customerReference }),
+              ),
+              Effect.catchTag("NotFound", () => Effect.succeedNone),
             ),
         }),
     }),
   ),
-).pipe(Layer.provide(SalesStores.layer));
+);

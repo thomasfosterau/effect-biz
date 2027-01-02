@@ -11,8 +11,6 @@
  */
 
 import * as Asking from "./internal/asking.js";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
@@ -63,7 +61,7 @@ export const requestDropships: Effect.Effect<
         })
         .pipe(Tenancy.withCompany(companyId));
     }),
-).pipe(PurchasingStores.provide, CatalogueStores.provide, PartyStores.provide);
+).pipe(PurchasingStores.provide);
 
 /**
  * Says on the sales order what a supplier shipped of it

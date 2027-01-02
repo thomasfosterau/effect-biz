@@ -33,10 +33,12 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
 import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
 import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
+import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const EA = Quantity.UnitCode.make("EA");
@@ -89,6 +91,7 @@ const program = Effect.gen(function* () {
 const migrate = Migrator.run([Foundation.module, PartyDirectory.module, Catalogue.module]);
 
 const layer = Catalogue.layer({ rounding: "half-from-zero" }).pipe(
+  Layer.provide(PartyDirectory.layer),
   Layer.provide([
     ProductCosts.layerNone, // or `SupplierCosts.layer`, below
     InventoryUsage.layerNone,
@@ -97,9 +100,10 @@ const layer = Catalogue.layer({ rounding: "half-from-zero" }).pipe(
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
   Layer.provideMerge(EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer()))),
+  Layer.provideMerge(SqlCompanies.layer),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
-  Layer.provideMerge(Id.layer),
+  Layer.provideMerge(Layer.merge(Id.layer, Localisation.layerDefault)),
 );
 
 Effect.runPromise(
@@ -116,7 +120,7 @@ Effect.runPromise(
 // Winter sale: 20% off, which is 21.6 AUD
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the catalogue ([Migrations](../sql/migrations.md)). It reads parties and their profiles from [their tables](party.md).
+Run the migrations with those of the host's other modules, before anything uses the catalogue ([Migrations](../sql/migrations.md)). It reads [parties](party.md) and their profiles through their services, [as a system principal](reading-others.md): allow `catalogue.look-up` `party:read` and `customer-profile:read`, which `Catalogue.lookUp` lists.
 
 ## What a product costs
 

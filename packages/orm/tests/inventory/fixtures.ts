@@ -1,3 +1,6 @@
+import * as LookUp from "../../src/LookUp.ts";
+import * as SalesLink from "../../src/inventory/SalesLink.ts";
+import * as PurchasingLink from "../../src/inventory/PurchasingLink.ts";
 import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
@@ -89,7 +92,14 @@ export const servicesOver = <E>(
   Inventory.layer.pipe(
     Layer.provideMerge(Layer.mergeAll(carriers, ShippingAddresses.layerNone)),
     Layer.provideMerge(
-      Purchasing.servicesWith<Stores, E>(stores, [...catalogues, ...more], others),
+      Purchasing.servicesWith<Stores, E>(
+        stores,
+        [...catalogues, ...more],
+        [
+          ...LookUp.policies([Inventory.lookUp, SalesLink.lookUp, PurchasingLink.lookUp]),
+          ...others,
+        ],
+      ),
     ),
   );
 

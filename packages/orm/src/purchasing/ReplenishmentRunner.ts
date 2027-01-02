@@ -8,8 +8,6 @@
  */
 
 import * as Suggesting from "./internal/suggesting.js";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { PurchasingStores, type WithoutPurchasing } from "./internal/stores.js";
 import * as ReplenishmentWorkflow from "@thomasfosterau/effect-biz/purchasing/ReplenishmentWorkflow";
 import type * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
@@ -65,4 +63,4 @@ export const layer: Layer.Layer<
       }),
     ),
   }),
-).pipe(Layer.provide([PurchasingStores.layer, CatalogueStores.layer, PartyStores.layer]));
+).pipe(Layer.provide(PurchasingStores.layer));

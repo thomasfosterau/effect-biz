@@ -40,6 +40,10 @@
       "types": "./dist/Columns.d.ts",
       "default": "./dist/Columns.js"
     },
+    "./LookUp": {
+      "types": "./dist/LookUp.d.ts",
+      "default": "./dist/LookUp.js"
+    },
     "./Migrations": {
       "types": "./dist/Migrations.d.ts",
       "default": "./dist/Migrations.js"

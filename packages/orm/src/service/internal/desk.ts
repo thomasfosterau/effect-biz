@@ -1,5 +1,7 @@
 /** What `Tickets` and `CustomerTickets` do alike to a ticket, over the stores. */
 
+import { partiesAs } from "../../party/internal/reading.js";
+import { serviceLookUp } from "./lookUp.js";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
@@ -22,15 +24,13 @@ import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAttachment from "@thomasfosterau/effect-biz/service/TicketAttachment";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { TicketStores } from "./stores.js";
 
 /** The services both ticket services are built from. */
 export const dependencies = Effect.all(
   {
     stores: Effect.service(TicketStores),
-    parties: PartyStores.from("parties"),
+    parties: partiesAs(serviceLookUp),
     numbers: Effect.service(NumberSequence.NumberSequences),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
@@ -187,14 +187,14 @@ export const deskOf = ({
       GuestRequester: (each) => Effect.succeed(each),
       PartyRequester: ({ partyId, guest }) =>
         Effect.map(
-          survivorOf(parties, partyId),
+          parties.get(partyId),
           ({ id }) => new Ticket.PartyRequester({ partyId: id, guest }),
         ),
     });
 
   /** The organisation a ticket is for, which exists and is one. */
   const settleOrganisation = (id: Party.PartyId) =>
-    Effect.flatMap(survivorOf(parties, id), (party) =>
+    Effect.flatMap(parties.get(id), (party) =>
       Party.isOrganisation(party)
         ? Effect.succeed(party.id)
         : Effect.fail(

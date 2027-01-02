@@ -1,5 +1,7 @@
 /** What `Invoices` does, over its store. */
 
+import { partiesAs } from "../../party/internal/reading.js";
+import { invoicingLookUp } from "./lookUp.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -26,8 +28,6 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { archiving } from "./archiving.js";
 import { invoiceStore, unraised } from "./stores.js";
 import { makeWorkings } from "./workings.js";
@@ -43,7 +43,7 @@ const dependencies = Effect.all(
     registry: Extension.ExtensionRegistry,
     rates: ExchangeRate.ExchangeRates,
     parties: Parties.Parties,
-    partyRows: PartyStores.from("parties"),
+    partyRows: partiesAs(invoicingLookUp),
     postings: InvoicePostings.InvoicePostings,
   },
   { concurrency: 1 },
@@ -99,7 +99,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* unraised(repository, input);
           const company = yield* companies.get(companyId);
-          const customer = yield* survivorOf(partyRows, input.customerId);
+          const customer = yield* partyRows.get(input.customerId);
           if (Audit.isArchived(customer)) {
             return yield* Rules.violation("customer-archived", "Nothing new is billed to them", {
               customerId: customer.id,

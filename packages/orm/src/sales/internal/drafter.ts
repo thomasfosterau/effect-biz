@@ -1,5 +1,7 @@
 /** Writes the header and the lines of a draft, which quotations and orders share. */
 
+import { partiesAs, profilesAs } from "../../party/internal/reading.js";
+import { salesLookUp } from "./lookUp.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -10,7 +12,6 @@ import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Line from "@thomasfosterau/effect-biz/sales/Line";
 import {
   type CreateInput,
@@ -20,8 +21,6 @@ import {
   type UpdateInput,
   violation,
 } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
-import { survivorOf } from "../../party/internal/reads.js";
-import { PartyStores } from "../../party/internal/stores.js";
 import { linePricing } from "./linePricing.js";
 
 /** What pricing a document's lines sets of it. */
@@ -44,8 +43,8 @@ type Priceable = Pick<
 const dependencies = Effect.all(
   {
     parties: Effect.service(Parties.Parties),
-    stored: PartyStores.from("parties"),
-    profiles: PartyStores.from("profiles"),
+    stored: partiesAs(salesLookUp),
+    profiles: profilesAs(salesLookUp),
     registry: Effect.service(Extension.ExtensionRegistry),
     ids: Effect.service(Id.IdGenerator),
     pricing: linePricing,
@@ -58,7 +57,7 @@ export const drafter = (entity: string) =>
   Effect.map(dependencies, ({ parties, stored, profiles, registry, ids, pricing }) => {
     const generate = <K extends string>(schema: Id.IdSchema<Id.BrandKey<K>>) =>
       Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
-    const survivor = (id: Party.PartyId) => Effect.map(survivorOf(stored, id), (party) => party.id);
+    const survivor = (id: Party.PartyId) => Effect.map(stored.get(id), (party) => party.id);
     const survivorIn = (id: Option.Option<Party.PartyId>) =>
       Effect.transposeOption(Option.map(id, survivor));
 
@@ -128,18 +127,13 @@ export const drafter = (entity: string) =>
         input: CreateInput,
         on: CalendarDate.CalendarDate,
       ) {
-        const customer = yield* survivorOf(stored, input.customerId);
+        const customer = yield* stored.get(input.customerId);
         if (Audit.isArchived(customer)) {
           return yield* violation("customer-archived", "An archived customer buys nothing new", {
             customerId: customer.id,
           });
         }
-        const profile = yield* profiles.customers
-          .get(Profile.profileIdOf(company.id, customer.id))
-          .pipe(
-            Effect.asSome,
-            Effect.catchTag("NotFound", () => Effect.succeedNone),
-          );
+        const profile = yield* profiles.customerOf(company.id, customer.id);
         const currency =
           input.currency ??
           Option.getOrElse(

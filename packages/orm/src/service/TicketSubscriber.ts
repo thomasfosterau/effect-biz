@@ -7,6 +7,9 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { serviceLookUp } from "./internal/lookUp.js";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import type * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
@@ -16,8 +19,6 @@ import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { TicketStores, type WithoutTickets } from "./internal/stores.js";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
@@ -50,13 +51,13 @@ import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutTickets<never> | EventRecorder.EventRecorder>
+  Subscriber.Requirements<WithoutTickets<never> | EventRecorder.EventRecorder> | Parties.Parties
 > = Subscriber.make("service.repoint-merged-parties", [PartyEvent.Merged], ({ payload }) =>
   Effect.gen(function* () {
     const tickets = yield* TicketStores.from("tickets");
-    const parties = yield* PartyStores.from("parties");
+    const parties = yield* partiesAs(serviceLookUp);
     const { mergedIds } = payload;
-    const { id: survivorId } = yield* survivorOf(parties, payload.partyId);
+    const { id: survivorId } = yield* parties.get(payload.partyId);
     const found = yield* Effect.forEach(
       Array.flatMap(mergedIds, (id) => [{ requester: id }, { organisation: id }]),
       (query) => everyPage((page) => tickets.find(query, page)),
@@ -69,7 +70,7 @@ export const repointMerged: Effect.Effect<
       { concurrency: 1, discard: true },
     );
   }),
-).pipe(TicketStores.provide, PartyStores.provide);
+).pipe(TicketStores.provide);
 
 const isMessageId = Schema.is(Ticket.TicketMessageId);
 
