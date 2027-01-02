@@ -13,6 +13,8 @@ Australia's rules for a host that does business there. Core's modules know no co
 | `./au/Starter` | Creates both for a company |
 | `./au/ActivityStatement` | The GST figures of an [activity statement](gst.md#the-activity-statement), from documents you give it |
 | `./au/ActivityStatements` | The same, from the company's own invoices, credit notes and bills |
+| `./au/InformationStatements` | The [statements](#statements-for-employees) that an employer must give its employees, and when |
+| `./au/CarExpenses` | The tax office's [rate for a kilometre](#kilometres) driven for work |
 | `./au/AbnLookup` | The port that asks the Australian Business Register who an ABN belongs to |
 
 ## Example
@@ -111,3 +113,32 @@ Easter Tuesday, which in Tasmania is mostly for the public service, is not in th
 `AbnLookup` finds a registration by ABN or by ACN or ARBN, and searches by name. It says who holds the number, whether it is active, and since when they have been registered for GST. The package has no adapter: fill the port with one over [ABN Lookup's web services](https://abr.business.gov.au/Tools/WebServices), which are free but need a key. `AbnLookup.layer` answers from the registrations you give it, for tests.
 
 A sole trader's registration has a person's name in it, so treat what comes back as personal data.
+
+## Statements for employees
+
+An employer gives each new employee the Fair Work Information Statement, and some of them another: casuals the Casual Employment Information Statement, and who has a fixed term the one for that. `InformationStatements.due` lists them with the day that each is due. Casuals get theirs again after 12 months, and from an employer of 15 people or more after 6 months, 12 months and each 12 after that.
+
+To have somebody do it, put a task in an [onboarding checklist](../hr/README.md#checklists):
+
+```ts
+import type * as ChecklistTemplate from "@thomasfosterau/effect-biz/hr/ChecklistTemplate";
+import * as InformationStatements from "@thomasfosterau/effect-biz/au/InformationStatements";
+
+const { title, page } = InformationStatements.fairWork;
+
+export const template: ChecklistTemplate.CreateInput = {
+  kind: "onboarding",
+  name: "Everybody who starts in Australia",
+  tasks: [{ title: `Give the ${title}: ${page}`, role: "hr", dueAfter: 0, documents: [] }],
+};
+
+console.log(template.tasks.length); // 1
+```
+
+A template is for a department or a position, not for a kind of employment, so start the one for casuals by hand, and use `due` to remind you of the later days.
+
+Link to the `page` and don't keep a copy: what counts is the version in place on the day you give it. The later days were checked against an employers' guide to section 125B and not the Act itself, which could not be read.
+
+## Kilometres
+
+`CarExpenses.rateOn` gives the rate per kilometre for somebody who drives their own car for work: 91 cents in the income year 2026-27, and 88 in the two before. It is `None` for a year whose rate is not known here, and doesn't fall back on an older one. It can be claimed for 5,000 kilometres of each car in a year (`MOST_KILOMETRES`). An award or your own policy may set another allowance.
