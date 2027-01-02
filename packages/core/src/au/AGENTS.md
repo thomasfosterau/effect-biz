@@ -6,7 +6,7 @@ Australia's rules, for core's localisation ports and a host to use. Guide: [`doc
 
 Rules and ports: no entity and no state. Not a domain module, so `scripts/new-module.ts` did not make it.
 
-Imports core's foundation, and the domain modules that it has rules for: `tax`, `ledger`, `invoicing`, `bills`, `payables` and `receivables`. `./ActivityStatement`, `./ActivityStatements` and `./Starter` load those, and what they need, so they stay out of the barrel. `./DirectEntry` loads only the payables port that it fills. **No module imports it**: a neutral module asks a port, and the host provides Australia's answer.
+Imports core's foundation, and the domain modules that it has rules for: `tax`, `ledger`, `invoicing`, `bills`, `payables`, `receivables` and `hr`. `./ActivityStatement`, `./ActivityStatements`, `./Starter` and `./Leave` load those, and what they need, so they stay out of the barrel. `./DirectEntry` loads only the payables port that it fills. **No module imports it**: a neutral module asks a port, and the host provides Australia's answer.
 
 Only rules that a law or a register sets go here: identifiers, addresses, holidays, leave, tax, payroll. A feed from outside, such as a bank's exchange rates, does not: that is a port, which the host fills.
 
@@ -17,6 +17,7 @@ Only rules that a law or a register sets go here: identifiers, addresses, holida
 - **What fills a localisation port is in `Australia.locale`**, so that a host gets all of it from one layer.
 - **Holidays are rules, and a table only for what no rule gives.** A new year's published lists go in `tests/au/locale.test.ts` with their sources; a day that a government declares goes in `DECLARED`. What only a region observes is the host's to add.
 - **A rule that changes by date says from when**, and cites its source beside it.
+- **Each leave rule is tested by an example that the Fair Work Ombudsman or the state publishes.** Long service leave builds up in hours from the first day, and `LongServiceLeave.owedOnLeaving` says what of it is owed: a rule isn't told why somebody left.
 - **A statement never guesses.** A tax code that has no labels is refused, and so is a company that does not report in dollars.
 - **What a period's 1A less 1B comes to, before the cents go, is what its documents move the GST accounts by**, on the accruals basis with nothing late. `tests/au/ActivityStatement.test.ts` holds that for generated quarters: a new rule has to keep it. On the cash basis it is the share of each document's GST that is paid.
 - **What a settlement brings never changes once it is recorded**: `internal/cashBasis.ts` shares a document out in the order that its settlements were recorded, so that a lodged statement can be worked out again. Never sort them by their own day.

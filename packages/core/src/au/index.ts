@@ -1,5 +1,5 @@
 /**
- * Australia's rules: its identifiers, addresses, public holidays, GST codes, a chart of accounts and bank files, and the locale that gives them to core's localisation ports.
+ * Australia's rules: its identifiers, addresses, public holidays, long service leave, GST codes, a chart of accounts and bank files, and the locale that gives them to core's localisation ports.
  *
  * @module
  */
@@ -14,3 +14,4 @@ export * as GstCodes from "./GstCodes.js";
 export * as Holidays from "./Holidays.js";
 export * as Identifiers from "./Identifiers.js";
 export * as InformationStatements from "./InformationStatements.js";
+export * as LongServiceLeave from "./LongServiceLeave.js";

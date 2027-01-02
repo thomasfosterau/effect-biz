@@ -1,6 +1,6 @@
 # Australia
 
-Australia's rules for a host that does business there. Core's modules know no country: they ask its [localisation ports](../core/localisation.md), and this is what answers for Australia. [GST, the activity statement and the accounts to start with](gst.md) are in a guide of their own, and so are [bank files](bank-files.md). Nothing uses it until you provide it.
+Australia's rules for a host that does business there. Core's modules know no country: they ask its [localisation ports](../core/localisation.md), and this is what answers for Australia. [GST, the activity statement and the accounts to start with](gst.md) are in a guide of their own, and so are [bank files](bank-files.md) and [leave](leave.md). Nothing uses it until you provide it.
 
 | Module | What it has |
 | --- | --- |
@@ -16,6 +16,8 @@ Australia's rules for a host that does business there. Core's modules know no co
 | `./au/DirectEntry` | The [file](bank-files.md) that banks take payments by (ABA) |
 | `./au/InformationStatements` | The [statements](#statements-for-employees) that an employer must give its employees, and when |
 | `./au/CarExpenses` | The tax office's [rate for a kilometre](#kilometres) driven for work |
+| `./au/Leave` | The [leave rules](leave.md), and leave types to start with |
+| `./au/LongServiceLeave` | [Long service leave](leave.md#long-service-leave) by state: what can be taken, and what is owed to who leaves |
 | `./au/AbnLookup` | The port that asks the Australian Business Register who an ABN belongs to |
 
 ## Example
