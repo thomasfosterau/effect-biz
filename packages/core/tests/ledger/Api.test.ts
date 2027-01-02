@@ -41,9 +41,11 @@ describe("the contract", () => {
       [
         "ledger.account.activity",
         "ledger.account.archive",
+        "ledger.account.balance-sheet",
         "ledger.account.create",
         "ledger.account.get",
         "ledger.account.list",
+        "ledger.account.profit-and-loss",
         "ledger.account.restore",
         "ledger.account.trial-balance",
         "ledger.account.update",
@@ -306,6 +308,40 @@ layer(host, { buildPerTest: true })("the ledger's surfaces", (it) => {
       expect(yield* rpc["ledger.books.waiting"]({ to })).toEqual(waiting.postings);
       yield* signIn("lee");
       expect((yield* Effect.flip(rpc["ledger.books.get"]()))._tag).toBe("Forbidden");
+    }).pipe(inCompany),
+  );
+
+  it.effect("serves the financial statements over HTTP and RPC alike", () =>
+    Effect.gen(function* () {
+      yield* signIn("ana");
+      const { http, rpc } = yield* clients;
+      const { ledger } = http;
+      const { bank, sales } = yield* newChart();
+      const { id } = yield* rpc["ledger.journal.create"]({
+        date,
+        description: "Sold",
+        lines: between(bank, sales, "10"),
+      });
+      yield* rpc["ledger.journal.post"]({ id });
+      const before = day("2026-01-04");
+      const days = { to: date, comparedWith: [{ from: before, to: before }] };
+      const { meta: earned } = yield* ledger["account.profit-and-loss"]({
+        payload: { meta: days },
+      });
+      expect(Array.map(earned.profit, amountOf)).toEqual(["10", "0"]);
+      // From the first day of the fiscal year, as none is given.
+      expect(Array.map(earned.periods, ({ from }) => from)).toEqual(["2025-07-01", before]);
+      const { periods, profit } = yield* rpc["ledger.account.profit-and-loss"](days);
+      expect([periods, Array.map(profit, amountOf)]).toEqual([earned.periods, ["10", "0"]]);
+      const asAt = { asAt: date, comparedWith: [before] };
+      const { meta: position } = yield* ledger["account.balance-sheet"]({
+        payload: { meta: asAt },
+      });
+      expect(Array.map(position.netAssets, amountOf)).toEqual(["10", "0"]);
+      const { assets, netAssets } = yield* rpc["ledger.account.balance-sheet"](asAt);
+      expect([assets.rows.length, Array.map(netAssets, amountOf)]).toEqual([1, ["10", "0"]]);
+      yield* signIn("lee");
+      expect((yield* Effect.flip(rpc["ledger.account.balance-sheet"]({})))._tag).toBe("Forbidden");
     }).pipe(inCompany),
   );
 

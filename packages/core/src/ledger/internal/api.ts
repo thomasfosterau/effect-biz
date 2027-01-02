@@ -14,6 +14,7 @@ import * as Account from "../Account.js";
 import * as AccountMappings from "../AccountMappings.js";
 import * as Accounts from "../Accounts.js";
 import * as Balances from "../Balances.js";
+import * as FinancialStatements from "../FinancialStatements.js";
 import * as Journal from "../Journal.js";
 import * as Journals from "../Journals.js";
 import * as Periods from "../Periods.js";
@@ -70,6 +71,11 @@ export const withJournals = <A, E extends BizError.BizError, R>(
 export const withBalances = <A, E extends BizError.BizError, R>(
   call: (balances: Balances.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Balances.Balances.use(call));
+
+/** Runs a call of `FinancialStatements` as the caller. */
+export const withStatements = <A, E extends BizError.BizError, R>(
+  call: (statements: FinancialStatements.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(FinancialStatements.FinancialStatements.use(call));
 
 /** Runs a call of `Periods` as the caller. */
 export const withPeriods = <A, E extends BizError.BizError, R>(

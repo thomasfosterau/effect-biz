@@ -16,6 +16,9 @@ import type { BooksRow } from "./tables.js";
 export const revisionOf = ({ audit }: Pick<Audit.Audited, "audit">): Revision.Revision =>
   Revision.Revision.make(`${audit.version}`);
 
+/** What the keys of the journals that close a year begin with, and of those that take one back. */
+export const closingKeys = { closes: "ledger/closes/", reopens: "ledger/reopens/" };
+
 /** What a company has closed, from its row. */
 export const booksOf = (row: BooksRow): Period.Books =>
   new Period.Books({

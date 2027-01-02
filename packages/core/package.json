@@ -586,6 +586,14 @@
       "types": "./dist/ledger/Closing.d.ts",
       "default": "./dist/ledger/Closing.js"
     },
+    "./ledger/FinancialStatement": {
+      "types": "./dist/ledger/FinancialStatement.d.ts",
+      "default": "./dist/ledger/FinancialStatement.js"
+    },
+    "./ledger/FinancialStatements": {
+      "types": "./dist/ledger/FinancialStatements.d.ts",
+      "default": "./dist/ledger/FinancialStatements.js"
+    },
     "./ledger/HttpApi": {
       "types": "./dist/ledger/HttpApi.d.ts",
       "default": "./dist/ledger/HttpApi.js"

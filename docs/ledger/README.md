@@ -9,7 +9,7 @@ This is the ledger as an idea. An application is written against its services, a
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
 > [!NOTE]
-> Tax, invoices, bills and the financial statements are not built yet. Of effect-biz's other modules, only [inventory](../inventory/ledger.md) posts here.
+> Invoices, bills and the cash flow statement are not built yet. Of effect-biz's other modules, only [inventory](../inventory/ledger.md) posts here.
 
 ## Example
 
@@ -291,6 +291,43 @@ Both are of the current company, and are added up from what was posted.
 - **`trialBalance`** gives what each account came to at the end of a day, on the side it has more on, and the two totals, which are equal. Accounts that come to nothing are left out.
 - **`activity`** gives what was posted to one account over some days, a page at a time, with its balance before and after. A balance is less than zero when there is more on the credit side.
 
+## Financial statements (`./ledger/FinancialStatements`)
+
+What the company earned and spent over some days, and what it has and owes at the end of one, in the order of its chart of accounts:
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as FinancialStatements from "@thomasfosterau/effect-biz/ledger/FinancialStatements";
+
+const day = CalendarDate.CalendarDate.make;
+
+export const yearEnd = Effect.gen(function* () {
+  const statements = yield* FinancialStatements.FinancialStatements;
+  const earned = yield* statements.profitAndLoss({
+    from: day("2025-07-01"),
+    to: day("2026-06-30"),
+    comparedWith: [{ from: day("2024-07-01"), to: day("2025-06-30") }], // the year before
+  });
+  const position = yield* statements.balanceSheet({
+    asAt: day("2026-06-30"),
+    comparedWith: [day("2025-06-30")],
+  });
+  // One amount for each column: this year, then the one before.
+  return { profit: earned.profit, netAssets: position.netAssets };
+});
+
+console.log(Effect.isEffect(yearEnd)); // true
+```
+
+- **Columns.** Every list of amounts has one for the days you ask for, then one for each of `comparedWith`, up to 12. Without days, a profit and loss is of the fiscal year to today, and a balance sheet is as at today.
+- **Rows.** Each `section` lists a group and then what is in it, by code; `depth` says how far in a row is. A group's amounts are those of its accounts, so use `totals` rather than adding up the rows. An account that comes to nothing in every column is left out.
+- **Signs.** An amount is more than zero on the side that its kind of account is on: income earned, an expense spent, something owed. A loss is a `profit` of less than zero.
+- **Closing a year** changes nothing in a profit and loss, as its journals are left out. On a balance sheet it moves the profit to your retained earnings account. Until then that is in `currentEarnings`, and in `earlierEarnings` if it is of an earlier year.
+- **They balance.** `netAssets` is equal to `totalEquity` in every column, and a statement is one reading of the ledger, whatever is posted meanwhile.
+- **To see what is behind a figure,** ask `Balances.activity` for the row's account and the column's days. In a profit and loss, leave out the entries whose `source` is a `FiscalYear`: they close a year, or take that back.
+- **Who may.** Whoever has `ledger:read`, as for the balances.
+
 ## Writing a provider
 
 Write each service's `Implementation` and pass it to the service's `make` ([Providers](../core/providers.md)). `./ledger/Rules` and `./ledger/Closing` have the rules above as functions, if you keep the ledger yourself. One that cannot close periods passes `Periods.unsupported` to `Periods.make`. Then run the contract over your layers:
@@ -334,7 +371,7 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 
 - **For one company.** Every request is for the caller's company.
 - **Commands** are `POST /journals/{id}/post`, `POST /ledger-accounts/{id}/archive` and so on, with their input in `meta`. Those that change something need the `meta.revision` that it was read at, or `null` where there is none ([Revisions](../core/providers.md#revisions-revision)).
-- **Reports** are `POST /ledger-accounts/trial-balance` and `POST /ledger-accounts/{id}/activity`.
+- **Reports** are `POST /ledger-accounts/trial-balance`, `/profit-and-loss` and `/balance-sheet`, and `POST /ledger-accounts/{id}/activity`.
 - **Periods** are under `/ledger-books`: a list of one, with `POST /ledger-books/close`, `/close-year`, `/waiting` and so on.
 - **The account mapping** is under `/account-mappings`: a list of one, with `POST /account-mappings/set`, `/remove`, `/resolve` and `/readiness`.
 - **Finding journals** takes `accountId`, `sourceId` and `reversesId` beside `filter`. RPC's `holding` takes several of each.
@@ -344,10 +381,10 @@ console.log("/journals/{id}/post" in OpenApi.fromApi(HostApi).paths); // true
 
 | Subpath | Purpose |
 | --- | --- |
-| `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances`, `./ledger/Periods` | The services, each with its `make` for a provider. All but the recorder have an action catalogue (`actions`); it uses that of `Journals`. |
+| `./ledger/Accounts`, `./ledger/Journals`, `./ledger/JournalRecorder`, `./ledger/Balances`, `./ledger/FinancialStatements`, `./ledger/Periods` | The services, each with its `make` for a provider. Each has an action catalogue (`actions`), but for two: the recorder uses that of `Journals`, and the financial statements that of `Balances`. |
 | `./ledger/AccountMappings` | Which accounts modules post to: the service, with its `make` and its `actions`. |
 | `./ledger/PostingNeeds` | What modules post to accounts for, which the host answers. |
-| `./ledger/Account`, `./ledger/AccountMapping`, `./ledger/Journal`, `./ledger/Balance`, `./ledger/Period` | The entities, the commands' inputs, the queries and the reports. |
+| `./ledger/Account`, `./ledger/AccountMapping`, `./ledger/Journal`, `./ledger/Balance`, `./ledger/FinancialStatement`, `./ledger/Period` | The entities, the commands' inputs, the queries and the reports. |
 | `./ledger/AccountEvent`, `./ledger/AccountMappingEvent`, `./ledger/JournalEvent`, `./ledger/PeriodEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
 | `./ledger/Providers` | The services over several providers, each company with its own. |
 | `./ledger/WaitingPostings` | What modules are still to post, which the host answers. |

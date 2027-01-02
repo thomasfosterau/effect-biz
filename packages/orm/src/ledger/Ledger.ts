@@ -17,6 +17,7 @@ import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as Balances from "@thomasfosterau/effect-biz/ledger/Balances";
+import * as FinancialStatements from "@thomasfosterau/effect-biz/ledger/FinancialStatements";
 import * as JournalRecorder from "@thomasfosterau/effect-biz/ledger/JournalRecorder";
 import * as Journals from "@thomasfosterau/effect-biz/ledger/Journals";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
@@ -33,6 +34,7 @@ import * as InternalAccounts from "./internal/accounts.js";
 import * as InternalBalances from "./internal/balances.js";
 import * as InternalJournals from "./internal/journals.js";
 import * as InternalPeriods from "./internal/periods.js";
+import * as InternalStatements from "./internal/statements.js";
 import * as Stores from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 
@@ -42,6 +44,7 @@ export type Services =
   | Journals.Journals
   | JournalRecorder.JournalRecorder
   | Balances.Balances
+  | FinancialStatements.FinancialStatements
   | Periods.Periods;
 
 /** The database, and what the ledger asks the host for. */
@@ -102,6 +105,10 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.unwrap(
       Layer.effect(
         Balances.Balances,
         Effect.flatMap(InternalBalances.balances(stores), Balances.make),
+      ),
+      Layer.effect(
+        FinancialStatements.FinancialStatements,
+        Effect.flatMap(InternalStatements.statements(stores), FinancialStatements.make),
       ),
       Layer.effect(Periods.Periods, Effect.flatMap(InternalPeriods.periods(stores), Periods.make)),
     ),

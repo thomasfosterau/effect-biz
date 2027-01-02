@@ -15,7 +15,7 @@ import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
-import { and, eq, gte, lte, sql as expression } from "@thomasfosterau/effect-orm/Expr";
+import { and, eq, gte, like, lte, or, sql as expression } from "@thomasfosterau/effect-orm/Expr";
 import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -27,6 +27,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import type * as Statement from "effect/sql/Statement";
 import * as Repository from "../../Repository.js";
 import * as Statements from "../../Statements.js";
+import { closingKeys } from "./rows.js";
 import {
   accountEntity,
   booksEntity,
@@ -75,7 +76,7 @@ const makeJournals = Effect.fnUntraced(function* () {
   const { journals, postings } = yield* tables;
   const { sql, among, inside } = yield* StorageInternal.conditions;
   // The dialect is known by now, so it is one that effect-orm has.
-  const db = yield* Effect.orDie(Client.make(Database.make("ledger", { postings })));
+  const db = yield* Effect.orDie(Client.make(Database.make("ledger", { journals, postings })));
   const { findWhere, get, getMany, insert, update } = yield* Repository.make({
     table: journals,
     entity: journalEntity,
@@ -164,6 +165,71 @@ const makeJournals = Effect.fnUntraced(function* () {
             .groupBy(postings.accountId, postings.currency),
         ),
       ),
+    /**
+     * What the posted journals come to in each account, after each of some
+     * days up to the next: `index` is the first of the `days` that has them.
+     * Journals that close a year, or take that back, are apart. It is one
+     * query, so nothing that commits meanwhile is in one day and not another.
+     */
+    totalsBetween: (
+      companyId: Tenancy.CompanyId,
+      days: Array.NonEmptyReadonlyArray<CalendarDate.CalendarDate>,
+    ) =>
+      Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
+        const closings = db
+          .select({ id: journals.id })
+          .from(journals)
+          .where(
+            and(
+              eq(journals.tenantId, tenantId),
+              eq(journals.companyId, companyId),
+              or(
+                like(journals.key, `${closingKeys.closes}%`),
+                like(journals.key, `${closingKeys.reopens}%`),
+              ),
+            ),
+          );
+        const whens = Array.map(
+          days,
+          (day, at) => expression`WHEN ${postings.date} <= ${day} THEN CAST(${at} AS integer)`,
+        );
+        const counted = db
+          .select({
+            accountId: postings.accountId,
+            currency: postings.currency,
+            // A column of whole numbers is selected as text, which is not added up.
+            debit: expression`${postings.debit}`.as(Schema.BigInt),
+            credit: expression`${postings.credit}`.as(Schema.BigInt),
+            index: expression`CASE ${expression.join(whens, " ")} END`.as(Schema.Int),
+
+            closing:
+              expression`CASE WHEN ${postings.journalId} IN ${closings} THEN 1 ELSE 0 END`.as(
+                Schema.Int,
+              ),
+          })
+          .from(postings)
+          .where(
+            and(
+              eq(postings.tenantId, tenantId),
+              eq(postings.companyId, companyId),
+              lte(postings.date, Array.lastNonEmpty(days)),
+            ),
+          )
+          .as("counted");
+        return Statements.read(
+          db
+            .select({
+              accountId: counted.accountId,
+              currency: counted.currency,
+              index: counted.index,
+              closing: counted.closing,
+              debit: Statements.sum(counted.debit),
+              credit: Statements.sum(counted.credit),
+            })
+            .from(counted)
+            .groupBy(counted.accountId, counted.currency, counted.index, counted.closing),
+        );
+      }),
   };
 });
 

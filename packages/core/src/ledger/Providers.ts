@@ -18,6 +18,7 @@ import type * as BizError from "../BizError.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as Accounts from "./Accounts.js";
 import * as Balances from "./Balances.js";
+import * as FinancialStatements from "./FinancialStatements.js";
 import * as JournalRecorder from "./JournalRecorder.js";
 import * as Journals from "./Journals.js";
 import * as Periods from "./Periods.js";
@@ -28,6 +29,7 @@ export type Services =
   | Journals.Journals
   | JournalRecorder.JournalRecorder
   | Balances.Balances
+  | FinancialStatements.FinancialStatements
   | Periods.Periods;
 
 /** Each provider's layer, under the host's name for it. */
@@ -113,6 +115,7 @@ export function layer({
       const journals = calling(Journals.Journals);
       const recorder = calling(JournalRecorder.JournalRecorder);
       const balances = calling(Balances.Balances);
+      const statements = calling(FinancialStatements.FinancialStatements);
       const periods = calling(Periods.Periods);
       return Context.make(Accounts.Accounts, {
         create: (input) => accounts((to) => to.create(input)),
@@ -138,6 +141,10 @@ export function layer({
         Context.add(Balances.Balances, {
           trialBalance: (input) => balances((to) => to.trialBalance(input)),
           activity: (accountId, input) => balances((to) => to.activity(accountId, input)),
+        }),
+        Context.add(FinancialStatements.FinancialStatements, {
+          profitAndLoss: (input) => statements((to) => to.profitAndLoss(input)),
+          balanceSheet: (input) => statements((to) => to.balanceSheet(input)),
         }),
         Context.add(Periods.Periods, {
           books: periods((to) => to.books),

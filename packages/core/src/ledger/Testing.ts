@@ -33,6 +33,8 @@ import * as AccountMapping from "./AccountMapping.js";
 import * as AccountMappings from "./AccountMappings.js";
 import * as Accounts from "./Accounts.js";
 import * as Balances from "./Balances.js";
+import type * as FinancialStatement from "./FinancialStatement.js";
+import * as FinancialStatements from "./FinancialStatements.js";
 import type { LedgerContext } from "./internal/calling.js";
 import * as Journal from "./Journal.js";
 import * as JournalRecorder from "./JournalRecorder.js";
@@ -46,6 +48,7 @@ export type Needs =
   | Journals.Journals
   | JournalRecorder.JournalRecorder
   | Balances.Balances
+  | FinancialStatements.FinancialStatements
   | Periods.Periods
   | LedgerContext;
 
@@ -193,6 +196,43 @@ const profitable = Effect.fnUntraced(function* ({ between }: Setting) {
   yield* periods.configure({ retainedEarningsId: kept.id });
 
   return { bank, sales, rent, kept };
+});
+
+const showAll = Array.map(({ amount }: Money.Money) => BigDecimal.format(amount));
+
+/** Each row of a section with its amounts, a group's accounts after it, and then the totals. */
+const sectionOf = ({ rows, totals }: FinancialStatement.Section) => [
+  ...Array.map(rows, ({ code, depth, amounts }) =>
+    Array.join([`${">".repeat(depth)}${code}`, ...showAll(amounts)], " "),
+  ),
+  ...showAll(totals),
+];
+
+/** What a profit and loss says: its income, its expense and its profit. */
+const profitOf = (input: FinancialStatement.ProfitAndLossInput) =>
+  Effect.map(
+    FinancialStatements.FinancialStatements.use((statements) => statements.profitAndLoss(input)),
+    ({ income, expense, profit }) => [
+      ...sectionOf(income),
+      ...sectionOf(expense),
+      ...showAll(profit),
+    ],
+  );
+
+/** What a balance sheet says of its earnings and its totals, having checked that it balances. */
+const positionOf = Effect.fnUntraced(function* (input: FinancialStatement.BalanceSheetInput) {
+  const { assets, equity, currentEarnings, earlierEarnings, netAssets, totalEquity } =
+    yield* FinancialStatements.FinancialStatements.use((statements) =>
+      statements.balanceSheet(input),
+    );
+  yield* same(showAll(totalEquity), showAll(netAssets), "the equity is equal to the net assets");
+
+  return [
+    ...sectionOf(assets),
+    ...sectionOf(equity),
+    ...showAll(earlierEarnings),
+    ...showAll(currentEarnings),
+  ];
 });
 
 const cases: ReadonlyArray<readonly [string, Body]> = [
@@ -453,6 +493,108 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
     }),
   ],
   [
+    "a profit and loss has what was posted on its days, beside that of others",
+    Effect.fnUntraced(function* ({ between, money }) {
+      const { bank, sales } = yield* chart;
+      const rent = yield* add("300", "expense");
+      const third = CalendarDate.addDays(second, 1);
+      yield* post(first, between(bank, sales, 100n));
+      yield* post(second, between(bank, sales, 25n));
+      yield* post(second, between(rent, bank, 30n));
+      yield* post(third, between(bank, sales, 7n));
+      const shown = (...all: ReadonlyArray<bigint>) => showAll(Array.map(all, money));
+      yield* same(
+        yield* profitOf({
+          from: second,
+          to: second,
+          comparedWith: [
+            { from: first, to: first },
+            { from: first, to: third },
+          ],
+        }),
+        [
+          Array.join(["200", ...shown(25n, 100n, 132n)], " "),
+          ...shown(25n, 100n, 132n),
+          Array.join(["300", ...shown(30n, 0n, 30n)], " "),
+          ...shown(30n, 0n, 30n),
+          ...shown(-5n, 100n, 102n),
+        ],
+        "each column has its own days",
+      );
+      yield* breaks(profitOf({ from: second, to: first }), "period-backwards", "no days at all");
+    }),
+  ],
+  [
+    "a statement has a group with its accounts after it, where there are groups",
+    Effect.fnUntraced(function* ({ between, money }) {
+      const group = yield* add("3", "expense", { isGroup: true }).pipe(
+        Effect.asSome,
+        Effect.catchTag("Unsupported", () => Effect.succeedNone),
+      );
+      if (Option.isNone(group)) return;
+      const { bank } = yield* chart;
+      const premises = yield* add("30", "expense", { isGroup: true, parentId: group.value.id });
+      const rent = yield* add("301", "expense", { parentId: premises.id });
+      const wages = yield* add("39", "expense", { parentId: group.value.id });
+      yield* add("38", "expense", { parentId: group.value.id });
+      yield* post(first, between(rent, bank, 30n));
+      yield* post(first, between(wages, bank, 50n));
+      const shown = (minor: bigint) => BigDecimal.format(money(minor).amount);
+      yield* same(
+        yield* profitOf({ from: first, to: first }),
+        [
+          shown(0n),
+          `3 ${shown(80n)}`,
+          `>30 ${shown(30n)}`,
+          `>>301 ${shown(30n)}`,
+          `>39 ${shown(50n)}`,
+          shown(80n),
+          shown(-80n),
+        ],
+        "a group comes to what is in it, and what comes to nothing is left out",
+      );
+    }),
+  ],
+  [
+    "a balance sheet balances, and closing a year moves its profit to retained earnings",
+    Effect.fnUntraced(function* (setting) {
+      const year = yield* theYear;
+      if (Option.isNone(year)) return;
+      const { from, to: endsOn } = year.value;
+      const periods = yield* Periods.Periods;
+      const { bank, sales } = yield* profitable(setting);
+      const last = CalendarDate.addDays(from, -1);
+      const next = CalendarDate.addDays(endsOn, 1);
+      yield* post(last, setting.between(bank, sales, 9n));
+      yield* post(next, setting.between(bank, sales, 5n));
+      const shown = (minor: bigint) => BigDecimal.format(setting.money(minor).amount);
+      const says = (cash: bigint, kept: bigint, earlier: bigint, current: bigint) => [
+        `100 ${shown(cash)}`,
+        shown(cash),
+        ...(kept === 0n ? [] : [`400 ${shown(kept)}`]),
+        ...Array.map([kept, earlier, current], shown),
+      ];
+      const open = [says(109n, 0n, 9n, 100n), says(79n, 0n, 9n, 70n), says(84n, 0n, 79n, 5n)];
+      const days = [first, endsOn, next];
+      const all = Effect.forEach(days, (asAt) => positionOf({ asAt }), { concurrency: 1 });
+      const earned = profitOf({ from, to: endsOn });
+      const before = yield* earned;
+      yield* same(Array.flatten(yield* all), Array.flatten(open), "before the year is closed");
+
+      yield* periods.closeYear({ endsOn });
+      yield* same(
+        Array.flatten(yield* all),
+        Array.flatten([says(109n, 0n, 9n, 100n), says(79n, 79n, 0n, 0n), says(84n, 79n, 0n, 5n)]),
+        "once it is closed",
+      );
+      yield* same(yield* earned, before, "the profit and loss of a closed year is what it was");
+
+      yield* periods.reopenYear({ endsOn });
+      yield* same(Array.flatten(yield* all), Array.flatten(open), "and once it is open again");
+      yield* same(yield* earned, before, "and so it is once the year is open again");
+    }),
+  ],
+  [
     "a closed period takes postings only from those who may post to it, where periods close",
     Effect.fnUntraced(function* (setting) {
       const period = yield* thePeriod;
@@ -595,6 +737,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
       const journals = yield* Journals.Journals;
       const recorder = yield* JournalRecorder.JournalRecorder;
       const balances = yield* Balances.Balances;
+      const statements = yield* FinancialStatements.FinancialStatements;
       const periods = yield* Periods.Periods;
       const { bank, sales } = yield* chart;
       const lines = between(bank, sales, 100n);
@@ -623,6 +766,8 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         ],
         ["Balances.trialBalance", balances.trialBalance()],
         ["Balances.activity", balances.activity(bank.id)],
+        ["FinancialStatements.profitAndLoss", statements.profitAndLoss()],
+        ["FinancialStatements.balanceSheet", statements.balanceSheet()],
         ["Periods.books", periods.books],
         ["Periods.year", periods.year()],
         ["Periods.waiting", periods.waiting({ to: first })],
@@ -660,7 +805,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
  * // Your policies let the clerk do everything but `ledger-period:post-closed`.
  * const cases = Testing.contract({ denied: as("nobody"), clerk: as("clerk") });
  * // In your test suite: it.effect(name, () => run.pipe(Effect.provide(yourLayer)))
- * console.log(cases.length); // 14
+ * console.log(cases.length); // 17
  * ```
  */
 export const contract = ({

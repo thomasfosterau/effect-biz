@@ -271,6 +271,14 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         });
       expect(yield* bankOf(Demo.australia)).toEqual(["5000"]);
       expect(yield* bankOf(Demo.newZealand)).toEqual([]);
+
+      const { meta: sheet } = yield* ledger["account.balance-sheet"]({
+        payload: { meta: { asAt: date } },
+      });
+      expect(Array.map(sheet.equity.rows, ({ name }) => name)).toEqual(["Share capital"]);
+      expect(Array.map(sheet.totalEquity, ({ amount }) => BigDecimal.format(amount))).toEqual(
+        Array.map(sheet.netAssets, ({ amount }) => BigDecimal.format(amount)),
+      );
     }),
   );
 
