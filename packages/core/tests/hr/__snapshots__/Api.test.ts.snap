@@ -250,6 +250,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
       "CalendarDate_3": {
         "type": "string",
       },
+      "CalendarDate_4": {
+        "type": "string",
+      },
       "ConcurrencyConflictDocument": {
         "additionalProperties": false,
         "properties": {
@@ -1309,6 +1312,197 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "PersonalRecordDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": false,
+                "properties": {
+                  "companyId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "dateOfBirth": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CalendarDate_4",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "emergencyContacts": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "email": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "type": "string",
+                        },
+                        "name": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "type": "string",
+                        },
+                        "phone": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "type": "string",
+                        },
+                        "relationship": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "name",
+                        "phone",
+                      ],
+                      "type": "object",
+                    },
+                    "maxItems": 10,
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "companyId",
+                  "dateOfBirth",
+                  "emergencyContacts",
+                ],
+                "type": "object",
+              },
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^[^A-Z]*$",
+                  },
+                ],
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "type": "string",
+              },
+              "meta": {
+                "additionalProperties": false,
+                "properties": {
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "createdAt": {
+                    "type": "string",
+                  },
+                  "createdBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                  },
+                  "updatedBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "createdAt",
+                  "createdBy",
+                  "updatedAt",
+                  "updatedBy",
+                  "version",
+                  "archivedAt",
+                ],
+                "type": "object",
+              },
+              "type": {
+                "enum": [
+                  "personal-records",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "type",
+              "id",
+              "attributes",
+            ],
+            "type": "object",
+          },
+          "meta": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "createdAt": {
+                "type": "string",
+              },
+              "createdBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "updatedAt": {
+                "type": "string",
+              },
+              "updatedBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy",
+              "version",
+              "archivedAt",
+            ],
+            "type": "object",
+          },
+        },
+        "required": [
+          "data",
+        ],
+        "type": "object",
+      },
       "PositionDocument": {
         "additionalProperties": false,
         "properties": {
@@ -1436,6 +1630,174 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "type": {
                 "enum": [
                   "positions",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "type",
+              "id",
+              "attributes",
+            ],
+            "type": "object",
+          },
+          "meta": {
+            "additionalProperties": false,
+            "properties": {
+              "archivedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+              },
+              "createdAt": {
+                "type": "string",
+              },
+              "createdBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "updatedAt": {
+                "type": "string",
+              },
+              "updatedBy": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy",
+              "version",
+              "archivedAt",
+            ],
+            "type": "object",
+          },
+        },
+        "required": [
+          "data",
+        ],
+        "type": "object",
+      },
+      "TaxNumberDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": false,
+                "properties": {
+                  "companyId": {
+                    "allOf": [
+                      {
+                        "pattern": "^[^A-Z]*$",
+                      },
+                    ],
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "type": "string",
+                  },
+                  "held": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "reference": {
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                          "scheme": {
+                            "minLength": 1,
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "scheme",
+                          "reference",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                },
+                "required": [
+                  "companyId",
+                  "held",
+                ],
+                "type": "object",
+              },
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^[^A-Z]*$",
+                  },
+                ],
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "type": "string",
+              },
+              "meta": {
+                "additionalProperties": false,
+                "properties": {
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "createdAt": {
+                    "type": "string",
+                  },
+                  "createdBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                  },
+                  "updatedBy": {
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "version": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "createdAt",
+                  "createdBy",
+                  "updatedAt",
+                  "updatedBy",
+                  "version",
+                  "archivedAt",
+                ],
+                "type": "object",
+              },
+              "type": {
+                "enum": [
+                  "tax-numbers",
                 ],
                 "type": "string",
               },
@@ -6113,6 +6475,520 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/employees/{id}/personal-record": {
+      "get": {
+        "operationId": "hr.personal-record.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "dateOfBirth": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CalendarDate_4",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "emergencyContacts": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "email": {
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "name": {
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "phone": {
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    "relationship": {
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "name",
+                                    "phone",
+                                  ],
+                                  "type": "object",
+                                },
+                                "maxItems": 10,
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "dateOfBirth",
+                              "emergencyContacts",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "personal-records",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "hr",
+        ],
+      },
+      "patch": {
+        "operationId": "hr.personal-record.set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "dateOfBirth": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/CalendarDate_4",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "emergencyContacts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "email": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "name": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "phone": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "relationship": {
+                              "maxLength": 200,
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "phone",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 10,
+                        "type": "array",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalRecordDocument",
+                },
+              },
+            },
+            "description": "PersonalRecordDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "hr",
+        ],
+      },
+    },
     "/employees/{id}/reinstate": {
       "post": {
         "operationId": "hr.employee.reinstate",
@@ -6822,6 +7698,763 @@ exports[`the contract > is this OpenAPI document 1`] = `
         "security": [],
         "tags": [
           "hr",
+        ],
+      },
+    },
+    "/employees/{id}/tax-number": {
+      "get": {
+        "operationId": "employee-tax-numbers.tax-number.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "held": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "reference": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                      "scheme": {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "scheme",
+                                      "reference",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "held",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "tax-numbers",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "employee-tax-numbers",
+        ],
+      },
+      "patch": {
+        "operationId": "employee-tax-numbers.tax-number.set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "scheme": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "value": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "scheme",
+                      "value",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxNumberDocument",
+                },
+              },
+            },
+            "description": "TaxNumberDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "employee-tax-numbers",
+        ],
+      },
+    },
+    "/employees/{id}/tax-number/remove": {
+      "post": {
+        "operationId": "employee-tax-numbers.tax-number.remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxNumberDocument",
+                },
+              },
+            },
+            "description": "TaxNumberDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "employee-tax-numbers",
+        ],
+      },
+    },
+    "/employees/{id}/tax-number/reveal": {
+      "post": {
+        "operationId": "employee-tax-numbers.tax-number.reveal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "value",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "employee-tax-numbers",
         ],
       },
     },
@@ -8800,6 +10433,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
   "tags": [
     {
       "name": "hr",
+    },
+    {
+      "name": "employee-tax-numbers",
     },
   ],
 }

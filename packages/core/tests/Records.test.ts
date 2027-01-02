@@ -16,6 +16,7 @@ import * as Audit from "../src/Audit.ts";
 import * as AuditTrail from "../src/AuditTrail.ts";
 import * as BizError from "../src/BizError.ts";
 import * as BlobStore from "../src/BlobStore.ts";
+import * as SecretStore from "../src/SecretStore.ts";
 import * as Dispatcher from "../src/Dispatcher.ts";
 import * as DomainEvent from "../src/DomainEvent.ts";
 import * as EventRecorder from "../src/EventRecorder.ts";
@@ -115,6 +116,12 @@ layer(recordsLayer, fresh)(
 
 layer(BlobStore.layerMemory, fresh)("the blob store contract over Memory", (it) => {
   Array.forEach(Testing.blobStoreContract(), (contractCase) =>
+    it.effect(contractCase.name, () => contractCase.run),
+  );
+});
+
+layer(SecretStore.layerMemory, fresh)("the secret store contract over Memory", (it) => {
+  Array.forEach(Testing.secretStoreContract(), (contractCase) =>
     it.effect(contractCase.name, () => contractCase.run),
   );
 });

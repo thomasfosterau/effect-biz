@@ -71,6 +71,7 @@ export * as Repository from "./Repository.js";
 export * as Retention from "./Retention.js";
 export * as Revision from "./Revision.js";
 export * as Rounding from "./Rounding.js";
+export * as SecretStore from "./SecretStore.js";
 export * as Subscriber from "./Subscriber.js";
 export * as Tenancy from "./Tenancy.js";
 export * as UnitOfWork from "./UnitOfWork.js";

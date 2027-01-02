@@ -5,6 +5,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
+import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
 import type * as Actor from "../../src/Actor.ts";
@@ -26,6 +27,10 @@ import * as Positions from "../../src/hr/Positions.ts";
 import * as HrEvents from "../../src/hr/index.ts";
 import * as Party from "../../src/party/Party.ts";
 import * as PersonalData from "../../src/PersonalData.ts";
+import * as PersonalRecord from "../../src/hr/PersonalRecord.ts";
+import * as PersonalRecords from "../../src/hr/PersonalRecords.ts";
+import * as TaxNumber from "../../src/hr/TaxNumber.ts";
+import * as TaxNumbers from "../../src/hr/TaxNumbers.ts";
 import { StandIn } from "../provider.fixtures.ts";
 import { services } from "./fixtures.ts";
 
@@ -63,6 +68,8 @@ const callsOf = Effect.fnUntraced(function* () {
   const departments = yield* Departments.Departments;
   const employees = yield* Employees.Employees;
   const positions = yield* Positions.Positions;
+  const records = yield* PersonalRecords.PersonalRecords;
+  const numbers = yield* TaxNumbers.TaxNumbers;
   const department = Department.DepartmentId.make(uuid);
   const employee = Employee.EmployeeId.make(uuid);
   const position = Position.PositionId.make(uuid);
@@ -116,6 +123,12 @@ const callsOf = Effect.fnUntraced(function* () {
       employeeIds: [employee],
       days: { from: day, to: day },
     }),
+    "PersonalRecords.get": records.get(employee),
+    "PersonalRecords.set": records.set(employee, { emergencyContacts: [] }),
+    "TaxNumbers.get": numbers.get(employee),
+    "TaxNumbers.reveal": numbers.reveal(employee),
+    "TaxNumbers.set": numbers.set(employee, { scheme: "AU.TFN", value: Redacted.make("1") }),
+    "TaxNumbers.remove": numbers.remove(employee),
   } satisfies Readonly<Record<string, Call>>;
 });
 
@@ -157,10 +170,19 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
         HrEvents.DepartmentEvent,
         HrEvents.EmployeeEvent,
         HrEvents.EmploymentContractEvent,
+        HrEvents.PersonalRecordEvent,
         HrEvents.PositionEvent,
+        HrEvents.TaxNumberEvent,
       ].flatMap(({ auditTrail }) => auditTrail);
       expect(events.filter(({ event }) => PersonalData.isPersonal(event.payload))).toEqual([]);
-      expect(PersonalData.isPersonal(Employee.Employee.fields.startsOn)).toBe(true);
+      const { dateOfBirth, emergencyContacts } = PersonalRecord.PersonalRecord.fields;
+      const personal = [
+        Employee.Employee.fields.startsOn,
+        dateOfBirth,
+        emergencyContacts,
+        TaxNumber.SetInput.fields.value,
+      ];
+      expect(Array.map(personal, PersonalData.isPersonal)).toEqual([true, true, true, true]);
     }),
   );
 });

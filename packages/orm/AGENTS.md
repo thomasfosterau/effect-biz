@@ -123,6 +123,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **Every command runs in `command` of `internal/changing.ts`**, which holds the tenant's row in `hr_charts` before it reads: cycles, overlapping employments and contracts, and things in use are checked on what is still so at the commit.
 - **`internal/reporting.ts` looks up, and core's `Reporting` decides.** Neither a status nor a manager is stored.
 - **`OrgChart` names nobody where it is not clear who is meant**: the wrong approver is worse than none. It loads the workflow module's port, so it is a subpath of its own.
+- **A tax number is put under a new reference before the commit** (`internal/taxNumbers.ts`), and the one it replaces deleted after it, so that no failure loses or swaps a number.
 - **An employee names no merged party** once `HrSubscriber.repointMerged` has run, unless they are archived.
 - **`internal/stores.ts` is not provided to the host**: `Hr.layer`, `OrgChart.layer` and the subscriber build it for themselves, over the same database.
 

@@ -15,8 +15,10 @@ import * as Department from "../Department.js";
 import * as Departments from "../Departments.js";
 import * as Employee from "../Employee.js";
 import * as Employees from "../Employees.js";
+import * as PersonalRecords from "../PersonalRecords.js";
 import * as Position from "../Position.js";
 import * as Positions from "../Positions.js";
+import * as TaxNumbers from "../TaxNumbers.js";
 
 const { fields } = Employee.Employee;
 
@@ -83,6 +85,16 @@ export const withDepartments = <A, E extends BizError.BizError, R>(
 export const withPositions = <A, E extends BizError.BizError, R>(
   call: (positions: Positions.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Positions.Positions.use(call));
+
+/** Runs a call of the service of personal details as the caller. */
+export const withPersonalRecords = <A, E extends BizError.BizError, R>(
+  call: (records: PersonalRecords.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(PersonalRecords.PersonalRecords.use(call));
+
+/** Runs a call of the tax number service as the caller. */
+export const withTaxNumbers = <A, E extends BizError.BizError, R>(
+  call: (numbers: TaxNumbers.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(TaxNumbers.TaxNumbers.use(call));
 
 /** Runs a list of employees. */
 export const findEmployees = ({ query, page, holding }: SearchEmployees) =>

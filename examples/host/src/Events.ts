@@ -23,6 +23,7 @@ import * as DimensionEvent from "@thomasfosterau/effect-biz/dimensions/Dimension
 import * as DimensionValueEvent from "@thomasfosterau/effect-biz/dimensions/DimensionValueEvent";
 import * as DepartmentEvent from "@thomasfosterau/effect-biz/hr/DepartmentEvent";
 import * as EmployeeEvent from "@thomasfosterau/effect-biz/hr/EmployeeEvent";
+import * as PersonalRecordEvent from "@thomasfosterau/effect-biz/hr/PersonalRecordEvent";
 import * as PositionEvent from "@thomasfosterau/effect-biz/hr/PositionEvent";
 import * as IncomingStockEvent from "@thomasfosterau/effect-biz/inventory/IncomingStockEvent";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
@@ -117,6 +118,7 @@ const trailed = Array.flatten([
   SegmentEvent.auditTrail,
   DepartmentEvent.auditTrail,
   EmployeeEvent.auditTrail,
+  PersonalRecordEvent.auditTrail,
   PositionEvent.auditTrail,
   IncomingStockEvent.auditTrail,
   LocationEvent.auditTrail,

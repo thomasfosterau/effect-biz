@@ -104,6 +104,33 @@ layer(writing("sqlite"))("the migrations of hr on SQLite and D1", (it) => {
             "CREATE INDEX "effect_biz_hr_contracts_tenant_idx" ON "effect_biz_hr_contracts" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_hr_contracts_employee_id_idx" ON "effect_biz_hr_contracts" ("tenant_id", "employee_id", "id")",
           ],
+          [
+            "CREATE TABLE "effect_biz_hr_personal_records" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "date_of_birth" text,
+          "emergency_contacts" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE TABLE "effect_biz_hr_tax_numbers" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "held" text,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+          ],
         ]
       `);
     }),
@@ -207,6 +234,33 @@ layer(writing("postgres"))("the migrations of hr on Postgres", (it) => {
         )",
             "CREATE INDEX "effect_biz_hr_contracts_tenant_idx" ON "effect_biz_hr_contracts" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_hr_contracts_employee_id_idx" ON "effect_biz_hr_contracts" ("tenant_id", "employee_id", "id")",
+          ],
+          [
+            "CREATE TABLE "effect_biz_hr_personal_records" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "date_of_birth" text,
+          "emergency_contacts" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE TABLE "effect_biz_hr_tax_numbers" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "held" jsonb,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
           ],
         ]
       `);
