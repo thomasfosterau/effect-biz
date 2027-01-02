@@ -9,7 +9,7 @@ import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentCon
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -50,7 +50,7 @@ interface ContractsQuery extends EmploymentContract.ContractQuery {
 
 const make = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { sql, among } = yield* StorageInternal.conditions;
+  const { sql, among } = yield* conditions;
   const departments = yield* Repository.make({
     table: tables.departments,
     entity: Entity.make(Department.ENTITY, Department.Department),
@@ -104,19 +104,17 @@ const make = Effect.fnUntraced(function* () {
               (code) => sql`lower(${sql(tables.departments.code.name)}) = lower(${code})`,
             ),
           ),
-          ...StorageInternal.when(given(query.parentIds), (ids) =>
-            among(tables.departments.parentId.name, ids),
-          ),
+          ...when(given(query.parentIds), (ids) => among(tables.departments.parentId.name, ids)),
         ]),
     },
     positions: {
       ...positions,
       find: (query: PositionsQuery, request: Page.Request = {}) =>
         positions.findWhere(query, request, [
-          ...StorageInternal.when(given(query.departmentIds), (ids) =>
+          ...when(given(query.departmentIds), (ids) =>
             among(tables.positions.departmentId.name, ids),
           ),
-          ...StorageInternal.when(given(query.reportsToIds), (ids) =>
+          ...when(given(query.reportsToIds), (ids) =>
             among(tables.positions.reportsToId.name, ids),
           ),
         ]),
@@ -125,15 +123,11 @@ const make = Effect.fnUntraced(function* () {
       ...employees,
       find: (query: EmployeesQuery, request: Page.Request = {}) =>
         employees.findWhere(query, request, [
-          ...StorageInternal.when(given(query.departmentIds), (ids) =>
+          ...when(given(query.departmentIds), (ids) =>
             among(tables.employees.departmentId.name, ids),
           ),
-          ...StorageInternal.when(given(query.positionIds), (ids) =>
-            among(tables.employees.positionId.name, ids),
-          ),
-          ...StorageInternal.when(given(query.managerIds), (ids) =>
-            among(tables.employees.managerId.name, ids),
-          ),
+          ...when(given(query.positionIds), (ids) => among(tables.employees.positionId.name, ids)),
+          ...when(given(query.managerIds), (ids) => among(tables.employees.managerId.name, ids)),
           ...Option.toArray(
             Option.map(given(query.employedOn), (day) => covering({ from: day, to: day })),
           ),
@@ -144,9 +138,7 @@ const make = Effect.fnUntraced(function* () {
       ...contracts,
       find: (query: ContractsQuery, request: Page.Request = {}) =>
         contracts.findWhere(query, request, [
-          ...StorageInternal.when(given(query.employeeIds), (ids) =>
-            among(tables.contracts.employeeId.name, ids),
-          ),
+          ...when(given(query.employeeIds), (ids) => among(tables.contracts.employeeId.name, ids)),
           ...Option.toArray(
             Option.map(given(query.inForceOn), (day) => covering({ from: day, to: day })),
           ),

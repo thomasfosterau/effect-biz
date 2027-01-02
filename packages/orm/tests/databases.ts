@@ -1,8 +1,8 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
-import * as TestingPostgres from "@thomasfosterau/effect-biz/sql/TestingPostgres";
+import * as Dialect from "../src/sql/Dialect.ts";
+import * as SqlUnitOfWork from "../src/sql/SqlUnitOfWork.ts";
+import * as Testing from "../src/sql/Testing.ts";
+import * as TestingPostgres from "../src/sql/TestingPostgres.ts";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -21,11 +21,11 @@ import * as Rate from "@thomasfosterau/effect-biz/Rate";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 
 const pair = { from: Currency.make("AUD"), to: Currency.make("USD") };

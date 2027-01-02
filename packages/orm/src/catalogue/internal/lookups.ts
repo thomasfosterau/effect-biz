@@ -5,23 +5,18 @@ import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
+import * as LookupTable from "../../internal/lookupTable.js";
 
-/** One thing a product is found by. */
-export interface Lookup {
-  readonly kind: "barcode" | "category" | "component" | "option" | "sku" | "text" | "variant";
-  /** An option's attribute; empty for any other kind. */
-  readonly qualifier: string;
-  readonly value: string;
-}
+/** What an option's lookup is qualified by is its attribute. */
+type Lookup = LookupTable.Lookup<
+  "barcode" | "category" | "component" | "option" | "sku" | "text" | "variant"
+>;
 
 const lookup = (kind: Lookup["kind"], value: string, qualifier = ""): Lookup => ({
   kind,
   qualifier,
   value,
 });
-
-const isSame = (left: Lookup, right: Lookup): boolean =>
-  left.kind === right.kind && left.qualifier === right.qualifier && left.value === right.value;
 
 /** What `search` looks in: a product's names, and its variants' SKUs, in lower case. */
 const searchText = ({ name, translations, variants }: Product.Product): string =>
@@ -53,7 +48,7 @@ export const lookupsOf = (product: Product.Product): ReadonlyArray<Lookup> => [
         ),
       ),
     ],
-    isSame,
+    LookupTable.isSame,
   ),
 ];
 
@@ -92,21 +87,14 @@ export const conditionsOf = ({
     ]),
   ]);
 
-/** The text a query searches for, unless it is blank. */
-export const searchOf = ({ search }: Product.ProductQuery): Option.Option<string> =>
-  Option.filter(
-    Option.map(Option.fromUndefinedOr(search), (text) => text.trim().toLowerCase()),
-    (text) => text !== "",
-  );
-
 /** Whether a product meets the conditions a `ProductQuery` adds to core's `Query`, and its `search`: what the tables answer. */
 export const matches = (product: Product.Product, query: Product.ProductQuery): boolean => {
   const held = lookupsOf(product);
   return (
     Array.every(conditionsOf(query), (wanted) =>
-      Array.some(wanted, (each) => Array.some(held, (one) => isSame(one, each))),
+      Array.some(wanted, (each) => Array.some(held, (one) => LookupTable.isSame(one, each))),
     ) &&
-    Option.match(searchOf(query), {
+    Option.match(LookupTable.searchOf(query), {
       onNone: () => true,
       onSome: (text) =>
         Array.some(held, ({ kind, value }) => kind === "text" && value.includes(text)),

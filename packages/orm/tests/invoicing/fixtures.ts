@@ -26,13 +26,12 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
+import * as SqlNumberSequences from "../../src/sql/SqlNumberSequences.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
@@ -47,6 +46,7 @@ import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import * as Invoicing from "../../src/invoicing/Invoicing.ts";
 import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as SqlPaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
 import * as Tax from "../../src/tax/Tax.ts";
 import type { Database } from "../databases.ts";
@@ -133,7 +133,7 @@ const authorizer = Layer.orDie(
 
 const modules = [
   Foundation.module,
-  PartySql.module,
+  PartyDirectory.module,
   Catalogue.module,
   Tax.module,
   SqlPaymentTerms.module,
@@ -149,8 +149,7 @@ const beneath = <E>(database: Layer.Layer<Database, E>) =>
       Layer.mergeAll(
         Tax.layer,
         SqlPaymentTerms.layer,
-        Parties.layer,
-        Profiles.layer,
+        PartyDirectory.layer,
         Catalogue.layer({ rounding: "half-from-zero" }),
       ),
     ),
@@ -158,7 +157,7 @@ const beneath = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(
       Layer.mergeAll(authorizer, EventRecorder.layer, ExchangeRate.layer(Sales.rates)),
     ),
-    Layer.provideMerge(Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer())),
+    Layer.provideMerge(Layer.mergeAll(SqlNumberSequences.layer, SqlOutbox.layer())),
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
     Layer.provideMerge(database),

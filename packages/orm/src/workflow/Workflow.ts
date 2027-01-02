@@ -21,7 +21,7 @@ import * as Internal from "./internal/tables.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import type * as Migrator from "../sql/Migrator.js";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
@@ -58,8 +58,8 @@ export const module: Migrator.Module = Internal.module;
  * ```ts
  * import { Effect, Layer } from "effect";
  * import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
- * import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+ * import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
  *
  * // Run on the host's database, before anything asks for an approval.
  * export const migrate = Migrator.run([Foundation.module, Workflow.module]);

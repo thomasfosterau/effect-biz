@@ -32,7 +32,6 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as String from "effect/String";
 import * as Party from "./Party.js";
-import * as PartyRepository from "./PartyRepository.js";
 
 /** What duplicates are looked for by. A {@link Party.Party} is one, and never its own duplicate. */
 export interface Draft {
@@ -170,7 +169,7 @@ const domainsOf = (draft: Draft): ReadonlyArray<string> =>
     (domain) => !HashSet.has(PUBLIC_MAIL, domain),
   );
 
-const phonesOf = (draft: Draft) => Array.map(valuesOf(draft, "phone"), PartyRepository.phoneKey);
+const phonesOf = (draft: Draft) => Array.map(valuesOf(draft, "phone"), Party.phoneKey);
 
 const share = <A>(left: ReadonlyArray<A>, right: ReadonlyArray<A>): boolean =>
   Array.isReadonlyArrayNonEmpty(Array.intersection(left, right));
@@ -277,7 +276,7 @@ const SEARCHED_WORDS = 3;
  * by identifier, email address and phone number, and by the longest words of
  * its names.
  */
-export const queriesFor = (draft: Draft): ReadonlyArray<PartyRepository.PartyQuery> => {
+export const queriesFor = (draft: Draft): ReadonlyArray<Party.PartyQuery> => {
   // As written, accents and all: that is what a search compares.
   const written = Array.flatMap(namesOf(draft.details), (name) =>
     name.toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u),
@@ -289,7 +288,7 @@ export const queriesFor = (draft: Draft): ReadonlyArray<PartyRepository.PartyQue
     ),
     O.mapInput(O.flip(O.Number), (word: string) => word.length),
   ).slice(0, SEARCHED_WORDS);
-  const queries: ReadonlyArray<PartyRepository.PartyQuery> = [
+  const queries: ReadonlyArray<Party.PartyQuery> = [
     ...Array.map(draft.identifiers ?? [], (identifier) => ({ identifier })),
     ...Array.map(valuesOf(draft, "email"), (email) => ({ email })),
     ...Array.map(valuesOf(draft, "phone"), (phone) => ({ phone })),

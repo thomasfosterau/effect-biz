@@ -328,7 +328,7 @@ export const isOpen: (lead: { readonly status: Status }) => boolean = ({ status 
 export interface LeadQuery extends Query.Query<Lead> {
   /** Leads with this email address, in any case. */
   readonly email?: string;
-  /** Leads with this phone number, compared by `PartyRepository.phoneKey`. */
+  /** Leads with this phone number, compared by `Party.phoneKey`. */
   readonly phone?: string;
   /** Leads this staff account follows up. */
   readonly owner?: Party.Account;

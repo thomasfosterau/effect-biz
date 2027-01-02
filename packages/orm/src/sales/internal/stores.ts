@@ -6,7 +6,7 @@ import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -27,7 +27,7 @@ const priced = { ...filterable, currency: "text", pricedOn: "text" } as const;
 
 const make = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { sql, among, inside } = yield* StorageInternal.conditions;
+  const { sql, among, inside } = yield* conditions;
   const quotations = yield* Repository.make({
     table: tables.quotations,
     entity: Entity.make(Quotation.ENTITY, Quotation.Quotation),
@@ -53,7 +53,7 @@ const make = Effect.fnUntraced(function* () {
     salesRepIds,
     opportunityIds,
   }: Quotation.QuotationQuery | SalesOrder.SalesOrderQuery) => [
-    ...StorageInternal.when(
+    ...when(
       given(partyIds),
       (ids) =>
         sql`(${sql.or([
@@ -63,8 +63,8 @@ const make = Effect.fnUntraced(function* () {
           inside("ship_to", ["partyId"], ids),
         ])})`,
     ),
-    ...StorageInternal.when(given(salesRepIds), (ids) => among("sales_rep_id", ids)),
-    ...StorageInternal.when(given(opportunityIds), (ids) => among("opportunity_id", ids)),
+    ...when(given(salesRepIds), (ids) => among("sales_rep_id", ids)),
+    ...when(given(opportunityIds), (ids) => among("opportunity_id", ids)),
   ];
 
   return {
@@ -78,7 +78,7 @@ const make = Effect.fnUntraced(function* () {
       find: (query: SalesOrder.SalesOrderQuery, request: Page.Request = {}) =>
         orders.findWhere(query, request, [
           ...ofDocument(query),
-          ...StorageInternal.when(given(query.quotationIds), (ids) => among("quotation_id", ids)),
+          ...when(given(query.quotationIds), (ids) => among("quotation_id", ids)),
         ]),
     },
     returns,

@@ -11,8 +11,8 @@ import * as Period from "@thomasfosterau/effect-biz/ledger/Period";
 import * as Rules from "@thomasfosterau/effect-biz/ledger/Rules";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Query from "@thomasfosterau/effect-biz/Query";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import { conditions, when } from "../../sql/internal/conditions.js";
+import * as SqlUnitOfWork from "../../sql/SqlUnitOfWork.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Client from "@thomasfosterau/effect-orm/Client";
 import * as Database from "@thomasfosterau/effect-orm/Database";
@@ -85,7 +85,7 @@ const makeAccounts = Effect.fnUntraced(function* () {
 
 const makeJournals = Effect.fnUntraced(function* () {
   const { journals, postings, dimensionPostings } = yield* tables;
-  const { sql, among, inside } = yield* StorageInternal.conditions;
+  const { sql, among, inside } = yield* conditions;
   // The dialect is known by now, so it is one that effect-orm has.
   const db = yield* Effect.orDie(
     Client.make(Database.make("ledger", { journals, postings, dimensionPostings })),
@@ -164,21 +164,14 @@ const makeJournals = Effect.fnUntraced(function* () {
     > =>
       Effect.flatMap(Tenancy.currentTenant, (tenantId) =>
         findWhere(query, request, [
-          ...StorageInternal.when(
+          ...when(
             given(query.accountIds),
             (ids) =>
               sql`id IN (SELECT journal_id FROM ${sql(Table.qualifiedName(postings))} WHERE tenant_id = ${tenantId} AND ${among("account_id", ids)})`,
           ),
-          ...StorageInternal.when(
-            given(query.keys),
-            (keys) => sql`${sql.in(journals.key.name, keys)}`,
-          ),
-          ...StorageInternal.when(given(query.sourceIds), (ids) =>
-            inside(journals.source.name, ["entityId"], ids),
-          ),
-          ...StorageInternal.when(given(query.reversesIds), (ids) =>
-            among(journals.reversesId.name, ids),
-          ),
+          ...when(given(query.keys), (keys) => sql`${sql.in(journals.key.name, keys)}`),
+          ...when(given(query.sourceIds), (ids) => inside(journals.source.name, ["entityId"], ids)),
+          ...when(given(query.reversesIds), (ids) => among(journals.reversesId.name, ids)),
         ]),
       ),
     /** What the posted journals come to in each account they are posted to, by currency. */
@@ -331,7 +324,7 @@ const untouched = (id: Tenancy.CompanyId, audit: Audit.AuditFields) =>
  */
 const makeBooks = Effect.fnUntraced(function* () {
   const { books, postings } = yield* tables;
-  const { sql } = yield* StorageInternal.conditions;
+  const { sql } = yield* conditions;
   const committer = yield* SqlUnitOfWork.Committer;
   const client = yield* SqlClient.SqlClient;
   const db = yield* Effect.orDie(Client.make(Database.make("ledger", { books, postings })));

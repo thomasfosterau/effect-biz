@@ -31,13 +31,13 @@ import * as Pricing from "@thomasfosterau/effect-biz/catalogue/Pricing";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as Quote from "@thomasfosterau/effect-biz/catalogue/Quote";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const EA = Quantity.UnitCode.make("EA");
 const AUD = Currency.make("AUD");
@@ -86,7 +86,7 @@ const program = Effect.gen(function* () {
 });
 
 // The tables.
-const migrate = Migrator.run([Foundation.module, PartySql.module, Catalogue.module]);
+const migrate = Migrator.run([Foundation.module, PartyDirectory.module, Catalogue.module]);
 
 const layer = Catalogue.layer({ rounding: "half-from-zero" }).pipe(
   Layer.provide([
@@ -96,7 +96,6 @@ const layer = Catalogue.layer({ rounding: "half-from-zero" }).pipe(
     Extension.layerEmpty,
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provideMerge(PartySql.layer),
   Layer.provideMerge(EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer()))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
@@ -117,7 +116,7 @@ Effect.runPromise(
 // Winter sale: 20% off, which is 21.6 AUD
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the catalogue ([Migrations](../sql/migrations.md)). It reads parties and their profiles from the party module's repositories.
+Run the migrations with those of the host's other modules, before anything uses the catalogue ([Migrations](../sql/migrations.md)). It reads parties and their profiles from [their tables](party.md).
 
 ## What a product costs
 

@@ -10,7 +10,6 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -23,13 +22,15 @@ import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAttachment from "@thomasfosterau/effect-biz/service/TicketAttachment";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { TicketStores } from "./stores.js";
 
 /** The services both ticket services are built from. */
 export const dependencies = Effect.all(
   {
     stores: Effect.service(TicketStores),
-    parties: Effect.service(PartyRepository.PartyRepository),
+    parties: PartyStores.from("parties"),
     numbers: Effect.service(NumberSequence.NumberSequences),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
@@ -186,14 +187,14 @@ export const deskOf = ({
       GuestRequester: (each) => Effect.succeed(each),
       PartyRequester: ({ partyId, guest }) =>
         Effect.map(
-          PartyRepository.survivorOf(parties, partyId),
+          survivorOf(parties, partyId),
           ({ id }) => new Ticket.PartyRequester({ partyId: id, guest }),
         ),
     });
 
   /** The organisation a ticket is for, which exists and is one. */
   const settleOrganisation = (id: Party.PartyId) =>
-    Effect.flatMap(PartyRepository.survivorOf(parties, id), (party) =>
+    Effect.flatMap(survivorOf(parties, id), (party) =>
       Party.isOrganisation(party)
         ? Effect.succeed(party.id)
         : Effect.fail(

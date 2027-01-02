@@ -23,13 +23,14 @@ import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 // The web form may capture leads and do nothing else; Ana, in sales, does the rest.
 const webForm = Auth.System.ref("web-form");
@@ -77,13 +78,13 @@ const fromFormToCustomer = Effect.gen(function* () {
 });
 
 // The tables.
-const migrate = Migrator.run([Foundation.module, PartySql.module, Crm.module]);
+const migrate = Migrator.run([Foundation.module, PartyDirectory.module, Crm.module]);
 
 const layer = Crm.layer.pipe(
-  Layer.provideMerge(Parties.layer),
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide([
-    PartySql.layer,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
+    SqlCompanies.layer, // the companies that parties' profiles are of
     LastOrders.layerNone, // or `CustomerOrders.layerLastOrders` of `./sales`
     LeadScoring.layer([
       { name: "business", points: 30, when: (lead) => Option.isSome(lead.organisationName) },
@@ -108,7 +109,7 @@ Effect.runPromise(
 ).then(console.log); // ["Acme Pty Ltd", "Sam Lee"]
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the CRM ([Migrations](../sql/migrations.md)). It reads parties and their profiles from their module's repositories, and changes them through `Parties`.
+Run the migrations with those of the host's other modules, before anything uses the CRM ([Migrations](../sql/migrations.md)). It reads parties and their profiles from [their tables](party.md), and changes them through `Parties`.
 
 ## The timeline
 

@@ -12,9 +12,9 @@
  */
 
 import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../sql/Dialect.js";
+import type * as Migrator from "../sql/Migrator.js";
+import type * as SqlUnitOfWork from "../sql/SqlUnitOfWork.js";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";

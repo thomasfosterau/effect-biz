@@ -1,6 +1,6 @@
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Sample from "../../../core/tests/workflow/sample.ts";

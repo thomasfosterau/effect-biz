@@ -14,7 +14,6 @@ import * as Page from "../Page.js";
 import type * as Tenancy from "../Tenancy.js";
 import type * as Parties from "../party/Parties.js";
 import * as Party from "../party/Party.js";
-import * as PartyRepository from "../party/PartyRepository.js";
 import * as TimelineSource from "../party/TimelineSource.js";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Array from "effect/Array";
@@ -25,7 +24,7 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
-import { authorizing, everyPage, validated } from "../internal/service.js";
+import { authorizing, validated } from "../internal/service.js";
 
 /** The name of the source that a provider of the CRM gives of its activities, and the prefix of its entries' types. */
 export const NAME = "crm";
@@ -131,35 +130,29 @@ const startOf = Effect.fnUntraced(function* ({ cursor }: Page.Request) {
   );
 });
 
+/**
+ * The parties whose entries are one party's: the survivor of this one's
+ * merges, and every party merged into it, however many merges ago.
+ */
+export type MergedWith = (
+  id: Party.PartyId,
+) => Effect.Effect<
+  Array.NonEmptyReadonlyArray<Party.PartyId>,
+  BizError.NotFound | BizError.Unavailable | BizError.ValidationError,
+  Tenancy.TenantContext
+>;
+
 const serviceOf = (
   {
-    parties,
+    mergedWith,
     authorizer,
   }: {
-    readonly parties: PartyRepository.Port;
+    readonly mergedWith: MergedWith;
     readonly authorizer: Auth.Authorizer.Authorizer["Service"];
   },
   sources: ReadonlyArray<TimelineSource.TimelineSource>,
 ): Service => {
   const authorize = authorizing(authorizer, actions);
-
-  /** The parties merged into this one, however many merges ago. */
-  const mergedInto = (
-    id: Party.PartyId,
-  ): Effect.Effect<
-    ReadonlyArray<Party.PartyId>,
-    BizError.Unavailable | BizError.ValidationError,
-    Tenancy.TenantContext
-  > =>
-    Effect.gen(function* () {
-      const found = yield* everyPage((request) =>
-        parties.find({ mergedInto: id, archived: "include" }, request),
-      );
-      const ids = Array.map(found, (party) => party.id);
-      const earlier = yield* Effect.forEach(ids, mergedInto, { concurrency: 1 });
-
-      return Array.appendAll(ids, Array.flatten(earlier));
-    });
 
   /** A source's next entries after a position, in its own order. */
   const readAfter = Effect.fnUntraced(function* (
@@ -199,9 +192,8 @@ const serviceOf = (
       const limit = Math.min(yield* Effect.fromResult(Page.limitOf(request)), maxEntries);
       const after = yield* startOf(request);
       yield* authorize("read", id);
-      const party = yield* PartyRepository.survivorOf(parties, id);
       const wanted: TimelineSource.Request = {
-        partyIds: Array.prepend(yield* mergedInto(party.id), party.id),
+        partyIds: yield* mergedWith(id),
         ...(types !== undefined && { types }),
         // One more than the page, to tell whether there is another.
         limit: limit + 1,
@@ -228,7 +220,8 @@ const serviceOf = (
  */
 export const make = (
   sources: ReadonlyArray<TimelineSource.TimelineSource>,
-): Effect.Effect<Service, never, PartyRepository.PartyRepository | Auth.Authorizer.Authorizer> =>
+  mergedWith: MergedWith,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
   Effect.gen(function* () {
     const names = Array.map(sources, ({ name }) => name);
     if (Array.dedupe(names).length < names.length) {
@@ -237,7 +230,7 @@ export const make = (
 
     return serviceOf(
       {
-        parties: yield* Effect.service(PartyRepository.PartyRepository),
+        mergedWith,
         authorizer: yield* Effect.service(Auth.Authorizer.Authorizer),
       },
       sources,

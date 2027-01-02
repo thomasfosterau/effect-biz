@@ -19,7 +19,7 @@ import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransf
 import * as ValuationEntry from "@thomasfosterau/effect-biz/inventory/ValuationEntry";
 import * as Warehouse from "@thomasfosterau/effect-biz/inventory/Warehouse";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
-import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import { conditions, when } from "../../sql/internal/conditions.js";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -31,7 +31,7 @@ const given = Option.fromUndefinedOr;
 
 const makePlaces = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { among } = yield* StorageInternal.conditions;
+  const { among } = yield* conditions;
   const locations = yield* Repository.make({
     table: tables.locations,
     entity: Entity.make(Location.ENTITY, Location.Location),
@@ -58,7 +58,7 @@ const makePlaces = Effect.fnUntraced(function* () {
         locations.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.parentIds), (ids) => among("parent_id", ids)),
+          when(given(query.parentIds), (ids) => among("parent_id", ids)),
         ),
     },
     settings: yield* Repository.make({
@@ -76,7 +76,7 @@ const makePlaces = Effect.fnUntraced(function* () {
 
 const makeStock = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { sql, among, inside } = yield* StorageInternal.conditions;
+  const { sql, among, inside } = yield* conditions;
   const lots = yield* Repository.make({
     table: tables.lots,
     entity: Entity.make(Lot.ENTITY, Lot.Lot),
@@ -124,8 +124,8 @@ const makeStock = Effect.fnUntraced(function* () {
       getMany: moves.getMany,
       find: (query: StockMove.StockMoveQuery, request: Page.Request = {}) =>
         moves.findWhere(query, request, [
-          ...StorageInternal.when(given(query.lotIds), (ids) => among("lot_id", ids)),
-          ...StorageInternal.when(
+          ...when(given(query.lotIds), (ids) => among("lot_id", ids)),
+          ...when(
             given(query.locationIds),
             (ids) =>
               sql`(${sql.or([
@@ -133,8 +133,8 @@ const makeStock = Effect.fnUntraced(function* () {
                 inside("to_place", ["locationId"], ids),
               ])})`,
           ),
-          ...StorageInternal.when(given(query.sourceIds), (ids) => inside("source", ["id"], ids)),
-          ...StorageInternal.when(given(query.reversesIds), (ids) => among("reverses_id", ids)),
+          ...when(given(query.sourceIds), (ids) => inside("source", ["id"], ids)),
+          ...when(given(query.reversesIds), (ids) => among("reverses_id", ids)),
         ]),
     },
     levels: {
@@ -143,7 +143,7 @@ const makeStock = Effect.fnUntraced(function* () {
         levels.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.lotIds), (ids) => among("lot_id", ids)),
+          when(given(query.lotIds), (ids) => among("lot_id", ids)),
         ),
     },
     reservations: yield* Repository.make({
@@ -176,7 +176,7 @@ const makeStock = Effect.fnUntraced(function* () {
 
 const makeValuation = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { among } = yield* StorageInternal.conditions;
+  const { among } = yield* conditions;
   const entries = yield* Repository.make({
     table: tables.entries,
     entity: Entity.make(ValuationEntry.ENTITY, ValuationEntry.ValuationEntry),
@@ -204,7 +204,7 @@ const makeValuation = Effect.fnUntraced(function* () {
         entries.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.moveIds), (ids) => among("move_id", ids)),
+          when(given(query.moveIds), (ids) => among("move_id", ids)),
         ),
     },
   };
@@ -212,7 +212,7 @@ const makeValuation = Effect.fnUntraced(function* () {
 
 const makeDocuments = Effect.fnUntraced(function* () {
   const tables = yield* Internal.tables;
-  const { inside, insideAny } = yield* StorageInternal.conditions;
+  const { inside, insideAny } = yield* conditions;
   const receipts = yield* Repository.make({
     table: tables.receipts,
     entity: Entity.make(StockReceipt.ENTITY, StockReceipt.StockReceipt),
@@ -233,7 +233,7 @@ const makeDocuments = Effect.fnUntraced(function* () {
         receipts.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.originIds), (ids) => inside("origin", ["id"], ids)),
+          when(given(query.originIds), (ids) => inside("origin", ["id"], ids)),
         ),
     },
     transfers: yield* Repository.make({
@@ -272,9 +272,7 @@ const makeDocuments = Effect.fnUntraced(function* () {
         shipments.findWhere(
           query,
           request,
-          StorageInternal.when(given(query.documentIds), (ids) =>
-            insideAny("lines", [["documentId"]], ids),
-          ),
+          when(given(query.documentIds), (ids) => insideAny("lines", [["documentId"]], ids)),
         ),
     },
   };

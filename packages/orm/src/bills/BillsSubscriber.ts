@@ -10,7 +10,6 @@ import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import { Rules } from "@thomasfosterau/effect-biz/bills/ProviderInternal";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
@@ -21,6 +20,8 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
 import { changing } from "./internal/bills.js";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { BillStore, type WithoutBills } from "./internal/stores.js";
 
 const outcomes = {
@@ -66,15 +67,15 @@ export const applyDecisions: Effect.Effect<
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutBills<never> | PartyRepository.PartyRepository>
+  Subscriber.Requirements<WithoutBills<never>>
 > = Subscriber.make(
   "bills.repoint-merged-parties",
   [PartyEvent.Merged],
   ({ payload: { partyId, mergedIds } }) =>
     Effect.gen(function* () {
       const bills = yield* BillStore;
-      const parties = yield* PartyRepository.PartyRepository;
-      const { id: supplierId } = yield* PartyRepository.survivorOf(parties, partyId);
+      const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
+      const { id: supplierId } = yield* survivorOf(parties, partyId);
       yield* Effect.forEach(
         yield* everyPage((page) => bills.find({ in: { supplierId: mergedIds } }, page)),
         Effect.fnUntraced(function* (each) {

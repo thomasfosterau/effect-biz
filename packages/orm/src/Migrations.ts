@@ -1,6 +1,6 @@
 /**
  * A module's migrations, written by effect-orm from its declared tables and
- * applied by core's `Migrator`.
+ * applied by `./sql/Migrator`.
  *
  * effect-orm's own live migrator needs a transaction, which D1 lacks, so
  * only its renderer is used here: each version's statements commit as one
@@ -11,8 +11,8 @@
  * @module
  */
 
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as Dialect from "./sql/Dialect.js";
+import type * as Migrator from "./sql/Migrator.js";
 import * as Database from "@thomasfosterau/effect-orm/Database";
 import * as Migration from "@thomasfosterau/effect-orm/Migration";
 import * as Snapshot from "@thomasfosterau/effect-orm/Snapshot";
@@ -108,9 +108,9 @@ const migrationOf = (
  * @example
  * ```ts
  * import { Effect, Layer, Schema } from "effect";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Migrations from "@thomasfosterau/effect-biz-orm/Migrations";
  * import * as Tables from "@thomasfosterau/effect-biz-orm/Tables";
  *

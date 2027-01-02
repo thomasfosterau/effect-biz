@@ -11,8 +11,8 @@
  * @module
  */
 
-import * as CoreColumn from "@thomasfosterau/effect-biz/sql/Column";
-import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import * as CoreColumn from "./sql/Column.js";
+import * as Dialect from "./sql/Dialect.js";
 import * as OrmColumn from "@thomasfosterau/effect-orm/Column";
 import type * as BigDecimal from "effect/BigDecimal";
 import type * as DateTime from "effect/DateTime";

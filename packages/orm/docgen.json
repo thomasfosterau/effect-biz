@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/@effect/docgen/schema.json",
   "runExamples": true,
   "enforceVersion": false,
-  "exclude": ["src/internal/**/*.ts"],
+  "exclude": ["src/internal/**/*.ts", "src/*/internal/**/*.ts"],
   "parseCompilerOptions": {
     "noEmit": true,
     "module": "preserve",

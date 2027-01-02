@@ -10,7 +10,7 @@ The foundation of effect-biz: the identifiers, error channel, tenancy context, r
 pnpm add effect @thomasfosterau/effect-biz
 ```
 
-`effect` is a peer (`^4.2.0`): your application owns the single copy. [`@thomasfosterau/effect-domain`](https://github.com/thomasfosterau/effect-domain) (the domain kernel) and `@thomasfosterau/effect-ext` (its query language) are dependencies. [`@thomasfosterau/effect-auth`](https://www.npmjs.com/package/@thomasfosterau/effect-auth) (`>=0.13.0 <0.21.0`) is an optional peer, needed only for `./Authorization` and the domain modules, and so is [`@thomasfosterau/effect-jsonapi`](https://www.npmjs.com/package/@thomasfosterau/effect-jsonapi) (`^0.33.0`), needed only for `./JsonApi` and the domain modules' `HttpApi`. Two more are for `./sql`'s test databases: `@effect/sql-sqlite-node` (`./sql/Testing`) and `@effect/sql-pg` (`./sql/TestingPostgres`).
+`effect` is a peer (`^4.2.0`): your application owns the single copy. [`@thomasfosterau/effect-domain`](https://github.com/thomasfosterau/effect-domain) (the domain kernel) and `@thomasfosterau/effect-ext` (its query language) are dependencies. [`@thomasfosterau/effect-auth`](https://www.npmjs.com/package/@thomasfosterau/effect-auth) (`>=0.13.0 <0.21.0`) is an optional peer, needed only for `./Authorization` and the domain modules, and so is [`@thomasfosterau/effect-jsonapi`](https://www.npmjs.com/package/@thomasfosterau/effect-jsonapi) (`^0.33.0`), needed only for `./JsonApi` and the domain modules' `HttpApi`.
 
 ## Example
 
@@ -37,7 +37,6 @@ Each is imported by its own path, whole (`@thomasfosterau/effect-biz/party`) or 
 
 | Path | Purpose |
 | --- | --- |
-| [`./sql`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/sql/README.md) | The SQL foundation, on Postgres, SQLite and Cloudflare D1. |
 | [`./party`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/party/README.md) | The organisations and people a business deals with. |
 | [`./crm`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/crm/README.md) | Leads, consent, segments, activities and opportunities. |
 | [`./service`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/service/README.md) | Support tickets. |

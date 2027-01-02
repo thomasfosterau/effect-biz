@@ -11,9 +11,9 @@
  * @module
  */
 
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "./sql/Dialect.js";
+import type * as Migrator from "./sql/Migrator.js";
+import * as SqlUnitOfWork from "./sql/SqlUnitOfWork.js";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as WebhookInbox from "@thomasfosterau/effect-biz/WebhookInbox";
 import * as Client from "@thomasfosterau/effect-orm/Client";
@@ -119,9 +119,9 @@ const make = Effect.fnUntraced(function* () {
  * @example
  * ```ts
  * import { Effect, Layer, Option } from "effect";
- * import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
- * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
- * import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+ * import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+ * import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+ * import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
  * import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
  * import * as WebhookInbox from "@thomasfosterau/effect-biz/WebhookInbox";
  * import * as Storage from "@thomasfosterau/effect-biz-orm/WebhookInbox";

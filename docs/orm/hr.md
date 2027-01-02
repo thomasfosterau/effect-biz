@@ -27,14 +27,14 @@ import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
+import * as Foundation from "@thomasfosterau/effect-biz-orm/sql/Foundation";
+import * as Migrator from "@thomasfosterau/effect-biz-orm/sql/Migrator";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
+import * as SqlUnitOfWork from "@thomasfosterau/effect-biz-orm/sql/SqlUnitOfWork";
+import * as Testing from "@thomasfosterau/effect-biz-orm/sql/Testing";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 
 const team = Effect.gen(function* () {
@@ -67,9 +67,9 @@ const team = Effect.gen(function* () {
 });
 
 const layer = Hr.layer.pipe(
-  Layer.provideMerge(Parties.layer),
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provideMerge(EventRecorder.layer),
-  Layer.provideMerge(Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer())),
+  Layer.provideMerge(Layer.merge(SqlNumberSequences.layer, SqlOutbox.layer())),
   Layer.provideMerge(SqlCompanies.layer),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
@@ -96,7 +96,7 @@ const company = Company.create({
 });
 
 Effect.runPromise(
-  Migrator.run([Foundation.module, PartySql.module, Hr.module]).pipe(
+  Migrator.run([Foundation.module, PartyDirectory.module, Hr.module]).pipe(
     Effect.andThen(company),
     Effect.flatMap(({ id }) => Tenancy.withCompany(team, id)),
     Effect.provide(layer),

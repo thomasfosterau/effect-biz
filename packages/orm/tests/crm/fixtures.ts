@@ -1,5 +1,6 @@
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -14,11 +15,9 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
+import type * as Dialect from "../../src/sql/Dialect.ts";
+import type * as SqlUnitOfWork from "../../src/sql/SqlUnitOfWork.ts";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -44,6 +43,7 @@ import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segment from "@thomasfosterau/effect-biz/crm/Segment";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -200,8 +200,7 @@ export type Stores =
   | SqlClient.SqlClient
   | Dialect.Dialect
   | SqlUnitOfWork.Committer
-  | PartyRepository.PartyRepository
-  | ProfileRepository.ProfileRepository
+  | Company.CompanyRepository
   | UnitOfWork.UnitOfWork
   | Subscriber.Inbox
   | Outbox.Outbox;
@@ -209,7 +208,7 @@ export type Stores =
 /** The CRM's services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
   Layer.merge(Crm.layer, Crm.layerTimeline(Effect.succeed(modules))).pipe(
-    Layer.provideMerge(Parties.layer),
+    Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provideMerge(Layer.mergeAll(EventRecorder.layer, LeadScoring.layer(rules), lastOrders)),
     Layer.provideMerge(CrmStores.layer),

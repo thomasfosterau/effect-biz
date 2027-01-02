@@ -1,10 +1,10 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
-import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
-import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import type * as Dialect from "../../src/sql/Dialect.ts";
+import * as Foundation from "../../src/sql/Foundation.ts";
+import * as Migrator from "../../src/sql/Migrator.ts";
+import * as SqlCompanies from "../../src/sql/SqlCompanies.ts";
+import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
+import type * as SqlUnitOfWork from "../../src/sql/SqlUnitOfWork.ts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -15,6 +15,7 @@ import { leadsSuite } from "./leadsSuite.ts";
 import { opportunitiesSuite } from "./opportunitiesSuite.ts";
 import { segmentsSuite } from "./segmentsSuite.ts";
 import type { Storage } from "./suites.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 /** A database with its unit of work. */
 type Services =
@@ -25,10 +26,10 @@ type Services =
 
 /** The CRM and its parties in tables of the database, created as a host creates them. */
 export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
-  Layer.merge(PartySql.layer, SqlOutbox.layer()).pipe(
+  Layer.merge(SqlOutbox.layer(), SqlCompanies.layer).pipe(
     Layer.provideMerge(
       Layer.effectDiscard(
-        Effect.orDie(Migrator.run([Foundation.module, PartySql.module, Crm.module])),
+        Effect.orDie(Migrator.run([Foundation.module, PartyDirectory.module, Crm.module])),
       ),
     ),
     Layer.provideMerge(database),

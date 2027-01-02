@@ -40,11 +40,9 @@ import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
@@ -52,11 +50,11 @@ import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
-import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
-import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
-import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
-import * as SqlNumberSequences from "@thomasfosterau/effect-biz/sql/SqlNumberSequences";
-import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
+import * as SqlAttachments from "@thomasfosterau/effect-biz-orm/sql/SqlAttachments";
+import * as SqlAuditTrail from "@thomasfosterau/effect-biz-orm/sql/SqlAuditTrail";
+import * as SqlCompanies from "@thomasfosterau/effect-biz-orm/sql/SqlCompanies";
+import * as SqlNumberSequences from "@thomasfosterau/effect-biz-orm/sql/SqlNumberSequences";
+import * as SqlOutbox from "@thomasfosterau/effect-biz-orm/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
@@ -80,7 +78,6 @@ const stores = Layer.mergeAll(
   SqlAttachments.layer,
   SqlAuditTrail.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
-  PartySql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 /** What an application decides for the modules, or answers them with. */
@@ -145,11 +142,10 @@ const foundation = Layer.mergeAll(
 /** The services other modules' services call. */
 const shared = Layer.mergeAll(
   PaymentTerms.layer,
-  Parties.layer,
   // What tax quotations and orders show: by each company's own codes, and its customers' treatment.
   SalesTax.layer.pipe(
     Layer.provideMerge(Taxes.layer.pipe(Layer.provideMerge(Tax.layer))),
-    Layer.provideMerge(Profiles.layer),
+    Layer.provideMerge(PartyDirectory.layer),
   ),
   Catalogue.layer({ rounding: "half-from-zero" }),
   // Approvals ask the chart of employees who somebody's manager is.

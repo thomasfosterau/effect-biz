@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
+import * as Migrator from "../src/sql/Migrator.ts";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";

@@ -3,7 +3,7 @@ import type * as Activity from "@thomasfosterau/effect-biz/crm/Activity";
 import * as Lead from "@thomasfosterau/effect-biz/crm/Lead";
 import type * as Opportunity from "@thomasfosterau/effect-biz/crm/Opportunity";
 import { LeadCommands } from "@thomasfosterau/effect-biz/crm/ProviderInternal";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -26,10 +26,7 @@ export const isLeadOf = (lead: Lead.Lead, query: Lead.LeadQuery): boolean =>
     ),
   ) &&
   holds(Option.fromUndefinedOr(query.phone), (phone) =>
-    Option.exists(
-      lead.phone,
-      (each) => PartyRepository.phoneKey(each) === PartyRepository.phoneKey(phone),
-    ),
+    Option.exists(lead.phone, (each) => Party.phoneKey(each) === Party.phoneKey(phone)),
   ) &&
   holds(Option.fromUndefinedOr(query.owner), ({ type, id }) =>
     Option.exists(lead.owner, (each) => each.type === type && each.id === id),

@@ -11,8 +11,9 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { CrmStores, type WithoutCrm } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -41,15 +42,13 @@ import * as Opportunity from "@thomasfosterau/effect-biz/crm/Opportunity";
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    WithoutCrm<never> | PartyRepository.PartyRepository | EventRecorder.EventRecorder
-  >
+  Subscriber.Requirements<WithoutCrm<never> | EventRecorder.EventRecorder>
 > = Subscriber.make("crm.repoint-merged-opportunities", [PartyEvent.Merged], ({ payload }) =>
   Effect.gen(function* () {
     const opportunities = yield* CrmStores.from("opportunities");
-    const parties = yield* PartyRepository.PartyRepository;
+    const parties = yield* PartyStores.from("parties");
     const { mergedIds } = payload;
-    const { id: survivorId } = yield* PartyRepository.survivorOf(parties, payload.partyId);
+    const { id: survivorId } = yield* survivorOf(parties, payload.partyId);
     const command = new Commands.Repoint({ mergedIds, survivorId });
     yield* Effect.forEach(
       yield* everyPage((request) => opportunities.find({ partyIds: mergedIds }, request)),
@@ -57,7 +56,7 @@ export const repointMerged: Effect.Effect<
       { concurrency: 1, discard: true },
     );
   }),
-).pipe(CrmStores.provide);
+).pipe(CrmStores.provide, PartyStores.provide);
 
 const isOpportunityId = Schema.is(Opportunity.OpportunityId);
 

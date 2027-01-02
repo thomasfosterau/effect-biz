@@ -8,7 +8,6 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
-import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
@@ -19,15 +18,12 @@ import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -38,7 +34,7 @@ export const otherTenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-000000
 const AU = Country.CountryCode.make("AU");
 
 /** A fake locale: six-digit tax numbers written with spaces, and four-digit postcodes. */
-const locale: Localisation.Locale = {
+export const locale: Localisation.Locale = {
   identifierSchemes: [
     {
       scheme: "AU.TEST",
@@ -62,14 +58,6 @@ export const Birthday = Extension.make({
   namespace: "acme.birthday",
   schema: Schema.String.pipe(PersonalData.annotate("identity")),
 });
-
-/** The party services over the authoriser given, for a store to be provided to. */
-export const layerWith = (authorizer: Layer.Layer<Auth.Authorizer.Authorizer>) =>
-  Layer.merge(Parties.layer, Profiles.layer).pipe(
-    Layer.provideMerge(EventRecorder.layer),
-    Layer.provideMerge(Id.layerSequential),
-    Layer.provide([Localisation.layer([locale]), Extension.layer([Loyalty, Birthday]), authorizer]),
-  );
 
 /** Runs an effect as a user of a tenant. */
 export const as =

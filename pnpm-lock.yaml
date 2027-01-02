@@ -409,12 +409,6 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(redis@6.3.0)
-      '@effect/sql-pg':
-        specifier: 'catalog:'
-        version: 4.2.2(effect@4.2.2)
-      '@effect/sql-sqlite-node':
-        specifier: 'catalog:'
-        version: 4.2.2(effect@4.2.2)
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
@@ -445,6 +439,9 @@ importers:
       '@thomasfosterau/effect-domain':
         specifier: 'catalog:'
         version: 0.2.0(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.0))(effect@4.2.2)
+      '@thomasfosterau/effect-ext':
+        specifier: 'catalog:'
+        version: 0.13.0(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.0))(effect@4.2.2)
       '@thomasfosterau/effect-orm':
         specifier: 'catalog:'
         version: 0.8.0(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.0))(effect@4.2.2)
