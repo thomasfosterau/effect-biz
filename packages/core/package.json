@@ -850,6 +850,10 @@
       "types": "./dist/au/Australia.d.ts",
       "default": "./dist/au/Australia.js"
     },
+    "./au/CarExpenses": {
+      "types": "./dist/au/CarExpenses.d.ts",
+      "default": "./dist/au/CarExpenses.js"
+    },
     "./au/ChartOfAccounts": {
       "types": "./dist/au/ChartOfAccounts.d.ts",
       "default": "./dist/au/ChartOfAccounts.js"
@@ -865,6 +869,10 @@
     "./au/Identifiers": {
       "types": "./dist/au/Identifiers.d.ts",
       "default": "./dist/au/Identifiers.js"
+    },
+    "./au/InformationStatements": {
+      "types": "./dist/au/InformationStatements.d.ts",
+      "default": "./dist/au/InformationStatements.js"
     },
     "./au/Starter": {
       "types": "./dist/au/Starter.d.ts",

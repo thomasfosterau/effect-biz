@@ -45,7 +45,7 @@ Each is imported by its own path, whole (`@thomasfosterau/effect-biz/party`) or 
 | [`./purchasing`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/purchasing/README.md) | Requisitions, requests for quotation, purchase orders, receipts and what bills are matched against, and replenishment. |
 | [`./workflow`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/workflow/README.md) | Durable workflows and approvals. |
 | [`./templates`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/templates/README.md) | HTML templates of printed documents. |
-| [`./au`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/au/README.md) | Australia's rules: its identifiers, addresses and public holidays, GST codes and activity statement, accounts to start with, and the port that looks up an ABN. |
+| [`./au`](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/au/README.md) | Australia's rules: its identifiers, addresses and public holidays, GST codes and activity statement, accounts to start with, the statements that employees are given, the rate for driving, and the port that looks up an ABN. |
 
 ## Entry points
 
