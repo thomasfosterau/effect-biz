@@ -10,7 +10,7 @@ Every command and read is authorised by effect-auth's `Authorizer`: install `@th
 import { Array, Effect } from "effect";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 
-/** What is past due, a line for each payee and currency. */
+// What is past due, a line for each payee and currency.
 export const late = Effect.gen(function* () {
   const payables = yield* Payables.Payables;
   const { asAt, rows } = yield* payables.ageing({ bands: [30, 60] });
@@ -20,7 +20,7 @@ export const late = Effect.gen(function* () {
   );
 });
 
-/** Keeps everything of one bill from being paid. */
+// Keeps everything of one bill from being paid.
 export const holdBill = (billId: string) =>
   Effect.gen(function* () {
     const payables = yield* Payables.Payables;
