@@ -1,16 +1,18 @@
 /**
  * The reports of support: how many response targets were met and missed
- * ({@link Targets}).
+ * ({@link Targets}), and what customers thought of the help
+ * ({@link Ratings}).
  *
- * {@link TicketReports} answers them for staff. {@link projectTargets} is the
- * subscriber that keeps their facts, in the store of a provider
- * ({@link TicketReportStore}).
+ * {@link TicketReports} answers them for staff. {@link projectTargets} and
+ * {@link projectRatings} are the subscribers that keep their facts, in the
+ * store of a provider ({@link TicketReportStore}).
  *
  * @module
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -144,16 +146,92 @@ const targetFactsOf = Effect.fnUntraced(function* (
         kind,
         outcome,
         priority,
-        queue: Option.getOrElse(queueId, () => "none" as const),
+        queue: queueOf({ queueId }),
       })),
     { concurrency: 1 },
   );
 });
 
+/** How good the help was, from `"1"` (the worst) to `"5"`. */
+export const Score = Schema.Literals(["1", "2", "3", "4", "5"]);
+
+/** How good the help was. */
+export type Score = typeof Score.Type;
+
+/**
+ * What the requesters of tickets thought of the help: one for each ticket
+ * that was rated, as it is now. The average score is `total` over `ratings`.
+ *
+ * The day is the one it was last given, where the company is, and the queue
+ * is the one the ticket is in now. What they wrote is not there.
+ *
+ * @example
+ * ```ts
+ * import * as Schema from "effect/Schema";
+ * import * as Report from "@thomasfosterau/effect-biz/Report";
+ * import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+ *
+ * // How each queue was rated, month by month.
+ * const isRequest = Schema.is(Schema.toEncoded(Report.requestOf(TicketReports.Ratings)));
+ * console.log(
+ *   isRequest({
+ *     companyId: "0190a6e4-1c2d-7abc-8def-0123456789ab",
+ *     dimensions: ["month", "queue"],
+ *     measures: ["ratings", "total"],
+ *   }),
+ * ); // true
+ * ```
+ */
+export const Ratings = /* @__PURE__ */ Report.make("service.ratings", {
+  dimensions: {
+    /** The day it was given. */
+    day: CalendarDate.CalendarDate,
+    /** The month of that day. */
+    month: Month,
+    /** How good the help was. */
+    score: Score,
+    /** The ticket's queue. */
+    queue: QueueOrNone,
+  },
+  measures: {
+    /** How many there were. */
+    ratings: Report.count,
+    /** What their scores add up to. */
+    total: /* @__PURE__ */ Report.sum(),
+  },
+});
+
+/** What the requesters of tickets thought of the help. */
+export type Ratings = typeof Ratings;
+
+const queueOf = ({ queueId }: Pick<Ticket.Ticket, "queueId">): QueueOrNone =>
+  Option.getOrElse(queueId, () => "none" as const);
+
+/** How a score is written as a dimension. */
+const scores = { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5" } as const satisfies Record<
+  Ticket.Score,
+  Score
+>;
+
+/** What a ticket adds to {@link Ratings}. */
+const ratingFactsOf = (company: Company.Company, ticket: Ticket.Ticket) =>
+  Effect.forEach(
+    Option.toArray(ticket.rating),
+    ({ score, ratedAt }) =>
+      Effect.map(dateAt(company, ratedAt), (day): Report.Fact<Ratings> => ({
+        day,
+        month: day.slice(0, 7),
+        score: scores[score],
+        queue: queueOf(ticket),
+        total: BigDecimal.fromBigInt(BigInt(score)),
+      })),
+    { concurrency: 1 },
+  );
+
 /** What keeps the facts of these reports. It authorises nobody: never serve it. */
 export class TicketReportStore extends Context.Service<
   TicketReportStore,
-  { readonly targets: Report.Store<Targets> }
+  { readonly targets: Report.Store<Targets>; readonly ratings: Report.Store<Ratings> }
 >()("@effect-biz/service/TicketReports/TicketReportStore") {}
 
 /** What a report is refused with. */
@@ -168,6 +246,13 @@ export interface Service {
   >(
     request: Report.Request<Targets, K, L>,
   ) => Effect.Effect<Page.Page<Report.Row<Targets, K, L>>, ReportError, CallContext>;
+  /** What customers thought of a company's help: see {@link Ratings}. */
+  readonly ratings: <
+    const K extends Report.DimensionOf<Ratings>,
+    const L extends Report.MeasureOf<Ratings>,
+  >(
+    request: Report.Request<Ratings, K, L>,
+  ) => Effect.Effect<Page.Page<Report.Row<Ratings, K, L>>, ReportError, CallContext>;
 }
 
 /**
@@ -218,22 +303,66 @@ export const layer: Layer.Layer<
 
         return yield* store.targets.rows(yield* Report.check(Targets, request));
       }),
+      ratings: Effect.fn("TicketReports.ratings")(function* (request) {
+        yield* authorize("read", Ratings.name);
+
+        return yield* store.ratings.rows(yield* Report.check(Ratings, request));
+      }),
     };
   }),
 );
 
-/** The name of the subscriber of {@link Targets}, and of the system principal it reads tickets as. */
+/** The name of the subscriber of {@link Targets}, and of the system principal that every subscriber here reads tickets as. */
 export const NAME = "service.project-targets";
 
 /** What the projection of {@link Targets} asks the host for. */
 type Needed = Company.CompanyRepository | Tickets.Tickets | TicketReportStore;
 
-const targetsOfTicket = Effect.fnUntraced(function* (
-  company: Company.Company,
-  ticket: Ticket.Ticket,
-) {
-  return { id: ticket.id, facts: yield* targetFactsOf(company, ticket) };
-});
+/** What reading tickets for a report fails with. */
+type ProjectionError =
+  | Effect.Error<ReturnType<Tickets.Service["find"]>>
+  | BizError.NotFound
+  | BizError.BusinessRuleViolation;
+
+/**
+ * How a report's facts are made of tickets. Each ticket is read, and not
+ * taken from the event, so that a rebuild writes the same.
+ */
+const reading = <R extends Report.Any>(
+  factsOf: (
+    company: Company.Company,
+    ticket: Ticket.Ticket,
+  ) => Effect.Effect<ReadonlyArray<Report.Fact<R>>, BizError.BusinessRuleViolation>,
+) => {
+  const sourceOf = (company: Company.Company, ticket: Ticket.Ticket) =>
+    Effect.map(factsOf(company, ticket), (facts): Report.Source<R> => ({ id: ticket.id, facts }));
+  return {
+    changed: Effect.fnUntraced(function* ({
+      payload: { ticketId },
+    }: {
+      readonly payload: { readonly ticketId: Ticket.TicketId };
+    }) {
+      const ticket = yield* Tickets.Tickets.use((tickets) => tickets.get(ticketId));
+      const company = yield* Company.get(ticket.companyId);
+
+      return { companyId: company.id, sources: [yield* sourceOf(company, ticket)] };
+    }, Auth.System.provide(NAME)),
+    replay: Effect.fnUntraced(function* (companyId: Tenancy.CompanyId, page: Page.Request) {
+      const company = yield* Company.get(companyId);
+      const { items, nextCursor } = yield* Tickets.Tickets.use((tickets) =>
+        tickets.find(
+          { eq: { companyId }, archived: "include", sort: [{ field: "openedAt" }] },
+          page,
+        ),
+      );
+      const sources = yield* Effect.forEach(items, (ticket) => sourceOf(company, ticket), {
+        concurrency: 1,
+      });
+
+      return { items: sources, nextCursor };
+    }, Auth.System.provide(NAME)),
+  };
+};
 
 const targets: Report.Projection<
   Targets,
@@ -248,9 +377,7 @@ const targets: Report.Projection<
     typeof TicketEvent.TargetMissed,
     typeof TicketEvent.Retargeted,
   ],
-  | Effect.Error<ReturnType<Tickets.Service["find"]>>
-  | BizError.NotFound
-  | BizError.BusinessRuleViolation,
+  ProjectionError,
   Needed
 > = {
   name: NAME,
@@ -266,24 +393,19 @@ const targets: Report.Projection<
     TicketEvent.Retargeted,
   ],
   store: Effect.map(TicketReportStore, (store) => store.targets),
-  // The ticket is read, and not taken from the event, so that a rebuild writes the same.
-  changed: Effect.fnUntraced(function* ({ payload: { ticketId } }) {
-    const ticket = yield* Tickets.Tickets.use((tickets) => tickets.get(ticketId));
-    const company = yield* Company.get(ticket.companyId);
+  ...reading<Targets>(targetFactsOf),
+};
 
-    return { companyId: company.id, sources: [yield* targetsOfTicket(company, ticket)] };
-  }, Auth.System.provide(NAME)),
-  replay: Effect.fnUntraced(function* (companyId, page) {
-    const company = yield* Company.get(companyId);
-    const { items, nextCursor } = yield* Tickets.Tickets.use((tickets) =>
-      tickets.find({ eq: { companyId }, archived: "include", sort: [{ field: "openedAt" }] }, page),
-    );
-    const sources = yield* Effect.forEach(items, (ticket) => targetsOfTicket(company, ticket), {
-      concurrency: 1,
-    });
-
-    return { items: sources, nextCursor };
-  }, Auth.System.provide(NAME)),
+const ratings: Report.Projection<
+  Ratings,
+  readonly [typeof TicketEvent.Rated, typeof TicketEvent.Queued],
+  ProjectionError,
+  Needed
+> = {
+  name: "service.project-ratings",
+  events: [TicketEvent.Rated, TicketEvent.Queued],
+  store: Effect.map(TicketReportStore, (store) => store.ratings),
+  ...reading<Ratings>(ratingFactsOf),
 };
 
 /**
@@ -316,3 +438,16 @@ export const projectTargets: Effect.Effect<
  * change meanwhile. Run it when the company's time zone changes.
  */
 export const rebuildTargets = (companyId: Tenancy.CompanyId) => Report.rebuild(targets, companyId);
+
+/**
+ * The subscriber that writes the facts of {@link Ratings}. It reads tickets
+ * as {@link projectTargets} does, as the system principal {@link NAME}.
+ */
+export const projectRatings: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Subscriber.Requirements<Needed>
+> = Report.subscriber(ratings);
+
+/** As {@link rebuildTargets}, for the facts of {@link Ratings}. */
+export const rebuildRatings = (companyId: Tenancy.CompanyId) => Report.rebuild(ratings, companyId);

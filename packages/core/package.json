@@ -2050,6 +2050,18 @@
       "types": "./dist/service/ProviderInternal.d.ts",
       "default": "./dist/service/ProviderInternal.js"
     },
+    "./service/CannedResponse": {
+      "types": "./dist/service/CannedResponse.d.ts",
+      "default": "./dist/service/CannedResponse.js"
+    },
+    "./service/CannedResponseEvent": {
+      "types": "./dist/service/CannedResponseEvent.d.ts",
+      "default": "./dist/service/CannedResponseEvent.js"
+    },
+    "./service/CannedResponses": {
+      "types": "./dist/service/CannedResponses.d.ts",
+      "default": "./dist/service/CannedResponses.js"
+    },
     "./service/Queue": {
       "types": "./dist/service/Queue.d.ts",
       "default": "./dist/service/Queue.js"

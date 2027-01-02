@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
+import * as CannedResponses from "../../src/service/CannedResponses.ts";
 import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
 import * as Queues from "../../src/service/Queues.ts";
 import * as TicketRouting from "../../src/service/TicketRouting.ts";
@@ -37,6 +38,7 @@ const authorizer = Layer.orDie(
       catalogues: [
         TicketAccess.actions,
         Queues.actions,
+        CannedResponses.actions,
         TicketRouting.actions,
         TicketTargets.actions,
         TicketReports.actions,
@@ -49,6 +51,13 @@ const services = Layer.mergeAll(
   Layer.effect(
     Queues.Queues,
     Effect.flatMap(implementationOf<Queues.Implementation>("Queues"), Queues.make),
+  ),
+  Layer.effect(
+    CannedResponses.CannedResponses,
+    Effect.flatMap(
+      implementationOf<CannedResponses.Implementation>("CannedResponses"),
+      CannedResponses.make,
+    ),
   ),
   Layer.effect(
     TicketRouting.TicketRouting,
@@ -68,9 +77,14 @@ const services = Layer.mergeAll(
     Layer.provide(
       Layer.effect(
         TicketReports.TicketReportStore,
-        Effect.map(
-          implementationOf<TicketReports.TicketReportStore["Service"]["targets"]>("Targets"),
-          (targets) => ({ targets }),
+        Effect.all(
+          {
+            targets:
+              implementationOf<TicketReports.TicketReportStore["Service"]["targets"]>("Targets"),
+            ratings:
+              implementationOf<TicketReports.TicketReportStore["Service"]["ratings"]>("Ratings"),
+          },
+          { concurrency: 1 },
         ),
       ),
     ),
@@ -98,18 +112,20 @@ const inCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 const summaryOf = (outcome: string) => outcome.replace(/^: (\w+):[^]*$/, "refused: $1");
 
 const everything = Effect.fnUntraced(function* () {
-  const { http, staffRpc, queueRpc, targetRpc, reportRpc, customerRpc } = yield* clients;
+  const { http, staffRpc, queueRpc, responseRpc, targetRpc, reportRpc, customerRpc } =
+    yield* clients;
   const outcomes = yield* callEverything({
     api: HostApi,
     rpcs: TicketsRpc.StaffRpcs.merge(
       TicketsRpc.QueueRpcs,
+      TicketsRpc.ResponseRpcs,
       TicketsRpc.TargetRpcs,
       TicketsRpc.ReportRpcs,
       TicketsRpc.CustomerRpcs,
     ),
     clients: {
       http,
-      rpc: { ...staffRpc, ...queueRpc, ...targetRpc, ...reportRpc, ...customerRpc },
+      rpc: { ...staffRpc, ...queueRpc, ...responseRpc, ...targetRpc, ...reportRpc, ...customerRpc },
     },
   });
 
@@ -123,12 +139,20 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
       const { http, rpc } = yield* everything();
       expect({ ...rpc, ...http }).toMatchInlineSnapshot(`
         {
+          "canned-responses.response.archive": "CannedResponses.archive",
+          "canned-responses.response.create": "CannedResponses.create",
+          "canned-responses.response.draft": "CannedResponses.draft",
+          "canned-responses.response.get": "CannedResponses.get",
+          "canned-responses.response.list": "CannedResponses.find",
+          "canned-responses.response.restore": "CannedResponses.restore",
+          "canned-responses.response.update": "CannedResponses.update",
           "customer-tickets.attachment.get": "CustomerTickets.attachment",
           "customer-tickets.message.list": "CustomerTickets.messages",
           "customer-tickets.ticket.get": "CustomerTickets.get",
           "customer-tickets.ticket.list": "CustomerTickets.find",
           "customer-tickets.ticket.open": "CustomerTickets.open",
           "customer-tickets.ticket.open-as-guest": "Tickets.openAsGuest",
+          "customer-tickets.ticket.rate": "CustomerTickets.rate",
           "customer-tickets.ticket.reply": "CustomerTickets.reply",
           "ticket-queues.queue.archive": "Queues.archive",
           "ticket-queues.queue.create": "Queues.create",
@@ -138,6 +162,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "ticket-queues.queue.update": "Queues.update",
           "ticket-queues.routing.configure": "TicketRouting.configure",
           "ticket-queues.routing.get": "TicketRouting.get",
+          "ticket-reports.ratings.query": "Ratings.rows",
           "ticket-reports.targets.query": "Targets.rows",
           "ticket-targets.target.announce-due": "TicketTargets.announceDue",
           "ticket-targets.target.apply-to-open": "TicketTargets.applyToOpen",
@@ -154,6 +179,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "tickets.ticket.list": "Tickets.find",
           "tickets.ticket.move-to-queue": "Tickets.moveToQueue",
           "tickets.ticket.open": "Tickets.open",
+          "tickets.ticket.rate-as-requester": "Tickets.rateAsRequester",
           "tickets.ticket.reply": "Tickets.reply",
           "tickets.ticket.reply-as-requester": "Tickets.replyAsRequester",
           "tickets.ticket.set-status": "Tickets.setStatus",
@@ -186,6 +212,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
             "customer-tickets.message.list": "refused: NotFound",
             "customer-tickets.ticket.get": "refused: NotFound",
             "customer-tickets.ticket.list": "CustomerTickets.find",
+            "customer-tickets.ticket.rate": "refused: NotFound",
             "customer-tickets.ticket.reply": "refused: NotFound",
           }
         `);
@@ -202,6 +229,7 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
         messages: nothing.messages,
         attachment: nothing.attachment,
         reply: nothing.reply,
+        rate: nothing.rate,
         find: (query) =>
           Effect.as(Ref.set(asked, [query]), {
             items: [],

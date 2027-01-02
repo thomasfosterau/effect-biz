@@ -1,5 +1,6 @@
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
+import type * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
 import type * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import type * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import type * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
@@ -26,6 +27,7 @@ export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a
 export const HostApi = HttpApi.make("host")
   .add(TicketsHttpApi.StaffGroup)
   .add(TicketsHttpApi.QueueGroup)
+  .add(TicketsHttpApi.ResponseGroup)
   .add(TicketsHttpApi.TargetGroup)
   .add(TicketsHttpApi.ReportGroup)
   .add(TicketsHttpApi.CustomerGroup);
@@ -54,6 +56,7 @@ export const hostOver = <A, E>(
     | Tickets.Tickets
     | CustomerTickets.CustomerTickets
     | Queues.Queues
+    | CannedResponses.CannedResponses
     | TicketRouting.TicketRouting
     | TicketTargets.TicketTargets
     | TicketReports.TicketReports
@@ -69,6 +72,9 @@ export const hostOver = <A, E>(
       HttpApiBuilder.group(HostApi, "ticket-queues", (handlers) =>
         handlers.handleAll(TicketsHttpApi.queueHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "canned-responses", (handlers) =>
+        handlers.handleAll(TicketsHttpApi.responseHandlers),
+      ),
       HttpApiBuilder.group(HostApi, "ticket-targets", (handlers) =>
         handlers.handleAll(TicketsHttpApi.targetHandlers),
       ),
@@ -81,6 +87,7 @@ export const hostOver = <A, E>(
     ).pipe(HttpRouter.provideRequest(services)),
     TicketsRpc.layerStaff,
     TicketsRpc.layerQueues,
+    TicketsRpc.layerResponses,
     TicketsRpc.layerTargets,
     TicketsRpc.layerReports,
     TicketsRpc.layerCustomer,
@@ -92,12 +99,14 @@ export const clients = Effect.all(
     http: Testing.httpClient(HostApi, [
       "tickets",
       "ticket-queues",
+      "canned-responses",
       "ticket-targets",
       "ticket-reports",
       "customer-tickets",
     ]),
     staffRpc: RpcTest.makeClient(TicketsRpc.StaffRpcs),
     queueRpc: RpcTest.makeClient(TicketsRpc.QueueRpcs),
+    responseRpc: RpcTest.makeClient(TicketsRpc.ResponseRpcs),
     targetRpc: RpcTest.makeClient(TicketsRpc.TargetRpcs),
     reportRpc: RpcTest.makeClient(TicketsRpc.ReportRpcs),
     customerRpc: RpcTest.makeClient(TicketsRpc.CustomerRpcs),

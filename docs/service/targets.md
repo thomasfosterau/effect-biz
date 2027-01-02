@@ -114,7 +114,7 @@ console.log(TicketReports.Targets.name); // service.targets
 
 The day is the one it was met, or the one it was due where it was missed, where the company is. The queue and the priority are those the ticket has now; `queue` is `"none"` for a ticket in no queue. What is still due is not there.
 
-To set it up, keep it somewhere ([in your own database](../orm/service.md#the-report)), give `TicketReports.projectTargets` to the host's [dispatcher](../core/events.md), and let the system principal `TicketReports.NAME` do `ticket:read` and `ticket:list`. Run `TicketReports.rebuildTargets(companyId)` after the company's time zone changes.
+To set it up, keep it somewhere ([in your own database](../orm/service.md#the-reports)), give `TicketReports.projectTargets` to the host's [dispatcher](../core/events.md), and let the system principal `TicketReports.NAME` do `ticket:read` and `ticket:list`. Run `TicketReports.rebuildTargets(companyId)` after the company's time zone changes.
 
 ## Who may do it
 

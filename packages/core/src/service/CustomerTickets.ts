@@ -49,6 +49,8 @@ export class CustomerTicket extends Schema.Class<CustomerTicket, { readonly bran
   organisationId: Schema.OptionFromNullOr(Party.PartyId),
   /** The articles on it. */
   articles: Schema.Array(Ticket.ArticleLink),
+  /** What the requester thought of the help, if they have said. */
+  rating: Schema.OptionFromNullOr(Ticket.Rating),
   /** When it was opened. */
   openedAt: Schema.DateTimeUtcFromString,
   /** When either side last wrote to the other. */
@@ -139,6 +141,20 @@ export interface Service {
     input: Ticket.MessageInput,
   ) => Effect.Effect<
     CustomerMessage,
+    Tickets.CommandError | BizError.BusinessRuleViolation,
+    Tickets.CallContext
+  >;
+  /**
+   * Rates a resolved ticket, in place of what they gave it before. One that
+   * is open or closed takes none (`InvalidTransition`), and nor does one that
+   * they may see but did not ask for (`Forbidden`, or
+   * `service.not-the-requester` where the host's policies let it get so far).
+   */
+  readonly rate: (
+    id: Ticket.TicketId,
+    input: Ticket.RatingInput,
+  ) => Effect.Effect<
+    CustomerTicket,
     Tickets.CommandError | BizError.BusinessRuleViolation,
     Tickets.CallContext
   >;
@@ -272,6 +288,12 @@ export const make = (
         yield* see(id);
         yield* authorize("customer-reply", id);
         return yield* provider.reply(id, input);
+      }),
+      rate: Effect.fn("CustomerTickets.rate")(function* (id, raw) {
+        const input = yield* validated(Ticket.RatingInput, raw);
+        yield* see(id);
+        yield* authorize("customer-rate", id);
+        return yield* provider.rate(id, input);
       }),
     };
   });

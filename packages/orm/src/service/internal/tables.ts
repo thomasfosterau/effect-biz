@@ -4,6 +4,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as CannedResponse from "@thomasfosterau/effect-biz/service/CannedResponse";
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import * as ResponseClock from "@thomasfosterau/effect-biz/service/ResponseClock";
@@ -158,13 +159,17 @@ const queued = Effect.zipWith(first, second, ({ messages, indexes }, { added, ..
   indexes: [...indexes, ...added],
 }));
 
+/** The columns of tickets in the third version, which never change. */
+const targetedColumns = (declare: Tables.Declare) => ({
+  ...queuedColumns(declare),
+  clocks: declare.json(ResponseClock.Clocks).nullable(),
+  dueAt: declare.timestamp().nullable(),
+  alertAt: declare.timestamp().nullable(),
+});
+
+/** What the third version adds, which never changes. */
 const third = Tables.make((declare) => {
-  const tickets = declare.entity("tickets", Ticket.TicketId, {
-    ...queuedColumns(declare),
-    clocks: declare.json(ResponseClock.Clocks).nullable(),
-    dueAt: declare.timestamp().nullable(),
-    alertAt: declare.timestamp().nullable(),
-  });
+  const tickets = declare.entity("tickets", Ticket.TicketId, targetedColumns(declare));
   const targets = declare.entity("ticket_targets", ResponseTargets.TargetsId, {
     companyId: declare.id(Tenancy.CompanyId),
     hours: declare.json(ResponseTargets.ResponseTargets.fields.hours),
@@ -191,10 +196,35 @@ const third = Tables.make((declare) => {
   };
 });
 
+/** The tables of the third version, which never change. */
+const targeted = Effect.zipWith(queued, third, ({ indexes, ...before }, { added, ...now }) => ({
+  ...before,
+  ...now,
+  indexes: [...indexes, ...added],
+}));
+
+const fourth = Tables.make((declare) => {
+  const responses = declare.entity("ticket_canned_responses", CannedResponse.CannedResponseId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    name: declare.text(CannedResponse.CannedResponse.fields.name),
+    body: declare.text(CannedResponse.CannedResponse.fields.body),
+    articles: declare.json(CannedResponse.CannedResponse.fields.articles),
+    queueIds: declare.json(CannedResponse.CannedResponse.fields.queueIds),
+  });
+  return {
+    tickets: declare.entity("tickets", Ticket.TicketId, {
+      ...targetedColumns(declare),
+      rating: declare.json(Ticket.Rating).nullable(),
+    }),
+    responses,
+    added: declare.findIndexes(responses, { name: "text" }),
+  };
+});
+
 /** The tables as they are now, for the repositories. */
 export const tables = Effect.zipWith(
-  queued,
-  third,
+  targeted,
+  fourth,
   ({ indexes, ...before }, { added, ...now }) => ({
     ...before,
     ...now,
@@ -228,6 +258,18 @@ export const module = Migrations.make({
     },
     {
       id: "0003_add_response_targets",
+      declared: Effect.map(targeted, ({ indexes, ...declared }) => [
+        declared.tickets,
+        declared.messages,
+        declared.queues,
+        declared.routing,
+        declared.turns,
+        declared.targets,
+        ...indexes,
+      ]),
+    },
+    {
+      id: "0004_add_canned_responses_and_ratings",
       declared: Effect.map(tables, ({ indexes, ...declared }) => [
         declared.tickets,
         declared.messages,
@@ -235,6 +277,7 @@ export const module = Migrations.make({
         declared.routing,
         declared.turns,
         declared.targets,
+        declared.responses,
         ...indexes,
       ]),
     },

@@ -99,6 +99,11 @@ export const customerTickets = Effect.map(
           ),
         );
       }),
+      rate: Effect.fnUntraced(function* (id, input) {
+        const { id: partyId } = yield* customer;
+
+        return ticketView(yield* desk.rate(id, input, Option.some(partyId)));
+      }),
     };
   },
 );

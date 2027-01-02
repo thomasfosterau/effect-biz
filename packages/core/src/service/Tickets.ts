@@ -136,6 +136,16 @@ export interface Service {
     input: Ticket.MessageInput,
     version?: number,
   ) => Effect.Effect<Ticket.MessageWithAttachments, CommandError, CallContext>;
+  /**
+   * Records how the requester, such as a guest who was sent a form, rates a
+   * resolved ticket, in place of what they gave before. The host vouches for
+   * who rated it: grant `ticket:rate-as-requester` to its form, not to staff.
+   */
+  readonly rateAsRequester: (
+    id: Ticket.TicketId,
+    input: Ticket.RatingInput,
+    version?: number,
+  ) => Effect.Effect<Ticket.Ticket, CommandError, CallContext>;
   /** Adds a note for staff, at any status. No customer read returns it. */
   readonly addInternalNote: (
     id: Ticket.TicketId,
@@ -305,6 +315,11 @@ export const make = (
         yield* TicketAttachment.check(rules.customer, input.attachments);
         yield* authorize("reply-as-requester", id);
         return yield* provider.replyAsRequester(id, input, version);
+      }),
+      rateAsRequester: Effect.fn("Tickets.rateAsRequester")(function* (id, raw, version) {
+        const input = yield* validated(Ticket.RatingInput, raw);
+        yield* authorize("rate-as-requester", id);
+        return yield* provider.rateAsRequester(id, input, version);
       }),
       addInternalNote: Effect.fn("Tickets.addInternalNote")(function* (id, raw) {
         const input = yield* validated(Ticket.MessageInput, raw);

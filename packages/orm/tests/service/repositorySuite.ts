@@ -39,10 +39,18 @@ const partyOf = (partyId: Party.PartyId, guest?: Ticket.GuestContact) =>
 
 const dueOn = (day: number) => Option.some(DateTime.makeUnsafe(`2026-07-0${day}T00:00:00Z`));
 
+const rated = Option.some(
+  new Ticket.Rating({
+    score: 4,
+    comment: Option.some("Quick"),
+    ratedAt: DateTime.makeUnsafe("2026-07-04T00:00:00Z"),
+  }),
+);
+
 /** Tickets that differ in what a query asks of them. */
 const variants: ReadonlyArray<Partial<Ticket.Ticket>> = [
   { requester: partyOf(sam), organisationId: Option.some(acme) },
-  { requester: partyOf(sam, guestOf("pat@example.com")), status: "resolved" },
+  { requester: partyOf(sam, guestOf("pat@example.com")), status: "resolved", rating: rated },
   { requester: partyOf(kim), organisationId: Option.some(acme), priority: "urgent" },
   { requester: new Ticket.GuestRequester({ guest: guestOf("Pat@Example.com") }) },
   {

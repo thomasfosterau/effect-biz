@@ -1,12 +1,12 @@
 # Support tickets, in your database
 
-`@thomasfosterau/effect-biz-orm/service/Service` is a provider of [support tickets](../service/README.md): it keeps each company's tickets, the messages on them, its queues and its response targets in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/service/Service` is a provider of [support tickets](../service/README.md): it keeps each company's tickets, the messages on them, its queues, its response targets and its canned responses in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package that tickets need.
 
 ## Example
 
-`Service.layer()` provides `Tickets`, `CustomerTickets`, `Queues`, `TicketRouting` and `TicketTargets`, over the tables that `Service.module` makes. `answer` is the tickets guide's own example, which knows nothing of any of it:
+`Service.layer()` provides `Tickets`, `CustomerTickets`, `Queues`, `TicketRouting`, `TicketTargets` and `CannedResponses`, over the tables that `Service.module` makes. `answer` is the tickets guide's own example, which knows nothing of any of it:
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -259,6 +259,7 @@ Give the host's `Dispatcher` the first two: `repointMerged` moves a merged party
 import { Effect } from "effect";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
+import * as CannedResponseEvent from "@thomasfosterau/effect-biz/service/CannedResponseEvent";
 import * as QueueEvent from "@thomasfosterau/effect-biz/service/QueueEvent";
 import * as TicketRoutingEvent from "@thomasfosterau/effect-biz/service/TicketRoutingEvent";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
@@ -275,6 +276,7 @@ export const subscribers = Effect.all([
       ...QueueEvent.auditTrail,
       ...TicketRoutingEvent.auditTrail,
       ...TicketTargetsEvent.auditTrail,
+      ...CannedResponseEvent.auditTrail,
       ...Attachments.auditTrail,
       ...ofFiles,
     ]),
@@ -284,9 +286,9 @@ export const subscribers = Effect.all([
 console.log(Effect.isEffect(subscribers)); // true
 ```
 
-## The report
+## The reports
 
-[How many targets were met](../service/targets.md#the-report) is kept apart, for a host that wants it. Add `module` to the migrations, and `layer` beneath the report:
+[How many targets were met](../service/targets.md#the-report) and [how the help was rated](../service/ratings.md#the-report) are kept apart, for a host that wants them. Add `module` to the migrations, and `layer` beneath the reports:
 
 ```ts
 import { Layer } from "effect";
@@ -316,14 +318,15 @@ console.log(Layer.isLayer(timeline)); // true
 
 | Table (with the prefix `effect_biz_`) | Holds |
 | --- | --- |
-| `tickets` | One row for each ticket, with its articles, its milestones, its assignee, its clocks and who asked as JSON. |
+| `tickets` | One row for each ticket, with its articles, its milestones, its assignee, its clocks, its rating and who asked as JSON. |
 | `ticket_messages` | One row for each message and internal note. |
 | `ticket_queues` | One row for each queue, with its members as JSON. |
 | `ticket_routing` | One row for each company that has set rules, with the rules as JSON. |
 | `ticket_targets` | One row for each company that has set targets, with its hours and the targets as JSON. |
-| `ticket_target_facts` | The report: a row for each target that was met or missed. |
+| `ticket_canned_responses` | One row for each canned response, with its articles and its queues as JSON. |
+| `ticket_target_facts`, `ticket_rating_facts` | The reports: a row for each target that was met or missed, and one for each rated ticket. |
 | `ticket_queue_turns` | One row for each queue that has given a ticket out: who had the last. Tickets that come to a queue at once take turns by its version. |
 
 Lists by requester, organisation, queue, assignee, status, a guest's address and when they are due each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt`, `lastMessageAt` and `dueAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
 
-Tickets and messages hold personal data: what people wrote, and a guest's name and address. Privacy tooling must include both tables. The files are core's [attachments](../core/records.md#attachments), in tables and a store of their own.
+Tickets and messages hold personal data: what people wrote, in a rating too, and a guest's name and address. Privacy tooling must include both tables. The files are core's [attachments](../core/records.md#attachments), in tables and a store of their own.

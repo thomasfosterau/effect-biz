@@ -6,6 +6,9 @@
  */
 
 export * as BusinessHours from "./BusinessHours.js";
+export * as CannedResponse from "./CannedResponse.js";
+export * as CannedResponseEvent from "./CannedResponseEvent.js";
+export * as CannedResponses from "./CannedResponses.js";
 export * as CustomerTickets from "./CustomerTickets.js";
 export * as Queue from "./Queue.js";
 export * as QueueEvent from "./QueueEvent.js";

@@ -93,6 +93,7 @@ import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent
 import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
+import * as CannedResponseEvent from "@thomasfosterau/effect-biz/service/CannedResponseEvent";
 import * as QueueEvent from "@thomasfosterau/effect-biz/service/QueueEvent";
 import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
 import * as TicketTargetsEvent from "@thomasfosterau/effect-biz/service/TicketTargetsEvent";
@@ -214,6 +215,7 @@ const trailed = Array.flatten([
   SalesReturnEvent.auditTrail,
   TicketEvent.auditTrail,
   QueueEvent.auditTrail,
+  CannedResponseEvent.auditTrail,
   TicketRoutingEvent.auditTrail,
   TicketTargetsEvent.auditTrail,
   ApprovalEvent.auditTrail,
@@ -248,8 +250,9 @@ const own = Effect.all(
     HrSubscriber.followEmployees,
     // Each new ticket, to its queue.
     TicketSubscriber.routeOpened,
-    // Which were answered in time, for the reports.
+    // Which were answered in time and how they were rated, for the reports.
     TicketReports.projectTargets,
+    TicketReports.projectRatings,
     // From lead to invoice.
     ActivitySubscriber.followConverted,
     OpportunitySubscriber.noteActivities,

@@ -28,6 +28,7 @@ export type Verb =
   | "list"
   | "reply"
   | "reply-as-requester"
+  | "rate-as-requester"
   | "note"
   | "assign"
   | "move-to-queue"
@@ -37,7 +38,8 @@ export type Verb =
   | "link-verified-guest"
   | "customer-open"
   | "customer-read"
-  | "customer-reply";
+  | "customer-reply"
+  | "customer-rate";
 
 /**
  * The actions `./Tickets` and `./CustomerTickets` authorise, for the host's
@@ -57,6 +59,7 @@ export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.ca
     "list",
     "reply",
     "reply-as-requester",
+    "rate-as-requester",
     "note",
     "assign",
     "move-to-queue",
@@ -67,6 +70,7 @@ export const actions: Authorization.Catalogue<"ticket", Verb> = Authorization.ca
     "customer-open",
     "customer-read",
     "customer-reply",
+    "customer-rate",
   ],
   declaration: Scope.declaration,
 });
@@ -96,7 +100,7 @@ const isManager = and(
 
 /**
  * The ready-made rules for customers. An account linked to a person opens
- * tickets as them, and reads and answers those they asked for; a manager of
+ * tickets as them, and reads, answers and rates those they asked for; a manager of
  * an organisation reads all that were asked for it. Nothing here is for
  * staff: their access is the host's to write.
  *
@@ -109,12 +113,14 @@ const isManager = and(
  *
  * console.log(TicketAccess.policies.map(({ id }) => id));
  * // ["effect-biz/service:customer-opens", "effect-biz/service:requester-reads",
- * //  "effect-biz/service:requester-replies", "effect-biz/service:manager-reads"]
+ * //  "effect-biz/service:requester-replies", "effect-biz/service:requester-rates",
+ * //  "effect-biz/service:manager-reads"]
  * ```
  */
 export const policies: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [
   permit("customer-opens", "customer-open", has("principal", "party")),
   permit("requester-reads", "customer-read", isRequester),
   permit("requester-replies", "customer-reply", isRequester),
+  permit("requester-rates", "customer-rate", isRequester),
   permit("manager-reads", "customer-read", isManager),
 ];

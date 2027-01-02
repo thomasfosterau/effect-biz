@@ -65,6 +65,7 @@ const ticketWith = Effect.fnUntraced(function* (wanted: Partial<Ticket.Ticket>) 
     clocks: Option.none(),
     dueAt: Option.none(),
     alertAt: Option.none(),
+    rating: Option.none(),
     milestones: [],
     lastMilestoneAt: at,
     lastMessageAt: at,
@@ -301,6 +302,33 @@ describe("a ticket", () => {
       expect(longer.events).toEqual(["retargeted"]);
       expect(longer.ticket.dueAt).toEqual(Option.some(minutesOn(120)));
       expect((yield* after({ clocks, status: "resolved" }, retarget(120))).events).toEqual([]);
+    }).pipe(Actor.withActor(Actor.system("test"))),
+  );
+
+  it.effect("is rated by its requester alone, whatever a policy let through", () =>
+    Effect.gen(function* () {
+      const requester = fromParty(partyId(1));
+      const rateAs = (by: Option.Option<Party.PartyId>, comment: Option.Option<string>) =>
+        new Commands.Rate({
+          rating: new Ticket.Rating({ score: 2, comment, ratedAt: minutesOn(5) }),
+          by,
+        });
+      const own = rateAs(Option.some(partyId(1)), Option.some("Slow"));
+      const { ticket, events } = yield* after(
+        { status: "resolved", requester },
+        own,
+        own,
+        rateAs(Option.none(), Option.none()),
+      );
+      expect(events).toEqual(["rated", "rated"]);
+      expect(ticket.rating).toEqual(Option.some(rateAs(Option.none(), Option.none()).rating));
+      const other = rateAs(Option.some(partyId(2)), Option.none());
+      expect(yield* refused({ status: "resolved", requester }, other)).toEqual([
+        "service.not-the-requester",
+      ]);
+      // A guest's ticket is no party's.
+      expect(yield* refused({ status: "resolved" }, own)).toEqual(["service.not-the-requester"]);
+      expect(yield* refused({ status: "closed", requester }, own)).toEqual(["closed", "rate"]);
     }).pipe(Actor.withActor(Actor.system("test"))),
   );
 

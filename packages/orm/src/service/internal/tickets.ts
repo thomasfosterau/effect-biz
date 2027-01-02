@@ -121,6 +121,7 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
         ({ requester }) => new Ticket.Customer({ partyId: Ticket.requesterPartyId(requester) }),
         version,
       ),
+    rateAsRequester: (id, input, version) => unruled(desk.rate(id, input, Option.none(), version)),
     addInternalNote: (id, input) => desk.addNote(id, input),
     assign: (id, assignee, version) =>
       change(id, new Commands.Assign({ assignee: Option.some(assignee) }), version),

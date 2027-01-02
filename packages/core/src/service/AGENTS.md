@@ -18,6 +18,8 @@ Imports only core, the party module, effect-jsonapi (an optional peer, from `./H
 - **A ticket carries its clocks** (`clocks`, with the hours they run by, and `dueAt` and `alertAt`, which follow from them). Only `internal/clocks.ts` changes them, inside the ticket's own commands. A change of the targets or the hours reaches an open ticket only by `TicketTargets.applyToOpen`.
 - **A time that is near, or was missed, is recorded once**: what was announced is on the clock, and the next transition notes a miss that the job has not seen.
 - **Nothing of targets reaches a customer**, as for queues.
+- **Only the requester rates a ticket**, and only while it is `resolved`: the `Rate` command checks both, whatever the policies allow. `rateAsRequester` takes the host's word for who it was. The comment is personal data, in no event or report.
+- **A canned response is never sent with a placeholder in it**: `CannedResponse.fillIn` fails for what has no value, and a body with an unknown one cannot be written.
 - **What routes a ticket is pure** (`RoutingRules.queueFor`, `Turns.next` in `./ProviderInternal`); a provider reads the facts, and keeps whose turn it is. A rule never moves a ticket that is in a queue.
 - **An event carries ids**, never a subject, a message, a name or an address.
 - **A ticket names no merged party**: a command that stores a party id stores its survivor's, and the `Repoint` command moves those stored before the merge. A new party field on `Ticket` joins it.
@@ -33,5 +35,6 @@ Imports only core, the party module, effect-jsonapi (an optional peer, from `./H
 - **Organisation** — the party the request was made for, when it is not only the requester's own.
 - **Queue** — a team's share of a company's tickets. **Routing** puts a new ticket in one; **assignment** is who in it gets the ticket.
 - **Target** — how long staff have to answer a ticket first, and to resolve it, in working time. Its **clock** runs while the ticket is `open`.
+- **Canned response** — an answer staff give often. Filled in for a ticket it is a **draft**, which they send as a reply.
 - **Internal note** — a message only staff see.
 - **Receipt** — what a guest's form gets back: the ticket's id and number.

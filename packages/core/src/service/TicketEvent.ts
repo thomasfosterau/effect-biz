@@ -134,6 +134,12 @@ export const StatusChanged = DomainEvent.make(
 /** A ticket was resolved. */
 export const Resolved = DomainEvent.make("service.ticket.resolved", Schema.Struct({ ticketId }));
 
+/** The requester rated a resolved ticket, or changed what they gave it. Whether they wrote anything is not said. */
+export const Rated = DomainEvent.make(
+  "service.ticket.rated",
+  Schema.Struct({ ticketId, score: Ticket.Score }),
+);
+
 /** A resolved ticket was closed. */
 export const Closed = DomainEvent.make("service.ticket.closed", Schema.Struct({ ticketId }));
 
@@ -188,6 +194,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Assigned,
   StatusChanged,
   Resolved,
+  Rated,
   Closed,
   Reopened,
   ArticleLinked,

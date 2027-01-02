@@ -258,6 +258,7 @@ export const deskOf = ({
           clocks,
           dueAt: ResponseClock.dueAt(clocks),
           alertAt: ResponseClock.alertAt(clocks),
+          rating: Option.none(),
           milestones: [],
           lastMilestoneAt: audit.createdAt,
           extensions,
@@ -355,6 +356,21 @@ export const deskOf = ({
     );
   });
 
+  /** Keeps a rating; `by` is the party that gives it, where the host does not vouch for whose it is. */
+  const rate = Effect.fn("TicketDesk.rate")(function* (
+    id: Ticket.TicketId,
+    { score, comment }: Ticket.RatingInput,
+    by: Option.Option<Party.PartyId>,
+    version?: number,
+  ) {
+    const rating = new Ticket.Rating({
+      score,
+      comment: Option.fromUndefinedOr(comment),
+      ratedAt: yield* DateTime.now,
+    });
+    return yield* transact(execute(id, new Commands.Rate({ rating, by }), version));
+  });
+
   /** The person the current principal's account is linked to. */
   const currentParty = Effect.fn("TicketDesk.currentParty")(function* () {
     const account = yield* Effect.service(Auth.Authorizer.CurrentPrincipal);
@@ -371,6 +387,7 @@ export const deskOf = ({
     open,
     reply,
     addNote,
+    rate,
     listMessages,
     download,
     currentParty,

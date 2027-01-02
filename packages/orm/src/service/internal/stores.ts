@@ -3,6 +3,7 @@
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import * as CannedResponse from "@thomasfosterau/effect-biz/service/CannedResponse";
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import * as ResponseTargets from "@thomasfosterau/effect-biz/service/ResponseTargets";
@@ -29,6 +30,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as Struct from "effect/Struct";
 import * as Repository from "../../Repository.js";
 import * as Statements from "../../Statements.js";
+import { conditions as conditionsIn, when } from "../../sql/internal/conditions.js";
 import * as Internal from "./tables.js";
 
 const given = Option.fromUndefinedOr;
@@ -126,6 +128,13 @@ const make = Effect.fnUntraced(function* () {
     entity: Entity.make(Internal.TURN, Internal.TurnRow),
     filterable: {},
   });
+  const responses = yield* Repository.make({
+    table: tables.responses,
+    entity: Entity.make(CannedResponse.ENTITY, CannedResponse.CannedResponse),
+    filterable: { companyId: "id", name: "text" },
+    searchable: ["name"],
+  });
+  const { listed } = yield* conditionsIn;
   // The dialect is known by now, so it is one that effect-orm has.
   const db = yield* Effect.orDie(
     Client.make(Database.make("service", { tickets: tables.tickets })),
@@ -148,6 +157,18 @@ const make = Effect.fnUntraced(function* () {
         Effect.map(({ items }) => Array.head(items)),
       ),
     targets,
+    responses: {
+      ...responses,
+      find: ({ queue, ...query }: CannedResponse.CannedResponseQuery, request: Page.Request = {}) =>
+        responses.findWhere(
+          query,
+          request,
+          when(
+            Option.map(given(queue), (id) => [id]),
+            (ids) => sql`(${listed("queue_ids", ids)} OR ${sql("queue_ids")} = '[]')`,
+          ),
+        ),
+    },
     /** How many tickets that are not finished each account of the tenant's staff has. */
     loads: Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
       const { assignee, status, archivedAt, tenantId: tenant } = tables.tickets;

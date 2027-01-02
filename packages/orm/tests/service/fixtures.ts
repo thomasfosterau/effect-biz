@@ -33,6 +33,8 @@ import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as CannedResponse from "@thomasfosterau/effect-biz/service/CannedResponse";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
@@ -81,6 +83,7 @@ const policies = [
   ...Array.map(
     [
       Queue.ENTITY,
+      CannedResponse.ENTITY,
       RoutingRules.ENTITY,
       ResponseTargets.ENTITY,
       TicketReports.ENTITY,
@@ -127,6 +130,7 @@ const model = Authorization.model({
     Parties.actions,
     TicketAccess.actions,
     Queues.actions,
+    CannedResponses.actions,
     TicketRouting.actions,
     TicketTargets.actions,
     TicketReports.actions,
@@ -331,9 +335,24 @@ export const configureTargets = Effect.fnUntraced(function* (
 
 /** Handles every event of tickets since the last call, for the reports. */
 export const report = Effect.fn("report")(function* () {
-  const subscriber = yield* TicketReports.projectTargets;
-  const events = yield* take(subscriber.name, subscriber.types);
-  yield* Effect.forEach(events, subscriber.handle, { concurrency: 1, discard: true });
+  const subscribers = yield* Effect.all(
+    [TicketReports.projectTargets, TicketReports.projectRatings],
+    { concurrency: 1 },
+  );
+  const events = yield* take(
+    "reports",
+    Array.dedupe(Array.flatMap(subscribers, ({ types }) => types)),
+  );
+  yield* Effect.forEach(
+    subscribers,
+    ({ types, handle }) =>
+      Effect.forEach(
+        Array.filter(events, ({ type }) => Array.contains(types, type)),
+        handle,
+        { concurrency: 1, discard: true },
+      ),
+    { concurrency: 1, discard: true },
+  );
 });
 
 /** A guest's ticket, at version 1. */
@@ -362,6 +381,7 @@ export const newTicket = Effect.fn("newTicket")(function* () {
     clocks: Option.none(),
     dueAt: Option.none(),
     alertAt: Option.none(),
+    rating: Option.none(),
     milestones: [],
     lastMilestoneAt: audit.createdAt,
     extensions: {},

@@ -10,6 +10,7 @@ A ticket is a request for help and the conversation about it. A signed-in custom
 - **A subject**, a **category** (the host's own), a **priority**, the **channel** it came by and, when it was given, the **language** it is in.
 - **A status**: `open`, `waiting-on-customer`, `resolved` or `closed`.
 - **A queue**: the [team](queues.md) it is with.
+- **A rating**: what its requester [thought of the help](ratings.md).
 - **An assignee**: a staff account.
 - **Articles**: references to help pages in the host's CMS, each `viewed-before` the ticket was opened or `sent-by-agent`.
 - **Extensions**, the host's own.
@@ -78,12 +79,12 @@ console.log(Effect.isEffect(portal)); // true
 
 `TicketAccess.policies` are ready-made rules for customers:
 
-| Customer                                              | Sees it | Answers it |
-| ----------------------------------------------------- | ------- | ---------- |
-| The person who asked                                  | yes     | yes        |
-| A contact of its organisation whose role is `manager` | yes     | no         |
-| Any other contact of its organisation                 | no      | no         |
-| Anybody else, or an account linked to nobody          | no      | no         |
+| Customer                                              | Sees it | Answers and rates it |
+| ----------------------------------------------------- | ------- | -------------------- |
+| The person who asked                                  | yes     | yes                  |
+| A contact of its organisation whose role is `manager` | yes     | no                   |
+| Any other contact of its organisation                 | no      | no                   |
+| Anybody else, or an account linked to nobody          | no      | no                   |
 
 They read the party module's links and relationships for every request, so removing either ends the access at once. A ticket a customer may not see is `NotFound`, as though it did not exist, and `find` leaves it out within the query, so no page is short and no cursor gives it away.
 
@@ -96,10 +97,11 @@ To change the rules, write effect-auth policies over the `customer-` actions. Th
 | `ticket:read` | `get`, `messages`, `attachment`, `suggestRequesters` |
 | `ticket:list` | `find` |
 | `ticket:reply`, `ticket:reply-as-requester`, `ticket:note` | `reply`, `replyAsRequester`, `addInternalNote` |
+| `ticket:rate-as-requester` | `rateAsRequester` ([ratings](ratings.md)) |
 | `ticket:assign`, `ticket:move-to-queue` | `assign` and `unassign`, `moveToQueue` |
 | `ticket:set-status`, `ticket:link-article` | `setStatus`, `linkArticle` |
 | `ticket:link-requester`, `ticket:link-verified-guest` | `linkRequester`, `linkVerifiedGuest` |
-| `ticket:customer-open`, `ticket:customer-read`, `ticket:customer-reply` | `CustomerTickets` |
+| `ticket:customer-open`, `ticket:customer-read`, `ticket:customer-reply`, `ticket:customer-rate` | `CustomerTickets` |
 
 `ticket:list`, `ticket:link-verified-guest` and the three that open a ticket (`ticket:open`, `ticket:open-as-guest`, `ticket:customer-open`) are on `Ticket::"*"`; the rest are on the ticket. `ticket:list` grants every ticket of the tenant.
 
@@ -164,16 +166,17 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 ## Events (`./TicketEvent`)
 
-`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.target-near`, `.target-missed`, `.retargeted`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
+`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.rated`, `.closed`, `.reopened`, `.target-near`, `.target-missed`, `.retargeted`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a comment, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
 
 ## Web APIs (`./HttpApi` and `./Rpc`)
 
-The services are served over [JSON:API and RPC](../core/api.md), each surface as three groups:
+The services are served over [JSON:API and RPC](../core/api.md), each surface as these groups, and two for [targets and reports](targets.md#events-and-apis):
 
 | Group | HTTP | RPC | Serves |
 | --- | --- | --- | --- |
 | Staff | `HttpApi.StaffGroup`, under `/tickets` | `Rpc.StaffRpcs`, prefix `tickets.` | `Tickets` |
 | Queues | `HttpApi.QueueGroup`, under `/ticket-queues` and `/ticket-routing` | `Rpc.QueueRpcs`, prefix `ticket-queues.` | `Queues` and `TicketRouting` |
+| Canned responses | `HttpApi.ResponseGroup`, under `/canned-responses` | `Rpc.ResponseRpcs`, prefix `canned-responses.` | `CannedResponses` |
 | Customers | `HttpApi.CustomerGroup`, under `/customer-tickets` | `Rpc.CustomerRpcs`, prefix `customer-tickets.` | `CustomerTickets`, and `openAsGuest` |
 
 Serve any of them alone. The customers' schemas have no field for an internal note, so neither do its OpenAPI document and its typed clients. `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.

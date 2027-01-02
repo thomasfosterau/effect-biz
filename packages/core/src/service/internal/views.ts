@@ -12,6 +12,7 @@ export const ticketView = (ticket: Ticket.Ticket): CustomerTickets.CustomerTicke
     requesterId: Ticket.requesterPartyId(ticket.requester),
     organisationId: ticket.organisationId,
     articles: ticket.articles,
+    rating: ticket.rating,
     openedAt: ticket.openedAt,
     lastMessageAt: ticket.lastMessageAt,
   });

@@ -126,6 +126,7 @@ import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
 import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
 import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
@@ -237,6 +238,7 @@ const everyday = [
   Pipelines.actions,
   Opportunities.actions,
   TicketAccess.actions,
+  CannedResponses.actions,
   Quotations.actions,
   SalesOrders.actions,
   Invoicing.actions,
@@ -358,6 +360,8 @@ const systemOnly = HashSet.make<ReadonlyArray<string>>(
   Invoices.actions.action("raise"),
   CreditNotes.actions.action("raise"),
   Invoices.actions.action("record-paid"),
+  // Staff are not to rate their own help: this is for a page that a guest reaches by a link of theirs.
+  TicketAccess.actions.action("rate-as-requester"),
 );
 
 /** What staff see of how the business is arranged, and of what its figures are told apart by. */
@@ -552,7 +556,7 @@ const policies = [
       action: action(SalesOrders.actions.action(verb)),
     }),
   ),
-  // And the one that counts which tickets were answered in time.
+  // And the one that counts which tickets were answered in time, and how they were rated.
   ...Array.map(["read", "list"] as const, (verb) =>
     permit({
       id: `ticket-reports-${verb}-tickets`,

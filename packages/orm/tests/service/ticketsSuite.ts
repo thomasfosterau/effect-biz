@@ -433,6 +433,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         yield* parties.merge(yield* newPerson("Samantha"), [sam]);
         yield* handleMerges();
         yield* tickets.setStatus(id, "resolved");
+        yield* tickets.rateAsRequester(id, { score: 2, comment: "Secret comment" });
         yield* tickets.setStatus(id, "closed");
         yield* tickets.setStatus(id, "open");
         yield* configureTargets({ ...target, resolution: 60 });
@@ -467,6 +468,7 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
           attachment: Effect.asVoid(tickets.attachment(id, Attachments.AttachmentId.make(sam))),
           reply: Effect.asVoid(tickets.reply(id, { body: "x" })),
           replyAsRequester: Effect.asVoid(tickets.replyAsRequester(id, { body: "x" })),
+          rateAsRequester: Effect.asVoid(tickets.rateAsRequester(id, { score: 1 })),
           addInternalNote: Effect.asVoid(tickets.addInternalNote(id, { body: "x" })),
           assign: Effect.asVoid(tickets.assign(id, { type: "User", id: "sam" })),
           unassign: Effect.asVoid(tickets.unassign(id)),

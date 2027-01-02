@@ -182,6 +182,26 @@ export class MilestoneReached extends Schema.Class<
   at: Schema.DateTimeUtcFromString,
 }) {}
 
+/** How good the help was, from 1 (the worst) to 5. */
+export const Score = Schema.Literals([1, 2, 3, 4, 5]);
+
+/** How good the help was, from 1 (the worst) to 5. */
+export type Score = typeof Score.Type;
+
+const Comment = Written.check(Schema.isMaxLength(5000));
+
+/** What the requester thought of the help they got. */
+export class Rating extends Schema.Class<Rating, { readonly brand: unique symbol }>(
+  "@effect-biz/service/Ticket/Rating",
+)({
+  /** How good it was. */
+  score: Score,
+  /** What they wrote of it. */
+  comment: Schema.OptionFromNullOr(Comment).pipe(PersonalData.annotate("contact")),
+  /** When they last gave it. */
+  ratedAt: Schema.DateTimeUtcFromString,
+}) {}
+
 /** A customer's request for help. */
 export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol }>(
   "@effect-biz/service/Ticket/Ticket",
@@ -228,6 +248,8 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   dueAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
   /** When there is next something to tell staff of the clocks: for `TicketTargets.announceDue`. */
   alertAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
+  /** What the requester thought of it, once it was resolved. */
+  rating: Schema.OptionFromNullOr(Rating),
   /** The host's own fields (`Extension`). */
   extensions: Extension.Extensions,
   /** Who created and last changed it, its version and archive state. */
@@ -406,6 +428,17 @@ export const ReplyInput = Schema.Struct({
 
 /** What a staff reply takes. */
 export type ReplyInput = typeof ReplyInput.Type;
+
+/** What a requester says of a ticket that was resolved. */
+export const RatingInput = Schema.Struct({
+  /** How good the help was, from 1 (the worst) to 5. */
+  score: Score,
+  /** Anything they write of it: what is left out is taken off. */
+  comment: Schema.optionalKey(Comment),
+});
+
+/** What a requester says of a ticket that was resolved. */
+export type RatingInput = typeof RatingInput.Type;
 
 /** An article to put on a ticket. */
 export const ArticleInput = Schema.Struct({

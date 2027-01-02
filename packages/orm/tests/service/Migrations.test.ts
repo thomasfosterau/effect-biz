@@ -131,6 +131,26 @@ layer(writing("sqlite"))("the ticket module's versions on SQLite and D1", (it) =
             "CREATE INDEX "effect_biz_tickets_alert_at_idx" ON "effect_biz_tickets" ("tenant_id", "alert_at", "id")",
             "CREATE UNIQUE INDEX "effect_biz_ticket_targets_company_key" ON "effect_biz_ticket_targets" ("tenant_id", "company_id")",
           ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "rating" text",
+            "CREATE TABLE "effect_biz_ticket_canned_responses" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "name" text NOT NULL,
+          "body" text NOT NULL,
+          "articles" text NOT NULL,
+          "queue_ids" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_ticket_canned_responses_tenant_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_ticket_canned_responses_name_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "name", "id")",
+          ],
         ]
       `);
     }),
@@ -262,6 +282,26 @@ layer(writing("postgres"))("the ticket module's versions on Postgres", (it) => {
             "CREATE INDEX "effect_biz_tickets_due_at_idx" ON "effect_biz_tickets" ("tenant_id", "due_at" NULLS FIRST, "id")",
             "CREATE INDEX "effect_biz_tickets_alert_at_idx" ON "effect_biz_tickets" ("tenant_id", "alert_at" NULLS FIRST, "id")",
             "CREATE UNIQUE INDEX "effect_biz_ticket_targets_company_key" ON "effect_biz_ticket_targets" ("tenant_id", "company_id")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "rating" jsonb",
+            "CREATE TABLE "effect_biz_ticket_canned_responses" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "name" text NOT NULL,
+          "body" text NOT NULL,
+          "articles" jsonb NOT NULL,
+          "queue_ids" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_ticket_canned_responses_tenant_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "id")",
+            "CREATE INDEX "effect_biz_ticket_canned_responses_name_idx" ON "effect_biz_ticket_canned_responses" ("tenant_id", "name" COLLATE "C", "id")",
           ],
         ]
       `);

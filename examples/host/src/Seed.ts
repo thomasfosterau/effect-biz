@@ -72,6 +72,7 @@ import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as BusinessHours from "@thomasfosterau/effect-biz/service/BusinessHours";
+import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
 import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
@@ -602,7 +603,7 @@ const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typ
 
 const opening = (day: number) => new BusinessHours.Opening({ day, from: "09:00", to: "17:00" });
 
-/** Kim and Lee answer the tickets, in turn, and by the end of a working day. */
+/** Kim and Lee answer the tickets, in turn, and by the end of a working day, with an answer to start from. */
 const addSupport = Effect.fnUntraced(function* ({ country, timeZone }: Business) {
   const support = yield* Queues.Queues.use((queues) =>
     queues.create({
@@ -631,6 +632,12 @@ const addSupport = Effect.fnUntraced(function* ({ country, timeZone }: Business)
         },
         { name: "Everything", when: {}, firstResponse: 480, resolution: 2400, warnBefore: 60 },
       ],
+    }),
+  );
+  yield* CannedResponses.CannedResponses.use((responses) =>
+    responses.create({
+      name: "We have your request",
+      body: "Hi {{requesterName}},\n\nWe have your request, {{ticketNumber}}, and are looking into it.",
     }),
   );
 });

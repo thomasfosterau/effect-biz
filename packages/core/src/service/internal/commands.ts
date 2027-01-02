@@ -34,6 +34,7 @@ export const entity = Entity.make(Ticket.ENTITY, Ticket.Ticket, {
     TicketEvent.Assigned,
     TicketEvent.StatusChanged,
     TicketEvent.Resolved,
+    TicketEvent.Rated,
     TicketEvent.Closed,
     TicketEvent.Reopened,
     TicketEvent.ArticleLinked,
@@ -98,6 +99,13 @@ export class SetStatus extends Schema.TaggedClass<SetStatus, { readonly brand: u
   { status: Ticket.Status, at: Schema.DateTimeUtc, holidays },
 ) {}
 
+/** Keeps what the requester thought of a resolved ticket. */
+export class Rate extends Schema.TaggedClass<Rate, { readonly brand: unique symbol }>()("Rate", {
+  rating: Schema.toType(Ticket.Rating),
+  /** The party that gives it; `None` when the host vouches that it is the requester's. */
+  by: Schema.Option(Party.PartyId),
+}) {}
+
 /** Gives the ticket a target anew, or takes the one it has away. */
 export class Retarget extends Schema.TaggedClass<Retarget, { readonly brand: unique symbol }>()(
   "Retarget",
@@ -134,6 +142,7 @@ export type Command =
   | Assign
   | Enqueue
   | SetStatus
+  | Rate
   | Retarget
   | Announce
   | LinkArticle
@@ -447,6 +456,36 @@ export const aggregate = entity.aggregate
           }),
         );
   })
+  .handles(Rate, (ticket, { rating, by }, { id }) =>
+    Effect.gen(function* () {
+      const { status, requester, rating: before } = ticket.fields;
+      const requesterId = Ticket.requesterPartyId(requester);
+      if (Option.exists(by, (partyId) => !Option.contains(requesterId, partyId))) {
+        return yield* new BizError.BusinessRuleViolation({
+          code: "service.not-the-requester",
+          reason: "Only whoever asked can rate a ticket",
+        });
+      }
+      if (status !== "resolved") {
+        return yield* new BizError.InvalidTransition({
+          entity: Ticket.ENTITY,
+          id,
+          from: status,
+          command: "rate",
+        });
+      }
+
+      const isSame = Option.exists(
+        before,
+        ({ score, comment }) => score === rating.score && Equal.equals(comment, rating.comment),
+      );
+      return isSame
+        ? Decision.unchanged
+        : Decision.accept(Type.patch(ticket, { rating: Option.some(rating) }), [
+            TicketEvent.Rated.happened({ ticketId: id, score: rating.score }),
+          ]);
+    }),
+  )
   .handles(Retarget, (ticket, command, { id }) => {
     const { clocks: before } = ticket.fields;
     const next = aimed(ticket.fields, command);

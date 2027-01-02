@@ -26,6 +26,10 @@ const targets = Tables.make((tables) =>
   Reports.declare(tables, "ticket_target_facts", TicketReports.Targets, [["day"]]),
 );
 
+const ratings = Tables.make((tables) =>
+  Reports.declare(tables, "ticket_rating_facts", TicketReports.Ratings, [["day"]]),
+);
+
 /** The tables, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Migrations.make({
   name: "service-reports",
@@ -35,12 +39,21 @@ export const module: Migrator.Module = Migrations.make({
       id: "0001_create_ticket_targets",
       declared: Effect.map(targets, ({ table, indexes }) => [table, ...indexes]),
     },
+    {
+      id: "0002_create_ticket_ratings",
+      declared: Effect.zipWith(targets, ratings, (before, { table, indexes }) => [
+        before.table,
+        ...before.indexes,
+        table,
+        ...indexes,
+      ]),
+    },
   ],
 });
 
 /**
  * What keeps the facts, over the tables of {@link module}. Give the host's
- * dispatcher `TicketReports.projectTargets`.
+ * dispatcher `TicketReports.projectTargets` and `projectRatings`.
  *
  * @example
  * ```ts
@@ -59,5 +72,11 @@ export const layer: Layer.Layer<
   SqlClient.SqlClient | Dialect.Dialect | SqlUnitOfWork.Committer
 > = Layer.effect(
   TicketReports.TicketReportStore,
-  Effect.map(Effect.flatMap(targets, Reports.make), (store) => ({ targets: store })),
+  Effect.all(
+    {
+      targets: Effect.flatMap(targets, Reports.make),
+      ratings: Effect.flatMap(ratings, Reports.make),
+    },
+    { concurrency: 1 },
+  ),
 );

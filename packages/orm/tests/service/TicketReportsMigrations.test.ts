@@ -27,6 +27,22 @@ layer(writing("sqlite"))("the migrations of the reports of support on SQLite and
             "CREATE UNIQUE INDEX "effect_biz_ticket_target_facts_record_key" ON "effect_biz_ticket_target_facts" ("tenant_id", "record_id", "record_line")",
             "CREATE INDEX "effect_biz_ticket_target_facts_day_idx" ON "effect_biz_ticket_target_facts" ("tenant_id", "company_id", "day")",
           ],
+          [
+            "CREATE TABLE "effect_biz_ticket_rating_facts" (
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "record_id" text NOT NULL,
+          "record_line" integer NOT NULL,
+          "day" text NOT NULL,
+          "month" text NOT NULL,
+          "score" text NOT NULL,
+          "queue" text NOT NULL,
+          "total_whole" bigint NOT NULL,
+          "total_fraction" bigint NOT NULL
+        )",
+            "CREATE UNIQUE INDEX "effect_biz_ticket_rating_facts_record_key" ON "effect_biz_ticket_rating_facts" ("tenant_id", "record_id", "record_line")",
+            "CREATE INDEX "effect_biz_ticket_rating_facts_day_idx" ON "effect_biz_ticket_rating_facts" ("tenant_id", "company_id", "day")",
+          ],
         ]
       `);
     }),
@@ -53,6 +69,22 @@ layer(writing("postgres"))("the migrations of the reports of support on Postgres
         )",
             "CREATE UNIQUE INDEX "effect_biz_ticket_target_facts_record_key" ON "effect_biz_ticket_target_facts" ("tenant_id", "record_id", "record_line")",
             "CREATE INDEX "effect_biz_ticket_target_facts_day_idx" ON "effect_biz_ticket_target_facts" ("tenant_id", "company_id", "day")",
+          ],
+          [
+            "CREATE TABLE "effect_biz_ticket_rating_facts" (
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "record_id" text NOT NULL,
+          "record_line" integer NOT NULL,
+          "day" text COLLATE "C" NOT NULL,
+          "month" text COLLATE "C" NOT NULL,
+          "score" text COLLATE "C" NOT NULL,
+          "queue" text COLLATE "C" NOT NULL,
+          "total_whole" bigint NOT NULL,
+          "total_fraction" bigint NOT NULL
+        )",
+            "CREATE UNIQUE INDEX "effect_biz_ticket_rating_facts_record_key" ON "effect_biz_ticket_rating_facts" ("tenant_id", "record_id", "record_line")",
+            "CREATE INDEX "effect_biz_ticket_rating_facts_day_idx" ON "effect_biz_ticket_rating_facts" ("tenant_id", "company_id", "day")",
           ],
         ]
       `);
