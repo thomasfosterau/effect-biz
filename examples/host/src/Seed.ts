@@ -27,56 +27,29 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
-import * as Asset from "@thomasfosterau/effect-biz/assets/Asset";
 import * as Assets from "@thomasfosterau/effect-biz/assets/Assets";
 import * as Dimension from "@thomasfosterau/effect-biz/dimensions/Dimension";
 import * as Dimensions from "@thomasfosterau/effect-biz/dimensions/Dimensions";
 import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
-import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
-import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
-import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
-import * as Shipment from "@thomasfosterau/effect-biz/inventory/Shipment";
-import * as WorkOrderLedgerLink from "@thomasfosterau/effect-biz/manufacturing/LedgerLink";
-import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
-import * as StockAdjustment from "@thomasfosterau/effect-biz/inventory/StockAdjustment";
-import * as StockReceipt from "@thomasfosterau/effect-biz/inventory/StockReceipt";
-import * as Stocktake from "@thomasfosterau/effect-biz/inventory/Stocktake";
-import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransfer";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
-import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
 import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
-import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
-import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
-import * as Journal from "@thomasfosterau/effect-biz/ledger/Journal";
 import * as Periods from "@thomasfosterau/effect-biz/ledger/Periods";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
-import * as PaymentLedgerLink from "@thomasfosterau/effect-biz/payables/LedgerLink";
-import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
-import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
-import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
-import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
-import * as CustomerPayment from "@thomasfosterau/effect-biz/receivables/CustomerPayment";
-import * as ReceiptLedgerLink from "@thomasfosterau/effect-biz/receivables/LedgerLink";
-import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
-import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
-import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as BusinessHours from "@thomasfosterau/effect-biz/service/BusinessHours";
 import * as CannedResponses from "@thomasfosterau/effect-biz/service/CannedResponses";
 import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
-import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
-import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
@@ -84,7 +57,9 @@ import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/Approv
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Demo from "./Demo.ts";
+import { modules } from "./Modules.ts";
 
 const EACH = Quantity.UnitCode.make("EA");
 
@@ -149,31 +124,6 @@ const addCompany = Effect.fnUntraced(function* (business: Business) {
   );
 });
 
-/** What each company numbers, and how. */
-const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = [
-  [Quotation.documentType, "Q-{#}"],
-  [SalesOrder.documentType, "SO-{#}"],
-  [SalesReturn.documentType, "RMA-{#}"],
-  [PurchaseRequisition.documentType, "PR-{#}"],
-  [RequestForQuotation.documentType, "RFQ-{#}"],
-  [PurchaseOrder.documentType, "PO-{#}"],
-  [Bill.documentType, "BILL-{#}"],
-  [PaymentBatch.documentType, "PAY-{#}"],
-  [StockReceipt.documentType, "GR-{#}"],
-  [StockTransfer.documentType, "ST-{#}"],
-  [StockAdjustment.documentType, "SA-{#}"],
-  [Stocktake.documentType, "SC-{#}"],
-  [Shipment.documentType, "SH-{#}"],
-  [WorkOrder.documentType, "WO-{#}"],
-  [Invoice.documentType, "INV-{#}"],
-  [CreditNote.documentType, "CN-{#}"],
-  [CustomerPayment.documentType, "PAY-{#}"],
-  [Journal.documentType, "J-{#}"],
-  [Ticket.DOCUMENT_TYPE, "T-{#}"],
-  [Asset.documentType, "A-{#}"],
-  [Employee.documentType, "E-{#}"],
-];
-
 const manager: ApprovalPolicy.Step = {
   name: "Manager",
   approvers: {
@@ -204,18 +154,6 @@ const rulesFor = (documentType: string, currency: string): ApprovalPolicy.Rules 
     documentType === PurchaseRequisition.ENTITY ? { ...others, steps: [theirManager] } : others,
   ];
 };
-
-const approved = [
-  Quotation.ENTITY,
-  SalesOrder.ENTITY,
-  SalesReturn.ENTITY,
-  PurchaseRequisition.ENTITY,
-  PaymentBatch.ENTITY,
-  PurchaseOrder.ENTITY,
-  Bill.ENTITY,
-  StockAdjustment.ENTITY,
-  Stocktake.ENTITY,
-];
 
 const addProduct = Effect.fnUntraced(function* (item: (typeof range)[number]) {
   const products = yield* Products.Products;
@@ -340,7 +278,7 @@ const setUp = Effect.fnUntraced(function* (
   const profiles = yield* Profiles.Profiles;
   const items = yield* PriceListItems.PriceListItems;
   yield* Effect.forEach(
-    numbered,
+    Array.flatMap(modules, ({ numbered }) => numbered),
     ([documentType, pattern]) =>
       NumberSequence.define({
         companyId,
@@ -350,7 +288,7 @@ const setUp = Effect.fnUntraced(function* (
     { concurrency: 1, discard: true },
   );
   yield* Effect.forEach(
-    approved,
+    Array.flatMap(modules, ({ approved }) => approved),
     (documentType) => policies.create({ documentType, rules: rulesFor(documentType, currency) }),
     { concurrency: 1, discard: true },
   );
@@ -463,55 +401,10 @@ const stock = Effect.fnUntraced(function* (
 });
 
 /** A chart of accounts to begin with. Modules post to the control accounts, and people to the rest. */
-const chart = [
-  { code: "1000", name: "Bank", kind: "asset", cashFlow: "cash" },
-  { code: "1100", name: "Accounts receivable", kind: "asset", isControl: true },
-  { code: "1200", name: "Stock", kind: "asset", isControl: true },
-  { code: "1210", name: "Work in progress", kind: "asset", isControl: true },
-  { code: "1300", name: "GST paid", kind: "asset", isControl: true },
-  { code: "2000", name: "Accounts payable", kind: "liability", isControl: true },
-  { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
-  { code: "2200", name: "Freight and duty, not billed", kind: "liability", isControl: true },
-  { code: "2300", name: "GST collected", kind: "liability", isControl: true },
-  { code: "3000", name: "Share capital", kind: "equity" },
-  { code: "3100", name: "Retained earnings", kind: "equity" },
-  { code: "4000", name: "Sales", kind: "income" },
-  { code: "5000", name: "Cost of sales", kind: "expense" },
-  { code: "5100", name: "Stock adjustments", kind: "expense" },
-  { code: "5200", name: "Cost variances", kind: "expense" },
-  { code: "5300", name: "Work done on orders", kind: "expense" },
-  { code: "6000", name: "Rent", kind: "expense" },
-  { code: "6100", name: "Exchange gains and losses", kind: "expense" },
-] as const;
-
-/** Which of them the modules post to. Nothing here sells to a company of its own. */
-const mapped = [
-  [LedgerLink.purposes.stock, "1200"],
-  [LedgerLink.purposes.workInProgress, "1210"],
-  [LedgerLink.purposes.goodsReceived, "2100"],
-  [LedgerLink.purposes.landedCost, "2200"],
-  [LedgerLink.purposes.costOfGoodsSold, "5000"],
-  [LedgerLink.purposes.adjustment, "5100"],
-  [LedgerLink.purposes.scrap, "5100"],
-  [LedgerLink.purposes.revaluation, "5100"],
-  [LedgerLink.purposes.variance, "5200"],
-  [WorkOrderLedgerLink.purposes.labour, "5300"],
-  [WorkOrderLedgerLink.purposes.machine, "5300"],
-  [WorkOrderLedgerLink.purposes.overhead, "5300"],
-  [WorkOrderLedgerLink.purposes.consumables, "5300"],
-  [WorkOrderLedgerLink.purposes.variance, "5200"],
-  [InvoiceLedgerLink.purposes.receivable, "1100"],
-  [InvoiceLedgerLink.purposes.revenue, "4000"],
-  [ReceiptLedgerLink.purposes.bank, "1000"],
-  [BillLedgerLink.purposes.payable, "2000"],
-  [BillLedgerLink.purposes.priceVariance, "5200"],
-  [BillLedgerLink.purposes.expense, "6000"],
-  [PaymentLedgerLink.purposes.bank, "1000"],
-  [ExchangeAccounts.purposes.gain, "6100"],
-  [ExchangeAccounts.purposes.loss, "6100"],
-  [TaxAccounts.purposes.collected, "2300"],
-  [TaxAccounts.purposes.paid, "1300"],
-] as const;
+const chart = Array.sort(
+  Array.flatMap(modules, ({ accounts }) => accounts),
+  Order.mapInput(Order.String, ({ code }: Account.CreateInput) => code),
+);
 
 /** Where closing a year takes its profit or loss. */
 const keepEarningsIn = (retainedEarningsId: Account.AccountId) =>
@@ -529,7 +422,7 @@ const addChart = Effect.fnUntraced(function* () {
     );
   yield* keepEarningsIn(yield* idOf("3100"));
   const rules = yield* Effect.forEach(
-    mapped,
+    Array.flatMap(modules, ({ mapped }) => mapped),
     ([purpose, code]) => Effect.map(idOf(code), (accountId) => ({ purpose, accountId })),
     { concurrency: 1 },
   );
