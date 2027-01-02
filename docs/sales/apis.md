@@ -1,4 +1,4 @@
-# Serving sales over the web (`./HttpApi` and `./Rpc`)
+# Sales over the web (`./HttpApi`, `./Rpc` and `./Client`)
 
 The services are served over [JSON:API and RPC](../core/api.md), a group for each, so a host adds only the ones it uses:
 
@@ -11,7 +11,7 @@ The services are served over [JSON:API and RPC](../core/api.md), a group for eac
 | `ReportGroup`, `reportHandlers` | `ReportRpcs`, `layerReports` | `sales-reports.` | `SalesReports` |
 | `SalesDocumentGroup`, `documentHandlers` | `SalesDocumentRpcs`, `layerDocuments` | `sales-documents.` | `SalesDocuments` |
 
-`./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
+`./HttpApi` and `./Client` need `@thomasfosterau/effect-jsonapi`, an optional peer.
 
 ```ts
 import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
@@ -31,6 +31,37 @@ console.log("/quotations/{id}/convert-to-order" in OpenApi.fromApi(HostApi).path
 ```
 
 [The CRM's guide](../crm/apis.md) has a complete host, with its caller and its services.
+
+## Calling it from a browser (`./Client`)
+
+`./Client` has typed clients of both surfaces, which load sales' schemas and none of its services. [Purchasing's guide](../purchasing/apis.md#calling-it-from-a-browser-client) says what they do, and how to call several modules with one client.
+
+```ts
+import { Effect } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as SalesClient from "@thomasfosterau/effect-biz/sales/Client";
+import type * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
+
+const send = Effect.fn("send")(function* (id: Quotation.QuotationId, version: number) {
+  const { quotations } = yield* SalesClient.makeHttp({
+    baseUrl: "https://erp.example.com",
+    // However the host tells who is calling, and for which company.
+    transformClient: HttpClient.mapRequest(HttpClientRequest.bearerToken("…")),
+  });
+  const { data } = yield* quotations["quotation.send"]({
+    params: { id },
+    payload: { meta: { version } },
+  });
+  return data.attributes.status;
+});
+
+export const onSend = (id: Quotation.QuotationId, version: number) =>
+  Effect.runPromise(send(id, version).pipe(Effect.provide(FetchHttpClient.layer)));
+```
+
+`makeRpc` is the same over RPC. Both cover all of sales (`SalesApi`, `SalesRpcs`), and a part that the host doesn't serve fails when it is called.
+
+## What to know
 
 - **Commands** are `POST /quotations/{id}/send`, `POST /sales-orders/{id}/confirm` and so on, with their input in `meta`. One that changes something stored needs `meta.version`.
 - **From quotation to order** is `POST /quotations/{id}/convert-to-order`, in the orders' group.

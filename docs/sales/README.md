@@ -122,9 +122,11 @@ Give each company that sells a number sequence for `Quotation.documentType`, `Sa
 | `./sales/Invoicing` | The `Invoicing` service: what of an order may be invoiced, asking for it, and recording what finance did. |
 | `./sales/SalesReturns` | The `SalesReturns` service: `request`, `approve`, `reject`, `receive` and `complete`; its action catalogue and `make`. |
 | `./sales/SalesReturn` | The `SalesReturn` entity, its reasons and dispositions, the commands' inputs and `SalesReturnQuery`. |
+| `./sales/Bookings` | The report of what customers ordered: its dimensions and measures, for whoever asks for it. |
 | `./sales/SalesReports` | What [customers ordered](reports.md), added up by day, customer, product and the like. |
 | `./sales/SalesDocuments`, `./sales/QuotationDocument`, `./sales/SalesOrderDocument` | What quotations and orders [print](quotations.md#printing), and the service that gives it. |
 | `./sales/ApprovalGate`, `./sales/CreditExposure`, `./sales/TaxEstimates`, `./sales/SalesSettings` | What the host answers and decides. |
 | `./sales/QuotationEvent`, `./sales/SalesOrderEvent`, `./sales/SalesReturnEvent` | The domain events the commands record. |
 | `./sales/HttpApi` | The services over JSON:API, a group for each. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./sales/Rpc` | The services over `effect/rpc`, a group for each. |
+| `./sales/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |

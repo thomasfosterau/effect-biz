@@ -18,22 +18,17 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
-import * as Product from "../catalogue/Product.js";
 import * as Company from "../Company.js";
-import * as Currency from "../Currency.js";
 import { authorizing, dateAt } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
-import * as Party from "../party/Party.js";
-import * as Quantity from "../Quantity.js";
 import * as Report from "../Report.js";
 import type * as Subscriber from "../Subscriber.js";
 import type * as Tenancy from "../Tenancy.js";
-import * as Line from "./Line.js";
+import { Bookings } from "./Bookings.js";
 import type * as SalesOrder from "./SalesOrder.js";
 import * as SalesOrderEvent from "./SalesOrderEvent.js";
 import * as SalesOrders from "./SalesOrders.js";
@@ -47,75 +42,7 @@ const verbs = ["read"] as const;
 export const actions: Authorization.Catalogue<"sales-report", (typeof verbs)[number]> =
   Authorization.catalogue({ resource: "sales-report", entityType: ENTITY, verbs });
 
-/** Whether an order's prices include tax. */
-export const Prices = Schema.Literals(["tax-exclusive", "tax-inclusive"]);
-
-/** Whether an order's prices include tax. */
-export type Prices = typeof Prices.Type;
-
-/**
- * What customers ordered: the lines of every order that was confirmed, as
- * they are now, under the day it was confirmed on. Days and months are where
- * the company is. A change to an order changes what it comes to on that day,
- * and what was cancelled is not there. An order on hold is, as the customer
- * agreed to it.
- *
- * Nothing here is converted to another currency, and what includes tax is
- * not added to what does not.
- *
- * @example
- * ```ts
- * import * as Schema from "effect/Schema";
- * import * as Report from "@thomasfosterau/effect-biz/Report";
- * import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
- *
- * // What each customer ordered in January, before tax.
- * const isRequest = Schema.is(Schema.toEncoded(Report.requestOf(SalesReports.Bookings)));
- * console.log(
- *   isRequest({
- *     companyId: "0190a6e4-1c2d-7abc-8def-0123456789ab",
- *     dimensions: ["customerId", "currency"],
- *     measures: ["amount"],
- *     in: { month: ["2027-01"], prices: ["tax-exclusive"] },
- *   }),
- * ); // true
- * ```
- */
-export const Bookings = /* @__PURE__ */ Report.make("sales.bookings", {
-  dimensions: {
-    /** The day the order was confirmed. */
-    day: CalendarDate.CalendarDate,
-    /** The month of that day. */
-    month: Report.Month,
-    /** Who ordered it. */
-    customerId: Party.PartyId,
-    /** Who sold it. */
-    salesRepId: /* @__PURE__ */ Report.optional(Party.PartyId),
-    /** The product; none for a line that is only described. */
-    productId: /* @__PURE__ */ Report.optional(Product.ProductId),
-    /** The variant of it. */
-    variantId: /* @__PURE__ */ Report.optional(Product.VariantId),
-    /** How it is fulfilled. */
-    kind: Line.Kind,
-    /** What the quantity counts. */
-    unit: Quantity.UnitCode,
-    /** The currency of the order. */
-    currency: Currency.CurrencyCode,
-    /** Whether the amount includes tax. */
-    prices: Prices,
-  },
-  measures: {
-    /** What the lines come to, after every discount. */
-    amount: /* @__PURE__ */ Report.sum(["currency", "prices"]),
-    /** How much was ordered. */
-    quantity: /* @__PURE__ */ Report.sum(["variantId", "unit"]),
-    /** How many lines there are. */
-    lines: Report.count,
-  },
-});
-
-/** What customers ordered. */
-export type Bookings = typeof Bookings;
+export { Bookings, Prices } from "./Bookings.js";
 
 /** What an order that was confirmed on a day adds to {@link Bookings}. */
 export const factsOf = (

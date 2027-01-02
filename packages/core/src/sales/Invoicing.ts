@@ -40,16 +40,7 @@ export const actions: Authorization.Catalogue<"sales-invoicing", Verb> = Authori
   verbs,
 });
 
-/** What was credited, as finance says. */
-export const CreditInput = Schema.Struct({
-  /** Finance's own reference, a credit note's number say. Each is recorded once. */
-  reference: Line.Text,
-  /** What was credited of each line. */
-  charges: Schema.Array(SalesOrder.Charge).check(Schema.isMinLength(1)),
-});
-
-/** What was credited, as finance says. */
-export type CreditInput = typeof CreditInput.Type;
+export { CreditInput } from "./SalesOrder.js";
 
 type Changed = Effect.Effect<SalesOrder.SalesOrder, SalesOrders.ChangeError, Parties.CallContext>;
 
@@ -99,7 +90,7 @@ export interface Service {
    */
   readonly recordCredited: (
     orderId: SalesOrder.SalesOrderId,
-    input: CreditInput,
+    input: SalesOrder.CreditInput,
     version?: number,
   ) => Changed;
 }
@@ -161,7 +152,7 @@ export const make = (
         return yield* provider.withdraw(id, requestId, version);
       }),
       recordCredited: Effect.fn("Invoicing.recordCredited")(function* (id, raw, version) {
-        const input = yield* validated(CreditInput, raw);
+        const input = yield* validated(SalesOrder.CreditInput, raw);
         yield* authorize("record", id);
         return yield* provider.recordCredited(id, input, version);
       }),

@@ -4,7 +4,7 @@ Sales: quotations, sales orders, what of them is fulfilled and invoiced, and ret
 
 ## Boundary
 
-Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/sales` is one), and shares the rules in `./ProviderInternal`. Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a provider's subscribers. It raises no invoice and works out no tax.
+Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), effect-jsonapi (an optional peer, from `./HttpApi` and `./Client` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/sales` is one), and shares the rules in `./ProviderInternal`. Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a provider's subscribers. It raises no invoice and works out no tax.
 
 ## Invariants
 
@@ -21,7 +21,8 @@ Imports only core, the party, catalogue and payment terms modules (the last for 
 - **An order says that it is confirmed only once nothing holds it** (`isReleased`).
 - **A report's facts are made from the order itself**, in `SalesReports`, never from an event's amounts, so that `rebuildBookings` writes what the subscriber did. An event that changes what an order comes to, or whose it is, joins the ones it listens to. A change to `factsOf` needs every host to rebuild: say so in its changeset.
 - **A printed quotation or order says nothing of the company's own business** (`QuotationDocument`, `SalesOrderDocument`): no step, approval, hold, sales rep, opportunity, or what was fulfilled, invoiced and paid.
-- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `SalesReportStore` is served by neither: it authorises nobody.
+- **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel. `SalesReportStore` is served by neither: it authorises nobody. The groups are in `internal/httpGroups.ts` and `internal/rpcGroups.ts`, apart from their handlers.
+- **`./Client` is for browsers**: nothing that it imports may need a service, storage or effect-auth, so a schema that a group names is never in a service's file (`SalesOrder` has `CreditInput` and `BookEntry`, and `./Bookings` the report). `vp run check` bundles it and fails on server code.
 
 ## Terms
 

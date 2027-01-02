@@ -19,13 +19,9 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
-import * as CalendarDate from "../CalendarDate.js";
 import { authorizing, validated } from "../internal/service.js";
-import * as NumberSequence from "../NumberSequence.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
-import * as Party from "../party/Party.js";
-import * as Quantity from "../Quantity.js";
 import type * as Tenancy from "../Tenancy.js";
 import * as Documents from "./internal/documents.js";
 import * as Line from "./Line.js";
@@ -73,53 +69,7 @@ type Changed = Effect.Effect<SalesOrder.SalesOrder, ChangeError, Parties.CallCon
 
 type FindError = BizError.Forbidden | BizError.Unavailable | BizError.ValidationError;
 
-const { quantity: amount } = SalesOrder.Charge.fields;
-
-/** A line of the order book: what is open of it, and how far it is. */
-export const BookLine = Schema.Struct({
-  /** The line. */
-  lineId: Line.LineId,
-  /** What it is, for staff. */
-  description: Line.lineFields.description,
-  /** Its variant's stock-keeping unit. */
-  sku: Line.lineFields.sku,
-  /** Where it is in its life. */
-  status: SalesOrder.LineStatus,
-  /** The unit of every quantity. */
-  unit: Quantity.UnitCode,
-  /** How much was ordered and not cancelled. */
-  ordered: amount,
-  /** How much is set aside in stock. */
-  reserved: amount,
-  /** How much was picked. */
-  picked: amount,
-  /** How much was shipped. */
-  shipped: amount,
-  /** How much was delivered. */
-  delivered: amount,
-});
-
-/** A line of the order book. */
-export type BookLine = typeof BookLine.Type;
-
-/** An order with lines still to fulfil. */
-export const BookEntry = Schema.Struct({
-  /** The order. */
-  orderId: SalesOrder.SalesOrderId,
-  /** Its number. */
-  number: NumberSequence.DocumentNumber,
-  /** Whose it is. */
-  customerId: Party.PartyId,
-  /** Where it is in its life. */
-  status: SalesOrder.Status,
-  /** When the customer wants it. */
-  requestedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
-  /** Its lines that are not fulfilled or cancelled. */
-  lines: Schema.Array(BookLine),
-});
-
-/** An order with lines still to fulfil. */
-export type BookEntry = typeof BookEntry.Type;
+export { BookEntry, BookLine } from "./SalesOrder.js";
 
 /** The sales order service's shape. A command given a `version` refuses any other. */
 export interface Service {
@@ -158,7 +108,7 @@ export interface Service {
   readonly orderBook: (
     query: SalesOrder.SalesOrderQuery,
     request?: Page.Request,
-  ) => Effect.Effect<Page.Page<BookEntry>, FindError, Parties.CallContext>;
+  ) => Effect.Effect<Page.Page<SalesOrder.BookEntry>, FindError, Parties.CallContext>;
   /** Changes a draft. What its prices depend on prices it again, as of the day it was priced on. */
   readonly update: (
     id: SalesOrder.SalesOrderId,

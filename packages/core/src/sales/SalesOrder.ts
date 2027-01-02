@@ -39,7 +39,7 @@ import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
-import type * as Party from "../party/Party.js";
+import * as Party from "../party/Party.js";
 import * as Profile from "../party/Profile.js";
 import type * as Query from "../Query.js";
 import * as Quantity from "../Quantity.js";
@@ -589,3 +589,62 @@ export interface SalesOrderQuery extends Query.Query<SalesOrder> {
   /** It was any of these quotations. */
   readonly quotationIds?: ReadonlyArray<Quotation.QuotationId>;
 }
+
+/** What was credited, as finance says. */
+export const CreditInput = Schema.Struct({
+  /** Finance's own reference, a credit note's number say. Each is recorded once. */
+  reference: Line.Text,
+  /** What was credited of each line. */
+  charges: Schema.Array(Charge).check(Schema.isMinLength(1)),
+});
+
+/** What was credited, as finance says. */
+export type CreditInput = typeof CreditInput.Type;
+
+const { quantity: amount } = Charge.fields;
+
+/** A line of the order book: what is open of it, and how far it is. */
+export const BookLine = Schema.Struct({
+  /** The line. */
+  lineId: Line.LineId,
+  /** What it is, for staff. */
+  description: Line.lineFields.description,
+  /** Its variant's stock-keeping unit. */
+  sku: Line.lineFields.sku,
+  /** Where it is in its life. */
+  status: LineStatus,
+  /** The unit of every quantity. */
+  unit: Quantity.UnitCode,
+  /** How much was ordered and not cancelled. */
+  ordered: amount,
+  /** How much is set aside in stock. */
+  reserved: amount,
+  /** How much was picked. */
+  picked: amount,
+  /** How much was shipped. */
+  shipped: amount,
+  /** How much was delivered. */
+  delivered: amount,
+});
+
+/** A line of the order book. */
+export type BookLine = typeof BookLine.Type;
+
+/** An order with lines still to fulfil. */
+export const BookEntry = Schema.Struct({
+  /** The order. */
+  orderId: SalesOrderId,
+  /** Its number. */
+  number: NumberSequence.DocumentNumber,
+  /** Whose it is. */
+  customerId: Party.PartyId,
+  /** Where it is in its life. */
+  status: Status,
+  /** When the customer wants it. */
+  requestedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+  /** Its lines that are not fulfilled or cancelled. */
+  lines: Schema.Array(BookLine),
+});
+
+/** An order with lines still to fulfil. */
+export type BookEntry = typeof BookEntry.Type;
