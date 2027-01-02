@@ -20,12 +20,14 @@ jobs:
     if: github.repository == 'thomasfosterau/effect-biz' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # By commit: a later push must not cancel the release of a version PR's merge.
     concurrency:
-      group: release-select-${{ github.ref }}
-      cancel-in-progress: true
+      group: release-select-${{ github.sha }}
+      cancel-in-progress: false
     permissions:
       contents: read
     outputs:
+      head: ${{ steps.head.outputs.head }}
       mode: ${{ steps.mode.outputs.mode }}
       publish-plan-artifact-id: ${{ steps.mode.outputs.publish-plan-artifact-id }}
     steps:
@@ -43,11 +45,26 @@ jobs:
       - name: Select mode
         id: mode
         uses: changesets/action/select-mode@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+      # A run that finishes late must not put older content on the version PR.
+      - name: Check that this commit is still the branch's head
+        id: head
+        if: steps.mode.outputs.mode == 'version'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          head=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "head=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "head=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$head is newer than $GITHUB_SHA; its run updates the version PR."
+          fi
 
   version:
     name: Version packages
     needs: select
-    if: needs.select.outputs.mode == 'version'
+    if: needs.select.outputs.mode == 'version' && needs.select.outputs.head == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -90,8 +107,9 @@ jobs:
     if: needs.select.outputs.mode == 'publish'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # By commit: a later push's build must not displace a waiting publish or tag job.
     concurrency:
-      group: release-publish-${{ github.ref }}
+      group: release-build-${{ github.sha }}
       cancel-in-progress: false
     permissions:
       contents: read

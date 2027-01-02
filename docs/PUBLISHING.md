@@ -11,6 +11,8 @@ Releases use [Changesets](https://github.com/changesets/changesets) and npm [tru
    - **Publish** (the `release` environment, `id-token: write`) installs nothing and runs no build. It checks every tarball against the plan (`scripts/verify-release-artifact.ts`), then publishes each in dependency order with `vp pm publish --ignore-scripts`, skipping a version already on npm.
    - **Tag** (`contents: write`) runs `vp run release:tag` (`changeset git-tag`) once publishing succeeds; the Changesets action pushes the tags and creates the GitHub releases.
 
+   Another merge can't cancel a release: selecting the mode and building are grouped by commit, and only a version PR's merge reaches the jobs that publish and tag.
+
    A failed publish stops before tagging; a re-run publishes only what is missing.
 
 `vp run release:dry-run` builds and lists what `vp pm publish` would publish, without publishing or tagging.
