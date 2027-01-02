@@ -99,6 +99,7 @@ import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports
 import * as TicketTargetsEvent from "@thomasfosterau/effect-biz/service/TicketTargetsEvent";
 import * as TicketRoutingEvent from "@thomasfosterau/effect-biz/service/TicketRoutingEvent";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
+import * as WebhookEndpointEvent from "@thomasfosterau/effect-biz/webhooks/WebhookEndpointEvent";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as AudienceSubscriber from "@thomasfosterau/effect-biz-orm/catalogue/AudienceSubscriber";
@@ -131,6 +132,7 @@ import * as Engine from "@thomasfosterau/effect-biz-orm/workflow/Engine";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Webhooks from "./Webhooks.ts";
 
 /** What the audit trail keeps: everything that happens to the records of every module. */
 const trailed = Array.flatten([
@@ -218,6 +220,7 @@ const trailed = Array.flatten([
   CannedResponseEvent.auditTrail,
   TicketRoutingEvent.auditTrail,
   TicketTargetsEvent.auditTrail,
+  WebhookEndpointEvent.auditTrail,
   ApprovalEvent.auditTrail,
   Attachments.auditTrail,
   DocumentEvent.auditTrail,
@@ -302,6 +305,8 @@ const own = Effect.all(
     BillLedgerLink.postBills,
     // What the payables of each kind of document were posted to.
     PaymentLedgerLink.postPayments({ Bill: BillLedgerLink.purposes.payable }),
+    // What the tenant's own systems are told.
+    Webhooks.route,
     auditTrail,
   ],
   { concurrency: 1 },
@@ -312,10 +317,13 @@ const subscribers = Effect.map(
   Array.flatten,
 );
 
-/** The relay and the workflows, running for as long as the layer's scope is open. */
+/** The relay, the sender of webhooks and the workflows, running for as long as the layer's scope is open. */
 export const layer = (options: Dispatcher.Options = {}) =>
   Layer.mergeAll(
     Dispatcher.layer(subscribers, options),
+    Webhooks.layerSender({
+      ...(options.pollInterval !== undefined && { pollInterval: options.pollInterval }),
+    }),
     ApprovalWorkflow.layer,
     // Start `PlanningWorkflow.Plan` from a scheduler of your own, each night for each warehouse.
     PlanningRunner.layer,

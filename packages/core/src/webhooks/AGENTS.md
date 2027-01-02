@@ -6,7 +6,7 @@ Outgoing webhooks: the endpoints that a tenant registers to be told of its event
 
 The module is abstract services, and holds no state: the entities, the services that a provider implements, and the rules. `packages/orm/src/webhooks/` is the provider that stores it, and nothing here may need it.
 
-Imports only core's foundation (`packages/core/src/*.ts`) and effect-auth, an optional peer of core that this module needs.
+Imports only core's foundation (`packages/core/src/*.ts`) and effect-auth, an optional peer of core that this module needs. `./HttpApi` needs effect-jsonapi too, so it and `./Rpc` are not in the barrel.
 
 ## Invariants
 
@@ -14,6 +14,7 @@ Imports only core's foundation (`packages/core/src/*.ts`) and effect-auth, an op
 - **An event carries an id and a status**, never the URL, which can hold a token. No error repeats a URL either.
 - **A webhook goes only where `./Destination` allows**: the public internet over HTTPS, unless the host opts into more with `AllowedDestinations`. `make` checks a URL's form as it is saved; `Destination.check` also looks its name up, and runs before every attempt.
 - **A signing secret is in the host's `SecretStore` alone**, and an endpoint holds references. `create`, `rotateSecret` and `revealSecret` give the secret, each under a permission of its own, and nothing else does.
+- **No store of answers holds a secret**: over HTTP, `endpoint.create` takes no `Idempotency-Key`.
 - **A secret that was replaced signs until its overlap ends** (`WebhookEndpoint.signingAt`), and is deleted from the store by the next replacement, not as the overlap ends. One that is replaced with no overlap is deleted at once.
 - **`WebhookEndpoint.wants` is the only rule of who gets an event.**
 

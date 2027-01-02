@@ -1,6 +1,6 @@
 # Outgoing webhooks
 
-Sends a tenant's events to the endpoints that it registers. Each endpoint is a URL, the types of event that go there, and the secret that they are signed with. What fails is tried again for about three days, and a log keeps every attempt. To act on webhooks that others send to you, see [Incoming webhooks](../core/webhooks.md).
+Sends a tenant's events to the endpoints that it registers. Each endpoint is a URL, the types of event that go there, and the secret that they are signed with. What fails is tried again for about three days, and a log keeps every attempt. To act on webhooks that others send to you, see [Incoming webhooks](../core/webhooks.md). [Receiving these webhooks](receiving.md) is for whoever runs an endpoint.
 
 Every command and read is authorised by effect-auth's `Authorizer`: install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
@@ -159,11 +159,35 @@ console.log(Result.isSuccess(Destination.parse(url, inDevelopment))); // true
 
 `rotateSecret` makes a new secret. For a day, or the `overlap` that you give (7 days at most), webhooks are signed with both, so that the receiver can change over. For a secret that has leaked, give an overlap of zero: the old one is deleted at once.
 
+## Over the web
+
+`./webhooks/HttpApi` and `./webhooks/Rpc` serve all of this over [JSON:API and RPC](../core/api.md), for the screens where people manage endpoints and read the log. `./webhooks/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
+
+```ts
+import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
+import * as WebhooksHttpApi from "@thomasfosterau/effect-biz/webhooks/HttpApi";
+
+// The host's API, with webhooks among its groups.
+const HostApi = HttpApi.make("host").add(WebhooksHttpApi.WebhooksGroup);
+
+export const WebhooksLive = HttpApiBuilder.group(HostApi, "webhooks", (handlers) =>
+  handlers.handleAll(WebhooksHttpApi.webhooksHandlers),
+);
+
+console.log("/webhook-deliveries/{id}/replay" in OpenApi.fromApi(HostApi).paths); // true
+```
+
+- **Three answers hold a signing secret**: of `endpoint.create`, `endpoint.rotate-secret` and `endpoint.reveal-secret`, in `meta.secret` over HTTP. Keep them out of caches and of any log of responses.
+- **`endpoint.create` takes no `Idempotency-Key`**, as your store of answers would then hold the secret. Before trying one again that got no answer, look whether the endpoint is there.
+- **A list can't be filtered by URL**, which can hold a token, and would then be in the address of the request.
+
 ## Entry points
 
 | Subpath | Purpose |
 | --- | --- |
 | `./webhooks/Destination` | Where a webhook may be sent, and what the host allows beyond that. |
+| `./webhooks/HttpApi` | The JSON:API group and its handlers. |
+| `./webhooks/Rpc` | The RPC group and its handlers. |
 | `./webhooks/WebhookDeliveries` | The delivery log and replay: the service, its actions, and the `make` and `Implementation` of a provider. |
 | `./webhooks/WebhookDelivery` | The `WebhookDelivery` entity, and the rules of when it is tried again. |
 | `./webhooks/WebhookDeliveryQueue` | The port between the route and the sender, which a provider implements, and `purge`. |

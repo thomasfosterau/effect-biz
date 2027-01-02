@@ -382,6 +382,14 @@
       "types": "./dist/webhooks/Destination.d.ts",
       "default": "./dist/webhooks/Destination.js"
     },
+    "./webhooks/HttpApi": {
+      "types": "./dist/webhooks/HttpApi.d.ts",
+      "default": "./dist/webhooks/HttpApi.js"
+    },
+    "./webhooks/Rpc": {
+      "types": "./dist/webhooks/Rpc.d.ts",
+      "default": "./dist/webhooks/Rpc.js"
+    },
     "./webhooks/WebhookDeliveries": {
       "types": "./dist/webhooks/WebhookDeliveries.d.ts",
       "default": "./dist/webhooks/WebhookDeliveries.js"
