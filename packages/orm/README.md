@@ -77,6 +77,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./payables/Payables` | [Payables](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/payables.md): their services and payees' accounts, and the migrations of their tables |
 | `./payables/BillsLink` | What makes payables of supplier bills |
 | `./payables/PayablesSubscriber` | What joins payables and payees' accounts to merged parties |
+| `./WebhookInbox` | Which [incoming webhooks](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/webhooks.md) were acted on, and the migration of its table |
 
 See [the guide](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/README.md) for a whole module.
 

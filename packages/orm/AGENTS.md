@@ -15,6 +15,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **At most 100 parameters a statement** (D1): insert many rows with `Statements.insertAll`.
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
 - **A report's facts are one table, declared and written by `Reports` alone.** A record's facts are replaced as a whole. SQLite adds up no decimal exactly, so a sum is two whole numbers, before and after the point.
+- **`WebhookInbox` is a migrations module of its own**, which depends on no other: only a host that is sent webhooks needs its table.
 - **`findIndexes` must match what core's `find` orders by**; the suite checks the query plan.
 
 ### Bills (`src/bills/`)
